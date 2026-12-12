@@ -1127,6 +1127,7 @@ sources' own.
 | `alerts.steps_invalid` | | a step of the rule's query is not a graph or trace step that runs with the query, or reads another query than `A` |
 | `alerts.measure_step_missing` | | a graph measure names a step that is not in the rule's query, or is disabled |
 | `alerts.measure_step_invalid` | | a graph measure names a step whose result it cannot read |
+| `alerts.label_reserved` | `name` | a rule label `label` or `type` on a count per label or type, whose instances carry that label |
 | `alerts.reduce_path_invalid` | | a documents field path is not like `$.queue.depth` |
 | `alerts.condition_invalid` | | a comparison without one finite value, or `outside`/`inside` without `low < high` |
 | `alerts.interval_invalid` | `min`, `max` | `intervalSecs` outside the organization's bounds |

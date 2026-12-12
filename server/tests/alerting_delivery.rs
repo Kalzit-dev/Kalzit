@@ -432,6 +432,48 @@ async fn rules_fire_and_resolve_with_signed_webhooks() {
     t.finish().await;
 }
 
+/// A rule saved before 0.8.8 with a step that saving refuses now (a table step) keeps running as
+/// before; only saving and the preview check a rule's steps strictly.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stored_rule_with_a_step_saving_refuses_now_keeps_running() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let (cp, _) = t.webhook("http://127.0.0.1:9/hook").await;
+    let rule = t.rule(&ds, &cp, json!({})).await;
+    let old = json!({
+        "query": { "sql": "SELECT host, v FROM m" },
+        "steps": [{ "id": "x", "type": "limit", "frame": "A", "count": 5 }],
+        "variables": {},
+    });
+    sqlx::query("UPDATE alert_rules SET query = $1 WHERE id = $2")
+        .bind(old.to_string())
+        .bind(&rule)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+
+    assert_eq!(scheduler::run_due(&t.state).await.unwrap(), 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{rule}"), None).await;
+    assert_eq!((r.body["state"].as_str(), &r.body["lastError"]), (Some("firing"), &Value::Null), "{}", r.body);
+    assert_eq!(r.body["instances"][0]["lastValue"], 2.0);
+
+    // Saved again, the step is refused, as for a new rule.
+    let mut body = r.body.clone();
+    let put = json!({
+        "name": body["name"].take(), "datasourceId": ds, "query": old,
+        "reduce": body["reduce"].take(), "condition": body["condition"].take(),
+        "contactPointIds": [cp], "version": body["version"].take(),
+    });
+    let r = t.call(&Who::Owner, Method::PUT, &format!("/alerting/rules/{rule}"), Some(put)).await;
+    assert_eq!(
+        (r.status, r.body["error"]["reason"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("alerts.steps_invalid")),
+        "{}",
+        r.body
+    );
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_crash_between_commit_and_send_neither_loses_nor_repeats_a_message() {
     let mut t = TestApp::new().await;

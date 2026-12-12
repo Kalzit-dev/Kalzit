@@ -304,6 +304,18 @@ pub fn rule_steps(steps: &[Value]) -> ApiResult<Vec<crate::analysis::Step>> {
     Ok(parsed)
 }
 
+/// The steps of a stored rule as its evaluation reads them, for the step a measure names. Lenient
+/// where saving is strict (`rule_steps`): a rule saved before 0.8.8 may hold steps that saving
+/// refuses now, and it keeps running as before; its query takes the steps as they are stored.
+/// Steps that do not parse at all leave none to read, so a measure finds no step (no data).
+pub fn stored_steps(steps: &[Value]) -> Vec<crate::analysis::Step> {
+    if steps.is_empty() {
+        return Vec::new();
+    }
+    let frames = std::collections::BTreeSet::from(["A"]);
+    crate::analysis::check_steps(steps, &frames, "query.steps").unwrap_or_default()
+}
+
 /// The step a graph measure reads and what it leaves: `None` for the measures that read none.
 /// An error when the step is not among `steps` (or disabled), or is not one the measure reads.
 pub fn measure_step<'a>(
@@ -621,6 +633,27 @@ pub fn check_labels(labels: &BTreeMap<String, String>) -> ApiResult<()> {
         }
     }
     Ok(())
+}
+
+/// The rule's own labels next to the labels its reduce step gives each instance: a rule's label
+/// would cover the instance's (the rule's labels win when they are joined), so the per-label
+/// count refuses `label` and `type` as rule labels.
+pub fn check_instance_labels(reduce: &Reduce, labels: &BTreeMap<String, String>) -> ApiResult<()> {
+    let taken: &[&str] = match reduce {
+        Reduce::Graph(graph) if graph.measure == GraphMeasure::CountPerLabel => {
+            &[crate::alerting::eval::NODE_LABEL, crate::alerting::eval::EDGE_TYPE_LABEL]
+        }
+        _ => &[],
+    };
+    match taken.iter().find(|name| labels.contains_key(**name)) {
+        Some(name) => Err(ApiError::validation(format!(
+            "{name} names the instances of a count per label or type; choose another label name"
+        ))
+        .with_field("labels")
+        .because("alerts.label_reserved")
+        .param("name", *name)),
+        None => Ok(()),
+    }
 }
 
 pub fn invalid(field: &'static str, message: impl Into<String>, reason: &'static str) -> ApiError {

@@ -879,5 +879,6 @@
   "alerting.reason.alerts.measure_step_missing": "Choose a step from step 1 that this measure can read.",
   "alerting.reason.alerts.measure_step_invalid": "This step does not give what the measure reads.",
   "alerting.reason.alerts.steps_invalid": "A rule takes only graph steps that run with its query on the server, at most 20.",
-  "alerting.truncatedBy.cycles.limit": "the cycles step’s limit"
+  "alerting.truncatedBy.cycles.limit": "the cycles step’s limit",
+  "alerting.reason.alerts.label_reserved": "“{name}” names the instances here (one per label or type); choose another label name."
 }

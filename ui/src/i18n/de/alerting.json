@@ -879,5 +879,6 @@
   "alerting.reason.alerts.measure_step_missing": "Wähl einen Schritt aus Schritt 1, den diese Messgröße lesen kann.",
   "alerting.reason.alerts.measure_step_invalid": "Dieser Schritt liefert nicht, was die Messgröße liest.",
   "alerting.reason.alerts.steps_invalid": "Eine Regel nimmt nur Graphschritte, die mit ihrer Abfrage auf dem Server laufen, höchstens 20.",
-  "alerting.truncatedBy.cycles.limit": "Grenze des Zyklen-Schritts"
+  "alerting.truncatedBy.cycles.limit": "Grenze des Zyklen-Schritts",
+  "alerting.reason.alerts.label_reserved": "„{name}“ benennt hier die Instanzen (eine je Label oder Typ); wähl einen anderen Labelnamen."
 }

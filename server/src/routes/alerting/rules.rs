@@ -176,6 +176,7 @@ pub(crate) fn check_body(body: RuleBody, min_interval_secs: u64, max_contact_poi
         ));
     }
     check_labels(&body.labels)?;
+    rule::check_instance_labels(&reduce, &body.labels)?;
     let contact_point_ids: Vec<String> =
         body.contact_point_ids.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
     let routing = match body.routing.as_deref() {

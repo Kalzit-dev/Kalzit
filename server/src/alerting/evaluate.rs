@@ -157,9 +157,8 @@ async fn outcome(state: &AppState, rule: &StoredRule, tick: i64) -> ApiResult<Ou
     ) else {
         return Ok(Outcome::Error(EvalError::InvalidRule));
     };
-    let Ok(steps) = super::rule::rule_steps(&query.steps) else {
-        return Ok(Outcome::Error(EvalError::InvalidRule));
-    };
+    // Saving checks the steps strictly; a stored rule keeps running with what it holds.
+    let steps = super::rule::stored_steps(&query.steps);
     let limits = super::limits::for_org(state, &rule.org_id).await?;
     let identity = match service_account::existing(&state.db, &rule.org_id).await? {
         Some(identity) => identity,

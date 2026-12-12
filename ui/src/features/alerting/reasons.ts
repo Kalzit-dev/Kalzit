@@ -45,6 +45,7 @@ export function reasonField(error: unknown): string | undefined {
     case "alerts.for_invalid":
       return "forSecs";
     case "alerts.labels_invalid":
+    case "alerts.label_reserved":
       return "labels";
     case "alerts.runbook_url_invalid":
       return "runbookUrl";

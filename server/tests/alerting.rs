@@ -862,6 +862,25 @@ async fn graph_rules_take_steps_and_measures() {
         let r = t.call(&owner, Method::POST, "/alerting/rules", Some(graph_rule(steps, reduce.clone()))).await;
         assert_eq!((r.status, r.reason()), (StatusCode::UNPROCESSABLE_ENTITY, want), "{reduce}: {}", r.body);
     }
+
+    // A count per label or type names its instances `label` or `type`; a rule label of that
+    // name would cover them, so it is refused at the field. Other measures may use them.
+    let per_label = json!({ "shape": "graph", "measure": "countPerLabel", "count": "nodes" });
+    for name in ["label", "type"] {
+        let mut body = graph_rule(json!([]), per_label.clone());
+        body["labels"] = json!({ name: "x" });
+        let r = t.call(&owner, Method::POST, "/alerting/rules", Some(body)).await;
+        assert_eq!(
+            (r.status, r.reason(), r.body["error"]["field"].as_str(), r.body["error"]["params"]["name"].as_str()),
+            (StatusCode::UNPROCESSABLE_ENTITY, "alerts.label_reserved", Some("labels"), Some(name)),
+            "{}",
+            r.body
+        );
+    }
+    let mut body = graph_rule(json!([]), counted.clone());
+    body["labels"] = json!({ "type": "x" });
+    let r = t.call(&owner, Method::POST, "/alerting/rules", Some(body)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     t.finish().await;
 }
 
