@@ -1,12 +1,15 @@
+import type { ReactNode } from "react";
 import type { Edge, GraphSet, Node, Notice } from "../../../api/generated/shapes";
 import type {
   GroupLevel,
   HeldBundle,
   HeldGroup,
+  HeldKeyMatch,
   HeldOpened,
   HeldSummary,
 } from "../../../features/datasources/heldResults";
 import type { HeldViewInput } from "../view";
+import type { SavedHeld } from "../viewState";
 
 /**
  * What the canvas draws of a held result (board Graph087, frames 1, 6, 7 and 12), worked out
@@ -62,6 +65,18 @@ export interface HeldCanvas {
   /** Puts a pulled-out node back into its group; `name` is its caption, for the history. */
   pullBack: (nodeId: string, name: string) => void;
   isPulled: (nodeId: string) => boolean;
+  /** What the person opened, to keep in their view state; null: as the panel opens it. */
+  saved: SavedHeld | null;
+  /**
+   * Puts a kept state back (null: the panel's own), with pulled-out nodes found by key values
+   * (an exploration's) besides those kept by id.
+   */
+  restore: (saved: SavedHeld | null, keys?: readonly HeldKeyMatch[]) => void;
+  /**
+   * The tables of the held result (frame 14), drawn in place of the graph's own tables; null
+   * where they cannot be read (a snapshot keeps only what was drawn).
+   */
+  table: (() => ReactNode) | null;
   /** G: opens "Gruppen" (frame 25). */
   openLevels: () => void;
   /**
@@ -76,6 +91,20 @@ export type StepRecorder = (label: string, undo: () => void, redo: () => void) =
 
 export function groupNodeId(group: string): string {
   return `${GROUP_NODE}${group}`;
+}
+
+/** The id of a top-level group by label, as the server names it (`g:` and the label). */
+export function labelGroupId(label: string): string {
+  let out = "g:";
+  for (const c of label) {
+    const code = c.codePointAt(0) ?? 0;
+    if (c === "%" || c === "/" || c === "=" || c === "~" || code < 0x20 || code === 0x7f) {
+      out += [...new TextEncoder().encode(c)]
+        .map((b) => `%${b.toString(16).toUpperCase().padStart(2, "0")}`)
+        .join("");
+    } else out += c;
+  }
+  return out;
 }
 
 /** The label a group stands under: the first step of its id (`g:Kunde/land=DE`), decoded. */
@@ -110,8 +139,16 @@ export interface GroupWords {
   none: (key: string | undefined) => string;
   /** "3 bis 9" */
   range: (min: number, max: number) => string;
-  /** "Kunde (78.400)", with what is open or pulled out of it. */
-  caption: (name: string, nodes: number, state: { open: boolean; pulled: number }) => string;
+  /** "Kunde (78.400)", with what is open or pulled out of it, or "31.360 von 78.400" match. */
+  caption: (
+    name: string,
+    nodes: number,
+    state: { open: boolean; pulled: number; matched?: number | undefined },
+  ) => string;
+  /** "Community 3": a community by its place in size. */
+  community: (place: string) => string;
+  /** "Komponente 3": what hangs together, by its place in size. */
+  component: (place: string) => string;
 }
 
 /** The name of a group as its disc and the path show it. */
@@ -125,6 +162,10 @@ export function groupName(group: HeldGroup, words: GroupWords): string {
       return group.min === undefined || group.max === undefined
         ? group.caption
         : words.range(group.min, group.max);
+    case "community":
+      return words.community(group.caption);
+    case "component":
+      return words.component(group.caption);
     default:
       return group.caption;
   }
@@ -237,7 +278,11 @@ export function compose(
     groups.set(id, {
       group: group.id,
       members: group.nodes,
-      caption: words.caption(groupName(group, words), group.nodes, { open: isOpen, pulled }),
+      caption: words.caption(groupName(group, words), group.nodes, {
+        open: isOpen,
+        pulled,
+        matched: group.matched,
+      }),
       open: isOpen,
     });
     nodes.push({ id, labels: label === null ? [] : [label], properties: {} });
@@ -257,8 +302,13 @@ export function compose(
   }
   const seen = new Set<string>();
   const seenEdges = new Set<string>();
+  // With dimming filters: what does not match is drawn faded (board Graph084, decision 9).
+  const fadedNodes = new Set<string>();
+  const fadedEdges = new Set<string>();
   const members = new Map<string, string>();
   for (const part of opened) {
+    for (const id of part.data.fadedNodes) fadedNodes.add(id);
+    for (const id of part.data.fadedEdges) fadedEdges.add(id);
     if (part.between !== undefined) continue;
     for (const node of part.data.nodes) {
       if (seen.has(node.id)) continue;
@@ -291,7 +341,15 @@ export function compose(
     schema: base.schema,
     ...(base.notices === undefined || base.notices.length === 0 ? {} : { notices: base.notices }),
   };
-  return { graph, view: { groups, bundles, members, arcs: arcEdges }, nodes: seen.size };
+  const faded =
+    fadedNodes.size === 0 && fadedEdges.size === 0
+      ? {}
+      : { faded: { nodes: fadedNodes, edges: fadedEdges } };
+  return {
+    graph,
+    view: { groups, bundles, members, arcs: arcEdges, ...faded },
+    nodes: seen.size,
+  };
 }
 
 /**
