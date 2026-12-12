@@ -5,9 +5,11 @@ import { isApiError } from "../../api/client";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
+import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { type Language, useI18n } from "../../i18n/i18n";
@@ -368,8 +370,7 @@ function ReportEditor({
         <fieldset className="report-form alert-editor__form" disabled={readOnly}>
           <legend className="visually-hidden">{t("reports.tab.settings")}</legend>
           {conflict ? (
-            <div className="notice notice--danger" role="alert">
-              <Icon name="alert" />
+            <Notice tone="danger" role="alert">
               <div>
                 <p>{t("reports.conflict")}</p>
                 <Button
@@ -384,13 +385,12 @@ function ReportEditor({
                   {t("reports.conflictLoad")}
                 </Button>
               </div>
-            </div>
+            </Notice>
           ) : null}
           <div className="alert-card alert-pad report-head">
             <Field id={`${ids}-name`} label={t("reports.name")} error={fieldError("name")}>
-              <input
+              <Input
                 id={`${ids}-name`}
-                className="input"
                 value={draft.name}
                 maxLength={200}
                 aria-invalid={fieldError("name") === undefined ? undefined : true}
@@ -398,9 +398,8 @@ function ReportEditor({
               />
             </Field>
             <Field id={`${ids}-description`} label={t("reports.description")}>
-              <input
+              <Input
                 id={`${ids}-description`}
-                className="input"
                 value={draft.description}
                 maxLength={1000}
                 onChange={(event) => update({ description: event.target.value })}
@@ -584,9 +583,9 @@ function ReportEditor({
                   hint={t("reports.schedule.cronHint")}
                   error={fieldError("schedule")}
                 >
-                  <input
+                  <Input
                     id={`${ids}-schedule`}
-                    className="input input--mono"
+                    mono
                     value={draft.cron}
                     spellCheck={false}
                     aria-invalid={fieldError("schedule") === undefined ? undefined : true}
@@ -599,10 +598,9 @@ function ReportEditor({
                   label={t("reports.schedule.time")}
                   error={fieldError("schedule")}
                 >
-                  <input
+                  <Input
                     id={`${ids}-schedule`}
                     type="time"
-                    className="input"
                     value={draft.time}
                     aria-invalid={fieldError("schedule") === undefined ? undefined : true}
                     onChange={(event) => update({ time: event.target.value })}
@@ -615,9 +613,8 @@ function ReportEditor({
                   label={t("reports.schedule.day")}
                   error={fieldError("day")}
                 >
-                  <input
+                  <Input
                     id={`${ids}-day`}
-                    className="input"
                     inputMode="numeric"
                     value={draft.day}
                     aria-invalid={fieldError("day") === undefined ? undefined : true}
@@ -982,9 +979,8 @@ function VariableField({
       label={label}
       {...(variable.multi === true ? { hint: t("reports.variables.multi") } : {})}
     >
-      <input
+      <Input
         id={id}
-        className="input"
         value={
           offersAll && value.split(",").some((part) => part.trim() === ALL_VALUE) ? allText : value
         }

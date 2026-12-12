@@ -6,6 +6,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
@@ -167,9 +168,8 @@ export function ReportsPage() {
         <label className="alert-search report-search">
           <Icon name="search" />
           <span className="visually-hidden">{t("reports.search")}</span>
-          <input
+          <Input
             type="search"
-            className="input"
             placeholder={t("reports.searchPlaceholder")}
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -421,12 +421,7 @@ export function SendDialog({
       <p id={textId}>
         {t("reports.send.text", { count: report?.recipients.filter(reachable).length ?? 0 })}
       </p>
-      {error === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
+      {error === null ? null : <FieldError>{error}</FieldError>}
     </Dialog>
   );
 }

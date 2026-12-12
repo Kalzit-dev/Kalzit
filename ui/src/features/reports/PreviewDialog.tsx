@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { saveFile } from "../../analysis/api";
 import { Button } from "../../components/Button";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
@@ -71,12 +72,7 @@ export function PreviewDialog({
     >
       <div className="report-preview" aria-live="polite">
         {preview.isPending ? <p className="loading">{t("reports.preview.loading")}</p> : null}
-        {preview.isError ? (
-          <p className="field__error" role="alert">
-            <Icon name="alert" />
-            <span>{reportErrorText(t, preview.error)}</span>
-          </p>
-        ) : null}
+        {preview.isError ? <FieldError>{reportErrorText(t, preview.error)}</FieldError> : null}
         {file === undefined ? null : (
           <div className="report-file">
             <span className="report-file__mark" aria-hidden="true">

@@ -3,6 +3,7 @@ import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
@@ -143,12 +144,7 @@ export function ReportRunsPage() {
         </p>
       ) : null}
       {runs.isPending ? <p className="loading">{t("common.loading")}</p> : null}
-      {runs.isError ? (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{reportErrorText(t, runs.error)}</span>
-        </p>
-      ) : null}
+      {runs.isError ? <FieldError>{reportErrorText(t, runs.error)}</FieldError> : null}
       {runs.isSuccess && items.length === 0 ? (
         <p className="alert-card alert-pad alert-muted">
           {stored.nextRunAt === null

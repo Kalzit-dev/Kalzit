@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Provisioned, ResourceKind } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { zoneOption } from "../../lib/timeSettings";
@@ -261,9 +262,9 @@ export function UnlockDialog({
         </ul>
       </div>
       {unlock.isError ? (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" icon={null} role="alert">
           {errorMessage(t, unlock.error)}
-        </p>
+        </Notice>
       ) : null}
     </Dialog>
   );
