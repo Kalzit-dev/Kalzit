@@ -152,13 +152,21 @@ skip_job() {
 }
 
 finish() {
-  local name line failed=()
+  local name line failed=() unrecorded=false
   local lines=()
   for name in "${JOB_ORDER[@]}"; do
-    line="$(cat "$STATE_DIR/job-$name" 2> /dev/null || echo "FAILED   $name (no outcome recorded)")"
+    if ! line="$(cat "$STATE_DIR/job-$name" 2> /dev/null)"; then
+      line="FAILED   $name (no outcome recorded)"
+      unrecorded=true
+    fi
     lines+=("$line")
     case "$line" in FAILED*) failed+=("$name") ;; esac
   done
+  # A missing outcome means the state folder lost files: show what is left of it, for the cause.
+  if [ "$unrecorded" = true ]; then
+    echo "an outcome was not recorded; the state folder $STATE_DIR holds:" >&2
+    ls -la "$STATE_DIR" >&2 2> /dev/null || echo "(the folder is missing)" >&2
+  fi
   {
     if [ ${#failed[@]} -eq 0 ]; then echo success; else echo "failure ${failed[*]}"; fi
     printf '%s\n' "${lines[@]}"
