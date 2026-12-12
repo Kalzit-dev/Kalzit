@@ -66,7 +66,7 @@ describe("the kit gallery", () => {
   });
 
   it("uses only keys the texts have", () => {
-    const used = [...SOURCE.matchAll(/\bt\("(kitGallery\.\w+)"\)/g)].map((match) => match[1] ?? "");
+    const used = [...SOURCE.matchAll(/\bg\("(kitGallery\.\w+)"\)/g)].map((match) => match[1] ?? "");
     expect(used.length).toBeGreaterThan(100);
     expect(used.filter((key) => !(key in en))).toEqual([]);
     expect(Object.keys(en).filter((key) => !used.includes(key))).toEqual([]);
