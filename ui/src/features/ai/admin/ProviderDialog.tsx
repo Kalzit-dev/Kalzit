@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { FieldError, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -105,12 +106,7 @@ function DialogField({
       </label>
       {children}
       {hint === undefined || hint === null ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
+      {error === undefined ? null : <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }
@@ -473,10 +469,9 @@ export function ProviderDialog({
             label={t("ai.admin.dialog.name")}
             error={fieldErrors.name}
           >
-            <input
+            <Input
               ref={refs.name as RefObject<HTMLInputElement>}
               id={`${ids}-name`}
-              className="input"
               value={name}
               autoComplete="off"
               aria-invalid={fieldErrors.name === undefined ? undefined : true}
@@ -492,10 +487,10 @@ export function ProviderDialog({
             )}
             error={fieldErrors.baseUrl}
           >
-            <input
+            <Input
               ref={refs.baseUrl as RefObject<HTMLInputElement>}
               id={`${ids}-url`}
-              className="input input--mono"
+              mono
               value={baseUrl}
               placeholder={BASE_URL_EXAMPLE[kind]}
               spellCheck={false}
@@ -512,10 +507,10 @@ export function ProviderDialog({
             error={fieldErrors.apiKey}
           >
             <span className="ai-dialog__key">
-              <input
+              <Input
                 ref={refs.apiKey as RefObject<HTMLInputElement>}
                 id={`${ids}-key`}
-                className="input input--mono"
+                mono
                 type="password"
                 value={apiKey}
                 disabled={removeKey}
@@ -548,10 +543,10 @@ export function ProviderDialog({
               hint={t("ai.admin.dialog.modelHint")}
               error={fieldErrors.model}
             >
-              <input
+              <Input
                 ref={refs.model as RefObject<HTMLInputElement>}
                 id={`${ids}-model`}
-                className="input input--mono"
+                mono
                 value={model}
                 spellCheck={false}
                 autoComplete="off"

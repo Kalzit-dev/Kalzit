@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { FormAlert } from "../../../components/FormAlert";
 import { Icon } from "../../../components/Icon";
@@ -473,7 +474,11 @@ function AskChat({
         extra={
           <>
             <span className="ask-spacer" />
-            <Link to="/ask" search={{}} className="button button--secondary button--small">
+            <Link
+              to="/ask"
+              search={{}}
+              className={buttonClass({ variant: "secondary", size: "small" })}
+            >
               <Icon name="plus" />
               {t("ai.chat.newChat")}
             </Link>
@@ -488,15 +493,15 @@ function AskChat({
         {contextOpen ? null : (
           <div className="ask__bar">
             <span className="ask-spacer" />
-            <button
-              type="button"
-              className="button button--ghost button--small"
+            <Button
+              variant="ghost"
+              size="small"
               aria-expanded={false}
               onClick={() => setContextOpen(true)}
             >
               <Icon name="sidebar" />
               {t("ai.chat.openContext")}
-            </button>
+            </Button>
           </div>
         )}
         <div className="ask__messages">
@@ -705,17 +710,15 @@ function AskChat({
             </p>
           )}
           <div className="ask-composer__foot">
-            <button
+            <Button
               ref={contextButtonRef}
-              type="button"
-              className="button button--secondary"
               aria-expanded={contextPicking}
               onClick={() => setContextPicking((open) => !open)}
               onKeyDown={closeOnEscape(contextPicking, () => setContextPicking(false))}
             >
               <Icon name="link" />
               {t("ai.chat.contextButton")}
-            </button>
+            </Button>
             <span id={hintId} className="ask-result__note">
               {t("ai.chat.enterHint", {
                 send: shortcutText("ask.send"),
@@ -724,14 +727,14 @@ function AskChat({
             </span>
             <span className="ask-spacer" />
             <span className="ask-result__note">{t("ai.chat.readOnlyQueries")}</span>
-            <button
+            <Button
+              variant="primary"
               type="submit"
-              className="button button--primary"
               disabled={running || limit !== undefined || draft.trim() === ""}
             >
               <Icon name="arrowRight" />
               {t("ai.chat.send")}
-            </button>
+            </Button>
           </div>
         </form>
       </section>
@@ -842,15 +845,16 @@ function ContextPane({
         <h2 id={headingId} className="ask-context__title">
           {t("ai.chat.context")}
         </h2>
-        <button
-          type="button"
-          className="button button--ghost button--small ask-context__close"
+        <Button
+          variant="ghost"
+          size="small"
+          className="ask-context__close"
           aria-label={t("ai.chat.closeContext")}
           title={t("ai.chat.closeContext")}
           onClick={onClose}
         >
           <Icon name="close" />
-        </button>
+        </Button>
       </div>
       {provider === undefined ? null : (
         <section className="ask-context__section" aria-labelledby={`${headingId}-model`}>

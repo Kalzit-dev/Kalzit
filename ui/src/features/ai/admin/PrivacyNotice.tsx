@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { Field, Textarea } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import type { Setting } from "../../admin/api";
 import { settingText } from "../../admin/catalog";
@@ -140,13 +141,9 @@ function NoticeTextRow({
           </>
         }
       >
-        <div className="field">
-          <label className="field__label" htmlFor={fieldId}>
-            {text.label ?? setting.key}
-          </label>
-          <textarea
-            id={fieldId}
-            className="input settings-textarea"
+        <Field id={fieldId} label={text.label ?? setting.key}>
+          <Textarea
+            className="settings-textarea"
             rows={6}
             value={draft}
             aria-invalid={tooLong ? true : undefined}
@@ -163,7 +160,7 @@ function NoticeTextRow({
               max: MAX_NOTICE_CHARS,
             })}
           </p>
-        </div>
+        </Field>
       </Dialog>
     </RowFrame>
   );

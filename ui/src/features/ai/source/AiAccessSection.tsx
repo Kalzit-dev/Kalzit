@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { Switch } from "../../../components/Switch";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { errorText } from "../../admin/errors";
@@ -160,12 +162,8 @@ export function AiAccessSection({
               {t("ai.source.readableText")}
             </p>
           </div>
-          <input
-            type="checkbox"
-            role="switch"
-            className="settings-switch"
+          <Switch
             checked={current.readable}
-            aria-checked={current.readable}
             disabled={!canWrite}
             aria-disabled={busy || undefined}
             aria-labelledby={`${ids}-readable`}
@@ -264,14 +262,11 @@ export function AiAccessSection({
             ) : null}
           </div>
           {fieldError === undefined ? null : (
-            <p className="field__error" id={`${ids}-error`} role="alert">
-              <Icon name="alert" />
-              <span>{fieldError}</span>
-            </p>
+            <FieldError id={`${ids}-error`}>{fieldError}</FieldError>
           )}
-          <p className="field__hint" id={`${ids}-fields-hint`}>
+          <FieldHint id={`${ids}-fields-hint`}>
             {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
-          </p>
+          </FieldHint>
         </div>
       </div>
     </section>

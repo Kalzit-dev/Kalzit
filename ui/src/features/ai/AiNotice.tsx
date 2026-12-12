@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { AiStatus, AiStatusProvider } from "../../api/generated/shapes";
+import { Button } from "../../components/Button";
 import { FormAlert } from "../../components/FormAlert";
 import { useI18n } from "../../i18n/i18n";
 import { Dialog } from "../admin/components/Dialog";
@@ -110,18 +111,15 @@ export function useAiNotice(orgId: string): AiNoticeGate {
         describedBy={textId}
         footer={
           <>
-            <button type="button" className="button button--secondary" onClick={cancel}>
-              {t("ai.notice.cancel")}
-            </button>
-            <button
+            <Button onClick={cancel}>{t("ai.notice.cancel")}</Button>
+            <Button
+              variant="primary"
               ref={confirmRef}
-              type="button"
-              className="button button--primary"
               disabled={busy}
               onClick={() => void acknowledge()}
             >
               {t("ai.notice.confirm")}
-            </button>
+            </Button>
           </>
         }
       >

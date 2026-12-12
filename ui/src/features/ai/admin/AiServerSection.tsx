@@ -4,6 +4,7 @@ import { type ReactNode, useId } from "react";
 import { buttonClass } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Icon } from "../../../components/Icon";
+import { Switch } from "../../../components/Switch";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import {
   adminKeys,
@@ -188,12 +189,8 @@ function StripSwitch({
         {t("ai.admin.status.ai")}
       </span>
       <span className="ai-status__switch">
-        <input
-          type="checkbox"
-          role="switch"
-          className="settings-switch"
+        <Switch
           checked={enabled}
-          aria-checked={enabled}
           aria-labelledby={labelId}
           disabled={locked || changes.pending}
           onChange={() => changes.apply(setting, !enabled)}
