@@ -6,7 +6,7 @@ import type { CertificateOffer } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldError, FieldHint } from "../../components/Field";
+import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
@@ -331,10 +331,10 @@ function NewDataSource({ orgId }: { orgId: string }) {
             <label className="visually-hidden" htmlFor={`${pickerId}-search`}>
               {t("datasources.new.searchKinds")}
             </label>
-            <input
+            <Input
               id={`${pickerId}-search`}
               type="search"
-              className="input ds-search__input"
+              className="ds-search__input"
               placeholder={t("datasources.new.searchKinds")}
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
@@ -1506,12 +1506,8 @@ function SettingField({
   }
   if (spec.type === "select") {
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {label}
-        </label>
+      <Field id={id} label={label}>
         <Select
-          id={id}
           value={String(value)}
           disabled={disabled}
           onChange={(next) => onChange(next)}
@@ -1529,19 +1525,16 @@ function SettingField({
         </Select>
         {help === undefined ? null : <Hint>{help}</Hint>}
         {errorText}
-      </div>
+      </Field>
     );
   }
   const fullLabel = spec.required ? label : t("datasources.form.optional", { label });
   if (spec.type === "text") {
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {fullLabel}
-        </label>
-        <textarea
-          id={id}
-          className="input input--mono ds-textarea"
+      <Field id={id} label={fullLabel}>
+        <Textarea
+          mono
+          className="ds-textarea"
           rows={5}
           value={String(value)}
           disabled={disabled}
@@ -1551,7 +1544,7 @@ function SettingField({
           aria-describedby={error === undefined ? undefined : errorId}
         />
         {errorText}
-      </div>
+      </Field>
     );
   }
   return (

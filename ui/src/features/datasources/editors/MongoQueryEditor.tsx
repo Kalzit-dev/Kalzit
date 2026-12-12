@@ -4,7 +4,7 @@ import { isRecord } from "../../../api/client";
 import type { TimeRange } from "../../../api/generated/shapes";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { DocumentTree } from "../../../documents/DocumentTree";
 import { plural } from "../../../documents/labels";
 import { filterPaths, schemaOf } from "../../../documents/schema";
@@ -152,13 +152,13 @@ export function MongoQueryEditor({
         <fieldset className="pipeline">
           <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
           <div className="pipeline__head">
-            <div className="field pipeline__collection">
-              <label className="field__label" htmlFor={collectionId}>
-                {t("documents.pipeline.collection")}
-              </label>
-              <input
-                id={collectionId}
-                className="input input--mono"
+            <Field
+              id={collectionId}
+              label={t("documents.pipeline.collection")}
+              className="pipeline__collection"
+            >
+              <Input
+                mono
                 list={listId}
                 value={value.collection}
                 autoComplete="off"
@@ -170,7 +170,7 @@ export function MongoQueryEditor({
                   <option key={collection.name} value={collection.name} />
                 ))}
               </datalist>
-            </div>
+            </Field>
             <fieldset className="pipeline__mode">
               <legend className="field__label">{t("documents.pipeline.mode")}</legend>
               {(["aggregate", "find"] as const).map((name) => (
@@ -812,13 +812,8 @@ function NumberField({
   const [text, setText] = useState(value === undefined ? "" : String(value));
   const valid = text.trim() === "" || wholeIn(text, min) !== null;
   return (
-    <div className="field pipeline__limit">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <Field id={id} label={label} className="pipeline__limit">
+      <Input
         inputMode="numeric"
         value={text}
         aria-invalid={valid ? undefined : true}
@@ -841,6 +836,6 @@ function NumberField({
           {error}
         </FieldError>
       )}
-    </div>
+    </Field>
   );
 }

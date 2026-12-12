@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { datasourceQuery, schemaQuery } from "../api";
 import { type Reason, reasonText } from "../reasons";
@@ -207,13 +207,13 @@ export function SearchQueryEditor({
       <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
       <StoredProblems problems={problems} onRemove={() => onChange(value)} />
       <div className="source-query__head">
-        <div className="field source-query__wide">
-          <label className="field__label" htmlFor={`${id}-index`}>
-            {t("datasources.editor.search.index")}
-          </label>
-          <input
-            id={`${id}-index`}
-            className="input input--mono"
+        <Field
+          id={`${id}-index`}
+          label={t("datasources.editor.search.index")}
+          className="source-query__wide"
+        >
+          <Input
+            mono
             list={`${id}-indices`}
             value={indexText}
             autoComplete="off"
@@ -254,7 +254,7 @@ export function SearchQueryEditor({
               {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
             </FieldHint>
           )}
-        </div>
+        </Field>
         <fieldset className="source-query__choice">
           <legend className="field__label">{t("datasources.editor.search.mode")}</legend>
           {(["lucene", "dsl"] as const).map((name) => (
@@ -335,13 +335,12 @@ export function SearchQueryEditor({
           : ""}
       </FieldHint>
       <div className="query-editor__options">
-        <div className="field query-editor__step">
-          <label className="field__label" htmlFor={`${id}-size`}>
-            {t("datasources.editor.search.size")}
-          </label>
-          <input
-            id={`${id}-size`}
-            className="input"
+        <Field
+          id={`${id}-size`}
+          label={t("datasources.editor.search.size")}
+          className="query-editor__step"
+        >
+          <Input
             inputMode="numeric"
             value={sizeText}
             placeholder={String(DEFAULT_SIZE)}
@@ -369,7 +368,7 @@ export function SearchQueryEditor({
                     ? t("datasources.editor.search.sizeCapped", { max: MAX_SIZE })
                     : t("datasources.editor.search.sizeHint", { max: MAX_SIZE })}
           </p>
-        </div>
+        </Field>
         <TimeFieldControl
           id={id}
           value={value}
@@ -437,12 +436,12 @@ function DslField({
     `datasources.editor.search.template.${name}`;
   return (
     <>
-      <div className="field source-query__template">
-        <label className="field__label" htmlFor={`${id}-template`}>
-          {t("datasources.editor.gsql.template")}
-        </label>
+      <Field
+        id={`${id}-template`}
+        label={t("datasources.editor.gsql.template")}
+        className="source-query__template"
+      >
         <Select
-          id={`${id}-template`}
           value=""
           aria-describedby={hasKeyword ? undefined : `${id}-template-help`}
           onChange={(next) => {
@@ -468,7 +467,7 @@ function DslField({
             {t("datasources.editor.search.noKeyword")}
           </FieldHint>
         )}
-      </div>
+      </Field>
       <JsonField
         label={label}
         value={text}
@@ -535,13 +534,13 @@ function TimeFieldControl({
           }
         }}
       />
-      <div className="field source-query__time">
-        <label className="field__label" htmlFor={`${id}-time`}>
-          {t("datasources.editor.search.timeField")}
-        </label>
-        <input
-          id={`${id}-time`}
-          className="input input--mono"
+      <Field
+        id={`${id}-time`}
+        label={t("datasources.editor.search.timeField")}
+        className="source-query__time"
+      >
+        <Input
+          mono
           list={`${id}-time-fields`}
           disabled={!filtered && !unknown}
           value={value.timeField ?? ""}
@@ -568,7 +567,7 @@ function TimeFieldControl({
             {t("datasources.editor.search.timeUnknown")}
           </FieldHint>
         ) : null}
-      </div>
+      </Field>
     </>
   );
 }

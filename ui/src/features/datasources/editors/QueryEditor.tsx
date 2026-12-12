@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { graphSchemaQuery } from "../../graphPatterns/api";
@@ -338,13 +338,8 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </FieldHint>
       <div className="query-editor__options">
-        <div className="field query-editor__step">
-          <label className="field__label" htmlFor={stepId}>
-            {t("datasources.editor.minStep")}
-          </label>
-          <input
-            id={stepId}
-            className="input"
+        <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
+          <Input
             inputMode="decimal"
             value={step}
             aria-invalid={stepValid ? undefined : true}
@@ -364,7 +359,7 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
               {t("datasources.editor.minStepInvalid")}
             </FieldError>
           )}
-        </div>
+        </Field>
         <Checkbox
           id={instantId}
           checked={value.instant === true}

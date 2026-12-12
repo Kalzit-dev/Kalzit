@@ -3,7 +3,7 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { isRecord } from "../../../api/client";
 import type { SpanStatus } from "../../../api/generated/shapes";
 import { Button } from "../../../components/Button";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { useI18n } from "../../../i18n/i18n";
@@ -123,13 +123,8 @@ export function TraceQueryEditor({
       {mode === "search" ? (
         <>
           <div className="trace-query__grid">
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-service`}>
-                {t("traces.query.service")}
-              </label>
-              <input
-                id={`${id}-service`}
-                className="input"
+            <Field id={`${id}-service`} label={t("traces.query.service")}>
+              <Input
                 value={search.service}
                 list={`${id}-services`}
                 placeholder={tempo ? t("traces.query.any") : t("traces.query.pickService")}
@@ -142,14 +137,9 @@ export function TraceQueryEditor({
                   <option key={name} value={name} />
                 ))}
               </datalist>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-operation`}>
-                {t("traces.query.operation")}
-              </label>
-              <input
-                id={`${id}-operation`}
-                className="input"
+            </Field>
+            <Field id={`${id}-operation`} label={t("traces.query.operation")}>
+              <Input
                 value={search.operation}
                 list={`${id}-operations`}
                 placeholder={
@@ -166,14 +156,9 @@ export function TraceQueryEditor({
                   <option key={name} value={name} />
                 ))}
               </datalist>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-min`}>
-                {t("traces.query.min")}
-              </label>
-              <input
-                id={`${id}-min`}
-                className="input"
+            </Field>
+            <Field id={`${id}-min`} label={t("traces.query.min")}>
+              <Input
                 value={search.minDuration}
                 placeholder="500ms"
                 aria-invalid={minBad}
@@ -183,14 +168,9 @@ export function TraceQueryEditor({
                 }
                 onKeyDown={onEnter}
               />
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-max`}>
-                {t("traces.query.max")}
-              </label>
-              <input
-                id={`${id}-max`}
-                className="input"
+            </Field>
+            <Field id={`${id}-max`} label={t("traces.query.max")}>
+              <Input
                 value={search.maxDuration}
                 placeholder={t("traces.query.noLimit")}
                 aria-invalid={maxBad}
@@ -200,7 +180,7 @@ export function TraceQueryEditor({
                 }
                 onKeyDown={onEnter}
               />
-            </div>
+            </Field>
             <div className="field">
               <span className="field__label" id={`${id}-status`}>
                 {t("traces.status")}
@@ -224,13 +204,8 @@ export function TraceQueryEditor({
                 ))}
               </div>
             </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-limit`}>
-                {t("traces.query.limit")}
-              </label>
-              <input
-                id={`${id}-limit`}
-                className="input"
+            <Field id={`${id}-limit`} label={t("traces.query.limit")}>
+              <Input
                 type="number"
                 min={1}
                 max={MAX_SEARCH_LIMIT}
@@ -239,7 +214,7 @@ export function TraceQueryEditor({
                 onChange={(event) => setSearch({ ...search, limit: event.currentTarget.value })}
                 onKeyDown={onEnter}
               />
-            </div>
+            </Field>
           </div>
           {minBad || maxBad ? (
             <FieldError id={`${id}-duration`} announce={false}>
@@ -258,8 +233,8 @@ export function TraceQueryEditor({
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: tags are edited in place; their order is fixed
                 <div key={index} className="trace-query__tag">
-                  <input
-                    className="input input--mono"
+                  <Input
+                    mono
                     value={key}
                     list={`${id}-tags`}
                     placeholder="http.status_code"
@@ -269,8 +244,8 @@ export function TraceQueryEditor({
                     onKeyDown={onEnter}
                   />
                   <span aria-hidden="true">=</span>
-                  <input
-                    className="input input--mono"
+                  <Input
+                    mono
                     value={value}
                     placeholder="500"
                     aria-label={t("traces.query.tagValue", { n: index + 1 })}
@@ -334,13 +309,9 @@ export function TraceQueryEditor({
         />
       ) : null}
       {mode === "traceId" ? (
-        <div className="field trace-query__id">
-          <label className="field__label" htmlFor={`${id}-trace`}>
-            {t("traces.col.id")}
-          </label>
-          <input
-            id={`${id}-trace`}
-            className="input input--mono"
+        <Field id={`${id}-trace`} label={t("traces.col.id")} className="trace-query__id">
+          <Input
+            mono
             value={traceId}
             spellCheck={false}
             aria-invalid={traceId.trim() !== "" && !validTraceId(traceId)}
@@ -360,7 +331,7 @@ export function TraceQueryEditor({
           >
             {t("datasources.reason.trace.id_invalid")}
           </p>
-        </div>
+        </Field>
       ) : null}
     </div>
   );

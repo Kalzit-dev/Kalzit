@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { Button } from "../../../components/Button";
-import { FieldHint } from "../../../components/Field";
+import { Field, FieldHint, Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { datasourceQuery } from "../api";
 import { reasonText } from "../reasons";
@@ -187,13 +187,13 @@ export function HttpJsonQueryEditor({
       <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
       <StoredProblems problems={problems} onRemove={() => update(value)} />
       <p className="source-query__method">{t("datasources.editor.http.methodGet")}</p>
-      <div className="field source-query__wide">
-        <label className="field__label" htmlFor={`${id}-path`}>
-          {t("datasources.editor.http.path")}
-        </label>
-        <input
-          id={`${id}-path`}
-          className="input input--mono"
+      <Field
+        id={`${id}-path`}
+        label={t("datasources.editor.http.path")}
+        className="source-query__wide"
+      >
+        <Input
+          mono
           value={pathText}
           autoComplete="off"
           spellCheck={false}
@@ -213,7 +213,7 @@ export function HttpJsonQueryEditor({
             ? (reasonText(t, { reason: "http_json.path_invalid" }) ?? "")
             : t("datasources.editor.http.pathHint")}
         </p>
-      </div>
+      </Field>
       <fieldset className="source-query__params">
         <legend className="field__label">{t("datasources.editor.http.params")}</legend>
         {rows.length === 0 ? (
@@ -230,8 +230,8 @@ export function HttpJsonQueryEditor({
               const n = index + 1;
               return (
                 <li key={row.key} className="source-query__param">
-                  <input
-                    className="input input--mono"
+                  <Input
+                    mono
                     aria-label={t("datasources.editor.http.paramName", { n })}
                     value={row.name}
                     autoComplete="off"
@@ -264,8 +264,8 @@ export function HttpJsonQueryEditor({
                       <option value="false">{t("datasources.editor.http.bool.false")}</option>
                     </Select>
                   ) : (
-                    <input
-                      className="input input--mono"
+                    <Input
+                      mono
                       aria-label={t("datasources.editor.http.paramValue", { n })}
                       value={row.value}
                       inputMode={row.type === "number" ? "decimal" : undefined}
@@ -320,13 +320,13 @@ export function HttpJsonQueryEditor({
         </div>
         <FieldHint>{t("datasources.editor.http.paramsHint")}</FieldHint>
       </fieldset>
-      <div className="field source-query__wide">
-        <label className="field__label" htmlFor={`${id}-documents`}>
-          {t("datasources.editor.http.documentsPath")}
-        </label>
-        <input
-          id={`${id}-documents`}
-          className="input input--mono"
+      <Field
+        id={`${id}-documents`}
+        label={t("datasources.editor.http.documentsPath")}
+        className="source-query__wide"
+      >
+        <Input
+          mono
           value={documentsText}
           autoComplete="off"
           spellCheck={false}
@@ -342,7 +342,7 @@ export function HttpJsonQueryEditor({
         <FieldHint id={`${id}-documents-help`}>
           {t("datasources.editor.http.documentsPathHint")}
         </FieldHint>
-      </div>
+      </Field>
       {url === undefined ? null : (
         <p className="source-query__url">
           <span className="field__label">{t("datasources.editor.http.request")}</span>{" "}

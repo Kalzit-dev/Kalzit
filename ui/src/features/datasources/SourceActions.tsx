@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -411,12 +412,8 @@ function ShareDialog({
             loadingMore={teams.loadingMore}
           />
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={ids.level}>
-            {t("datasources.bulk.shareLevel")}
-          </label>
+        <Field id={ids.level} label={t("datasources.bulk.shareLevel")}>
           <Select
-            id={ids.level}
             value={level}
             onChange={(next) => {
               const found = levels.find((candidate) => candidate === next);
@@ -431,7 +428,7 @@ function ShareDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </div>
     </Dialog>
   );

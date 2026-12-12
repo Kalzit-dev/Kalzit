@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { schemaQuery } from "../api";
 import {
@@ -52,12 +52,8 @@ export function InfluxQueryEditor({
   return (
     <div className="query-editor">
       <div className="query-editor__options">
-        <div className="field">
-          <label className="field__label" htmlFor={languageId}>
-            {t("datasources.editor.influx.language")}
-          </label>
+        <Field id={languageId} label={t("datasources.editor.influx.language")}>
           <Select
-            id={languageId}
             className="input"
             value={language}
             onChange={(next) => onChange(influxQuery(next as InfluxLanguage, text))}
@@ -68,7 +64,7 @@ export function InfluxQueryEditor({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </div>
       <CodeEditor
         // A new editor per language, so highlighting and completion follow the choice.
@@ -183,13 +179,12 @@ export function LokiQueryEditor({
         {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </FieldHint>
       <div className="query-editor__options">
-        <div className="field query-editor__step">
-          <label className="field__label" htmlFor={limitId}>
-            {t("datasources.editor.loki.limit")}
-          </label>
-          <input
-            id={limitId}
-            className="input"
+        <Field
+          id={limitId}
+          label={t("datasources.editor.loki.limit")}
+          className="query-editor__step"
+        >
+          <Input
             inputMode="numeric"
             value={limit}
             aria-invalid={limitValid ? undefined : true}
@@ -212,13 +207,9 @@ export function LokiQueryEditor({
               {t("datasources.editor.loki.limitInvalid")}
             </FieldError>
           )}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={directionId}>
-            {t("datasources.editor.loki.direction")}
-          </label>
+        </Field>
+        <Field id={directionId} label={t("datasources.editor.loki.direction")}>
           <Select
-            id={directionId}
             className="input"
             value={value.direction ?? "backward"}
             onChange={(next) => update({ direction: next as "backward" | "forward" })}
@@ -226,14 +217,9 @@ export function LokiQueryEditor({
             <option value="backward">{t("datasources.editor.loki.backward")}</option>
             <option value="forward">{t("datasources.editor.loki.forward")}</option>
           </Select>
-        </div>
-        <div className="field query-editor__step">
-          <label className="field__label" htmlFor={stepId}>
-            {t("datasources.editor.minStep")}
-          </label>
-          <input
-            id={stepId}
-            className="input"
+        </Field>
+        <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
+          <Input
             inputMode="decimal"
             value={step}
             aria-invalid={stepValid ? undefined : true}
@@ -253,7 +239,7 @@ export function LokiQueryEditor({
               {t("datasources.editor.minStepInvalid")}
             </FieldError>
           )}
-        </div>
+        </Field>
         <Checkbox
           id={instantId}
           checked={value.instant === true}
