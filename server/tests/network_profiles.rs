@@ -162,6 +162,9 @@ fn certificate() -> (String, String, String) {
 /// request, or `{"ok":true}` with `json`. Answers the address, the PEM and its SHA-256.
 #[expect(clippy::disallowed_methods, reason = "a test target, not an API route")]
 async fn tls_target(json: bool) -> (SocketAddr, String, String) {
+    // The target's TLS needs the process-level provider, which `test_app` installs; a test may
+    // start its target first (each test is a process of its own under nextest).
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let (cert, key, sha) = certificate();
     let app = if json {
         Router::new().fallback(axum::routing::any(|| async { axum::Json(json!({ "ok": true })) }))
