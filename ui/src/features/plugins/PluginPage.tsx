@@ -5,6 +5,7 @@ import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { LazyPiece } from "../../components/LazyPiece";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -969,11 +970,7 @@ function ApproveDialog({ plugin, onClose }: { plugin: Plugin; onClose: () => voi
           aria-invalid={tried && !granted}
           onChange={(event) => setGranted(event.currentTarget.checked)}
         />
-        {tried && !granted ? (
-          <p className="field__error" role="alert">
-            {t("plugins.install.grantFirst")}
-          </p>
-        ) : null}
+        {tried && !granted ? <FieldError>{t("plugins.install.grantFirst")}</FieldError> : null}
         {approve.error === null ? null : (
           <p className="plugins-note plugins-note--danger" role="alert">
             <Icon name="alert" />

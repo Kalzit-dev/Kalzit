@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Field, FieldError, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/Switch";
 import { useI18n } from "../../i18n/i18n";
@@ -322,16 +323,19 @@ function RiskDialog({
             <li>{t("plugins.risk.audit")}</li>
           </ul>
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={inputId}>
-            {t("plugins.risk.type")}{" "}
-            <strong className="plugins-mono" translate="no">
-              {name}
-            </strong>
-          </label>
-          <input
-            id={inputId}
-            className="input input--mono"
+        <Field
+          id={inputId}
+          label={
+            <>
+              {t("plugins.risk.type")}{" "}
+              <strong className="plugins-mono" translate="no">
+                {name}
+              </strong>
+            </>
+          }
+        >
+          <Input
+            mono
             autoComplete="off"
             spellCheck={false}
             value={typed}
@@ -341,12 +345,8 @@ function RiskDialog({
               setWrong(false);
             }}
           />
-          {wrong && !matches ? (
-            <p className="field__error" role="alert">
-              {t("plugins.risk.mismatch")}
-            </p>
-          ) : null}
-        </div>
+          {wrong && !matches ? <FieldError>{t("plugins.risk.mismatch")}</FieldError> : null}
+        </Field>
       </div>
     </Dialog>
   );
@@ -434,30 +434,17 @@ function AddKeyDialog({
     >
       <div className="plugin-dialog">
         <p className="plugins-hint">{t("plugins.trust.addLead")}</p>
-        <div className="field">
-          <label className="field__label" htmlFor={nameId}>
-            {t("plugins.trust.name")}
-          </label>
-          <input
-            id={nameId}
-            className="input"
+        <Field id={nameId} label={t("plugins.trust.name")}>
+          <Input
             value={name}
             aria-invalid={nameError !== undefined}
             onChange={(event) => setName(event.currentTarget.value)}
           />
-          {nameError === undefined ? null : (
-            <p className="field__error" role="alert">
-              {nameError}
-            </p>
-          )}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={keyId}>
-            {t("plugins.trust.publicKey")}
-          </label>
-          <textarea
-            id={keyId}
-            className="input input--mono"
+          {nameError === undefined ? null : <FieldError>{nameError}</FieldError>}
+        </Field>
+        <Field id={keyId} label={t("plugins.trust.publicKey")}>
+          <Textarea
+            mono
             rows={3}
             spellCheck={false}
             value={text}
@@ -471,12 +458,8 @@ function AddKeyDialog({
           <span className="field__hint" id={`${keyId}-hint`}>
             {t("plugins.trust.publicKeyHint")}
           </span>
-          {keyError === undefined ? null : (
-            <p className="field__error" role="alert">
-              {keyError}
-            </p>
-          )}
-        </div>
+          {keyError === undefined ? null : <FieldError>{keyError}</FieldError>}
+        </Field>
         {fingerprint === null ? null : (
           <div className="plugin-fingerprint">
             <span className="plugin-dialog__heading">{t("plugins.trust.fingerprint")}</span>
@@ -505,9 +488,7 @@ function AddKeyDialog({
           onChange={(event) => setCompared(event.currentTarget.checked)}
         />
         {tried && !compared && fingerprint !== null ? (
-          <p className="field__error" role="alert">
-            {t("plugins.trust.compareFirst")}
-          </p>
+          <FieldError>{t("plugins.trust.compareFirst")}</FieldError>
         ) : null}
         {otherError === undefined ? null : (
           <p className="plugins-note plugins-note--danger" role="alert">

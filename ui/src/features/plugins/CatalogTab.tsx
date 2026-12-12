@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type FormEvent, Fragment, type ReactNode, useDeferredValue, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/Switch";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
@@ -400,9 +401,9 @@ function SettingsCard({
             <p className="plugins-hint">{t("plugins.catalog.urlText")}</p>
           </div>
           <div className="catalog-setting__control">
-            <input
+            <Input
               id={urlId}
-              className="input input--mono"
+              mono
               type="url"
               inputMode="url"
               autoComplete="off"
@@ -416,11 +417,11 @@ function SettingsCard({
               onBlur={() => saveUrl()}
             />
             {urlError === null ? null : (
-              <p className="field__error" id={`${urlId}-error`} role="alert">
+              <FieldError id={`${urlId}-error`}>
                 {errorReason(urlError) === undefined
                   ? t("plugins.catalog.urlInvalid")
                   : errorMessage(t, urlError)}
-              </p>
+              </FieldError>
             )}
           </div>
         </div>
