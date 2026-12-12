@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -390,9 +391,9 @@ export function RangePopover({
                   : ""}
             </p>
             <div className="time-picker__actions">
-              <button type="submit" className="button button--primary">
+              <Button variant="primary" type="submit">
                 {t("dashboards.time.apply")}
-              </button>
+              </Button>
               <IconButton
                 icon="copy"
                 label={t("toolbar.time.copy")}

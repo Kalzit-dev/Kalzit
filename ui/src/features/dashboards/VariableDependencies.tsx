@@ -1,3 +1,4 @@
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { type DependencyReport, dependencies, type VariableUse } from "./dependencies";
@@ -59,13 +60,9 @@ export function VariableDependencies({
             })}
           </span>
           {onCreate === undefined || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.name) ? null : (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={() => onCreate(entry.name)}
-            >
+            <Button size="small" onClick={() => onCreate(entry.name)}>
               {t("dependencies.create", { name: entry.name })}
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -95,13 +92,13 @@ export function VariableDependencies({
                     <span className="dependencies__unused">
                       <span className="dependencies__muted">{t("dependencies.nowhere")}</span>
                       {onRemove === undefined ? null : (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           onClick={() => onRemove(variable.name)}
                         >
                           {t("dashboards.variables.remove", { name: variable.name })}
-                        </button>
+                        </Button>
                       )}
                     </span>
                   )}

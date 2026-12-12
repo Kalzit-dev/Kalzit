@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useId, useState } from "react";
+import { Button } from "../../components/Button";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
@@ -89,23 +90,19 @@ export function SaveDialog({
       size="large"
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
           {onSaveCopy === undefined ? null : (
-            <button type="button" className="button button--secondary" onClick={onSaveCopy}>
-              {t("dashboards.save.copy")}
-            </button>
+            <Button onClick={onSaveCopy}>{t("dashboards.save.copy")}</Button>
           )}
-          <button
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={busy || nothing}
             aria-disabled={busy || nothing}
           >
             {busy ? t("dashboards.save.saving") : t("dashboards.save.submit")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -375,30 +372,16 @@ export function ConflictDialog({
       size="large"
       actions={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={onClose}
-            data-autofocus
-          >
+          <Button onClick={onClose} data-autofocus>
             {t("dashboards.conflict.keepEditing")}
-          </button>
-          <button type="button" className="button button--secondary" onClick={onTakeTheirs}>
-            {t("dashboards.conflict.takeTheirs")}
-          </button>
+          </Button>
+          <Button onClick={onTakeTheirs}>{t("dashboards.conflict.takeTheirs")}</Button>
           {onSaveCopy === undefined ? null : (
-            <button type="button" className="button button--secondary" onClick={onSaveCopy}>
-              {t("dashboards.conflict.saveCopy")}
-            </button>
+            <Button onClick={onSaveCopy}>{t("dashboards.conflict.saveCopy")}</Button>
           )}
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={onOverwrite}
-            disabled={busy}
-          >
+          <Button variant="primary" onClick={onOverwrite} disabled={busy}>
             {t("dashboards.conflict.overwrite")}
-          </button>
+          </Button>
         </>
       }
     >

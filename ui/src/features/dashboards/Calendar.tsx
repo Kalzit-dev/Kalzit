@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { normalizeWall, weekdayOf } from "../../lib/zonedTime";
@@ -140,27 +141,27 @@ export function Calendar({ start, end, today, firstDay, onPick, label }: Calenda
   return (
     <div className="calendar">
       <div className="calendar__head">
-        <button
-          type="button"
-          className="button button--ghost icon-button"
+        <Button
+          variant="ghost"
+          className="icon-button"
           aria-label={t("toolbar.calendar.previousMonth")}
           title={t("toolbar.calendar.previousMonth")}
           onClick={() => setShown((s) => normalMonth(s, -1))}
         >
           <Icon name="back" />
-        </button>
+        </Button>
         <span className="calendar__month" aria-live="polite">
           {monthName}
         </span>
-        <button
-          type="button"
-          className="button button--ghost icon-button"
+        <Button
+          variant="ghost"
+          className="icon-button"
           aria-label={t("toolbar.calendar.nextMonth")}
           title={t("toolbar.calendar.nextMonth")}
           onClick={() => setShown((s) => normalMonth(s, 1))}
         >
           <Icon name="chevron" />
-        </button>
+        </Button>
       </div>
       <table
         className="calendar__grid"

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
@@ -125,18 +126,13 @@ export function PanelInspector({
           </p>
         </div>
       </div>
-      <button
-        type="button"
-        className="button button--secondary inspector__open"
-        {...shortcutProps("panel.edit")}
-        onClick={actions.onEdit}
-      >
+      <Button className="inspector__open" {...shortcutProps("panel.edit")} onClick={actions.onEdit}>
         {t("dashboardTools.inspector.openEditor")}
         <Icon name="external" />
         <span aria-hidden="true">
           <Kbd>E</Kbd>
         </span>
-      </button>
+      </Button>
 
       <InspectorSection title={t("dashboardTools.inspector.general")} open>
         <TextField

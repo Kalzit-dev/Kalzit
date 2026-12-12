@@ -2103,13 +2103,7 @@ function DashboardView({
           icon="dashboards"
           title={t("dashboards.editor.notFound.title")}
           actions={
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => leaveEditor("keep")}
-            >
-              {t("dashboards.editor.back")}
-            </button>
+            <Button onClick={() => leaveEditor("keep")}>{t("dashboards.editor.back")}</Button>
           }
         >
           {t("dashboards.editor.notFound.text")}
@@ -2400,13 +2394,7 @@ function DashboardView({
         unsaved={dirty}
         access={
           canAccess ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setDialog({ kind: "access" })}
-            >
-              {t("dashboards.access")}
-            </button>
+            <Button onClick={() => setDialog({ kind: "access" })}>{t("dashboards.access")}</Button>
           ) : null
         }
         onDirtyChange={(changed) => {
@@ -2637,15 +2625,14 @@ function DashboardView({
               <Icon name="alert" />
               <span>{t("dashboards.inTrash")}</span>
               {canDelete ? (
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => restore.mutate()}
                   disabled={restore.isPending}
                   aria-label={t("dashboards.trash.restoreNamed", { title: dashboardTitle })}
                 >
                   {t("dashboards.trash.restore")}
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -2708,21 +2695,13 @@ function DashboardView({
                     title={t("dashboards.noPanels.title")}
                     actions={
                       draft !== null ? (
-                        <button
-                          type="button"
-                          className="button button--primary"
-                          onClick={() => addPanel()}
-                        >
+                        <Button variant="primary" onClick={() => addPanel()}>
                           {t("dashboards.addPanel")}
-                        </button>
+                        </Button>
                       ) : canEdit ? (
-                        <button
-                          type="button"
-                          className="button button--primary"
-                          onClick={() => setDraft(dashboard.model)}
-                        >
+                        <Button variant="primary" onClick={() => setDraft(dashboard.model)}>
                           {t("dashboards.edit")}
-                        </button>
+                        </Button>
                       ) : undefined
                     }
                   >

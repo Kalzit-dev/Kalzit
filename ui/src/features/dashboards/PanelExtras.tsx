@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { isRecord } from "../../api/client";
+import { Button } from "../../components/Button";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { isCompleteLink, parseDataLinks } from "../../panels/dataLinks";
@@ -101,9 +102,7 @@ export function PanelExtras({
       {!shows("library") ? null : libraryName === undefined ? (
         onMakeLibrary === undefined ? null : (
           <OptionField label={t("libraryPanels.make")} value={null}>
-            <button type="button" className="button button--secondary" onClick={onMakeLibrary}>
-              {t("libraryPanels.make")}
-            </button>
+            <Button onClick={onMakeLibrary}>{t("libraryPanels.make")}</Button>
           </OptionField>
         )
       ) : (
@@ -113,13 +112,9 @@ export function PanelExtras({
           className="panel-extras__library"
         >
           <p className="field__hint">{t("libraryPanels.linkedHint", { name: libraryName })}</p>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => onChange((p) => without(p, "libraryPanelId", undefined))}
-          >
+          <Button onClick={() => onChange((p) => without(p, "libraryPanelId", undefined))}>
             {t("libraryPanels.unlink")}
-          </button>
+          </Button>
         </OptionField>
       )}
       {rows.length === 0 || !shows("row") ? null : (
@@ -302,9 +297,8 @@ export function PanelExtras({
                 mono
                 autoComplete="off"
               />
-              <button
-                type="button"
-                className="button button--ghost"
+              <Button
+                variant="ghost"
                 onClick={() => {
                   setLinks(links.filter((_, i) => i !== index));
                   setLinkKeys((keys) => keys.filter((_, i) => i !== index));
@@ -313,19 +307,17 @@ export function PanelExtras({
                 {t("dashboardTools.links.remove", {
                   title: link.title === "" ? t("dashboardTools.links.untitled") : link.title,
                 })}
-              </button>
+              </Button>
             </div>
           ))}
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             onClick={() => {
               setLinks([...links, { title: "", url: "https://" }]);
               setLinkKeys((keys) => [...keys, crypto.randomUUID()]);
             }}
           >
             {t("dashboardTools.dataLinks.add")}
-          </button>
+          </Button>
         </OptionField>
       )}
     </>

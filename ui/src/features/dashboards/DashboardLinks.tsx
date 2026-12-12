@@ -2,6 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { useFloatingMenu } from "../../shell/useFloatingMenu";
@@ -171,10 +172,11 @@ function LinksMenu({
   return (
     <nav className="dash-links dash-links--menu" aria-label={t("dashboardTools.links.title")}>
       <div className="menu-anchor variables__anchor" ref={anchorRef}>
-        <button
+        <Button
+          variant="ghost"
+          size="small"
+          className="dash-links__button"
           ref={buttonRef}
-          type="button"
-          className="button button--ghost button--small dash-links__button"
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
@@ -183,7 +185,7 @@ function LinksMenu({
         >
           {t("dashboardTools.links.menu")}
           <Icon name="chevronDown" className="variables__chevron" />
-        </button>
+        </Button>
         {open
           ? createPortal(
               <div

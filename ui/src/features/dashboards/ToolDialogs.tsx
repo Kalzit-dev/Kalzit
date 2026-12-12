@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { Button } from "../../components/Button";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -95,12 +96,10 @@ export function RowDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button type="submit" form={formId} className="button button--primary">
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId}>
             {t("dashboards.editor.apply")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -181,17 +180,15 @@ export function SaveAsDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={save.isPending || title.trim() === ""}
           >
             {t("dashboardTools.saveAs.submit")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -282,17 +279,15 @@ export function CopyPanelDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={target === null || copy.isPending}
           >
             {t("dashboardTools.copy.submit")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -388,12 +383,9 @@ export function JsonModelDialog({
   // Read only, the close button in the title line is the way out: no second Close below.
   const actions = readOnly ? undefined : (
     <>
-      <button type="button" className="button button--secondary" onClick={close}>
-        {t("dashboards.dialog.cancel")}
-      </button>
-      <button
-        type="button"
-        className="button button--primary"
+      <Button onClick={close}>{t("dashboards.dialog.cancel")}</Button>
+      <Button
+        variant="primary"
         disabled={check.isPending}
         onClick={() => {
           setProblem(null);
@@ -401,7 +393,7 @@ export function JsonModelDialog({
         }}
       >
         {t("dashboardTools.json.apply")}
-      </button>
+      </Button>
     </>
   );
   return (
@@ -476,17 +468,15 @@ export function MakeLibraryDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={create.isPending || name.trim() === ""}
           >
             {t("libraryPanels.makeSubmit")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -545,17 +535,10 @@ export function LibraryPickerDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={picked === null}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={picked === null}>
             {t("libraryPanels.pickSubmit")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -634,22 +617,12 @@ export function LibrarySaveDialog({
       onClose={onClose}
       actions={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={onClose}
-            data-autofocus
-          >
+          <Button onClick={onClose} data-autofocus>
             {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={onConfirm}
-            disabled={busy}
-          >
+          </Button>
+          <Button variant="primary" onClick={onConfirm} disabled={busy}>
             {t("libraryPanels.saveConfirm")}
-          </button>
+          </Button>
         </>
       }
     >

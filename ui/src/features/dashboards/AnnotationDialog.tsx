@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { Button } from "../../components/Button";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -200,26 +201,14 @@ export function AnnotationDialog(props: Props) {
       actions={
         <>
           {existing === undefined ? null : (
-            <button
-              type="button"
-              className="button button--danger"
-              onClick={() => remove.mutate()}
-              disabled={remove.isPending}
-            >
+            <Button variant="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
               {t("annotations.delete")}
-            </button>
+            </Button>
           )}
-          <button type="button" className="button button--secondary" onClick={props.onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={props.onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("annotations.save")}
-          </button>
+          </Button>
         </>
       }
     >

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { useI18n } from "../../i18n/i18n";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -93,23 +94,12 @@ export function PlaylistPlayer() {
           <span className="player__position" aria-live="polite">
             {t("playlists.position", { n: (index % items.length) + 1, count: items.length })}
           </span>
-          <button type="button" className="button button--secondary" onClick={() => step(-1)}>
-            {t("playlists.previous")}
-          </button>
-          <button
-            type="button"
-            className="button button--secondary"
-            aria-pressed={paused}
-            onClick={() => setPaused((p) => !p)}
-          >
+          <Button onClick={() => step(-1)}>{t("playlists.previous")}</Button>
+          <Button aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
             {paused ? t("playlists.resume") : t("playlists.pause")}
-          </button>
-          <button type="button" className="button button--secondary" onClick={() => step(1)}>
-            {t("playlists.next")}
-          </button>
-          <button type="button" className="button button--secondary" onClick={stop}>
-            {t("playlists.stop")}
-          </button>
+          </Button>
+          <Button onClick={() => step(1)}>{t("playlists.next")}</Button>
+          <Button onClick={stop}>{t("playlists.stop")}</Button>
         </fieldset>
       }
     />

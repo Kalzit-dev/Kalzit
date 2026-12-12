@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
@@ -544,9 +545,8 @@ export function DashboardSettingsPage({
                     }}
                   />
                 ))}
-                <button
-                  type="button"
-                  className="button button--secondary dash-settings__add"
+                <Button
+                  className="dash-settings__add"
                   onClick={() => {
                     setVariables((list) => [
                       ...list,
@@ -558,7 +558,7 @@ export function DashboardSettingsPage({
                 >
                   <Icon name="plus" />
                   {t("dashboards.variables.add")}
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -623,10 +623,10 @@ export function DashboardSettingsPage({
       body = (
         <div className="dash-settings__plain">
           <p>{t("dashboards.settingsPage.jsonText")}</p>
-          <button type="button" className="button button--secondary" onClick={openJson}>
+          <Button onClick={openJson}>
             <Icon name="code" />
             {t("dashboardTools.json.open")}
-          </button>
+          </Button>
         </div>
       );
       break;
@@ -649,28 +649,18 @@ export function DashboardSettingsPage({
                 {t("dashboards.settingsPage.unsaved")}
               </span>
             ) : null}
-            <button type="button" className="button button--secondary" onClick={back}>
+            <Button onClick={back}>
               {dirty ? t("dashboards.settingsPage.discard") : t("dashboards.settingsPage.back")}
-            </button>
+            </Button>
             {canEdit && onApply !== undefined ? (
-              <button
-                type="button"
-                className="button button--secondary"
-                disabled={!dirty}
-                onClick={() => apply(onApply)}
-              >
+              <Button disabled={!dirty} onClick={() => apply(onApply)}>
                 {t("dashboards.editor.apply")}
-              </button>
+              </Button>
             ) : null}
             {canEdit ? (
-              <button
-                type="button"
-                className="button button--primary"
-                disabled={!dirty && !unsaved}
-                onClick={save}
-              >
+              <Button variant="primary" disabled={!dirty && !unsaved} onClick={save}>
                 {t("dashboards.settingsPage.save")}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
@@ -732,10 +722,10 @@ export function DashboardSettingsPage({
                   {t("dashboards.settingsPage.deleteTitle")}
                 </h3>
                 <p className="field__hint">{t("dashboards.settingsPage.deleteText")}</p>
-                <button type="button" className="button button--danger" onClick={onDelete}>
+                <Button variant="danger" onClick={onDelete}>
                   <Icon name="trash" />
                   {t("dashboards.settingsPage.delete")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </section>
@@ -1158,9 +1148,9 @@ function VariableEditor({
         />
       )}
       <div className="variable-editor__actions">
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           // aria-disabled, not disabled: focus stays on the button after a move to the edge.
           aria-disabled={onMoveUp === undefined}
           data-move="up"
@@ -1168,28 +1158,28 @@ function VariableEditor({
           aria-label={t("dashboards.variables.moveUp", { name: variable.name })}
         >
           <Icon name="arrowUp" />
-        </button>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        </Button>
+        <Button
+          variant="ghost"
+          size="small"
           aria-disabled={onMoveDown === undefined}
           data-move="down"
           onClick={onMoveDown}
           aria-label={t("dashboards.variables.moveDown", { name: variable.name })}
         >
           <Icon name="arrowDown" />
-        </button>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        </Button>
+        <Button
+          variant="ghost"
+          size="small"
           onClick={onDuplicate}
           aria-label={t("dashboards.variables.duplicateNamed", { name: variable.name })}
         >
           {t("dashboards.editor.duplicate")}
-        </button>
-        <button type="button" className="button button--ghost" onClick={onRemove}>
+        </Button>
+        <Button variant="ghost" onClick={onRemove}>
           {t("dashboards.variables.remove", { name: variable.name })}
-        </button>
+        </Button>
       </div>
     </section>
   );

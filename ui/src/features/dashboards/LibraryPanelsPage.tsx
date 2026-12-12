@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { buttonClass } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
@@ -133,16 +133,16 @@ function LibraryList({ orgId }: { orgId: string }) {
             </div>
             {panel.access.delete ? (
               <div className="tool-card__actions">
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                <Button
+                  variant="ghost"
+                  size="small"
                   disabled={panel.uses > 0}
                   title={panel.uses > 0 ? t("libraryPanels.inUse") : undefined}
                   onClick={() => setDeleting(panel)}
                   aria-label={t("libraryPanels.deleteNamed", { name: panel.name })}
                 >
                   {t("libraryPanels.delete")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </li>

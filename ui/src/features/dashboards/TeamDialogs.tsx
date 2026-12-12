@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Button } from "../../components/Button";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -62,17 +63,15 @@ export function TeamSpaceDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={create.isPending || teamId === ""}
           >
             {t("dashboards.team.newSpaceCreate")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -186,17 +185,10 @@ export function OwnerDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("dashboards.team.ownerSave")}
-          </button>
+          </Button>
         </>
       }
     >

@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
@@ -194,37 +195,34 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
                 {item.deletedAt === null ? "" : format.format(item.deletedAt)}
               </TableCell>
               <TableCell actions>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => restore.mutate(item)}
                   disabled={restore.isPending}
                   aria-label={t("dashboards.trash.restoreNamed", { title: item.name })}
                 >
                   {t("dashboards.trash.restore")}
-                </button>{" "}
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                </Button>{" "}
+                <Button
+                  variant="ghost"
+                  size="small"
                   onClick={() => setPurging(item)}
                   aria-label={t("dashboards.trash.purgeNamed", { title: item.name })}
                 >
                   {t("dashboards.trash.purge")}
-                </button>
+                </Button>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
       {dashboards.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
+        <Button
           onClick={() => void dashboards.fetchNextPage()}
           disabled={dashboards.isFetchingNextPage}
         >
           {t("dashboards.loadMore")}
-        </button>
+        </Button>
       ) : null}
       {purging === null ? null : (
         <ConfirmDialog

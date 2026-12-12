@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { placeMenu } from "../../components/menuPlacement";
 import { isInsideSelectPopup, Select } from "../../components/Select";
@@ -368,12 +369,12 @@ function FilterEditor({
         </div>
       </div>
       <div className="filter-editor__actions">
-        <button type="button" className="button button--secondary button--small" onClick={onClose}>
+        <Button size="small" onClick={onClose}>
           {t("dashboards.filters.cancel")}
-        </button>
-        <button type="button" className="button button--primary button--small" onClick={apply}>
+        </Button>
+        <Button variant="primary" size="small" onClick={apply}>
           {t("dashboards.filters.apply")}
-        </button>
+        </Button>
       </div>
     </div>,
     document.body,

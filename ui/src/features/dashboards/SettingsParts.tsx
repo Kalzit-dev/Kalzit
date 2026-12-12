@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Button } from "../../components/Button";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -126,29 +127,26 @@ export function LinksEditor({
               onChange={(event) => update(index, { ...link, newTab: event.currentTarget.checked })}
               label={t("dashboardTools.links.newTab")}
             />
-            <button
-              type="button"
-              className="button button--ghost"
+            <Button
+              variant="ghost"
               onClick={() => {
                 onChange(links.filter((_, i) => i !== index));
                 setKeys((list) => list.filter((_, i) => i !== index));
               }}
             >
               {t("dashboardTools.links.remove", { title: label })}
-            </button>
+            </Button>
           </section>
         );
       })}
-      <button
-        type="button"
-        className="button button--secondary"
+      <Button
         onClick={() => {
           onChange([...links, { type: "url", title: "", url: "https://" }]);
           setKeys((list) => [...list, crypto.randomUUID()]);
         }}
       >
         {t("dashboardTools.links.add")}
-      </button>
+      </Button>
     </fieldset>
   );
 }
@@ -257,19 +255,13 @@ export function AnnotationQueriesEditor({
               onChange={(event) => update(index, { enabled: event.currentTarget.checked })}
               label={t("annotations.queries.enabled")}
             />
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => onChange(queries.filter((_, i) => i !== index))}
-            >
+            <Button variant="ghost" onClick={() => onChange(queries.filter((_, i) => i !== index))}>
               {t("annotations.queries.remove", { name: query.name })}
-            </button>
+            </Button>
           </section>
         );
       })}
-      <button
-        type="button"
-        className="button button--secondary"
+      <Button
         onClick={() =>
           onChange([
             ...queries,
@@ -284,7 +276,7 @@ export function AnnotationQueriesEditor({
         }
       >
         {t("annotations.queries.add")}
-      </button>
+      </Button>
     </fieldset>
   );
 }

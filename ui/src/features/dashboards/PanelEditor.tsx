@@ -251,9 +251,9 @@ export function LinkedQueriesPiece({
       failed={(retry) => (
         <div className="notice notice--danger" role="alert">
           <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
-          <button type="button" className="button button--secondary button--small" onClick={retry}>
+          <Button size="small" onClick={retry}>
             {t("common.retry")}
-          </button>
+          </Button>
         </div>
       )}
     />
@@ -287,9 +287,9 @@ function InterplayEditorPiece(props: InterplayEditorProps) {
       failed={(retry) => (
         <div className="notice notice--danger" role="alert">
           <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
-          <button type="button" className="button button--secondary button--small" onClick={retry}>
+          <Button size="small" onClick={retry}>
             {t("common.retry")}
-          </button>
+          </Button>
         </div>
       )}
     />
@@ -1186,9 +1186,8 @@ export function PanelEditor({
     <section className="panel-editor" aria-label={editorTitle}>
       <Breadcrumbs crumbs={[...crumbs, { label: editorTitle }]} />
       <div className="panel-editor__bar">
-        <button
-          type="button"
-          className="button button--secondary panel-editor__back"
+        <Button
+          className="panel-editor__back"
           onClick={back}
           title={
             fromView === undefined
@@ -1200,7 +1199,7 @@ export function PanelEditor({
           <span className="panel-editor__back-label">
             {fromView === undefined ? t("dashboards.editor.back") : fromView.dashboardTitle}
           </span>
-        </button>
+        </Button>
         <h1 className="panel-editor__title" id={titleId} ref={headingRef} tabIndex={-1}>
           <span className="panel-editor__label">{editorTitle}</span>
           <PanelName name={look.title === "" ? t("dashboards.panel.untitled") : look.title} />
@@ -1367,14 +1366,14 @@ function EditorPreview({
   return (
     <section className="panel-editor__preview" aria-label={t("dashboards.editor.preview")}>
       <div className="panel-editor__preview-bar">
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           aria-pressed={tableView}
           onClick={() => onTableView(!tableView)}
         >
           {t("dashboards.editor.tableView")}
-        </button>
+        </Button>
       </div>
       {notice === null ? null : (
         <p className="field__error" role="alert">
@@ -1528,9 +1527,10 @@ function EditorSplits({
           <h2 className="options-pane__heading" id={`${idPrefix}-options-heading`}>
             {t("dashboards.editor.options")}
           </h2>
-          <button
-            type="button"
-            className="button button--ghost button--small options-pane__toggle"
+          <Button
+            variant="ghost"
+            size="small"
+            className="options-pane__toggle"
             aria-expanded={!collapsed}
             aria-controls={`${idPrefix}-options-body`}
             onClick={() => keep({ ...layout, collapsed: !collapsed })}
@@ -1542,7 +1542,7 @@ function EditorSplits({
             }
           >
             <Icon name="sidebar" />
-          </button>
+          </Button>
         </div>
         <div className="options-pane__body" id={`${idPrefix}-options-body`} hidden={collapsed}>
           {options}
@@ -1818,12 +1818,7 @@ function OptionsPane({
             <div className="editor-trace-step">
               <p className="field__hint">{t("dashboards.editor.traceNeedsStep")}</p>
               {(["spanTable", "serviceMap"] as const).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  className="button button--secondary button--small"
-                  onClick={() => onTraceStep(type)}
-                >
+                <Button size="small" key={type} onClick={() => onTraceStep(type)}>
                   <Icon name="plus" />
                   {t("dashboards.editor.traceAddStep", {
                     shape: t("analysis.shape.change", {
@@ -1831,7 +1826,7 @@ function OptionsPane({
                       to: t(type === "spanTable" ? "analysis.shape.frame" : "analysis.shape.graph"),
                     }),
                   })}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -2202,15 +2197,10 @@ function TargetList({
         />
       ))}
       {mayQuery ? (
-        <button
-          type="button"
-          className="button button--secondary button--small target-add"
-          onClick={onAdd}
-          disabled={!canAdd}
-        >
+        <Button size="small" className="target-add" onClick={onAdd} disabled={!canAdd}>
           <Icon name="plus" />
           {t("dashboards.editor.addQuery")}
-        </button>
+        </Button>
       ) : null}
       {noSources ? <p className="field__hint">{t("dashboards.editor.noDatasources")}</p> : null}
       {mayQuery ? null : <p className="field__hint">{t("dashboards.editor.noQueryRight")}</p>}
@@ -2280,30 +2270,29 @@ const TargetEditor = memo(function TargetEditor({
       <section className="target" aria-label={t("dashboards.inspect.query", { refId })}>
         <div className="target__header">
           <span className="target__ref">{refId}</span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => onRemove(refId)}
             aria-label={t("dashboards.editor.removeQuery", { refId })}
           >
             {t("dashboards.editor.remove")}
-          </button>
+          </Button>
         </div>
         <pre className="target__stored">{queryText(target.query)}</pre>
         <p className="field__hint">{t("dashboards.editor.readOnlyQuery")}</p>
         <div className="target__footer">
           <span className="target__shortcut" />
           {stats === null ? null : <span className="target__stats">{stats}</span>}
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={onRun}
             disabled={runBlocked}
             aria-label={t("dashboards.editor.runAll")}
             title={t("dashboards.editor.runAll")}
           >
             {t("dashboards.editor.run")}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -2324,16 +2313,17 @@ const TargetEditor = memo(function TargetEditor({
       onBlur={onBlur}
     >
       <div className="target__header">
-        <button
-          type="button"
-          className="button button--ghost button--small target__toggle"
+        <Button
+          variant="ghost"
+          size="small"
+          className="target__toggle"
           aria-expanded={!collapsed}
           aria-controls={`${id}-body`}
           aria-label={t("dashboards.editor.foldQuery", { refId })}
           onClick={() => setCollapsed((current) => !current)}
         >
           <Icon name="chevron" className="target__chevron" />
-        </button>
+        </Button>
         <span className="target__ref">{refId}</span>
         <label className="visually-hidden" htmlFor={id}>
           {t("dashboards.editor.datasource")}
@@ -2363,32 +2353,32 @@ const TargetEditor = memo(function TargetEditor({
         </Select>
         {hidden ? <span className="target__badge">{t("dashboards.editor.hidden")}</span> : null}
         <span className="target__actions">
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => onDuplicate(refId)}
             aria-label={t("dashboards.editor.duplicateQuery", { refId })}
           >
             {t("dashboards.editor.duplicate")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             aria-pressed={hidden}
             onClick={() => onChange(refId, hidden ? { hide: undefined } : { hide: true })}
             aria-label={t("dashboards.editor.hideQuery", { refId })}
             title={t("dashboards.editor.hideHint")}
           >
             {t("dashboards.editor.hide")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => onRemove(refId)}
             aria-label={t("dashboards.editor.removeQuery", { refId })}
           >
             {t("dashboards.editor.remove")}
-          </button>
+          </Button>
         </span>
       </div>
       <div className="target__body" id={`${id}-body`} hidden={collapsed}>
@@ -2419,9 +2409,8 @@ const TargetEditor = memo(function TargetEditor({
             />
           </span>
           {stats === null ? null : <span className="target__stats">{stats}</span>}
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={onRun}
             disabled={runBlocked}
             aria-keyshortcuts={shortcutAria("panelEditor.run")}
@@ -2429,7 +2418,7 @@ const TargetEditor = memo(function TargetEditor({
             title={t("dashboards.editor.runAll")}
           >
             {t("dashboards.editor.run")}
-          </button>
+          </Button>
         </div>
       </div>
     </section>

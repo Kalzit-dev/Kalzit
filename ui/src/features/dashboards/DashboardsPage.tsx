@@ -267,13 +267,9 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
               icon="upload"
               entries={importEntries}
             />
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setCreating("dashboard")}
-            >
+            <Button variant="primary" onClick={() => setCreating("dashboard")}>
               {t("dashboards.new")}
-            </button>
+            </Button>
           </PageActions>
         ) : null}
         <aside className="browser__side dashboards-side">
@@ -916,14 +912,9 @@ function DashboardList({
         </div>
       )}
       {list.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
+        <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("dashboards.loadMore")}
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -1004,17 +995,10 @@ function NewDashboardDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={create.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={create.isPending}>
             {t("dashboards.new.create")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -1096,17 +1080,10 @@ function FolderDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("dashboards.folders.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -1186,13 +1163,7 @@ function FolderActions({
       <FormAlert>{restrict.isError ? errorMessage(t, restrict.error) : null}</FormAlert>
       {(folder.access?.write ?? permissions.has("folders:write")) ? (
         <div className="toolbar">
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setDialog("edit")}
-          >
-            {t("dashboards.folders.edit")}
-          </button>
+          <Button onClick={() => setDialog("edit")}>{t("dashboards.folders.edit")}</Button>
           {(folder.access?.permissions ?? permissions.has("folders:permissions")) ? (
             <Checkbox
               checked={folder.restricted}
@@ -1206,21 +1177,9 @@ function FolderActions({
             allowed={folder.access?.permissions}
           />
           {folder.access?.permissions === true && folder.access.write ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setDialog("owner")}
-            >
-              {t("dashboards.team.ownerButton")}
-            </button>
+            <Button onClick={() => setDialog("owner")}>{t("dashboards.team.ownerButton")}</Button>
           ) : null}
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setDialog("delete")}
-          >
-            {t("dashboards.folders.delete")}
-          </button>
+          <Button onClick={() => setDialog("delete")}>{t("dashboards.folders.delete")}</Button>
         </div>
       ) : null}
       {dialog === "edit" ? (

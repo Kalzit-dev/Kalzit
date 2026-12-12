@@ -7,6 +7,7 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { MenuEntries, type MenuEntry } from "../../components/Menu";
 import { endAlignedLeft, tokenPx } from "../../components/menuPlacement";
@@ -125,7 +126,10 @@ export function PanelMenu({
 
   return (
     <div className="menu-anchor panel-menu__anchor" ref={anchorRef}>
-      <button
+      <Button
+        variant="ghost"
+        size="small"
+        className="panel-menu__button"
         ref={(element) => {
           buttonRef.current = element;
           if (typeof outerButtonRef === "function") {
@@ -134,8 +138,6 @@ export function PanelMenu({
             outerButtonRef.current = element;
           }
         }}
-        type="button"
-        className="button button--ghost button--small panel-menu__button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -146,7 +148,7 @@ export function PanelMenu({
         onKeyDown={menu.onButtonKeyDown}
       >
         <Icon name="more" />
-      </button>
+      </Button>
       {open
         ? createPortal(
             <div

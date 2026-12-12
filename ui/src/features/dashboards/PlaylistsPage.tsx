@@ -130,22 +130,21 @@ function PlaylistList({ orgId }: { orgId: string }) {
                 </Link>
                 {canWrite ? (
                   <>
-                    <button
-                      type="button"
-                      className="button button--secondary button--small"
+                    <Button
+                      size="small"
                       onClick={() => setEditing(playlist)}
                       aria-label={t("playlists.editNamed", { name: playlist.name })}
                     >
                       {t("playlists.edit")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="small"
                       onClick={() => setDeleting(playlist)}
                       aria-label={t("playlists.deleteNamed", { name: playlist.name })}
                     >
                       {t("playlists.delete")}
-                    </button>
+                    </Button>
                   </>
                 ) : null}
               </div>
@@ -238,17 +237,10 @@ function PlaylistDialog({
       size="large"
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("playlists.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -308,32 +300,32 @@ function PlaylistDialog({
                   {itemLabel(item)}
                 </span>
                 <span className="tool-list__actions">
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                     aria-label={t("playlists.up", { name: itemLabel(item) })}
                   >
                     <Icon name="arrowUp" />
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="small"
                     disabled={index === items.length - 1}
                     onClick={() => move(index, 1)}
                     aria-label={t("playlists.down", { name: itemLabel(item) })}
                   >
                     <Icon name="arrowDown" />
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="small"
                     onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
                     aria-label={t("playlists.remove", { name: itemLabel(item) })}
                   >
                     {t("dashboards.editor.remove")}
-                  </button>
+                  </Button>
                 </span>
               </li>
             ))}
@@ -351,16 +343,15 @@ function PlaylistDialog({
                 <span className="truncate" title={d.title}>
                   {d.title}
                 </span>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() =>
                     setItems((list) => [...list, { type: "dashboard", dashboardId: d.id }])
                   }
                   aria-label={t("playlists.addNamed", { name: d.title })}
                 >
                   {t("playlists.add")}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -371,9 +362,7 @@ function PlaylistDialog({
               onValueChange={setTag}
               autoComplete="off"
             />
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
               disabled={tag.trim() === ""}
               onClick={() => {
                 setItems((list) => [...list, { type: "tag", tag: tag.trim() }]);
@@ -381,7 +370,7 @@ function PlaylistDialog({
               }}
             >
               {t("playlists.addTagButton")}
-            </button>
+            </Button>
           </div>
         </section>
       </form>

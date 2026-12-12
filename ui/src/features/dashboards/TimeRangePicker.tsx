@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -103,10 +104,10 @@ export function TimeRangePicker({
   return (
     <>
       <WithTooltip label={t("dashboards.time.title")}>
-        <button
+        <Button
+          variant="ghost"
+          className="time-picker__button"
           ref={buttonRef}
-          type="button"
-          className="button button--ghost time-picker__button"
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? popoverId : undefined}
@@ -121,7 +122,7 @@ export function TimeRangePicker({
           {zone === "" ? null : " "}
           {zone === "" ? null : <span className="time-picker__zone-tag">{zone}</span>}
           <Icon name="chevronDown" className="time-picker__chevron" />
-        </button>
+        </Button>
       </WithTooltip>
       {open && Popover !== null ? (
         <Popover
