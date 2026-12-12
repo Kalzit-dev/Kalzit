@@ -10,6 +10,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GROUPS } from "../../e2e/visual/kitGallery";
 import { Gallery } from "./Gallery";
+import de from "./messages/de.json";
+import en from "./messages/en.json";
 
 const COMPONENTS = resolve(import.meta.dirname, "../components");
 const SOURCE = ["Gallery.tsx", "main.tsx"]
@@ -50,5 +52,23 @@ describe("the kit gallery", () => {
     for (const group of GROUPS) {
       expect(container.querySelector(`#kit-${group}`)).not.toBeNull();
     }
+  });
+
+  it("has the same texts in German and English, none empty, none left untranslated", () => {
+    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+    for (const [key, text] of Object.entries(de)) {
+      expect(text, key).not.toBe("");
+      expect(text, `${key} uses the formal address`).not.toMatch(/\b(Sie|Ihre?[nmrs]?)\b/);
+    }
+    for (const [key, text] of Object.entries(en)) {
+      expect(text, key).not.toBe("");
+    }
+  });
+
+  it("uses only keys the texts have", () => {
+    const used = [...SOURCE.matchAll(/\bt\("(kitGallery\.\w+)"\)/g)].map((match) => match[1] ?? "");
+    expect(used.length).toBeGreaterThan(100);
+    expect(used.filter((key) => !(key in en))).toEqual([]);
+    expect(Object.keys(en).filter((key) => !used.includes(key))).toEqual([]);
   });
 });

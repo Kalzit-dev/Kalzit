@@ -44,6 +44,7 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
+import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
 /**
@@ -81,228 +82,270 @@ function Case({ name, children }: { name: string; children: ReactNode }) {
 }
 
 function Buttons() {
+  const t = useGalleryText();
   return (
-    <Group id="kit-buttons" title="Buttons and links">
+    <Group id="kit-buttons" title={t("kitGallery.buttonsAndLinks")}>
       <Case name="Button, medium">
-        <Button variant="primary">Primary</Button>
-        <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
-        <Button variant="danger">Danger</Button>
-        <Button variant="ghost-danger">Ghost danger</Button>
-        <Button variant="link">Link</Button>
+        <Button variant="primary">{t("kitGallery.primary")}</Button>
+        <Button variant="secondary">{t("kitGallery.secondary")}</Button>
+        <Button variant="ghost">{t("kitGallery.ghost")}</Button>
+        <Button variant="danger">{t("kitGallery.danger")}</Button>
+        <Button variant="ghost-danger">{t("kitGallery.ghostDanger")}</Button>
+        <Button variant="link">{t("kitGallery.link")}</Button>
       </Case>
       <Case name="Button, small">
         <Button variant="primary" size="small">
-          Primary
+          {t("kitGallery.primary")}
         </Button>
         <Button variant="secondary" size="small">
-          Secondary
+          {t("kitGallery.secondary")}
         </Button>
         <Button variant="ghost" size="small">
-          Ghost
+          {t("kitGallery.ghost")}
         </Button>
         <Button variant="danger" size="small">
-          Danger
+          {t("kitGallery.danger")}
         </Button>
       </Case>
       <Case name="Button, disabled">
         <Button variant="primary" disabled>
-          Primary
+          {t("kitGallery.primary")}
         </Button>
         <Button variant="secondary" disabled>
-          Secondary
+          {t("kitGallery.secondary")}
         </Button>
         <Button variant="ghost" disabled>
-          Ghost
+          {t("kitGallery.ghost")}
         </Button>
         <Button variant="danger" disabled>
-          Danger
+          {t("kitGallery.danger")}
         </Button>
       </Case>
       <Case name="Button, with icons and loading">
         <Button variant="primary" icon="plus">
-          New
+          {t("kitGallery.new")}
         </Button>
         <Button variant="secondary" iconEnd="arrowRight">
-          Next
+          {t("kitGallery.next")}
         </Button>
         <Button variant="secondary" loading>
-          Saving
+          {t("kitGallery.saving")}
         </Button>
       </Case>
       <Case name="LinkButton">
         <LinkButton variant="primary" href="#kit-buttons">
-          Primary link
+          {t("kitGallery.primaryLink")}
         </LinkButton>
         <LinkButton variant="secondary" href="#kit-buttons">
-          Secondary link
+          {t("kitGallery.secondaryLink")}
         </LinkButton>
       </Case>
       <Case name="IconButton">
-        <IconButton icon="edit" label="Edit" />
-        <IconButton icon="trash" label="Delete" />
-        <IconButton icon="more" label="More" disabled />
-        <IconButton icon="plus" label="New" text="New" />
+        <IconButton icon="edit" label={t("kitGallery.edit")} />
+        <IconButton icon="trash" label={t("kitGallery.delete")} />
+        <IconButton icon="more" label={t("kitGallery.more")} disabled />
+        <IconButton icon="plus" label={t("kitGallery.new")} text={t("kitGallery.new")} />
       </Case>
     </Group>
   );
 }
 
 function Fields() {
+  const t = useGalleryText();
   const [name, setName] = useState("Sales");
   const [broken, setBroken] = useState("not a number");
   return (
-    <Group id="kit-fields" title="Fields">
+    <Group id="kit-fields" title={t("kitGallery.fields")}>
       <Case name="Field with Input">
-        <Field label="Name" hint="Shown in lists.">
+        <Field label={t("kitGallery.name")} hint={t("kitGallery.shownInLists")}>
           <Input value="Sales" readOnly />
         </Field>
-        <Field label="Query" hint="Monospace.">
+        <Field label={t("kitGallery.query")} hint={t("kitGallery.monospace")}>
           <Input mono value="SELECT 1" readOnly />
         </Field>
       </Case>
       <Case name="Field, required, error, read only value">
-        <Field label="Port" required error="Enter a number between 1 and 65535.">
+        <Field label={t("kitGallery.port")} required error={t("kitGallery.enterANumberBetween")}>
           <Input value="99999" readOnly />
         </Field>
-        <Field label="Created" readOnlyValue>
+        <Field label={t("kitGallery.created")} readOnlyValue>
           18 Jun 2025
         </Field>
       </Case>
       <Case name="Input, disabled, Textarea, NativeSelect">
-        <Field label="Disabled">
+        <Field label={t("kitGallery.disabled")}>
           <Input value="Cannot change" disabled />
         </Field>
-        <Field label="Notes">
+        <Field label={t("kitGallery.notes")}>
           <Textarea rows={3} defaultValue="Several lines of notes." />
         </Field>
-        <Field label="Kind">
+        <Field label={t("kitGallery.kind")}>
           <NativeSelect defaultValue="b">
-            <option value="a">Alpha</option>
-            <option value="b">Beta</option>
+            <option value="a">{t("kitGallery.alpha")}</option>
+            <option value="b">{t("kitGallery.beta")}</option>
           </NativeSelect>
         </Field>
       </Case>
       <Case name="TextField">
-        <TextField label="Title" value={name} onValueChange={setName} hint="Up to 80 characters." />
-        <TextField label="Amount" value={broken} onValueChange={setBroken} error="Not a number." />
+        <TextField
+          label={t("kitGallery.title")}
+          value={name}
+          onValueChange={setName}
+          hint={t("kitGallery.upTo80Characters")}
+        />
+        <TextField
+          label={t("kitGallery.amount")}
+          value={broken}
+          onValueChange={setBroken}
+          error={t("kitGallery.notANumber")}
+        />
       </Case>
       <Case name="Hint and FormAlert">
-        <Hint>A quiet line that explains the field above it.</Hint>
-        <FormAlert>The form could not be saved.</FormAlert>
+        <Hint>{t("kitGallery.aQuietLineThat")}</Hint>
+        <FormAlert>{t("kitGallery.theFormCouldNot")}</FormAlert>
       </Case>
     </Group>
   );
 }
 
 function Choices() {
+  const t = useGalleryText();
   const [checked, setChecked] = useState(true);
   const [on, setOn] = useState(true);
   const [mode, setMode] = useState("list");
   const [pick, setPick] = useState("b");
   return (
-    <Group id="kit-choices" title="Choices">
+    <Group id="kit-choices" title={t("kitGallery.choices")}>
       <Case name="Checkbox: off, on, mixed, disabled, with description">
-        <Checkbox label="Off" checked={false} readOnly />
-        <Checkbox label="On" checked={checked} onChange={() => setChecked(!checked)} />
-        <Checkbox label="Mixed" checked={false} indeterminate readOnly />
-        <Checkbox label="Disabled" checked disabled readOnly />
+        <Checkbox label={t("kitGallery.off")} checked={false} readOnly />
         <Checkbox
-          label="With text"
-          description="A second, quieter line."
+          label={t("kitGallery.on")}
+          checked={checked}
+          onChange={() => setChecked(!checked)}
+        />
+        <Checkbox label={t("kitGallery.mixed")} checked={false} indeterminate readOnly />
+        <Checkbox label={t("kitGallery.disabled")} checked disabled readOnly />
+        <Checkbox
+          label={t("kitGallery.withText")}
+          description={t("kitGallery.aSecondQuieterLine")}
           checked={false}
           readOnly
         />
       </Case>
       <Case name="Switch: off, on, disabled">
-        <Switch aria-label="Off" checked={false} readOnly />
-        <Switch aria-label="On" checked={on} onChange={() => setOn(!on)} />
-        <Switch aria-label="Disabled on" checked disabled readOnly />
-        <Switch aria-label="Disabled off" checked={false} disabled readOnly />
+        <Switch aria-label={t("kitGallery.off")} checked={false} readOnly />
+        <Switch aria-label={t("kitGallery.on")} checked={on} onChange={() => setOn(!on)} />
+        <Switch aria-label={t("kitGallery.disabledOn")} checked disabled readOnly />
+        <Switch aria-label={t("kitGallery.disabledOff")} checked={false} disabled readOnly />
       </Case>
       <Case name="SegmentedControl: selected, disabled option">
         <div className="kit-gallery__cell">
           <SegmentedControl
-            label="View"
+            label={t("kitGallery.view")}
             value={mode}
             onChange={setMode}
             options={[
-              { value: "list", label: "List" },
-              { value: "tiles", label: "Tiles" },
-              { value: "map", label: "Map", disabled: true },
+              { value: "list", label: t("kitGallery.list") },
+              { value: "tiles", label: t("kitGallery.tiles") },
+              { value: "map", label: t("kitGallery.map"), disabled: true },
             ]}
           />
         </div>
         <div className="kit-gallery__cell">
           <SegmentedControl
-            label="Locked"
+            label={t("kitGallery.locked")}
             value="list"
             disabled
             onChange={() => undefined}
             options={[
-              { value: "list", label: "List" },
-              { value: "tiles", label: "Tiles" },
+              { value: "list", label: t("kitGallery.list") },
+              { value: "tiles", label: t("kitGallery.tiles") },
             ]}
           />
         </div>
       </Case>
       <Case name="Select: closed, disabled">
-        <Select value={pick} onChange={setPick} aria-label="Kind">
-          <option value="a">Alpha</option>
-          <option value="b">Beta</option>
-          <option value="c">Gamma</option>
+        <Select value={pick} onChange={setPick} aria-label={t("kitGallery.kind")}>
+          <option value="a">{t("kitGallery.alpha")}</option>
+          <option value="b">{t("kitGallery.beta")}</option>
+          <option value="c">{t("kitGallery.gamma")}</option>
         </Select>
-        <Select value="a" onChange={() => undefined} disabled aria-label="Disabled kind">
-          <option value="a">Alpha</option>
+        <Select
+          value="a"
+          onChange={() => undefined}
+          disabled
+          aria-label={t("kitGallery.disabledKind")}
+        >
+          <option value="a">{t("kitGallery.alpha")}</option>
         </Select>
       </Case>
     </Group>
   );
 }
 
-const MENU_ENTRIES: readonly MenuEntry[] = [
-  { key: "open", label: "Open", icon: "star", onSelect: () => undefined },
-  { key: "copy", label: "Copy link", icon: "copy", onSelect: () => undefined },
+const menuEntries = (t: GalleryText): readonly MenuEntry[] => [
+  { key: "open", label: t("kitGallery.open"), icon: "star", onSelect: () => undefined },
+  { key: "copy", label: t("kitGallery.copyLink"), icon: "copy", onSelect: () => undefined },
   {
     key: "gone",
-    label: "Not allowed",
+    label: t("kitGallery.notAllowed"),
     disabled: true,
-    reason: "Needs the editor role.",
+    reason: t("kitGallery.needsTheEditorRole"),
     onSelect: () => undefined,
   },
   { kind: "separator", key: "s1" },
-  { kind: "radio", key: "r1", label: "Compact", checked: true, onSelect: () => undefined },
-  { kind: "radio", key: "r2", label: "Comfortable", checked: false, onSelect: () => undefined },
+  {
+    kind: "radio",
+    key: "r1",
+    label: t("kitGallery.compact"),
+    checked: true,
+    onSelect: () => undefined,
+  },
+  {
+    kind: "radio",
+    key: "r2",
+    label: t("kitGallery.comfortable"),
+    checked: false,
+    onSelect: () => undefined,
+  },
   { kind: "separator", key: "s2" },
-  { key: "delete", label: "Delete", icon: "trash", danger: true, onSelect: () => undefined },
+  {
+    key: "delete",
+    label: t("kitGallery.delete"),
+    icon: "trash",
+    danger: true,
+    onSelect: () => undefined,
+  },
 ];
 
 function Menus() {
-  const menu = useContextMenu({ title: "Row", entries: MENU_ENTRIES });
+  const t = useGalleryText();
+  const entries = menuEntries(t);
+  const menu = useContextMenu({ title: t("kitGallery.row"), entries });
   return (
-    <Group id="kit-menus" title="Menus">
+    <Group id="kit-menus" title={t("kitGallery.menus")}>
       <Case name="Menu, inline">
-        <Menu label="Entries">
-          <MenuEntries entries={MENU_ENTRIES} onChosen={() => undefined} />
+        <Menu label={t("kitGallery.entries")}>
+          <MenuEntries entries={entries} onChosen={() => undefined} />
         </Menu>
       </Case>
       <Case name="ToolbarMenu: icon and button">
-        <ToolbarMenu label="Actions" icon="more" entries={MENU_ENTRIES} />
+        <ToolbarMenu label={t("kitGallery.actions")} icon="more" entries={entries} />
         <ToolbarMenu
-          label="Create"
+          label={t("kitGallery.create")}
           icon="plus"
-          text="Create"
+          text={t("kitGallery.create")}
           appearance="button"
-          entries={MENU_ENTRIES}
+          entries={entries}
         />
       </Case>
       <Case name="ContextMenu: right click the row">
-        <List label="Rows with a context menu">
+        <List label={t("kitGallery.rowsWithAContext")}>
           <Row
             id="kit-context-row"
             interactive
-            title="Right click here"
-            meta="or long press"
+            title={t("kitGallery.rightClickHere")}
+            meta={t("kitGallery.orLongPress")}
             {...withTrigger({}, menu.trigger)}
           />
         </List>
@@ -312,37 +355,47 @@ function Menus() {
   );
 }
 
-const TABS = [
-  { key: "query", label: "Query" },
-  { key: "display", label: "Display" },
-  { key: "alerts", label: "Alerts" },
-] as const;
+const tabsOf = (t: GalleryText) =>
+  [
+    { key: "query", label: t("kitGallery.query") },
+    { key: "display", label: t("kitGallery.display") },
+    { key: "alerts", label: t("kitGallery.alerts") },
+  ] as const;
+
+type TabKey = ReturnType<typeof tabsOf>[number]["key"];
 
 function Navigation() {
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("query");
+  const t = useGalleryText();
+  const [tab, setTab] = useState<TabKey>("query");
   const [page, setPage] = useState(2);
   return (
-    <Group id="kit-navigation" title="Navigation">
+    <Group id="kit-navigation" title={t("kitGallery.navigation")}>
       <Case name="Tabs">
         <div className="kit-gallery__fill">
-          <Tabs label="Panel" idBase="kit-tabs" tabs={TABS} value={tab} onChange={setTab} />
+          <Tabs
+            label={t("kitGallery.panel")}
+            idBase="kit-tabs"
+            tabs={tabsOf(t)}
+            value={tab}
+            onChange={setTab}
+          />
           <TabPanel idBase="kit-tabs" value={tab}>
-            <Hint>The panel of the chosen tab.</Hint>
+            <Hint>{t("kitGallery.thePanelOfThe")}</Hint>
           </TabPanel>
         </div>
       </Case>
       <Case name="Breadcrumbs">
         <Breadcrumbs
           crumbs={[
-            { label: "Dashboards", link: { to: "/" } },
-            { label: "Operations", link: { to: "/" } },
-            { label: "Checkout" },
+            { label: t("kitGallery.dashboards"), link: { to: "/" } },
+            { label: t("kitGallery.operations"), link: { to: "/" } },
+            { label: t("kitGallery.checkout") },
           ]}
         />
       </Case>
       <Case name="Pagination: first page">
         <Pagination
-          label="Pages 1"
+          label={t("kitGallery.pages1")}
           page={1}
           pageCount={9}
           onPrevious={() => undefined}
@@ -351,7 +404,7 @@ function Navigation() {
       </Case>
       <Case name="Pagination: middle, live">
         <Pagination
-          label="Pages 2"
+          label={t("kitGallery.pages2")}
           page={page}
           pageCount={9}
           onPrevious={() => setPage(page - 1)}
@@ -360,21 +413,21 @@ function Navigation() {
       </Case>
       <Case name="Pagination: last page, and without a count">
         <Pagination
-          label="Pages 3"
+          label={t("kitGallery.pages3")}
           page={9}
           pageCount={9}
           onPrevious={() => undefined}
           onNext={() => undefined}
         />
         <Pagination
-          label="Pages 4"
+          label={t("kitGallery.pages4")}
           page={3}
           hasNext={false}
           onPrevious={() => undefined}
           onNext={() => undefined}
         />
         <Pagination
-          label="Pages 5"
+          label={t("kitGallery.pages5")}
           page={2}
           pageCount={9}
           disabled
@@ -387,13 +440,14 @@ function Navigation() {
 }
 
 function Overlays() {
+  const t = useGalleryText();
   const [popover, setPopover] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   return (
-    <Group id="kit-overlays" title="Overlays">
+    <Group id="kit-overlays" title={t("kitGallery.overlays")}>
       <Case name="Popover, Drawer, Dialog, ConfirmDialog: open them">
         <Button
           ref={anchor}
@@ -402,109 +456,110 @@ function Overlays() {
           aria-controls="kit-popover"
           onClick={() => setPopover(!popover)}
         >
-          Open popover
+          {t("kitGallery.openPopover")}
         </Button>
         <Popover
           id="kit-popover"
           open={popover}
           onClose={() => setPopover(false)}
           anchorRef={anchor}
-          title="Popover"
+          title={t("kitGallery.popover")}
         >
-          <Hint>A small box of facts next to its button.</Hint>
+          <Hint>{t("kitGallery.aSmallBoxOf")}</Hint>
         </Popover>
         <Button variant="secondary" onClick={() => setDrawer(true)}>
-          Open drawer
+          {t("kitGallery.openDrawer")}
         </Button>
         <Button variant="secondary" onClick={() => setDialog(true)}>
-          Open dialog
+          {t("kitGallery.openDialog")}
         </Button>
         <Button variant="danger" onClick={() => setConfirm(true)}>
-          Open confirmation
+          {t("kitGallery.openConfirmation")}
         </Button>
       </Case>
       <Case name="Tooltip: hover the icon button">
-        <IconButton icon="help" label="Help for this page" />
+        <IconButton icon="help" label={t("kitGallery.helpForThisPage")} />
       </Case>
-      <Drawer title="Drawer" open={drawer} onClose={() => setDrawer(false)}>
-        <Hint>The drawer holds a form or a list beside the page.</Hint>
-        <Field label="Name">
+      <Drawer title={t("kitGallery.drawer")} open={drawer} onClose={() => setDrawer(false)}>
+        <Hint>{t("kitGallery.theDrawerHoldsA")}</Hint>
+        <Field label={t("kitGallery.name")}>
           <Input value="Sales" readOnly />
         </Field>
       </Drawer>
       <Dialog
-        title="Dialog"
+        title={t("kitGallery.dialog")}
         open={dialog}
         onClose={() => setDialog(false)}
         footer={
           <>
             <Button variant="secondary" onClick={() => setDialog(false)}>
-              Cancel
+              {t("kitGallery.cancel")}
             </Button>
             <Button variant="primary" onClick={() => setDialog(false)}>
-              Save
+              {t("kitGallery.save")}
             </Button>
           </>
         }
       >
-        <Field label="Name">
+        <Field label={t("kitGallery.name")}>
           <Input value="Sales" readOnly />
         </Field>
       </Dialog>
       <ConfirmDialog
-        title="Delete the dashboard?"
+        title={t("kitGallery.deleteTheDashboard")}
         open={confirm}
-        confirmLabel="Delete"
+        confirmLabel={t("kitGallery.delete")}
         onConfirm={() => setConfirm(false)}
         onCancel={() => setConfirm(false)}
       >
-        This cannot be undone.
+        {t("kitGallery.thisCannotBeUndone")}
       </ConfirmDialog>
     </Group>
   );
 }
 
 function Feedback() {
+  const t = useGalleryText();
   return (
-    <Group id="kit-feedback" title="Feedback and status">
+    <Group id="kit-feedback" title={t("kitGallery.feedbackAndStatus")}>
       <Case name="Notice: info, warning, danger, with actions">
         <div className="kit-gallery__fill">
-          <Notice tone="info">Your changes are saved.</Notice>
-          <Notice tone="warning">The source answers slowly.</Notice>
+          <Notice tone="info">{t("kitGallery.yourChangesAreSaved")}</Notice>
+          <Notice tone="warning">{t("kitGallery.theSourceAnswersSlowly")}</Notice>
           <Notice
             tone="danger"
             actions={
               <Button variant="secondary" size="small">
-                Retry
+                {t("kitGallery.retry")}
               </Button>
             }
           >
-            The query failed.
+            {t("kitGallery.theQueryFailed")}
           </Notice>
         </div>
       </Case>
       <Case name="Badge and Tag">
-        <Badge>Neutral</Badge>
-        <Badge tone="quiet">Quiet</Badge>
+        <Badge>{t("kitGallery.neutral")}</Badge>
+        <Badge tone="quiet">{t("kitGallery.quiet")}</Badge>
         <Badge tone="outlined" icon="plus">
-          Outlined
+          {t("kitGallery.outlined")}
         </Badge>
-        <BadgeList label="Roles">
-          <BadgeItem>Admin</BadgeItem>
-          <BadgeItem tone="quiet">Editor</BadgeItem>
+        <BadgeList label={t("kitGallery.roles")}>
+          <BadgeItem>{t("kitGallery.admin")}</BadgeItem>
+          <BadgeItem tone="quiet">{t("kitGallery.editor")}</BadgeItem>
         </BadgeList>
-        <Tag>env=prod</Tag>
-        <Tag mono>host-01</Tag>
-        <Tag onRemove={() => undefined} removeLabel="Remove tag team=ops">
-          team=ops
+        <Tag>{t("kitGallery.envProd")}</Tag>
+        <Tag mono>{t("kitGallery.host01")}</Tag>
+        <Tag onRemove={() => undefined} removeLabel={t("kitGallery.removeTagTeamOps")}>
+          {t("kitGallery.teamOps")}
         </Tag>
       </Case>
       <Case name="Progress: value, empty, full, unknown">
         <div className="kit-gallery__fill">
-          <Progress label="Half" value={50} />
-          <Progress label="Empty" value={0} />
-          <Progress label="Full" value={100} />
-          <Progress label="Unknown" />
+          <Progress label={t("kitGallery.half")} value={50} />
+          <Progress label={t("kitGallery.empty")} value={0} />
+          <Progress label={t("kitGallery.full")} value={100} />
+          <Progress label={t("kitGallery.unknown")} />
         </div>
       </Case>
       <Case name="Skeleton: lines and panel">
@@ -516,29 +571,31 @@ function Feedback() {
       <Case name="Toast: show one">
         <Button
           variant="secondary"
-          onClick={() => showToast({ message: "Dashboard saved", undo: () => undefined })}
+          onClick={() =>
+            showToast({ message: t("kitGallery.dashboardSaved"), undo: () => undefined })
+          }
         >
-          Show a toast
+          {t("kitGallery.showAToast")}
         </Button>
         <Button
           variant="secondary"
           onClick={() => showErrorToast("The dashboard could not be saved.")}
         >
-          Show an error
+          {t("kitGallery.showAnError")}
         </Button>
       </Case>
       <Case name="EmptyState">
         <EmptyState
           icon="dashboards"
-          title="No dashboards yet"
+          title={t("kitGallery.noDashboardsYet")}
           action={{
-            label: "New dashboard",
+            label: t("kitGallery.newDashboard"),
             icon: "plus",
             look: "primary",
             onClick: () => undefined,
           }}
         >
-          Dashboards collect panels that show your data.
+          {t("kitGallery.dashboardsCollectPanelsThat")}
         </EmptyState>
       </Case>
     </Group>
@@ -556,24 +613,25 @@ function nextSort(sort: TableSort): TableSort {
 }
 
 function Data() {
+  const t = useGalleryText();
   const [sort, setSort] = useState<TableSort>("none");
   const rows = sort === "descending" ? [...ROWS].reverse() : ROWS;
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all");
   return (
-    <Group id="kit-data" title="Data and lists">
+    <Group id="kit-data" title={t("kitGallery.dataAndLists")}>
       <Case name="Table: sortable, stacks on a phone">
         <div className="kit-gallery__fill">
           <Table stack>
             <TableHead>
               <TableRow>
                 <TableHeader sort={sort} onSort={() => setSort(nextSort(sort))}>
-                  Name
+                  {t("kitGallery.name")}
                 </TableHeader>
-                <TableHeader>Kind</TableHeader>
-                <TableHeader>Panels</TableHeader>
+                <TableHeader>{t("kitGallery.kind")}</TableHeader>
+                <TableHeader>{t("kitGallery.panels")}</TableHeader>
                 <TableHeader actions>
-                  <span className="visually-hidden">Actions</span>
+                  <span className="visually-hidden">{t("kitGallery.actions")}</span>
                 </TableHeader>
               </TableRow>
             </TableHead>
@@ -581,10 +639,10 @@ function Data() {
               {rows.map((row) => (
                 <TableRow key={row.name}>
                   <TableCell>{row.name}</TableCell>
-                  <TableCell label="Kind" muted>
+                  <TableCell label={t("kitGallery.kind")} muted>
                     {row.kind}
                   </TableCell>
-                  <TableCell label="Panels">{row.count}</TableCell>
+                  <TableCell label={t("kitGallery.panels")}>{row.count}</TableCell>
                   <TableCell actions>
                     <IconButton icon="more" label={`More for ${row.name}`} />
                   </TableCell>
@@ -600,19 +658,19 @@ function Data() {
             <TableHead>
               <TableRow>
                 <TableHeader sort="ascending" onSort={() => undefined}>
-                  Name
+                  {t("kitGallery.name")}
                 </TableHeader>
-                <TableHeader>Kind</TableHeader>
+                <TableHeader>{t("kitGallery.kind")}</TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
               <TableRow>
-                <TableCell>Checkout</TableCell>
-                <TableCell muted>Dashboard</TableCell>
+                <TableCell>{t("kitGallery.checkout")}</TableCell>
+                <TableCell muted>{t("kitGallery.dashboard")}</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell>Latency</TableCell>
-                <TableCell muted>Panel</TableCell>
+                <TableCell>{t("kitGallery.latency")}</TableCell>
+                <TableCell muted>{t("kitGallery.panel")}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -620,31 +678,35 @@ function Data() {
       </Case>
       <Case name="List and Row: compact, comfortable, interactive, found">
         <div className="kit-gallery__fill">
-          <List label="Rows">
-            <Row title="Compact row" meta="Dashboard" />
-            <Row title="Interactive row" meta="hover me" interactive />
-            <Row title="Found row" meta="matches" found />
+          <List label={t("kitGallery.rows")}>
+            <Row title={t("kitGallery.compactRow")} meta={t("kitGallery.dashboard")} />
+            <Row
+              title={t("kitGallery.interactiveRow")}
+              meta={t("kitGallery.hoverMe")}
+              interactive
+            />
+            <Row title={t("kitGallery.foundRow")} meta={t("kitGallery.matches")} found />
             <Row
               density="comfortable"
               leading={<Icon name="dashboards" />}
-              title="Comfortable row"
-              detail="A second line with more about the row."
-              actions={<IconButton icon="more" label="More" />}
+              title={t("kitGallery.comfortableRow")}
+              detail={t("kitGallery.aSecondLineWith")}
+              actions={<IconButton icon="more" label={t("kitGallery.more")} />}
             />
           </List>
         </div>
       </Case>
       <Case name="ListToolbar">
         <div className="kit-gallery__fill">
-          <ListToolbar label="Filters">
-            <ListSearch label="Search by name" value={query} onChange={setQuery} />
-            <LabelledSelect label="Kind" value={kind} onChange={setKind}>
-              <option value="all">All</option>
-              <option value="dash">Dashboards</option>
+          <ListToolbar label={t("kitGallery.filters")}>
+            <ListSearch label={t("kitGallery.searchByName")} value={query} onChange={setQuery} />
+            <LabelledSelect label={t("kitGallery.kind")} value={kind} onChange={setKind}>
+              <option value="all">{t("kitGallery.all")}</option>
+              <option value="dash">{t("kitGallery.dashboards")}</option>
             </LabelledSelect>
             <ListToolbarEnd>
               <Button variant="primary" icon="plus">
-                New
+                {t("kitGallery.new")}
               </Button>
             </ListToolbarEnd>
           </ListToolbar>
@@ -653,28 +715,32 @@ function Data() {
       <Case name="Card and CardGrid">
         <CardGrid>
           <Card
-            title="Padded card"
+            title={t("kitGallery.paddedCard")}
             padded
             headerEnd={
               <Button variant="ghost" size="small">
-                Edit
+                {t("kitGallery.edit")}
               </Button>
             }
           >
-            <Hint>Content of the card.</Hint>
+            <Hint>{t("kitGallery.contentOfTheCard")}</Hint>
           </Card>
-          <Card title="With a body">
+          <Card title={t("kitGallery.withABody")}>
             <CardBody>
-              <Hint>Content in the card body.</Hint>
+              <Hint>{t("kitGallery.contentInTheCard")}</Hint>
             </CardBody>
           </Card>
         </CardGrid>
       </Case>
       <Case name="FigureTiles">
-        <FigureTiles label="Totals">
-          <FigureTile label="Dashboards" value={42} note="3 new this week" />
-          <FigureTile label="Last run" value="18 Jun 2025" small />
-          <FigureTile label="Data sources" value={7} />
+        <FigureTiles label={t("kitGallery.totals")}>
+          <FigureTile
+            label={t("kitGallery.dashboards")}
+            value={42}
+            note={t("kitGallery.3NewThisWeek")}
+          />
+          <FigureTile label={t("kitGallery.lastRun")} value="18 Jun 2025" small />
+          <FigureTile label={t("kitGallery.dataSources")} value={7} />
         </FigureTiles>
       </Case>
     </Group>
@@ -682,8 +748,9 @@ function Data() {
 }
 
 function Misc() {
+  const t = useGalleryText();
   return (
-    <Group id="kit-misc" title="Details">
+    <Group id="kit-misc" title={t("kitGallery.details")}>
       <Case name="Avatar: sizes, alone">
         <Avatar name="Maurice Kleindienst" size="small" />
         <Avatar name="Maurice Kleindienst" />
@@ -697,25 +764,25 @@ function Misc() {
       </Case>
       <Case name="Disclosure: closed and open">
         <div className="kit-gallery__fill">
-          <Disclosure summary="Closed">
-            <Hint>Hidden until opened.</Hint>
+          <Disclosure summary={t("kitGallery.closed")}>
+            <Hint>{t("kitGallery.hiddenUntilOpened")}</Hint>
           </Disclosure>
-          <Disclosure summary="Open" defaultOpen>
-            <Hint>Shown from the start.</Hint>
+          <Disclosure summary={t("kitGallery.openState")} defaultOpen>
+            <Hint>{t("kitGallery.shownFromTheStart")}</Hint>
           </Disclosure>
         </div>
       </Case>
       <Case name="QueryPreview">
         <div className="kit-gallery__fill">
           <QueryPreview
-            label="Query"
+            label={t("kitGallery.query")}
             query={{ sql: "SELECT region, count(*) FROM orders GROUP BY region" }}
           />
         </div>
       </Case>
       <Case name="CutText and Icon">
         <div className="kit-gallery__narrow">
-          <CutText text="A long name that does not fit and is cut with an ellipsis at the end of the line" />
+          <CutText text={t("kitGallery.aLongNameThat")} />
         </div>
         <Icon name="dashboards" />
         <Icon name="explore" />
@@ -727,9 +794,10 @@ function Misc() {
 }
 
 export function Gallery() {
+  const t = useGalleryText();
   return (
     <main className="kit-gallery">
-      <h1 className="kit-gallery__heading">Kit gallery</h1>
+      <h1 className="kit-gallery__heading">{t("kitGallery.kitGallery")}</h1>
       <Buttons />
       <Fields />
       <Choices />
