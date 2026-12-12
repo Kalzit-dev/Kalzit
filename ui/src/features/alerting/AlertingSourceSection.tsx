@@ -12,7 +12,7 @@ import "../datasources/datasources.css";
 import "../settings/settings.css";
 import "./alerting.css";
 
-type Input = { enabled: boolean; maxConcurrent: number | null };
+type SourceInput = { enabled: boolean; maxConcurrent: number | null };
 
 /**
  * "Alerting" of one data source (board Alerting.dc.html, frame 13): the opt-in that lets the
@@ -36,7 +36,7 @@ export function AlertingSourceSection({
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (input: Input & { previous?: SourceAlerting; undoable: boolean }) =>
+    mutationFn: (input: SourceInput & { previous?: SourceAlerting; undoable: boolean }) =>
       saveSourceAlerting(orgId, datasourceId, {
         enabled: input.enabled,
         maxConcurrent: input.maxConcurrent,
@@ -71,7 +71,7 @@ export function AlertingSourceSection({
   const busy = save.isPending;
   const titleId = `${ids}-title`;
 
-  function apply(next: Input) {
+  function apply(next: SourceInput) {
     save.mutate({ ...next, previous: current, undoable: true });
   }
 

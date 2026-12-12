@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { FieldError } from "../../components/Field";
-import { Icon } from "../../components/Icon";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
