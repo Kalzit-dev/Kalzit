@@ -432,8 +432,9 @@ async fn rules_fire_and_resolve_with_signed_webhooks() {
     t.finish().await;
 }
 
-/// A rule saved before 0.8.8 with a step that saving refuses now (a table step) keeps running as
-/// before; only saving and the preview check a rule's steps strictly.
+/// A rule saved before 0.8.8 with a step that saving refuses now (a table step) is evaluated as
+/// before, with the query's own answer, not stopped as an invalid rule; only saving and the
+/// preview check a rule's steps strictly.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stored_rule_with_a_step_saving_refuses_now_keeps_running() {
     let mut t = TestApp::new().await;
@@ -452,10 +453,17 @@ async fn a_stored_rule_with_a_step_saving_refuses_now_keeps_running() {
         .await
         .unwrap();
 
+    // The evaluation hands the steps to the query as it did in 0.8.7, which answers for them (a
+    // query has run graph and trace steps only since before 0.8.8): the source's error, never a
+    // rule refused as invalid by the new check.
     assert_eq!(scheduler::run_due(&t.state).await.unwrap(), 1);
     let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{rule}"), None).await;
-    assert_eq!((r.body["state"].as_str(), &r.body["lastError"]), (Some("firing"), &Value::Null), "{}", r.body);
-    assert_eq!(r.body["instances"][0]["lastValue"], 2.0);
+    assert_eq!(
+        (r.body["state"].as_str(), r.body["lastError"]["code"].as_str()),
+        (Some("error"), Some("alerting.query_failed")),
+        "{}",
+        r.body
+    );
 
     // Saved again, the step is refused, as for a new rule.
     let mut body = r.body.clone();
