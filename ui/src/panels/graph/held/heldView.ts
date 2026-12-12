@@ -1,12 +1,15 @@
+import type { ReactNode } from "react";
 import type { Edge, GraphSet, Node, Notice } from "../../../api/generated/shapes";
 import type {
   GroupLevel,
   HeldBundle,
   HeldGroup,
+  HeldKeyMatch,
   HeldOpened,
   HeldSummary,
 } from "../../../features/datasources/heldResults";
 import type { HeldViewInput } from "../view";
+import type { SavedHeld } from "../viewState";
 
 /**
  * What the canvas draws of a held result (board Graph087, frames 1, 6, 7 and 12), worked out
@@ -59,12 +62,49 @@ export interface HeldCanvas {
   view: HeldViewInput;
   open: (group: string) => void;
   close: (group: string) => void;
-  pullBack: (nodeId: string) => void;
+  /** Puts a pulled-out node back into its group; `name` is its caption, for the history. */
+  pullBack: (nodeId: string, name: string) => void;
   isPulled: (nodeId: string) => boolean;
+  /** What the person opened, to keep in their view state; null: as the panel opens it. */
+  saved: SavedHeld | null;
+  /**
+   * Puts a kept state back (null: the panel's own), with pulled-out nodes found by key values
+   * (an exploration's) besides those kept by id.
+   */
+  restore: (saved: SavedHeld | null, keys?: readonly HeldKeyMatch[]) => void;
+  /**
+   * The tables of the held result (frame 14), drawn in place of the graph's own tables; null
+   * where they cannot be read (a snapshot keeps only what was drawn).
+   */
+  table: (() => ReactNode) | null;
+  /** G: opens "Gruppen" (frame 25). */
+  openLevels: () => void;
+  /**
+   * The canvas hands over how it records a step of its history, so Ctrl+Z takes back opening,
+   * closing and pulling out like every step on the canvas (frames 6 and 25); null when it goes.
+   */
+  setRecorder: (record: StepRecorder | null) => void;
 }
+
+/** Records a step of the canvas's history: its words, how to take it back and to apply it again. */
+export type StepRecorder = (label: string, undo: () => void, redo: () => void) => void;
 
 export function groupNodeId(group: string): string {
   return `${GROUP_NODE}${group}`;
+}
+
+/** The id of a top-level group by label, as the server names it (`g:` and the label). */
+export function labelGroupId(label: string): string {
+  let out = "g:";
+  for (const c of label) {
+    const code = c.codePointAt(0) ?? 0;
+    if (c === "%" || c === "/" || c === "=" || c === "~" || code < 0x20 || code === 0x7f) {
+      out += [...new TextEncoder().encode(c)]
+        .map((b) => `%${b.toString(16).toUpperCase().padStart(2, "0")}`)
+        .join("");
+    } else out += c;
+  }
+  return out;
 }
 
 /** The label a group stands under: the first step of its id (`g:Kunde/land=DE`), decoded. */
@@ -99,8 +139,16 @@ export interface GroupWords {
   none: (key: string | undefined) => string;
   /** "3 bis 9" */
   range: (min: number, max: number) => string;
-  /** "Kunde (78.400)", with what is open or pulled out of it. */
-  caption: (name: string, nodes: number, state: { open: boolean; pulled: number }) => string;
+  /** "Kunde (78.400)", with what is open or pulled out of it, or "31.360 von 78.400" match. */
+  caption: (
+    name: string,
+    nodes: number,
+    state: { open: boolean; pulled: number; matched?: number | undefined },
+  ) => string;
+  /** "Community 3": a community by its place in size. */
+  community: (place: string) => string;
+  /** "Komponente 3": what hangs together, by its place in size. */
+  component: (place: string) => string;
 }
 
 /** The name of a group as its disc and the path show it. */
@@ -114,6 +162,10 @@ export function groupName(group: HeldGroup, words: GroupWords): string {
       return group.min === undefined || group.max === undefined
         ? group.caption
         : words.range(group.min, group.max);
+    case "community":
+      return words.community(group.caption);
+    case "component":
+      return words.component(group.caption);
     default:
       return group.caption;
   }
@@ -173,16 +225,40 @@ export interface Composed {
 }
 
 /**
+ * One answer drawn on the canvas: the nodes of an open group (`group`), the pulled-out nodes
+ * (`group` null), or the edges between two open groups (`between`).
+ */
+export interface OpenedPart {
+  group: string | null;
+  between?: readonly [string, string] | undefined;
+  data: HeldOpened;
+}
+
+/** Edges between two open groups are drawn as bundled arcs from this many on (D15, frame 20). */
+export const ARC_FROM = 2_000;
+
+/** How the edges between open groups are drawn: bundled from `from` on, or never (`on` false). */
+export interface ArcRule {
+  on: boolean;
+  from: number;
+}
+
+export const DEFAULT_ARCS: ArcRule = { on: true, from: ARC_FROM };
+
+/**
  * Builds the graph the canvas draws from the server's summary and the opened nodes. Groups and
  * bundles get ids no source uses; their labels are the label they stand under, so a group takes
- * the colour and shape of its label.
+ * the colour and shape of its label. An opened node belongs to the ring of the group it was
+ * opened from; edges between two open groups join only nodes that are drawn, and run as bundled
+ * arcs when there are at least `arcs.from` of them (frame 11).
  */
 export function compose(
   summary: HeldSummary,
-  opened: readonly HeldOpened[],
+  opened: readonly OpenedPart[],
   state: HeldState,
   base: { schema: GraphSet["schema"]; notices?: Notice[] | undefined },
   words: GroupWords,
+  arcs: ArcRule = DEFAULT_ARCS,
 ): Composed {
   const open = new Set(state.open.map((o) => o.group));
   const pulledIn = new Map<string, number>();
@@ -202,7 +278,11 @@ export function compose(
     groups.set(id, {
       group: group.id,
       members: group.nodes,
-      caption: words.caption(groupName(group, words), group.nodes, { open: isOpen, pulled }),
+      caption: words.caption(groupName(group, words), group.nodes, {
+        open: isOpen,
+        pulled,
+        matched: group.matched,
+      }),
       open: isOpen,
     });
     nodes.push({ id, labels: label === null ? [] : [label], properties: {} });
@@ -222,16 +302,37 @@ export function compose(
   }
   const seen = new Set<string>();
   const seenEdges = new Set<string>();
+  // With dimming filters: what does not match is drawn faded (board Graph084, decision 9).
+  const fadedNodes = new Set<string>();
+  const fadedEdges = new Set<string>();
+  const members = new Map<string, string>();
   for (const part of opened) {
-    for (const node of part.nodes) {
+    for (const id of part.data.fadedNodes) fadedNodes.add(id);
+    for (const id of part.data.fadedEdges) fadedEdges.add(id);
+    if (part.between !== undefined) continue;
+    for (const node of part.data.nodes) {
       if (seen.has(node.id)) continue;
       seen.add(node.id);
       nodes.push(node);
+      if (part.group !== null && open.has(part.group)) members.set(node.id, part.group);
     }
-    for (const edge of part.edges) {
+    for (const edge of part.data.edges) {
       if (seenEdges.has(edge.id)) continue;
       seenEdges.add(edge.id);
       edges.push(edge);
+    }
+  }
+  const arcEdges = new Map<string, readonly [string, string]>();
+  for (const part of opened) {
+    const pair = part.between;
+    if (pair === undefined || !open.has(pair[0]) || !open.has(pair[1])) continue;
+    const bundled = arcs.on && part.data.edgesOf >= arcs.from;
+    for (const edge of part.data.edges) {
+      // Only between nodes that are drawn: a group opened in part leaves some out.
+      if (seenEdges.has(edge.id) || !seen.has(edge.from) || !seen.has(edge.to)) continue;
+      seenEdges.add(edge.id);
+      edges.push(edge);
+      if (bundled) arcEdges.set(edge.id, pair);
     }
   }
   const graph: GraphSet = {
@@ -240,7 +341,44 @@ export function compose(
     schema: base.schema,
     ...(base.notices === undefined || base.notices.length === 0 ? {} : { notices: base.notices }),
   };
-  return { graph, view: { groups, bundles }, nodes: seen.size };
+  const faded =
+    fadedNodes.size === 0 && fadedEdges.size === 0
+      ? {}
+      : { faded: { nodes: fadedNodes, edges: fadedEdges } };
+  return {
+    graph,
+    view: { groups, bundles, members, arcs: arcEdges, ...faded },
+    nodes: seen.size,
+  };
+}
+
+/**
+ * The pairs of open groups whose edges between them are asked for, each with the edges it may
+ * bring: the edges free when the later of the two was opened, less that group's own, shared
+ * among the groups open before it that it is joined to. Worked out from the state alone, so a
+ * request stays the same while answers arrive.
+ */
+export function betweenPairs(
+  summary: HeldSummary | null,
+  open: readonly OpenGroup[],
+  edgeLimit: number,
+): { pair: readonly [string, string]; maxEdges: number }[] {
+  if (summary === null || open.length < 2) return [];
+  const joined = new Set<string>();
+  for (const bundle of summary.bundles) {
+    joined.add(`${bundle.from}>${bundle.to}`);
+    joined.add(`${bundle.to}>${bundle.from}`);
+  }
+  const out: { pair: readonly [string, string]; maxEdges: number }[] = [];
+  open.forEach((later, i) => {
+    const earlier = open.slice(0, i).filter((o) => joined.has(`${o.group}>${later.group}`));
+    if (earlier.length === 0) return;
+    const free = later.edges ?? edgeLimit;
+    const inner = summary.groups.find((g) => g.id === later.group)?.innerEdges ?? 0;
+    const share = Math.floor(Math.max(0, free - Math.min(inner, free)) / earlier.length);
+    for (const o of earlier) out.push({ pair: [o.group, later.group], maxEdges: share });
+  });
+  return out;
 }
 
 /** The edge types of a bundle, the most frequent first. */
@@ -249,6 +387,27 @@ function bundleTypes(bundle: HeldBundle): string {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([type]) => type)
     .join(", ");
+}
+
+/** The open or divided groups a new overview no longer has (frame 15: a line says what is gone). */
+export function missingGroups(state: HeldState, summary: HeldSummary): string[] {
+  const drawn = new Set(summary.groups.map((g) => g.id));
+  // A divided group is not drawn itself: its parts are, below it.
+  const divided = (id: string) => summary.groups.some((g) => isBelow(g.id, id));
+  return [
+    ...state.open.map((o) => o.group).filter((id) => !drawn.has(id)),
+    ...state.expand.filter((id) => !drawn.has(id) && !divided(id)),
+  ];
+}
+
+/** How a result read again compares with the one before (frame 17, "Neu gelesen"). */
+export function rereadChange(
+  before: number,
+  after: number,
+): { kind: "more" | "fewer" | "same"; by: number } {
+  if (after > before) return { kind: "more", by: after - before };
+  if (after < before) return { kind: "fewer", by: before - after };
+  return { kind: "same", by: 0 };
 }
 
 /** The state after a summary of other levels or another read: what is gone is let go. */

@@ -16,9 +16,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { TimeRange } from "../../api/generated/shapes";
+import type { PanelNotice, TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
@@ -26,6 +27,7 @@ import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useOrgPermissions } from "../../org/useOrg";
+import { addHeldParams } from "../../panels/graph/held/linkState";
 import { operatorSign } from "../dashboards/AdhocFilters";
 import type { AdhocFilter } from "../dashboards/adhoc";
 import { VARIABLE_PARAM } from "../dashboards/links";
@@ -48,6 +50,7 @@ import { errorsOf, type TargetOutcome } from "../dashboards/results";
 import { isRelative, type TextRange, toStoredAbsolute } from "../dashboards/timeRange";
 import { Dialog } from "../dashboards/ui/Dialog";
 import { PANEL_DATA_KEY } from "../dashboards/usePanelResults";
+import { noticeText } from "../datasources/reasons";
 import {
   createPublicLink,
   createSnapshot,
@@ -56,6 +59,7 @@ import {
   shareOf,
   sharesQuery,
 } from "./api";
+import { graphViewsOf, tooLargeByGroup } from "./heldShares";
 import {
   isPublicOff,
   type PublicBlock,
@@ -481,6 +485,8 @@ function OrgLinkTab({
   if (onlyPanel && panelId !== "") {
     url.searchParams.set("viewPanel", panelId);
   }
+  // What is open in held graph results goes along, as it is on screen (board Graph087, frame 16).
+  addHeldParams(url, dashboard.id, onlyPanel && panelId !== "" ? panelId : undefined);
   const label = rangeLabel(t, dateLocale, textRange, timeZone);
   const summary =
     links === 0 && snapshots === 0
@@ -942,6 +948,54 @@ function PublicLinkTab({
   );
 }
 
+/**
+ * Why a snapshot was refused. One too large that fits once an open group of a graph closes says
+ * which and offers to save without it (board Graph087, frame 16, "Snapshot zu groß").
+ */
+function SnapshotRefusal({
+  error,
+  onCloseGroup,
+  onCancel,
+}: {
+  error: unknown;
+  onCloseGroup: (panelId: string, group: string) => void;
+  onCancel: () => void;
+}) {
+  const { t, language } = useI18n();
+  const byGroup = tooLargeByGroup(error);
+  if (byGroup === null) {
+    return (
+      <Notice tone="danger" role="alert">
+        {sharingErrorText(t, error, language)}
+      </Notice>
+    );
+  }
+  const name = byGroup.caption === "" ? t("sharing.snapshot.aGroup") : byGroup.caption;
+  return (
+    <Notice
+      tone="danger"
+      role="alert"
+      actions={
+        <div className="share__inline-actions">
+          <Button size="small" onClick={() => onCloseGroup(byGroup.panelId, byGroup.group)}>
+            {t("sharing.snapshot.closeAndSave", { name })}
+          </Button>
+          <Button size="small" variant="ghost" onClick={onCancel}>
+            {t("dashboards.dialog.cancel")}
+          </Button>
+        </div>
+      }
+    >
+      {t("sharing.snapshot.tooLargeGroup", {
+        size: bytesText(byGroup.size, language),
+        max: bytesText(byGroup.max, language),
+        name,
+        groupSize: bytesText(byGroup.groupBytes, language),
+      })}
+    </Notice>
+  );
+}
+
 function SnapshotTab({
   orgId,
   dashboard,
@@ -971,18 +1025,25 @@ function SnapshotTab({
   const publicBlocked = limits.block !== undefined;
   // Without the right to share inside the organization only a public snapshot is left.
   const [isPublic, setIsPublic] = useState(!canInternal && !publicBlocked);
-  const [made, setCreated] = useState<{ share: Share; url: string | null } | null>(null);
+  const [made, setCreated] = useState<{
+    share: Share;
+    url: string | null;
+    notices: PanelNotice[];
+  } | null>(null);
   // Revoked since: the form is back, as if nothing had been made.
   const created = made !== null && revoked.includes(shareOf(made.share).id) ? null : made;
   const createRef = useFocusAfterRevoke(made !== null && created === null);
   const blocked = isPublic ? publicBlocked : !canInternal;
   const withoutResult = usePanelsWithoutResult(orgId, dashboard.id, panels);
+  const titleOf = (title: string) => (title === "" ? t("sharing.snapshot.untitledPanel") : title);
   const empty = panels
     .filter((panel) => withoutResult.has(panel.id))
-    .map((panel) => (panel.title === "" ? t("sharing.snapshot.untitledPanel") : panel.title));
+    .map((panel) => titleOf(panel.title));
 
+  // Open groups left closed so the snapshot fits (board Graph087, frame 16), by panel id.
+  const [closed, setClosed] = useState<Record<string, string[]>>({});
   const create = useMutation({
-    mutationFn: () =>
+    mutationFn: (shut: Record<string, string[]>) =>
       createSnapshot(orgId, dashboard.id, {
         title: title.trim() === "" ? dashboard.title : title.trim(),
         timeRange: range,
@@ -993,10 +1054,12 @@ function SnapshotTab({
         ),
         expiresAt: expiryAt(days, limits.maxExpiryDays),
         public: isPublic,
+        // Large graphs keep what their canvas draws now (D19).
+        graphViews: graphViewsOf(queryClient, orgId, dashboard.id, shut, isPublic),
       }),
-    onSuccess: async ({ snapshot, token }) => {
+    onSuccess: async ({ snapshot, token, notices }) => {
       const url = token === undefined ? null : publicUrl("snapshot", token);
-      setCreated({ share: { kind: "snapshot", orgId, snapshot }, url });
+      setCreated({ share: { kind: "snapshot", orgId, snapshot }, url, notices: notices ?? [] });
       await queryClient.invalidateQueries({ queryKey: [SHARING_KEY] });
       showToast({
         message: t("sharing.snapshot.created", { size: bytesText(snapshot.sizeBytes, language) }),
@@ -1031,6 +1094,15 @@ function SnapshotTab({
           }
         />
         {snapshot.public ? <p className="share-once">{t("sharing.public.once")}</p> : null}
+        {created.notices.map(({ panelId, notice }) => (
+          // A view kept by label instead of its own levels says why (board Graph087, frame 28).
+          <Notice key={panelId}>
+            {t("sharing.snapshot.keptAs", {
+              panel: titleOf(panels.find((p) => p.id === panelId)?.title ?? ""),
+              reason: noticeText(t, notice),
+            })}
+          </Notice>
+        ))}
         <ul className="share-facts">
           <li>{fixedRangeText(snapshot.timeRange, dateLocale, timeZone)}</li>
           <li>
@@ -1159,9 +1231,15 @@ function SnapshotTab({
         </p>
       ) : null}
       {create.isError && !isPublicOff(create.error) ? (
-        <p className="notice notice--danger" role="alert">
-          {sharingErrorText(t, create.error, language)}
-        </p>
+        <SnapshotRefusal
+          error={create.error}
+          onCloseGroup={(panelId, group) => {
+            const next = { ...closed, [panelId]: [...(closed[panelId] ?? []), group] };
+            setClosed(next);
+            create.mutate(next);
+          }}
+          onCancel={() => create.reset()}
+        />
       ) : null}
       <ExistingList
         title={t("sharing.snapshot.existing")}
@@ -1180,7 +1258,7 @@ function SnapshotTab({
           ref={createRef}
           disabled={blocked || create.isPending}
           aria-busy={create.isPending || undefined}
-          onClick={() => create.mutate()}
+          onClick={() => create.mutate(closed)}
         >
           {create.isPending ? t("sharing.snapshot.creating") : t("sharing.snapshot.create")}
         </Button>

@@ -89,6 +89,8 @@ pub fn routes() -> Vec<RouteDef> {
             .long_running(),
         route(Method::POST, "/public/dashboards/{token}/graph/results/{resultId}/search", Public, public_result_search)
             .long_running(),
+        route(Method::POST, "/public/dashboards/{token}/graph/results/{resultId}/rows", Public, public_result_rows)
+            .long_running(),
         route(Method::GET, "/public/snapshots/{token}", Public, public_snapshot),
     ]
 }
@@ -123,8 +125,13 @@ async fn panel_stream(
     let range = sharing::round_range(body.time_range);
     let variables = current_variables(&link.model, &row.variables()?);
     let key = format!("{}:{}:{}", content_hash(&link, at, &variables)?, range.from, range.to);
+    // What goes with its groups keeps to the panel's stored filters (D2).
+    let filters: graph_stream::LinkFilters =
+        crate::dashboards::graph_filters::of_options(&link.panels[at].panel.options)
+            .map(crate::graph_hold::groups::held_part)
+            .transpose();
     if let Some(held) = state.graph_results.for_link(&row.id, panel_id, &key, state.clock.monotonic_ms()) {
-        return Ok(graph_stream::replay(state, held).await);
+        return Ok(graph_stream::replay(state, held, &filters).await);
     }
     let limits = HoldLimits::load(state, &row.org_id).await?;
     graph_stream::check_room(state, &limits, None)?;
@@ -157,21 +164,82 @@ async fn panel_stream(
             let ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
             let run = crate::usage::PanelRun::of(&response, ms);
             crate::usage::record_panel(&state, &org_id, &dashboard_id, &panel_id, run).await;
-            let (answer, _) = sharing::shown_response(&state, panel, response).await?;
+            // A large graph goes to visitors as the panel draws it: all its nodes in groups (D18).
+            let (answer, _) = sharing::shown_response_as(&state, panel, response, sharing::Drawn::Groups).await?;
             Ok(public_response(answer))
         })
     };
-    let hold = Hold { owner, origins: Origins::Link { key }, limits, keep_partial: false, quiet: true, replaces: None };
+    let hold = Hold {
+        owner,
+        origins: Origins::Link { key, filters },
+        limits,
+        keep_partial: false,
+        quiet: true,
+        share: None,
+        replaces: None,
+    };
     Ok(graph_stream::respond(state.clone(), hold, job))
 }
 
-/// The result `id` when the link of `token` works now and holds it for one of its panels.
-async fn link_result(
+/// The filters of a visitor's request: the panel's stored ones, whatever the visitor sent. A
+/// visitor sees what the panel shows (D2), so a filter that hides nodes cannot be left out.
+type StoredFilters = Option<crate::dashboards::graph_filters::GraphFilters>;
+
+/// Runs `work` on the result `id` of the link of `token` (`link_result`) for a visitor, for the
+/// groups of `levels` (which must be the panel's, `visitor_levels`) and with the panel's stored
+/// filters: in one of the organization's visitor slots (`SharingState::public_run`) and the
+/// visitors' turns of held-result work, so visitors never keep the organization's members
+/// waiting.
+async fn visitor_work<T: Send + 'static>(
     state: &AppState,
     info: &RequestInfo,
     token: &str,
     id: &str,
-) -> ApiResult<std::sync::Arc<crate::graph_hold::Held>> {
+    levels: &[crate::graph_hold::groups::Level],
+    work: impl FnOnce(&crate::graph_hold::Held, StoredFilters, &crate::graph_hold::groups::Work) -> ApiResult<T>
+    + Send
+    + 'static,
+) -> ApiResult<T> {
+    use super::graph_results::{Lane, blocking_within, work_for};
+    let LinkResult { held, org_id, levels: saved, filters: stored } = link_result(state, info, token, id).await?;
+    visitor_levels(levels, &saved)?;
+    let filters = stored.map(held_filters).transpose()?;
+    // The query timeout; the work stops when the visitor goes away (`_cancel`). The filters are
+    // the panel's own, checked when it was saved: within the ceilings, not the organization's
+    // limits of today, which may have been lowered since (as for a stored panel's members).
+    let (mut limits, _cancel) = work_for(state, &org_id).await?;
+    limits.limits = crate::dashboards::graph_filters::Limits::CEILING;
+    let slot = state.sharing.public_run(&org_id).await?;
+    // The organization's slot goes with the work, as the lane's turn does: a visitor who leaves
+    // frees neither while the work runs.
+    blocking_within(Lane::Visitors, state.sharing.public_wait(), sharing::busy, move || {
+        let _slot = slot;
+        work(&held, filters, &limits)
+    })
+    .await
+}
+
+/// A public link's held result with the link's organization, and the levels and filters saved
+/// with its panel.
+struct LinkResult {
+    held: std::sync::Arc<crate::graph_hold::Held>,
+    org_id: String,
+    levels: Vec<crate::graph_hold::groups::Level>,
+    filters: StoredFilters,
+}
+
+/// The part of a panel's stored filters a visitor's held result works out (`groups::held_part`).
+/// A hiding set with a filter that runs in the browser only is refused for this panel
+/// (`422 graph.filter_unsupported`): leaving it out would show what the panel hides (D2).
+fn held_filters(
+    set: crate::dashboards::graph_filters::GraphFilters,
+) -> ApiResult<crate::dashboards::graph_filters::GraphFilters> {
+    crate::graph_hold::groups::held_part(set).map_err(super::graph_stream::unsupported_filter)
+}
+
+/// The result `id` when the link of `token` works now and holds it for one of its panels, with
+/// the link's organization and the panel's saved levels and stored filters.
+async fn link_result(state: &AppState, info: &RequestInfo, token: &str, id: &str) -> ApiResult<LinkResult> {
     use crate::graph_hold::{Gone, Origin, Owner};
     let (row, link) = open_link(state, info, token).await?;
     let now = state.clock.monotonic_ms();
@@ -181,9 +249,15 @@ async fn link_result(
         .map_err(Gone::error)?;
     // It must still be what the panel shows: the same stored content and values (M7). A changed
     // dashboard, panel or variable releases it; the next visitor reads again.
+    let (mut levels, mut filters) = (Vec::new(), None);
     let current = match &held.owner {
         Owner::Link { panel_id, .. } => match link.panels.iter().position(|p| p.panel.id == *panel_id) {
-            Some(at) => Some(content_hash(&link, at, &current_variables(&link.model, &row.variables()?))?),
+            Some(at) => {
+                let options = &link.panels[at].panel.options;
+                levels = crate::dashboards::panel_options::graph_levels(options);
+                filters = crate::dashboards::graph_filters::of_options(options);
+                Some(content_hash(&link, at, &current_variables(&link.model, &row.variables()?))?)
+            }
             None => None,
         },
         Owner::Person { .. } => None,
@@ -194,7 +268,7 @@ async fn link_result(
         state.graph_results.remove(id);
         return Err(Gone::Gone.error());
     }
-    Ok(held)
+    Ok(LinkResult { held, org_id: row.org_id, levels, filters })
 }
 
 /// A hash of what a public link's panel `at` shows: the stored dashboard, the panel and the
@@ -204,10 +278,15 @@ fn content_hash(link: &OpenLink, at: usize, variables: &BTreeMap<String, Value>)
     Ok(hex::encode(sha2::Sha256::digest(&content)))
 }
 
-/// Visitors see the groups as the panel shows them: by label (D18, "Gruppieren ändern: nein").
-fn visitor_levels(levels: &[crate::graph_hold::groups::Level]) -> ApiResult<()> {
+/// Visitors see the groups as the panel shows them (D18, "Gruppieren ändern: nein"): by label,
+/// or by the levels saved with the panel (frame 15).
+fn visitor_levels(
+    levels: &[crate::graph_hold::groups::Level],
+    saved: &[crate::graph_hold::groups::Level],
+) -> ApiResult<()> {
     use crate::graph_hold::groups::Level;
-    if levels.iter().all(|l| *l == Level::Label) && levels.len() <= 1 {
+    let by_label = levels.iter().all(|l| *l == Level::Label) && levels.len() <= 1;
+    if by_label || (!saved.is_empty() && levels == saved) {
         Ok(())
     } else {
         Err(ApiError::forbidden("visitors of a public link see the groups as the panel shows them"))
@@ -220,8 +299,27 @@ async fn public_result_status(
     Path((token, id)): Path<(String, String)>,
 ) -> Response {
     let answer = async {
-        let held = link_result(&state, &info, &token, &id).await?;
-        Ok::<_, ApiError>(Json(super::graph_results::status_of(&state, &held)))
+        let LinkResult { held, filters: stored, .. } = link_result(&state, &info, &token, &id).await?;
+        let mut status = super::graph_results::status_of(&state, &held);
+        // Its counts and schema keep to the panel's stored filters, as its groups do (D2).
+        if let Some(set) = stored.map(held_filters).transpose()? {
+            let h = held.clone();
+            let shown = super::graph_results::blocking_within(
+                super::graph_results::Lane::Visitors,
+                state.sharing.public_wait(),
+                sharing::busy,
+                move || crate::graph_hold::groups::shown_of(&h, &set),
+            )
+            .await?;
+            if let Some(shown) = shown {
+                (status.nodes, status.edges, status.schema) = (shown.nodes, shown.edges, shown.schema);
+                // Nothing that grows with or names what is hidden: no memory, and of the notices
+                // only that the read ended early.
+                status.bytes = None;
+                status.notices = status.notices.map(super::graph_stream::notices_within_hiding);
+            }
+        }
+        Ok::<_, ApiError>(Json(status))
     };
     public(answer.await)
 }
@@ -233,11 +331,14 @@ async fn public_result_summary(
     body: Result<JsonBody<crate::graph_hold::groups::SummaryRequest>, ApiError>,
 ) -> Response {
     let answer = async {
-        let JsonBody(req) = body?;
-        visitor_levels(&req.levels)?;
-        let held = link_result(&state, &info, &token, &id).await?;
-        let summary =
-            super::graph_results::blocking(held, move |h| crate::graph_hold::groups::summary(h, &req)).await?;
+        let JsonBody(mut req) = body?;
+        let levels = req.levels.clone();
+        let summary = visitor_work(&state, &info, &token, &id, &levels, move |h, filters, work| {
+            use crate::graph_hold::groups;
+            req.filters = filters;
+            groups::summary_with(h, &req, groups::no_partitions(), work)
+        })
+        .await?;
         Ok::<_, ApiError>(Json(summary))
     };
     public(answer.await)
@@ -250,10 +351,13 @@ async fn public_result_open(
     body: Result<JsonBody<crate::graph_hold::groups::OpenRequest>, ApiError>,
 ) -> Response {
     let answer = async {
-        let JsonBody(req) = body?;
-        visitor_levels(&req.levels)?;
-        let held = link_result(&state, &info, &token, &id).await?;
-        let lines = super::graph_results::blocking(held, move |h| super::graph_results::opened_body(h, &req)).await?;
+        let JsonBody(mut req) = body?;
+        let levels = req.levels.clone();
+        let lines = visitor_work(&state, &info, &token, &id, &levels, move |h, filters, work| {
+            req.filters = filters;
+            super::graph_results::opened_body(h, &req, work)
+        })
+        .await?;
         Ok::<_, ApiError>(super::graph_results::lines_response(lines))
     };
     public(answer.await)
@@ -266,11 +370,38 @@ async fn public_result_search(
     body: Result<JsonBody<crate::graph_hold::groups::SearchRequest>, ApiError>,
 ) -> Response {
     let answer = async {
-        let JsonBody(req) = body?;
-        visitor_levels(&req.levels)?;
-        let held = link_result(&state, &info, &token, &id).await?;
-        let found = super::graph_results::blocking(held, move |h| crate::graph_hold::groups::search(h, &req)).await?;
+        let JsonBody(mut req) = body?;
+        let levels = req.levels.clone();
+        let found = visitor_work(&state, &info, &token, &id, &levels, move |h, filters, work| {
+            use crate::graph_hold::groups;
+            req.filters = filters;
+            groups::search_with(h, &req, groups::no_partitions(), work)
+        })
+        .await?;
         Ok::<_, ApiError>(Json(found))
+    };
+    public(answer.await)
+}
+
+/// A page of the held result's tables for a visitor (D18): the tables of the groups as the panel
+/// shows them.
+async fn public_result_rows(
+    State(state): State<AppState>,
+    Extension(info): Extension<RequestInfo>,
+    Path((token, id)): Path<(String, String)>,
+    body: Result<JsonBody<crate::graph_hold::rows::RowsRequest>, ApiError>,
+) -> Response {
+    let answer = async {
+        let JsonBody(mut req) = body?;
+        let levels = req.levels.clone();
+        let rows = visitor_work(&state, &info, &token, &id, &levels, move |h, filters, work| {
+            use crate::graph_hold::{groups, rows};
+            // The panel's stored filters, never the visitor's (D2).
+            req.filters = filters;
+            rows::rows_with(h, &req, groups::no_partitions(), work)
+        })
+        .await?;
+        Ok::<_, ApiError>(Json(rows))
     };
     public(answer.await)
 }
@@ -440,6 +571,13 @@ pub struct CreateSnapshot {
     #[serde(default)]
     #[cfg_attr(test, ts(as = "Option<bool>", optional))]
     pub public: bool,
+    /// What the canvas of a network or hierarchy panel with a held graph result draws, by panel
+    /// id (board Graph087, D19): its levels, divided and open groups and pulled-out nodes. The
+    /// snapshot keeps that view of the result, not the whole result; a large result of a panel
+    /// without one keeps its overview by label.
+    #[serde(default)]
+    #[cfg_attr(test, ts(optional, type = "Record<string, unknown>"))]
+    pub graph_views: Option<BTreeMap<String, crate::graph_hold::frozen::FrozenView>>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -451,6 +589,20 @@ pub struct CreatedSnapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub token: Option<String>,
+    /// What the snapshot keeps differently from the canvas, by panel: a view frozen by label
+    /// instead of its own levels says why (board Graph087, frame 28). The frozen graph carries
+    /// the same notice.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(as = "Option<Vec<PanelNotice>>", optional))]
+    pub notices: Vec<PanelNotice>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct PanelNotice {
+    pub panel_id: String,
+    pub notice: crate::shapes::Notice,
 }
 
 /// `GET /orgs/{orgId}/snapshots/{snapshotId}`: the snapshot with the dashboard as it was shared
@@ -1203,6 +1355,345 @@ async fn fetch_snapshot(conn: &mut sqlx::AnyConnection, org_id: &str, id: &str) 
         .await?)
 }
 
+mod held_snapshot {
+    //! Snapshots of graph panels whose results the canvas draws as held groups (board Graph087,
+    //! frame 16, D19).
+
+    use std::future::Future;
+
+    use super::{internal, too_large};
+    use crate::app::AppState;
+    use crate::dashboards::model;
+    use crate::error::{ApiError, ApiResult};
+    use crate::graph_hold::frozen::{self, FrozenView};
+    use crate::graph_hold::{HOLD_FROM_EDGES, HOLD_FROM_NODES, HoldLimits, tap};
+    use crate::shapes::{QueryOutcome, QueryResponse, QueryResult};
+
+    /// The panels that read graphs as a stream and draw held results as groups
+    /// (`GRAPH_STREAM_PANELS` in `ui/src/features/datasources/reading.ts`).
+    pub const GROUPED_PANELS: &[&str] = &["network", "hierarchy"];
+
+    /// Runs `run` as a streamed graph read: within the hold limits of the organization instead
+    /// of the source's answer limits, with its memory counted against the held results'. A full
+    /// server refuses (`graph.hold_busy`) instead of waiting.
+    pub async fn read<T>(state: &AppState, org_id: &str, run: impl Future<Output = T>) -> ApiResult<T> {
+        let limits = HoldLimits::load(state, org_id).await?;
+        crate::routes::graph_stream::check_room(state, &limits, None)?;
+        Ok(tap::run(tap::StreamTap::new(limits.caps()), run).await)
+    }
+
+    /// An open group whose closing makes a snapshot fit: id, caption and the bytes closing it
+    /// saves, confirmed by freezing the view without it.
+    pub type FitBy = (String, String, usize);
+
+    /// The open groups of a frozen view: id, caption and the bytes they seem to add.
+    type OpenGroups = Vec<(String, String, usize)>;
+
+    /// Open groups confirmed by freezing again without them, the smallest first (frame 16).
+    const MAX_FIT_TRIES: usize = 3;
+
+    /// The text a panel's answer is stored as: a graph too large to go to the browser whole is
+    /// frozen as `view` draws it (the first such graph of the panel, as its canvas draws it;
+    /// others by label with nothing open), every other answer as it is. When the text is longer
+    /// than `room`, with the open group whose closing makes it fit, if one does.
+    pub async fn frozen_text(
+        state: &AppState,
+        response: QueryResponse,
+        panel: &model::Panel,
+        view: Option<&FrozenView>,
+        drawn: frozen::Drawn,
+        room: usize,
+    ) -> ApiResult<Frozen> {
+        use crate::routes::graph_results::{Lane, blocking_in};
+        let order: Vec<String> = panel.targets.iter().map(|t| t.ref_id.clone()).collect();
+        let view = view.cloned();
+        // Within the time queries may take, waiting for a turn included, as a panel's steps
+        // (`sharing::shown_response_as`); a request that went away stops the freeze.
+        let secs = crate::settings::get(state, "datasources.query_timeout_secs").await?.as_u64().unwrap_or(30);
+        let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let _cancel = crate::sharing::CancelOnDrop(cancelled.clone());
+        let stop = frozen::Stop::new(secs, cancelled);
+        let work = blocking_in(Lane::Members, move || freeze_response(response, &order, view, drawn, room, &stop));
+        match tokio::time::timeout(std::time::Duration::from_secs(secs), work).await {
+            Ok(done) => done,
+            Err(_) => Err(frozen::timed_out(secs)),
+        }
+    }
+
+    /// A panel's answer as stored: its text, the open group whose closing makes it fit (when
+    /// it does not), and why its view was frozen by label, if it was.
+    pub type Frozen = (String, Option<FitBy>, Option<crate::shapes::Notice>);
+
+    /// The partitions of `view`'s community and component levels: the ones kept on the held
+    /// result the creator's canvas draws (`FrozenView::result`, the creator's own result of this
+    /// panel, read for the snapshot's range and values, `request`), when the creator may have
+    /// them worked out (`graph_results::may_work_out`).
+    /// Nothing is worked out here: a level without a kept partition leaves the view by label.
+    pub async fn kept_parts(
+        state: &AppState,
+        ctx: &crate::authz::OrgCtx,
+        dashboard_id: &str,
+        panel_id: &str,
+        view: &FrozenView,
+        request: &str,
+    ) -> ApiResult<frozen::Parts> {
+        use crate::graph_hold::Origin;
+        if !view.levels.iter().any(crate::graph_hold::groups::Level::is_partition) {
+            return Ok(frozen::Parts::None);
+        }
+        let Some(id) = view.result.as_deref() else { return Ok(frozen::Parts::None) };
+        let mine = |o: &crate::graph_hold::Owner| crate::routes::graph_results::is_mine(o, ctx);
+        let Ok(held) = state.graph_results.get(id, state.clock.monotonic_ms(), mine) else {
+            return Ok(frozen::Parts::None);
+        };
+        if !matches!(&held.origin, Origin::Panel { dashboard_id: d, panel_id: p } if d == dashboard_id && p == panel_id)
+        {
+            return Ok(frozen::Parts::None);
+        }
+        // Read for another range or other values, its groups are not the snapshot's.
+        if held.request.as_deref() != Some(request) {
+            return Ok(frozen::Parts::None);
+        }
+        match crate::routes::graph_results::may_work_out(state, ctx, &held).await {
+            Ok(()) => {}
+            Err(e) if e.status == axum::http::StatusCode::FORBIDDEN => return Ok(frozen::Parts::Forbidden),
+            Err(e) => return Err(e),
+        }
+        let mut parts = crate::graph_hold::groups::Partitions::new();
+        for (at, level) in view.levels.iter().enumerate() {
+            let Some(key) = level.partition_key() else { continue };
+            let Some(part) = held.partition(&key) else { return Ok(frozen::Parts::None) };
+            parts.insert(at, part);
+        }
+        Ok(frozen::Parts::Kept { held, parts })
+    }
+
+    fn freeze_response(
+        response: QueryResponse,
+        order: &[String],
+        view: Option<FrozenView>,
+        drawn: frozen::Drawn,
+        room: usize,
+        stop: &frozen::Stop,
+    ) -> ApiResult<Frozen> {
+        let large = |o: &QueryOutcome| {
+            matches!(o, QueryOutcome::Ok { result: QueryResult::Graph { graph }, .. }
+                if graph.nodes.len() > HOLD_FROM_NODES || graph.edges.len() > HOLD_FROM_EDGES)
+        };
+        let first = order.iter().find(|r| response.results.get(*r).is_some_and(large)).cloned();
+        let mut results = serde_json::Map::new();
+        // The view's graph, to freeze it again without one of its open groups.
+        let mut drawn_as: Option<(String, frozen::Freezer, OpenGroups)> = None;
+        // The panel's filters and partitions go with its first large graph; the filters with
+        // every other one too.
+        let (filters, filters_refused) = (drawn.filters.clone(), drawn.filters_refused);
+        let mut drawn = Some(drawn);
+        let mut notice = None;
+        for (ref_id, outcome) in response.results {
+            if !large(&outcome) {
+                results.insert(ref_id, serde_json::to_value(&outcome).map_err(internal)?);
+                continue;
+            }
+            let QueryOutcome::Ok { result: QueryResult::Graph { graph }, .. } = outcome else { continue };
+            let complete = !graph.notices.iter().flatten().any(|n| n.code == "graph.incomplete");
+            let mine = first.as_deref() == Some(ref_id.as_str());
+            let fallback = FrozenView::default();
+            let shown = if mine { view.as_ref().unwrap_or(&fallback) } else { &fallback };
+            let with = if mine {
+                drawn.take().unwrap_or_default()
+            } else {
+                frozen::Drawn { filters: filters.clone(), filters_refused, ..frozen::Drawn::default() }
+            };
+            let freezer = frozen::Freezer::new(graph, complete, shown, with)?;
+            let frozen = freezer.freeze(stop)?;
+            results
+                .insert(ref_id.clone(), serde_json::json!({ "result": { "shape": "graph", "graph": frozen.graph } }));
+            if mine {
+                notice = freezer.notice().cloned();
+                drawn_as = Some((ref_id, freezer, frozen.groups));
+            }
+        }
+        let mut out = serde_json::Map::new();
+        out.insert("results".into(), serde_json::Value::Object(results));
+        if let Some(options) = response.panel_options {
+            out.insert("panelOptions".into(), serde_json::to_value(options).map_err(internal)?);
+        }
+        // The length first, so the held graph goes before the text is made when the text fits.
+        let len = json_len(&out)?;
+        // `take()`, not `drawn_as`: a guarded arm moves its value only when the guard holds, so the
+        // held graph would live on through `to_string` when the text fits (the common case). The
+        // taken value is dropped at the end of this statement, before the text is made.
+        let fit = match drawn_as.take() {
+            Some((ref_id, freezer, groups)) if len > room => {
+                let now = json_len(&out["results"][&ref_id]["result"]["graph"])?;
+                fit_by(&freezer, now, &groups, len - room, stop)?
+            }
+            _ => None,
+        };
+        Ok((serde_json::to_string(&out).map_err(internal)?, fit, notice))
+    }
+
+    /// The length of `value` as JSON text, without making the text.
+    fn json_len(value: &impl serde::Serialize) -> ApiResult<usize> {
+        struct Count(usize);
+        impl std::io::Write for Count {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0 += bytes.len();
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut count = Count(0);
+        serde_json::to_writer(&mut count, value).map_err(internal)?;
+        Ok(count.0)
+    }
+
+    /// The smallest open group whose closing saves at least `over` bytes of the frozen graph that
+    /// takes `now` bytes: the groups that seem to, smallest first, each frozen again without it
+    /// (closing a group gives the edges between the others more room, so its own bytes are not
+    /// all it saves), at most `MAX_FIT_TRIES`. The size is known already, so running out of time
+    /// here only means no group is named: a try starts only while a quarter of the time is left,
+    /// and stops an eighth before the freeze's own end. A request that went away still ends it.
+    fn fit_by(
+        freezer: &frozen::Freezer,
+        now: usize,
+        groups: &[(String, String, usize)],
+        over: usize,
+        stop: &frozen::Stop,
+    ) -> ApiResult<Option<FitBy>> {
+        let mut seem: Vec<&(String, String, usize)> = groups.iter().filter(|g| g.2 >= over).collect();
+        seem.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.0.cmp(&b.0)));
+        let inner = stop.sooner(stop.total() / 8);
+        for (group, caption, _) in seem.into_iter().take(MAX_FIT_TRIES) {
+            if stop.left() < stop.total() / 4 {
+                break;
+            }
+            let without = match freezer.without(group, &inner) {
+                Ok(without) => without,
+                Err(_) if !stop.is_cancelled() && inner.left().is_zero() => break,
+                Err(e) => return Err(e),
+            };
+            let saved = now.saturating_sub(json_len(&without.graph)?);
+            if saved >= over {
+                return Ok(Some((group.clone(), caption.clone(), saved)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// `sharing.snapshot_too_large`, naming the open group of `panel_id` whose closing makes the
+    /// snapshot fit (`frozen_text`), if one does (frame 16, "Snapshot zu groß").
+    pub fn too_large_by(max: usize, size: usize, panel_id: &str, fit: Option<&FitBy>) -> ApiError {
+        match fit.filter(|g| size.saturating_sub(g.2) <= max) {
+            Some((group, caption, bytes)) => too_large(max)
+                .param("size", size)
+                .param("panelId", panel_id)
+                .param("group", group)
+                .param("groupCaption", caption)
+                .param("groupBytes", bytes),
+            None => too_large(max).param("size", size),
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use std::collections::BTreeMap;
+
+        use serde_json::json;
+
+        use super::*;
+        use crate::shapes::{Edge, GraphSet, Node};
+
+        /// Ten nodes each of A, B and C; 20 edges join A to C and 20 join B to C.
+        fn three() -> GraphSet {
+            let node = |i: usize, label: &str| Node {
+                id: format!("n{i:02}"),
+                labels: vec![label.to_string()],
+                properties: BTreeMap::from([("name".to_string(), json!(format!("{label} {i:02}")))]),
+            };
+            let edge = |i: usize, from: usize, to: usize| Edge {
+                id: format!("e{i:02}"),
+                edge_type: "KAUFT".into(),
+                from: format!("n{from:02}"),
+                to: format!("n{to:02}"),
+                properties: BTreeMap::new(),
+            };
+            let nodes = (0..30).map(|i| node(i, ["A", "B", "C"][i / 10])).collect();
+            let edges = (0..40).map(|i| edge(i, i % 20, 20 + i % 10)).collect();
+            GraphSet { nodes, edges, ..GraphSet::default() }
+        }
+
+        #[test]
+        fn the_group_named_to_close_is_confirmed_by_freezing_without_it() {
+            // A and B come first; C, opened with 10 free edges, gives each pair 5 of its 20.
+            let open = |group: &str, edges: Option<usize>| frozen::OpenView {
+                group: group.into(),
+                max: 10,
+                partial: false,
+                edges,
+            };
+            let view = FrozenView {
+                open: vec![open("g:A", None), open("g:B", None), open("g:C", Some(10))],
+                ..FrozenView::default()
+            };
+            let stop = frozen::Stop::new(60, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
+            let freezer = frozen::Freezer::new(three(), true, &view, frozen::Drawn::default()).unwrap();
+            let frozen = freezer.freeze(&stop).unwrap();
+            let now = serde_json::to_string(&frozen.graph).unwrap().len();
+            let size = |group: &str| frozen.groups.iter().find(|g| g.0 == group).unwrap().2;
+            // Closing A gives its 5 edges to B and C: it saves less than its own bytes.
+            let without_a = serde_json::to_string(&freezer.without("g:A", &stop).unwrap().graph).unwrap().len();
+            let saved_a = now - without_a;
+            assert!(saved_a < size("g:A"), "saved {saved_a}, counted {}", size("g:A"));
+            // So a cap A only seems to meet names C, the group whose closing really saves enough.
+            let over = saved_a + 1;
+            assert!(size("g:A") >= over && size("g:B") >= over);
+            // A and B are tried first (they seem smaller) and each saves less than is needed.
+            assert!(size("g:A") <= size("g:C") && size("g:B") <= size("g:C"));
+            let without_b = serde_json::to_string(&freezer.without("g:B", &stop).unwrap().graph).unwrap().len();
+            assert!(now - without_b < over, "B saves {}", now - without_b);
+            let fit = fit_by(&freezer, now, &frozen.groups, over, &stop).unwrap().unwrap();
+            assert_eq!(fit.0, "g:C");
+            let without_c = serde_json::to_string(&freezer.without("g:C", &stop).unwrap().graph).unwrap().len();
+            assert_eq!(fit.2, now - without_c);
+            // When no group's closing saves enough, none is named.
+            assert!(fit_by(&freezer, now, &frozen.groups, now, &stop).unwrap().is_none());
+            assert!(!too_large_by(10, 20, "g1", None).reason.unwrap().params.contains_key("group"));
+        }
+
+        #[test]
+        fn confirming_a_group_gives_up_on_time_but_not_on_a_request_that_went_away() {
+            let open = |group: &str, edges: Option<usize>| frozen::OpenView {
+                group: group.into(),
+                max: 10,
+                partial: false,
+                edges,
+            };
+            let view = FrozenView {
+                open: vec![open("g:A", None), open("g:B", None), open("g:C", Some(10))],
+                ..FrozenView::default()
+            };
+            let freezer = frozen::Freezer::new(three(), true, &view, frozen::Drawn::default()).unwrap();
+            let frozen = freezer.freeze(&frozen::Stop::never()).unwrap();
+            let now = json_len(&frozen.graph).unwrap();
+            // Less than a quarter of the time left: the size is known, so no group, no 504.
+            let late = frozen::Stop::with_left(60, std::time::Duration::from_secs(10), false);
+            assert!(fit_by(&freezer, now, &frozen.groups, 1, &late).unwrap().is_none());
+            // Time up inside a try (a stop of no time passes the quarter check): no group either.
+            let up = frozen::Stop::with_left(0, std::time::Duration::ZERO, false);
+            assert!(fit_by(&freezer, now, &frozen.groups, 1, &up).unwrap().is_none());
+            // The request went away: the freeze ends with it.
+            let gone = frozen::Stop::with_left(60, std::time::Duration::from_secs(60), true);
+            assert_eq!(fit_by(&freezer, now, &frozen.groups, 1, &gone).err().unwrap().code, "query_timeout");
+            // With time and the request there, the smallest group that saves 1 byte is named.
+            let fine = frozen::Stop::with_left(60, std::time::Duration::from_secs(60), false);
+            assert!(fit_by(&freezer, now, &frozen.groups, 1, &fine).unwrap().is_some());
+        }
+    }
+}
+
 fn too_large(max: usize) -> ApiError {
     ApiError::validation(format!("the snapshot would be larger than {max} bytes"))
         .because("sharing.snapshot_too_large")
@@ -1262,9 +1753,28 @@ async fn create_snapshot(
     if size > max {
         return Err(too_large(max));
     }
+    let views = body.graph_views.clone().unwrap_or_default();
+    for (panel_id, view) in &views {
+        view.check()?;
+        // A view draws no more than its panel's places (board Graph087, D19).
+        let panel = panels.iter().find(|p| p.panel.id == *panel_id);
+        if let Some(p) = panel {
+            view.check_places(sharing::node_limit(&p.panel))?;
+        }
+        // A public snapshot keeps the panel's groups, by label or by its saved levels: groups by
+        // another property would show its values, which the panel may not show (D2).
+        if body.public {
+            let saved =
+                panel.map(|p| crate::dashboards::panel_options::graph_levels(&p.panel.options)).unwrap_or_default();
+            view.check_visitor_levels(&saved)?;
+        }
+    }
     state.sharing.admit_snapshot(&state, &ctx.user.id)?;
     // The answers by panel id, written out as they come so the size is known before the next runs.
     let mut results = String::from("{");
+    let mut notices = Vec::new();
+    // What the panels are read for, to match the creator's held results (`kept_parts`).
+    let values = sharing::current_variables(&model, &variables);
     for p in panels.iter().filter(|p| !p.panel.targets.is_empty()) {
         // Each value takes at least two bytes of JSON, so a query never needs more rows than half
         // of what is left: one panel cannot hold more than the cap in memory.
@@ -1279,18 +1789,55 @@ async fn create_snapshot(
             refresh: None,
         };
         let rights = if body.public { AllRights::Query } else { AllRights::Reader };
+        // A network or hierarchy panel reads as the canvas does (a stream within the hold limits)
+        // and keeps a large result as the view its canvas draws (board Graph087, D19).
+        let grouped = held_snapshot::GROUPED_PANELS.contains(&p.panel.kind.as_str());
+        let run = run_stored_panel(&state, &ctx, &model, &p.panel, req, rights);
+        let ran = if grouped { held_snapshot::read(&state, &ctx.org_id, run).await? } else { run.await };
         // A failed "All" keeps its source's words only for a creator who may read or query that
         // source (`query::for_reader`); the answers themselves are stored neutral below.
-        let response = match run_stored_panel(&state, &ctx, &model, &p.panel, req, rights).await {
+        let response = match ran {
             Ok(response) => response,
             Err(e) => return Err(crate::routes::query::reader_request_error(&state, &ctx, &model, e).await?),
         };
-        let response = public_response(sharing::shown_response(&state, &p.panel, response).await?.0);
+        let drawn = if grouped { sharing::Drawn::Groups } else { sharing::Drawn::Nodes };
+        let response = public_response(sharing::shown_response_as(&state, &p.panel, response, drawn).await?.0);
         let key = serde_json::to_string(&p.panel.id).map_err(internal)?;
-        let text = serde_json::to_string(&response).map_err(internal)?;
+        let (text, fit) = if grouped {
+            // The bytes the panel's text may take for the snapshot to fit.
+            let room = max.saturating_sub(size + key.len() + 2);
+            let view = views.get(&p.panel.id);
+            // The panel's stored filters (D2: it holds only what the panel shows) and the
+            // partitions the creator's canvas draws its community and component levels with.
+            // A hiding set a held result cannot work out keeps nothing of the graph (D2), and
+            // the snapshot says so for this panel; the others are kept as they are.
+            let (filters, filters_refused) = match crate::dashboards::graph_filters::of_options(&p.panel.options)
+                .map(crate::graph_hold::groups::held_part)
+            {
+                Some(Ok(set)) => (Some(set), false),
+                Some(Err(_)) => (None, true),
+                None => (None, false),
+            };
+            let parts = match view {
+                Some(view) => {
+                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values);
+                    held_snapshot::kept_parts(&state, &ctx, &dashboard_id, &p.panel.id, view, &request).await?
+                }
+                None => crate::graph_hold::frozen::Parts::None,
+            };
+            let drawn = crate::graph_hold::frozen::Drawn { filters, parts, filters_refused };
+            let (text, fit, by_label) =
+                held_snapshot::frozen_text(&state, response, &p.panel, view, drawn, room).await?;
+            if let Some(notice) = by_label {
+                notices.push(PanelNotice { panel_id: p.panel.id.clone(), notice });
+            }
+            (text, fit)
+        } else {
+            (serde_json::to_string(&response).map_err(internal)?, None)
+        };
         size += key.len() + text.len() + 2;
         if size > max {
-            return Err(too_large(max));
+            return Err(held_snapshot::too_large_by(max, size, &p.panel.id, fit.as_ref()));
         }
         if results.len() > 1 {
             results.push(',');
@@ -1342,7 +1889,7 @@ async fn create_snapshot(
     let row = fetch_snapshot(&mut tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
     let snapshot = row.view(true, Some((ShareStatus::Active, None)));
     crate::db::commit(tx).await?;
-    Ok((StatusCode::CREATED, Json(CreatedSnapshot { snapshot, token })))
+    Ok((StatusCode::CREATED, Json(CreatedSnapshot { snapshot, token, notices })))
 }
 
 /// One page of snapshots. `open_only` leaves out revoked and expired ones (the per-dashboard list

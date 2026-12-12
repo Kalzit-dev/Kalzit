@@ -860,13 +860,28 @@ variables?: Record<string, unknown>, expiresAt?: number,
 /**
  * A public snapshot gets a token; it needs `dashboards:public`. Default `false`.
  */
-public?: boolean, };
+public?: boolean, 
+/**
+ * What the canvas of a network or hierarchy panel with a held graph result draws, by panel
+ * id (board Graph087, D19): its levels, divided and open groups and pulled-out nodes. The
+ * snapshot keeps that view of the result, not the whole result; a large result of a panel
+ * without one keeps its overview by label.
+ */
+graphViews?: Record<string, unknown>, };
 
 export type CreatedSnapshot = { snapshot: SnapshotSummary, 
 /**
  * A public snapshot's token, shown this once: the page is `/public/snapshots/{token}`.
  */
-token?: string, };
+token?: string, 
+/**
+ * What the snapshot keeps differently from the canvas, by panel: a view frozen by label
+ * instead of its own levels says why (board Graph087, frame 28). The frozen graph carries
+ * the same notice.
+ */
+notices?: Array<PanelNotice>, };
+
+export type PanelNotice = { panelId: string, notice: Notice, };
 
 export type SnapshotView = { snapshot: SnapshotSummary, dashboard: PublicDashboard, results: Record<string, QueryResponse>, };
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ElkUnavailable, elkLayout } from "./elkLayout";
+import { discPlace } from "./held/rings";
 import { ForceLayout, forceIterations, seedPositions } from "./layoutEngine";
 import type { LayoutGuide, LayoutMessage, LayoutMode, LayoutRequest } from "./layoutProtocol";
 import type { LayoutInput } from "./layouts/inputs";
@@ -8,6 +9,9 @@ import { keepFixed } from "./layouts/shared";
 import { type ElkSettings, usesSeed } from "./options";
 import { NO_PINNED_NODES, type PinnedPositions } from "./pinned";
 import { type GraphView, nodeIdOfKey } from "./view";
+
+/** The distance between neighbours in an opened group's start disc, in layout units. */
+const DISC_SPACING = 10;
 
 /**
  * Runs the layout of a view and keeps its newest positions. Layouts run in a worker; where
@@ -40,6 +44,28 @@ function defaultFactory(): Worker | null {
 }
 
 let createWorker: WorkerFactory = defaultFactory;
+
+/** A layout worker started ahead of the first layout (warmLayoutWorker), until a layout takes it. */
+let warm: Worker | null = null;
+
+/**
+ * Starts a layout worker before a graph is there to place. A worker takes a request only once the
+ * page's main thread has passed it on, after the worker started; a worker started together with
+ * the first layout waited for the whole first drawing that way and placed nothing meanwhile.
+ * Started when the graph panels' code loads, it is ready when their first result is.
+ */
+export function warmLayoutWorker(): void {
+  if (warm === null && createWorker === defaultFactory) warm = defaultFactory();
+}
+
+/** The worker for the next layout: the one started ahead, else a new one. */
+function nextWorker(): Worker | null {
+  const ahead = warm;
+  warm = null;
+  if (ahead !== null && createWorker === defaultFactory) return ahead;
+  ahead?.terminate();
+  return createWorker();
+}
 
 /** For tests: how layout workers are made. Returns a function that restores the default. */
 export function setLayoutWorkerFactory(factory: WorkerFactory): () => void {
@@ -131,6 +157,18 @@ export function layoutRequest(
         known[i] = 1;
       }
     });
+    // The nodes of a held result's group opened just now fill a disc where the group stood,
+    // the best connected (the server's order) in the middle (board Graph087, D16).
+    const filled = new Map<number, number>();
+    view.nodes.forEach((node, i) => {
+      if (known[i] !== 0 || node.within === undefined || known[node.within] !== 1) return;
+      const at = filled.get(node.within) ?? 0;
+      filled.set(node.within, at + 1);
+      const [dx, dy] = discPlace(at, DISC_SPACING);
+      start[2 * i] = (start[2 * node.within] as number) + dx;
+      start[2 * i + 1] = (start[2 * node.within + 1] as number) + dy;
+      known[i] = 2;
+    });
     view.edges.forEach((edge) => {
       for (const [from, to] of [
         [edge.source, edge.target],
@@ -221,7 +259,7 @@ function runKalzit(
 ): (() => void) | undefined {
   const run = request.run;
   const idle = { reversed: 0, work: null, guides: NO_GUIDES };
-  const worker = createWorker();
+  const worker = nextWorker();
   if (worker !== null) {
     // The request's arrays move to the worker; the panel draws a copy of the start meanwhile:
     // for nodes already placed that is where they were, so the old drawing stays until the new
