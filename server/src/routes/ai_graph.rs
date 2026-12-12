@@ -90,13 +90,17 @@ fn refusal(r: Refusal) -> ApiError {
         // Answered before by `closed`; kept for a source closed while the query ran.
         Refusal::Closed => ApiError::new(StatusCode::CONFLICT, "ai_unavailable", "this data source is not open to AI")
             .because("ai.datasource_not_readable"),
-        Refusal::NotInResult => ApiError::validation("none of the nodes and edges named is in the result as it runs now")
-            .with_field("target")
-        .because("ai.graph_not_in_result"),
+        Refusal::NotInResult => {
+            ApiError::validation("none of the nodes and edges named is in the result as it runs now")
+                .with_field("target")
+                .because("ai.graph_not_in_result")
+        }
         Refusal::TooLarge { sent, total } => ApiError::new(
             StatusCode::CONFLICT,
             "ai_unavailable",
-            format!("{total} nodes are more than the {sent} an explanation sends; send the first {sent} with acceptCut"),
+            format!(
+                "{total} nodes are more than the {sent} an explanation sends; send the first {sent} with acceptCut"
+            ),
         )
         .because("ai.graph_selection_too_large")
         .param("sent", sent)

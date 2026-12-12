@@ -171,7 +171,12 @@ pub fn keeps_graph(kind: &StepKind) -> bool {
 pub fn step_values(steps: &[(usize, &Step)]) -> Vec<StepValue> {
     let mut out = Vec::new();
     let mut push = |step: usize, given: &Option<String>, default: &str, measure: &'static str, kind| {
-        out.push(StepValue { step: step + 1, property: given.clone().unwrap_or_else(|| default.into()), measure, kind });
+        out.push(StepValue {
+            step: step + 1,
+            property: given.clone().unwrap_or_else(|| default.into()),
+            measure,
+            kind,
+        });
     };
     for (index, step) in steps {
         if step.disabled {
@@ -681,7 +686,8 @@ pub fn build(
     let mut node_values = Vec::new();
     for &n in &sent_nodes {
         let node = &graph.nodes[n];
-        let props = if all_excluded { Map::new() } else { props_of(&node.labels, &node.properties, &mut excluded_seen) };
+        let props =
+            if all_excluded { Map::new() } else { props_of(&node.labels, &node.properties, &mut excluded_seen) };
         let id = ids.of("node", &node.id);
         items.push(SentItem { kind: "node", id: node.id.clone(), properties: props.keys().cloned().collect() });
         node_values.push(json!({ "id": id, "labels": node.labels, "properties": props }));
@@ -892,11 +898,7 @@ mod tests {
     use crate::shapes::{Edge, GraphSchema, Node};
 
     fn node(id: &str, label: &str, props: Value) -> Node {
-        Node {
-            id: id.into(),
-            labels: vec![label.into()],
-            properties: serde_json::from_value(props).unwrap(),
-        }
+        Node { id: id.into(), labels: vec![label.into()], properties: serde_json::from_value(props).unwrap() }
     }
 
     fn edge(id: &str, ty: &str, from: &str, to: &str) -> Edge {
@@ -922,7 +924,15 @@ mod tests {
         nodes.push(node("p1", "Person", json!({ "name": "Lea Hoffmann", "pagerank": 0.02, "community": 1 })));
         edges.push(edge("z1", "ZAHLT_AN", "k1", "k2"));
         edges.push(edge("h1", "HAT", "p1", "k1"));
-        GraphSet { nodes, edges, paths: None, schema: GraphSchema::default(), truncated: None, notices: None, suggested: None }
+        GraphSet {
+            nodes,
+            edges,
+            paths: None,
+            schema: GraphSchema::default(),
+            truncated: None,
+            notices: None,
+            suggested: None,
+        }
     }
 
     fn policy(readable: bool, excluded: &[&str], max_rows: usize) -> DataPolicy {
@@ -950,7 +960,8 @@ mod tests {
 
     #[test]
     fn nothing_goes_without_the_opt_in() {
-        let r = build(&payments(), &select(&["g1"]), &policy(false, &[], 200), &steps(), "MATCH", 50, Consent::default());
+        let r =
+            build(&payments(), &select(&["g1"]), &policy(false, &[], 200), &steps(), "MATCH", 50, Consent::default());
         assert_eq!(r, Err(Refusal::Closed));
     }
 
@@ -1023,7 +1034,13 @@ mod tests {
         assert_eq!(p.sent.rest_nodes, 9);
         // The figures: highest degree, step values with rank, the largest community, no cut point.
         assert!(p.figures.contains(&Figure::Degree { value: 7, rank: 1, of: 9 }), "{:?}", p.figures);
-        assert!(p.figures.contains(&Figure::Score { step: 1, measure: "pagerank".into(), value: 0.118, rank: 1, of: 9 }));
+        assert!(p.figures.contains(&Figure::Score {
+            step: 1,
+            measure: "pagerank".into(),
+            value: 0.118,
+            rank: 1,
+            of: 9
+        }));
         assert!(p.figures.contains(&Figure::Group { step: 2, measure: "community".into(), size: 8, largest: true }));
         assert!(p.figures.contains(&Figure::Articulation { value: true }), "k2..k7 hang on g1: {:?}", p.figures);
         // Step values go as figures, not as properties.
@@ -1049,7 +1066,12 @@ mod tests {
         assert_eq!(p.sent.nodes, Count { sent: 3, total: 9 });
         assert_eq!(p.data["nodes"][0]["id"], "g1", "highest degree first: {}", p.data);
         assert_eq!(p.data["nodes"][1]["id"], "k1");
-        let not_sent: usize = p.data["targetNodesNotSentByLabel"].as_object().unwrap().values().map(|v| v.as_u64().unwrap() as usize).sum();
+        let not_sent: usize = p.data["targetNodesNotSentByLabel"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|v| v.as_u64().unwrap() as usize)
+            .sum();
         assert_eq!(not_sent, 6);
         assert!(p.data["edges"].as_array().unwrap().iter().all(|e| {
             let sent = ["g1", "k1", "k2"];
@@ -1061,9 +1083,13 @@ mod tests {
     fn a_target_with_everything_excluded_asks_first() {
         let graph = payments();
         let p = policy(true, &["Person.name"], 200);
-        assert_eq!(build(&graph, &select(&["p1"]), &p, &steps(), "", 50, Consent::default()), Err(Refusal::AllExcluded));
-        let ok = build(&graph, &select(&["p1"]), &p, &steps(), "", 50, Consent { accept_cut: false, figures_only: true })
-            .unwrap();
+        assert_eq!(
+            build(&graph, &select(&["p1"]), &p, &steps(), "", 50, Consent::default()),
+            Err(Refusal::AllExcluded)
+        );
+        let ok =
+            build(&graph, &select(&["p1"]), &p, &steps(), "", 50, Consent { accept_cut: false, figures_only: true })
+                .unwrap();
         assert!(ok.sent.figures_only);
         assert!(!outgoing(&ok).contains("Lea Hoffmann"));
     }
@@ -1081,9 +1107,20 @@ mod tests {
         assert_eq!(p.data["pathOrder"], json!(["p1", "k1", "g1", "k4"]));
 
         let members: Vec<String> = ["g1", "k1", "k2", "k3"].iter().map(|s| s.to_string()).collect();
-        let p = build(&graph, &Target::Community { nodes: members }, &policy(true, &[], 200), &steps(), "", 50, Consent::default())
-            .unwrap();
-        assert!(p.figures.contains(&Figure::Nodes { total: 4, by_label: BTreeMap::from([("Gerät".into(), 1), ("Konto".into(), 3)]) }));
+        let p = build(
+            &graph,
+            &Target::Community { nodes: members },
+            &policy(true, &[], 200),
+            &steps(),
+            "",
+            50,
+            Consent::default(),
+        )
+        .unwrap();
+        assert!(p.figures.contains(&Figure::Nodes {
+            total: 4,
+            by_label: BTreeMap::from([("Gerät".into(), 1), ("Konto".into(), 3)])
+        }));
         // g1-k1, g1-k2, g1-k3, k1-k2 inside; g1 to k4..k7 and p1 to k1 outside.
         assert!(p.figures.contains(&Figure::Edges { inside: 4, outside: 5 }), "{:?}", p.figures);
         assert!(p.figures.contains(&Figure::Density { value: 0.67 }), "{:?}", p.figures);
@@ -1091,8 +1128,9 @@ mod tests {
 
     #[test]
     fn ids_not_in_the_result_are_counted_not_guessed() {
-        let p = build(&payments(), &select(&["g1", "gone"]), &policy(true, &[], 200), &steps(), "", 50, Consent::default())
-            .unwrap();
+        let p =
+            build(&payments(), &select(&["g1", "gone"]), &policy(true, &[], 200), &steps(), "", 50, Consent::default())
+                .unwrap();
         assert_eq!(p.sent.missing, 1);
         assert_eq!(
             build(&payments(), &select(&["gone"]), &policy(true, &[], 200), &steps(), "", 50, Consent::default()),
@@ -1120,7 +1158,10 @@ mod tests {
         let parsed = crate::analysis::check_steps(&raw, &BTreeSet::from(["A"]), "steps").unwrap();
         let with: Vec<(usize, &Step)> = parsed.iter().enumerate().collect();
         let values = step_values(&with);
-        assert_eq!(values[0], StepValue { step: 1, property: "pagerank".into(), measure: "pagerank", kind: ValueKind::Score });
+        assert_eq!(
+            values[0],
+            StepValue { step: 1, property: "pagerank".into(), measure: "pagerank", kind: ValueKind::Score }
+        );
         assert_eq!(values[1].property, "gruppe");
         assert_eq!(values[2].kind, ValueKind::Flag);
         assert!(parsed.iter().all(|s| keeps_graph(&s.kind)));

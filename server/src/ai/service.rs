@@ -196,9 +196,7 @@ pub const FUNCTIONS: [&str; 3] = ["explain", "summarize", "chat"];
 /// The function of a call's purpose, for the provider chosen for it.
 pub fn function_of(purpose: &str) -> Option<&'static str> {
     match purpose {
-        "explain_query" | "draft_query" | "explain_selection" | "explain_path" | "explain_community" => {
-            Some("explain")
-        }
+        "explain_query" | "draft_query" | "explain_selection" | "explain_path" | "explain_community" => Some("explain"),
         "summarize_result" => Some("summarize"),
         "chat" => Some("chat"),
         _ => None,
