@@ -1460,7 +1460,7 @@ Veröffentlicht: die Netzwerkprofile für ausgehende Verbindungen und die Graph-
 Tempo (große Ergebnisse als Gruppen mit Stream, Ringen, Filtern, Export, öffentlichen Links und
 Snapshots, erstes Bild in etwa einer Sekunde), dazu das Platzmachen der Panels beim Verschieben,
 schärfere Icons und der geteilte Abfrage-Cache je Dashboard. Der Umzug auf CSS-Layer und den
-Baukasten läuft danach weiter.
+Baukasten kommt mit 0.8.9.
 
 - Mit dem Datensatz aus Abschnitt 11 (100.000 Knoten, 500.000 Kanten) bleibt die Ansicht
   bedienbar (Zusammenfassung, Detailstufen); 20.000 sichtbare Knoten in unter einer Sekunde.
