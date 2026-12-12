@@ -4,6 +4,7 @@ import { type ComponentProps, useEffect, useState } from "react";
 import { isRecord } from "../../api/client";
 import type { Pattern } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
@@ -235,20 +236,18 @@ function AnalysisView({
         </span>
         <div className="explore__run">
           <TimeRangePicker value={range} onChange={apply} />
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             aria-busy={result.isFetching || undefined}
             onClick={() => apply(range)}
             disabled={result.isFetching}
           >
             <Icon name="refresh" />
             {t("analyses.view.run")}
-          </button>
+          </Button>
           <Link
             to="/explore/saved/$analysisId/versions"
             params={{ analysisId: analysis.id }}
-            className="button button--secondary"
+            className={buttonClass({ variant: "secondary" })}
           >
             {t("analyses.menu.versions")}
           </Link>
@@ -256,7 +255,7 @@ function AnalysisView({
             <Link
               to="/explore"
               search={{ analysis: analysis.id }}
-              className="button button--primary"
+              className={buttonClass({ variant: "primary" })}
             >
               {t("analyses.linked.edit")}
             </Link>

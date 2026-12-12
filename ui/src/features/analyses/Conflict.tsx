@@ -1,6 +1,8 @@
 import { useId } from "react";
+import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { Dialog } from "../dashboards/ui/Dialog";
@@ -41,8 +43,7 @@ export function ConflictNotice({
   const time = useTimeFormat();
   const at = time.format(newer.analysis.updatedAt);
   return (
-    <div className="notice analysis-conflict-notice" role="status">
-      <Icon name="alert" />
+    <Notice icon="alert" role="status" className="analysis-conflict-notice">
       <p className="analysis-conflict-notice__text">
         <strong>
           {newer.authorName === null
@@ -58,18 +59,14 @@ export function ConflictNotice({
         </span>
       </p>
       <div className="analysis-conflict-notice__actions">
-        <button
-          type="button"
-          className="button button--secondary button--small"
-          onClick={onCompare}
-        >
+        <Button size="small" onClick={onCompare}>
           {t("analyses.conflict.compare")}
-        </button>
-        <button type="button" className="button button--secondary button--small" onClick={onLoad}>
+        </Button>
+        <Button size="small" onClick={onLoad}>
           {t("analyses.conflict.loadNew")}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Notice>
   );
 }
 
@@ -90,7 +87,7 @@ function ChangeList({
         {title} <span className="analysis-save__muted">{detail}</span>
       </h3>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("analyses.conflict.none")}</p>
+        <FieldHint>{t("analyses.conflict.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change) => (
@@ -158,26 +155,19 @@ export function ConflictDialog({
       actions={
         <>
           {compareOnly ? null : (
-            <button
-              type="button"
-              className="button button--ghost analysis-conflict__overwrite"
+            <Button
+              variant="ghost"
+              className="analysis-conflict__overwrite"
               onClick={onOverwrite}
               disabled={busy}
             >
               {t("analyses.conflict.overwrite")}
-            </button>
+            </Button>
           )}
-          <button type="button" className="button button--secondary" onClick={onLoad}>
-            {t("analyses.conflict.load", { version })}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={onSaveCopy}
-            data-autofocus
-          >
+          <Button onClick={onLoad}>{t("analyses.conflict.load", { version })}</Button>
+          <Button variant="primary" onClick={onSaveCopy} data-autofocus>
             {t("analyses.conflict.saveCopy")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -199,7 +189,7 @@ export function ConflictDialog({
           changes={analysisChanges(t, base, mine)}
         />
       </div>
-      <p className="field__hint">{t("analyses.conflict.kept", { version })}</p>
+      <FieldHint>{t("analyses.conflict.kept", { version })}</FieldHint>
     </Dialog>
   );
 }

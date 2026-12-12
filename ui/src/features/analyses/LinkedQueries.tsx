@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { PatternParameter } from "../../api/generated/shapes";
+import { Button, buttonClass } from "../../components/Button";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { useI18n } from "../../i18n/i18n";
 import type { PanelModel, VariableModel } from "../dashboards/model";
@@ -96,20 +97,16 @@ export function LinkedQueryHeader({
           <Link
             to="/explore"
             search={{ analysis: analysisId }}
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
           >
             {t("analyses.linked.edit")}
           </Link>
-          <button
-            type="button"
-            className="button button--secondary button--small"
-            onClick={onUnlink}
-          >
+          <Button size="small" onClick={onUnlink}>
             {t("analyses.linked.unlink")}
-          </button>
-          <button type="button" className="button button--ghost button--small" onClick={onRemove}>
+          </Button>
+          <Button variant="ghost" size="small" onClick={onRemove}>
             {t("analyses.linked.remove")}
-          </button>
+          </Button>
         </span>
       </header>
       <p className="linked-query__note">{t("analyses.linked.note")}</p>
