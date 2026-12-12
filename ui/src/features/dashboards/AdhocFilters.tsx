@@ -9,7 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
-import { FieldError } from "../../components/Field";
+import { Field, FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { placeMenu } from "../../components/menuPlacement";
 import { isInsideSelectPopup, Select } from "../../components/Select";
@@ -308,14 +308,9 @@ function FilterEditor({
       onKeyDown={onKeyDown}
     >
       <div className="filter-editor__fields">
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-key`}>
-            {t("dashboards.filters.key")}
-          </label>
-          <input
-            id={`${id}-key`}
+        <Field id={`${id}-key`} label={t("dashboards.filters.key")}>
+          <Input
             data-part="key"
-            className="input"
             value={key}
             maxLength={MAX_FILTER_KEY + 1}
             autoComplete="off"
@@ -329,13 +324,9 @@ function FilterEditor({
               {keyError}
             </FieldError>
           ) : null}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-op`}>
-            {t("dashboards.filters.operator")}
-          </label>
+        </Field>
+        <Field id={`${id}-op`} label={t("dashboards.filters.operator")}>
           <Select
-            id={`${id}-op`}
             data-part="operator"
             value={operator}
             onChange={(next) => setOperator(next as FilterOperator)}
@@ -346,15 +337,10 @@ function FilterEditor({
               </option>
             ))}
           </Select>
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-value`}>
-            {t("dashboards.filters.value")}
-          </label>
-          <input
-            id={`${id}-value`}
+        </Field>
+        <Field id={`${id}-value`} label={t("dashboards.filters.value")}>
+          <Input
             data-part="value"
-            className="input"
             value={value}
             autoComplete="off"
             spellCheck={false}
@@ -367,7 +353,7 @@ function FilterEditor({
               {valueError}
             </FieldError>
           ) : null}
-        </div>
+        </Field>
       </div>
       <div className="filter-editor__actions">
         <Button size="small" onClick={onClose}>

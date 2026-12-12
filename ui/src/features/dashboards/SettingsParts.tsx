@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint } from "../../components/Field";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -73,12 +73,8 @@ export function LinksEditor({
         const label = link.title === "" ? t("dashboardTools.links.untitled") : link.title;
         return (
           <section key={keys[index]} className="settings__item" aria-label={label}>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-${index}-type`}>
-                {t("dashboardTools.links.type")}
-              </label>
+            <Field id={`${id}-${index}-type`} label={t("dashboardTools.links.type")}>
               <Select
-                id={`${id}-${index}-type`}
                 value={link.type}
                 onChange={(next) =>
                   update(
@@ -92,7 +88,7 @@ export function LinksEditor({
                 <option value="url">{t("dashboardTools.links.type.url")}</option>
                 <option value="dashboards">{t("dashboardTools.links.type.dashboards")}</option>
               </Select>
-            </div>
+            </Field>
             <TextField
               label={t("dashboardTools.links.linkTitle")}
               value={link.title}
@@ -180,12 +176,8 @@ export function AnnotationQueriesEditor({
               onValueChange={(name) => update(index, { name })}
               autoComplete="off"
             />
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-${index}-ds`}>
-                {t("dashboards.editor.datasource")}
-              </label>
+            <Field id={`${id}-${index}-ds`} label={t("dashboards.editor.datasource")}>
               <Select
-                id={`${id}-${index}-ds`}
                 value={query.datasourceId}
                 onChange={(choice) => {
                   const next = datasources.data?.find((d) => d.id === choice);
@@ -206,7 +198,7 @@ export function AnnotationQueriesEditor({
                   </option>
                 ))}
               </Select>
-            </div>
+            </Field>
             {source === undefined ? null : source.kind === "jira" ? (
               <LazyPiece
                 source={JIRA_ANNOTATION_EDITOR}
@@ -226,12 +218,8 @@ export function AnnotationQueriesEditor({
               />
             )}
             <FieldHint>{t("annotations.queries.shapeHint")}</FieldHint>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-${index}-color`}>
-                {t("annotations.queries.color")}
-              </label>
+            <Field id={`${id}-${index}-color`} label={t("annotations.queries.color")}>
               <Select
-                id={`${id}-${index}-color`}
                 value={query.color ?? 0}
                 onChange={(next) => {
                   const color = Number(next);
@@ -250,7 +238,7 @@ export function AnnotationQueriesEditor({
                   </option>
                 ))}
               </Select>
-            </div>
+            </Field>
             <Checkbox
               checked={query.enabled}
               onChange={(event) => update(index, { enabled: event.currentTarget.checked })}

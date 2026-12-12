@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
@@ -417,22 +417,15 @@ export function DashboardSettingsPage({
             onValueChange={changed(setTags)}
             autoComplete="off"
           />
-          <div className="field">
-            <label className="field__label" htmlFor={refreshId}>
-              {t("dashboards.settings.refresh")}
-            </label>
-            <Select
-              id={refreshId}
-              value={refresh}
-              onChange={(next) => changed(setRefresh)(Number(next))}
-            >
+          <Field id={refreshId} label={t("dashboards.settings.refresh")}>
+            <Select value={refresh} onChange={(next) => changed(setRefresh)(Number(next))}>
               {intervalChoices.map((seconds) => (
                 <option key={seconds} value={seconds}>
                   {intervalLabel(t, seconds)}
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
           {folders.data === undefined ? null : (
             <FolderPicker
               folders={folders.data}
@@ -778,12 +771,8 @@ function ValuesFromEditor({
   const graph = valuesFrom !== undefined && valuesFrom.from !== "documents";
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {t("dashboards.variables.valuesFrom")}
-        </label>
+      <Field id={id} label={t("dashboards.variables.valuesFrom")}>
         <Select
-          id={id}
           value={valuesFrom?.from ?? ""}
           aria-describedby={`${id}-hint`}
           onChange={(next) => {
@@ -799,7 +788,7 @@ function ValuesFromEditor({
           ))}
         </Select>
         <FieldHint id={`${id}-hint`}>{t("dashboards.variables.valuesFromHint")}</FieldHint>
-      </div>
+      </Field>
       {graph ? (
         <TextField
           label={
@@ -913,12 +902,8 @@ function VariableEditor({
           onValueChange={(label) => onChange({ label })}
           autoComplete="off"
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-type`}>
-            {t("dashboards.variables.type")}
-          </label>
+        <Field id={`${id}-type`} label={t("dashboards.variables.type")}>
           <Select
-            id={`${id}-type`}
             value={variable.type}
             onChange={(next) => {
               const type = next as VariableType;
@@ -951,14 +936,10 @@ function VariableEditor({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         {variable.type === "constant" ? null : (
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-hide`}>
-              {t("dashboards.variables.hide")}
-            </label>
+          <Field id={`${id}-hide`} label={t("dashboards.variables.hide")}>
             <Select
-              id={`${id}-hide`}
               value={variable.hide ?? ""}
               onChange={(next) => onChange({ hide: VARIABLE_HIDE.find((hide) => hide === next) })}
             >
@@ -966,7 +947,7 @@ function VariableEditor({
               <option value="label">{t("dashboards.variables.hide.label")}</option>
               <option value="variable">{t("dashboards.variables.hide.variable")}</option>
             </Select>
-          </div>
+          </Field>
         )}
       </div>
       {variable.type === "custom" || variable.type === "interval" ? (
@@ -993,12 +974,8 @@ function VariableEditor({
       ) : null}
       {variable.type === "query" ? (
         <>
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-ds`}>
-              {t("dashboards.editor.datasource")}
-            </label>
+          <Field id={`${id}-ds`} label={t("dashboards.editor.datasource")}>
             <Select
-              id={`${id}-ds`}
               value={variable.datasourceId ?? ""}
               onChange={(choice) => {
                 const next = datasources.data?.find((d) => d.id === choice);
@@ -1015,7 +992,7 @@ function VariableEditor({
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
           {datasource?.kind === "prometheus" ? (
             <PrometheusHelperForm
               query={variable.query}

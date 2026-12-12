@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
@@ -142,13 +142,9 @@ export function PanelInspector({
           onValueChange={(text) => actions.onChange((p) => ({ ...p, title: text }))}
           autoComplete="off"
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-description`}>
-            {t("dashboardTools.inspector.description")}
-          </label>
-          <textarea
-            id={`${id}-description`}
-            className="input inspector__textarea"
+        <Field id={`${id}-description`} label={t("dashboardTools.inspector.description")}>
+          <Textarea
+            className="inspector__textarea"
             rows={3}
             maxLength={MAX_DESCRIPTION_CHARS}
             value={panel.description ?? ""}
@@ -158,7 +154,7 @@ export function PanelInspector({
               set("description", text.trim() === "" ? undefined : text);
             }}
           />
-        </div>
+        </Field>
         {linked ? null : (
           <PanelExtras
             panel={panel}

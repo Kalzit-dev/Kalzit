@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
@@ -57,11 +57,8 @@ export function FolderPicker({
   // where the dashboard is; the server decides any move.
   const writable = folders.filter((f) => (f.access?.write ?? true) || f.id === value);
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Select id={id} value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
+    <Field id={id} label={label}>
+      <Select value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
         {topLevel || value === null ? (
           <option value="">{t("dashboards.folders.none")}</option>
         ) : null}
@@ -71,7 +68,7 @@ export function FolderPicker({
           </option>
         ))}
       </Select>
-    </div>
+    </Field>
   );
 }
 
@@ -127,13 +124,9 @@ export function RowDialog({
           autoComplete="off"
           data-autofocus
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${formId}-repeat`}>
-            {t("dashboardTools.repeat.rowVariable")}
-          </label>
+        <Field id={`${formId}-repeat`} label={t("dashboardTools.repeat.rowVariable")}>
           <FieldHint id={`${formId}-hint`}>{t("dashboardTools.repeat.rowHint")}</FieldHint>
           <Select
-            id={`${formId}-repeat`}
             aria-describedby={`${formId}-hint`}
             value={repeat}
             onChange={(next) => setRepeat(next)}
@@ -145,7 +138,7 @@ export function RowDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </form>
     </Dialog>
   );
@@ -404,16 +397,13 @@ export function JsonModelDialog({
       escapeKeepsInput={false}
       {...(actions === undefined ? {} : { actions })}
     >
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {t("dashboardTools.json.label")}
-        </label>
+      <Field id={id} label={t("dashboardTools.json.label")}>
         <FieldHint id={`${id}-hint`}>
           {readOnly ? t("dashboardTools.json.readOnlyHint") : t("dashboardTools.json.hint")}
         </FieldHint>
-        <textarea
-          id={id}
-          className="input input--mono json-editor"
+        <Textarea
+          mono
+          className="json-editor"
           value={text}
           readOnly={readOnly}
           spellCheck={false}
@@ -421,7 +411,7 @@ export function JsonModelDialog({
           onChange={(event) => setText(event.currentTarget.value)}
           data-autofocus
         />
-      </div>
+      </Field>
       {problem === null ? null : (
         <Notice tone="danger" icon={null} role="alert">
           {problem}

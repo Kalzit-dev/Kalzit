@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -247,19 +247,15 @@ export function AnnotationDialog(props: Props) {
             onValueChange={setEnd}
           />
         ) : null}
-        <div className="field">
-          <label className="field__label" htmlFor={`${formId}-text`}>
-            {t("annotations.text")}
-          </label>
-          <textarea
-            id={`${formId}-text`}
-            className="input ann-text"
+        <Field id={`${formId}-text`} label={t("annotations.text")}>
+          <Textarea
+            className="ann-text"
             value={text}
             maxLength={2000}
             onChange={(event) => setText(event.currentTarget.value)}
             data-autofocus
           />
-        </div>
+        </Field>
         <TextField
           label={t("annotations.tags")}
           hint={t("annotations.tagsHint")}

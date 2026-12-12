@@ -5,7 +5,7 @@ import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -274,22 +274,15 @@ function PlaylistDialog({
           autoComplete="off"
           data-autofocus
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${formId}-interval`}>
-            {t("playlists.interval")}
-          </label>
-          <Select
-            id={`${formId}-interval`}
-            value={interval}
-            onChange={(next) => setIntervalSeconds(Number(next))}
-          >
+        <Field id={`${formId}-interval`} label={t("playlists.interval")}>
+          <Select value={interval} onChange={(next) => setIntervalSeconds(Number(next))}>
             {INTERVALS.map((s) => (
               <option key={s} value={s}>
                 {intervalLabel(t, s)}
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         <section className="settings__group" aria-label={t("playlists.items")}>
           <p className="section-title">{t("playlists.items")}</p>
           {items.length === 0 ? <FieldHint>{t("playlists.noItems")}</FieldHint> : null}

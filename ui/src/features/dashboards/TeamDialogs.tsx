@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -91,12 +91,8 @@ export function TeamSpaceDialog({
       >
         <FieldHint>{t("dashboards.team.newSpaceText")}</FieldHint>
         <FormAlert>{create.isError ? errorMessage(t, create.error) : null}</FormAlert>
-        <div className="field">
-          <label className="field__label" htmlFor={selectId}>
-            {t("dashboards.team.team")}
-          </label>
+        <Field id={selectId} label={t("dashboards.team.team")}>
           <Select
-            id={selectId}
             value={teamId}
             onChange={(choice) => {
               const next = choice;
@@ -113,7 +109,7 @@ export function TeamSpaceDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         <TextField
           label={t("dashboards.folders.name")}
           value={name}
@@ -203,11 +199,8 @@ export function OwnerDialog({
         }}
       >
         <FormAlert>{save.isError ? errorMessage(t, save.error) : null}</FormAlert>
-        <div className="field">
-          <label className="field__label" htmlFor={selectId}>
-            {t("dashboards.team.owner")}
-          </label>
-          <Select id={selectId} value={teamId} onChange={(next) => setTeamId(next)} data-autofocus>
+        <Field id={selectId} label={t("dashboards.team.owner")}>
+          <Select value={teamId} onChange={(next) => setTeamId(next)} data-autofocus>
             <option value="">{t("dashboards.team.noOwner")}</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
@@ -215,7 +208,7 @@ export function OwnerDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         <fieldset className="tool-choices">
           <legend className="field__label">{t("dashboards.team.visibility")}</legend>
           {(["shared", "team"] as const).map((option) => (

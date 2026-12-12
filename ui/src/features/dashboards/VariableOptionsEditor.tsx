@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
-import { FieldError, FieldHint } from "../../components/Field";
+import { Field, FieldError, FieldHint } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
@@ -145,12 +145,8 @@ export function QueryVariableOptions({
         mono
         autoComplete="off"
       />
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-sort`}>
-          {t("dashboards.variables.sort")}
-        </label>
+      <Field id={`${id}-sort`} label={t("dashboards.variables.sort")}>
         <Select
-          id={`${id}-sort`}
           value={variable.sort ?? ""}
           onChange={(next) => {
             const sort = VARIABLE_SORTS.find((s) => s === next);
@@ -164,13 +160,9 @@ export function QueryVariableOptions({
             </option>
           ))}
         </Select>
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-refresh`}>
-          {t("dashboards.variables.refresh")}
-        </label>
+      </Field>
+      <Field id={`${id}-refresh`} label={t("dashboards.variables.refresh")}>
         <Select
-          id={`${id}-refresh`}
           value={variable.refresh ?? "timeRange"}
           aria-describedby={`${id}-refresh-hint`}
           onChange={(next) => onChange({ refresh: next as VariableRefresh })}
@@ -179,7 +171,7 @@ export function QueryVariableOptions({
           <option value="timeRange">{t("dashboards.variables.refresh.timeRange")}</option>
         </Select>
         <FieldHint id={`${id}-refresh-hint`}>{t("dashboards.variables.refreshHint")}</FieldHint>
-      </div>
+      </Field>
       <TextField
         label={t("dashboards.variables.staticOptions")}
         hint={t("dashboards.variables.staticOptionsHint")}

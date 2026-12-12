@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { isRecord } from "../../api/client";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -91,12 +91,8 @@ export function PrometheusHelperForm({
   const field = (key: string) => (helper === null ? "" : String(helper[key] ?? ""));
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-mode`}>
-          {t("dashboards.variables.helper")}
-        </label>
+      <Field id={`${id}-mode`} label={t("dashboards.variables.helper")}>
         <Select
-          id={`${id}-mode`}
           value={mode}
           onChange={(next) => {
             if (next === "custom") {
@@ -113,7 +109,7 @@ export function PrometheusHelperForm({
           ))}
           <option value="custom">{t("dashboards.variables.helper.custom")}</option>
         </Select>
-      </div>
+      </Field>
       {mode === "labelValues" ? (
         <TextField
           label={t("dashboards.variables.helper.label")}

@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
-import { FieldHint } from "../../components/Field";
+import { Field, FieldHint, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -314,14 +314,10 @@ export function RangePopover({
             }}
           >
             <FieldHint id={hintId}>{t("dashboards.time.hint")}</FieldHint>
-            <div className="field">
-              <label className="field__label" htmlFor={fromId}>
-                {t("dashboards.time.from")}
-              </label>
+            <Field id={fromId} label={t("dashboards.time.from")}>
               <div className="time-picker__end">
-                <input
-                  id={fromId}
-                  className="input input--mono"
+                <Input
+                  mono
                   value={from}
                   onChange={(event) => setFrom(event.currentTarget.value)}
                   aria-describedby={hintId}
@@ -338,15 +334,11 @@ export function RangePopover({
                   onClick={() => setCalendar((c) => (c === "from" ? null : "from"))}
                 />
               </div>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={toId}>
-                {t("dashboards.time.to")}
-              </label>
+            </Field>
+            <Field id={toId} label={t("dashboards.time.to")}>
               <div className="time-picker__end">
-                <input
-                  id={toId}
-                  className="input input--mono"
+                <Input
+                  mono
                   value={to}
                   onChange={(event) => setTo(event.currentTarget.value)}
                   aria-describedby={hintId}
@@ -363,7 +355,7 @@ export function RangePopover({
                   onClick={() => setCalendar((c) => (c === "to" ? null : "to"))}
                 />
               </div>
-            </div>
+            </Field>
             {calendar === null ? null : (
               <Calendar
                 key={calendar}

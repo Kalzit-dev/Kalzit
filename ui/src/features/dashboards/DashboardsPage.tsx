@@ -13,6 +13,7 @@ import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
+import { Field } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon, type IconName } from "../../components/Icon";
 import {
@@ -936,11 +937,8 @@ function FolderSelect({
   const { t } = useI18n();
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Select id={id} value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
+    <Field id={id} label={label}>
+      <Select value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
         <option value="">{t("dashboards.folders.none")}</option>
         {folders
           .filter((f) => exclude?.has(f.id) !== true)
@@ -950,7 +948,7 @@ function FolderSelect({
             </option>
           ))}
       </Select>
-    </div>
+    </Field>
   );
 }
 
