@@ -1124,6 +1124,9 @@ sources' own.
 | `alerts.too_many_silences` | `max` | `409 conflict`: the organization has as many active and planned silences as it may |
 | `alerts.query_invalid` | | the query is missing, has too many steps or variables, or is larger than 64 KB |
 | `alerts.reduce_invalid` | | the reduce step does not fit its shape |
+| `alerts.steps_invalid` | | a step of the rule's query is not a graph or trace step that runs with the query, or reads another query than `A` |
+| `alerts.measure_step_missing` | | a graph measure names a step that is not in the rule's query, or is disabled |
+| `alerts.measure_step_invalid` | | a graph measure names a step whose result it cannot read |
 | `alerts.reduce_path_invalid` | | a documents field path is not like `$.queue.depth` |
 | `alerts.condition_invalid` | | a comparison without one finite value, or `outside`/`inside` without `low < high` |
 | `alerts.interval_invalid` | `min`, `max` | `intervalSecs` outside the organization's bounds |

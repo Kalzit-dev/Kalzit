@@ -1,6 +1,7 @@
 import { type ReactNode, useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import type { Field, Frame, GraphSet, RanIn } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
+import { Hint } from "../components/Hint";
 import { LazyPiece, pieceSource } from "../components/LazyPiece";
 import { reasonText } from "../features/datasources/reasons";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
@@ -900,9 +901,7 @@ export function StepsEditor({
       {steps.some(isGraphStep) ? (
         <ShapeChain steps={steps} graphs={graphInputs} outcomeOf={(id) => byId.get(id)} />
       ) : null}
-      {steps.length >= maxSteps ? (
-        <p className="field__hint">{t("analysis.steps.max", { max: maxSteps })}</p>
-      ) : null}
+      {steps.length >= maxSteps ? <Hint>{t("analysis.steps.max", { max: maxSteps })}</Hint> : null}
       {steps.length < maxSteps && offered.length > 0 ? (
         <StepCatalog
           entries={catalog}
