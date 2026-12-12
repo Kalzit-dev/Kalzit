@@ -1485,8 +1485,7 @@ function SettingField({
   const errorText =
     error === undefined ? null : (
       <FieldError id={errorId} announce={false}>
-        <Icon name="alert" />
-        <span>{error}</span>
+        {error}
       </FieldError>
     );
 
@@ -1612,12 +1611,7 @@ function SecretField({
             </Button>
           )}
         </div>
-        {error === undefined ? null : (
-          <FieldError announce={false}>
-            <Icon name="alert" />
-            <span>{error}</span>
-          </FieldError>
-        )}
+        {error === undefined ? null : <FieldError announce={false}>{error}</FieldError>}
       </div>
     );
   }
