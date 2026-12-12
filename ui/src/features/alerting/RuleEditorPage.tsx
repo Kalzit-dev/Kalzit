@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { cloneElement, isValidElement, type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldHint, Input } from "../../components/Field";
+import { Field, FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
+import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -332,32 +334,29 @@ function RuleEditor({
         <div className="alert-editor__form">
           <FormAlert>{formError}</FormAlert>
           {conflict === null ? null : (
-            <div className="notice notice--danger" role="alert">
-              <Icon name="alert" />
-              <div>
-                <p>
-                  {t("alerting.editor.conflict", {
-                    name: conflict.updatedByName ?? "",
-                    version: conflict.version,
-                  })}
-                </p>
-                <div className="alert-row-actions">
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setDraft(draftFromRule(conflict));
-                      setConflict(null);
-                      save.reset();
-                    }}
-                  >
-                    {t("alerting.editor.conflictLoad")}
-                  </Button>
-                  <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
-                    {t("alerting.editor.conflictOverwrite")}
-                  </Button>
-                </div>
+            <Notice tone="danger" role="alert">
+              <p>
+                {t("alerting.editor.conflict", {
+                  name: conflict.updatedByName ?? "",
+                  version: conflict.version,
+                })}
+              </p>
+              <div className="alert-row-actions">
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setDraft(draftFromRule(conflict));
+                    setConflict(null);
+                    save.reset();
+                  }}
+                >
+                  {t("alerting.editor.conflictLoad")}
+                </Button>
+                <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
+                  {t("alerting.editor.conflictOverwrite")}
+                </Button>
               </div>
-            </div>
+            </Notice>
           )}
           {stored?.queryHidden === true ? (
             <p className="alert-note">{t("alerting.editor.queryHidden")}</p>
@@ -388,12 +387,8 @@ function RuleEditor({
             {stored === undefined ? null : (
               <div className="alert-head-fields__meta">
                 <label className="alert-switch-row">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="settings-switch"
+                  <Switch
                     checked={!paused}
-                    aria-checked={!paused}
                     disabled={readOnly}
                     onChange={(event) =>
                       !pause.isPending && pause.mutate(!event.currentTarget.checked)
@@ -1062,48 +1057,6 @@ function Step({
       </header>
       <div className="alert-step__body">{children}</div>
     </section>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  // The error and the hint describe the control, so a screen reader reads them with it.
-  const describedBy =
-    [error === undefined ? null : `${id}-error`, hint === undefined ? null : `${id}-hint`]
-      .filter((part) => part !== null)
-      .join(" ") || undefined;
-  const control = isValidElement<Record<string, unknown>>(children)
-    ? cloneElement(children, { "aria-describedby": describedBy })
-    : children;
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {control}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
   );
 }
 

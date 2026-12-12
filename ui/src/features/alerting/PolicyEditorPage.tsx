@@ -6,11 +6,13 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldError, FieldHint, Input } from "../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
+import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -310,32 +312,29 @@ function PolicyEditor({
             </p>
           ) : null}
           {conflict === null ? null : (
-            <div className="notice notice--danger" role="alert">
-              <Icon name="alert" />
-              <div>
-                <p>
-                  {t("alerting.policies.conflict", {
-                    name: conflict.updatedByName ?? "",
-                    version: conflict.version,
-                  })}
-                </p>
-                <div className="alert-row-actions">
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setDraft(draftOf(conflict));
-                      setConflict(null);
-                      save.reset();
-                    }}
-                  >
-                    {t("alerting.editor.conflictLoad")}
-                  </Button>
-                  <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
-                    {t("alerting.editor.conflictOverwrite")}
-                  </Button>
-                </div>
+            <Notice tone="danger" role="alert">
+              <p>
+                {t("alerting.policies.conflict", {
+                  name: conflict.updatedByName ?? "",
+                  version: conflict.version,
+                })}
+              </p>
+              <div className="alert-row-actions">
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setDraft(draftOf(conflict));
+                    setConflict(null);
+                    save.reset();
+                  }}
+                >
+                  {t("alerting.editor.conflictLoad")}
+                </Button>
+                <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
+                  {t("alerting.editor.conflictOverwrite")}
+                </Button>
               </div>
-            </div>
+            </Notice>
           )}
           <section
             className="alert-card alert-pad alert-head-fields"
@@ -580,12 +579,8 @@ function PolicyEditor({
           {isRoot ? null : (
             <Step number={4} title={t("alerting.policies.continue")}>
               <label className="alert-switch-row">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="settings-switch"
+                <Switch
                   checked={draft.continue}
-                  aria-checked={draft.continue}
                   disabled={readOnly}
                   onChange={(event) => update({ continue: event.currentTarget.checked })}
                 />
@@ -1066,39 +1061,5 @@ function Step({
       </header>
       <div className="alert-step__body">{children}</div>
     </section>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {children}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
   );
 }
