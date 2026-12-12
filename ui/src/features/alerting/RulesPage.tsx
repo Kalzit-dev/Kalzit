@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
@@ -161,11 +162,15 @@ export function RulesPage() {
 
   const actions = canWrite ? (
     <PageActions>
-      <Link to="/alerting/silences" search={{ create: true }} className="button button--secondary">
+      <Link
+        to="/alerting/silences"
+        search={{ create: true }}
+        className={buttonClass({ variant: "secondary" })}
+      >
         <Icon name="bellOff" />
         {t("alerting.silences.add")}
       </Link>
-      <Link to="/alerting/rules/new" search={{}} className="button button--primary">
+      <Link to="/alerting/rules/new" search={{}} className={buttonClass({ variant: "primary" })}>
         <Icon name="plus" />
         {t("alerting.rules.add")}
       </Link>
@@ -189,7 +194,11 @@ export function RulesPage() {
           {/* Secondary: the page header already holds the primary "Neue Regel" (UIP-19). */}
           {canWrite ? (
             <div className="alert-row-actions">
-              <Link to="/alerting/rules/new" search={{}} className="button button--secondary">
+              <Link
+                to="/alerting/rules/new"
+                search={{}}
+                className={buttonClass({ variant: "secondary" })}
+              >
                 <Icon name="plus" />
                 {t("alerting.rules.add")}
               </Link>
@@ -235,9 +244,8 @@ export function RulesPage() {
         <label className="alert-search">
           <Icon name="search" />
           <span className="visually-hidden">{t("alerting.rules.search")}</span>
-          <input
+          <Input
             type="search"
-            className="input"
             placeholder={t("alerting.rules.search")}
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -263,7 +271,9 @@ export function RulesPage() {
           </Link>
         </p>
       )}
-      {rules.isError ? <p className="field__error">{alertingErrorText(t, rules.error)}</p> : null}
+      {rules.isError ? (
+        <FieldError announce={false}>{alertingErrorText(t, rules.error)}</FieldError>
+      ) : null}
       <div className="alert-card alert-table-wrap">
         <ContextMenu {...rowMenu.props} />
         <table
@@ -646,7 +656,7 @@ function Instances({ orgId, rule, canWrite }: { orgId: string; rule: Rule; canWr
     return <p className="loading">{t("common.loading")}</p>;
   }
   if (detail.isError) {
-    return <p className="field__error">{alertingErrorText(t, detail.error)}</p>;
+    return <FieldError announce={false}>{alertingErrorText(t, detail.error)}</FieldError>;
   }
   const instances = [...(detail.data.instances ?? [])].sort(
     (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state),
@@ -695,7 +705,7 @@ function Instances({ orgId, rule, canWrite }: { orgId: string; rule: Rule; canWr
               <Link
                 to="/alerting/silences"
                 search={{ rule: rule.id, fingerprint: instance.fingerprint }}
-                className="button button--ghost button--small"
+                className={buttonClass({ variant: "ghost", size: "small" })}
                 aria-label={t("alerting.rules.silenceInstance", {
                   labels: labelPairs(instance.labels).join(", ") || rule.name,
                 })}

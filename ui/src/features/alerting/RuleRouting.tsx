@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "../../components/Button";
+import { FieldError } from "../../components/Field";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
@@ -71,7 +72,7 @@ export function PolicyRoutes({
       {draft.name.trim() === "" ? (
         <p className="alert-hint">{t("alerting.routing.nameFirst")}</p>
       ) : check.isError ? (
-        <p className="field__error">{alertingErrorText(t, check.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, check.error)}</FieldError>
       ) : (
         <div className="alert-table-wrap">
           <table className="alert-table alert-table--compact">

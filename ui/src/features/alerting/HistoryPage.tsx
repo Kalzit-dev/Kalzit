@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldError, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -172,9 +173,9 @@ export function HistoryPage() {
             if (!labelInvalid) go({ label: label.trim() === "" ? undefined : label.trim() });
           }}
         >
-          <input
+          <Input
             type="search"
-            className="input input--mono"
+            mono
             value={label}
             placeholder={t("alerting.history.labelPlaceholder")}
             aria-label={t("alerting.history.labelLabel")}
@@ -187,11 +188,9 @@ export function HistoryPage() {
         </span>
       </div>
       {labelInvalid ? (
-        <p className="field__error" role="alert">
-          {t("alerting.reason.alerts.label_filter_invalid")}
-        </p>
+        <FieldError>{t("alerting.reason.alerts.label_filter_invalid")}</FieldError>
       ) : null}
-      {history.isError ? <p className="field__error">{t("errors.internal")}</p> : null}
+      {history.isError ? <FieldError announce={false}>{t("errors.internal")}</FieldError> : null}
       <Timeline entries={entries} from={from} to={to} />
       {/* Nothing in the range: the one muted line in the card, no header row over nothing. */}
       {history.isSuccess && entries.length === 0 ? (

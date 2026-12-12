@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { FieldError, FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
 import { Tag } from "../../components/Tag";
@@ -458,7 +459,7 @@ export function RouteChecker({
                   </option>
                 ))}
               </Select>
-              <p className="field__hint">{t("alerting.policies.check.ruleHint")}</p>
+              <FieldHint>{t("alerting.policies.check.ruleHint")}</FieldHint>
             </div>
           )}
         </div>
@@ -468,7 +469,7 @@ export function RouteChecker({
               <p className="alert-hint">{t("alerting.policies.check.empty")}</p>
             ) : fromLabels.isError ? (
               labelsError === null ? (
-                <p className="field__error">{alertingErrorText(t, fromLabels.error)}</p>
+                <FieldError announce={false}>{alertingErrorText(t, fromLabels.error)}</FieldError>
               ) : null
             ) : typedWays === undefined ? null : (
               // One label set was sent, so there is one answer.
@@ -482,7 +483,7 @@ export function RouteChecker({
           ) : chosen === undefined ? (
             <p className="alert-hint">{t("alerting.policies.check.emptyRule")}</p>
           ) : checked.isError ? (
-            <p className="field__error">{alertingErrorText(t, checked.error)}</p>
+            <FieldError announce={false}>{alertingErrorText(t, checked.error)}</FieldError>
           ) : (
             <>
               {chosen.routing === "direct" ? (

@@ -3,10 +3,10 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { type ReactNode, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { Input } from "../../components/Field";
+import { FieldError, FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -287,7 +287,7 @@ function PolicyEditor({
             {t("alerting.policies.menu.delete")}
           </Button>
         )}
-        <Link to="/alerting/policies" className="button button--secondary">
+        <Link to="/alerting/policies" className={buttonClass({ variant: "secondary" })}>
           {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
         </Link>
         {readOnly ? null : (
@@ -527,18 +527,15 @@ function PolicyEditor({
                 />
               ) : null}
               {fieldError("groupBy") === undefined ? null : (
-                <p className="field__error" role="alert">
-                  <Icon name="alert" />
-                  <span>{fieldError("groupBy")}</span>
-                </p>
+                <FieldError>{fieldError("groupBy")}</FieldError>
               )}
-              <p className="field__hint">
+              <FieldHint>
                 {draft.groupMode === "inherit" && inherited.groupBy !== null
                   ? t("alerting.policies.groupInherit", {
                       value: groupByText(t, inherited.groupBy.value),
                     })
                   : t("alerting.policies.groupHint")}
-              </p>
+              </FieldHint>
             </div>
             <div className="alert-grid3">
               <TimeField
@@ -684,10 +681,7 @@ function PolicyEditor({
               </Button>
             )}
             {fieldError("escalations") === undefined ? null : (
-              <p className="field__error" role="alert">
-                <Icon name="alert" />
-                <span>{fieldError("escalations")}</span>
-              </p>
+              <FieldError>{fieldError("escalations")}</FieldError>
             )}
             <p className="alert-hint">{t("alerting.policies.escalationHint")}</p>
           </Step>
@@ -1007,7 +1001,7 @@ function ActiveGroups({ orgId, policyId }: { orgId: string; policyId: string }) 
         {t("alerting.policies.groups")} <span className="tabs__count">{list.length}</span>
       </h2>
       {groups.isError ? (
-        <p className="field__error">{alertingErrorText(t, groups.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, groups.error)}</FieldError>
       ) : list.length === 0 ? (
         <p className="alert-hint">{t("alerting.policies.noGroups")}</p>
       ) : (

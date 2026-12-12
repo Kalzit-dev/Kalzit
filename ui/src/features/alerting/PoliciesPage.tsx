@@ -4,6 +4,7 @@ import { type DragEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Tag } from "../../components/Tag";
@@ -272,7 +273,7 @@ export function PoliciesPage() {
         </EmptyState>
       ) : null}
       {policies.isError ? (
-        <p className="field__error">{alertingErrorText(t, policies.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, policies.error)}</FieldError>
       ) : null}
       {canContacts ? null : (
         <p className="alert-note">

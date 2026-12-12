@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
@@ -176,17 +177,9 @@ function PreviewResult({
         </li>
       </ol>
       {preview.queryError === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{errorBodyMessage(t, preview.queryError)}</span>
-        </p>
+        <FieldError>{errorBodyMessage(t, preview.queryError)}</FieldError>
       )}
-      {preview.error === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{evalErrorText(t, preview.error)}</span>
-        </p>
-      )}
+      {preview.error === null ? null : <FieldError>{evalErrorText(t, preview.error)}</FieldError>}
       {preview.truncated === null ? null : (
         <p className="alert-note">{evalErrorText(t, preview.truncated)}</p>
       )}

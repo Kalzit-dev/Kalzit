@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
@@ -142,7 +142,7 @@ export function SilencesPage() {
         }
       />
       {silences.isError ? (
-        <p className="field__error">{alertingErrorText(t, silences.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, silences.error)}</FieldError>
       ) : null}
       {silences.isSuccess && shown.length === 0 ? (
         <p className="alert-card alert-pad alert-muted">
@@ -513,7 +513,7 @@ function SilenceDialog({
               {t("alerting.silences.addMatcher")}
             </Button>
           )}
-          <p className="field__hint">{t("alerting.silences.matchersHint")}</p>
+          <FieldHint>{t("alerting.silences.matchersHint")}</FieldHint>
         </fieldset>
         <div className="field">
           <span className="field__label" id={`${ids}-duration`}>
@@ -533,11 +533,11 @@ function SilenceDialog({
               onChange={(event) => setUntil(event.target.value)}
             />
           ) : null}
-          <p className="field__hint">
+          <FieldHint>
             {Number.isFinite(endsAt)
               ? t("alerting.silences.window", { from: time(now), to: time(endsAt), days: MAX_DAYS })
               : t("alerting.reason.alerts.silence_window_invalid")}
-          </p>
+          </FieldHint>
         </div>
         <Field id={`${ids}-comment`} label={t("alerting.silences.comment")} required>
           <Input
@@ -566,12 +566,7 @@ function SilenceDialog({
             </span>
           )}
         </div>
-        {problem === null ? null : (
-          <p className="field__error" role="alert">
-            <Icon name="alert" />
-            <span>{problem}</span>
-          </p>
-        )}
+        {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
     </Dialog>
   );

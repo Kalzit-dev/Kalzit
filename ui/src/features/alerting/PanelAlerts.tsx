@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { readPreference, writePreference } from "../../lib/storage";
@@ -361,7 +362,7 @@ function BadgeRuleItem({ rule }: { rule: BadgeRule }) {
               rule: rule.id,
               ...(firstFiring?.fingerprint == null ? {} : { fingerprint: firstFiring.fingerprint }),
             }}
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
           >
             <Icon name="bellOff" />
             {t("alerting.rules.silence")}
@@ -370,14 +371,14 @@ function BadgeRuleItem({ rule }: { rule: BadgeRule }) {
         <Link
           to="/alerting/history"
           search={{ rule: rule.id }}
-          className="button button--ghost button--small"
+          className={buttonClass({ variant: "ghost", size: "small" })}
         >
           {t("alerting.badge.history")}
         </Link>
         <Link
           to="/alerting/rules/$ruleId"
           params={{ ruleId: rule.id }}
-          className="button button--ghost button--small"
+          className={buttonClass({ variant: "ghost", size: "small" })}
         >
           {t("alerting.badge.open")}
         </Link>

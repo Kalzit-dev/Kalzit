@@ -6,7 +6,7 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { Input } from "../../components/Field";
+import { FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -870,7 +870,7 @@ function RuleEditor({
                     update({ routing: value === "direct" ? "direct" : "policies" })
                   }
                 />
-                <p className="field__hint">{t("alerting.routing.hint")}</p>
+                <FieldHint>{t("alerting.routing.hint")}</FieldHint>
               </div>
             ) : null}
             {routingOn && draft.routing === "policies" ? (
