@@ -450,7 +450,6 @@ function SilenceDialog({
             : t("alerting.silences.fromInstance", { labels: start.from })}
         </p>
         <FieldGroup
-          className="alert-fieldset"
           label={t("alerting.silences.matchers")}
           hint={t("alerting.silences.matchersHint")}
         >

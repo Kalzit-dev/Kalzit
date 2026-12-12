@@ -778,7 +778,6 @@ function RuleEditor({
           <Step number={5} title={t("alerting.editor.step.notify")}>
             <FieldGroup
               id={`${ids}-labels`}
-              className="alert-fieldset"
               label={t("alerting.editor.labels")}
               error={fieldError("labels")}
             >
@@ -871,7 +870,6 @@ function RuleEditor({
               <>
                 <FieldGroup
                   id={`${ids}-contactPointIds-group`}
-                  className="alert-fieldset"
                   label={t("alerting.editor.contactPoints", {
                     max: bounds.maxContactPointsPerRule,
                   })}
