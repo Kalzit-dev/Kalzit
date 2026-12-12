@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isRecord } from "../../../api/client";
+import { Button } from "../../../components/Button";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { graphSchemaQuery } from "../../graphPatterns/api";
 import { datasourceQuery, schemaQuery } from "../api";
@@ -127,7 +129,7 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             {t("datasources.editor.gsql.query")}
           </label>
           {queries.length === 0 ? (
-            <p className="field__hint">{t("datasources.editor.gsql.noQueries")}</p>
+            <FieldHint>{t("datasources.editor.gsql.noQueries")}</FieldHint>
           ) : (
             <Select
               id={pickId}
@@ -145,10 +147,10 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             </Select>
           )}
           {declared === undefined ? null : declared.length === 0 ? (
-            <p className="field__hint">{t("datasources.editor.gsql.noParams")}</p>
+            <FieldHint>{t("datasources.editor.gsql.noParams")}</FieldHint>
           ) : (
             <div className="query-editor__params">
-              <p className="field__hint">{t("datasources.editor.gsql.declared")}</p>
+              <FieldHint>{t("datasources.editor.gsql.declared")}</FieldHint>
               <dl className="query-editor__macros">
                 {declared.map((param) => (
                   <div key={param.name}>
@@ -177,19 +179,15 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             }
             {...(onRun === undefined ? {} : { onRun })}
           />
-          <p className="field__hint" id={hintId}>
+          <FieldHint id={hintId}>
             {t("datasources.editor.shortcuts", editorHintKeys())}{" "}
             {t("datasources.editor.gsql.hint", { graph })}
             {known ? "" : ` ${t("datasources.editor.gsql.graphUnknown", { gap: GRAPH_GAP })}`}
-          </p>
+          </FieldHint>
           {value.gsql.trim() === "" ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={() => withParams({ gsql: gsqlTemplate(graph) })}
-            >
+            <Button size="small" onClick={() => withParams({ gsql: gsqlTemplate(graph) })}>
               {t("datasources.editor.gsql.template")}
-            </button>
+            </Button>
           ) : null}
         </>
       )}
@@ -197,9 +195,7 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
         <label className="field__label" htmlFor={paramsId}>
           {t("datasources.editor.gsql.params")}
         </label>
-        <p className="field__hint" id={`${paramsId}-hint`}>
-          {t("datasources.editor.gsql.paramsHint")}
-        </p>
+        <FieldHint id={`${paramsId}-hint`}>{t("datasources.editor.gsql.paramsHint")}</FieldHint>
         <textarea
           id={paramsId}
           className="input input--mono"
@@ -220,9 +216,9 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
           }}
         />
         {parsed.error === true ? (
-          <p className="field__error" id={`${paramsId}-error`}>
+          <FieldError id={`${paramsId}-error`} announce={false}>
             {t("datasources.editor.gsql.paramsInvalid")}
-          </p>
+          </FieldError>
         ) : null}
       </div>
     </div>

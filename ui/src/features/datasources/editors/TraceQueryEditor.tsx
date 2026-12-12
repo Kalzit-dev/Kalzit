@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useId, useState } from "react";
 import { isRecord } from "../../../api/client";
 import type { SpanStatus } from "../../../api/generated/shapes";
+import { Button } from "../../../components/Button";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { useI18n } from "../../../i18n/i18n";
@@ -240,9 +242,9 @@ export function TraceQueryEditor({
             </div>
           </div>
           {minBad || maxBad ? (
-            <p className="field__error" id={`${id}-duration`}>
+            <FieldError id={`${id}-duration`} announce={false}>
               {t("traces.query.durationBad")}
-            </p>
+            </FieldError>
           ) : null}
           <fieldset className="trace-query__tags">
             <legend className="field__label">{t("traces.query.tags")}</legend>
@@ -291,9 +293,10 @@ export function TraceQueryEditor({
               ))}
             </datalist>
             {search.tags.length < MAX_TAGS ? (
-              <button
-                type="button"
-                className="button button--ghost button--small trace-query__add"
+              <Button
+                variant="ghost"
+                size="small"
+                className="trace-query__add"
                 onClick={() => {
                   // The row is kept here until it has a name: an unnamed tag is not in the query.
                   setSearch({ ...search, tags: [...search.tags, ["", ""]] });
@@ -301,28 +304,22 @@ export function TraceQueryEditor({
               >
                 <Icon name="plus" />
                 {t("traces.query.tag")}
-              </button>
+              </Button>
             ) : null}
             {search.tags.some(([key]) => !tagNameOk(key)) ? (
-              <p className="field__error">{t("traces.query.tagBad")}</p>
+              <FieldError announce={false}>{t("traces.query.tagBad")}</FieldError>
             ) : null}
           </fieldset>
           {tempo ? (
             <div className="trace-query__ql">
               <span className="trace-query__ql-label">{t("traces.query.asTraceQl")}</span>
               <code className="trace-query__ql-code">{searchTraceQl(search)}</code>
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => setMode("traceql")}
-              >
+              <Button variant="ghost" size="small" onClick={() => setMode("traceql")}>
                 {t("traces.query.openTraceQl")}
-              </button>
+              </Button>
             </div>
           ) : (
-            <p className="field__hint" id={`${id}-jaeger`}>
-              {t("traces.query.jaeger")}
-            </p>
+            <FieldHint id={`${id}-jaeger`}>{t("traces.query.jaeger")}</FieldHint>
           )}
         </>
       ) : null}

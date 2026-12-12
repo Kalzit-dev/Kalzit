@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { graphSchemaQuery } from "../../graphPatterns/api";
@@ -120,7 +121,7 @@ export function QueryEditor(props: QueryEditorProps) {
     case "plugin":
       return <JsonQueryEditor {...props} />;
     default:
-      return <p className="field__hint">{t("datasources.editor.unsupported")}</p>;
+      return <FieldHint>{t("datasources.editor.unsupported")}</FieldHint>;
   }
 }
 
@@ -154,9 +155,9 @@ function JsonQueryEditor({ query, onChange, onRun, label }: QueryEditorProps) {
         }}
         onRun={onRun}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.plugin.hint")}
-      </p>
+      </FieldHint>
     </div>
   );
 }
@@ -192,10 +193,10 @@ function SqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
         complete={(text, cursor, explicit) => sqlCompletions(text, cursor, sqlSchema, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.sqlHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       <MacroHelp
         macros={SQL_MACROS.map((m) => ({ name: m.detail, help: m.help }))}
         lead="datasources.editor.macrosLead"
@@ -246,10 +247,10 @@ function CypherTextEditor({ orgId, datasource, query, onChange, onRun, label }: 
         }
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.cypherHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       <MacroHelp macros={CYPHER_MACROS} lead="datasources.editor.cypherMacrosLead" />
     </div>
   );
@@ -285,9 +286,9 @@ function TextLanguageQueryEditor({
         onChange={(text) => onChange({ [language]: text })}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())} {t(TEXT_LANGUAGE_HINTS[language])}
-      </p>
+      </FieldHint>
     </div>
   );
 }
@@ -332,10 +333,10 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
         complete={(text, cursor, explicit) => promqlCompletions(text, cursor, promSchema, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.promHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       <div className="query-editor__options">
         <div className="field query-editor__step">
           <label className="field__label" htmlFor={stepId}>
@@ -359,9 +360,9 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
             }}
           />
           {stepValid ? null : (
-            <p className="field__error" id={`${stepId}-error`}>
+            <FieldError id={`${stepId}-error`} announce={false}>
               {t("datasources.editor.minStepInvalid")}
-            </p>
+            </FieldError>
           )}
         </div>
         <Checkbox

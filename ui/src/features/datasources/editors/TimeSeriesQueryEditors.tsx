@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { schemaQuery } from "../api";
 import {
@@ -85,11 +86,11 @@ export function InfluxQueryEditor({
         }
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())}{" "}
         {t(`datasources.editor.influx.${language}Hint`)}
         {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       {language === "flux" ? (
         <MacroHelp macros={FLUX_MACROS} lead="datasources.editor.promMacrosLead" />
       ) : language === "influxql" ? (
@@ -177,10 +178,10 @@ export function LokiQueryEditor({
         complete={(text, cursor, explicit) => logqlCompletions(text, cursor, labels, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.loki.hint")}
         {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       <div className="query-editor__options">
         <div className="field query-editor__step">
           <label className="field__label" htmlFor={limitId}>
@@ -207,9 +208,9 @@ export function LokiQueryEditor({
             }}
           />
           {limitValid ? null : (
-            <p className="field__error" id={`${limitId}-error`}>
+            <FieldError id={`${limitId}-error`} announce={false}>
               {t("datasources.editor.loki.limitInvalid")}
-            </p>
+            </FieldError>
           )}
         </div>
         <div className="field">
@@ -248,9 +249,9 @@ export function LokiQueryEditor({
             }}
           />
           {stepValid ? null : (
-            <p className="field__error" id={`${stepId}-error`}>
+            <FieldError id={`${stepId}-error`} announce={false}>
               {t("datasources.editor.minStepInvalid")}
-            </p>
+            </FieldError>
           )}
         </div>
         <Checkbox

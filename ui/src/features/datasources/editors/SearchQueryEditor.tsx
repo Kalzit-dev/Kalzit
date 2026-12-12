@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useState } from "react";
+import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { datasourceQuery, schemaQuery } from "../api";
 import { type Reason, reasonText } from "../reasons";
@@ -239,18 +241,18 @@ export function SearchQueryEditor({
             ))}
           </datalist>
           {indexError !== null ? (
-            <p className="field__error" id={indexHelp}>
+            <FieldError id={indexHelp} announce={false}>
               {reason(indexError)}
-            </p>
+            </FieldError>
           ) : indexMissing ? (
-            <p className="field__error" id={indexHelp}>
+            <FieldError id={indexHelp} announce={false}>
               {reason({ reason: "elasticsearch.index_missing" })}
-            </p>
+            </FieldError>
           ) : (
-            <p className="field__hint" id={indexHelp}>
+            <FieldHint id={indexHelp}>
               {t("datasources.editor.search.indexHint")}
               {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-            </p>
+            </FieldHint>
           )}
         </div>
         <fieldset className="source-query__choice">
@@ -307,19 +309,19 @@ export function SearchQueryEditor({
       {replaced === null ? null : (
         <div className="source-query__status" role="status">
           <span>{t("datasources.editor.search.templateApplied")}</span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => {
               onChange(replaced);
               setReplaced(null);
             }}
           >
             {t("documents.pipeline.undo")}
-          </button>
+          </Button>
         </div>
       )}
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         {t("datasources.editor.shortcuts", editorHintKeys())}{" "}
         {t(
           mode === "lucene"
@@ -331,7 +333,7 @@ export function SearchQueryEditor({
               pattern: pattern === undefined || pattern === "" ? "*" : pattern,
             })
           : ""}
-      </p>
+      </FieldHint>
       <div className="query-editor__options">
         <div className="field query-editor__step">
           <label className="field__label" htmlFor={`${id}-size`}>
@@ -462,9 +464,9 @@ function DslField({
           ))}
         </Select>
         {hasKeyword ? null : (
-          <p className="field__hint" id={`${id}-template-help`}>
+          <FieldHint id={`${id}-template-help`}>
             {t("datasources.editor.search.noKeyword")}
-          </p>
+          </FieldHint>
         )}
       </div>
       <JsonField
@@ -562,9 +564,9 @@ function TimeFieldControl({
           ))}
         </datalist>
         {unknown ? (
-          <p className="field__hint" id={`${id}-time-unknown`}>
+          <FieldHint id={`${id}-time-unknown`}>
             {t("datasources.editor.search.timeUnknown")}
-          </p>
+          </FieldHint>
         ) : null}
       </div>
     </>

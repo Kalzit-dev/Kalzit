@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
@@ -201,14 +202,14 @@ function DataSourceList({
       <Link
         to="/data-sources"
         search={{ trash: true }}
-        className="button button--ghost"
+        className={buttonClass({ variant: "ghost" })}
         title={t("datasources.trash.link")}
       >
         <Icon name="trash" />
         <span className="ds-actions__quiet">{t("datasources.trash.link")}</span>
       </Link>
       {canCreate ? (
-        <Link to="/data-sources/new" search={{}} className="button button--primary">
+        <Link to="/data-sources/new" search={{}} className={buttonClass({ variant: "primary" })}>
           <Icon name="plus" />
           {t("datasources.add")}
         </Link>
@@ -236,7 +237,11 @@ function DataSourceList({
             title={t("datasources.empty.title")}
             actions={
               canCreate ? (
-                <Link to="/data-sources/new" search={{}} className="button button--secondary">
+                <Link
+                  to="/data-sources/new"
+                  search={{}}
+                  className={buttonClass({ variant: "secondary" })}
+                >
                   <Icon name="plus" />
                   {t("datasources.empty.addFirst")}
                 </Link>
@@ -256,14 +261,13 @@ function DataSourceList({
     );
   }
   const more = list.hasNextPage ? (
-    <button
-      type="button"
-      className="button button--secondary ds-list__more"
+    <Button
+      className="ds-list__more"
       onClick={() => void list.fetchNextPage()}
       disabled={list.isFetchingNextPage}
     >
       {t("datasources.loadMore")}
-    </button>
+    </Button>
   ) : null;
   if (trash) {
     return (
@@ -375,22 +379,21 @@ function TrashTable({
               )}
             </td>
             <td {...STACK_ROLES.cell} className="data-table__actions">
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 onClick={() => onRestore(source.id)}
                 aria-label={t("datasources.restoreNamed", { name: source.name })}
               >
                 {t("datasources.restore")}
-              </button>
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              </Button>
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onPurge(source)}
                 aria-label={t("datasources.purgeNamed", { name: source.name })}
               >
                 {t("datasources.purge")}
-              </button>
+              </Button>
             </td>
           </tr>
         ))}
@@ -657,16 +660,14 @@ function SourceOverview({
           </LabelledSelect>
           {testable.length > 0 ? (
             <ListToolbarEnd>
-              <button
-                type="button"
-                className="button button--secondary"
+              <Button
                 onClick={() => void testAll()}
                 aria-busy={testingAll || undefined}
                 disabled={testingAll}
               >
                 <Icon name="refresh" />
                 {testingAll ? t("datasources.health.testing") : t("datasources.testAll.label")}
-              </button>
+              </Button>
             </ListToolbarEnd>
           ) : null}
         </ListToolbar>
@@ -702,13 +703,13 @@ function SourceOverview({
               })}
             </span>
             {isFiltered(filter) ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => setFilter((prev) => ({ ...NO_FILTER, sort: prev.sort }))}
               >
                 {t("datasources.filter.reset")}
-              </button>
+              </Button>
             ) : null}
           </p>
         </div>

@@ -1,3 +1,4 @@
+import { Button } from "../../../components/Button";
 import { useI18n } from "../../../i18n/i18n";
 import "./sourceEditors.css";
 
@@ -22,9 +23,9 @@ export function StoredProblems({
       <span className="field__error">
         {t("datasources.editor.storedProblems", { fields: problems.join(", ") })}
       </span>
-      <button type="button" className="button button--secondary button--small" onClick={onRemove}>
+      <Button size="small" onClick={onRemove}>
         {t("datasources.editor.storedProblemsRemove")}
-      </button>
+      </Button>
     </div>
   );
 }

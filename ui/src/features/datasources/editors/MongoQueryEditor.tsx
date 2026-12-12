@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { isRecord } from "../../../api/client";
 import type { TimeRange } from "../../../api/generated/shapes";
+import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { DocumentTree } from "../../../documents/DocumentTree";
 import { plural } from "../../../documents/labels";
 import { filterPaths, schemaOf } from "../../../documents/schema";
@@ -188,23 +190,23 @@ export function MongoQueryEditor({
           {setAside === null ? null : (
             <div className="pipeline__set-aside" role="status">
               <span>{t(`documents.pipeline.switched.${mode}`)}</span>
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => {
                   onChange(setAside);
                   setSetAside(null);
                 }}
               >
                 {t("documents.pipeline.undo")}
-              </button>
+              </Button>
             </div>
           )}
-          <p className="field__hint" id={hintId}>
+          <FieldHint id={hintId}>
             {t("datasources.editor.shortcuts", editorHintKeys())} {t("documents.pipeline.hint")}{" "}
             {t("documents.pipeline.macros")}
             {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-          </p>
+          </FieldHint>
           {mode === "aggregate" ? (
             <PipelineEditor
               orgId={orgId}
@@ -374,9 +376,7 @@ function PipelineEditor({
         ))}
       </fieldset>
       {disabledCount > 0 ? (
-        <p className="field__hint">
-          {plural(t, "documents.pipeline.disabledNotSaved", disabledCount)}
-        </p>
+        <FieldHint>{plural(t, "documents.pipeline.disabledNotSaved", disabledCount)}</FieldHint>
       ) : null}
       {view === "raw" ? (
         <JsonField
@@ -418,7 +418,7 @@ function PipelineEditor({
       ) : (
         <>
           {entries.length === 0 ? (
-            <p className="field__hint">{t("documents.pipeline.noStages")}</p>
+            <FieldHint>{t("documents.pipeline.noStages")}</FieldHint>
           ) : (
             <ol className="pipeline__stages">
               {entries.map((entry, index) => (
@@ -474,10 +474,8 @@ function PipelineEditor({
                 </option>
               ))}
             </Select>
-            <button
-              type="button"
+            <Button
               id={addId}
-              className="button button--secondary"
               onClick={() =>
                 commit(
                   [...entries, { id: stages.next, text: template(toAdd), enabled: true }],
@@ -486,7 +484,7 @@ function PipelineEditor({
               }
             >
               {t("documents.pipeline.add")}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -552,42 +550,41 @@ function StageItem({
             checked={entry.enabled}
             onChange={(event) => onEnabled(event.currentTarget.checked)}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="small"
             id={`${domId}-up`}
-            className="button button--ghost button--small"
             disabled={index === 0}
             aria-label={t("documents.pipeline.up", { number })}
             onClick={() => onMove(-1)}
           >
             {t("documents.pipeline.upShort")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             id={`${domId}-down`}
-            className="button button--ghost button--small"
             disabled={index === count - 1}
             aria-label={t("documents.pipeline.down", { number })}
             onClick={() => onMove(1)}
           >
             {t("documents.pipeline.downShort")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             aria-label={t("documents.pipeline.remove", { number })}
             onClick={onRemove}
           >
             {t("documents.pipeline.removeShort")}
-          </button>
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          </Button>
+          <Button
+            size="small"
             aria-label={t("documents.pipeline.preview", { number })}
             onClick={() => setRequested({ query: preview(), at: Date.now(), ...previewRun() })}
           >
             {t("documents.pipeline.previewShort")}
-          </button>
+          </Button>
         </div>
       </div>
       <JsonField
@@ -670,13 +667,13 @@ function StagePreview({
 
   let body = null;
   if (result.isPending) {
-    body = <p className="field__hint">{t("common.loading")}</p>;
+    body = <FieldHint>{t("common.loading")}</FieldHint>;
   } else if (result.isError) {
-    body = <p className="field__error">{t("documents.pipeline.previewFailed")}</p>;
+    body = <FieldError announce={false}>{t("documents.pipeline.previewFailed")}</FieldError>;
   } else if (outcome !== undefined && "error" in outcome) {
-    body = <p className="field__error">{errorBodyMessage(t, outcome.error)}</p>;
+    body = <FieldError announce={false}>{errorBodyMessage(t, outcome.error)}</FieldError>;
   } else if (set === undefined) {
-    body = <p className="field__hint">{t("documents.pipeline.previewNotDocuments")}</p>;
+    body = <FieldHint>{t("documents.pipeline.previewNotDocuments")}</FieldHint>;
   } else {
     body = (
       <>
@@ -840,9 +837,9 @@ function NumberField({
         }}
       />
       {valid ? null : (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );
