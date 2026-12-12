@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { buttonClass } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { readPreference, writePreference } from "../../lib/storage";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import type { PanelAnnotation } from "../../panels/annotations";
-import { Dialog } from "../admin/components/Dialog";
 import {
   ALERTING_KEY,
   type AlertState,

@@ -6,6 +6,7 @@ import type { CertificateOffer } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
@@ -19,7 +20,6 @@ import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { showToast } from "../../lib/toasts";
 import { useCurrentOrg } from "../../org/useOrg";
-import { ConfirmDialog, Dialog } from "../admin/components/Dialog";
 import { errorReason } from "../datasources/reasons";
 import { TrustCertificateDialog, TrustedCertificateRow } from "../datasources/TrustCertificate";
 import {
@@ -324,7 +324,7 @@ export function ContactPointsPage() {
           if (confirmTest !== null) test.mutate(confirmTest);
           setConfirmTest(null);
         }}
-        onClose={() => setConfirmTest(null)}
+        onCancel={() => setConfirmTest(null)}
       >
         {t("alerting.jira.testText")}
       </ConfirmDialog>
@@ -354,7 +354,7 @@ export function ContactPointsPage() {
         busy={remove.isPending}
         error={remove.isError ? deleteErrorText(t, remove.error) : null}
         onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(null);
           remove.reset();
         }}
@@ -649,7 +649,7 @@ function ContactPointDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={point === null ? t("alerting.contact.newTitle") : point.name}
       onClose={onClose}
       footer={
@@ -702,7 +702,7 @@ function ContactPointDialog({
             setConfirmTest(false);
             test.mutate();
           }}
-          onClose={() => setConfirmTest(false)}
+          onCancel={() => setConfirmTest(false)}
         >
           {t("alerting.jira.testText")}
         </ConfirmDialog>

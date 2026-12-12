@@ -6,7 +6,7 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { Field, FieldHint, Input } from "../../components/Field";
+import { Field, FieldError, FieldGroup, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
@@ -502,10 +502,7 @@ function RuleEditor({
                   />
                 )}
                 {fieldError("query") === undefined ? null : (
-                  <p className="field__error" id={`${ids}-query`} role="alert">
-                    <Icon name="alert" />
-                    <span>{fieldError("query")}</span>
-                  </p>
+                  <FieldError id={`${ids}-query`}>{fieldError("query")}</FieldError>
                 )}
               </div>
             )}
@@ -779,13 +776,12 @@ function RuleEditor({
           </Step>
 
           <Step number={5} title={t("alerting.editor.step.notify")}>
-            <fieldset
+            <FieldGroup
+              id={`${ids}-labels`}
               className="alert-fieldset"
-              aria-describedby={
-                fieldError("labels") === undefined ? undefined : `${ids}-labels-error`
-              }
+              label={t("alerting.editor.labels")}
+              error={fieldError("labels")}
             >
-              <legend className="field__label">{t("alerting.editor.labels")}</legend>
               {draft.labels.map((row, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place
                 <div key={index} className="alert-label-row">
@@ -841,18 +837,14 @@ function RuleEditor({
                   {t("alerting.editor.addLabel")}
                 </Button>
               )}
-              {fieldError("labels") === undefined ? null : (
-                <p className="field__error" id={`${ids}-labels-error`} role="alert">
-                  <Icon name="alert" />
-                  <span>{fieldError("labels")}</span>
-                </p>
-              )}
-            </fieldset>
+            </FieldGroup>
             {routingOn ? (
-              <div className="field">
-                <span className="field__label" id={`${ids}-routing-label`}>
-                  {t("alerting.routing.label")}
-                </span>
+              <Field
+                readOnlyValue
+                id={`${ids}-routing`}
+                label={t("alerting.routing.label")}
+                hint={t("alerting.routing.hint")}
+              >
                 <Segmented
                   label={t("alerting.routing.label")}
                   value={draft.routing}
@@ -865,8 +857,7 @@ function RuleEditor({
                     update({ routing: value === "direct" ? "direct" : "policies" })
                   }
                 />
-                <FieldHint>{t("alerting.routing.hint")}</FieldHint>
-              </div>
+              </Field>
             ) : null}
             {routingOn && draft.routing === "policies" ? (
               <PolicyRoutes
@@ -878,17 +869,15 @@ function RuleEditor({
               />
             ) : (
               <>
-                <fieldset
+                <FieldGroup
+                  id={`${ids}-contactPointIds-group`}
                   className="alert-fieldset"
-                  aria-describedby={
-                    fieldError("contactPointIds") === undefined
-                      ? undefined
-                      : `${ids}-contactPointIds-error`
-                  }
+                  label={t("alerting.editor.contactPoints", {
+                    max: bounds.maxContactPointsPerRule,
+                  })}
+                  hint={t("alerting.editor.contactPointsHint")}
+                  error={fieldError("contactPointIds")}
                 >
-                  <legend className="field__label">
-                    {t("alerting.editor.contactPoints", { max: bounds.maxContactPointsPerRule })}
-                  </legend>
                   {(points.data ?? []).length === 0 ? (
                     <p className="alert-muted">{t("alerting.editor.noContactPoints")}</p>
                   ) : (
@@ -917,14 +906,7 @@ function RuleEditor({
                       ))}
                     </ul>
                   )}
-                  {fieldError("contactPointIds") === undefined ? null : (
-                    <p className="field__error" id={`${ids}-contactPointIds-error`} role="alert">
-                      <Icon name="alert" />
-                      <span>{fieldError("contactPointIds")}</span>
-                    </p>
-                  )}
-                  <p className="alert-hint">{t("alerting.editor.contactPointsHint")}</p>
-                </fieldset>
+                </FieldGroup>
                 {routingOn ? (
                   <DirectNote
                     orgId={orgId}

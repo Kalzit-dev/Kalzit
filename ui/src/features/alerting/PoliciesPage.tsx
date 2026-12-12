@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type DragEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
@@ -13,7 +14,6 @@ import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { showToast } from "../../lib/toasts";
 import { matchesShortcut, type ShortcutId } from "../../shortcuts/registry";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { ALERTING_KEY, type ContactPoint, contactPointsQuery, rulesQuery } from "./api";
 import {
   deletePolicy,
@@ -387,7 +387,7 @@ export function PoliciesPage() {
         busy={remove.isPending}
         error={remove.isError ? alertingErrorText(t, remove.error) : null}
         onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(null);
           remove.reset();
         }}

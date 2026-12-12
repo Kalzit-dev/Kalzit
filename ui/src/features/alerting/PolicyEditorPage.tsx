@@ -5,6 +5,7 @@ import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { Field, FieldError, FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
@@ -17,7 +18,6 @@ import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { errorReason } from "../datasources/reasons";
 import { ALERTING_KEY, type ContactPoint, contactPointsQuery } from "./api";
 import { deleteText } from "./PoliciesPage";
@@ -447,10 +447,7 @@ function PolicyEditor({
                   </Button>
                 )}
                 {fieldError("matchers") === undefined ? null : (
-                  <p className="field__error" id={`${ids}-matchers-error`} role="alert">
-                    <Icon name="alert" />
-                    <span>{fieldError("matchers")}</span>
-                  </p>
+                  <FieldError id={`${ids}-matchers-error`}>{fieldError("matchers")}</FieldError>
                 )}
                 <p className="alert-hint">
                   {inheritedConditions.length === 0
@@ -702,7 +699,7 @@ function PolicyEditor({
         busy={remove.isPending}
         error={remove.isError ? alertingErrorText(t, remove.error) : null}
         onConfirm={() => remove.mutate()}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(false);
           remove.reset();
         }}
@@ -874,12 +871,7 @@ function ContactPicker({
           ))}
         </ul>
       )}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
+      {error === undefined ? null : <FieldError id={`${id}-error`}>{error}</FieldError>}
     </fieldset>
   );
 }

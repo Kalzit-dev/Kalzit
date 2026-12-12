@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "../../components/Button";
-import { FieldError } from "../../components/Field";
+import { Field, FieldError } from "../../components/Field";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
@@ -61,14 +61,14 @@ export function PolicyRoutes({
   const check = useRouteCheck(orgId, sets, draft.name.trim() !== "");
   const repeat = check.data?.items[0]?.routes[0]?.repeatIntervalSecs;
   return (
-    <div className="field">
-      <span className="field__label">
-        {t(
-          instances === undefined
-            ? "alerting.routing.tableLabels"
-            : "alerting.routing.tableInstances",
-        )}
-      </span>
+    <Field
+      readOnlyValue
+      label={t(
+        instances === undefined
+          ? "alerting.routing.tableLabels"
+          : "alerting.routing.tableInstances",
+      )}
+    >
       {draft.name.trim() === "" ? (
         <p className="alert-hint">{t("alerting.routing.nameFirst")}</p>
       ) : check.isError ? (
@@ -137,7 +137,7 @@ export function PolicyRoutes({
           </>
         ) : null}
       </p>
-    </div>
+    </Field>
   );
 }
 

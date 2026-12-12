@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { Field, FieldError, FieldHint, Input } from "../../components/Field";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { Field, FieldError, FieldGroup, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
@@ -11,7 +12,6 @@ import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { fromWall, wallInput } from "../../lib/zonedTime";
-import { ConfirmDialog, Dialog } from "../admin/components/Dialog";
 import {
   ALERTING_KEY,
   createSilence,
@@ -260,7 +260,7 @@ export function SilencesPage() {
         busy={end.isPending}
         error={end.isError ? alertingErrorText(t, end.error) : null}
         onConfirm={() => ending !== null && end.mutate(ending)}
-        onClose={() => {
+        onCancel={() => {
           setEnding(null);
           end.reset();
         }}
@@ -427,7 +427,7 @@ function SilenceDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={t("alerting.silences.dialogTitle")}
       onClose={onClose}
       footer={
@@ -449,8 +449,11 @@ function SilenceDialog({
             ? t("alerting.silences.dialogLead")
             : t("alerting.silences.fromInstance", { labels: start.from })}
         </p>
-        <fieldset className="alert-fieldset">
-          <legend className="field__label">{t("alerting.silences.matchers")}</legend>
+        <FieldGroup
+          className="alert-fieldset"
+          label={t("alerting.silences.matchers")}
+          hint={t("alerting.silences.matchersHint")}
+        >
           {matchers.map((matcher, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place
             <div key={index} className="alert-matcher-row">
@@ -513,12 +516,17 @@ function SilenceDialog({
               {t("alerting.silences.addMatcher")}
             </Button>
           )}
-          <FieldHint>{t("alerting.silences.matchersHint")}</FieldHint>
-        </fieldset>
-        <div className="field">
-          <span className="field__label" id={`${ids}-duration`}>
-            {t("alerting.silences.duration")}
-          </span>
+        </FieldGroup>
+        <Field
+          readOnlyValue
+          id={`${ids}-duration`}
+          label={t("alerting.silences.duration")}
+          hint={
+            Number.isFinite(endsAt)
+              ? t("alerting.silences.window", { from: time(now), to: time(endsAt), days: MAX_DAYS })
+              : t("alerting.reason.alerts.silence_window_invalid")
+          }
+        >
           <Segmented
             label={t("alerting.silences.duration")}
             value={duration}
@@ -533,12 +541,7 @@ function SilenceDialog({
               onChange={(event) => setUntil(event.target.value)}
             />
           ) : null}
-          <FieldHint>
-            {Number.isFinite(endsAt)
-              ? t("alerting.silences.window", { from: time(now), to: time(endsAt), days: MAX_DAYS })
-              : t("alerting.reason.alerts.silence_window_invalid")}
-          </FieldHint>
-        </div>
+        </Field>
         <Field id={`${ids}-comment`} label={t("alerting.silences.comment")} required>
           <Input
             value={comment}

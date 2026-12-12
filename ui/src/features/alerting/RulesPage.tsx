@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog } from "../../components/Dialog";
 import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
@@ -12,7 +13,6 @@ import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { datasourcesQuery } from "../datasources/api";
 import { KindMark } from "../datasources/kindMarks";
 import { isLocked, ManagedBadge, useManagedOf } from "../provisioning/Managed";
@@ -446,7 +446,7 @@ export function RulesPage() {
         busy={remove.isPending}
         error={remove.isError ? alertingErrorText(t, remove.error) : null}
         onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(null);
           remove.reset();
         }}
