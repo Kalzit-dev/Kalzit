@@ -67,9 +67,9 @@ where it is more specific.
   0.8.1-0.8.4: canvas first, then algorithms, pattern builder and TigerGraph parity, time and
   explorations; 0.8.5 is a TigerGraph patch from main (owner decision 2026-12-06); 0.8.6 is a
   whole-UI fix-and-polish release (owner decision 2026-11-30: every screen, hover and button, no
-  new features; released); then 0.8.7 network profiles first, then scale, plus the move to CSS
-  layers and the `@kalzit/ui` kit and the icon work, both with a board first (owner decision
-  2026-12-09), and 0.8.8 graph alerts and AI).
+  new features; released); 0.8.7 network profiles and graph scale (released), with the move to
+  CSS layers and the `@kalzit/ui` kit and the icon work following with a board first (owner
+  decision 2026-12-09); then 0.8.8 graph alerts and AI).
   Algorithms run in the database's library where there is one (read-only, on the result's
   subgraph), otherwise in Kalzit, with equivalent results; large graphs stay on Sigma with server
   aggregation, streaming and level of detail; no write-back.
@@ -171,7 +171,7 @@ skip or weaken a test.
 ### Milestones
 
 - M8 "Analysis depth": graph analysis first (0.8.1-0.8.4, TigerGraph patch 0.8.5, UI polish
-  0.8.6 (released), network profiles and scale 0.8.7, graph alerts and AI 0.8.8; PLAN section
+  0.8.6 and 0.8.7 (released: network profiles and graph scale), graph alerts and AI 0.8.8; PLAN section
   15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
   steps, MCP server, plus "Performance und Tempo" (measured speed-ups, CI benchmarks) and the
   Grafana settings parity gaps and feature follow-ups deferred from M6 reviews.
