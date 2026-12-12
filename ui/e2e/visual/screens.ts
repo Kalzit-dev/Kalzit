@@ -29,7 +29,10 @@ const fromSweep = (page: SweepPage): Screen => ({
   signedOut: page.signedOut === true,
   ...(page.prepare === undefined
     ? {}
-    : { prepare: (opened: Page, seed: Seed) => page.prepare?.(opened, seed.world) ?? Promise.resolve() }),
+    : {
+        prepare: (opened: Page, seed: Seed) =>
+          page.prepare?.(opened, seed.world) ?? Promise.resolve(),
+      }),
   ready: (opened, seed, language) => page.ready(opened, seed.world, language),
 });
 
