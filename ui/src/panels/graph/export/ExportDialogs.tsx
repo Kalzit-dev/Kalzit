@@ -3,6 +3,7 @@ import { saveFile } from "../../../analysis/api";
 import type { ExportLanguage } from "../../../api/generated/shapes";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { Field } from "../../../components/Field";
 import { FormAlert } from "../../../components/FormAlert";
 import { Hint } from "../../../components/Hint";
 import { Dialog } from "../../../features/dashboards/ui/Dialog";
@@ -339,15 +340,14 @@ function ImageDialog({
       }
     >
       <div className="graph-export__form">
-        <div className="field">
-          <span className="field__label">{t("analysis.export.format")}</span>
+        <Field readOnlyValue label={t("analysis.export.format")}>
           <Segmented
             label={t("analysis.export.format")}
             value={format}
             options={IMAGE_FORMATS.map((f) => ({ value: f, label: t(`graph.export.${f}`) }))}
             onChange={setFormat}
           />
-        </div>
+        </Field>
         <fieldset className="radio-group">
           <legend className="field__label">{t("graph.export.scope")}</legend>
           {scopes.map((option) => (
@@ -367,8 +367,7 @@ function ImageDialog({
             </label>
           ))}
         </fieldset>
-        <div className="field">
-          <span className="field__label">{t("graph.export.background")}</span>
+        <Field readOnlyValue label={t("graph.export.background")}>
           <Segmented
             label={t("graph.export.background")}
             value={background}
@@ -378,7 +377,7 @@ function ImageDialog({
             }))}
             onChange={setBackground}
           />
-        </div>
+        </Field>
         {format === "pdf" ? (
           <fieldset className="radio-group">
             <legend className="field__label">{t("graph.export.page")}</legend>

@@ -12,7 +12,7 @@ import "../analyses/analyses.css";
 import "../dashboards/ui/shared.css";
 import "./patterns.css";
 import { buttonClass } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { FieldError, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 
 /*
@@ -213,9 +213,9 @@ export function TemplatePanelInputs({
                     )}
                   </div>
                   {wrong ? (
-                    <p className="field__error" id={hintId}>
+                    <FieldError id={hintId} announce={false}>
                       {t("graphPatterns.template.wrong", { name, type: t(TYPE_TEXT[p.type]) })}
-                    </p>
+                    </FieldError>
                   ) : choice === "" && !sameName ? (
                     <Hint id={hintId}>{t("graphPatterns.slot.noVariable", { name: p.name })}</Hint>
                   ) : (

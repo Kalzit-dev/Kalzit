@@ -13,7 +13,7 @@ import { isListType, readList, typedSample } from "./pattern";
 import { patternSentence, TYPE_TEXT } from "./sentence";
 import "./patterns.css";
 import { Button } from "../../components/Button";
-import { Input, Textarea } from "../../components/Field";
+import { FieldError, Input, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 
 /*
@@ -453,9 +453,9 @@ export function TemplateRunInputs({
                     : t(TYPE_TEXT[p.type])}
                 </Hint>
               ) : (
-                <p className="field__error" id={`${fieldId}-hint`}>
+                <FieldError id={`${fieldId}-hint`} announce={false}>
                   {error}
-                </p>
+                </FieldError>
               )}
             </div>
           );

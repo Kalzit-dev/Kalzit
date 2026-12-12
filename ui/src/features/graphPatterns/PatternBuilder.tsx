@@ -49,7 +49,7 @@ import "../datasources/editors/editors.css";
 import "./patterns.css";
 import { Button } from "../../components/Button";
 import { Disclosure } from "../../components/Disclosure";
-import { Input } from "../../components/Field";
+import { FieldError, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 
 /** How long the drawing rests before the query beside it is written again. */
@@ -533,9 +533,7 @@ export function PatternBuilder({
           {gsqlOptional ? (
             <Hint>{t("graphPatterns.query.gsqlOptional")}</Hint>
           ) : compiled.isError ? (
-            <p className="field__error" role="alert">
-              {errorMessage(t, compiled.error)}
-            </p>
+            <FieldError>{errorMessage(t, compiled.error)}</FieldError>
           ) : (
             <pre className="pattern__text" aria-busy={compiled.isFetching}>
               {compiled.data === undefined
@@ -865,16 +863,16 @@ function ParametersTable({
                       />
                     )}
                     {typed !== undefined ? null : empty ? (
-                      <p className="field__error">
+                      <FieldError announce={false}>
                         {t("graphPatterns.parameters.missing", { name: p.name })}
-                      </p>
+                      </FieldError>
                     ) : (
-                      <p className="field__error">
+                      <FieldError announce={false}>
                         {t("graphPatterns.parameters.wrongType", {
                           name: p.name,
                           type: t(TYPE_TEXT[p.type]),
                         })}
-                      </p>
+                      </FieldError>
                     )}
                   </td>
                 )}

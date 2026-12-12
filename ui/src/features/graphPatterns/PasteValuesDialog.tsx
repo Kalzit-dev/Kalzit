@@ -2,7 +2,7 @@ import "./patterns.css";
 import { useId, useState } from "react";
 import type { ParameterType } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
-import { Field, Textarea } from "../../components/Field";
+import { Field, FieldError, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
@@ -69,13 +69,9 @@ export function PasteValuesDialog({
       }
     >
       <div className="form">
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-values`}>
-            {t("graphPatterns.paste.label")}
-          </label>
+        <Field id={`${id}-values`} label={t("graphPatterns.paste.label")}>
           <Hint id={`${id}-hint`}>{t("graphPatterns.paste.hint")}</Hint>
           <Textarea
-            id={`${id}-values`}
             mono
             className="pattern-paste__values"
             rows={8}
@@ -84,7 +80,7 @@ export function PasteValuesDialog({
             onChange={(event) => setText(event.currentTarget.value)}
             data-autofocus
           />
-        </div>
+        </Field>
         <Field label={t("graphPatterns.paste.type")} id={`${id}-type`}>
           <Select value={listType} onChange={(v) => setListType(v as ParameterType)}>
             {LIST_TYPES.map((value) => (
@@ -106,7 +102,7 @@ export function PasteValuesDialog({
             </p>
           )}
           {read.wrong.length === 0 ? null : (
-            <p className="field__error">
+            <FieldError announce={false}>
               {t("graphPatterns.paste.wrong", {
                 count: read.wrong.length,
                 values: read.wrong
@@ -114,12 +110,12 @@ export function PasteValuesDialog({
                   .map((v) => (language === "de" ? `„${v}“` : `“${v}”`))
                   .join(", "),
               })}
-            </p>
+            </FieldError>
           )}
           {tooMany ? (
-            <p className="field__error">
+            <FieldError announce={false}>
               {t("graphPatterns.paste.tooMany", { max: number(DEFAULT_MAX_VALUES) })}
-            </p>
+            </FieldError>
           ) : null}
         </div>
         <Hint>{t("graphPatterns.paste.never")}</Hint>

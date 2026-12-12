@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldHint, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import type { GroupLevel } from "../../features/datasources/heldResults";
 import { useI18n } from "../../i18n/i18n";
@@ -71,11 +71,7 @@ function TextOption({
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       <Input
         id={id}
         mono
@@ -119,9 +115,7 @@ function NumberOption({
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
-      <p className="field__hint" id={`${id}-hint`}>
-        {hint}
-      </p>
+      <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
       <Input
         id={id}
         inputMode="numeric"
@@ -162,11 +156,7 @@ function ChoiceOption<T extends string>({
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       <Select
         id={id}
         value={value}

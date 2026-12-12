@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Field, Input } from "../../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
@@ -760,17 +760,9 @@ function TextField({
     .filter(Boolean)
     .join(" ");
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
+    <Field id={id} label={label}>
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       <Input
-        id={id}
         mono={mono}
         value={text}
         list={list}
@@ -785,11 +777,11 @@ function TextField({
         }}
       />
       {error ? (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {error}
-        </p>
+        </FieldError>
       ) : null}
-    </div>
+    </Field>
   );
 }
 
