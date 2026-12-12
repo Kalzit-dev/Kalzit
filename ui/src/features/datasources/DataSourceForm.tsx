@@ -4,8 +4,9 @@ import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "re
 import { isApiError } from "../../api/client";
 import type { CertificateOffer } from "../../api/generated/shapes";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
@@ -330,10 +331,10 @@ function NewDataSource({ orgId }: { orgId: string }) {
             <label className="visually-hidden" htmlFor={`${pickerId}-search`}>
               {t("datasources.new.searchKinds")}
             </label>
-            <input
+            <Input
               id={`${pickerId}-search`}
               type="search"
-              className="input ds-search__input"
+              className="ds-search__input"
               placeholder={t("datasources.new.searchKinds")}
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
@@ -415,14 +416,14 @@ function NewDataSource({ orgId }: { orgId: string }) {
                       <span className="ds-status__dot" aria-hidden="true" />
                       <div>
                         <strong>{t("datasources.new.untested")}</strong>
-                        <p className="field__hint">{t("datasources.new.untestedText")}</p>
+                        <FieldHint>{t("datasources.new.untestedText")}</FieldHint>
                       </div>
                     </div>
                   }
                 />
               }
               cancel={
-                <Link to="/data-sources" search={{}} className="button button--ghost">
+                <Link to="/data-sources" search={{}} className={buttonClass({ variant: "ghost" })}>
                   {t("datasources.form.cancel")}
                 </Link>
               }
@@ -499,19 +500,14 @@ export function ConflictDialog({
       onClose={onLoadStored}
       actions={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={onLoadStored}
-            data-autofocus
-          >
+          <Button onClick={onLoadStored} data-autofocus>
             {t("datasources.conflict.loadStored")}
-          </button>
-          <button type="button" className="button button--primary" onClick={onOverwrite}>
+          </Button>
+          <Button variant="primary" onClick={onOverwrite}>
             {deleting
               ? t("datasources.conflict.deleteAnyway")
               : t("datasources.conflict.overwrite")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -554,8 +550,7 @@ export function HealthWarnings({ warnings }: { warnings: HealthWarning[] }) {
   const { t } = useI18n();
   if (warnings.length === 0) return null;
   return (
-    <div className="notice ds-warnings">
-      <Icon name="alert" />
+    <Notice icon="alert" className="ds-warnings">
       <div className="ds-health">
         <strong>{t("datasources.health.warnings")}</strong>
         {warnings.map((warning) => (
@@ -568,7 +563,7 @@ export function HealthWarnings({ warnings }: { warnings: HealthWarning[] }) {
           </span>
         ))}
       </div>
-    </div>
+    </Notice>
   );
 }
 
@@ -592,12 +587,7 @@ export function HealthResult({
   const { t } = useI18n();
   let content = empty;
   if (error !== null) {
-    content = (
-      <div className="notice notice--danger">
-        <Icon name="alert" />
-        <span>{errorMessage(t, error)}</span>
-      </div>
-    );
+    content = <Notice tone="danger">{errorMessage(t, error)}</Notice>;
   } else if (health !== null) {
     content = (
       <div className={health.ok ? "notice" : "notice notice--danger"}>
@@ -641,7 +631,7 @@ export function UntestedNote() {
       <span className="ds-status__dot" aria-hidden="true" />
       <div>
         <strong>{t("datasources.new.untested")}</strong>
-        <p className="field__hint">{t("datasources.edit.untestedText")}</p>
+        <FieldHint>{t("datasources.edit.untestedText")}</FieldHint>
       </div>
     </div>
   );
@@ -1080,9 +1070,7 @@ export function SettingsForm({
             specs={specs}
             locked={readOnly || (targetLocked && specs.some((spec) => spec.target))}
           >
-            {section === "cache" ? (
-              <p className="field__hint">{t("datasources.cache.hint")}</p>
-            ) : null}
+            {section === "cache" ? <FieldHint>{t("datasources.cache.hint")}</FieldHint> : null}
             {section === "connection" && supportsConnectionString(kind.kind) && !readOnly ? (
               <ConnectionStringBlock
                 kind={kind}
@@ -1205,25 +1193,14 @@ export function SettingsForm({
             {saved && !dirty ? t("datasources.form.saved") : ""}
           </span>
           {onTest === undefined ? null : (
-            <button
-              type="button"
-              className="button button--secondary"
-              disabled={busy || testing}
-              aria-busy={testing || undefined}
-              onClick={testNow}
-            >
+            <Button disabled={busy || testing} aria-busy={testing || undefined} onClick={testNow}>
               <Icon name="refresh" />
               {testing ? t("datasources.health.testing") : t("datasources.health.test")}
-            </button>
+            </Button>
           )}
-          <button
-            type="submit"
-            className="button button--primary"
-            disabled={busy}
-            aria-disabled={busy}
-          >
+          <Button variant="primary" type="submit" disabled={busy} aria-disabled={busy}>
             {busy ? t("datasources.form.saving") : submitLabel}
-          </button>
+          </Button>
         </div>
       )}
     </form>
@@ -1469,7 +1446,7 @@ function ConnectionStringPreview({
       ) : (
         <p className="ds-connstring__empty">{t("datasources.connString.noHost")}</p>
       )}
-      <p className="field__hint">{t("datasources.connString.previewHint")}</p>
+      <FieldHint>{t("datasources.connString.previewHint")}</FieldHint>
     </div>
   );
 }
@@ -1507,10 +1484,10 @@ function SettingField({
   const help = settingHelp(t, spec, language);
   const errorText =
     error === undefined ? null : (
-      <p className="field__error" id={errorId}>
+      <FieldError id={errorId} announce={false}>
         <Icon name="alert" />
         <span>{error}</span>
-      </p>
+      </FieldError>
     );
 
   if (spec.type === "bool") {
@@ -1529,12 +1506,8 @@ function SettingField({
   }
   if (spec.type === "select") {
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {label}
-        </label>
+      <Field id={id} label={label}>
         <Select
-          id={id}
           value={String(value)}
           disabled={disabled}
           onChange={(next) => onChange(next)}
@@ -1552,19 +1525,16 @@ function SettingField({
         </Select>
         {help === undefined ? null : <Hint>{help}</Hint>}
         {errorText}
-      </div>
+      </Field>
     );
   }
   const fullLabel = spec.required ? label : t("datasources.form.optional", { label });
   if (spec.type === "text") {
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {fullLabel}
-        </label>
-        <textarea
-          id={id}
-          className="input input--mono ds-textarea"
+      <Field id={id} label={fullLabel}>
+        <Textarea
+          mono
+          className="ds-textarea"
           rows={5}
           value={String(value)}
           disabled={disabled}
@@ -1574,7 +1544,7 @@ function SettingField({
           aria-describedby={error === undefined ? undefined : errorId}
         />
         {errorText}
-      </div>
+      </Field>
     );
   }
   return (
@@ -1621,39 +1591,32 @@ function SecretField({
           <span className="ds-secret__status" id={statusId}>
             {state.mode === "keep" ? t("datasources.secret.set") : t("datasources.secret.removed")}
           </span>
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             aria-invalid={error === undefined ? undefined : true}
             aria-describedby={`${id}-label ${statusId}`}
             onClick={() => onChange({ mode: "set", value: "" })}
           >
             {t("datasources.secret.change")}
-          </button>
+          </Button>
           {state.mode === "keep" ? (
-            <button
-              type="button"
-              className="button button--ghost"
+            <Button
+              variant="ghost"
               aria-describedby={`${id}-label`}
               onClick={() => onChange({ mode: "remove" })}
             >
               {t("datasources.secret.remove")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => onChange({ mode: "keep" })}
-            >
+            <Button variant="ghost" onClick={() => onChange({ mode: "keep" })}>
               {t("datasources.secret.keep")}
-            </button>
+            </Button>
           )}
         </div>
         {error === undefined ? null : (
-          <p className="field__error">
+          <FieldError announce={false}>
             <Icon name="alert" />
             <span>{error}</span>
-          </p>
+          </FieldError>
         )}
       </div>
     );
@@ -1673,13 +1636,9 @@ function SecretField({
         autoComplete="new-password"
       />
       {stored ? (
-        <button
-          type="button"
-          className="button button--ghost"
-          onClick={() => onChange({ mode: "keep" })}
-        >
+        <Button variant="ghost" onClick={() => onChange({ mode: "keep" })}>
           {t("datasources.secret.keep")}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

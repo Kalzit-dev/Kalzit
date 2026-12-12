@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
+import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
@@ -197,7 +198,7 @@ export function DataSourceDrawer({
         {access.query ? (
           <Link
             to="/explore"
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
             onClick={() => openWithSource(source.id)}
           >
             <Icon name="explore" />
@@ -205,9 +206,8 @@ export function DataSourceDrawer({
           </Link>
         ) : null}
         {access.query ? (
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={onTest}
             aria-busy={entry?.pending === true || undefined}
             disabled={entry?.pending === true}
@@ -216,13 +216,13 @@ export function DataSourceDrawer({
             {entry?.pending === true
               ? t("datasources.health.testing")
               : t("datasources.drawer.test")}
-          </button>
+          </Button>
         ) : null}
         {access.write ? (
           <Link
             to="/data-sources/$datasourceId"
             params={{ datasourceId: source.id }}
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
           >
             <Icon name="edit" />
             {t("datasources.drawer.edit")}
@@ -353,24 +353,19 @@ export function AccessSection({
       </h3>
       {body}
       {grants.hasMore ? (
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           onClick={grants.loadMore}
           disabled={grants.loadingMore}
         >
           {t("datasources.loadMore")}
-        </button>
+        </Button>
       ) : null}
-      <button
-        ref={opener}
-        type="button"
-        className="button button--secondary ds-access__manage"
-        onClick={() => setOpen(true)}
-      >
+      <Button className="ds-access__manage" ref={opener} onClick={() => setOpen(true)}>
         <Icon name="members" />
         {t("datasources.drawer.manageAccess")}
-      </button>
+      </Button>
       <dl className="ds-levels">
         {(["query", "edit", "admin"] as const).map((level) => (
           <div key={level}>
