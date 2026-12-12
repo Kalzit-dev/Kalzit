@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { Button } from "../components/Button";
 import { useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
 import { useStyleVars } from "../panels/styleVars";
@@ -377,28 +378,24 @@ export function DocumentTree({
         )}
         {canActivate && active !== undefined && !hasPath ? (
           <div className="doc-tree__actions">
-            <button
-              type="button"
-              className="button button--ghost button--small"
+            <Button
+              variant="ghost"
+              size="small"
               onClick={() => onActivate?.(active.item, active.segments, active.value)}
             >
               {activateLabel}
-            </button>
+            </Button>
           </div>
         ) : null}
         {hasPath ? (
           <div className="doc-tree__actions">
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => void copyPath(path)}
-            >
+            <Button variant="ghost" size="small" onClick={() => void copyPath(path)}>
               {t("documents.tree.copyPath")}
-            </button>
+            </Button>
             {canFilter ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => {
                   onFilter?.(filterPath(fullSegments(active)), active.value);
                   setStatus(
@@ -407,28 +404,28 @@ export function DocumentTree({
                 }}
               >
                 {t("documents.tree.filter")}
-              </button>
+              </Button>
             ) : null}
             {canFilter && active.value === null ? (
               <span className="doc-tree__hint">{t("documents.tree.nullHint")}</span>
             ) : null}
             {canOpen ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onOpenList?.(active.item, active.segments)}
               >
                 {t("documents.tree.openList")}
-              </button>
+              </Button>
             ) : null}
             {canActivate ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onActivate?.(active.item, active.segments, active.value)}
               >
                 {activateLabel}
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
