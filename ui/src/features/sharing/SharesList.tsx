@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
@@ -133,10 +134,9 @@ export function SharesList({
           <label className="visually-hidden" htmlFor={searchId}>
             {t("sharing.list.search")}
           </label>
-          <input
+          <Input
             id={searchId}
             type="search"
-            className="input"
             placeholder={t("sharing.list.search")}
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}

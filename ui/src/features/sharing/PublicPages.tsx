@@ -11,6 +11,7 @@ import type {
 import { BrandMark } from "../../appearance/BrandMark";
 import { useBrand } from "../../appearance/brand";
 import { Button } from "../../components/Button";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
@@ -636,18 +637,16 @@ function RangeMenu({
           >
             <span className="share-range__heading">{t("sharing.viewer.own")}</span>
             <div className="share-range__inputs">
-              <input
+              <Input
                 type="datetime-local"
-                className="input"
                 aria-label={t("sharing.viewer.from")}
                 value={from}
                 min={toLocalInput(earliest)}
                 max={toLocalInput(now)}
                 onChange={(event) => setFrom(event.currentTarget.value)}
               />
-              <input
+              <Input
                 type="datetime-local"
-                className="input"
                 aria-label={t("sharing.viewer.to")}
                 value={to}
                 min={toLocalInput(earliest)}
@@ -656,11 +655,7 @@ function RangeMenu({
               />
               <Button type="submit">{t("sharing.viewer.apply")}</Button>
             </div>
-            {problem === null ? null : (
-              <p className="field__error" role="alert">
-                {problem}
-              </p>
-            )}
+            {problem === null ? null : <FieldError>{problem}</FieldError>}
             <p className="share-range__hint">
               {t("sharing.viewer.earliest", {
                 date: dateTimeText(earliest, dateLocale, timeZone),

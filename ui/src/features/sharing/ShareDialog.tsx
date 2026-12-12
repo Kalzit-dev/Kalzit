@@ -18,6 +18,7 @@ import {
 } from "react";
 import type { PanelNotice, TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
+import { Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -421,9 +422,10 @@ export function Address({
         {label}
       </label>
       <div className="share-address__line">
-        <input
+        <Input
           id={id}
-          className="input input--mono share-address__url"
+          mono
+          className="share-address__url"
           readOnly
           value={url}
           onFocus={(event) => event.currentTarget.select()}
@@ -923,9 +925,9 @@ function PublicLinkTab({
         </dl>
       )}
       {create.isError && !isPublicOff(create.error) ? (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" icon={null} role="alert">
           {sharingErrorText(t, create.error, language)}
-        </p>
+        </Notice>
       ) : null}
       <ExistingList
         title={t("sharing.public.existing")}
@@ -1152,9 +1154,8 @@ function SnapshotTab({
           <label className="share-row__title" htmlFor={`${ids}-name`}>
             {t("sharing.snapshot.name")}
           </label>
-          <input
+          <Input
             id={`${ids}-name`}
-            className="input"
             value={title}
             maxLength={200}
             onChange={(event) => setTitle(event.currentTarget.value)}
