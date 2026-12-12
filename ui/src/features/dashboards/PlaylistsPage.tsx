@@ -3,8 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -112,18 +113,18 @@ function PlaylistList({ orgId }: { orgId: string }) {
             <li key={playlist.id} className="tool-card">
               <div className="tool-card__main">
                 <h2 className="tool-card__title">{playlist.name}</h2>
-                <p className="field__hint">
+                <FieldHint>
                   {t("playlists.summary", {
                     count: playlist.items.length,
                     interval: intervalLabel(t, playlist.intervalSeconds),
                   })}
-                </p>
+                </FieldHint>
               </div>
               <div className="tool-card__actions">
                 <Link
                   to="/dashboards/playlists/$playlistId/play"
                   params={{ playlistId: playlist.id }}
-                  className="button button--primary button--small"
+                  className={buttonClass({ variant: "primary", size: "small" })}
                   aria-label={t("playlists.playNamed", { name: playlist.name })}
                 >
                   {t("playlists.play")}
@@ -291,7 +292,7 @@ function PlaylistDialog({
         </div>
         <section className="settings__group" aria-label={t("playlists.items")}>
           <p className="section-title">{t("playlists.items")}</p>
-          {items.length === 0 ? <p className="field__hint">{t("playlists.noItems")}</p> : null}
+          {items.length === 0 ? <FieldHint>{t("playlists.noItems")}</FieldHint> : null}
           <ol className="tool-list">
             {items.map((item, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order and may repeat

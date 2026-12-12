@@ -23,6 +23,7 @@ import { ApiError, isRecord } from "../../api/client";
 import type { FieldType, Shape, TimeRange } from "../../api/generated/shapes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
+import { FieldError, FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
@@ -1306,14 +1307,12 @@ export function PanelEditor({
         </div>
       )}
       {blocked ? (
-        <p className="field__error" id={`${titleId}-blocked`}>
+        <FieldError id={`${titleId}-blocked`} announce={false}>
           {t("documents.projection.blocked")}
-        </p>
+        </FieldError>
       ) : null}
       {problem && panelExtrasProblem(look) !== null ? (
-        <p className="field__error" role="alert">
-          {t("dashboards.editor.problem")}
-        </p>
+        <FieldError>{t("dashboards.editor.problem")}</FieldError>
       ) : null}
       <EditorSplits
         userId={userId}
@@ -1375,11 +1374,7 @@ function EditorPreview({
           {t("dashboards.editor.tableView")}
         </Button>
       </div>
-      {notice === null ? null : (
-        <p className="field__error" role="alert">
-          {notice}
-        </p>
-      )}
+      {notice === null ? null : <FieldError>{notice}</FieldError>}
       <div className="panel-editor__viz">
         <PanelBody {...props} />
       </div>
@@ -1816,7 +1811,7 @@ function OptionsPane({
           <PanelPicker value={look.type} shapes={shapes} onChange={onType} />
           {onTraceStep === undefined ? null : (
             <div className="editor-trace-step">
-              <p className="field__hint">{t("dashboards.editor.traceNeedsStep")}</p>
+              <FieldHint>{t("dashboards.editor.traceNeedsStep")}</FieldHint>
               {(["spanTable", "serviceMap"] as const).map((type) => (
                 <Button size="small" key={type} onClick={() => onTraceStep(type)}>
                   <Icon name="plus" />
@@ -1931,9 +1926,9 @@ function OptionGroups({
           <label className="field__label" htmlFor={`${titleId}-description`}>
             {t("dashboards.editor.panelDescription")}
           </label>
-          <p className="field__hint" id={`${titleId}-description-hint`}>
+          <FieldHint id={`${titleId}-description-hint`}>
             {t("dashboards.editor.panelDescriptionHint")}
-          </p>
+          </FieldHint>
           <textarea
             id={`${titleId}-description`}
             className="input panel-editor__description"
@@ -1975,9 +1970,9 @@ function OptionGroups({
               }}
             />
           </label>
-          <p className="field__hint" id={`${titleId}-transparent-hint`}>
+          <FieldHint id={`${titleId}-transparent-hint`}>
             {t("dashboards.editor.panelTransparentHint")}
-          </p>
+          </FieldHint>
         </OptionField>
       </OptionGroup>
       {plugin === undefined || Editor === undefined ? null : (
@@ -2036,7 +2031,7 @@ function OptionGroups({
       <OptionGroup id={`${titleId}-extras`} title={t("dashboards.editor.group.extras")}>
         {/* The own range and shift moved to the query options; this note says where, for one
             version (ParityEditors board, decision 9). */}
-        <p className="field__hint">{t("dashboards.queryOptions.moved")}</p>
+        <FieldHint>{t("dashboards.queryOptions.moved")}</FieldHint>
         <PanelExtras
           panel={look}
           parts={EDITOR_EXTRAS}
@@ -2202,8 +2197,8 @@ function TargetList({
           {t("dashboards.editor.addQuery")}
         </Button>
       ) : null}
-      {noSources ? <p className="field__hint">{t("dashboards.editor.noDatasources")}</p> : null}
-      {mayQuery ? null : <p className="field__hint">{t("dashboards.editor.noQueryRight")}</p>}
+      {noSources ? <FieldHint>{t("dashboards.editor.noDatasources")}</FieldHint> : null}
+      {mayQuery ? null : <FieldHint>{t("dashboards.editor.noQueryRight")}</FieldHint>}
     </div>
   );
 }
@@ -2280,7 +2275,7 @@ const TargetEditor = memo(function TargetEditor({
           </Button>
         </div>
         <pre className="target__stored">{queryText(target.query)}</pre>
-        <p className="field__hint">{t("dashboards.editor.readOnlyQuery")}</p>
+        <FieldHint>{t("dashboards.editor.readOnlyQuery")}</FieldHint>
         <div className="target__footer">
           <span className="target__shortcut" />
           {stats === null ? null : <span className="target__stats">{stats}</span>}

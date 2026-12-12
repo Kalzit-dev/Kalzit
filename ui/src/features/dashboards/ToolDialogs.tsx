@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -129,9 +130,7 @@ export function RowDialog({
           <label className="field__label" htmlFor={`${formId}-repeat`}>
             {t("dashboardTools.repeat.rowVariable")}
           </label>
-          <p className="field__hint" id={`${formId}-hint`}>
-            {t("dashboardTools.repeat.rowHint")}
-          </p>
+          <FieldHint id={`${formId}-hint`}>{t("dashboardTools.repeat.rowHint")}</FieldHint>
           <Select
             id={`${formId}-repeat`}
             aria-describedby={`${formId}-hint`}
@@ -318,7 +317,7 @@ export function CopyPanelDialog({
         <fieldset className="tool-choices">
           <legend className="field__label">{t("dashboardTools.copy.target")}</legend>
           {choices.length === 0 && !list.isPending ? (
-            <p className="field__hint">{t("dashboardTools.copy.none")}</p>
+            <FieldHint>{t("dashboardTools.copy.none")}</FieldHint>
           ) : null}
           {choices.map((d) => (
             <label key={d.id} className="radio">
@@ -408,9 +407,9 @@ export function JsonModelDialog({
         <label className="field__label" htmlFor={id}>
           {t("dashboardTools.json.label")}
         </label>
-        <p className="field__hint" id={`${id}-hint`}>
+        <FieldHint id={`${id}-hint`}>
           {readOnly ? t("dashboardTools.json.readOnlyHint") : t("dashboardTools.json.hint")}
-        </p>
+        </FieldHint>
         <textarea
           id={id}
           className="input input--mono json-editor"
@@ -489,7 +488,7 @@ export function MakeLibraryDialog({
           if (name.trim() !== "") create.mutate();
         }}
       >
-        <p className="field__hint">{t("libraryPanels.makeHint")}</p>
+        <FieldHint>{t("libraryPanels.makeHint")}</FieldHint>
         <FormAlert>{create.isError ? errorMessage(t, create.error) : undefined}</FormAlert>
         <TextField
           label={t("libraryPanels.name")}
@@ -563,7 +562,7 @@ export function LibraryPickerDialog({
         <fieldset className="tool-choices">
           <legend className="field__label">{t("libraryPanels.title")}</legend>
           {items.length === 0 && !list.isPending ? (
-            <p className="field__hint">{t("libraryPanels.empty")}</p>
+            <FieldHint>{t("libraryPanels.empty")}</FieldHint>
           ) : null}
           {items.map((p) => (
             <label key={p.id} className="radio">

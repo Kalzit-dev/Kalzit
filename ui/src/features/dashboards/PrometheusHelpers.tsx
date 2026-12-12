@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { isRecord } from "../../api/client";
+import { FieldHint } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -168,7 +169,7 @@ export function PrometheusHelperForm({
           <output className="variable-helper__behind" aria-labelledby={`${id}-behind`}>
             {helperText(helper)}
           </output>
-          <p className="field__hint">{t("dashboards.variables.helper.hint")}</p>
+          <FieldHint>{t("dashboards.variables.helper.hint")}</FieldHint>
         </div>
       )}
     </>

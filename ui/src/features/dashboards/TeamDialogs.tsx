@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -88,7 +89,7 @@ export function TeamSpaceDialog({
           create.mutate();
         }}
       >
-        <p className="field__hint">{t("dashboards.team.newSpaceText")}</p>
+        <FieldHint>{t("dashboards.team.newSpaceText")}</FieldHint>
         <FormAlert>{create.isError ? errorMessage(t, create.error) : null}</FormAlert>
         <div className="field">
           <label className="field__label" htmlFor={selectId}>

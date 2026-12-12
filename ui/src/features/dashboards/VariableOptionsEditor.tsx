@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { FieldError, FieldHint } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
@@ -177,9 +178,7 @@ export function QueryVariableOptions({
           <option value="load">{t("dashboards.variables.refresh.load")}</option>
           <option value="timeRange">{t("dashboards.variables.refresh.timeRange")}</option>
         </Select>
-        <p className="field__hint" id={`${id}-refresh-hint`}>
-          {t("dashboards.variables.refreshHint")}
-        </p>
+        <FieldHint id={`${id}-refresh-hint`}>{t("dashboards.variables.refreshHint")}</FieldHint>
       </div>
       <TextField
         label={t("dashboards.variables.staticOptions")}
@@ -293,11 +292,11 @@ export function VariablePreview({
         )}
       </div>
       {preview.isError && !regexRefused ? (
-        <p className="field__error">{errorMessage(t, preview.error)}</p>
+        <FieldError announce={false}>{errorMessage(t, preview.error)}</FieldError>
       ) : null}
       {data === undefined ? (
         preview.isFetching ? (
-          <p className="field__hint">{t("dashboards.variables.previewLoading")}</p>
+          <FieldHint>{t("dashboards.variables.previewLoading")}</FieldHint>
         ) : null
       ) : (
         <div
@@ -324,17 +323,17 @@ export function VariablePreview({
             </div>
           ))}
           {more > 0 ? (
-            <p className="field__hint">{t("dashboards.variables.previewMore", { count: more })}</p>
+            <FieldHint>{t("dashboards.variables.previewMore", { count: more })}</FieldHint>
           ) : null}
-          <p className="field__hint">
+          <FieldHint>
             {data.answer.unmatched === undefined
               ? t("dashboards.variables.previewHint")
               : t("dashboards.variables.previewUnmatched", { count: data.answer.unmatched })}
-          </p>
+          </FieldHint>
           {variable.includeAll === true &&
           !variable.allValue &&
           data.answer.options.length > MAX_ALL_VALUES ? (
-            <p className="field__hint">{t("dashboards.variables.allTooLong")}</p>
+            <FieldHint>{t("dashboards.variables.allTooLong")}</FieldHint>
           ) : null}
         </div>
       )}

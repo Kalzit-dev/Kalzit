@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -182,9 +183,7 @@ export function AnnotationDialog(props: Props) {
             </>
           )}
         </dl>
-        {existing === undefined ? (
-          <p className="field__hint">{t("annotations.fromQuery")}</p>
-        ) : null}
+        {existing === undefined ? <FieldHint>{t("annotations.fromQuery")}</FieldHint> : null}
         {mark.link === undefined ? null : (
           <a href={mark.link} target="_blank" rel="noopener noreferrer">
             {t("annotations.openLink", { host: new URL(mark.link).host })}

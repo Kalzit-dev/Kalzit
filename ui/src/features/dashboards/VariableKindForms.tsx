@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
+import { FieldHint } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
@@ -93,9 +94,9 @@ export function DatasourceVariableForm({
             </option>
           ))}
         </Select>
-        <p className="field__hint" id={`${id}-default-hint`}>
+        <FieldHint id={`${id}-default-hint`}>
           {t("dashboards.variables.defaultSourceHint", { name: variable.name })}
-        </p>
+        </FieldHint>
       </div>
       <TextField
         label={t("dashboards.variables.sourceRegex")}
@@ -160,11 +161,11 @@ export function AdhocVariableForm({
             </option>
           ))}
         </Select>
-        <p className="field__hint" id={`${id}-ds-hint`}>
+        <FieldHint id={`${id}-ds-hint`}>
           {isTypedSqlKind(source?.kind)
             ? t("dashboards.variables.adhocSqlHint")
             : t("dashboards.variables.adhocHint")}
-        </p>
+        </FieldHint>
       </div>
       <div className="field variable-editor__filters">
         <span className="field__label">{t("dashboards.variables.adhocStart")}</span>

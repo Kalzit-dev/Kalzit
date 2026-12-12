@@ -5,7 +5,7 @@ import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
-import { Input } from "../../components/Field";
+import { FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -124,11 +124,11 @@ function LibraryList({ orgId }: { orgId: string }) {
           <li key={panel.id} className="tool-card">
             <div className="tool-card__main">
               <h2 className="tool-card__title">{panel.name}</h2>
-              <p className="field__hint">
+              <FieldHint>
                 {t("libraryPanels.where", { folder: folderName(panel.folderId) })}
                 {" · "}
                 {t("libraryPanels.uses", { count: panel.uses })}
-              </p>
+              </FieldHint>
               <Uses orgId={orgId} panel={panel} />
             </div>
             {panel.access.delete ? (

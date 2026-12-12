@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { useI18n } from "../../i18n/i18n";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -58,7 +58,7 @@ export function PlaylistPlayer() {
         icon="dashboards"
         title={order.isError ? t("playlists.loadFailed") : t("playlists.nothingToPlay")}
         actions={
-          <Link to="/dashboards/playlists" className="button button--secondary">
+          <Link to="/dashboards/playlists" className={buttonClass({ variant: "secondary" })}>
             {t("playlists.back")}
           </Link>
         }

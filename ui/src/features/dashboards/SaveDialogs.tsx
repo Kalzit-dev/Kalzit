@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
@@ -106,9 +107,9 @@ export function SaveDialog({
         </>
       }
     >
-      <p className="field__hint">
+      <FieldHint>
         {t("dashboards.save.version", { title: draft.title, from: version, to: version + 1 })}
-      </p>
+      </FieldHint>
       {changes.length === 0 ? null : (
         <div className="save-changes">
           <div
@@ -196,9 +197,9 @@ export function SaveDialog({
           />
         ) : null}
         {rangeChanged || valuesChanged ? (
-          <p className="field__hint">
+          <FieldHint>
             {changed ? t("dashboards.save.keepHint") : t("dashboards.save.keepNeeded")}
-          </p>
+          </FieldHint>
         ) : null}
       </form>
     </Dialog>
@@ -324,7 +325,7 @@ function ChangeList({ title, changes }: { title: string; changes: Change[] }) {
         {title}
       </h3>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("dashboards.diff.none")}</p>
+        <FieldHint>{t("dashboards.diff.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change, index) => (

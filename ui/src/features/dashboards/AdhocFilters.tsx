@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { placeMenu } from "../../components/menuPlacement";
 import { isInsideSelectPopup, Select } from "../../components/Select";
@@ -324,9 +325,9 @@ function FilterEditor({
             onChange={(event) => setKey(event.currentTarget.value)}
           />
           {tried && keyError !== null ? (
-            <p className="field__error" id={`${id}-key-error`}>
+            <FieldError id={`${id}-key-error`} announce={false}>
               {keyError}
-            </p>
+            </FieldError>
           ) : null}
         </div>
         <div className="field">
@@ -362,9 +363,9 @@ function FilterEditor({
             onChange={(event) => setValue(event.currentTarget.value)}
           />
           {tried && valueError !== null ? (
-            <p className="field__error" id={`${id}-value-error`}>
+            <FieldError id={`${id}-value-error`} announce={false}>
               {valueError}
-            </p>
+            </FieldError>
           ) : null}
         </div>
       </div>

@@ -5,6 +5,7 @@ import { isApiError } from "../../api/client";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
@@ -303,7 +304,7 @@ function VersionCompare({
         {t("dashboards.history.compareTitle", { version })}
       </Heading>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("dashboards.diff.none")}</p>
+        <FieldHint>{t("dashboards.diff.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change, index) => (

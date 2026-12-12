@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { FieldHint } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { browserZone, timeZones, WEEK_STARTS, type WeekStart } from "../../lib/timeSettings";
@@ -188,9 +189,7 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
               </option>
             ))}
           </Select>
-          <p className="field__hint" id={`${id}-fiscal-hint`}>
-            {t("toolbar.settings.fiscalYearHint")}
-          </p>
+          <FieldHint id={`${id}-fiscal-hint`}>{t("toolbar.settings.fiscalYearHint")}</FieldHint>
         </div>
         <TextField
           label={t("toolbar.settings.nowDelay")}
@@ -226,9 +225,7 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
               </option>
             ))}
           </Select>
-          <p className="field__hint" id={`${id}-cursor-hint`}>
-            {t("toolbar.settings.sharedCursorHint")}
-          </p>
+          <FieldHint id={`${id}-cursor-hint`}>{t("toolbar.settings.sharedCursorHint")}</FieldHint>
         </div>
       </div>
     </fieldset>

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -312,9 +313,7 @@ export function RangePopover({
               applyTyped();
             }}
           >
-            <p className="field__hint" id={hintId}>
-              {t("dashboards.time.hint")}
-            </p>
+            <FieldHint id={hintId}>{t("dashboards.time.hint")}</FieldHint>
             <div className="field">
               <label className="field__label" htmlFor={fromId}>
                 {t("dashboards.time.from")}

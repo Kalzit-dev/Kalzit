@@ -23,7 +23,7 @@ import {
 } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs, type Crumb, folderTrail } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
@@ -473,7 +473,7 @@ export function DashboardScreen({
             : t("dashboards.loadFailed")
         }
         actions={
-          <Link to="/dashboards" className="button button--secondary">
+          <Link to="/dashboards" className={buttonClass({ variant: "secondary" })}>
             {t("dashboards.backToList")}
           </Link>
         }

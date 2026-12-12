@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { isRecord } from "../../api/client";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { isCompleteLink, parseDataLinks } from "../../panels/dataLinks";
@@ -111,7 +112,7 @@ export function PanelExtras({
           value={libraryName}
           className="panel-extras__library"
         >
-          <p className="field__hint">{t("libraryPanels.linkedHint", { name: libraryName })}</p>
+          <FieldHint>{t("libraryPanels.linkedHint", { name: libraryName })}</FieldHint>
           <Button onClick={() => onChange((p) => without(p, "libraryPanelId", undefined))}>
             {t("libraryPanels.unlink")}
           </Button>
@@ -148,9 +149,9 @@ export function PanelExtras({
           <label className="field__label" htmlFor={`${id}-repeat`}>
             {t("dashboardTools.repeat.variable")}
           </label>
-          <p className="field__hint" id={`${id}-repeat-hint`}>
+          <FieldHint id={`${id}-repeat-hint`}>
             {inRepeatedRow ? t("dashboardTools.repeat.inRow") : t("dashboardTools.repeat.hint")}
-          </p>
+          </FieldHint>
           <Select
             id={`${id}-repeat`}
             aria-describedby={`${id}-repeat-hint`}
@@ -273,7 +274,7 @@ export function PanelExtras({
           className="panel-extras__links"
         >
           <p className="field__label">{t("dashboardTools.dataLinks.title")}</p>
-          <p className="field__hint">{t("dashboardTools.dataLinks.hint")}</p>
+          <FieldHint>{t("dashboardTools.dataLinks.hint")}</FieldHint>
           {links.map((link, index) => (
             <div key={linkKeys[index]} className="settings__item">
               <TextField

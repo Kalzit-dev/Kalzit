@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -66,7 +67,7 @@ export function LinksEditor({
   return (
     <fieldset className="settings__group">
       <legend className="visually-hidden">{t("dashboardTools.links.title")}</legend>
-      <p className="field__hint">{t("dashboardTools.links.hint")}</p>
+      <FieldHint>{t("dashboardTools.links.hint")}</FieldHint>
       {links.map((link, index) => {
         const problem = showErrors ? linkProblem(link) : null;
         const label = link.title === "" ? t("dashboardTools.links.untitled") : link.title;
@@ -168,7 +169,7 @@ export function AnnotationQueriesEditor({
   return (
     <fieldset className="settings__group">
       <legend className="visually-hidden">{t("annotations.queries.title")}</legend>
-      <p className="field__hint">{t("annotations.queries.hint")}</p>
+      <FieldHint>{t("annotations.queries.hint")}</FieldHint>
       {queries.map((query, index) => {
         const source = datasources.data?.find((d) => d.id === query.datasourceId);
         return (
@@ -224,7 +225,7 @@ export function AnnotationQueriesEditor({
                 onChange={(next) => update(index, { query: next })}
               />
             )}
-            <p className="field__hint">{t("annotations.queries.shapeHint")}</p>
+            <FieldHint>{t("annotations.queries.shapeHint")}</FieldHint>
             <div className="field">
               <label className="field__label" htmlFor={`${id}-${index}-color`}>
                 {t("annotations.queries.color")}

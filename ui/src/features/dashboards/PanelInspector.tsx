@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
@@ -249,7 +250,7 @@ export function PanelInspector({
 
       <InspectorSection title={t("dashboardTools.inspector.display")} open>
         {linked ? (
-          <p className="field__hint">{t("dashboardTools.inspector.linkedDisplay")}</p>
+          <FieldHint>{t("dashboardTools.inspector.linkedDisplay")}</FieldHint>
         ) : (
           <fieldset className="inspector__row inspector__row--stack">
             <legend className="inspector__label">
@@ -302,7 +303,7 @@ export function PanelInspector({
         title={t("dashboardTools.inspector.library")}
         summary={linked ? libraryName : t("dashboardTools.inspector.notLinked")}
       >
-        <p className="field__hint">{t("dashboardTools.inspector.libraryHint")}</p>
+        <FieldHint>{t("dashboardTools.inspector.libraryHint")}</FieldHint>
         <PanelExtras
           panel={panel}
           parts={["library"]}
@@ -415,9 +416,7 @@ function TimeOverride({
             rows={rows}
             variables={variables}
           />
-          <p className="field__hint" id={hintId}>
-            {t("dashboardTools.inspector.timeOverrideHint")}
-          </p>
+          <FieldHint id={hintId}>{t("dashboardTools.inspector.timeOverrideHint")}</FieldHint>
         </div>
       ) : null}
     </>

@@ -1,4 +1,5 @@
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { type DependencyReport, dependencies, type VariableUse } from "./dependencies";
@@ -34,7 +35,7 @@ export function VariableDependencies({
   const { t } = useI18n();
   const report = dependencies(model);
   if (model.variables.length === 0 && report.unknown.length === 0) {
-    return <p className="field__hint">{t("dependencies.empty")}</p>;
+    return <FieldHint>{t("dependencies.empty")}</FieldHint>;
   }
   const placesOf = (uses: readonly VariableUse[]) => usesText(t, uses);
   return (

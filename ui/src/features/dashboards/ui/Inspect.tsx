@@ -1,4 +1,5 @@
 import type { CacheInfo, Notice } from "../../../api/generated/shapes";
+import { FieldHint } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece } from "../../../components/LazyPiece";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -41,7 +42,7 @@ export function Inspect({
       </div>
     );
   if (outcomes.length === 0) {
-    return failed ?? <p className="field__hint">{t("dashboards.inspect.empty")}</p>;
+    return failed ?? <FieldHint>{t("dashboards.inspect.empty")}</FieldHint>;
   }
   return (
     <div className="inspect">

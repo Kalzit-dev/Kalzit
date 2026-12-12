@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
@@ -510,7 +511,7 @@ export function DashboardSettingsPage({
               />
             ) : (
               <>
-                <p className="field__hint">{t("dashboards.variables.hint")}</p>
+                <FieldHint>{t("dashboards.variables.hint")}</FieldHint>
                 {variables.map((variable, index) => (
                   <VariableEditor
                     key={keys[index]}
@@ -600,14 +601,14 @@ export function DashboardSettingsPage({
       body = (
         <div className="dash-settings__plain">
           <p>{t("dashboards.settingsPage.accessText")}</p>
-          {access ?? <p className="field__hint">{t("dashboards.settingsPage.noAccess")}</p>}
+          {access ?? <FieldHint>{t("dashboards.settingsPage.noAccess")}</FieldHint>}
         </div>
       );
       break;
     case "versions":
       body = (
         <div className="dash-settings__versions">
-          <p className="field__hint">{t("dashboards.settingsPage.versionsText", { version })}</p>
+          <FieldHint>{t("dashboards.settingsPage.versionsText", { version })}</FieldHint>
           <Suspense fallback={<p className="loading">{t("common.loading")}</p>}>
             <VersionHistory
               orgId={orgId}
@@ -700,7 +701,7 @@ export function DashboardSettingsPage({
               {t(SECTION_LABEL[section])}
             </h2>
             {canEdit || !editable ? null : (
-              <p className="field__hint">{t("dashboards.settingsPage.readOnly")}</p>
+              <FieldHint>{t("dashboards.settingsPage.readOnly")}</FieldHint>
             )}
             {version === base || !dirty ? null : (
               <p className="notice" role="status">
@@ -721,7 +722,7 @@ export function DashboardSettingsPage({
                 <h3 className="dash-settings__subtitle">
                   {t("dashboards.settingsPage.deleteTitle")}
                 </h3>
-                <p className="field__hint">{t("dashboards.settingsPage.deleteText")}</p>
+                <FieldHint>{t("dashboards.settingsPage.deleteText")}</FieldHint>
                 <Button variant="danger" onClick={onDelete}>
                   <Icon name="trash" />
                   {t("dashboards.settingsPage.delete")}
@@ -797,9 +798,7 @@ function ValuesFromEditor({
             </option>
           ))}
         </Select>
-        <p className="field__hint" id={`${id}-hint`}>
-          {t("dashboards.variables.valuesFromHint")}
-        </p>
+        <FieldHint id={`${id}-hint`}>{t("dashboards.variables.valuesFromHint")}</FieldHint>
       </div>
       {graph ? (
         <TextField
@@ -1040,7 +1039,7 @@ function VariableEditor({
             />
           )}
           {variable.valuesFrom === undefined ? (
-            <p className="field__hint">{t("dashboards.variables.queryHint")}</p>
+            <FieldHint>{t("dashboards.variables.queryHint")}</FieldHint>
           ) : null}
           {datasource === undefined ? null : (
             <>
