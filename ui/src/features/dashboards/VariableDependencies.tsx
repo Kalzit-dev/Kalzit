@@ -1,6 +1,6 @@
 import { Button } from "../../components/Button";
 import { FieldHint } from "../../components/Field";
-import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n/i18n";
 import { type DependencyReport, dependencies, type VariableUse } from "./dependencies";
 import type { DashboardModel } from "./model";
@@ -42,30 +42,28 @@ export function VariableDependencies({
     <div className="dependencies">
       <DependencyGraph report={report} />
       {report.cycles.map((cycle) => (
-        <p key={cycle.join(" ")} className="notice notice--danger" role="alert">
-          <Icon name="alert" />
-          <span>
-            {t("dependencies.cycle", {
-              names: [...cycle, cycle[0]].map((n) => `$${n}`).join(" → "),
-            })}
-          </span>
-        </p>
+        <Notice key={cycle.join(" ")} tone="danger" role="alert">
+          {t("dependencies.cycle", {
+            names: [...cycle, cycle[0]].map((n) => `$${n}`).join(" → "),
+          })}
+        </Notice>
       ))}
       {report.unknown.map((entry) => (
-        <div key={entry.name} className="notice dependencies__unknown">
-          <Icon name="info" />
-          <span>
-            {t("dependencies.unknown", {
-              places: placesOf(entry.usedBy),
-              name: `$${entry.name}`,
-            })}
-          </span>
-          {onCreate === undefined || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.name) ? null : (
-            <Button size="small" onClick={() => onCreate(entry.name)}>
-              {t("dependencies.create", { name: entry.name })}
-            </Button>
-          )}
-        </div>
+        <Notice
+          key={entry.name}
+          actions={
+            onCreate === undefined || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.name) ? undefined : (
+              <Button size="small" onClick={() => onCreate(entry.name)}>
+                {t("dependencies.create", { name: entry.name })}
+              </Button>
+            )
+          }
+        >
+          {t("dependencies.unknown", {
+            places: placesOf(entry.usedBy),
+            name: `$${entry.name}`,
+          })}
+        </Notice>
       ))}
       <div className="dependencies__wrap">
         <table className="dependencies__table">

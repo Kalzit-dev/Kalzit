@@ -15,6 +15,7 @@ import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useOrgPermissions } from "../../org/useOrg";
@@ -575,9 +576,9 @@ export function DashboardSettingsPage({
             onChange={changed(setAnnotations)}
           />
           {checked && annotationsBad ? (
-            <p className="notice notice--danger" role="alert">
+            <Notice tone="danger" icon={null} role="alert">
               {t("annotations.queries.incomplete")}
-            </p>
+            </Notice>
           ) : null}
         </>
       );
@@ -704,10 +705,9 @@ export function DashboardSettingsPage({
               <FieldHint>{t("dashboards.settingsPage.readOnly")}</FieldHint>
             )}
             {version === base || !dirty ? null : (
-              <p className="notice" role="status">
-                <Icon name="alert" />
-                <span>{t("dashboards.settingsPage.changedElsewhere")}</span>
-              </p>
+              <Notice icon="alert" role="status">
+                {t("dashboards.settingsPage.changedElsewhere")}
+              </Notice>
             )}
             {/* Inert as well: a query editor is no form field a fieldset could disable. */}
             <fieldset

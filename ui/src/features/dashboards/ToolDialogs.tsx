@@ -4,6 +4,7 @@ import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { useOrgPermissions } from "../../org/useOrg";
@@ -422,9 +423,9 @@ export function JsonModelDialog({
         />
       </div>
       {problem === null ? null : (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" icon={null} role="alert">
           {problem}
-        </p>
+        </Notice>
       )}
       {confirming ? (
         <ConfirmDialog

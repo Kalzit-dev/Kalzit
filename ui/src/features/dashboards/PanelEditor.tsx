@@ -250,12 +250,18 @@ export function LinkedQueriesPiece({
         </p>
       }
       failed={(retry) => (
-        <div className="notice notice--danger" role="alert">
-          <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
-          <Button size="small" onClick={retry}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <Notice
+          tone="danger"
+          icon={null}
+          role="alert"
+          actions={
+            <Button size="small" onClick={retry}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {errorText(t, new ApiError("network", 0, "chunk failed to load"))}
+        </Notice>
       )}
     />
   );
@@ -286,12 +292,18 @@ function InterplayEditorPiece(props: InterplayEditorProps) {
       source={INTERPLAY_EDITOR}
       props={props}
       failed={(retry) => (
-        <div className="notice notice--danger" role="alert">
-          <p>{errorText(t, new ApiError("network", 0, "chunk failed to load"))}</p>
-          <Button size="small" onClick={retry}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <Notice
+          tone="danger"
+          icon={null}
+          role="alert"
+          actions={
+            <Button size="small" onClick={retry}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {errorText(t, new ApiError("network", 0, "chunk failed to load"))}
+        </Notice>
       )}
     />
   ) : (

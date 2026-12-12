@@ -1576,11 +1576,6 @@
     font-size: var(--font-size-2xs);
   }
 
-  .dependencies__unknown {
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
   .dependencies__wrap {
     overflow-x: auto;
   }
