@@ -124,7 +124,8 @@ fn icon_resource(ico: &[u8]) -> Option<Vec<u8>> {
 /// embedding tracks the files it found, so a file added to a folder whose other files are
 /// unchanged (the kit gallery below `dist/__kit`, with the app's own files byte-identical) would
 /// leave a stale binary that does not serve it. A folder that is not there is left out: a path
-/// that does not exist would make cargo rebuild every time.
+/// that does not exist would make cargo rebuild every time. Cargo scans a watched folder for the
+/// newest change of any file in it, so a file that comes, goes or changes anywhere below is seen.
 fn watch_ui() {
     let Ok(manifest) = std::env::var("CARGO_MANIFEST_DIR") else { return };
     let dist = Path::new(&manifest).join("../ui/dist");

@@ -54,15 +54,48 @@ describe("the kit gallery", () => {
     }
   });
 
-  it("has the same texts in German and English, none empty, none left untranslated", () => {
+  it("has the same keys, none empty, no formal address", () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+    // The app's own check (i18n.test.ts, "address the user with du"), word for word.
+    const formal = /\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b/;
     for (const [key, text] of Object.entries(de)) {
       expect(text, key).not.toBe("");
-      expect(text, `${key} uses the formal address`).not.toMatch(/\b(Sie|Ihre?[nmrs]?)\b/);
+      expect(formal.test(text), `${key} uses the formal address: ${text}`).toBe(false);
     }
     for (const [key, text] of Object.entries(en)) {
       expect(text, key).not.toBe("");
     }
+  });
+
+  it("uses no word the glossary says to avoid in German", () => {
+    // The gallery's texts are not in the app's catalogs, so the glossary test of i18n.test.ts
+    // does not see them; the same list (docs/glossary.md, column "Nicht verwenden") runs here
+    // over the German file. The English file keeps "Disabled" and "Tiles" on purpose (messages.ts).
+    const glossary = readFileSync(
+      resolve(import.meta.dirname, "../../../docs/glossary.md"),
+      "utf8",
+    );
+    const avoid: string[] = [];
+    for (const line of glossary.split("\n")) {
+      const cells = line.split("|").map((cell) => cell.trim());
+      if (cells.length !== 6 || cells[1] === "Deutsch" || cells[1]?.startsWith("---")) continue;
+      for (const raw of (cells[4] ?? "").split(",").map((part) => part.trim())) {
+        const qualified = /^(.*?)\s*\((.+)\)$/.exec(raw);
+        if (raw === "") continue;
+        if (qualified === null) avoid.push(raw);
+        else if (qualified[2] === "im Deutschen") avoid.push(qualified[1] ?? "");
+      }
+    }
+    expect(avoid.length).toBeGreaterThan(20);
+    const found: string[] = [];
+    for (const word of avoid) {
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = new RegExp(`(^|[^\\p{L}\\p{N}-])${escaped}($|[^\\p{L}\\p{N}-])`, "u");
+      for (const [key, text] of Object.entries(de)) {
+        if (pattern.test(text)) found.push(`${key} uses "${word}": ${text}`);
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   it("uses only keys the texts have", () => {
