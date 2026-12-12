@@ -288,7 +288,11 @@ async function worldSourceAsDefault(page: Page, world: World): Promise<void> {
       if (item.id === world.sourceId) item.isDefault = true;
       else delete item.isDefault;
     }
-    return route.fulfill({ response, json: answer });
+    // The body is new and plain: the server's encoding and length no longer describe it.
+    const headers = { ...response.headers() };
+    delete headers["content-encoding"];
+    delete headers["content-length"];
+    return route.fulfill({ response, headers, json: answer });
   });
 }
 
