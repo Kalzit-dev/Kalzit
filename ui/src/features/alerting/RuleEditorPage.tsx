@@ -342,9 +342,8 @@ function RuleEditor({
                   })}
                 </p>
                 <div className="alert-row-actions">
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     onClick={() => {
                       setDraft(draftFromRule(conflict));
                       setConflict(null);
@@ -352,14 +351,10 @@ function RuleEditor({
                     }}
                   >
                     {t("alerting.editor.conflictLoad")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--danger button--small"
-                    onClick={() => save.mutate(conflict)}
-                  >
+                  </Button>
+                  <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
                     {t("alerting.editor.conflictOverwrite")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -420,7 +415,7 @@ function RuleEditor({
           <Step
             number={1}
             title={t("alerting.editor.step.query")}
-            extra={<span className="alert-chip alert-chip--mono">{shapeLabel}</span>}
+            extra={<Tag mono>{shapeLabel}</Tag>}
           >
             {panel === undefined ? null : (
               <p className="alert-muted">
@@ -436,13 +431,9 @@ function RuleEditor({
             panelChanged(draft, panel) ? (
               <div className="alert-note alert-note--row">
                 <span>{t("alerting.editor.panelChanged")}</span>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
-                  onClick={() => update(panelQuery(panel))}
-                >
+                <Button size="small" onClick={() => update(panelQuery(panel))}>
                   {t("alerting.editor.takeQuery")}
-                </button>
+                </Button>
               </div>
             ) : null}
             <div className="alert-grid2">
@@ -832,9 +823,9 @@ function RuleEditor({
                     }
                   />
                   {readOnly ? null : (
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    <Button
+                      variant="ghost"
+                      size="small"
                       aria-label={t("alerting.editor.removeLabel", {
                         name: row.key || String(index + 1),
                       })}
@@ -842,19 +833,18 @@ function RuleEditor({
                       onClick={() => update({ labels: draft.labels.filter((_, i) => i !== index) })}
                     >
                       <Icon name="close" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
               {readOnly || draft.labels.length >= MAX_LABELS ? null : (
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => update({ labels: [...draft.labels, { key: "", value: "" }] })}
                 >
                   <Icon name="plus" />
                   {t("alerting.editor.addLabel")}
-                </button>
+                </Button>
               )}
               {fieldError("labels") === undefined ? null : (
                 <p className="field__error" id={`${ids}-labels-error`} role="alert">

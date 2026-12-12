@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
@@ -237,21 +237,16 @@ export function AlertingLayout({
     <Page title={t("alerting.title")} lead={lead}>
       <Breadcrumbs crumbs={crumbs} />
       {actions}
-      <nav className="alert-tabs tabs" aria-label={t("alerting.tabs")}>
-        {TABS.filter((item) => item.id !== "policies" || routing).map((item) => (
-          <Link
-            key={item.id}
-            to={item.to}
-            className="tabs__tab"
-            activeOptions={{ exact: true, includeSearch: false }}
-          >
-            {t(item.label)}
-            {counts[item.id] === undefined ? null : (
-              <span className="tabs__count">{counts[item.id]}</span>
-            )}
-          </Link>
-        ))}
-      </nav>
+      <TabLinks
+        label={t("alerting.tabs")}
+        className="alert-tabs"
+        items={TABS.filter((item) => item.id !== "policies" || routing).map((item) => ({
+          key: item.id,
+          label: t(item.label),
+          to: item.to,
+          count: counts[item.id],
+        }))}
+      />
       {status !== undefined && !status.enabled ? (
         <p className="alert-note" role="status">
           {t(status.serverEnabled ? "alerting.off.org" : "alerting.off.server")}

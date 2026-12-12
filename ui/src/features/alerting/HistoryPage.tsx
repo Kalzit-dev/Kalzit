@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button } from "../../components/Button";
 import { Select } from "../../components/Select";
 import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -273,14 +274,12 @@ export function HistoryPage() {
         </div>
       )}
       {history.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
+        <Button
           aria-disabled={history.isFetchingNextPage || undefined}
           onClick={() => !history.isFetchingNextPage && void history.fetchNextPage()}
         >
           {t("alerting.history.more")}
-        </button>
+        </Button>
       ) : null}
     </AlertingLayout>
   );

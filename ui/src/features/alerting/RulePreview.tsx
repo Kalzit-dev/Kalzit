@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -157,9 +158,7 @@ function PreviewResult({
         <li>
           <span className="alert-step__num">1</span>
           <span>{t("alerting.editor.step.query")}</span>
-          {preview.shape === null ? null : (
-            <span className="alert-chip alert-chip--mono">{preview.shape}</span>
-          )}
+          {preview.shape === null ? null : <Tag mono>{preview.shape}</Tag>}
           <span className="alert-muted">{summary}</span>
         </li>
         <li>

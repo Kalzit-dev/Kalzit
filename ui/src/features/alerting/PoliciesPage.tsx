@@ -6,6 +6,7 @@ import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
@@ -603,16 +604,17 @@ function PolicyRow({
           {node.children.length === 0 ? (
             <span className="alert-elbow" aria-hidden="true" />
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="small"
+              className="alert-elbow"
               tabIndex={-1}
-              className="button button--ghost button--small alert-elbow"
               aria-label={t("alerting.policies.toggle", { name: policy.name })}
               aria-expanded={open}
               onClick={onToggle}
             >
               <Icon name={open ? "chevronDown" : "chevron"} />
-            </button>
+            </Button>
           )}
           <Link
             to="/alerting/policies/$policyId"
@@ -622,15 +624,13 @@ function PolicyRow({
           >
             {policy.name}
           </Link>
-          {policy.continue ? (
-            <span className="alert-chip">{t("alerting.policies.continue")}</span>
-          ) : null}
+          {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
           {steps === 0 ? null : (
-            <span className="alert-chip">
+            <Tag>
               {steps === 1
                 ? t("alerting.policies.stepsOne")
                 : t("alerting.policies.steps", { count: steps })}
-            </span>
+            </Tag>
           )}
         </span>
       </span>

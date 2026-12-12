@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
+import { Button } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -322,16 +324,17 @@ export function RulesPage() {
                     {...rowMenu.row(rule.id)}
                   >
                     <td className="alert-table__tool" {...STACK_ROLES.cell}>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small alert-expand"
+                      <Button
+                        variant="ghost"
+                        size="small"
+                        className="alert-expand"
                         aria-expanded={expanded}
                         aria-label={t("alerting.rules.instancesOf", { name: rule.name })}
                         title={t("alerting.rules.instances")}
                         onClick={() => toggle(rule.id)}
                       >
                         <Icon name="chevron" />
-                      </button>
+                      </Button>
                     </td>
                     <td className="alert-table__lead" {...STACK_ROLES.cell}>
                       <RuleState rule={rule} silences={activeSilences.data ?? []} />
@@ -360,7 +363,7 @@ export function RulesPage() {
                             <span className="alert-source__name">{source.name}</span>
                           </span>
                         )}
-                        <span className="alert-chip alert-chip--mono">{rule.reduce.shape}</span>
+                        <Tag mono>{rule.reduce.shape}</Tag>
                       </span>
                     </td>
                     <td className="alert-rules__wide" {...STACK_ROLES.cell}>
@@ -374,7 +377,7 @@ export function RulesPage() {
                       )}
                     </td>
                     <td className="alert-rules__wide" {...STACK_ROLES.cell}>
-                      <span className="alert-chip alert-chip--mono">{rule.reduce.shape}</span>
+                      <Tag mono>{rule.reduce.shape}</Tag>
                     </td>
                     <td className="alert-rules__condition" {...STACK_ROLES.cell}>
                       <span className="alert-mono-cell">

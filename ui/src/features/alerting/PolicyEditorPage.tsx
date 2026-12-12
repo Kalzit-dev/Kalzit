@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { type ReactNode, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
 import { Input } from "../../components/Field";
@@ -10,6 +11,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
+import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -281,26 +283,21 @@ function PolicyEditor({
       />
       <PageActions>
         {readOnly || node === undefined || isRoot ? null : (
-          <button
-            type="button"
-            className="button button--secondary alert-danger-text"
-            onClick={() => setDeleting(true)}
-          >
+          <Button className="alert-danger-text" onClick={() => setDeleting(true)}>
             {t("alerting.policies.menu.delete")}
-          </button>
+          </Button>
         )}
         <Link to="/alerting/policies" className="button button--secondary">
           {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
         </Link>
         {readOnly ? null : (
-          <button
-            type="button"
-            className="button button--primary"
+          <Button
+            variant="primary"
             aria-disabled={save.isPending || undefined}
             onClick={() => !save.isPending && submit()}
           >
             {t("alerting.editor.save")}
-          </button>
+          </Button>
         )}
       </PageActions>
       <div className="alert-editor">
@@ -323,9 +320,8 @@ function PolicyEditor({
                   })}
                 </p>
                 <div className="alert-row-actions">
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     onClick={() => {
                       setDraft(draftOf(conflict));
                       setConflict(null);
@@ -333,14 +329,10 @@ function PolicyEditor({
                     }}
                   >
                     {t("alerting.editor.conflictLoad")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--danger button--small"
-                    onClick={() => save.mutate(conflict)}
-                  >
+                  </Button>
+                  <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
                     {t("alerting.editor.conflictOverwrite")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -430,31 +422,30 @@ function PolicyEditor({
                       {readOnly ? (
                         <span />
                       ) : (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           aria-label={t("alerting.policies.removeMatcher", { index: index + 1 })}
                           onClick={() =>
                             update({ matchers: draft.matchers.filter((_, i) => i !== index) })
                           }
                         >
                           <Icon name="close" />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   ))}
                 </div>
                 {readOnly || draft.matchers.length >= limits.maxMatchers ? null : (
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     onClick={() =>
                       update({ matchers: [...draft.matchers, { label: "", op: "=", value: "" }] })
                     }
                   >
                     <Icon name="plus" />
                     {t("alerting.policies.addMatcher")}
-                  </button>
+                  </Button>
                 )}
                 {fieldError("matchers") === undefined ? null : (
                   <p className="field__error" id={`${ids}-matchers-error`} role="alert">
@@ -614,7 +605,7 @@ function PolicyEditor({
           <Step
             number={isRoot ? 4 : 5}
             title={t("alerting.policies.step.escalation")}
-            extra={<span className="alert-chip">{t("alerting.policies.notInherited")}</span>}
+            extra={<Tag>{t("alerting.policies.notInherited")}</Tag>}
           >
             <div id={`${ids}-escalations`} tabIndex={-1} className="alert-card alert-escs">
               {draft.escalations.length === 0 ? (
@@ -662,25 +653,24 @@ function PolicyEditor({
                     {readOnly ? (
                       <span />
                     ) : (
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("alerting.policies.removeStep", { level: index + 1 })}
                         onClick={() =>
                           update({ escalations: draft.escalations.filter((_, i) => i !== index) })
                         }
                       >
                         <Icon name="close" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 ))
               )}
             </div>
             {readOnly || draft.escalations.length >= limits.maxEscalations ? null : (
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 onClick={() => {
                   const last = draft.escalations.at(-1)?.waitSecs ?? 0;
                   const next = ESCALATION_CHOICES.find((secs) => secs > last) ?? 86_400;
@@ -691,7 +681,7 @@ function PolicyEditor({
               >
                 <Icon name="plus" />
                 {t("alerting.policies.addStep")}
-              </button>
+              </Button>
             )}
             {fieldError("escalations") === undefined ? null : (
               <p className="field__error" role="alert">

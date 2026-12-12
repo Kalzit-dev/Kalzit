@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
+import { Button } from "../../components/Button";
 import { Field, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { fromWall, wallInput } from "../../lib/zonedTime";
@@ -114,14 +116,13 @@ export function SilencesPage() {
       actions={
         canWrite ? (
           <PageActions>
-            <button
-              type="button"
-              className="button button--primary"
+            <Button
+              variant="primary"
               onClick={() => setAgain({ matchers: [{ label: "", op: "=", value: "" }] })}
             >
               <Icon name="bellOff" />
               {t("alerting.silences.add")}
-            </button>
+            </Button>
           </PageActions>
         ) : null
       }
@@ -179,20 +180,14 @@ export function SilencesPage() {
               {shown.map((silence) => (
                 <tr key={silence.id} {...STACK_ROLES.row}>
                   <td className="alert-table__lead" {...STACK_ROLES.cell}>
-                    <span className="alert-chip">
-                      {t(`alerting.silences.status.${silence.status}`)}
-                    </span>
+                    <Tag>{t(`alerting.silences.status.${silence.status}`)}</Tag>
                   </td>
                   <td className="alert-silence__what" {...STACK_ROLES.cell}>
                     <span className="alert-labels">
                       {silence.matchers.map((matcher) => (
-                        <span
-                          key={matcherText(matcher)}
-                          className="alert-chip alert-chip--mono"
-                          translate="no"
-                        >
+                        <Tag mono key={matcherText(matcher)} translate="no">
                           {matcherText(matcher)}
-                        </span>
+                        </Tag>
                       ))}
                     </span>
                     <span className="alert-sub">{silence.comment}</span>
@@ -222,24 +217,24 @@ export function SilencesPage() {
                   {canWrite ? (
                     <td className="alert-table__tool alert-table__tool--end" {...STACK_ROLES.cell}>
                       {silence.status === "expired" ? (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           onClick={() => setAgain({ matchers: silence.matchers })}
                         >
                           {t("alerting.silences.again")}
-                        </button>
+                        </Button>
                       ) : (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           aria-label={t("alerting.silences.endNamed", {
                             matchers: silence.matchers.map(matcherText).join(", "),
                           })}
                           onClick={() => setEnding(silence)}
                         >
                           {t("alerting.silences.end")}
-                        </button>
+                        </Button>
                       )}
                     </td>
                   ) : null}
@@ -437,17 +432,14 @@ function SilenceDialog({
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("alerting.editor.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
+          <Button onClick={onClose}>{t("alerting.editor.cancel")}</Button>
+          <Button
+            variant="primary"
             aria-disabled={save.isPending || undefined}
             onClick={() => !save.isPending && submit()}
           >
             {t("alerting.silences.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -500,27 +492,26 @@ function SilenceDialog({
                   )
                 }
               />
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 aria-label={t("alerting.silences.removeMatcher", { index: index + 1 })}
                 title={t("alerting.editor.removeLabelShort")}
                 disabled={matchers.length === 1}
                 onClick={() => setMatchers(matchers.filter((_, i) => i !== index))}
               >
                 <Icon name="close" />
-              </button>
+              </Button>
             </div>
           ))}
           {matchers.length >= MAX_MATCHERS ? null : (
-            <button
-              type="button"
-              className="button button--secondary button--small"
+            <Button
+              size="small"
               onClick={() => setMatchers([...matchers, { label: "", op: "=", value: "" }])}
             >
               <Icon name="plus" />
               {t("alerting.silences.addMatcher")}
-            </button>
+            </Button>
           )}
           <p className="field__hint">{t("alerting.silences.matchersHint")}</p>
         </fieldset>

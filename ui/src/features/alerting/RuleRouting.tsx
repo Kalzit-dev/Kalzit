@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Button } from "../../components/Button";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
 import { checkRoutes, policyKeys } from "./policies";
@@ -171,9 +173,9 @@ export function DirectNote({
             })}
       </span>
       {readOnly ? null : (
-        <button type="button" className="button button--secondary button--small" onClick={onSwitch}>
+        <Button size="small" onClick={onSwitch}>
           {t("alerting.routing.switch")}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -205,9 +207,9 @@ export function RouteCell({ rule }: { rule: Rule }) {
     >
       {first.path.map((step) => step.name).join(" › ")}
       {more === 0 ? null : (
-        <span className="alert-chip">
+        <Tag>
           {more === 1 ? t("alerting.routing.moreOne") : t("alerting.routing.more", { count: more })}
-        </span>
+        </Tag>
       )}
       {routes.some((route) => !route.delivers) ? (
         <span className="alert-warn-text"> {t("alerting.policies.notDeliveredShort")}</span>

@@ -12,6 +12,7 @@ import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
@@ -171,14 +172,10 @@ export function ContactPointsPage() {
       actions={
         canContacts ? (
           <PageActions>
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setEditing({ point: null })}
-            >
+            <Button variant="primary" onClick={() => setEditing({ point: null })}>
               <Icon name="plus" />
               {t("alerting.contact.add")}
-            </button>
+            </Button>
           </PageActions>
         ) : null
       }
@@ -248,14 +245,11 @@ export function ContactPointsPage() {
                       <span className="alert-sub">{contactSummary(t, point)}</span>
                     </td>
                     <td {...STACK_ROLES.cell} data-label={t("alerting.contact.column.kind")}>
-                      <span className="alert-chip">{t(`alerting.contact.kind.${point.kind}`)}</span>
+                      <Tag>{t(`alerting.contact.kind.${point.kind}`)}</Tag>
                       {point.tlsSkipVerify === true ? (
-                        <span
-                          className="alert-chip"
-                          title={t("alerting.contact.tlsSkipBadgeTitle")}
-                        >
+                        <Tag title={t("alerting.contact.tlsSkipBadgeTitle")}>
                           {t("alerting.contact.tlsSkipBadge")}
-                        </span>
+                        </Tag>
                       ) : null}
                     </td>
                     {/* The last delivery is answered with `alerts:contacts` only. */}
@@ -658,9 +652,7 @@ function ContactPointDialog({
       footer={
         <>
           {point === null ? null : (
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
               aria-disabled={test.isPending || undefined}
               onClick={() =>
                 !test.isPending && (kind === "jira" ? setConfirmTest(true) : test.mutate())
@@ -673,20 +665,17 @@ function ContactPointDialog({
                     ? "alerting.jira.test"
                     : "alerting.contact.test",
               )}
-            </button>
+            </Button>
           )}
           <span className="alert-spacer" />
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("alerting.editor.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
+          <Button onClick={onClose}>{t("alerting.editor.cancel")}</Button>
+          <Button
+            variant="primary"
             aria-disabled={save.isPending || undefined}
             onClick={() => !save.isPending && submit()}
           >
             {t("alerting.editor.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -797,19 +786,18 @@ function ContactPointDialog({
               />
             ) : (
               <div className="alert-row-actions">
-                <span id={`${ids}-url`} className="alert-chip alert-chip--mono" translate="no">
+                <Tag mono id={`${ids}-url`} translate="no">
                   {chatUrlText(point)}
-                </span>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                </Tag>
+                <Button
+                  size="small"
                   onClick={() => {
                     setUrl("");
                     setReplacing(true);
                   }}
                 >
                   {t("alerting.contact.replace")}
-                </button>
+                </Button>
               </div>
             )}
             {urlProblem === null ? null : (
@@ -857,14 +845,10 @@ function ContactPointDialog({
               <div className="field">
                 <span className="field__label">{t("alerting.contact.secret")}</span>
                 <div className="alert-row-actions">
-                  <span className="alert-chip alert-chip--mono">••••••••</span>
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
-                    onClick={() => onRotate(point)}
-                  >
+                  <Tag mono>••••••••</Tag>
+                  <Button size="small" onClick={() => onRotate(point)}>
                     {t("alerting.contact.rotate")}
-                  </button>
+                  </Button>
                 </div>
                 <p className="field__hint">{t("alerting.contact.secretHint")}</p>
               </div>
@@ -1040,9 +1024,7 @@ function SecretDialog({
       onClose={onClose}
       footer={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             onClick={() =>
               void writeClipboard(value?.secret ?? "").then((ok) =>
                 showToast({
@@ -1053,10 +1035,10 @@ function SecretDialog({
           >
             <Icon name="copy" />
             {t("alerting.contact.copy")}
-          </button>
-          <button type="button" className="button button--primary" onClick={onClose}>
+          </Button>
+          <Button variant="primary" onClick={onClose}>
             {t("alerting.contact.secretDone")}
-          </button>
+          </Button>
         </>
       }
     >
