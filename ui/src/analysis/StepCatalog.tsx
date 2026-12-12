@@ -1,5 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import type { Frame } from "../api/generated/shapes";
+import { Button } from "../components/Button";
+import { FieldHint } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Dialog } from "../features/dashboards/ui/Dialog";
@@ -170,15 +172,15 @@ export function StepCatalog({
   const label = t("analysis.steps.add");
   return (
     <div className="step-catalog">
-      <button
-        type="button"
-        className="button button--ghost icon-button steps__add-button"
+      <Button
+        variant="ghost"
+        className="icon-button steps__add-button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         <Icon name="plus" />
         <span className="icon-button__text">{label}</span>
-      </button>
+      </Button>
       {open ? (
         <CatalogDialog
           entries={entries}
@@ -347,22 +349,14 @@ function CatalogDialog({
               shape: shapeName(x.shape),
               names: x.hits.map((h) => h.entry.label).join(", "),
             })}{" "}
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => setShape(x.shape)}
-            >
+            <Button variant="ghost" size="small" onClick={() => setShape(x.shape)}>
               {t("analysis.catalog.switchShape", { shape: shapeName(x.shape) })}
-            </button>
+            </Button>
           </p>
         ))}
-        <button
-          type="button"
-          className="button button--ghost button--small"
-          onClick={() => setQuery("")}
-        >
+        <Button variant="ghost" size="small" onClick={() => setQuery("")}>
           {t("analysis.catalog.clear")}
-        </button>
+        </Button>
       </div>
     ) : null;
   if (ordered.length === 0) {
@@ -420,14 +414,13 @@ function CatalogDialog({
       actions={
         <>
           <EnterAdds />
-          <button
-            type="button"
-            className="button button--primary"
+          <Button
+            variant="primary"
             disabled={current === undefined || current.unavailable !== undefined}
             onClick={() => add(current)}
           >
             {t("analysis.catalog.addSelected")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -487,14 +480,15 @@ function CatalogDialog({
                 {/* biome-ignore lint/a11y/useSemanticElements: a row of quick picks */}
                 <div className="step-catalog__chips" role="group" aria-labelledby={`${id}-recent`}>
                   {recentHere.map((e) => (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      className="step-catalog__chip"
                       key={e.key}
-                      type="button"
-                      className="button button--ghost button--small step-catalog__chip"
                       onClick={() => add(e)}
                     >
                       {e.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -580,11 +574,11 @@ function CatalogPreview({
         {entry.where === undefined ? null : <span className="field__hint">{entry.where}</span>}
       </p>
       {entry.unavailable !== undefined ? (
-        <p className="field__hint">{entry.unavailable}</p>
+        <FieldHint>{entry.unavailable}</FieldHint>
       ) : preview.kind === "noData" ? (
-        <p className="field__hint">{t("analysis.catalog.previewNoData")}</p>
+        <FieldHint>{t("analysis.catalog.previewNoData")}</FieldHint>
       ) : preview.kind === "later" ? (
-        <p className="field__hint">{t("analysis.catalog.previewLater")}</p>
+        <FieldHint>{t("analysis.catalog.previewLater")}</FieldHint>
       ) : (
         <>
           {sample === undefined ? null : (
@@ -593,11 +587,9 @@ function CatalogPreview({
           {preview.kind === "frame" ? (
             <MiniTable frame={preview.frame} caption={t("analysis.catalog.afterData")} />
           ) : (
-            <p className="field__hint">
-              {t("analysis.catalog.doesNotFit", { reason: preview.reason })}
-            </p>
+            <FieldHint>{t("analysis.catalog.doesNotFit", { reason: preview.reason })}</FieldHint>
           )}
-          <p className="field__hint">{t("analysis.catalog.previewNote")}</p>
+          <FieldHint>{t("analysis.catalog.previewNote")}</FieldHint>
         </>
       )}
     </aside>

@@ -1,6 +1,8 @@
 import { type ReactNode, useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import type { Field, Frame, GraphSet, RanIn } from "../api/generated/shapes";
+import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
+import { FieldError, FieldHint, Field as FormField, Input, Textarea } from "../components/Field";
 import { LazyPiece, pieceSource } from "../components/LazyPiece";
 import { reasonText } from "../features/datasources/reasons";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
@@ -673,8 +675,8 @@ export function StepsEditor({
       <h3 className="steps__heading" id={headingId}>
         {t("analysis.steps.title")}
       </h3>
-      <p className="field__hint">{t("analysis.steps.lead")}</p>
-      {steps.length === 0 ? <p className="field__hint">{t("analysis.steps.empty")}</p> : null}
+      <FieldHint>{t("analysis.steps.lead")}</FieldHint>
+      {steps.length === 0 ? <FieldHint>{t("analysis.steps.empty")}</FieldHint> : null}
       <ol className="steps__list">
         {steps.map((step, index) => {
           const outcome = outcomeAt(index);
@@ -787,44 +789,44 @@ export function StepsEditor({
                       }}
                     />
                     <div className="step__actions">
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-pressed={previewAt === index}
                         aria-label={t("analysis.steps.previewNamed", { n })}
                         onClick={() => setPreviewAt(previewAt === index ? -1 : index)}
                       >
                         {t("analysis.steps.preview")}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("analysis.steps.up", { n })}
                         data-action="up"
                         disabled={index === 0}
                         onClick={() => move(index, -1)}
                       >
                         <Icon name="arrowUp" />
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("analysis.steps.down", { n })}
                         data-action="down"
                         disabled={index === steps.length - 1}
                         onClick={() => move(index, 1)}
                       >
                         <Icon name="arrowDown" />
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("analysis.steps.removeNamed", { n })}
                         data-action="remove"
                         onClick={() => remove(index)}
                       >
                         {t("analysis.steps.remove")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   <StepForm
@@ -863,13 +865,12 @@ export function StepsEditor({
                   {/* A service map or span tree over very many spans asks before it runs. */}
                   {outcome?.error?.reason === "steps.trace_graph_large" &&
                   (step.type === "serviceMap" || step.type === "spanTree") ? (
-                    <button
-                      type="button"
-                      className="button button--secondary button--small"
+                    <Button
+                      size="small"
                       onClick={() => update(index, { ...step, confirmLarge: true })}
                     >
                       {t("analysis.steps.confirmLarge")}
-                    </button>
+                    </Button>
                   ) : null}
                   <p className="step__where">
                     {from === to ? where : t("analysis.where.changes", { where })}
@@ -1146,7 +1147,7 @@ function StepForm({ step, onChange, refIds, input, graphs, traces }: FormProps) 
   if (isAlgoStep(step)) {
     const graph = graphs.find((g) => g.name === step.frame)?.graph;
     const Form = graphWords.current?.AlgoStepForm;
-    if (Form === undefined) return <p className="field__hint">{t("common.loading")}</p>;
+    if (Form === undefined) return <FieldHint>{t("common.loading")}</FieldHint>;
     return (
       <Form
         step={step as AlgoStepKind & { id: string }}
@@ -1854,25 +1855,24 @@ function SortForm({
               }
             />
             {step.by.length > 1 ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 aria-label={t("analysis.sort.remove", { n: i + 1 })}
                 onClick={() => onChange(step.by.filter((_, j) => j !== i))}
               >
                 {t("analysis.steps.remove")}
-              </button>
+              </Button>
             ) : null}
           </div>
         ))}
         {step.by.length < MAX_SORT_KEYS ? (
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={() => onChange([...step.by, { field: keys[0]?.name ?? "" }])}
           >
             {t("analysis.sort.add")}
-          </button>
+          </Button>
         ) : null}
       </fieldset>
     </div>
@@ -1936,21 +1936,20 @@ function GroupForm({
               value={a.name ?? ""}
               onChange={(name) => setAgg(i, { name })}
             />
-            <button
-              type="button"
-              className="button button--ghost button--small"
+            <Button
+              variant="ghost"
+              size="small"
               aria-label={t("analysis.group.remove", { n: i + 1 })}
               onClick={() =>
                 onChange({ aggregations: step.aggregations.filter((_, j) => j !== i) })
               }
             >
               {t("analysis.steps.remove")}
-            </button>
+            </Button>
           </div>
         ))}
-        <button
-          type="button"
-          className="button button--secondary button--small"
+        <Button
+          size="small"
           onClick={() =>
             onChange({
               aggregations: [
@@ -1961,7 +1960,7 @@ function GroupForm({
           }
         >
           {t("analysis.group.add")}
-        </button>
+        </Button>
       </fieldset>
     </div>
   );
@@ -1987,13 +1986,10 @@ function ExpressionField({
     }
   }
   return (
-    <div className="field step__wide">
-      <label className="field__label" htmlFor={id}>
-        {t("analysis.field.expression")}
-      </label>
-      <textarea
-        id={id}
-        className="input input--mono step__expression"
+    <FormField id={id} label={t("analysis.field.expression")} className="step__wide">
+      <Textarea
+        mono
+        className="step__expression"
         value={step.expression}
         spellCheck={false}
         aria-invalid={syntaxError !== null}
@@ -2001,16 +1997,16 @@ function ExpressionField({
         onChange={(event) => onChange(event.currentTarget.value)}
       />
       {syntaxError === null ? null : (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {syntaxError}
-        </p>
+        </FieldError>
       )}
-      <p className="field__hint" id={`${id}-help`}>
+      <FieldHint id={`${id}-help`}>
         {t("analysis.field.expressionHelp", {
           functions: FUNCTIONS.map(([name]) => (name === "startof" ? "startOf" : name)).join(", "),
         })}
-      </p>
-    </div>
+      </FieldHint>
+    </FormField>
   );
 }
 
@@ -2025,13 +2021,8 @@ function PercentilesField({
   const id = useId();
   const [text, setText] = useState(value.join(", "));
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {t("analysis.field.percentiles")}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <FormField id={id} label={t("analysis.field.percentiles")}>
+      <Input
         value={text}
         onChange={(event) => {
           const next = event.currentTarget.value;
@@ -2049,7 +2040,7 @@ function PercentilesField({
           if (parsed.length > 0) onChange(parsed.slice(0, 10));
         }}
       />
-    </div>
+    </FormField>
   );
 }
 
@@ -2087,13 +2078,9 @@ function Preview({
           />
         ) : null}
         {onShowInput === undefined ? null : (
-          <button
-            type="button"
-            className="button button--ghost button--small"
-            onClick={onShowInput}
-          >
+          <Button variant="ghost" size="small" onClick={onShowInput}>
             {t("analysis.preview.showInput")}
-          </button>
+          </Button>
         )}
       </div>
       {graphs.map(({ name, graph }) => (
@@ -2106,7 +2093,7 @@ function Preview({
       ))}
       {current === undefined ? (
         graphs.length > 0 ? null : (
-          <p className="field__hint">{t("analysis.preview.none")}</p>
+          <FieldHint>{t("analysis.preview.none")}</FieldHint>
         )
       ) : (
         <PreviewTable frame={current.frame} dateLocale={dateLocale} />
@@ -2119,7 +2106,7 @@ function PreviewTable({ frame, dateLocale }: { frame: Frame; dateLocale: DateLoc
   const { t } = useI18n();
   const rows = frame.fields[0]?.values.length ?? 0;
   const shown = Math.min(rows, PREVIEW_ROWS);
-  if (rows === 0) return <p className="field__hint">{t("analysis.preview.empty")}</p>;
+  if (rows === 0) return <FieldHint>{t("analysis.preview.empty")}</FieldHint>;
   return (
     <div className="steps__table">
       <table className="data-table">
@@ -2145,9 +2132,7 @@ function PreviewTable({ frame, dateLocale }: { frame: Frame; dateLocale: DateLoc
           ))}
         </tbody>
       </table>
-      {rows > shown ? (
-        <p className="field__hint">{t("analysis.preview.rows", { shown, rows })}</p>
-      ) : null}
+      {rows > shown ? <FieldHint>{t("analysis.preview.rows", { shown, rows })}</FieldHint> : null}
     </div>
   );
 }

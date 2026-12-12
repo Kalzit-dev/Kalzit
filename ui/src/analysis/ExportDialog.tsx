@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { DownloadedFile } from "../api/client";
 import type { ExportFormat, ExportLanguage, GraphExportScope } from "../api/generated/shapes";
+import { Button } from "../components/Button";
+import { Field, FieldHint } from "../components/Field";
 import { FormAlert } from "../components/FormAlert";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { errorMessage } from "../features/dashboards/ui/errors";
@@ -117,28 +119,17 @@ export function ExportDialog({ results, note, run, onClose }: ExportDialogProps)
       onClose={close}
       actions={
         <>
-          <button type="button" className="button button--secondary" onClick={close}>
-            {t("analysis.export.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => void submit()}
-            disabled={busy}
-            data-autofocus
-          >
+          <Button onClick={close}>{t("analysis.export.cancel")}</Button>
+          <Button variant="primary" onClick={() => void submit()} disabled={busy} data-autofocus>
             {busy ? t("analysis.export.working") : t("analysis.export.submit")}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="export-form">
         {results.length > 1 ? (
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-frame`}>
-              {t("analysis.export.frame")}
-            </label>
-            <Select id={`${id}-frame`} value={frame} onChange={(next) => setFrame(next)}>
+          <Field id={`${id}-frame`} label={t("analysis.export.frame")}>
+            <Select value={frame} onChange={(next) => setFrame(next)}>
               {results.map((r) => (
                 <option key={r.name} value={r.name}>
                   {t("analysis.export.result", {
@@ -148,7 +139,7 @@ export function ExportDialog({ results, note, run, onClose }: ExportDialogProps)
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
         ) : null}
         <fieldset className="radio-group">
           <legend className="field__label">{t("analysis.export.format")}</legend>
@@ -182,10 +173,10 @@ export function ExportDialog({ results, note, run, onClose }: ExportDialogProps)
             ))}
           </fieldset>
         ) : null}
-        <p className="field__hint">
+        <FieldHint>
           {shape === "frame" ? t("analysis.export.hint") : t("analysis.export.hintShape")}
-        </p>
-        {note === undefined ? null : <p className="field__hint">{note}</p>}
+        </FieldHint>
+        {note === undefined ? null : <FieldHint>{note}</FieldHint>}
         {error === null ? null : <FormAlert>{errorMessage(t, error)}</FormAlert>}
       </div>
     </Dialog>

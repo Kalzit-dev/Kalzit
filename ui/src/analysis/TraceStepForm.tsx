@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useState } from "react";
 import type { SpanKind, SpanStatus, TraceSet } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
+import { Field, FieldHint, Input } from "../components/Field";
 import { useI18n } from "../i18n/i18n";
 import { PROPERTY_OPS, type PropertyFilter, type PropertyOp } from "./graphSteps";
 import { Checks, Choice, keptValue, optional, optionalList, Text, valueFor } from "./StepsEditor";
@@ -40,18 +41,9 @@ function NamesField({
     if (parsed(text).join("\n") !== value.join("\n")) setText(value.join(", "));
   }
   return (
-    <div className="field step__wide">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-      <input
-        id={id}
-        className="input"
+    <Field id={id} label={label} className="step__wide">
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+      <Input
         value={text}
         list={suggestions.length === 0 ? undefined : `${id}-list`}
         aria-describedby={hint === undefined ? undefined : `${id}-hint`}
@@ -67,7 +59,7 @@ function NamesField({
           ))}
         </datalist>
       )}
-    </div>
+    </Field>
   );
 }
 
@@ -83,13 +75,8 @@ function OptionalNumber({
 }) {
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <Field id={id} label={label}>
+      <Input
         type="number"
         min={0}
         defaultValue={value ?? ""}
@@ -100,7 +87,7 @@ function OptionalNumber({
           else if (Number.isFinite(n) && n >= 0) onChange(n);
         }}
       />
-    </div>
+    </Field>
   );
 }
 

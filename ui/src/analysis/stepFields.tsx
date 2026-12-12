@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { Field } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
+import { FieldHint, Field as FormField, Input } from "../components/Field";
 import { Select } from "../components/Select";
 import "../features/dashboards/ui/shared.css";
 import "./analysis.css";
@@ -26,17 +27,9 @@ export function Text({
 }) {
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-      />
-    </div>
+    <FormField id={id} label={label}>
+      <Input value={value} onChange={(event) => onChange(event.currentTarget.value)} />
+    </FormField>
   );
 }
 
@@ -61,13 +54,8 @@ export function NumberField({
 }) {
   const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <FormField id={id} label={label}>
+      <Input
         type="number"
         min={min}
         max={max}
@@ -80,12 +68,8 @@ export function NumberField({
           if (Number.isFinite(n)) onChange(Math.min(Math.max(n, min), max));
         }}
       />
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+    </FormField>
   );
 }
 
@@ -106,18 +90,15 @@ export function Choice({
   if (hidden) return null;
   const list = options.some(([v]) => v === value) ? options : [[value, value] as const, ...options];
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Select id={id} value={value} onChange={(next) => onChange(next)}>
+    <FormField id={id} label={label}>
+      <Select value={value} onChange={(next) => onChange(next)}>
         {list.map(([v, text]) => (
           <option key={v} value={v}>
             {text}
           </option>
         ))}
       </Select>
-    </div>
+    </FormField>
   );
 }
 
