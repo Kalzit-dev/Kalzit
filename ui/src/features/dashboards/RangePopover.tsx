@@ -259,11 +259,10 @@ export function RangePopover({
           </label>
           <div className="time-picker__search">
             <Icon name="search" />
-            <input
+            <Input
               ref={searchRef}
               id={searchId}
               type="search"
-              className="input"
               placeholder={t("toolbar.time.search")}
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}

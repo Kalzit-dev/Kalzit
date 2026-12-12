@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { ApiError, isApiError } from "../../api/client";
 import type { QueryResponse, TimeRange } from "../../api/generated/shapes";
 import { BUSY_RETRY } from "../../api/retry";
+import { Input } from "../../components/Field";
 import { valueAt } from "../../documents/paths";
 import { useI18n } from "../../i18n/i18n";
 import { variableText } from "../../panels/variableClick";
@@ -503,9 +504,9 @@ function VariableControl({
     const listId = variable.type === "textbox" ? undefined : `${id}-list`;
     control = (
       <>
-        <input
+        <Input
           id={id}
-          className="input variables__input"
+          className="variables__input"
           list={listId}
           value={includeAll && text === ALL_VALUE ? t("dashboards.variables.all") : text}
           onChange={(event) => setText(event.currentTarget.value)}

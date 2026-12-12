@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { useFloatingMenu } from "../../shell/useFloatingMenu";
@@ -182,10 +183,10 @@ export function VariableMultiSelect({
               onPointerDown={(event) => event.stopPropagation()}
             >
               {searchable ? (
-                <input
+                <Input
                   ref={searchRef}
                   type="search"
-                  className="input variables__search"
+                  className="variables__search"
                   value={query}
                   placeholder={t("dashboards.variables.search")}
                   aria-label={t("dashboards.variables.search")}

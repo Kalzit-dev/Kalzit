@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
-import { Field, FieldHint, Textarea } from "../../components/Field";
+import { Field, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
@@ -522,9 +522,9 @@ function NumberRow({
             <Icon name="minus" />
           </button>
         ) : null}
-        <input
+        <Input
           id={id}
-          className="input inspector__input"
+          className="inspector__input"
           type="number"
           inputMode="numeric"
           min={min}

@@ -23,7 +23,7 @@ import { ApiError, isRecord } from "../../api/client";
 import type { FieldType, Shape, TimeRange } from "../../api/generated/shapes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
-import { FieldError, FieldHint } from "../../components/Field";
+import { FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
@@ -1920,9 +1920,8 @@ function OptionGroups({
           <label className="field__label" htmlFor={`${titleId}-title`}>
             {t("dashboards.editor.panelTitle")}
           </label>
-          <input
+          <Input
             id={`${titleId}-title`}
-            className="input"
             value={look.title}
             onChange={(event) => {
               const title = event.currentTarget.value;
@@ -1941,9 +1940,9 @@ function OptionGroups({
           <FieldHint id={`${titleId}-description-hint`}>
             {t("dashboards.editor.panelDescriptionHint")}
           </FieldHint>
-          <textarea
+          <Textarea
             id={`${titleId}-description`}
-            className="input panel-editor__description"
+            className="panel-editor__description"
             rows={3}
             maxLength={MAX_DESCRIPTION_CHARS}
             aria-describedby={`${titleId}-description-hint`}
@@ -2097,9 +2096,8 @@ function OptionsFilterBar({
     <div className="options-pane__filter">
       <div className="options-pane__search">
         <Icon name="search" className="options-pane__search-icon" />
-        <input
+        <Input
           type="search"
-          className="input"
           value={search}
           placeholder={t("dashboards.editor.optionsSearch")}
           aria-label={t("dashboards.editor.optionsSearch")}
