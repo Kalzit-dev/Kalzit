@@ -67,7 +67,7 @@ async function shoot(screen: Screen, page: Page, seed: Seed) {
       tab = next;
     }
     await stagePage(tab);
-    await screen.prepare?.(tab);
+    await screen.prepare?.(tab, seed);
     await tab.emulateMedia({ colorScheme: theme });
     await tab.goto(screen.path(seed));
     // The page loads completely before the screen's steps: a click scrolls its target into view,
