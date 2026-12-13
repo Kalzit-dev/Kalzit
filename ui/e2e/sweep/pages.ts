@@ -1,12 +1,11 @@
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { Api, fixtureNow, fixturesDir, SQL, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { MAIN_PAGES, type MainPage } from "../support/pages";
 import { expect, type World } from "../support/test";
 import { startEditing } from "../support/ui";
+import { settingsSectionIds } from "./routeList";
 import { SERVER_ADMIN_PAGES, SERVER_ADMIN_VISITOR_PAGES, traceDashboard } from "./server-admin";
 
 /**
@@ -305,22 +304,6 @@ async function sectionReady(page: Page): Promise<void> {
   await expect(page.locator("#settings-section-title")).toBeVisible();
 }
 
-/** The settings sections, read from the list the settings page itself is built from. */
-function settingsSections(): string[] {
-  const file = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "..",
-    "..",
-    "src",
-    "features",
-    "settings",
-    "sections.ts",
-  );
-  return [...readFileSync(file, "utf8").matchAll(/^ {4}id: "([\w-]+)",$/gm)].map(
-    (match) => match[1] ?? "",
-  );
-}
-
 const main: SweepPage[] = MAIN_PAGES.map((page) => ({
   ...page,
   path: (world) => page.path(world),
@@ -337,7 +320,7 @@ const mainPaths = new Set(
   ),
 );
 
-const sections: SweepPage[] = settingsSections()
+const sections: SweepPage[] = settingsSectionIds()
   .filter((id) => !mainPaths.has(`/settings/${id}`))
   .map((id) => ({ name: `settings: ${id}`, path: () => `/settings/${id}`, ready: sectionReady }));
 
@@ -522,11 +505,5 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
   ...SERVER_ADMIN_VISITOR_PAGES,
 ];
 
-/**
- * Routes no page above reaches, each with its reason. Routes that only send people on to another
- * address need no entry.
- */
-export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
-  "/anmelden/sso-test":
-    "the end of a test sign-in through an identity provider, which the e2e server has none of",
-};
+/** Routes no page above reaches, each with its reason: the crawler's list (routeList.ts). */
+export { UNVISITED_ROUTES } from "./routeList";

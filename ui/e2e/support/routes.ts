@@ -13,6 +13,11 @@ export interface AppRoute {
   guarded: boolean;
   /** The route only sends people on to another address (an earlier address of a page). */
   redirectOnly: boolean;
+  /**
+   * The route sends people on through the table of earlier addresses
+   * (`src/features/settings/legacy.ts`, `redirectLegacy`) instead of naming its target itself.
+   */
+  legacy: boolean;
   file: string;
 }
 
@@ -55,6 +60,7 @@ export function appRoutes(): AppRoute[] {
       parent: string | null;
       path: string | null;
       redirectOnly: boolean;
+      legacy: boolean;
       file: string;
     }
   >();
@@ -68,9 +74,10 @@ export function appRoutes(): AppRoute[] {
       const parent = /getParentRoute:\s*\(\)\s*=>\s*(\w+)/.exec(body)?.[1] ?? null;
       const path = /\bpath:\s*"([^"]*)"/.exec(body)?.[1] ?? null;
       const redirectOnly = !/\bcomponent:/.test(body) && /redirect\w*\(/.test(body);
+      const legacy = /\bredirectLegacy\(/.test(body);
       const short = file.slice(SRC.length + 1).replaceAll("\\", "/");
       const key = `${short}#${name}`;
-      declared.set(key, { name, parent, path, redirectOnly, file: short });
+      declared.set(key, { name, parent, path, redirectOnly, legacy, file: short });
       // Routes other files build on are exported and named once.
       if (match[0].startsWith("export")) {
         byName.set(name, key);
@@ -100,6 +107,7 @@ export function appRoutes(): AppRoute[] {
       name: route.name,
       ...full(key),
       redirectOnly: route.redirectOnly,
+      legacy: route.legacy,
       file: route.file,
     });
   }
@@ -115,4 +123,12 @@ export function matchesRoute(pattern: string, path: string): boolean {
     expected.length === actual.length &&
     expected.every((part, i) => (part.startsWith("$") ? actual[i] !== "" : part === actual[i]))
   );
+}
+
+/** The parameters of a route pattern in order, `$` for a splat: `["dashboardId", "panelId"]`. */
+export function routeParams(pattern: string): string[] {
+  return pattern
+    .split("/")
+    .filter((part) => part.startsWith("$"))
+    .map((part) => (part === "$" ? "$" : part.slice(1)));
 }
