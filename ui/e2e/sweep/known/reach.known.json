@@ -1,0 +1,386 @@
+[
+  {
+    "key": "reach | /settings | calcite-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | calcite-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | contrast-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | contrast-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-de-2560 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-de-3440 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-de-360 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-de-768 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-en-2560 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-en-3440 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-en-360 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | dark-en-768 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | forced-colors-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | forced-colors-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | graphite-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | graphite-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-de-2560 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-de-3440 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-de-360 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-de-768 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-en-2560 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-en-3440 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-en-360 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | light-en-768 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | night-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | night-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | paper-de-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /settings | paper-en-1280 | loaded | landed-elsewhere | /settings/$section",
+    "reason": "the settings start opens its first section (settingsIndexRoute); #618 replaces it with Konto and Verwaltung"
+  },
+  {
+    "key": "reach | /teams | calcite-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | calcite-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | contrast-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | contrast-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-de-2560 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-de-3440 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-de-360 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-de-768 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-en-2560 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-en-3440 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-en-360 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | dark-en-768 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | forced-colors-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | forced-colors-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | graphite-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | graphite-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-de-2560 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-de-3440 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-de-360 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-de-768 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-en-2560 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-en-3440 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-en-360 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | light-en-768 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | night-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | night-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | paper-de-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams | paper-en-1280 | loaded | landed-elsewhere | /admin/teams",
+    "reason": "the owner manages teams, so the read-only team list sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | calcite-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | calcite-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | contrast-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | contrast-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-de-2560 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-de-3440 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-de-360 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-de-768 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-en-2560 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-en-3440 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-en-360 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | dark-en-768 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | forced-colors-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | forced-colors-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | graphite-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | graphite-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-de-2560 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-de-3440 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-de-360 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-de-768 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-en-2560 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-en-3440 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-en-360 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | light-en-768 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | night-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | night-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | paper-de-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  },
+  {
+    "key": "reach | /teams/$teamId | paper-en-1280 | loaded | landed-elsewhere | /admin/teams/$teamId",
+    "reason": "the owner manages teams, so the read-only team page sends on to Verwaltung (board Access084, D6)"
+  }
+]

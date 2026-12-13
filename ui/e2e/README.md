@@ -105,3 +105,35 @@ budgets measure.
 2. Judge it in `findGlitches`, with a stable key (category, route without ids, what it concerns)
    and a category in `CATEGORIES`, `GATING` off.
 3. Write unit tests: the judging with records, the probe with jsdom where it can.
+
+## UI crawler
+
+The crawler (`crawl.spec.ts`, `sweep/`; plan in `docs/quality/sweep-088/plan.md`) opens every
+route of the router in a chosen set of variants and page states and hands each page to its
+detectors.
+
+- **Routes** (`sweep/routeList.ts`): generated from the router (`support/routes.ts`), one address
+  per route, one per settings section for a `$section` route, with the parameters filled from the
+  seeded records (`sweep/ids.ts`). A route whose parameter has no value fails
+  `sweep/routeList.test.ts`. The redirect check (UI-14, `sweep/redirects.ts`) opens every route
+  that only sends people on, and every earlier address of the settings table
+  (`src/features/settings/legacy.ts` once it exists), with a probe query and hash, and wants the
+  new address, the query and the hash kept and no extra history entry.
+- **Variants and states** (`sweep/variants.ts`, `sweep/states.ts`, `sweep/fixtures.ts`): the seven
+  themes and forced colors, 360/768/1280/2560/3440 px, German and English; the page states loaded,
+  empty, error, forbidden, unreachable and loading, made by route handlers on the page's own data
+  requests. Nothing is written to the server: the theme comes from rewritten preference answers.
+  A test sets `test.use({ variant })` and opens places with `crawl.open(place, state)`.
+- **Stages** (`sweep/select.ts`): the gate (`@smoke`) crawls the routes of the changed feature
+  folders (one route per area when shared code changed; the change is read against
+  `KALZIT_KIT_BASE`, else `origin/main`) in light and dark at 360 and 1280 px, English, loaded.
+  The full run crawls every route in light and dark at all widths in both languages, plus empty,
+  error and loading at 1280 px. `KALZIT_CRAWL_STAGE=nightly` crawls the nightly stage instead: the
+  other theme settings at 1280 px and every state.
+- **Ratchet** (`sweep/ratchet.ts`, `sweep/known/<detector>.known.json`): each finding has a stable
+  key (detector, route key, variant, state, check, element). A key not on the detector's list
+  fails the batch; a listed key the batch looked at and no longer saw fails too, until its entry
+  is removed. Each entry names a reason or a finding id (`SW-<AREA>-<n>`), and `ratchet.test.ts`
+  fails a list that gained an entry against main's copy: a list may arrive with a new detector,
+  then it only shrinks. The `reach` detector proves the frame: a page that does not reach its
+  state, or lands on another route, is a finding.

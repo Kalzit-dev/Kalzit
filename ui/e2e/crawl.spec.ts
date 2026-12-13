@@ -1,10 +1,14 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { baseUrl } from "./support/api";
 import { t } from "./support/i18n";
+import { readRouteSeed } from "./support/routeSeed";
 import { appRoutes } from "./support/routes";
 import { signInOwner } from "./support/test";
+import { crawlBatch, type Detector, pageHelp, REACH } from "./sweep/crawler";
 import { expect, test } from "./sweep/fixtures";
 import { crawlIds } from "./sweep/ids";
+import { SWEEP_PAGES } from "./sweep/pages";
+import { listFaults, loadKnown, verdict, verdictMessage } from "./sweep/ratchet";
 import {
   judgeRedirect,
   type Landed,
@@ -12,7 +16,22 @@ import {
   type RedirectCase,
   redirectCases,
 } from "./sweep/redirects";
-import { loadLegacyTable } from "./sweep/routeList";
+import {
+  crawlTargets,
+  loadLegacyTable,
+  PLACEHOLDER_IDS,
+  settingsAddresses,
+  staleEntries,
+} from "./sweep/routeList";
+import {
+  type Batch,
+  type Changed,
+  changedAreas,
+  gateTargets,
+  readChangedFiles,
+  type Stage,
+  stageBatches,
+} from "./sweep/select";
 import type { PageState } from "./sweep/states";
 import { LANGUAGES, themeSettings, variantKey, variantsOf, WIDTHS } from "./sweep/variants";
 
@@ -166,3 +185,82 @@ test("state loading: the page loads once its answers are let through", async ({ 
     await opened.close();
   }
 });
+
+/**
+ * The crawl itself (sweep/select.ts): the gate's batches in the smoke set, the full stage's in
+ * the full run on main, the nightly stage's instead with `KALZIT_CRAWL_STAGE=nightly`. Each batch
+ * is one variant and one state over its routes; the detectors' findings are held against their
+ * known-lists (sweep/ratchet.ts, sweep/known/).
+ */
+const LEGACY = await loadLegacyTable();
+const ROUTES = appRoutes();
+const PATTERNS = ROUTES.filter((route) => !route.redirectOnly).map((route) => route.pattern);
+// Made before the seed exists: the keys hold no ids, the addresses are made again in each test.
+const PLANNED = crawlTargets(ROUTES, PLACEHOLDER_IDS, settingsAddresses(LEGACY));
+const CHANGED_FILES = readChangedFiles();
+const CHANGED: Changed =
+  CHANGED_FILES === null ? { areas: new Set(), shared: true } : changedAreas(CHANGED_FILES);
+/** The detectors of the crawl besides `reach`; S4 and later add theirs here. */
+const DETECTORS: readonly Detector[] = [];
+
+test("crawl: the route list, the gate's choice and the known-lists hold together @smoke", () => {
+  expect(PLANNED.problems, "the route list against the router (sweep/routeList.ts)").toEqual([]);
+  expect(staleEntries(ROUTES)).toEqual([]);
+  for (const detector of [REACH, ...DETECTORS.map((one) => one.id)]) {
+    expect(listFaults(detector, loadKnown(detector)), `known/${detector}.known.json`).toEqual([]);
+  }
+  const gate = gateTargets(PLANNED.targets, CHANGED);
+  test.info().annotations.push({
+    type: "gate",
+    description:
+      `${CHANGED_FILES === null ? "changes unknown, taken as shared" : `${CHANGED_FILES.length} changed files`}; ` +
+      `areas ${[...CHANGED.areas].join(", ") || "none"}${CHANGED.shared ? ", shared code" : ""}; ` +
+      `${gate.length} routes: ${gate.map((target) => target.key).join(", ")}`,
+  });
+});
+
+function crawlTests(stage: Stage, batches: readonly Batch[], tag: string): void {
+  for (const batch of batches) {
+    test.describe(`crawl ${stage}: ${variantKey(batch.variant)}, ${batch.state}`, () => {
+      test.use({ variant: batch.variant });
+      test(`${batch.targets.length} routes${tag}`, async ({ crawl }) => {
+        test.setTimeout(60_000 + batch.targets.length * 20_000);
+        const { world, extras } = readRouteSeed();
+        const real = crawlTargets(ROUTES, await crawlIds(), settingsAddresses(LEGACY));
+        const { findings, cells } = await crawlBatch(
+          crawl,
+          batch,
+          new Map(real.targets.map((target) => [target.key, target])),
+          PATTERNS,
+          pageHelp(SWEEP_PAGES, world, extras, batch.variant.language),
+          DETECTORS,
+        );
+        if (findings.length > 0) {
+          await test.info().attach("findings", {
+            body: JSON.stringify(findings, null, 2),
+            contentType: "application/json",
+          });
+        }
+        const failures: string[] = [];
+        for (const detector of [REACH, ...DETECTORS.map((one) => one.id)]) {
+          const result = verdict(
+            findings.filter((finding) => finding.detector === detector),
+            loadKnown(detector),
+            cells,
+          );
+          if (result.unexpected.length + result.fixed.length > 0) {
+            failures.push(verdictMessage(detector, result));
+          }
+        }
+        expect(failures, failures.join("\n")).toEqual([]);
+      });
+    });
+  }
+}
+
+if (process.env.KALZIT_CRAWL_STAGE === "nightly") {
+  crawlTests("nightly", stageBatches("nightly", PLANNED.targets), "");
+} else {
+  crawlTests("gate", stageBatches("gate", gateTargets(PLANNED.targets, CHANGED)), " @smoke");
+  crawlTests("full", stageBatches("full", PLANNED.targets), "");
+}
