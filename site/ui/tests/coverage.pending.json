@@ -1,18 +1,5 @@
 {
   "files": [
-    "IconButton",
-    "ToolbarMenu",
-    "Field",
-    "TextField",
-    "Select",
-    "Hint",
-    "FormAlert",
-    "Checkbox",
-    "Switch",
-    "SegmentedControl",
-    "Tag",
-    "Menu",
-    "ContextMenu",
     "Tabs",
     "Breadcrumbs",
     "Pagination",

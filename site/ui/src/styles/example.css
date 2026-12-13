@@ -43,6 +43,37 @@
     justify-content: flex-start;
   }
 
+  /* A setting's row: its words, then the control. */
+  .s-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /*
+   * A menu shown standing open. The kit draws a menu above its anchor, so the room puts an
+   * empty anchor at its foot and the menu stands over it, as in the kit gallery.
+   */
+  .s-menu-room {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    inline-size: var(--size-menu-min);
+    max-inline-size: 100%;
+    min-block-size: calc(var(--space-16) * 5);
+  }
+
+  .s-menu-anchor {
+    position: relative;
+  }
+
+  /* Up to 48rem the kit opens a menu under its anchor, so the anchor goes to the top. */
+  @media (max-width: 48rem) {
+    .s-menu-room {
+      justify-content: flex-start;
+    }
+  }
+
   /* The cases of a variants example, each named under it. */
   .s-cases {
     display: flex;

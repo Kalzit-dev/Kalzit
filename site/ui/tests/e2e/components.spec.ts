@@ -123,3 +123,56 @@ test("at 360 the options are select fields and the width option is gone", async 
   await expect(page.locator(".s-props__table").first()).toBeHidden();
   await expect(page.getByText(/weitere Props anzeigen/).first()).toBeVisible();
 });
+
+test("menus and lists open inside their example, keyboard first", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/components/toolbar-menu/");
+  const toolbar = page.frameLocator('iframe[data-example="toolbar-menu"]');
+  const actions = toolbar.getByRole("button", { name: "Actions" });
+  await actions.focus();
+  await actions.press("ArrowDown");
+  await expect(toolbar.getByRole("menu", { name: "Actions" })).toBeVisible();
+  await expect(toolbar.getByRole("menuitem", { name: "Open" })).toBeFocused();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  // The menu standing open lies inside its frame, every item in view.
+  await page.goto("/components/menu/");
+  const standing = page.frameLocator('iframe[data-example="menu"]');
+  await expect(standing.getByRole("menu", { name: "Row actions" })).toBeInViewport({ ratio: 1 });
+  await expect(standing.getByRole("menuitem", { name: "Delete" })).toBeInViewport();
+
+  await page.goto("/components/select/");
+  const select = page.frameLocator('iframe[data-example="select"]');
+  await select.getByRole("combobox", { name: "Time zone" }).click();
+  await expect(select.getByRole("listbox")).toBeVisible();
+  await select.getByRole("option", { name: "UTC" }).click();
+  await expect(select.getByRole("combobox", { name: "Time zone" })).toContainText("UTC");
+
+  await page.goto("/components/context-menu/");
+  const context = page.frameLocator('iframe[data-example="context-menu"]');
+  await context.getByText("Service health").click({ button: "right" });
+  await expect(context.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(context.getByRole("menu")).toHaveCount(0);
+});
+
+test("a switch and a check box follow their options and a click", async ({ page }) => {
+  await page.goto("/components/switch/");
+  const frame = page.frameLocator('iframe[data-example="switch"]');
+  const toggle = frame.getByRole("switch", { name: "Show weekends" });
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page
+    .getByRole("radiogroup", { name: "Disabled" })
+    .getByRole("radio", { name: "on" })
+    .click();
+  await expect(toggle).toBeDisabled();
+  await expect(page.locator("#code-switch")).toContainText("disabled");
+
+  await page.goto("/de/komponenten/checkbox/");
+  const box = page.frameLocator('iframe[data-example="checkbox"]').getByRole("checkbox");
+  await page.getByRole("radio", { name: "gemischt" }).click();
+  await expect(box).toHaveJSProperty("indeterminate", true);
+  await expect(page.locator("#code-checkbox")).toContainText("indeterminate");
+});

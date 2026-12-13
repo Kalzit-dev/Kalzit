@@ -35,14 +35,18 @@ function sources() {
 
 /** The written type of a prop in the source: `name?: Type;` in the interface that declares it. */
 function annotation(text, prop) {
-  const pattern = new RegExp(`^\\s*(?:readonly\\s+)?${prop}(\\??):\\s*([^;]+?);?\\s*$`, "m");
-  const match = pattern.exec(text);
-  if (match === null) return null;
-  return match[2]
-    .replace(/\s*\|\s*undefined\b/g, "")
-    .replace(/\s+/g, " ")
-    .replace(/[,;]$/, "")
-    .trim();
+  const pattern = new RegExp(`^\\s*(?:readonly\\s+)?${prop}(\\??):\\s*([^;]+?);?\\s*$`, "gm");
+  // In a union of prop sets (`{ onRemove?: undefined } | { onRemove: () => void }`) the member
+  // that takes the prop says its type; the one that leaves it out says only `undefined`.
+  for (const match of text.matchAll(pattern)) {
+    const written = (match[2] ?? "")
+      .replace(/\s*\|\s*undefined\b/g, "")
+      .replace(/\s+/g, " ")
+      .replace(/[,;]$/, "")
+      .trim();
+    if (written !== "undefined" && written !== "never") return written;
+  }
+  return null;
 }
 
 /** The defaults a component's signature gives its props: `{ size = "medium", … }`. */

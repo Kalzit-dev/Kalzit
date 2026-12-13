@@ -17,6 +17,11 @@ export const STATE: ExampleOption = {
   default: "default",
 };
 
+/** STATE with only some of its values, for a component that has no “Loading”. */
+export function stateOf(...values: readonly string[]): ExampleOption {
+  return { ...STATE, values: STATE.values.filter((entry) => values.includes(entry.value)) };
+}
+
 export const ICON: ExampleOption = {
   id: "icon",
   label: { en: "Icon", de: "Icon" },
