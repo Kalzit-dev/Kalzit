@@ -351,7 +351,6 @@ const sections: SweepPage[] = settingsSections()
 
 const app: SweepPage[] = [
   { name: "administration", path: () => "/admin", ready: anyHeading },
-  { name: "account", path: () => "/account", ready: sectionReady },
   { name: "team", path: (_w, x) => `/admin/org/teams/${x.teamId}`, ready: anyHeading },
   { name: "role", path: (_w, x) => `/admin/org/roles/${x.roleId}`, ready: anyHeading },
   {
@@ -521,14 +520,29 @@ const signedOut: SweepPage[] = [
   },
 ];
 
-export const SWEEP_PAGES: readonly SweepPage[] = [
+export const SWEEP_PAGES: readonly SweepPage[] = uniqueNames([
   ...main,
   ...sections,
   ...app,
   ...SERVER_ADMIN_PAGES,
   ...signedOut,
   ...SERVER_ADMIN_VISITOR_PAGES,
-];
+]);
+
+/**
+ * The pages' names are the titles of the visual suite's tests and the names of its pictures, so
+ * a name twice is an error here, with its name, instead of a runner that stops before any screen.
+ */
+function uniqueNames(pages: SweepPage[]): SweepPage[] {
+  const seen = new Set<string>();
+  for (const { name } of pages) {
+    if (seen.has(name)) {
+      throw new Error(`the sweep pages name "${name}" twice; give each page a name of its own`);
+    }
+    seen.add(name);
+  }
+  return pages;
+}
 
 /**
  * Routes no page above reaches, each with its reason. Routes that only send people on to another
