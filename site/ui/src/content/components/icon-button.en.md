@@ -7,7 +7,7 @@ accessibility:
   - term: "Tooltip"
     text: "Shows on hover and on keyboard focus, hides with Escape until the pointer or the focus leaves (WCAG 1.4.13). Not while the menu or pane it opened is showing."
   - term: "Keys"
-    text: "With `shortcut`, the tooltip shows the keys, and screen readers hear them through `aria-keyshortcuts`."
+    text: "With `shortcut`, the tooltip shows the keys, and screen readers hear them through `aria-keyshortcuts` or, for a key sequence, in the name."
   - term: "Focus"
     text: "A neutral ring, only on `:focus-visible`."
 rules:

@@ -7,7 +7,7 @@ accessibility:
   - term: "Entfernen"
     text: "Der Button zum Entfernen ist durch `removeLabel` benannt, das sagt, was verschwindet: „Filter region = eu entfernen“. Ein Icon allein sagt nichts."
   - term: "Umschalten"
-    text: "Mit `onToggle` ist der ganze Tag ein Button mit `aria-pressed`; der gewählte hat eine leise Füllung."
+    text: "Mit `onToggle` ist der ganze `Tag` ein Button mit `aria-pressed`; der gewählte hat eine leise Füllung."
   - term: "Aussehen"
     text: "Eine neutrale Pille mit Haarlinie, nie ein farbiger Rahmen."
 rules:

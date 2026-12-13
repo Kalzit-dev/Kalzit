@@ -7,7 +7,7 @@ accessibility:
   - term: "Keyboard"
     text: "Space toggles it, as with every check box."
   - term: "Target"
-    text: "The label is part of the target, at least 24 px high."
+    text: "The label is part of the target, so the whole line can be clicked."
   - term: "Mixed"
     text: "`indeterminate` shows the mixed state and is read as such, for a box over a list where some are checked."
   - term: "Look"

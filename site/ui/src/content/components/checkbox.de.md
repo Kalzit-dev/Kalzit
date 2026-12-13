@@ -7,7 +7,7 @@ accessibility:
   - term: "Tastatur"
     text: "Die Leertaste schaltet um, wie bei jeder Checkbox."
   - term: "Ziel"
-    text: "Das Label gehört zum Ziel, mindestens 24 px hoch."
+    text: "Das Label gehört zum Ziel, so lässt sich die ganze Zeile anklicken."
   - term: "Gemischt"
     text: "`indeterminate` zeigt den gemischten Zustand und wird so vorgelesen, für ein Kästchen über einer Liste, in der manche angehakt sind."
   - term: "Aussehen"

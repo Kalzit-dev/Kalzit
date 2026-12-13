@@ -7,7 +7,7 @@ accessibility:
   - term: "Tooltip"
     text: "Erscheint beim Darüberfahren und beim Fokus mit der Tastatur, verschwindet mit Esc, bis Zeiger oder Fokus das Element verlassen (WCAG 1.4.13). Nicht, solange das Menü oder die Fläche offen ist, die es geöffnet hat."
   - term: "Tasten"
-    text: "Mit `shortcut` zeigt der Tooltip die Tasten, und Screenreader hören sie über `aria-keyshortcuts`."
+    text: "Mit `shortcut` zeigt der Tooltip die Tasten, und Screenreader hören sie über `aria-keyshortcuts` oder, bei einer Tastenfolge, im Namen."
   - term: "Fokus"
     text: "Ein neutraler Ring, nur bei `:focus-visible`."
 rules:

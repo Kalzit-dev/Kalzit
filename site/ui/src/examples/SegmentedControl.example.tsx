@@ -16,8 +16,8 @@ export default function SegmentedControlExample({ locale, values }: ExampleProps
       disabled={values.disabled === "on"}
       options={[
         { value: "list", label: text.list },
-        { value: "tiles", label: text.tiles },
-        { value: "map", label: text.map },
+        { value: "cards", label: text.cards },
+        { value: "graph", label: text.graph },
       ]}
     />
   );

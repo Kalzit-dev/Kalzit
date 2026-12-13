@@ -12,8 +12,8 @@ accessibility:
     text: "A value with `disabled` stays in view and cannot be chosen."
 rules:
   - do:
-      code: 'options={[{ value: "list", label: "List" }, { value: "tiles", label: "Tiles" }]}'
-      text: "Two to four short words."
+      code: 'options={[{ value: "list", label: "List" }, { value: "cards", label: "Cards" }]}'
+      text: "A few short words."
     dont:
       code: 'options={zones.map(…)}'
       text: "A long list squeezed into a row: that is a `Select`."

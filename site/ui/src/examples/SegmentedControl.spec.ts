@@ -2,8 +2,8 @@ import { onOff } from "./options";
 import type { ExampleSpec } from "./types";
 
 export const SEGMENTED_TEXT = {
-  en: { label: "View", list: "List", tiles: "Tiles", map: "Map" },
-  de: { label: "Ansicht", list: "Liste", tiles: "Kacheln", map: "Karte" },
+  en: { label: "View", list: "List", cards: "Cards", graph: "Graph" },
+  de: { label: "Ansicht", list: "Liste", cards: "Karten", graph: "Graph" },
 };
 
 export const spec: ExampleSpec = {
@@ -29,8 +29,8 @@ export const spec: ExampleSpec = {
       ...(values.disabled === "on" ? ["  disabled"] : []),
       "  options={[",
       `    { value: "list", label: "${text.list}" },`,
-      `    { value: "tiles", label: "${text.tiles}" },`,
-      `    { value: "map", label: "${text.map}" },`,
+      `    { value: "cards", label: "${text.cards}" },`,
+      `    { value: "graph", label: "${text.graph}" },`,
       "  ]}",
       "/>",
     ].join("\n");
