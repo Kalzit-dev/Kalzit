@@ -6,12 +6,14 @@
 export const LOCALES = ["en", "de"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-/** The pages the site has, by id. Pages per pattern join with their PR. */
+/** The pages the site has, by id. */
 const PAGES = {
   home: { en: "/", de: "/de/" },
   "getting-started": { en: "/getting-started/", de: "/de/erste-schritte/" },
   foundations: { en: "/foundations/", de: "/de/grundlagen/" },
   components: { en: "/components/", de: "/de/komponenten/" },
+  patterns: { en: "/patterns/", de: "/de/muster/" },
+  accessibility: { en: "/accessibility/", de: "/de/barrierefreiheit/" },
   changes: { en: "/changelog/", de: "/de/aenderungen/" },
   // The 404 page has no address of its own; its language link leads to the start page.
   "not-found": { en: "/", de: "/de/" },
@@ -29,12 +31,25 @@ export const FOUNDATIONS = {
 export type FoundationId = keyof typeof FOUNDATIONS;
 export const FOUNDATION_IDS = Object.keys(FOUNDATIONS) as FoundationId[];
 
+/** The five pattern pages (board UiSite, frames 1 and 8) and their address names. */
+export const PATTERNS = {
+  forms: { en: "forms", de: "formulare" },
+  dialogs: { en: "dialogs", de: "dialoge" },
+  "page-actions": { en: "page-actions", de: "aktionen-im-seitenkopf" },
+  "empty-states": { en: "empty-states", de: "leere-zustaende" },
+  errors: { en: "errors", de: "fehler" },
+} as const satisfies Record<string, Record<Locale, string>>;
+export type PatternId = keyof typeof PATTERNS;
+export const PATTERN_IDS = Object.keys(PATTERNS) as PatternId[];
+
 export type StaticPageId = keyof typeof PAGES;
 /** A component page: `component:<slug>`. */
 export type ComponentPageId = `component:${string}`;
 /** A foundations page: `foundation:<id>`. */
 export type FoundationPageId = `foundation:${FoundationId}`;
-export type PageId = StaticPageId | ComponentPageId | FoundationPageId;
+/** A pattern page: `pattern:<id>`. */
+export type PatternPageId = `pattern:${PatternId}`;
+export type PageId = StaticPageId | ComponentPageId | FoundationPageId | PatternPageId;
 
 export function isLocale(value: unknown): value is Locale {
   return (LOCALES as readonly unknown[]).includes(value);
@@ -49,6 +64,10 @@ export function pathFor(page: PageId, locale: Locale): string {
   if (page.startsWith("foundation:")) {
     const id = page.slice("foundation:".length) as FoundationId;
     return `${PAGES.foundations[locale]}${FOUNDATIONS[id][locale]}/`;
+  }
+  if (page.startsWith("pattern:")) {
+    const id = page.slice("pattern:".length) as PatternId;
+    return `${PAGES.patterns[locale]}${PATTERNS[id][locale]}/`;
   }
   return PAGES[page as StaticPageId][locale];
 }

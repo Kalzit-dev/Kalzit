@@ -97,6 +97,9 @@ const themeFrames = ["calcite", "paper", "graphite", "night"] as const;
       <section class="s-bento__card s-bento__card--full" aria-labelledby="card-patterns">
         <h2 id="card-patterns" class="s-bento__title">{cards.patterns.title}</h2>
         <p class="s-bento__text">{cards.patterns.text}</p>
+        <p class="s-bento__stage">
+          <a href={pathFor("patterns", locale)}>{cards.patterns.link}</a>
+        </p>
       </section>
     </div>
     <p class="s-bento__caption">

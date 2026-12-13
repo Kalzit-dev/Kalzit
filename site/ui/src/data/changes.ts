@@ -35,17 +35,37 @@ export function kitLines(markdown: string): string[] {
   return items;
 }
 
-const marked = new Marked({ gfm: true });
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
 
 /**
- * One line as HTML: emphasis and code stay; a link becomes its text, as on Kalzit's About page,
- * because the notes' links are relative to their folder and the lines read well without them.
+ * Only the Markdown the page renders turns into HTML: raw HTML in a note shows as text, because
+ * the line goes into the page as HTML (set:html).
  */
+const marked = new Marked({
+  gfm: true,
+  renderer: {
+    html: ({ text }) => escapeHtml(text),
+    // Only http and https become a link, marked as one to another site (the notes are English,
+    // like this text). A relative link (the notes' links point into their folder) and any other
+    // scheme, such as javascript:, stay their text; a picture stays its description.
+    link({ href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      if (!/^https?:\/\//i.test(href)) return label;
+      return `<a class="s-external" href="${escapeHtml(href)}" rel="noopener">${label}<span class="s-sr-only"> (opens another site)</span></a>`;
+    },
+    image: ({ text }) => escapeHtml(text),
+  },
+});
+
+/** One line as HTML: emphasis, code and web links stay; everything else becomes text. */
 export function lineHtml(markdown: string): string {
-  const plain = markdown
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-  return marked.parseInline(plain, { async: false });
+  return marked.parseInline(markdown, { async: false });
 }
 
 /** "0.8.10" after "0.8.9": the parts compared as numbers. */
@@ -64,8 +84,20 @@ export interface Change {
   version: string | null;
   /** The kit lines as HTML; empty for a version from before the section. */
   lines: string[];
-  /** The note on GitHub, the repository path below docs/releases. */
+  /** The note on GitHub: the repository path and the ref (the version's tag, or main). */
   source: string;
+  ref: string;
+}
+
+/**
+ * Versions without a tag of their own: 0.1.0 came before releases were tagged. Their notes are
+ * linked on main; every other version links to its notes as they stood at its tag.
+ */
+const UNTAGGED = new Set(["0.1.0"]);
+
+/** The ref a version's notes are linked at. */
+export function refOf(version: string): string {
+  return UNTAGGED.has(version) ? "main" : `v${version}`;
 }
 
 /**
@@ -88,12 +120,14 @@ export function changes(dir: string = RELEASES_DIR): Change[] {
     version,
     lines: kitLines(readFileSync(resolve(dir, `v${version}.md`), "utf8")).map(lineHtml),
     source: `docs/releases/v${version}.md`,
+    ref: refOf(version),
   }));
   if (pending.length > 0) {
     list.unshift({
       version: null,
       lines: pending.map(lineHtml),
       source: "docs/releases/unreleased",
+      ref: "main",
     });
   }
   return list;

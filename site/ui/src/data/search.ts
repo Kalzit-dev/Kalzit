@@ -1,6 +1,6 @@
 import { ICON_NAMES, iconMotion } from "../../../../ui/src/components/Icon";
 import { t } from "../i18n";
-import { FOUNDATION_IDS, type Locale, pathFor } from "../i18n/routes";
+import { FOUNDATION_IDS, type Locale, PATTERN_IDS, pathFor } from "../i18n/routes";
 import type { Entry } from "../islands/searchMatch";
 import { wordsOf } from "../islands/searchMatch";
 import { pageText } from "./components";
@@ -9,6 +9,7 @@ import { GROUPS, slugOf } from "./groups";
 import { guideSections } from "./guide";
 import { internalComponents } from "./internal";
 import { componentPages } from "./pages";
+import { patternText } from "./patterns";
 import { propsOf } from "./props";
 import { tokenAnchor, tokens } from "./tokens";
 
@@ -116,6 +117,43 @@ export function searchIndex(locale: Locale): Entry[] {
         group.title[locale],
         text.components.title,
         `${pathFor("components", locale)}#${group.id}`,
+      ),
+    ),
+    page(text.patterns.title, text.patterns.description, pathFor("patterns", locale)),
+    ...PATTERN_IDS.flatMap((id) => {
+      const href = pathFor(`pattern:${id}`, locale);
+      const title = text.patterns.pages[id].title;
+      const content = patternText(id, locale);
+      return [
+        page(title, `${content.lead} ${content.rule}`, href),
+        ...content.sections.map((section) =>
+          page(section.title, `${title} ${section.text}`, `${href}#${section.id}`),
+        ),
+        ...(content.table === undefined
+          ? []
+          : [page(content.table.title, title, `${href}#${content.table.id}`)]),
+      ];
+    }),
+    page(
+      text.accessibility.title,
+      text.accessibility.description,
+      pathFor("accessibility", locale),
+    ),
+    ...(
+      [
+        ["checks", "checksTitle", "checks"],
+        ["keyboard", "keyboardTitle", "keyboardSource"],
+        ["focus", "focusTitle", "focus"],
+        ["color", "colorTitle", "color"],
+        ["forced-colors", "forcedTitle", "forced"],
+        ["motion", "motionTitle", "motion"],
+        ["gaps", "gapsTitle", "noGaps"],
+      ] as const
+    ).map(([anchor, title, detail]) =>
+      page(
+        text.accessibility[title],
+        `${text.accessibility.title} ${text.accessibility[detail]}`,
+        `${pathFor("accessibility", locale)}#${anchor}`,
       ),
     ),
     page(text.changes.title, text.changes.description, pathFor("changes", locale)),

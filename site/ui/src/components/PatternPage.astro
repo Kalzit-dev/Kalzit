@@ -1,0 +1,138 @@
+---
+import { pageText } from "../data/components";
+import { slugOf } from "../data/groups";
+import { kitFiles } from "../data/kit";
+import { inline, patternText } from "../data/patterns";
+import { fill, t } from "../i18n";
+import { type Locale, PATTERN_IDS, type PatternId, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+import ExampleFrame from "./ExampleFrame.astro";
+
+interface Props {
+  locale: Locale;
+  id: PatternId;
+}
+
+const { locale, id } = Astro.props;
+const text = t(locale);
+const words = text.patterns;
+const name = words.pages[id].title;
+const content = patternText(id, locale);
+// Each component links to its page; one that shares a file (FormDialog on Dialog) to its anchor.
+const files = kitFiles();
+const parts = content.components.map((component) => {
+  const file = files.find((entry) => entry.exports.includes(component))?.file;
+  if (file === undefined || pageText(file, locale) === null) {
+    throw new Error(`Pattern ${id}: no component page for ${component}`);
+  }
+  const page = pathFor(`component:${slugOf(file)}`, locale);
+  return { name: component, href: component === file ? page : `${page}#${slugOf(component)}` };
+});
+
+const toc = [
+  { id: "rule", label: words.rule },
+  ...content.sections.map((section) => ({ id: section.id, label: section.title })),
+  ...(content.table === undefined ? [] : [{ id: content.table.id, label: content.table.title }]),
+  { id: "components", label: words.inExample },
+];
+
+// Previous and next follow the navigation: from the overview through the five to Accessibility.
+const index = PATTERN_IDS.indexOf(id);
+const before = PATTERN_IDS[index - 1];
+const after = PATTERN_IDS[index + 1];
+const previous =
+  before === undefined
+    ? { label: words.title, href: pathFor("patterns", locale) }
+    : { label: words.pages[before].title, href: pathFor(`pattern:${before}`, locale) };
+const next =
+  after === undefined
+    ? { label: text.nav.accessibility, href: pathFor("accessibility", locale) }
+    : { label: words.pages[after].title, href: pathFor(`pattern:${after}`, locale) };
+---
+
+{/*
+  A pattern (board UiSite, frame 8): a rule with live examples made of real components, each with
+  the code it shows. The text comes from src/content/patterns; the examples are pages of their own
+  (/example/<name>/) like on the component pages.
+*/}
+<Docs locale={locale} page={`pattern:${id}`} title={`${name} · ${text.meta.siteName}`} description={content.lead} toc={toc}>
+  <header slot="head" class="s-head">
+    <nav class="s-crumbs" aria-label={text.nav.sections}>
+      <a href={pathFor("patterns", locale)}>{words.title}</a>
+    </nav>
+    <h1 class="s-head__title">{name}</h1>
+    <p class="s-head__lead">{content.lead}</p>
+  </header>
+
+  <section class="s-section" aria-labelledby="rule">
+    <h2 id="rule">{words.rule}</h2>
+    <p class="s-pattern__rule" set:html={inline(content.rule)} />
+  </section>
+
+  {
+    content.sections.map((section) => (
+      <section class="s-section" aria-labelledby={section.id}>
+        <h2 id={section.id}>{section.title}</h2>
+        <p set:html={inline(section.text)} />
+        {section.example !== undefined && (
+          <div class="s-example-host">
+            <ExampleFrame name={section.example} locale={locale} title={fill(words.frameTitle, { name: section.title })} />
+          </div>
+        )}
+        {section.code !== undefined && (
+          <pre class="s-code" tabindex="0" aria-label={`${words.code}: ${section.title}`}><code>{section.code.trimEnd()}</code></pre>
+        )}
+      </section>
+    ))
+  }
+
+  {
+    content.table !== undefined && (
+      <section class="s-section" aria-labelledby={content.table.id}>
+        <h2 id={content.table.id}>{content.table.title}</h2>
+        <div class="s-table-wrap">
+          <table class="s-table">
+            <thead>
+              <tr>
+                {content.table.head.map((cell) => (
+                  <th scope="col">{cell}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {content.table.rows.map((row) => (
+                <tr>
+                  {row.map((cell, at) => (at === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="s-section" aria-labelledby="components">
+    <h2 id="components">{words.inExample}</h2>
+    <ul class="s-pattern__parts" role="list">
+      {
+        parts.map((part) => (
+          <li>
+            <a href={part.href}><code>{part.name}</code></a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <nav class="s-pager" aria-label={`${text.nav.previous}, ${text.nav.next}`}>
+    <a href={previous.href} rel="prev">
+      <span class="s-pager__label">{text.nav.previous}</span>
+      <span>{previous.label}</span>
+    </a>
+    <a class="s-pager__next" href={next.href} rel="next">
+      <span class="s-pager__label">{text.nav.next}</span>
+      <span>{next.label}</span>
+    </a>
+  </nav>
+</Docs>

@@ -55,7 +55,7 @@ const toc = [
           <p class="s-source">
             <a
               class="s-external"
-              href={change.version === null ? LINKS.tree(change.source) : LINKS.source(change.source)}
+              href={change.version === null ? LINKS.tree(change.source) : LINKS.sourceAt(change.ref, change.source)}
               rel="noopener"
             >
               {change.version === null ? page.mainSource : fill(page.source, { version: name })}
@@ -75,7 +75,7 @@ const toc = [
         <ul class="s-change__earlier" role="list">
           {earlier.map((change) => (
             <li>
-              <a class="s-external" href={LINKS.source(change.source)} rel="noopener">
+              <a class="s-external" href={LINKS.sourceAt(change.ref, change.source)} rel="noopener">
                 {change.version}
                 <span class="s-sr-only">
                   {" "}
