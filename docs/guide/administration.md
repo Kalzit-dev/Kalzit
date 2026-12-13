@@ -460,7 +460,7 @@ returns on its own when it is not healthy. In a container, update the image.
 ### Offline
 
 For servers without internet access: download the `.kalzit-update` package from the GitHub release
-of `MouseWerk/Kalzit`, carry it over and drop it on the Updates page. It is verified (Ed25519
+of `Kalzit-dev/Kalzit`, carry it over and drop it on the Updates page. It is verified (Ed25519
 against the built-in key, the version must be newer) and then installed like an online update.
 
 ### Backups and rollback

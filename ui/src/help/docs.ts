@@ -5,7 +5,7 @@
  */
 declare const __KALZIT_VERSION__: string;
 
-export const REPOSITORY_URL = "https://github.com/MouseWerk/Kalzit";
+export const REPOSITORY_URL = "https://github.com/Kalzit-dev/Kalzit";
 
 /** The git tag of the release this build belongs to. */
 export const DOCS_REF = `v${__KALZIT_VERSION__}`;

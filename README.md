@@ -7,14 +7,14 @@
 <p align="center"><strong>Your data, in the shape it already has.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/MouseWerk/Kalzit/releases/latest"><img src="https://img.shields.io/github/v/release/MouseWerk/Kalzit?label=release" alt="Latest release"></a>
+  <a href="https://github.com/Kalzit-dev/Kalzit/releases/latest"><img src="https://img.shields.io/github/v/release/Kalzit-dev/Kalzit?label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey" alt="Platforms: Windows and Linux">
 </p>
 
 <p align="center">
   <a href="https://kalzit.dev/">Website</a> ·
-  <a href="https://github.com/MouseWerk/Kalzit/releases/latest">Download</a> ·
+  <a href="https://github.com/Kalzit-dev/Kalzit/releases/latest">Download</a> ·
   <a href="docs/guide/README.md">User guide</a> ·
   <a href="docs/releases/v0.8.7.md">Release notes</a>
 </p>
@@ -434,7 +434,7 @@ Your sign-ins, with this session marked and refused attempts with their reason.
 
 ## Quick start
 
-Every [release](https://github.com/MouseWerk/Kalzit/releases/latest) carries these downloads:
+Every [release](https://github.com/Kalzit-dev/Kalzit/releases/latest) carries these downloads:
 
 | System | Download | Guide |
 |---|---|---|
@@ -449,18 +449,18 @@ You can also build Kalzit from source (below). Either way the result is one bina
 
 ### Docker
 
-The image `ghcr.io/mousewerk/kalzit` runs on Linux (amd64 and arm64) and on Docker Desktop for
+The image `ghcr.io/kalzit-dev/kalzit` runs on Linux (amd64 and arm64) and on Docker Desktop for
 Windows and macOS. It keeps its data in the volume `/var/lib/kalzit` and listens on port 3000.
 The package on ghcr.io is private: with access to it, log in first (`docker login ghcr.io`).
 Everyone else downloads the image for their processor from the
-[releases](https://github.com/MouseWerk/Kalzit/releases) (from 0.7.4 on), checks it with its
+[releases](https://github.com/Kalzit-dev/Kalzit/releases) (from 0.7.4 on), checks it with its
 cosign-signed checksum file and loads it with `docker load` or `podman load`, as described in
 [Loading the image from the release](docs/guide/installation.md#loading-the-image-from-the-release).
-Either way the image is then called `ghcr.io/mousewerk/kalzit:<version>`:
+Either way the image is then called `ghcr.io/kalzit-dev/kalzit:<version>`:
 
 ```sh
 v=0.8.7   # the release you use
-docker run -d --name kalzit -p 3000:3000 -v kalzit-data:/var/lib/kalzit "ghcr.io/mousewerk/kalzit:$v"
+docker run -d --name kalzit -p 3000:3000 -v kalzit-data:/var/lib/kalzit "ghcr.io/kalzit-dev/kalzit:$v"
 docker exec kalzit kalzit setup-code     # the one-time setup code for the first start
 ```
 
@@ -487,7 +487,7 @@ The UI is built first, because the server embeds `ui/dist` at compile time.
 Linux:
 
 ```sh
-git clone https://github.com/MouseWerk/Kalzit.git
+git clone https://github.com/Kalzit-dev/Kalzit.git
 cd Kalzit/ui
 npm ci
 npm run build
@@ -498,7 +498,7 @@ cargo build --release --locked
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/MouseWerk/Kalzit.git
+git clone https://github.com/Kalzit-dev/Kalzit.git
 cd Kalzit\ui
 npm ci
 npm run build
@@ -736,12 +736,12 @@ counted, and nothing on this list is promised for a date.
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull
 request workflow, the checks and the code rules, and follow the
 [Code of Conduct](CODE_OF_CONDUCT.md). Bugs and ideas go to
-[GitHub issues](https://github.com/MouseWerk/Kalzit/issues/new/choose).
+[GitHub issues](https://github.com/Kalzit-dev/Kalzit/issues/new/choose).
 
 ## Security
 
 Please do not report vulnerabilities in public issues. Use
-[GitHub's private vulnerability reporting](https://github.com/MouseWerk/Kalzit/security/advisories/new);
+[GitHub's private vulnerability reporting](https://github.com/Kalzit-dev/Kalzit/security/advisories/new);
 see [SECURITY.md](SECURITY.md).
 
 ## License

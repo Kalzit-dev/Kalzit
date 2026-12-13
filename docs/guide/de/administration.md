@@ -491,7 +491,7 @@ Container aktualisierst du das Image.
 ### Offline
 
 Für Server ohne Internetzugang: Lade das `.kalzit-update`-Paket aus dem GitHub-Release von
-`MouseWerk/Kalzit` herunter, bring es hinüber und zieh es auf die Seite Updates. Es wird geprüft
+`Kalzit-dev/Kalzit` herunter, bring es hinüber und zieh es auf die Seite Updates. Es wird geprüft
 (Ed25519 gegen den eingebauten Schlüssel, die Version muss neuer sein) und dann wie ein
 Online-Update installiert.
 

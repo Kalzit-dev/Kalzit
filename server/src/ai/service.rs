@@ -35,6 +35,11 @@ pub struct AiRuntime {
     /// start at the same moment see each other's reservations. Within one server process; with
     /// several processes on one database, each may admit one call over a limit.
     admission: tokio::sync::Mutex<()>,
+    /// The number of calls that gave their place back so far, after the call ended (an answered
+    /// call is settled and audited by then).
+    ended: tokio::sync::watch::Sender<usize>,
+    /// The number of calls that passed their first event on to their caller so far.
+    answered: tokio::sync::watch::Sender<usize>,
 }
 
 #[derive(Default)]
@@ -72,6 +77,8 @@ impl Drop for Slot {
         running.total = running.total.saturating_sub(1);
         release(&mut running.per_org, &self.org_id);
         release(&mut running.per_user, &self.user_id);
+        drop(running);
+        self.runtime.ended.send_modify(|n| *n += 1);
     }
 }
 
@@ -117,6 +124,16 @@ impl AiRuntime {
     /// Calls running now.
     pub fn running(&self) -> usize {
         self.running.lock_or_recover().total
+    }
+
+    /// Follows the number of calls that have ended and given their place back.
+    pub fn ended(&self) -> tokio::sync::watch::Receiver<usize> {
+        self.ended.subscribe()
+    }
+
+    /// Follows the number of calls that have passed their first event on to their caller.
+    pub fn answered(&self) -> tokio::sync::watch::Receiver<usize> {
+        self.answered.subscribe()
     }
 }
 
@@ -722,33 +739,51 @@ pub async fn complete(
     Ok(out)
 }
 
-/// A streamed call for `caller`. Everything after the admission runs in a task of its own: the
-/// events come as the provider sends them, and when the answer ends, fails, or the stream is
-/// dropped (which cancels the call), the task gives back the place, settles the tokens and writes
-/// the audit entry. A provider that sent no usage is counted by estimate: its input from the
-/// request, its output from what arrived; a call cut short counts at least what arrived.
+/// A streamed call for `caller`. The call runs in a task of its own from its first poll, the
+/// admission included: the events come as the provider sends them, and when the answer ends,
+/// fails, or the stream is dropped (which cancels the call), the task gives back the place,
+/// settles the tokens and writes the audit entry. A caller that goes away during the admission
+/// cannot tear it: once the request is counted and its budget reserved, the call is settled and
+/// audited, as `cancelled` without tokens when the caller left before the provider answered
+/// (and the provider is not asked at all when the caller left during the admission). A provider that sent no usage is counted by estimate:
+/// its input from the request, its output from what arrived; a call cut short counts at least
+/// what arrived.
 pub async fn stream(
     state: &AppState,
     caller: &Caller,
     request: &ChatRequest,
     cancel: &CancellationToken,
 ) -> ApiResult<impl Stream<Item = Result<ChatEvent, ApiError>> + Send + use<>> {
-    let admitted = admit(state, caller, request).await?;
     // A token of its own, so dropping the stream stops the provider without touching the caller's.
     let call = cancel.child_token();
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<ChatEvent, ApiError>>(64);
-    let (started_tx, started_rx) = tokio::sync::oneshot::channel::<Result<(), ApiError>>();
+    let (mut started_tx, started_rx) = tokio::sync::oneshot::channel::<Result<(), ApiError>>();
     let state = state.clone();
     let caller = caller.clone();
     let request = request.clone();
     tokio::spawn(crate::audit::carry(async move {
         let _stop = call.clone().drop_guard();
+        let admitted = match admit(&state, &caller, &request).await {
+            Ok(admitted) => admitted,
+            Err(e) => {
+                let _ = started_tx.send(Err(e));
+                return;
+            }
+        };
         let input_estimate = estimate_tokens(request_chars(&request));
         let mut reported: Option<Usage> = None;
         let mut received_chars = 0usize;
         let mut result = Ok(());
         let mut started = false;
-        match admitted.provider.stream(&request, &call).await {
+        let mut passed_on = false;
+        // A caller that goes away during the admission or while the provider has not answered
+        // yet cancels the call: in the first case nothing leaves for the provider.
+        let asked = tokio::select! {
+            biased;
+            () = started_tx.closed() => Err(AiError::Cancelled),
+            r = admitted.provider.stream(&request, &call) => r,
+        };
+        match asked {
             Err(e) => {
                 let _ = started_tx.send(Err(provider_error(&e)));
                 result = Err(e);
@@ -778,6 +813,10 @@ pub async fn stream(
                             if tx.send(Ok(event)).await.is_err() {
                                 result = Err(AiError::Cancelled);
                                 break;
+                            }
+                            if !passed_on {
+                                passed_on = true;
+                                state.ai.answered.send_modify(|n| *n += 1);
                             }
                         }
                         Some(Err(e)) => {

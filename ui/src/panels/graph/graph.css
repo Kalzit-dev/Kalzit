@@ -198,6 +198,15 @@
     min-height: var(--size-graph-min-panel);
   }
 
+  /*
+   * A sheet beside the drawing (style, details) is text: at the drawing's small minimum it became
+   * a window of a few lines that cut its sentences in half. While one is open the body keeps the
+   * full minimum and a short panel scrolls as a whole.
+   */
+  .panel-card .graph__body:has(> .graph__details) {
+    min-height: var(--size-graph-sheet-min-panel);
+  }
+
   .graph__stage {
     position: relative;
     min-width: 0;

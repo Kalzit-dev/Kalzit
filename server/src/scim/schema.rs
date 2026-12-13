@@ -16,7 +16,7 @@ const SCHEMA_SCHEMA: &str = "urn:ietf:params:scim:schemas:core:2.0:Schema";
 pub fn service_provider_config(ctx: &Ctx<'_>) -> Response {
     let body = json!({
         "schemas": [CONFIG_SCHEMA],
-        "documentationUri": "https://github.com/MouseWerk/Kalzit/blob/main/docs/api/scim.md",
+        "documentationUri": "https://github.com/Kalzit-dev/Kalzit/blob/main/docs/api/scim.md",
         "patch": { "supported": true },
         "bulk": { "supported": false, "maxOperations": 0, "maxPayloadSize": 0 },
         "filter": { "supported": true, "maxResults": MAX_RESULTS },

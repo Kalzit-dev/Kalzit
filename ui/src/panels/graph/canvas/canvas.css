@@ -480,8 +480,9 @@
 
   /* The minimap, bottom right: dots and the visible part in the element's own neutral color. */
   /*
-   * The minimap in the corner, its fold button inside its top right corner; folded, the
-   * "Minimap" button stands in that place (owner decision 2026-11-30).
+   * The minimap in the corner, its fold button inside its top right corner. Folded, the
+   * "Minimap" button sits in the same corner, at the open minimap's inset from the drawing's
+   * right and bottom edge, so opening and closing do not jump (owner, 13 Dec, issue #636).
    */
   .graph-minimap {
     grid-column: 3;
@@ -515,19 +516,6 @@
     min-block-size: var(--size-target-min);
     padding: 0;
     background: var(--bg-surface);
-  }
-
-  /* Folded, the place keeps the minimap's height, so the button stays at its top; the empty
-     rest of it lets the pointer through to the drawing. In a small panel the button sits in
-     the corner itself. */
-  .graph-canvas__bottom > .graph-minimap:not([data-open], [data-small]) {
-    block-size: var(--size-graph-minimap-height);
-    align-content: start;
-    pointer-events: none;
-  }
-
-  .graph-minimap > .tip-anchor {
-    pointer-events: auto;
   }
 
   .graph-minimap__show {

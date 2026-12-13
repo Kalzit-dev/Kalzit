@@ -1009,6 +1009,9 @@
   :root {
     --size-graph-min: 12rem;
     --size-graph-min-panel: 6rem;
+    /* The least a sheet beside the drawing (style, details) gets in a dashboard panel: its opening
+       lines whole; a shorter panel scrolls as a whole. */
+    --size-graph-sheet-min-panel: 16rem;
     /* The graph canvas's minimap (MINIMAP_WIDTH and MINIMAP_HEIGHT in canvas/Minimap.tsx). */
     --size-graph-minimap-width: 8.25rem;
     --size-graph-minimap-height: 5.5rem;

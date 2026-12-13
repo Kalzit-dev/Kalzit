@@ -13,7 +13,7 @@ section: web
 priority: optional
 maintainer: Maurice Kleindienst <kleindiema@gmail.com>
 vendor: MouseWerk
-homepage: https://github.com/MouseWerk/Kalzit
+homepage: https://github.com/Kalzit-dev/Kalzit
 license: AGPL-3.0-only
 description: |
   Self-hosted platform to visualize and analyze data.

@@ -32,7 +32,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-kalzit-plugin-sdk = { git = "https://github.com/MouseWerk/Kalzit" }
+kalzit-plugin-sdk = { git = "https://github.com/Kalzit-dev/Kalzit" }
 serde_json = "1"
 ```
 
@@ -225,7 +225,7 @@ kalzit-plugin verify --package dev.example.counter-0.1.0.zip --public-key <base6
 ```
 
 Run the tool from the Kalzit repository with `cargo run -p kalzit-plugin-tool --bin kalzit-plugin --`
-or install it with `cargo install --git https://github.com/MouseWerk/Kalzit kalzit-plugin-tool`.
+or install it with `cargo install --git https://github.com/Kalzit-dev/Kalzit kalzit-plugin-tool`.
 
 - `--file <path in the package>=<file>` adds a file, `--dir <directory>` every file below it.
   Every file of the package is listed in `[files]` with its SHA-256, and the signature covers the

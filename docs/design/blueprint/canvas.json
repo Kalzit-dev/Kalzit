@@ -417,6 +417,14 @@
       "w": 1440,
       "x": 62320,
       "y": 0
+    },
+    "UiSite.dc.html": {
+      "expand": "fill",
+      "h": 15900,
+      "title": "ui.kalzit.dev: the kit's documentation site (approved)",
+      "w": 1440,
+      "x": 63840,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -489,7 +497,8 @@
     "KitCss087.dc.html",
     "Graph087.dc.html",
     "SettingsRedesign2.dc.html",
-    "Graph088.dc.html"
+    "Graph088.dc.html",
+    "UiSite.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
