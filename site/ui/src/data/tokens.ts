@@ -320,6 +320,13 @@ function readTokens(css: string): Token[] {
 
 /** WCAG contrast of two plain oklch() colors, rounded to one decimal place. */
 export function contrastOf(foreground: string, background: string): number {
+  // The measure reads lightness, chroma and hue only: a see-through color would get the ratio of
+  // its opaque twin. The build stops instead of printing a wrong number.
+  for (const color of [foreground, background]) {
+    if (!isPlainColor(color)) {
+      throw new Error(`No contrast for ${color}: the measure needs an opaque oklch() color.`);
+    }
+  }
   return Math.round(contrastRatio(foreground, background) * 10) / 10;
 }
 
@@ -330,9 +337,12 @@ export function token(name: string, list: readonly Token[] = tokens()): Token {
   return found;
 }
 
-/** Whether a value worked out to one plain color the page can draw and measure. */
+/**
+ * Whether a value worked out to one plain, opaque color the page can draw and measure. An alpha
+ * (`oklch(50% 0 0 / 40%)`) does not count: its look depends on what lies below it.
+ */
 export function isPlainColor(value: string): boolean {
-  return /^oklch\([^()]*\)$/.test(value);
+  return /^oklch\([^()/]*\)$/.test(value);
 }
 
 /** The anchor of a token on the tokens page. */

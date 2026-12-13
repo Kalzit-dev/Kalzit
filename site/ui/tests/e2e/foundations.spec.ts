@@ -157,9 +157,11 @@ test.describe("the search", () => {
     await expect(dialog).toBeVisible();
     const field = dialog.getByRole("combobox", { name: "Search the kit" });
     await expect(field).toBeFocused();
-    await field.fill("load");
-    const skeleton = dialog.getByRole("option", { name: /^Skeleton · loading/ });
-    await expect(skeleton).toBeVisible();
+    // The ranking by the words of a page is held in the unit tests with fixed entries; here
+    // a component's name finds its page and the props that belong to it.
+    await field.fill("button");
+    const button = dialog.getByRole("option", { name: /^Button\b/ }).first();
+    await expect(button).toBeVisible();
     await expect(dialog.getByRole("group", { name: "Props" })).toBeVisible();
     await expectAxeClean(page);
 
@@ -171,14 +173,28 @@ test.describe("the search", () => {
     const chosen = dialog.locator("[role='option'][aria-selected='true']");
     await expect(chosen).toHaveCount(1);
 
-    await skeleton.hover();
+    // Ctrl+K inside the open dialog stays with the site: the browser's own search does not open.
+    const prevented = await field.evaluate((element) => {
+      const event = new KeyboardEvent("keydown", {
+        key: "k",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+    await expect(dialog).toBeVisible();
+
+    await button.hover();
     await field.press("Enter");
-    await expect(page).toHaveURL(/\/components\/skeleton\/$/);
+    await expect(page).toHaveURL(/\/components\/button\/$/);
     expect(seen.external).toEqual([]);
     expect(seen.errors).toEqual([]);
   });
 
-  test("opens with Ctrl+K in German, finds Laden, and says when nothing is found", async ({
+  test("opens with Ctrl+K in German, finds a component, and says when nothing is found", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
@@ -188,8 +204,8 @@ test.describe("the search", () => {
     const dialog = page.getByRole("dialog", { name: "Suchen" });
     const field = dialog.getByRole("combobox", { name: "Im Kit suchen" });
     await expect(field).toBeFocused();
-    await field.fill("Laden");
-    await expect(dialog.getByRole("option", { name: /^Skeleton · Laden/ })).toBeVisible();
+    await field.fill("Table");
+    await expect(dialog.getByRole("option", { name: /^Table\b/ }).first()).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectAxeClean(page);
 

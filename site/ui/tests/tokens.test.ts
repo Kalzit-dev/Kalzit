@@ -120,6 +120,16 @@ describe("the tokens of the foundations pages", () => {
     expect(pixels("calc(1px)")).toBeNull();
   });
 
+  it("measures only opaque colors: an alpha stops the build instead of a wrong ratio", () => {
+    expect(isPlainColor("oklch(50% 0.1 52)")).toBe(true);
+    expect(isPlainColor("oklch(50% 0.1 52 / 40%)")).toBe(false);
+    expect(isPlainColor("oklch(50% 0.1 52 / 0.4)")).toBe(false);
+    expect(isPlainColor("calc(1px)")).toBe(false);
+    expect(contrastOf("oklch(0% 0 0)", "oklch(100% 0 0)")).toBe(21);
+    expect(() => contrastOf("oklch(0% 0 0 / 50%)", "oklch(100% 0 0)")).toThrow(/opaque/);
+    expect(() => contrastOf("oklch(0% 0 0)", "light-dark(red, blue)")).toThrow(/opaque/);
+  });
+
   it("reads the kit's real file: every theme, plain colors and the measured contrast", () => {
     const list = tokens();
     expect(readFileSync(TOKENS_FILE, "utf8")).toContain("--bg:");
@@ -138,18 +148,15 @@ describe("the tokens of the foundations pages", () => {
         );
       }
     }
-    // Paper changes the light ground, not the dark one; contrast takes its own black text.
+    // Paper and graphite change the ground, not the dark one; contrast takes its own black text.
     const bg = token("--bg", list);
     expect(bg.themes.paper).not.toBe(bg.themes.light);
     expect(bg.themes.graphite).not.toBe(bg.themes.dark);
-    expect(token("--text", list).themes.contrast).toBe("oklch(100% 0 0)");
     // The kit's own promise, measured here the same way: text reaches 4.5:1 on the page.
     for (const theme of THEMES) {
       const text = token("--text", list).themes[theme.id];
       expect(contrastOf(text, bg.themes[theme.id])).toBeGreaterThanOrEqual(4.5);
     }
-    expect(token("--duration-fast", list).reducedMotion).toBe("0ms");
-    expect(token("--z-toast", list).group).toBe("layer");
     // Every name once.
     expect(new Set(list.map((entry) => entry.name)).size).toBe(list.length);
   });

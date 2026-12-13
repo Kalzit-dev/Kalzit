@@ -58,7 +58,8 @@ describe("the search index", () => {
       for (const file of componentPages()) expect(titles("component").has(file), file).toBe(true);
       expect(titles("token").size).toBe(tokens().length);
       expect(titles("icon").size).toBe(ICON_NAMES.length);
-      expect(titles("prop").has("loading · Button")).toBe(true);
+      expect(titles("prop").size).toBeGreaterThan(0);
+      expect([...titles("prop")].every((title) => / · [A-Z]\w*$/.test(title))).toBe(true);
       expect(index.every((item) => item.h.startsWith("/"))).toBe(true);
     }
     expect(en.find((item) => item.t === "Button" && item.k === "component")?.h).toBe(
@@ -67,17 +68,36 @@ describe("the search index", () => {
     expect(de.find((item) => item.t === "Button" && item.k === "component")?.h).toBe(
       "/de/komponenten/button/",
     );
-    expect(de.find((item) => item.t === "--bg")?.h).toBe("/de/grundlagen/tokens/#token--bg");
-    expect(en.find((item) => item.t === "bell")?.h).toBe("/foundations/icons/?icon=bell");
+    const first = tokens()[0]?.name ?? "";
+    expect(de.find((item) => item.t === first)?.h).toBe(`/de/grundlagen/tokens/#token${first}`);
+    const icon = ICON_NAMES[0];
+    expect(en.find((item) => item.k === "icon" && item.t === icon)?.h).toBe(
+      `/foundations/icons/?icon=${icon}`,
+    );
   });
 
-  it("finds Skeleton by the words of its page: load in English, Laden in German (frame 9)", () => {
-    const loadEn = search(prepare(en), "load");
-    // Its lead says "loading": it comes first among the components.
-    expect(loadEn.find((hit) => hit.entry.k === "component")?.entry.t).toBe("Skeleton");
-    const skeletonDe = search(prepare(de), "Laden").filter((hit) => hit.entry.t === "Skeleton");
-    expect(skeletonDe).toHaveLength(1);
-    expect(skeletonDe[0]?.via).toBe("Laden");
+  it("finds a page by the words of its lead, in either language (frame 9)", () => {
+    // Fixed entries: the ranking is held here, not the kit's current copy.
+    const page = (t: string, w: string, d: string): Entry => ({
+      k: "component",
+      t,
+      d,
+      h: `/${t}/`,
+      w,
+    });
+    const en = prepare([
+      page("Icon", "Icons shown while loading or done", "A symbol"),
+      page("Skeleton", "Placeholders while content is loading", "Shows that content is loading"),
+      page("Tabs", "Views that load on demand", "Switches views"),
+    ]);
+    expect(search(en, "load")[0]?.entry.t).toBe("Skeleton");
+    const de = prepare([
+      page("Skeleton", "Platzhalter beim Laden", "Zeigt, dass Inhalt lädt"),
+      page("Table", "Zeilen und Spalten, die ladende Daten zeigen", "Eine Liste"),
+    ]);
+    const hits = search(de, "Laden");
+    expect(hits[0]?.entry.t).toBe("Skeleton");
+    expect(hits[0]?.via).toBe("Laden");
   });
 
   it("finds the foundations pages and their headings in the page's language", () => {

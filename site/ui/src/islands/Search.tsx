@@ -86,7 +86,9 @@ export function Search({ locale, text, overview, variant }: SearchProps) {
         !event.altKey &&
         !typing(event.target);
       if (!ctrlK && !slash) return;
-      // Inside an open dialog Ctrl+K belongs to the dialog's field; a second dialog never opens.
+      // Ctrl+K is always the site's: the browser's own search never opens over the page.
+      if (ctrlK) event.preventDefault();
+      // Inside an open dialog the keys belong to the dialog's field; a second dialog never opens.
       if (document.querySelector("[role='dialog'], [role='alertdialog']") !== null) return;
       event.preventDefault();
       setOpen(true);
