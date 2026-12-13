@@ -164,7 +164,7 @@ Das Konto `kalzit` bleibt in beiden Fällen (`sudo userdel kalzit` entfernt es).
 
 ## Docker
 
-Das Image `ghcr.io/mousewerk/kalzit` ist für Linux auf amd64 und arm64 gebaut. Unter Windows und
+Das Image `ghcr.io/kalzit-dev/kalzit` ist für Linux auf amd64 und arm64 gebaut. Unter Windows und
 macOS läuft es in Docker Desktop (unter Windows mit dem WSL2-Backend, das das Linux-Image
 ausführt).
 
@@ -173,7 +173,7 @@ Das Image auf ghcr.io ist privat: Es dort zu holen und dort seine Signatur zu pr
 hat; ohne Zugriff antwortet ghcr.io mit 401. Alle anderen nehmen das Image aus dem Release: Jedes
 Release ab 0.7.4 enthält es als Datei pro Prozessor, mit einer signierten Prüfsummendatei
 ([Das Image aus dem Release laden](#das-image-aus-dem-release-laden)). Die Befehle unten
-verwenden in beiden Fällen den Namen `ghcr.io/mousewerk/kalzit:<tag>`; ein geladenes Archiv trägt
+verwenden in beiden Fällen den Namen `ghcr.io/kalzit-dev/kalzit:<tag>`; ein geladenes Archiv trägt
 nur seine genaue Version als Tag (`0.7.4`, nicht `0.7` oder `latest`), also verwende diese Version
 darin (und als `KALZIT_VERSION` für Compose).
 
@@ -192,7 +192,7 @@ dann passiert, wenn du es entscheidest.
 docker run -d --name kalzit --restart unless-stopped \
   -p 3000:3000 \
   -v kalzit-data:/var/lib/kalzit \
-  ghcr.io/mousewerk/kalzit:0.8.7
+  ghcr.io/kalzit-dev/kalzit:0.8.7
 ```
 
 Kalzit lauscht im Container auf Port 3000; veröffentliche ihn auf einem beliebigen Port des Hosts
@@ -253,7 +253,7 @@ docker run -d --name kalzit -p 3000:3000 \
   -v "$PWD/kalzit.toml:/etc/kalzit/kalzit.toml:ro" \
   -e KALZIT_SERVER_PUBLIC_URL=https://kalzit.example.com \
   -e KALZIT_LOG_FORMAT=json \
-  ghcr.io/mousewerk/kalzit:0.8.7
+  ghcr.io/kalzit-dev/kalzit:0.8.7
 ```
 
 Das Image setzt keine eigene Konfiguration: Es gelten die Standardwerte (`server.http_addr`
@@ -371,7 +371,7 @@ Version (mit Zugriff auf ghcr.io: `docker pull`; sonst lade das Archiv des neuen
 Container neu:
 
 ```sh
-docker pull ghcr.io/mousewerk/kalzit:0.8.7   # needs docker login ghcr.io
+docker pull ghcr.io/kalzit-dev/kalzit:0.8.7   # needs docker login ghcr.io
 docker rm -f kalzit
 docker run -d --name kalzit ...   # the same command as before
 ```
@@ -399,7 +399,11 @@ cosign verify ghcr.io/mousewerk/kalzit:0.6.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Es gibt den signierten Digest aus; lege diesen Digest fest (`ghcr.io/mousewerk/kalzit@sha256:...`),
+Releases bis 0.8.7 wurden als `MouseWerk/Kalzit` signiert, spätere als `Kalzit-dev/Kalzit`: Nimm in
+der Identität das Repository des Releases, das du prüfst. Die Images folgen: Bis 0.8.7 bleiben sie
+unter `ghcr.io/mousewerk/kalzit`, ab 0.8.8 erscheinen sie als `ghcr.io/kalzit-dev/kalzit`.
+
+Es gibt den signierten Digest aus; lege diesen Digest fest (`ghcr.io/kalzit-dev/kalzit@sha256:...`),
 wo du genau das geprüfte Image willst. Ein anderes Image oder eines, das anderswo gebaut wurde,
 besteht die Prüfung nicht.
 
@@ -431,7 +435,7 @@ Anmeldung bei ghcr.io):
 ```sh
 v=0.7.4   # das Release, das du heruntergeladen hast
 cosign verify-blob --bundle "kalzit-$v-image-SHA256SUMS.sigstore.json" \
-  --certificate-identity "https://github.com/MouseWerk/Kalzit/.github/workflows/release.yml@refs/tags/v$v" \
+  --certificate-identity "https://github.com/Kalzit-dev/Kalzit/.github/workflows/release.yml@refs/tags/v$v" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   "kalzit-$v-image-SHA256SUMS"
 sha256sum -c --ignore-missing "kalzit-$v-image-SHA256SUMS"
@@ -444,7 +448,7 @@ einmal die Vertrauensbasis von Sigstore; auf einem Rechner ohne Internet prüfe 
 erreicht, oder übergib `--trusted-root <Datei>`. `docker load` und `podman load` prüfen dann
 jede Schicht gegen die `rootfs.diff_ids` der Config des Image, sodass der Config-Digest für das
 ganze Image steht. Das Image ist danach als
-`ghcr.io/mousewerk/kalzit:$v` (`0.7.4`) da, und die `docker run`- und Compose-Befehle in diesem
+`ghcr.io/kalzit-dev/kalzit:$v` (`0.7.4`) da, und die `docker run`- und Compose-Befehle in diesem
 Abschnitt funktionieren damit, sobald sie genau diese Version als Tag verwenden (`KALZIT_VERSION`
 für Compose).
 
@@ -460,7 +464,7 @@ tar -xzOf "$f" manifest.json | jq -e 'length == 1' > /dev/null && echo "one imag
 cfg=$(tar -xzOf "$f" manifest.json | jq -r '.[0].Config')
 tar -xzOf "$f" "$cfg" | sha256sum                                  # <hex>
 skopeo inspect --override-os linux --override-arch amd64 --config --raw \
-  "docker://ghcr.io/mousewerk/kalzit@$digest" | sha256sum   # dasselbe <hex>
+  "docker://ghcr.io/kalzit-dev/kalzit@$digest" | sha256sum   # dasselbe <hex>
 ```
 
 Auf ARM nimmst du das arm64-Archiv und `arm64` statt `amd64`. Ohne skopeo zeigt

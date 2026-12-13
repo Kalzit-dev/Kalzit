@@ -1044,7 +1044,7 @@ jobs:
           done
           echo "release-id=$id" >> "$GITHUB_OUTPUT"
 
-  # The container image for linux/amd64 and linux/arm64, pushed to ghcr.io/mousewerk/kalzit once
+  # The container image for linux/amd64 and linux/arm64, pushed to ghcr.io/kalzit-dev/kalzit once
   # the draft release holds the binaries, under the tag <version> only. The tags that move
   # (<major>.<minor> and latest, for a stable release) follow in `image-tags`, after the release
   # is published, so nobody pulling `latest` gets an image of a release that is not out. The
