@@ -1,0 +1,96 @@
+---
+import { changeAnchor, changes } from "../data/changes";
+import { LINKS } from "../data/links";
+import { fill, t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const page = text.changes;
+const list = changes();
+const withLines = list.filter((change) => change.lines.length > 0);
+const earlier = list.filter((change) => change.lines.length === 0);
+
+const toc = [
+  ...withLines.map((change) => ({
+    id: changeAnchor(change.version),
+    label: change.version ?? page.main,
+  })),
+  ...(earlier.length > 0 ? [{ id: "earlier", label: page.earlierTitle }] : []),
+  { id: "how", label: page.howTitle },
+];
+---
+
+{/*
+  Changes (board UiSite, frame 10): the kit lines of Kalzit's release notes, main first, then
+  every version newest first. The lines stay in English, the language of the notes; a version
+  from before the "Kit" section links to its notes instead.
+*/}
+<Docs locale={locale} page="changes" title={`${page.title} · ${text.meta.siteName}`} description={page.description} toc={toc}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{page.title}</h1>
+    <p class="s-head__lead">{page.lead}</p>
+  </header>
+
+  {
+    withLines.map((change) => {
+      const id = changeAnchor(change.version);
+      const name = change.version ?? page.main;
+      return (
+        <section class="s-section s-prose s-change" aria-labelledby={id}>
+          <h2 id={id}>
+            {name}
+            {change.version === null && <span class="s-change__note">{page.mainNote}</span>}
+          </h2>
+          <ul lang={locale === "en" ? undefined : "en"}>
+            {change.lines.map((line) => (
+              <li set:html={line} />
+            ))}
+          </ul>
+          <p class="s-source">
+            <a
+              class="s-external"
+              href={change.version === null ? LINKS.tree(change.source) : LINKS.source(change.source)}
+              rel="noopener"
+            >
+              {change.version === null ? page.mainSource : fill(page.source, { version: name })}
+              <span class="s-sr-only"> {text.nav.external}</span>
+            </a>
+          </p>
+        </section>
+      );
+    })
+  }
+
+  {
+    earlier.length > 0 && (
+      <section class="s-section" aria-labelledby="earlier">
+        <h2 id="earlier">{page.earlierTitle}</h2>
+        <p>{page.earlier}</p>
+        <ul class="s-change__earlier" role="list">
+          {earlier.map((change) => (
+            <li>
+              <a class="s-external" href={LINKS.source(change.source)} rel="noopener">
+                {change.version}
+                <span class="s-sr-only">
+                  {" "}
+                  {fill(page.source, { version: change.version ?? "" })} {text.nav.external}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="s-section" aria-labelledby="how">
+    <h2 id="how">{page.howTitle}</h2>
+    <p>{page.how}</p>
+  </section>
+</Docs>

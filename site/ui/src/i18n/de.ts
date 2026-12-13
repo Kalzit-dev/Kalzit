@@ -212,6 +212,21 @@ export const de: SiteText = {
       playName: "{name} abspielen",
     },
   },
+  changes: {
+    title: "Änderungen",
+    description:
+      "Was sich am Kit von Kalzit geändert hat, Version für Version, aus den Versionshinweisen.",
+    lead: "Was sich am Kit geändert hat. Die Zeilen kommen aus den Versionshinweisen von Kalzit.",
+    main: "main",
+    mainNote: "noch nicht veröffentlicht",
+    mainSource: "Die Fragmente in docs/releases/unreleased",
+    source: "Versionshinweise {version}",
+    earlierTitle: "Frühere Versionen",
+    earlier:
+      "Diese Versionen kamen, bevor die Versionshinweise einen Abschnitt für das Kit hatten. Ihre Versionshinweise sagen, was sich an Kalzit geändert hat.",
+    howTitle: "Woher die Zeilen kommen",
+    how: "Die Versionshinweise sind für Menschen geschrieben, die Kalzit bedienen, und die meisten ihrer Zeilen betreffen das Kit nicht. Ein Hinweis hat deshalb einen optionalen Abschnitt „Kit“. Nur diese Seite liest ihn; Kalzit selbst zeigt seine Versionshinweise ohne ihn. Niemand schreibt Zeilen für ältere Versionen nachträglich dazu.",
+  },
   components: {
     title: "Komponenten",
     description: "Jede Komponente des Kits von Kalzit, nach Gruppen.",
