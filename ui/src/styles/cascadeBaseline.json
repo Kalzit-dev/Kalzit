@@ -870,7 +870,6 @@
     "panels/graph/canvas/canvas.css .graph-history__step { display }",
     "panels/graph/canvas/canvas.css .graph-history__step { gap }",
     "panels/graph/canvas/canvas.css .graph-history__step { text-align }",
-    "panels/graph/canvas/canvas.css .graph-minimap > .tip-anchor { pointer-events }",
     "panels/graph/canvas/canvas.css .graph-minimap > .tip-anchor:has(> .graph-minimap__fold) { inset-block-start }",
     "panels/graph/canvas/canvas.css .graph-minimap > .tip-anchor:has(> .graph-minimap__fold) { inset-inline-end }",
     "panels/graph/canvas/canvas.css .graph-minimap > .tip-anchor:has(> .graph-minimap__fold) { position }",

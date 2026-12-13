@@ -1057,7 +1057,9 @@ export function PanelCard({
         // The panel's stand-in while it is dragged: the cell it lands in, with its title only.
         // The content is drawn again once, at the size it has after the release.
         <div className="dash-placeholder" ref={placeholderRef} aria-hidden="true">
-          <span className="dash-placeholder__title truncate">{title}</span>
+          <span className="dash-placeholder__title truncate" title={title}>
+            {title}
+          </span>
         </div>
       )}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter or Space on the arrange handle selects the panel from the keyboard */}

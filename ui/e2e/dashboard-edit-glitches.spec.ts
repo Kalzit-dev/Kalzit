@@ -60,7 +60,7 @@ async function recordGraph(page: Page): Promise<void> {
 }
 
 /** The graph panel left, the table right (under the inspector's drawer), a series below. */
-async function seedDashboard(world: World): Promise<string> {
+async function seedDashboard(world: World, graphHeight: number): Promise<string> {
   const owner = await Api.owner();
   try {
     // Never reached: the graph's answers are recorded above.
@@ -79,7 +79,7 @@ async function seedDashboard(world: World): Promise<string> {
           id: "graph",
           type: "network",
           title: GRAPH,
-          grid: { x: 0, y: 0, w: 14, h: 12 },
+          grid: { x: 0, y: 0, w: 14, h: graphHeight },
           targets: [
             {
               refId: "A",
@@ -173,9 +173,9 @@ async function cellOf(page: Page) {
   });
 }
 
-async function openEditing(page: Page, world: World): Promise<void> {
+async function openEditing(page: Page, world: World, graphHeight = 12): Promise<void> {
   await recordGraph(page);
-  const id = await seedDashboard(world);
+  const id = await seedDashboard(world, graphHeight);
   await signInOwner(page, "en");
   await page.goto(`/dashboards/${id}?edit=true`, { timeout: STEP_MS });
   for (const panel of ["graph", "table", "series"]) {
@@ -322,16 +322,18 @@ for (const viewport of [
   });
 }
 
-for (const viewport of [
-  { width: 1280, height: 900 },
-  { width: 2560, height: 1440 },
-]) {
-  test(`${viewport.width}x${viewport.height}, graph panel selected: the drawer lies over the table's heading, the style sheet starts below the toolbar, no panel leaves the window`, async ({
+for (const [viewport, graphHeight] of [
+  [{ width: 1280, height: 900 }, 12],
+  [{ width: 2560, height: 1440 }, 12],
+  // A short graph panel: the style sheet used to be a window of a few lines there.
+  [{ width: 1440, height: 900 }, 6],
+] as const) {
+  test(`${viewport.width}x${viewport.height}, graph panel ${graphHeight} rows high and selected: the drawer lies over the table's heading, the style sheet starts below the toolbar, no panel leaves the window`, async ({
     page,
     world,
   }) => {
     await page.setViewportSize(viewport);
-    await openEditing(page, world);
+    await openEditing(page, world, graphHeight);
     const graph = card(page, "graph");
     await expect(
       graph.locator(".graph__stage").or(graph.getByText(t("graph.notice.noWebgl"))),
@@ -349,7 +351,8 @@ for (const viewport of [
       const x = Math.max(head.x, sheet.x) + 2;
       const y = head.y + head.height / 2;
       const onTop = await page.evaluate(
-        ([px, py]) => document.elementFromPoint(px as number, py as number)?.closest(".dash-inspector") != null,
+        ([px, py]) =>
+          document.elementFromPoint(px as number, py as number)?.closest(".dash-inspector") != null,
         [x, y],
       );
       expect(onTop, "the drawer is on top of the table's heading").toBe(true);
@@ -364,9 +367,11 @@ for (const viewport of [
     expect(pane.y, "style sheet below the toolbar").toBeGreaterThanOrEqual(bar.y + bar.height);
     const first = style.getByText(t("graphStyle.forGraphData"), { exact: true });
     const firstBox = await boxOf(first);
-    const cardBox = await boxOf(graph);
-    expect(firstBox.y, "the first line inside the panel").toBeGreaterThanOrEqual(pane.y);
-    expect(firstBox.y + firstBox.height).toBeLessThanOrEqual(cardBox.y + cardBox.height);
+    // The sheet shows its opening lines whole, without scrolling the sheet itself.
+    expect(firstBox.y, "the first line inside the sheet").toBeGreaterThanOrEqual(pane.y);
+    expect(firstBox.y + firstBox.height, "the first line inside the sheet").toBeLessThanOrEqual(
+      pane.y + pane.height,
+    );
     expect(await style.evaluate((s) => s.scrollTop)).toBe(0);
     // Nothing inside the panel is scrolled away under its frame.
     for (const scrolled of await graph.evaluate((element) =>
@@ -376,6 +381,11 @@ for (const viewport of [
     )) {
       expect(scrolled, "scrolled inside the panel").toBe("");
     }
+    // A short panel scrolls as a whole to the line, which then lies inside the panel's frame.
+    await first.scrollIntoViewIfNeeded();
+    const [shown, frame] = await Promise.all([boxOf(first), boxOf(graph)]);
+    expect(shown.y, "the first line inside the panel").toBeGreaterThanOrEqual(frame.y);
+    expect(shown.y + shown.height).toBeLessThanOrEqual(frame.y + frame.height);
 
     // Every panel within the window, the drawer still open, and no sideways scrolling.
     await expect(drawer).toBeVisible();
