@@ -67,7 +67,11 @@
     position: relative;
   }
 
-  /* Up to 48rem the kit opens a menu under its anchor, so the anchor goes to the top. */
+  /*
+   * Up to the width where the kit opens a menu under its anchor (ui/src/components/menu.css),
+   * the anchor goes to the top. Media queries cannot read a token, so tests/breakpoints.test.ts
+   * keeps the two widths equal.
+   */
   @media (max-width: 48rem) {
     .s-menu-room {
       justify-content: flex-start;

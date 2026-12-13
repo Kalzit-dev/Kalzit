@@ -7,7 +7,7 @@ accessibility:
   - term: "Tastatur"
     text: "Eingabe und Leertaste öffnen es beim ersten Eintrag, Pfeil nach unten und nach oben beim ersten oder letzten. Pfeiltasten, Pos1, Ende und Anfangsbuchstaben bewegen. Esc und Tab schließen es."
   - term: "Fokus"
-    text: "Geht beim Öffnen auf den ersten verfügbaren Eintrag und nach einer Wahl oder mit Esc zurück auf den Button."
+    text: "Geht beim Öffnen auf den ersten Eintrag; nicht verfügbare Einträge behalten ihren Platz in der Reihenfolge. Nach einer Wahl oder mit Esc zurück auf den Button."
   - term: "Nicht verfügbare Einträge"
     text: "Ein Eintrag mit `reason` bleibt im Menü, sagt, warum er nicht verfügbar ist, und tut nichts."
 rules:
