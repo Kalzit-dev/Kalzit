@@ -483,7 +483,7 @@ export function HeldTimeCard({
                         ref={(el) => {
                           bars.current[at] = el;
                         }}
-                        variant="ghost"
+                        variant="bar"
                         className="graph-held__time-bar"
                         data-inside={inside ? "true" : undefined}
                         tabIndex={at === focus ? 0 : -1}
