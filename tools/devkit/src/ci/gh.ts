@@ -1,7 +1,7 @@
 import { run } from "../proc.ts";
 
 /** The repository the helpers act on unless one is given. */
-export const DEFAULT_REPO = "MouseWerk/Kalzit";
+export const DEFAULT_REPO = "Kalzit-dev/Kalzit";
 
 export async function gh(args: readonly string[], input?: string): Promise<string> {
   const options: { timeoutMs: number; input?: string } = { timeoutMs: 120_000 };

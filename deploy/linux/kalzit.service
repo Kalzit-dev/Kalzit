@@ -4,7 +4,7 @@
 
 [Unit]
 Description=Kalzit, a self-hosted platform to visualize and analyze data
-Documentation=https://github.com/MouseWerk/Kalzit/blob/main/docs/guide/installation.md
+Documentation=https://github.com/Kalzit-dev/Kalzit/blob/main/docs/guide/installation.md
 Wants=network-online.target
 After=network-online.target
 

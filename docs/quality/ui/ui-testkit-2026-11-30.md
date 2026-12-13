@@ -1,6 +1,6 @@
 # UI test kit run on Kalzit: findings for 0.8.6
 
-First run of our own UI test kit (`MouseWerk/ui-testkit`, Playwright-based, `ui-testkit check`)
+First run of our own UI test kit (`Kalzit-dev/ui-testkit`, Playwright-based, `ui-testkit check`)
 against Kalzit, prepared on 2026-11-30 and run on 2026-12-01 on `origin/main` at `a1a24544`. An
 audit only: nothing is fixed here. Each finding is fixed in its own pull request and then marked
 fixed (with the commit) or not fixed (with the reason or the release it moves to). File

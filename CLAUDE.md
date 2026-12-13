@@ -32,8 +32,8 @@ where it is more specific.
 - Positioning: a platform for visualizing and analyzing data in general, not only monitoring.
 - UI wording: "Explore" stays untranslated in German; "Start" for Home, "Verwaltung" for
   Administration. The UI palette is retuned to Kalzit together with the website.
-- Repositories live in the MouseWerk organization: `MouseWerk/Kalzit` (public, AGPL) and the website
-  in its own private repository `MouseWerk/kalzit-website` (Astro; bento grid with live mini-demos,
+- Repositories live in the Kalzit-dev organization (moved from MouseWerk on 13 Dec 2026; the GitHub project board stays in MouseWerk, as do other unrelated repos such as `MouseWerk/sqlx`): `Kalzit-dev/Kalzit` (public, AGPL) and the website
+  in its own private repository `Kalzit-dev/kalzit-website` (Astro; bento grid with live mini-demos,
   full creative freedom including the hero; no company logo strips, no invented figures, honesty
   captions on product visuals; root path, intended domain kalzit.dev; hosting decided later).
 - Viewers run only the stored queries of dashboards they may read; free queries need
@@ -165,7 +165,7 @@ skip or weaken a test.
   Finish M7 before M8.
 - Open: Dependabot PRs #276-#280 and #282 pass CI; #281, #215 and #211 fail and are held.
   Follow-up: the `__field__=amount` label shows on long-table alert rules.
-- Owner to-dos: Windows checklists per release, catalog signing key for `MouseWerk/kalzit-plugins`,
+- Owner to-dos: Windows checklists per release, catalog signing key for `Kalzit-dev/kalzit-plugins`,
   Dependabot/CodeQL alerts, Windows code-signing certificate (not blocking releases).
 
 ### Milestones
@@ -175,7 +175,7 @@ skip or weaken a test.
   15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
   steps, MCP server, plus "Performance und Tempo" (measured speed-ups, CI benchmarks) and the
   Grafana settings parity gaps and feature follow-ups deferred from M6 reviews.
-- M9: the community plugin store (registry repo `MouseWerk/kalzit-plugins`, website store pages
+- M9: the community plugin store (registry repo `Kalzit-dev/kalzit-plugins`, website store pages
   hidden behind `STORE_ENABLED` until then). M10: Kalzit's own animated icon set (pulled forward,
   runs next to M8). M11: multi-model sources (ArangoDB mixed shapes, SurrealDB, PostgreSQL with
   Apache AGE) and a built-in file data store on top of the file source (upload of CSV, JSON,

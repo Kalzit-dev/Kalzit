@@ -216,7 +216,7 @@ describe("the handbook page", () => {
       name: /In the handbook: Provisioning as code/,
     });
     expect(guide.getAttribute("href")).toMatch(
-      /^https:\/\/github\.com\/MouseWerk\/Kalzit\/blob\/v[^/]+\/docs\/guide\/provisioning\.md$/,
+      /^https:\/\/github\.com\/Kalzit-dev\/Kalzit\/blob\/v[^/]+\/docs\/guide\/provisioning\.md$/,
     );
     expect(guide.getAttribute("target")).toBe("_blank");
 
@@ -306,7 +306,7 @@ describe("the handbook's links and languages", () => {
     const api = resolveLink("guide/explore.md", "../api/datasources.md");
     expect(api).toMatchObject({ kind: "external" });
     expect(api?.kind === "external" && api.href).toMatch(
-      /^https:\/\/github\.com\/MouseWerk\/Kalzit\/blob\/v[^/]+\/docs\/api\/datasources\.md$/,
+      /^https:\/\/github\.com\/Kalzit-dev\/Kalzit\/blob\/v[^/]+\/docs\/api\/datasources\.md$/,
     );
     expect(resolveLink("guide/explore.md", "javascript:alert(1)")).toBeNull();
     expect(resolveLink("guide/explore.md", "app://evil.example")).toBeNull();

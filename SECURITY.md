@@ -5,9 +5,9 @@
 Please do not report security problems in public issues, pull requests or discussions.
 
 Report them privately through GitHub's vulnerability reporting:
-[open a private report](https://github.com/MouseWerk/Kalzit/security/advisories/new) (the
+[open a private report](https://github.com/Kalzit-dev/Kalzit/security/advisories/new) (the
 "Report a vulnerability" button on the repository's
-[Security tab](https://github.com/MouseWerk/Kalzit/security)). Only the maintainers can see the
+[Security tab](https://github.com/Kalzit-dev/Kalzit/security)). Only the maintainers can see the
 report.
 
 Helpful details:
@@ -26,7 +26,7 @@ you disclose the problem.
 Kalzit is in early development (version 0.x). Security fixes go into `main` and ship in a new
 release of the latest minor version, as a patch release when they cannot wait for the next
 regular one (0.7.1 and 0.7.3 were such releases). Older versions receive no fixes; please update
-to the [latest release](https://github.com/MouseWerk/Kalzit/releases/latest).
+to the [latest release](https://github.com/Kalzit-dev/Kalzit/releases/latest).
 
 | Version | Security fixes |
 |---|---|

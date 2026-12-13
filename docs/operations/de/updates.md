@@ -8,7 +8,7 @@ docs/ARCHITECTURE.md, „Updates“, die API in docs/api/updates.md.
 
 ## Wem Kalzit vertraut
 
-Jedes Release auf GitHub (MouseWerk/Kalzit) enthält `kalzit-<version>-manifest.json`, dessen
+Jedes Release auf GitHub (Kalzit-dev/Kalzit) enthält `kalzit-<version>-manifest.json`, dessen
 abgetrennte Signatur `kalzit-<version>-manifest.json.sig`, ein Binary je Plattform und ein
 Offline-Paket (`.kalzit-update`) je Binary. Die Archive des Container-Images im Release
 (`kalzit-<version>-image-*.tar.gz`) gehören nicht zum Update: Der Updater beachtet sie nicht, und
@@ -256,7 +256,7 @@ Release-Umgebung; niemand committet ihn, und der Build erzeugt keinen.
    bewahre es nur offline auf (ein verschlüsselter USB-Stick in einem Tresor). Es kommt nie zu
    GitHub. Wenn sein öffentlicher Schlüssel ebenfalls eingetragen ist, kannst du den ersten
    Schlüssel mit einem vom zweiten signierten Release widerrufen, falls der erste bekannt wird.
-3. Lege die Umgebung `release` an (GitHub, MouseWerk/Kalzit, Settings, Environments, New
+3. Lege die Umgebung `release` an (GitHub, Kalzit-dev/Kalzit, Settings, Environments, New
    environment, Name `release`): Trag dich (und alle anderen, die Releases freigeben dürfen) als
    erforderliche Reviewer ein, schalte „Prevent self-review“ ein, wenn mehr als eine Person
    Releases erstellt, und beschränke „Deployment branches and tags“ auf Tags, die zu `v*` passen.
