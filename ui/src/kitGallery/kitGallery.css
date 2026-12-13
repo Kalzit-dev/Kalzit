@@ -131,8 +131,26 @@
     flex: 1 1 auto;
   }
 
-  /* What the open tooltip names; room below it for the tooltip. */
-  .kit-gallery__tip-anchor {
-    margin-block-end: var(--space-8);
+  /*
+   * Room for a menu shown open in its case: a menu is placed against its button (above it on
+   * wide screens, below it on narrow ones), so the room holds the place of that button and the
+   * menu stays inside its case instead of covering the cases around it.
+   */
+  .kit-gallery__menu-room {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    inline-size: var(--size-menu-min);
+    min-block-size: calc(var(--space-16) * 5);
+  }
+
+  .kit-gallery__menu-anchor {
+    position: relative;
+  }
+
+  @media (max-width: 48rem) {
+    .kit-gallery__menu-room {
+      justify-content: flex-start;
+    }
   }
 }

@@ -276,7 +276,6 @@ export function Layout() {
         <Button
           ref={tipBox}
           variant="ghost"
-          className="kit-gallery__tip-anchor"
           onPointerEnter={() => setTipOpen(true)}
           onPointerLeave={() => setTipOpen(false)}
           onFocus={() => setTipOpen(true)}
@@ -306,30 +305,34 @@ export function Layout() {
         </WithTooltip>
       </Case>
       <Case name="Menu pieces: heading, account, group, items, separator, a link item">
-        <Menu label={g("kitGallery.accountMenu")}>
-          <MenuHeading>{g("kitGallery.signedInAs")}</MenuHeading>
-          <MenuAccount name="Alex Example" detail="alex@example.org" />
-          <MenuSeparator />
-          <MenuGroup labelId="kit-menu-group" label={g("kitGallery.look")}>
-            <MenuItem
-              kind="radio"
-              checked
-              label={g("kitGallery.light")}
-              onSelect={() => undefined}
-            />
-            <MenuItem
-              kind="radio"
-              checked={false}
-              label={g("kitGallery.dark")}
-              onSelect={() => undefined}
-            />
-          </MenuGroup>
-          <MenuSeparator />
-          <a role="menuitem" tabIndex={-1} className={menuItemClass({})} href="#kit-layout">
-            <MenuItemContent icon="user" label={g("kitGallery.profile")} />
-          </a>
-          <MenuItem icon="signOut" label={g("kitGallery.signOut")} onSelect={() => undefined} />
-        </Menu>
+        <div className="kit-gallery__menu-room">
+          <div className="kit-gallery__menu-anchor">
+            <Menu label={g("kitGallery.accountMenu")}>
+              <MenuHeading>{g("kitGallery.signedInAs")}</MenuHeading>
+              <MenuAccount name="Alex Example" detail="alex@example.org" />
+              <MenuSeparator />
+              <MenuGroup labelId="kit-menu-group" label={g("kitGallery.look")}>
+                <MenuItem
+                  kind="radio"
+                  checked
+                  label={g("kitGallery.light")}
+                  onSelect={() => undefined}
+                />
+                <MenuItem
+                  kind="radio"
+                  checked={false}
+                  label={g("kitGallery.dark")}
+                  onSelect={() => undefined}
+                />
+              </MenuGroup>
+              <MenuSeparator />
+              <a role="menuitem" tabIndex={-1} className={menuItemClass({})} href="#kit-layout">
+                <MenuItemContent icon="user" label={g("kitGallery.profile")} />
+              </a>
+              <MenuItem icon="signOut" label={g("kitGallery.signOut")} onSelect={() => undefined} />
+            </Menu>
+          </div>
+        </div>
       </Case>
     </Group>
   );
