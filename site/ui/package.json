@@ -8,9 +8,9 @@
     "node": ">=26.0.0"
   },
   "scripts": {
-    "dev": "astro dev --port 8792",
+    "dev": "node scripts/astro.mjs dev",
     "build": "node scripts/build.mjs",
-    "preview": "astro preview --port 8792",
+    "preview": "node scripts/astro.mjs preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "e2e": "playwright test -c tests/e2e/playwright.config.ts"

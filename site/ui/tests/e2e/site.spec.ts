@@ -86,6 +86,51 @@ test("the theme menu applies a choice to the page and its examples, and keeps it
   await expect(page.getByRole("button", { name: "Theme: Night" })).toBeVisible();
 });
 
+test("an example that cannot load says so by its frame and loads again with Reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // The example's own code is missing once: its page tells the page around the frame.
+  let blocked = 0;
+  await page.route(/\/_astro\/HomeActions\.example\.[^/]+\.js$/, (route) => {
+    if (blocked === 0) {
+      blocked += 1;
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.goto("/");
+  const box = page.locator('[data-example-failed="home-actions"]');
+  await expect(box).toBeVisible();
+  await expect(box).toContainText("The example couldn’t load.");
+  await box.getByRole("button", { name: "Reload" }).click();
+  await expect(box).toBeHidden();
+  const example = page.locator('iframe[data-example="home-actions"]').contentFrame();
+  await expect(example.getByRole("button", { name: "Save" })).toBeVisible();
+  expect(blocked).toBe(1);
+});
+
+test("links say where they lead: the other language by name, outside sites as such", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const language = page.getByRole("link", { name: "DE (Language: Deutsch)", exact: true });
+  await expect(language).not.toHaveAttribute("lang", /.+/);
+  await expect(language.locator('[lang="de"]')).toHaveText("Deutsch");
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "GitHub (opens another site)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("contentinfo").getByRole("link", { name: "Privacy (opens another site)" }),
+  ).toBeVisible();
+  // The licence texts of the faces are on the site itself.
+  const license = page.getByRole("contentinfo").getByRole("link", { name: "Newsreader" });
+  const response = await page.request.get((await license.getAttribute("href")) ?? "");
+  expect(response.status()).toBe(200);
+  expect(await response.text()).toContain("SIL OPEN FONT LICENSE");
+});
+
 test("the language switch leads to the same page in the other language", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/getting-started/");

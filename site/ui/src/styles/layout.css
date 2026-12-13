@@ -294,6 +294,13 @@
     color: var(--s-text-muted);
   }
 
+  .s-footer__fonts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--s-space-3);
+  }
+
   .s-footer__end {
     margin-inline-start: auto;
   }
