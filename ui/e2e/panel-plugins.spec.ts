@@ -15,7 +15,11 @@ import { expect, signInOwner, test } from "./support/test";
 const BUNDLE = readFileSync(
   join(import.meta.dirname, "..", "..", "examples", "plugins", "panel-kpi", "panel.js"),
 );
-const NAME = "E2E KPI tile";
+// Every run on the same server gets its own id and name (the key is new each run), so the
+// picker's cards and the plugin list of an earlier repeat are not this run's.
+const RUN = Date.now().toString(36);
+const ID = `dev.e2etest.kpi${RUN}`;
+const NAME = `E2E KPI tile ${RUN}`;
 const PUBLISHER = "Kalzit E2E";
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -69,8 +73,6 @@ function panelPackage(id: string, key: KeyObject) {
 const keys = generateKeyPairSync("ed25519");
 const PUBLIC = Buffer.from(keys.publicKey.export({ format: "jwk" }).x ?? "", "base64url");
 const KEY_ID = sha256(PUBLIC).slice(0, 16);
-// Every run on the same server gets its own id (the key is new each run).
-const ID = `dev.e2etest.kpi${Date.now().toString(36)}`;
 let dashboardId = "";
 
 test.beforeAll(async ({ world }) => {

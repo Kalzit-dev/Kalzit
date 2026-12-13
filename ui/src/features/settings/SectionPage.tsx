@@ -236,10 +236,7 @@ function SectionBody({ section }: { section: SectionDef }) {
     case "settings":
       return section.group === "org" ? (
         section.id === "organization" ? (
-          <>
-            <OrgSettings section={section} />
-            <OrgLimitsSection />
-          </>
+          <OrgSettings section={section} after={<OrgLimitsSection />} />
         ) : (
           <OrgSettings section={section} />
         )
@@ -464,7 +461,11 @@ function ServerSettings({ section, after }: { section: SectionDef; after?: React
   );
 }
 
-function OrgSettings({ section }: { section: SectionDef }) {
+/**
+ * An organization's settings as one card. `after` follows it once the card is there: cards that
+ * show at once would stand where the settings card then comes in above them and push them down.
+ */
+function OrgSettings({ section, after }: { section: SectionDef; after?: ReactNode }) {
   const { t } = useI18n();
   const access = useSettingsAccess();
   const orgId = access.orgId ?? "";
@@ -498,19 +499,22 @@ function OrgSettings({ section }: { section: SectionDef }) {
     return <LoadState error={settings.error} onRetry={() => void settings.refetch()} />;
   }
   return (
-    <SettingsCard
-      settings={settings.data}
-      section={section}
-      changes={changes}
-      canWrite={access.permissions.has("settings:write")}
-      inheritable
-      before={
-        <>
-          {confirmed.dialog}
-          {passwordOff.dialog}
-        </>
-      }
-    />
+    <>
+      <SettingsCard
+        settings={settings.data}
+        section={section}
+        changes={changes}
+        canWrite={access.permissions.has("settings:write")}
+        inheritable
+        before={
+          <>
+            {confirmed.dialog}
+            {passwordOff.dialog}
+          </>
+        }
+      />
+      {after}
+    </>
   );
 }
 
