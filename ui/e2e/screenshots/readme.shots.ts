@@ -424,7 +424,7 @@ for (const colorScheme of ["dark", "light"] as const) {
     // The page is complete once the version line, the update line and the notes have loaded.
     await expect(page.locator(".about-id__version")).toHaveText(/^Version /);
     await expect(page.getByRole("list", { name: t("settings.about.update.label") })).toBeVisible();
-    await expect(page.locator(".about-notes__title")).toBeVisible();
+    await expect(page.locator(".about-notes__title").first()).toBeVisible();
     await shoot(page, `about-${colorScheme}`);
     await page.context().close();
   });
