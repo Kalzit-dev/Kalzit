@@ -478,3 +478,25 @@ against the built-in key, the version must be newer) and then installed like an 
   From the command line, `kalzit update rollback <version>` with Kalzit stopped.
 - Back up the secrets key along with the database; see
   [Backup and restore](backup.md).
+
+## About Kalzit
+
+**Help** > **About Kalzit** is open to everyone who is signed in; server admins also find it at
+the end of **Administration** > **Server**. It shows:
+
+- The version and the build date; server admins also see the build (commit) and, in one line, the
+  update state with **Go to updates**. The page only reads that state: checking and installing
+  stay on [Updates](#updates), and opening the page sends nothing anywhere.
+- **Release notes** of this version and the earlier ones. They are part of Kalzit and need no
+  internet; this version's summary is open, **Improved** and **Fixed** open on a click.
+- **This installation**: your browser and the interface (language and theme). Server admins also
+  see the server's system, Kalzit's own database and where the data directory is set (the default
+  location, `kalzit.toml` or the environment). The path itself never shows on the page.
+- **Help and links**: the built-in handbook, the website, the source code, **Report a problem**
+  and **Report a vulnerability**.
+- **License** (AGPL-3.0) with what it asks of you, and the third-party packages with search.
+
+**Copy for a bug report** puts a short English text into the clipboard: the version, what you see
+of this installation, your browser and the page's path. **What is copied** shows the text first.
+Kalzit sends nothing; paste it into your report yourself. It never holds the server's address,
+paths, names or settings.

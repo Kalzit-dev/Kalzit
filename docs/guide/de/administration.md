@@ -513,3 +513,28 @@ Online-Update installiert.
   Kommandozeile `kalzit update rollback <version>` bei gestopptem Kalzit.
 - Sichere den Secrets-Schlüssel zusammen mit der Datenbank; siehe
   [Sichern und wiederherstellen](backup.md).
+
+## Über Kalzit
+
+**Hilfe** > **Über Kalzit** steht jeder angemeldeten Person offen; Server-Admins finden die Seite
+auch am Ende von **Verwaltung** > **Server**. Sie zeigt:
+
+- Die Version und das Datum des Builds; Server-Admins sehen auch den Build (Commit) und in einer
+  Zeile den Update-Zustand mit **Zu den Updates**. Die Seite liest diesen Zustand nur: Suchen und
+  Installieren bleiben unter [Updates](#updates), und das Öffnen der Seite schickt nichts nach
+  außen.
+- **Versionshinweise** dieser und der früheren Versionen. Sie sind Teil von Kalzit und brauchen
+  kein Internet; die Zusammenfassung dieser Version steht offen, **Verbessert** und **Behoben**
+  öffnen sich mit einem Klick.
+- **Diese Installation**: dein Browser und die Oberfläche (Sprache und Theme). Server-Admins sehen
+  auch das System des Servers, Kalzits eigene Datenbank und wo das Datenverzeichnis festgelegt ist
+  (Standardort, `kalzit.toml` oder die Umgebung). Der Pfad selbst steht nie auf der Seite.
+- **Hilfe und Links**: das eingebaute Handbuch, die Website, der Quellcode, **Problem melden** und
+  **Sicherheitslücke melden**.
+- **Lizenz** (AGPL-3.0) mit dem, was sie von dir verlangt, und die Pakete der Drittanbieter mit
+  Suche.
+
+**Für Fehlerbericht kopieren** legt einen kurzen englischen Text in die Zwischenablage: die
+Version, was du von dieser Installation siehst, deinen Browser und den Pfad der Seite. **Was
+kopiert wird** zeigt den Text vorher. Kalzit sendet nichts; füge ihn selbst in deinen Bericht ein.
+Er enthält nie die Adresse des Servers, Pfade, Namen oder Einstellungen.

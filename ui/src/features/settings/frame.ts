@@ -32,6 +32,11 @@ export interface FrameSection {
    * Kalzit", which everyone reads from the Help menu). Defaults to `visible`.
    */
   open?: (access: SettingsAccess) => boolean;
+  /**
+   * Opened by someone who does not see it listed, the page stands alone: no section list beside
+   * it, and the path names only the page ("Über Kalzit" from the Help menu, board About088, D1).
+   */
+  alone?: boolean;
 }
 
 const serverAdmin = ({ permissions }: SettingsAccess) => permissions.isServerAdmin;
@@ -291,8 +296,9 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     settings: "about",
     width: "settings",
     visible: serverAdmin,
-    // Everyone may read it; it opens from the Help menu.
+    // Everyone may read it; it opens from the Help menu, without the section list.
     open: () => true,
+    alone: true,
   },
 
   // Konto: for the person.
@@ -346,6 +352,11 @@ export function levelAt(pathname: string): Level | undefined {
     return parts[2];
   }
   return undefined;
+}
+
+/** Whether the section shows on its own for this person: open to them, but not listed. */
+export function standsAlone(section: FrameSection | undefined, access: SettingsAccess): boolean {
+  return section?.alone === true && !section.visible(access) && mayOpen(section, access);
 }
 
 /** The sections of a level the person sees listed, in board order. */

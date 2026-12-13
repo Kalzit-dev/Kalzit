@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { CURRENT as CURRENT_VERSION } from "virtual:kalzit-release-notes";
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildNotices,
@@ -14,8 +14,15 @@ import {
 } from "../../../scripts/licenses.mjs";
 import { setLanguage } from "../../i18n/i18n";
 import { resetBasePath, withBase } from "../../lib/basePath";
+import type { UpdateStatus } from "../admin/server/updatesApi";
 import { openAdmin } from "../admin/test/openAdmin";
-import { filterLicenses, LICENSE_TEXT_URL, NOTICES_URL, websiteUrl } from "./AboutSection";
+import {
+  filterLicenses,
+  LICENSE_TEXT_URL,
+  LICENSES_PER_PAGE,
+  NOTICES_URL,
+  websiteUrl,
+} from "./AboutSection";
 import {
   crossing,
   EDGES,
@@ -30,21 +37,91 @@ import {
 import { serveReleaseNotes } from "./releaseNotes/test/serveNotes";
 import { buildIndex, search } from "./search";
 import { SECTIONS } from "./sections";
+import { updateStatus } from "./test/updateStatus";
 
 function section() {
   return screen.findByRole("heading", { level: 1, name: "About Kalzit" });
 }
 
-describe("settings, About", () => {
-  it("is open to every member, and sits at the bottom of the server's sections", async () => {
-    // jsdom has no canvas; the picture is decoration and must not be needed.
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: false, permissions: [] });
+const FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0";
+
+/** The update routes answer `status`; the calls they got are listed. */
+function serveUpdates(status: UpdateStatus | Response): string[] {
+  const calls: string[] = [];
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input);
+    if (path.startsWith("/api/admin/updates")) {
+      calls.push(`${init?.method ?? "GET"} ${path}`);
+      return status instanceof Response
+        ? status.clone()
+        : new Response(JSON.stringify(status), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+    }
+    return inner(input, init);
+  });
+  return calls;
+}
+
+/** A list of `count` packages, served as the build writes it. */
+function serveLicenses(count: number): void {
+  const inner = globalThis.fetch;
+  const list = Array.from({ length: count }, (_, i) => ({
+    name: `pkg-${String(i + 1).padStart(2, "0")}`,
+    version: "1.0.0",
+    license: i === 0 ? "Apache-2.0" : "MIT",
+    source: i % 2 === 0 ? "rust" : "npm",
+  }));
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/third-party-licenses.json")) {
+      return new Response(JSON.stringify(list), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return inner(input, init);
+  });
+}
+
+function asFirefox() {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(FIREFOX);
+}
+
+function noCanvas() {
+  // jsdom has no canvas; the picture is decoration and must not be needed.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+}
+
+/** 2027-01-15, when the update source was last asked. */
+const CHECKED = 1_800_000_000_000;
+
+const VIEWER = { isServerAdmin: false, permissions: [] };
+
+describe("settings, About (board About088)", () => {
+  it("is open to every member; without server rights it stands alone, named only by itself", async () => {
+    noCanvas();
+    await openAdmin("/admin/server/about", VIEWER);
     await section();
-    // A member has no section list of the administration: About opens from Help.
+    // No section list, and the path is the page alone (D1).
+    expect(screen.queryByRole("navigation", { name: "Administration sections" })).toBeNull();
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
+    expect(
+      within(crumbs)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["About Kalzit"]);
+    cleanup();
+    // An organization admin opens it the same way: no list of the organization's sections.
+    await openAdmin("/admin/server/about", { isServerAdmin: false });
+    await section();
     expect(screen.queryByRole("navigation", { name: "Administration sections" })).toBeNull();
     cleanup();
-    await openAdmin("/admin/server/about", { isServerAdmin: true });
+    await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: () => serveUpdates(updateStatus()),
+    });
     await section();
     const nav = await screen.findByRole("navigation", { name: "Administration sections" });
     const links = within(nav).getAllByRole("link");
@@ -52,133 +129,408 @@ describe("settings, About", () => {
     expect(links.at(-1)?.getAttribute("aria-current")).toBe("page");
   });
 
-  it("names the build the server reports, the company, the license and the clean-room note", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: true });
+  it("shows a server admin the build, the update state and this installation", async () => {
+    noCanvas();
+    asFirefox();
+    let calls: string[] = [];
+    await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: () => {
+        calls = serveUpdates(
+          updateStatus({ lastCheck: { at: CHECKED, latest: null, error: null } }),
+        );
+      },
+    });
     await section();
-    const product = await screen.findByRole("region", { name: "Product" });
-    expect(await within(product).findByText("0.1.0")).toBeTruthy();
-    expect(within(product).getByText("a1b2c3d4e")).toBeTruthy();
-    expect(within(product).getByText("2026-10-25")).toBeTruthy();
-    expect(within(product).getByText("Linux x64")).toBeTruthy();
-    expect(within(product).getByText("SQLite")).toBeTruthy();
-    // A configuration warning the server reports; codes this UI does not know are left out.
-    expect(within(product).getAllByRole("note")).toHaveLength(1);
-    expect(within(product).getByRole("note").textContent).toContain("database password");
     expect(
-      screen.getByText("Calcite, the sunstone that makes hidden structure visible."),
+      await screen.findByText("Version 0.1.0 · build a1b2c3d4e · built on 2026-10-25"),
     ).toBeTruthy();
+    expect(screen.getByText("The sunstone that makes hidden structure visible.")).toBeTruthy();
 
-    const company = screen.getByRole("region", { name: "Company" });
-    const href = (name: string) =>
-      within(company)
-        .getByRole("link", { name: new RegExp(`^${name}`) })
-        .getAttribute("href") ?? "";
-    expect(href("GitHub repository")).toBe("https://github.com/MouseWerk/Kalzit");
-    expect(href("Website")).toBe("https://kalzit.dev/");
-    expect(href("Documentation")).toBe("https://kalzit.dev/docs/");
-    // The release notes are on this page now, not a link to GitHub.
-    expect(within(company).queryByRole("link", { name: /^Release notes/ })).toBeNull();
-    expect(href("Issues on GitHub")).toBe("https://github.com/MouseWerk/Kalzit/issues");
-    expect(href("Security policy")).toBe(
-      "https://github.com/MouseWerk/Kalzit/blob/main/SECURITY.md",
+    // The update state in one line with the way to the Updates page; it starts no check (D3).
+    const update = await screen.findByRole("list", { name: "Update state" });
+    expect(await within(update).findByText("Kalzit is up to date")).toBeTruthy();
+    expect(within(update).getByText("Up to date")).toBeTruthy();
+    expect(within(update).getByRole("link", { name: "Go to updates" }).getAttribute("href")).toBe(
+      "/admin/server/updates",
     );
+    expect(calls).toEqual(["GET /api/admin/updates"]);
 
-    const license = screen.getByRole("region", { name: "License" });
-    expect(within(license).getByText("GNU Affero General Public License v3.0")).toBeTruthy();
-    expect(within(license).getByRole("link", { name: /^Source code/ })).toBeTruthy();
-    expect(within(license).getByRole("link", { name: /^Full license text/ })).toBeTruthy();
-    expect(
-      within(license).getByText(
-        "Independently developed, without code from other dashboard products.",
-      ),
-    ).toBeTruthy();
+    const install = screen.getByRole("region", { name: "This installation" });
+    const value = (title: string) =>
+      within(install)
+        .getByRole("heading", { name: title })
+        .closest("li")
+        ?.querySelector(".about-value")?.textContent;
+    expect(value("Server")).toBe("Linux x64");
+    expect(value("Database")).toBe("SQLite");
+    expect(value("Data directory")).toBe("Default location");
+    expect(value("Browser")).toBe("Firefox 145 on Windows");
+    expect(value("Interface")).toMatch(/^English · theme /);
+    // A configuration warning the server reports; codes this UI does not know are left out.
+    expect(within(install).getAllByRole("note")).toHaveLength(1);
+    expect(within(install).getByRole("note").textContent).toContain("database password");
+    expect(within(install).queryByText(/Only server admins see/)).toBeNull();
   });
 
-  it("shows the notes of this version open and the earlier ones closed, offline", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  it("shows a person without server rights the version and date only, and asks nothing of updates", async () => {
+    noCanvas();
+    let calls: string[] = [];
+    await openAdmin("/admin/server/about", {
+      ...VIEWER,
+      setupServer: () => {
+        calls = serveUpdates(updateStatus());
+      },
+    });
+    await section();
+    expect(await screen.findByText("Version 0.1.0 · built on 2026-10-25")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Update state" })).toBeNull();
+    const install = screen.getByRole("region", { name: "This installation" });
+    for (const hidden of ["Server", "Database", "Data directory"]) {
+      expect(within(install).queryByRole("heading", { name: hidden }), hidden).toBeNull();
+    }
+    expect(within(install).getByRole("heading", { name: "Browser" })).toBeTruthy();
+    expect(
+      within(install).getByText("Only server admins see build, server and database."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/a1b2c3d4e/)).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it("copies exactly what each person sees for a bug report, and says so", async () => {
+    noCanvas();
+    asFirefox();
+    const admin = await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: () =>
+        serveUpdates(updateStatus({ lastCheck: { at: CHECKED, latest: null, error: null } })),
+    });
+    await screen.findByText("Kalzit is up to date");
+    await admin.user.click(screen.getByRole("button", { name: "Copy for a bug report" }));
+    const theme = (await navigator.clipboard.readText()).match(/theme (\S+),/)?.[1] ?? "";
+    expect(await navigator.clipboard.readText()).toBe(
+      [
+        "Kalzit 0.1.0 (build a1b2c3d4e, 2026-10-25)",
+        "Server: Linux x64, SQLite",
+        "Data directory: default location",
+        "Updates: up to date, last checked 2027-01-15",
+        "Browser: Firefox 145 on Windows",
+        FIREFOX,
+        `Interface: en, theme ${theme}, window ${window.innerWidth} x ${window.innerHeight}`,
+        "Page: /admin/server/about",
+      ].join("\n"),
+    );
+    expect(["light", "dark", "paper", "calcite", "graphite", "night", "contrast"]).toContain(theme);
+    expect(await screen.findByText("Details copied.")).toBeTruthy();
+    // The preview shows the same text before anything is copied.
+    expect(document.querySelector(".about-preview__text")?.textContent).toBe(
+      await navigator.clipboard.readText(),
+    );
+    cleanup();
+
+    const viewer = await openAdmin("/admin/server/about", VIEWER);
+    await screen.findByText("Version 0.1.0 · built on 2026-10-25");
+    await viewer.user.click(screen.getByRole("button", { name: "Copy for a bug report" }));
+    expect(await navigator.clipboard.readText()).toBe(
+      [
+        "Kalzit 0.1.0 (2026-10-25)",
+        "Browser: Firefox 145 on Windows",
+        FIREFOX,
+        `Interface: en, theme ${theme}, window ${window.innerWidth} x ${window.innerHeight}`,
+        "Page: /admin/server/about",
+      ].join("\n"),
+    );
+  });
+
+  it("opens and selects the text when the browser refuses the clipboard", async () => {
+    noCanvas();
+    const { user } = await openAdmin("/admin/server/about", VIEWER);
+    await screen.findByText("Version 0.1.0 · built on 2026-10-25");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("NotAllowedError"));
+    const button = screen.getByRole("button", { name: "Copy for a bug report" });
+    await user.click(button);
+    expect(
+      await screen.findByText(
+        "Your browser did not allow copying. The text below is selected; copy it from there.",
+      ),
+    ).toBeTruthy();
+    const details = document.querySelector<HTMLDetailsElement>(".about-preview details");
+    expect(details?.open).toBe(true);
+    expect(window.getSelection()?.toString()).toContain("Kalzit 0.1.0 (2026-10-25)");
+    expect(screen.queryByText("Details copied.")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("stays readable when the details of this installation do not load", async () => {
+    noCanvas();
+    const { user, server } = await openAdmin("/account/profile", VIEWER);
+    server.failNext("/api/about", 500, "internal");
+    await user.click(await screen.findByRole("button", { name: "Help" }));
+    await user.click(await screen.findByRole("menuitem", { name: "About Kalzit" }));
+    expect(
+      await screen.findByText(
+        "The details of this installation could not be loaded. The release notes, help and license below are not affected.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Help and links" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "License" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Copy for a bug report" }));
+    expect((await navigator.clipboard.readText()).split("\n")[0]).toBe("Kalzit: version unknown");
+  });
+
+  it("shows the update state that could not load, with a way to try again", async () => {
+    noCanvas();
+    await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: () =>
+        serveUpdates(
+          new Response(JSON.stringify({ error: { code: "internal" } }), { status: 500 }),
+        ),
+    });
+    const update = await screen.findByRole("list", { name: "Update state" });
+    expect(await within(update).findByText("The update state could not be loaded.")).toBeTruthy();
+    expect(within(update).getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("names a new version, and the one warning state, in words", async () => {
+    noCanvas();
+    const available = updateStatus({
+      available: {
+        version: "0.2.0",
+        channel: "stable",
+        size: 1,
+        sha256: "",
+        notes: "",
+        notesUrl: null,
+        highlights: [],
+        releasedAt: null,
+        minimumVersion: null,
+        keyId: "k",
+        staged: true,
+      },
+    });
+    await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: () => serveUpdates(available),
+    });
+    const update = await screen.findByRole("list", { name: "Update state" });
+    expect(await within(update).findByText("Kalzit 0.2.0 is available")).toBeTruthy();
+    expect(within(update).getByText("New version")).toBeTruthy();
+    expect(within(update).getByText("Downloaded and verified.")).toBeTruthy();
+    cleanup();
+    const failing = updateStatus({
+      lastCheck: {
+        at: CHECKED,
+        latest: null,
+        error: { reason: "updates.signature_invalid", params: {}, message: "bad signature" },
+      },
+    });
+    await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: () => serveUpdates(failing),
+    });
+    const failed = await screen.findByRole("list", { name: "Update state" });
+    expect(await within(failed).findByText("The last check failed")).toBeTruthy();
+    expect(within(failed).getByText("Failed")).toBeTruthy();
+    expect(failed.querySelector('[data-tone="warning"]')).not.toBeNull();
+  });
+
+  it("links the handbook inside Kalzit, and the places outside it in a new tab", async () => {
+    noCanvas();
+    await openAdmin("/admin/server/about", VIEWER);
+    await section();
+    const links = screen.getByRole("region", { name: "Help and links" });
+    const href = (name: string) =>
+      within(links)
+        .getByRole("link", { name: new RegExp(`^${name}`) })
+        .getAttribute("href") ?? "";
+    expect(href("Handbook")).toMatch(/^\/handbook\//);
+    expect(href("Website")).toBe("https://kalzit.dev/");
+    expect(href("Source code")).toBe("https://github.com/Kalzit-dev/Kalzit");
+    expect(href("Report a problem")).toBe("https://github.com/Kalzit-dev/Kalzit/issues");
+    expect(href("Report a vulnerability")).toBe(
+      "https://github.com/Kalzit-dev/Kalzit/blob/main/SECURITY.md",
+    );
+    const outside = within(links).getByRole("link", { name: /^Source code/ });
+    expect(outside.getAttribute("target")).toBe("_blank");
+    expect(outside.textContent).toContain("opens in a new tab");
+    const handbook = within(links).getByRole("link", { name: /^Handbook/ });
+    expect(handbook.getAttribute("target")).toBeNull();
+    // Kalzit sends nothing: reporting a problem is a plain link without the details (D6).
+    expect(href("Report a problem")).not.toContain("?");
+  });
+
+  it("shows this version's lead open and its sections folded with their count, offline", async () => {
+    noCanvas();
     const { user } = await openAdmin("/admin/server/about", {
-      isServerAdmin: false,
-      permissions: [],
+      ...VIEWER,
       setupServer: serveReleaseNotes,
     });
     await section();
     const card = await screen.findByRole("region", { name: "Release notes" });
     const current = await within(card).findByRole("region", {
-      name: `This version: Kalzit ${CURRENT_VERSION}`,
+      name: `Kalzit ${CURRENT_VERSION} this version`,
     });
-    const headings = await within(current).findAllByRole("heading", { level: 5 });
-    expect(headings.length).toBeGreaterThan(0);
-    for (const heading of headings) {
-      expect(["Improved", "Fixed"]).toContain(heading.textContent);
+    // The lead is open and English; "Improved" and "Fixed" are folded under their count (D4).
+    await waitFor(() => expect(current.querySelector('[lang="en"]')).not.toBeNull());
+    const summaries = [...current.querySelectorAll("summary")].map((s) => s.textContent ?? "");
+    expect(summaries.length).toBeGreaterThan(0);
+    for (const summary of summaries) {
+      expect(summary).toMatch(/^(Improved|Fixed) \d+ items?$/);
+    }
+    for (const details of current.querySelectorAll("details")) {
+      expect(details.open).toBe(false);
     }
     expect(within(card).queryByText(/Checklist for Windows/)).toBeNull();
-    // The notes are written in English and marked as such.
-    expect(current.querySelector('[lang="en"]')).not.toBeNull();
     // No link of the notes leads outside Kalzit.
     for (const link of within(card).queryAllByRole("link")) {
       expect(link.getAttribute("href") ?? "", link.textContent ?? "").toMatch(/^\/handbook\//);
     }
+    expect(
+      within(card).getByText("The release notes are part of Kalzit and need no internet."),
+    ).toBeTruthy();
 
+    // Five earlier versions, the rest behind "Show older versions".
     const earlier = within(card).getByRole("region", { name: "Earlier versions" });
+    expect(within(earlier).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(earlier).queryByText("Kalzit 0.8.0")).toBeNull();
+    await user.click(within(earlier).getByRole("button", { name: "Show older versions" }));
+    expect(within(earlier).getAllByRole("listitem").length).toBeGreaterThan(5);
     const older = within(earlier).getByText("Kalzit 0.8.1");
     const details = older.closest("details");
     expect(details?.open).toBe(false);
     await user.click(older);
     expect(details?.open).toBe(true);
-    expect(await within(details as HTMLElement).findByText("Improved")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        [...(details as HTMLElement).querySelectorAll("details summary")].map((x) => x.textContent),
+      ).toContainEqual(expect.stringMatching(/^Improved \d+ items?$/)),
+    );
   });
 
-  it("frames the notes in German with du and says they are in English", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", {
-      isServerAdmin: false,
-      permissions: [],
+  it("says when an earlier version's notes do not load, with a way to try again", async () => {
+    noCanvas();
+    const { user } = await openAdmin("/admin/server/about", {
+      ...VIEWER,
       setupServer: serveReleaseNotes,
     });
     await section();
-    await screen.findByRole("region", { name: `This version: Kalzit ${CURRENT_VERSION}` });
-    act(() => setLanguage("de"));
-    const card = await screen.findByRole("region", { name: "Release Notes" });
+    const card = await screen.findByRole("region", { name: "Release notes" });
+    const earlier = await within(card).findByRole("region", { name: "Earlier versions" });
+    const first = within(earlier).getAllByRole("listitem")[0] as HTMLElement;
+    const version = first.querySelector("summary")?.textContent?.replace("Kalzit ", "") ?? "";
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes(`kalzit-release-notes-${version}.json`)
+        ? new Response("", { status: 404 })
+        : inner(input, init),
+    );
+    await user.click(within(first).getByText(`Kalzit ${version}`));
     expect(
-      await within(card).findByRole("region", { name: `Diese Version: Kalzit ${CURRENT_VERSION}` }),
+      await within(first).findByText(`The release notes of ${version} could not be loaded.`),
     ).toBeTruthy();
-    expect(within(card).getByText("Die Release Notes gibt es nur auf Englisch.")).toBeTruthy();
+    expect(within(first).getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("speaks German with du and the glossary's words", async () => {
+    noCanvas();
+    await openAdmin("/admin/server/about", { ...VIEWER, setupServer: serveReleaseNotes });
+    await section();
+    await screen.findByRole("region", { name: "Release notes" });
+    act(() => setLanguage("de"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Über Kalzit" })).toBeTruthy();
+    expect(
+      screen.getByText("Welche Version läuft, was sie gebracht hat und unter welcher Lizenz."),
+    ).toBeTruthy();
+    const card = await screen.findByRole("region", { name: "Versionshinweise" });
+    expect(
+      await within(card).findByText(
+        "Die Versionshinweise gibt es nur auf Englisch. Sie sind Teil von Kalzit und brauchen kein Internet.",
+      ),
+    ).toBeTruthy();
     expect(within(card).getByRole("heading", { name: "Frühere Versionen" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Für Fehlerbericht kopieren" })).toBeTruthy();
+    const links = screen.getByRole("region", { name: "Hilfe und Links" });
+    expect(within(links).getByRole("link", { name: /^Website/ })).toBeTruthy();
+    expect(within(links).getByRole("link", { name: /^Handbuch/ })).toBeTruthy();
+    expect(screen.queryByText(/Release Notes|Webseite/)).toBeNull();
   });
 
-  it("shows members the version and build date only", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: false, permissions: [] });
+  it("folds what the license asks and the packages, and links the shipped texts", async () => {
+    noCanvas();
+    const { user } = await openAdmin("/admin/server/about", VIEWER);
     await section();
-    const product = await screen.findByRole("region", { name: "Product" });
-    expect(await within(product).findByText("0.1.0")).toBeTruthy();
-    expect(within(product).getByText("2026-10-25")).toBeTruthy();
-    for (const hidden of ["Commit", "Platform", "Database"]) {
-      expect(within(product).queryByText(hidden), hidden).toBeNull();
-    }
-  });
-
-  it("marks links that open a new tab for assistive technology", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: false, permissions: [] });
-    await section();
-    const link = screen.getByRole("link", { name: /^GitHub repository/ });
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.textContent).toContain("opens in a new tab");
-  });
-
-  it("links the full license texts and explains the license of a crate with a file", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: false, permissions: [] });
-    await section();
-    const notices = await screen.findByRole("link", {
+    const license = screen.getByRole("region", { name: "License" });
+    expect(
+      within(license).getByText("GNU Affero General Public License v3.0 (AGPL-3.0)"),
+    ).toBeTruthy();
+    expect(
+      within(license).getByText(
+        /Independently developed, without code from other dashboard products\./,
+      ),
+    ).toBeTruthy();
+    const full = within(license).getByRole("link", { name: /^Full license text\b/ });
+    expect(full.getAttribute("href")).toBe("/LICENSE.txt");
+    const asks = within(license).getByText("What the license asks of you").closest("details");
+    expect(asks?.open).toBe(false);
+    const packages = await within(license).findByText("3 packages");
+    const third = packages.closest("details") as HTMLDetailsElement;
+    expect(third.open).toBe(false);
+    await user.click(within(third).getByText("Third-party licenses"));
+    expect(third.open).toBe(true);
+    const notices = within(third).getByRole("link", {
       name: /^Full license texts of these packages/,
     });
     expect(notices.getAttribute("href")).toBe("/THIRD-PARTY-NOTICES.txt");
-    // The license text is the one shipped with Kalzit, not a page on another site.
-    const license = screen.getByRole("link", { name: /^Full license text\(opens/ });
-    expect(license.getAttribute("href")).toBe("/LICENSE.txt");
+    const table = within(third).getByRole("table", { name: "Third-party packages" });
+    expect(within(table).getByRole("cell", { name: "axum" })).toBeTruthy();
+    expect(within(third).getByText("3 of 3 packages")).toBeTruthy();
+    await user.type(within(third).getByRole("searchbox", { name: "Search packages" }), "apache");
+    expect(within(table).getByRole("cell", { name: "sqlx" })).toBeTruthy();
+    expect(within(table).queryByRole("cell", { name: "axum" })).toBeNull();
+    expect(within(third).getByText("1 of 3 packages")).toBeTruthy();
+    await user.clear(within(third).getByRole("searchbox", { name: "Search packages" }));
+    await user.type(within(third).getByRole("searchbox", { name: "Search packages" }), "gpl");
+    expect(within(third).getByText("No package matches “gpl”.")).toBeTruthy();
+  });
+
+  it("pages through the packages 25 at a time, the search over all pages", async () => {
+    noCanvas();
+    const { user } = await openAdmin("/admin/server/about", {
+      ...VIEWER,
+      setupServer: () => serveLicenses(60),
+    });
+    await section();
+    const third = (await screen.findByText("60 packages")).closest("details") as HTMLElement;
+    await user.click(within(third).getByText("Third-party licenses"));
+    const table = within(third).getByRole("table", { name: "Third-party packages" });
+    expect(within(table).getAllByRole("row")).toHaveLength(LICENSES_PER_PAGE + 1);
+    expect(within(third).getByText("Page 1 of 3")).toBeTruthy();
+    await user.click(within(third).getByRole("button", { name: "Next page" }));
+    expect(within(third).getByText("Page 2 of 3")).toBeTruthy();
+    expect(within(table).getByRole("cell", { name: "pkg-26" })).toBeTruthy();
+    // A search goes over every page and starts at its first.
+    await user.type(within(third).getByRole("searchbox", { name: "Search packages" }), "pkg-01");
+    expect(within(table).getByRole("cell", { name: "pkg-01" })).toBeTruthy();
+    expect(within(third).queryByRole("navigation", { name: "Third-party packages" })).toBeNull();
+  });
+
+  it("says so when the build wrote no license list", async () => {
+    noCanvas();
+    const { user, server } = await openAdmin("/account/profile", VIEWER);
+    server.failNext("/third-party-licenses.json", 404, "not_found");
+    await user.click(await screen.findByRole("button", { name: "Help" }));
+    await user.click(await screen.findByRole("menuitem", { name: "About Kalzit" }));
+    const third = (await screen.findByText("Third-party licenses")).closest(
+      "details",
+    ) as HTMLElement;
+    await user.click(within(third).getByText("Third-party licenses"));
+    expect(
+      await within(third).findByText(
+        /The list of third-party licenses is created when Kalzit is built/,
+      ),
+    ).toBeTruthy();
+    expect(within(third).queryByRole("searchbox", { name: "Search packages" })).toBeNull();
   });
 
   it("puts the server's base path before the shipped texts", () => {
@@ -196,55 +548,22 @@ describe("settings, About", () => {
     }
   });
 
-  it("says so when the build wrote no license list", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    const { user, server } = await openAdmin("/account/profile", {
-      isServerAdmin: false,
-      permissions: [],
-    });
-    server.failNext("/third-party-licenses.json", 404, "not_found");
-    await user.click(await screen.findByRole("button", { name: "Help" }));
-    await user.click(await screen.findByRole("menuitem", { name: "About Kalzit" }));
-    expect(
-      await screen.findByText(/The list of third-party licenses is created when Kalzit is built/),
-    ).toBeTruthy();
-    expect(screen.queryByRole("searchbox", { name: "Search packages" })).toBeNull();
-  });
-
-  it("lists the third-party packages and filters them by name or license", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    const { user } = await openAdmin("/admin/server/about", {
-      isServerAdmin: false,
-      permissions: [],
-    });
+  it("ends with the name and who develops Kalzit", async () => {
+    noCanvas();
+    await openAdmin("/admin/server/about", VIEWER);
     await section();
-    const list = await screen.findByRole("region", { name: "Third-party packages" });
-    expect(within(list).getByRole("rowheader", { name: "axum" })).toBeTruthy();
-    expect(within(list).getByRole("rowheader", { name: "react" })).toBeTruthy();
-    expect(screen.getByText("3 of 3 packages")).toBeTruthy();
-
-    await user.type(screen.getByRole("searchbox", { name: "Search packages" }), "apache");
-    expect(within(list).getByRole("rowheader", { name: "sqlx" })).toBeTruthy();
-    expect(within(list).queryByRole("rowheader", { name: "axum" })).toBeNull();
-    expect(screen.getByText("1 of 3 packages")).toBeTruthy();
+    const foot = document.querySelector(".about-foot");
+    expect(foot?.textContent).toContain("The name.");
+    expect(foot?.textContent).toContain("Calcite is a crystal that splits a ray of light in two.");
+    expect(foot?.textContent).toContain("Kalzit is developed by MouseWerk.");
   });
 
-  it("speaks German with du", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: false, permissions: [] });
-    await section();
-    act(() => setLanguage("de"));
-    expect(await screen.findByRole("heading", { level: 1, name: "Über Kalzit" })).toBeTruthy();
-    expect(
-      await screen.findByText("Eigenständig entwickelt, ohne Code anderer Dashboard-Produkte."),
-    ).toBeTruthy();
-  });
-
-  it("draws the crystal as decoration, hidden from assistive technology", async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await openAdmin("/admin/server/about", { isServerAdmin: false, permissions: [] });
+  it("draws the small crystal as decoration, hidden from assistive technology", async () => {
+    noCanvas();
+    await openAdmin("/admin/server/about", VIEWER);
     await section();
     const canvas = document.querySelector("canvas");
+    expect(canvas?.closest(".about-id__crystal")).not.toBeNull();
     expect(canvas?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 

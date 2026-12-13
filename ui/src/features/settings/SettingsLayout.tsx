@@ -35,6 +35,7 @@ import {
   levelAt,
   mayOpen,
   settingsSectionPath,
+  standsAlone,
   visibleSections,
 } from "./frame";
 import { buildIndex, type SearchEntry, search } from "./search";
@@ -124,10 +125,12 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
     [levelsShown],
   );
   const level = wanted !== undefined && levels.includes(wanted) ? wanted : levels[0];
+  // A page open to more people than see it listed stands alone for them (About from Help).
+  const alone = permissions.loaded && standsAlone(current, access);
   // Kept as the same arrays while the same sections show: the shell draws the page again for
   // reasons of its own, and the list need not follow when nothing in it changed.
   const sectionsShown =
-    level === undefined
+    level === undefined || alone
       ? ""
       : visibleSections(level, access)
           .map((section) => section.slug)
@@ -175,7 +178,13 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
 
   return (
     <>
-      <FrameCrumbs place={place} level={level} current={current} orgName={org?.name} />
+      <FrameCrumbs
+        place={place}
+        level={level}
+        current={current}
+        orgName={org?.name}
+        alone={alone}
+      />
       <div className="settings" data-nav={sections.length === 0 ? "none" : undefined}>
         {sections.length === 0 || level === undefined ? null : (
           <SectionList
@@ -387,16 +396,22 @@ function FrameCrumbs({
   level,
   current,
   orgName,
+  alone,
 }: {
   place: "admin" | "account";
   level: Level | undefined;
   current: FrameSection | undefined;
   orgName: string | undefined;
+  /** The page stands alone: the path is its name only. */
+  alone: boolean;
 }) {
   const { t } = useI18n();
   const access = useSettingsAccess();
   const { pathname } = useLocation();
   const page = useCrumbTitle();
+  if (alone && current !== undefined) {
+    return <Breadcrumbs crumbs={[{ label: t(current.label) }]} />;
+  }
   const crumbs: Crumb[] = [
     place === "account"
       ? { label: t("settings.frame.account"), link: { to: "/account" } }
