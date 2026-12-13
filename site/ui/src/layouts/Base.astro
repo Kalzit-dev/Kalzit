@@ -1,0 +1,57 @@
+---
+import "../styles/site.css";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { t } from "../i18n";
+import { LOCALES, type Locale, type PageId, pathFor } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+
+const { locale, page, title, description, noindex = false } = Astro.props;
+const text = t(locale);
+const site = Astro.site;
+if (site === undefined) throw new Error("astro.config.mjs must set `site`");
+const absolute = (path: string) => new URL(path, site).href;
+---
+
+<!doctype html>
+<html lang={text.meta.htmlLang} data-theme="system" data-light="light" data-dark="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    {/* Applies the chosen theme before the first paint; a file, for the CSP. */}
+    <script is:inline src="/boot.js"></script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {
+      !noindex && (
+        <>
+          <link rel="canonical" href={absolute(pathFor(page, locale))} />
+          {LOCALES.map((l) => (
+            <link rel="alternate" hreflang={l} href={absolute(pathFor(page, l))} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={absolute(pathFor(page, "en"))} />
+        </>
+      )
+    }
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={text.meta.siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <a class="s-skip-link" href="#main">{text.meta.skipLink}</a>
+    <SiteHeader locale={locale} page={page} />
+    <slot />
+    <SiteFooter locale={locale} page={page} />
+  </body>
+</html>

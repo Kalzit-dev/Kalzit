@@ -1,0 +1,44 @@
+---
+import { EXAMPLES } from "../examples/registry";
+import { t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+
+interface Props {
+  /** The example's address name (`button`, `home-actions`). */
+  name: string;
+  locale: Locale;
+  /** The frame's accessible name. */
+  title: string;
+  /** A theme of its own for this frame only; else it follows the site's choice. */
+  theme?: string;
+  class?: string;
+}
+
+const { name, locale, title, theme, class: className } = Astro.props;
+const example = EXAMPLES.get(name);
+if (example === undefined) throw new Error(`No live example "${name}" in src/examples`);
+const params = new URLSearchParams({ lang: locale });
+if (theme !== undefined) params.set("theme", theme);
+const text = t(locale);
+---
+
+{/*
+  A live example: its own small page, embedded as a frame (board UiSite, D2). It starts at the
+  height of its spec, so nothing jumps while it loads, and grows when the example needs more
+  (src/scripts/examples.ts). Without JavaScript the frame stays empty and says
+  so; the code and props on the page stay readable.
+*/}
+<iframe
+  class:list={["s-example", className]}
+  src={`/example/${name}/?${params}`}
+  title={title}
+  height={example.spec.height}
+  loading="lazy"
+  data-example={name}
+  data-height={example.spec.height}
+  data-own-theme={theme}></iframe>
+<noscript><p class="s-noscript">{text.example.noScript}</p></noscript>
+
+<script>
+  import "../scripts/examples";
+</script>

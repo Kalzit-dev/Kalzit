@@ -1,0 +1,36 @@
+/*
+ * The stage of a live example page: only where the example sits in its frame. Everything the
+ * example shows is the kit with its own sheets and tokens; this layer is the last, so the stage
+ * never reaches into a component.
+ */
+@layer s-example {
+  /* The body fills the frame and centers the stage; the stage keeps the height of its content,
+     which it reports to the page around the frame. */
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+  }
+
+  body:has(.s-stage--start) {
+    justify-content: flex-start;
+  }
+
+  .s-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .s-stage--center {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s-stage--start {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+}

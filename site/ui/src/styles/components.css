@@ -1,0 +1,108 @@
+/* The site's own small parts: its buttons, the "internal kit" note, labels and the example frame. */
+@layer s-components {
+  .s-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-space-2);
+    min-height: 2.5rem;
+    padding: var(--s-space-2) var(--s-space-5);
+    border: var(--s-line-width) solid transparent;
+    border-radius: var(--s-radius-md);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-medium);
+    letter-spacing: var(--s-tracking-tight);
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .s-button--primary {
+    background: var(--s-accent-fill);
+    color: var(--s-on-accent-fill);
+  }
+
+  .s-button--primary:hover {
+    background: var(--s-accent-fill-hover);
+  }
+
+  .s-button--quiet {
+    border-color: var(--s-quiet-line);
+    background: var(--s-quiet-fill);
+    color: var(--s-text);
+  }
+
+  .s-button--quiet:hover {
+    background: var(--s-quiet-fill-hover);
+  }
+
+  .s-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-3);
+  }
+
+  /* "Internal kit": a quiet note, the word carries it. */
+  .s-note {
+    padding: var(--s-space-4) var(--s-space-5);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-note strong {
+    color: var(--s-text);
+  }
+
+  /* "from 0.8.8, not released yet": quiet, next to a name. */
+  .s-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.25rem;
+    padding: 0 var(--s-space-2);
+    border-radius: var(--s-radius-sm);
+    background: var(--s-sunken);
+    color: var(--s-text-muted);
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-2xs);
+    font-weight: var(--s-weight-regular);
+    letter-spacing: 0;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  /* A link to another site says so. */
+  .s-external::after {
+    content: "\2009\2197";
+    color: var(--s-text-faint);
+  }
+
+  /* The frame of a live example: a page of its own (/example/<name>/), embedded. */
+  /* Its height comes from the example's spec, as the frame's height attribute. */
+  .s-example {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: var(--s-radius-md);
+    background: var(--s-sunken);
+  }
+
+  .s-example-host {
+    position: relative;
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-lg);
+    overflow: hidden;
+    background: var(--s-sunken);
+  }
+
+  .s-example-host .s-example {
+    border-radius: 0;
+  }
+
+  .s-noscript {
+    padding: var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+}
