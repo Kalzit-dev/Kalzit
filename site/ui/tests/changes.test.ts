@@ -9,6 +9,7 @@ import {
   kitLines,
   lineHtml,
   RELEASES_DIR,
+  refOf,
 } from "../src/data/changes";
 
 const NOTE = `# Kalzit 9.1.0
@@ -47,6 +48,19 @@ describe("the kit lines of the release notes", () => {
     );
   });
 
+  it("shows raw HTML in a line as text, never as markup", () => {
+    expect(lineHtml('Card: <img src=x onerror="alert(1)"> and <b>bold</b>')).toBe(
+      "Card: &lt;img src=x onerror=&quot;alert(1)&quot;&gt; and &lt;b&gt;bold&lt;/b&gt;",
+    );
+    expect(lineHtml("<script>alert(1)</script>")).not.toContain("<script");
+    expect(lineHtml("a < b & `<code>`")).toBe("a &lt; b &amp; <code>&lt;code&gt;</code>");
+  });
+
+  it("links a version's notes at its tag, the one untagged version on main", () => {
+    expect(refOf("0.8.7")).toBe("v0.8.7");
+    expect(refOf("0.1.0")).toBe("main");
+  });
+
   it("sorts versions as numbers and gives each an anchor", () => {
     const sorted = ["0.8.9", "0.8.10", "0.10.0", "0.9.1"].sort(compareVersions);
     expect(sorted).toEqual(["0.8.9", "0.8.10", "0.9.1", "0.10.0"]);
@@ -71,7 +85,13 @@ describe("the page's list", () => {
     expect(list.map((change) => change.version)).toEqual([null, "10.0.0", "9.1.0", "9.0.0"]);
     expect(list[0]?.lines).toEqual(["First.", "Second."]);
     expect(list[2]?.lines).toHaveLength(2);
-    expect(list[3]).toEqual({ version: "9.0.0", lines: [], source: "docs/releases/v9.0.0.md" });
+    expect(list[3]).toEqual({
+      version: "9.0.0",
+      lines: [],
+      source: "docs/releases/v9.0.0.md",
+      ref: "v9.0.0",
+    });
+    expect(list[0]?.ref).toBe("main");
   });
 
   it("leaves main out when no fragment has kit lines", () => {

@@ -37,7 +37,7 @@ for (const run of RUNS) {
     expect(await earlier.count()).toBeGreaterThan(0);
     await expect(earlier.first()).toHaveAttribute(
       "href",
-      /^https:\/\/github\.com\/Kalzit-dev\/Kalzit\/blob\/main\/docs\/releases\/v[\d.]+\.md$/,
+      /^https:\/\/github\.com\/Kalzit-dev\/Kalzit\/blob\/v([\d.]+)\/docs\/releases\/v\1\.md$/,
     );
     await expectNoSidewaysScroll(page);
     await expectAxeClean(page);

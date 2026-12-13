@@ -4,6 +4,9 @@ export const LINKS = {
   /** A file or folder of the repository on main. */
   source: (path: string) => `https://github.com/Kalzit-dev/Kalzit/blob/main/${path}`,
   tree: (path: string) => `https://github.com/Kalzit-dev/Kalzit/tree/main/${path}`,
+  /** A file as it stands at a ref (a release tag such as `v0.8.7`). */
+  sourceAt: (ref: string, path: string) =>
+    `https://github.com/Kalzit-dev/Kalzit/blob/${ref}/${path}`,
   website: "https://kalzit.dev/",
   legalNotice: { en: "https://kalzit.dev/legal-notice/", de: "https://kalzit.dev/de/impressum/" },
   privacy: { en: "https://kalzit.dev/privacy/", de: "https://kalzit.dev/de/datenschutz/" },
