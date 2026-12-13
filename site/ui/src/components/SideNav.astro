@@ -1,0 +1,46 @@
+---
+import { navFor } from "../data/nav";
+import type { Locale, PageId } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page } = Astro.props;
+const items = navFor(locale, page);
+---
+
+{/*
+  The navigation on the left: the sections, and below "Components" the groups with their pages.
+  A component whose page is still to come stands as a quiet name without a link.
+*/}
+<div class="s-sidenav">
+  {
+    items.map((item) => (
+      <div>
+        <a class="s-nav-link" href={item.href} aria-current={item.current ? "page" : undefined}>
+          {item.label}
+        </a>
+        {item.groups?.map((group) => (
+          <div class="s-sidenav__group">
+            <p class="s-sidenav__heading">{group.title}</p>
+            <ul class="s-sidenav__list" role="list">
+              {group.entries.map((entry) => (
+                <li>
+                  {entry.href === null ? (
+                    <span class="s-sidenav__pending">{entry.label}</span>
+                  ) : (
+                    <a class="s-nav-link" href={entry.href} aria-current={entry.current ? "page" : undefined}>
+                      {entry.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    ))
+  }
+</div>

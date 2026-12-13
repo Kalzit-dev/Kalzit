@@ -1,0 +1,68 @@
+---
+import { GROUPS, slugOf } from "../data/groups";
+import { internalComponents } from "../data/internal";
+import { kitFiles } from "../data/kit";
+import { componentPages } from "../data/pages";
+import { fill, t } from "../i18n";
+import { type Locale, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const files = new Map(kitFiles().map((entry) => [entry.file, entry.exports]));
+const pages = new Set(componentPages());
+const internal = internalComponents();
+const shown = [...files.values()].flat().filter((name) => !internal.has(name));
+const toc = GROUPS.map((group) => ({ id: group.id, label: group.title[locale] }));
+---
+
+{/*
+  The overview of the components (board UiSite, frame 12): cards per group with the name and the
+  components of the file. The counts come from the build, never from a text.
+*/}
+<Docs locale={locale} page="components" title={`${text.components.title} · ${text.meta.siteName}`} description={text.components.description} toc={toc}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{text.components.title}</h1>
+    <p class="s-head__lead">{text.components.lead}</p>
+    {
+      pages.size > 0 && (
+        <p class="s-head__meta">{fill(text.components.counts, { pages: pages.size, components: shown.length })}</p>
+      )
+    }
+  </header>
+
+  <div class="s-groups">
+    {
+      GROUPS.map((group) => (
+        <section aria-labelledby={group.id}>
+          <h2 id={group.id} class="s-group__title">
+            {group.title[locale]}
+          </h2>
+          <div class="s-cards">
+            {group.files.map((file) => {
+              const parts = (files.get(file) ?? []).filter((name) => name !== file && !internal.has(name));
+              const body = (
+                <>
+                  <span class="s-card__name">{file}</span>
+                  {parts.length > 0 && <span class="s-card__text">{parts.join(" · ")}</span>}
+                  {!pages.has(file) && <span class="s-card__text">{text.components.noPageYet}</span>}
+                </>
+              );
+              return pages.has(file) ? (
+                <a class="s-card" href={pathFor(`component:${slugOf(file)}`, locale)}>
+                  {body}
+                </a>
+              ) : (
+                <div class="s-card">{body}</div>
+              );
+            })}
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</Docs>

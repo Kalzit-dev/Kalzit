@@ -1,0 +1,307 @@
+/*
+ * Header, navigation, the columns of a page and the footer (board UiSite, frames 2, 4 and 6).
+ * From 1280 three columns (navigation, content up to 720, "On this page"); from 768 to 1279 two,
+ * with "On this page" as a jump list under the page's head; below that one column, the navigation
+ * in a drawer. On very wide screens the three columns stand together in the middle.
+ */
+@layer s-layout {
+  .s-container {
+    width: 100%;
+    max-width: calc(var(--s-page-max) + 2 * var(--s-gutter));
+    margin-inline: auto;
+    padding-inline: var(--s-gutter);
+  }
+
+  /* Header: stays on top while the page scrolls. */
+  .s-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--s-z-header);
+    background: var(--s-bg);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--s-space-2);
+    min-height: var(--s-header-height);
+  }
+
+  .s-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-space-2);
+    min-height: var(--s-tap);
+    margin-inline-end: var(--s-space-3);
+    text-decoration: none;
+    font-weight: var(--s-weight-medium);
+    font-size: var(--s-text-md);
+    letter-spacing: var(--s-tracking-tight);
+    white-space: nowrap;
+  }
+
+  .s-brand__mark {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+  }
+
+  .s-header__nav {
+    display: none;
+  }
+
+  .s-header__list {
+    display: flex;
+    gap: var(--s-space-1);
+  }
+
+  .s-header__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--s-space-1);
+    margin-inline-start: auto;
+  }
+
+  /* Two classes: these links are also .s-nav-link, whose display comes later in this file. */
+  .s-header .s-header__wide {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .s-header__nav {
+      display: block;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .s-header .s-header__wide {
+      display: inline-flex;
+    }
+
+    .s-header .s-header__narrow {
+      display: none;
+    }
+  }
+
+  /* Links of the header and the navigation: the current one has a quiet fill and more weight. */
+  .s-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-space-2);
+    min-height: var(--s-tap);
+    padding-inline: var(--s-space-3);
+    border-radius: var(--s-radius-md);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .s-nav-link:hover {
+    background: var(--s-hover);
+    color: var(--s-text);
+  }
+
+  .s-nav-link[aria-current="page"],
+  .s-nav-link[aria-current="true"] {
+    background: var(--s-active);
+    color: var(--s-text);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  .s-nav-link__icon {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+
+  /* The columns of a page. */
+  .s-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-space-6);
+    width: 100%;
+    max-width: calc(var(--s-content-max) + 2 * var(--s-gutter));
+    margin-inline: auto;
+    padding: var(--s-space-6) var(--s-gutter) 0;
+  }
+
+  .s-page__nav {
+    display: none;
+  }
+
+  .s-page__toc {
+    display: none;
+  }
+
+  .s-page__content {
+    min-width: 0;
+  }
+
+  @media (min-width: 48rem) {
+    .s-page {
+      grid-template-columns: var(--s-nav-width) minmax(0, var(--s-content-max));
+      max-width: calc(
+        var(--s-nav-width) +
+        var(--s-content-max) +
+        var(--s-space-6) +
+        2 *
+        var(--s-gutter)
+      );
+    }
+
+    .s-page__nav {
+      display: block;
+      position: sticky;
+      top: var(--s-header-height);
+      align-self: start;
+      max-height: calc(100dvh - var(--s-header-height));
+      overflow: auto;
+      padding-block: var(--s-space-2) var(--s-space-6);
+      scrollbar-width: thin;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .s-page {
+      grid-template-columns:
+        var(--s-nav-width) minmax(0, var(--s-content-max))
+        var(--s-toc-width);
+      max-width: calc(
+        var(--s-nav-width) +
+        var(--s-content-max) +
+        var(--s-toc-width) +
+        2 *
+        var(--s-space-6) +
+        2 *
+        var(--s-gutter)
+      );
+    }
+
+    .s-page__toc {
+      display: block;
+      position: sticky;
+      top: var(--s-header-height);
+      align-self: start;
+      max-height: calc(100dvh - var(--s-header-height));
+      overflow: auto;
+      padding-block: var(--s-space-2) var(--s-space-6);
+    }
+
+    .s-jump {
+      display: none;
+    }
+  }
+
+  /* The side navigation: sections, and the component groups below "Components". */
+  .s-sidenav {
+    display: grid;
+    gap: var(--s-space-4);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-sidenav__heading {
+    padding-inline: var(--s-space-3);
+    margin-block-end: var(--s-space-1);
+    font-size: var(--s-text-xs);
+    font-weight: var(--s-weight-semibold);
+    color: var(--s-text);
+  }
+
+  .s-sidenav__list {
+    display: grid;
+    gap: 1px;
+  }
+
+  .s-sidenav .s-nav-link {
+    display: flex;
+    white-space: normal;
+  }
+
+  .s-sidenav__pending {
+    display: flex;
+    align-items: center;
+    min-height: var(--s-tap);
+    padding-inline: var(--s-space-3);
+    color: var(--s-text-faint);
+  }
+
+  /* "On this page" */
+  .s-toc__title {
+    margin-block-end: var(--s-space-2);
+    font-size: var(--s-text-xs);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  .s-toc__list {
+    display: grid;
+    gap: 1px;
+    font-size: var(--s-text-sm);
+  }
+
+  .s-toc__list a {
+    display: block;
+    padding: var(--s-space-1) var(--s-space-2);
+    border-radius: var(--s-radius-md);
+    color: var(--s-text-muted);
+    text-decoration: none;
+  }
+
+  .s-toc__list a:hover {
+    background: var(--s-hover);
+    color: var(--s-text);
+  }
+
+  .s-toc__list a[aria-current="true"] {
+    color: var(--s-text);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* Footer */
+  .s-footer {
+    margin-block-start: var(--s-space-section);
+    padding-block: var(--s-space-6);
+    border-top: var(--s-line-width) solid var(--s-line);
+    background: var(--s-sunken);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-footer__sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-1) var(--s-space-2);
+    margin-block-end: var(--s-space-5);
+  }
+
+  .s-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-space-2) var(--s-space-5);
+    padding-block-start: var(--s-space-4);
+    border-top: var(--s-line-width) solid var(--s-line);
+    color: var(--s-text-faint);
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-footer__bottom a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--s-tap);
+    color: var(--s-text-muted);
+  }
+
+  .s-footer__fonts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--s-space-3);
+  }
+
+  .s-footer__end {
+    margin-inline-start: auto;
+  }
+}
