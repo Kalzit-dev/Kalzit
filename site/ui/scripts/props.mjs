@@ -254,7 +254,12 @@ export async function readProps() {
             if (!own && defaults[prop.name] === undefined) continue;
             const doc = prop.getDocumentationComment(checker).trim();
             if (prop.name === "children" && doc === "") continue;
-            const propType = checker.getNonNullableType(checker.getTypeOfSymbol(prop));
+            const rawType = checker.getTypeOfSymbol(prop);
+            // `unknown` and `any` stay as they are: without null and undefined they read `{}`.
+            const propType =
+              rawType.flags & (TypeFlags.Unknown | TypeFlags.Any)
+                ? rawType
+                : checker.getNonNullableType(rawType);
             const declText = own ? (files.get(declaration.path.toLowerCase())?.text ?? text) : text;
             const written = annotation(declText, prop.name) ?? annotation(text, prop.name);
             const alias = propType?.getAliasSymbol?.();

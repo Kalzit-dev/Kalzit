@@ -54,6 +54,41 @@ describe("the props of the kit", () => {
     expect(props.Table?.find((doc) => doc.name === "TableRow")?.inherits?.element).toBe("tr");
   });
 
+  it("read other shapes of props the same way", () => {
+    const find = (file: string, component: string, prop: string) =>
+      props[file]?.find((doc) => doc.name === component)?.props.find((p) => p.name === prop);
+
+    // A generic component keeps its type parameter as written.
+    expect(find("Tabs", "Tabs", "value")?.type).toBe("K");
+    expect(find("Tabs", "Tabs", "tabs")?.type).toBe("readonly TabItem<K>[]");
+    // A function type as written; an optional one without its `| undefined`.
+    expect(find("Popover", "Popover", "onClose")?.type).toBe("(returnFocus: boolean) => void");
+    expect(find("Tag", "Tag", "onRemove")?.type).toBe("() => void");
+    expect(find("Tag", "Tag", "removeLabel")?.type).toBe("string");
+    // `unknown` in an inline props type stays `unknown`.
+    expect(find("QueryPreview", "QueryPreview", "query")?.type).toBe("unknown");
+    // A union of number literals with its default from the signature.
+    expect(find("Popover", "Popover", "headingLevel")?.type).toBe("2 | 3 | 4 | 5 | 6");
+    expect(find("Popover", "Popover", "headingLevel")?.default).toBe("3");
+    // Required and optional, and a default that is a string literal.
+    expect(find("Progress", "Progress", "label")?.required).toBe(true);
+    expect(find("Progress", "Progress", "value")?.required).toBe(false);
+    expect(find("Toggletip", "Toggletip", "icon")?.default).toBe('"info"');
+  });
+
+  it("say whether a component takes children or a ref, and what it passes on", () => {
+    const doc = (file: string, component: string) =>
+      props[file]?.find((entry) => entry.name === component);
+    expect(doc("Drawer", "Drawer")?.children).toBe(true);
+    expect(doc("Progress", "Progress")?.children).toBe(false);
+    expect(doc("FloatingTooltip", "FloatingTooltip")?.ref).toBe(true);
+    expect(doc("Toaster", "Toaster")?.props).toEqual([]);
+    expect(doc("Notice", "Notice")?.inherits).toEqual({ element: "div", omitted: ["className"] });
+    expect(doc("Progress", "Progress")?.inherits).toBeNull();
+    // Several components in one file, in the order of the file.
+    expect(props.Badge?.map((entry) => entry.name)).toEqual(["BadgeList", "BadgeItem", "Badge"]);
+  });
+
   it("let the props without a comment only get fewer", () => {
     const known = new Set(baseline.undocumented);
     const grown = undocumented().filter((name) => !known.has(name));
