@@ -129,8 +129,15 @@ for (const colorScheme of ["light", "dark"] as const) {
           viewport: { width, height: 800 },
           permissions: CLIPBOARD,
         });
-        // From Help, as a viewer reaches it (D1): the page alone, named only by itself.
-        await page.goto("/admin/server/about");
+        // From Help, as a viewer reaches it (D1): the page alone, named only by itself. On a
+        // narrow screen Help's entries are in the account menu (board MobileNav, 3).
+        await page.goto("/");
+        const bar = page.locator(".top-bar");
+        await bar
+          .getByRole("button", { name: t(width < 768 ? "userMenu.label" : "shell.top.help") })
+          .click();
+        await page.getByRole("menuitem", { name: t("settings.section.about.label") }).click();
+        await expect(page).toHaveURL(/\/admin\/server\/about$/);
         await expect(
           page.getByRole("heading", { level: 1, name: t("settings.section.about.label") }),
         ).toBeVisible();
