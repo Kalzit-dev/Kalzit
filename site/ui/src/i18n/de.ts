@@ -251,7 +251,11 @@ export const de: SiteText = {
     lead: "Was jede Komponente des Kits mitbringt, und wie die Tests es festhalten.",
     checksTitle: "Was wir prüfen",
     checks:
-      "Das halten die Tests des Kits heute fest: Text erreicht 4,5:1 auf jeder Fläche, Linien von Feldern und der Fokusring erreichen 3:1, in jeder Darstellung von Kalzit. Die Tests messen, die Seite behauptet keine Zertifizierung.",
+      "Diese Kontraste halten die Tests des Kits in jeder Darstellung von Kalzit fest. Sie messen; die Seite behauptet keine Zertifizierung.",
+    checksWhat: "Was",
+    checksLevel: "Kontrast mindestens",
+    checksText: "Text auf jeder Fläche",
+    checksLines: "Linien von Feldern und der Fokusring",
     checksSource: "Aus ui/src/styles/styles.test.ts.",
     keyboardTitle: "Tastatur",
     keyboardSource:
@@ -271,6 +275,9 @@ export const de: SiteText = {
     gapsTitle: "Bekannte Lücken",
     gapsSource: "Aus docs/quality/ui/kit-gaps.md.",
     noGaps: "Keine bekannten Lücken.",
+    gapId: "Id",
+    gapSeverity: "Schwere",
+    gapStatus: "Stand",
     gapWhere: "Wo",
     gapWhat: "Lücke",
     gapFix: "Vorgeschlagene Lösung",

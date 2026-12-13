@@ -56,6 +56,17 @@ describe("the kit lines of the release notes", () => {
     expect(lineHtml("a < b & `<code>`")).toBe("a &lt; b &amp; <code>&lt;code&gt;</code>");
   });
 
+  it("turns only http and https addresses into links, every other scheme into text", () => {
+    expect(lineHtml("<javascript:alert(1)>")).not.toContain("<a");
+    expect(lineHtml("[x](javascript:alert(1))")).toBe("x");
+    expect(lineHtml("![a chart](https://example.org/x.png)")).toBe("a chart");
+    expect(lineHtml("<https://kalzit.dev/>")).toBe(
+      '<a class="s-external" href="https://kalzit.dev/" rel="noopener">https://kalzit.dev/<span class="s-sr-only"> (opens another site)</span></a>',
+    );
+    expect(lineHtml("see https://kalzit.dev/ now")).toContain('href="https://kalzit.dev/"');
+    expect(lineHtml("<mailto:a@b.c>")).not.toContain("<a");
+  });
+
   it("links a version's notes at its tag, the one untagged version on main", () => {
     expect(refOf("0.8.7")).toBe("v0.8.7");
     expect(refOf("0.1.0")).toBe("main");

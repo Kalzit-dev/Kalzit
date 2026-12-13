@@ -247,7 +247,11 @@ export const en = {
     lead: "What every component of the kit brings, and how the tests hold it.",
     checksTitle: "What we check",
     checks:
-      "The kit’s tests hold this today: text reaches 4.5:1 on every surface, the lines of fields and the focus ring reach 3:1, in every theme of Kalzit. The tests measure, the site claims no certification.",
+      "The kit’s tests hold these contrast levels in every theme of Kalzit. They measure; the site claims no certification.",
+    checksWhat: "What",
+    checksLevel: "Contrast at least",
+    checksText: "Text on every surface",
+    checksLines: "Lines of fields and the focus ring",
     checksSource: "From ui/src/styles/styles.test.ts.",
     keyboardTitle: "Keyboard",
     keyboardSource:
@@ -267,6 +271,9 @@ export const en = {
     gapsTitle: "Known gaps",
     gapsSource: "From docs/quality/ui/kit-gaps.md.",
     noGaps: "No known gaps.",
+    gapId: "Id",
+    gapSeverity: "Severity",
+    gapStatus: "Status",
     gapWhere: "Where",
     gapWhat: "Gap",
     gapFix: "Proposed fix",

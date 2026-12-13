@@ -55,6 +55,26 @@ const toc = [
   <section class="s-section" aria-labelledby="checks">
     <h2 id="checks">{words.checksTitle}</h2>
     <p>{words.checks}</p>
+    <div class="s-table-wrap">
+      <table class="s-table">
+        <thead>
+          <tr>
+            <th scope="col">{words.checksWhat}</th>
+            <th scope="col">{words.checksLevel}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{words.checksText}</th>
+            <td><code>{locale === "en" ? "4.5:1" : "4,5:1"}</code></td>
+          </tr>
+          <tr>
+            <th scope="row">{words.checksLines}</th>
+            <td><code>3:1</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p class="s-source">{words.checksSource}</p>
   </section>
 
@@ -126,17 +146,23 @@ const toc = [
           <table class="s-table" lang={locale === "en" ? undefined : "en"}>
             <thead>
               <tr>
+                <th scope="col">{words.gapId}</th>
                 <th scope="col">{words.gapWhere}</th>
+                <th scope="col">{words.gapSeverity}</th>
                 <th scope="col">{words.gapWhat}</th>
                 <th scope="col">{words.gapFix}</th>
+                <th scope="col">{words.gapStatus}</th>
               </tr>
             </thead>
             <tbody>
               {gaps.map((gap) => (
                 <tr>
+                  <th scope="row">{gap.id}</th>
                   <td><code>{gap.where}</code></td>
+                  <td>{gap.severity}</td>
                   <td>{gap.gap}</td>
                   <td>{gap.fix}</td>
+                  <td>{gap.status}</td>
                 </tr>
               ))}
             </tbody>
