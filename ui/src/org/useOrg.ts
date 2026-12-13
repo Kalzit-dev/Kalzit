@@ -104,7 +104,10 @@ export function useOrgPermissions(): OrgPermissions {
   return orgPermissionsOf(
     query.data?.permissions,
     me.isServerAdmin,
-    org === undefined || query.data !== undefined || query.isError,
+    // A failure counts as an answer for good: a page mounted because of it refetches the query,
+    // which is "pending" again meanwhile (`isError` false), and a page that gives way to the
+    // wait would unmount and mount again without end.
+    org === undefined || query.data !== undefined || query.isError || query.errorUpdateCount > 0,
   );
 }
 
