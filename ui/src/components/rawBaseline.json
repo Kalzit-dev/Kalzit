@@ -494,9 +494,6 @@
   "features/security/SecondFactorStep.tsx": {
     "button": 2
   },
-  "features/settings/AboutSection.tsx": {
-    "input": 1
-  },
   "features/settings/AcmeSection.tsx": {
     "input": 2,
     "textarea": 2
