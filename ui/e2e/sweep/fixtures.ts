@@ -95,12 +95,23 @@ export const test = base.extend<{ variant: Variant; crawl: Crawl }>({
             } else {
               await reachState(page, handle);
             }
-            const shown = await shownTheme(page);
-            if (!showsTheme(variant, shown)) {
-              throw new Error(
-                `${place.path} shows ${JSON.stringify(shown)}, not the theme ${variant.theme}`,
-              );
-            }
+            // The account's preferences arrive after the first paint (System until then): wait
+            // until the page applied them, within the usual limit.
+            let shown = await shownTheme(page);
+            await expect
+              .poll(
+                async () => {
+                  shown = await shownTheme(page);
+                  return showsTheme(variant, shown);
+                },
+                { message: `${place.path} does not show the theme ${variant.theme}` },
+              )
+              .toBe(true)
+              .catch(() => {
+                throw new Error(
+                  `${place.path} shows ${JSON.stringify(shown)}, not the theme ${variant.theme}`,
+                );
+              });
           } catch (error) {
             await close();
             throw error;
