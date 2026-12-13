@@ -155,7 +155,6 @@ export const en = {
         "Surfaces show the contrast of --text on them. Lines, text and accent show their contrast to --bg.",
       system:
         "System switches between a chosen light and a chosen dark variant and has no row of its own. High contrast follows the device; here it stands on its dark side, like this site.",
-      copyName: "Copy {name}",
       copied: "{name} copied.",
       status: "Status",
       statusLead:

@@ -158,7 +158,6 @@ export const de: SiteText = {
         "Bei Flächen steht der Kontrast von --text darauf. Bei Linien, Text und Akzent steht ihr Kontrast zu --bg.",
       system:
         "System wechselt zwischen einer gewählten hellen und einer gewählten dunklen Variante und hat keine eigene Zeile. Hoher Kontrast folgt dem Gerät; hier steht er auf seiner dunklen Seite, wie diese Seite.",
-      copyName: "{name} kopieren",
       copied: "{name} kopiert.",
       status: "Status",
       statusLead:

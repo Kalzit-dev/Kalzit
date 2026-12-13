@@ -72,8 +72,9 @@ describe("the search index", () => {
   });
 
   it("finds Skeleton by the words of its page: load in English, Laden in German (frame 9)", () => {
-    const skeletonEn = search(prepare(en), "load").filter((hit) => hit.entry.t === "Skeleton");
-    expect(skeletonEn).toHaveLength(1);
+    const loadEn = search(prepare(en), "load");
+    // Its lead says "loading": it comes first among the components.
+    expect(loadEn.find((hit) => hit.entry.k === "component")?.entry.t).toBe("Skeleton");
     const skeletonDe = search(prepare(de), "Laden").filter((hit) => hit.entry.t === "Skeleton");
     expect(skeletonDe).toHaveLength(1);
     expect(skeletonDe[0]?.via).toBe("Laden");

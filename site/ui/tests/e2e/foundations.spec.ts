@@ -85,7 +85,7 @@ test("the colors page paints each field with its theme and copies a name", async
   );
   expect(new Set(backgrounds).size).toBeGreaterThan(5);
   await page
-    .getByRole("button", { name: /^Copy --accent,/ })
+    .getByRole("button", { name: /^Copy --accent oklch/ })
     .first()
     .click();
   await expect(page.locator("[data-copy-status]")).toHaveText("--accent copied.");

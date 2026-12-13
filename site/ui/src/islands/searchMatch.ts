@@ -46,19 +46,23 @@ export interface Prepared {
   entry: Entry;
   title: string;
   titleWords: string[];
-  words: { folded: string; word: string }[];
+  /** `lead`: the word stands in the line under the title too, so it says more about the entry. */
+  words: { folded: string; word: string; lead: boolean }[];
 }
 
 export function prepare(entries: readonly Entry[]): Prepared[] {
-  return entries.map((entry) => ({
-    entry,
-    title: fold(entry.t),
-    titleWords: wordsOf(entry.t).map(fold),
-    words: entry.w
-      .split(" ")
-      .filter(Boolean)
-      .map((word) => ({ folded: fold(word), word })),
-  }));
+  return entries.map((entry) => {
+    const lead = new Set(wordsOf(entry.d).map(fold));
+    return {
+      entry,
+      title: fold(entry.t),
+      titleWords: wordsOf(entry.t).map(fold),
+      words: entry.w
+        .split(" ")
+        .filter(Boolean)
+        .map((word) => ({ folded: fold(word), word, lead: lead.has(fold(word)) })),
+    };
+  });
 }
 
 /**
@@ -91,7 +95,7 @@ export function search(index: readonly Prepared[], query: string, perKind = 6): 
           all = false;
           break;
         }
-        score += found.folded === term ? 6 : 4;
+        score += (found.folded === term ? 6 : 4) + (found.lead ? 3 : 0);
         via ??= found.word;
       }
     }

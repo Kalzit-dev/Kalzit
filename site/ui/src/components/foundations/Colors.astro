@@ -84,8 +84,8 @@ const series = list.filter((entry) => /^--chart-\d+$/.test(entry.name));
                       class="s-color"
                       data-copy-text={cell.name}
                       data-copied-text={fill(words.copied, { name: cell.name })}
-                      aria-label={`${fill(words.copyName, { name: cell.name })}, ${cell.color}, ${cell.ratio}:1`}
                     >
+                      <span class="s-sr-only">{text.component.copy} </span>
                       <span class="s-color__swatch" data-paint={cell.paint} data-ink={cell.ink} data-edge={cell.edge ?? undefined} aria-hidden="true">
                         Aa
                       </span>
@@ -163,8 +163,8 @@ const series = list.filter((entry) => /^--chart-\d+$/.test(entry.name));
                   class="s-color"
                   data-copy-text={entry.name}
                   data-copied-text={fill(words.copied, { name: entry.name })}
-                  aria-label={`${fill(words.copyName, { name: entry.name })}, ${entry.themes[theme]}`}
                 >
+                  <span class="s-sr-only">{text.component.copy} </span>
                   <span class="s-color__swatch" data-paint={value("--bg-raised", theme)} aria-hidden="true">
                     <span class="s-color__bar" data-paint={entry.themes[theme]} />
                   </span>
