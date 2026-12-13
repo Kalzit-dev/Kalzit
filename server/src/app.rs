@@ -129,6 +129,9 @@ pub struct AppState {
 
 impl AppState {
     pub async fn new(config: Config, db: AnyPool, clock: Arc<dyn Clock>, setup_code: Option<String>) -> Result<Self> {
+        // Every TLS client or server this state builds, its libraries' included, finds the
+        // process-wide provider, also where `main` did not run (tests, embedding).
+        crate::http::ensure_crypto_provider();
         // Files left by exports a stop or a crash cut short; nothing runs yet that could own one.
         crate::routes::export::clear_spool(&config.paths.data_dir);
         let setup = SetupGate::init(&db, &config.paths.data_dir, setup_code).await?;
