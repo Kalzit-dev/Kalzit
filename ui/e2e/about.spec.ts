@@ -40,7 +40,9 @@ function dataDir(): string {
 async function copyReport(page: Page): Promise<string> {
   await page.getByRole("button", { name: t("settings.about.copy") }).click();
   await expect(page.getByText(t("settings.about.copied"))).toBeVisible();
-  return page.evaluate(() => navigator.clipboard.readText());
+  // The system clipboard on Windows hands lines back with CR LF; the page wrote LF.
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  return text.replaceAll("\r\n", "\n");
 }
 
 /** Nothing sticks out sideways: the page fits its window. */
