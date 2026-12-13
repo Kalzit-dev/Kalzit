@@ -22,7 +22,7 @@ import { Page, PageActions } from "../components/Page";
 import { Popover } from "../components/Popover";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Splitter } from "../components/Splitter";
-import { TabLinks, Tabs } from "../components/Tabs";
+import { TabLinks, TabPanel, Tabs } from "../components/Tabs";
 import { Tag } from "../components/Tag";
 import { Toggletip } from "../components/Toggletip";
 import { useGalleryText } from "./messages";
@@ -109,6 +109,9 @@ export function Parts() {
             value={tab}
             onChange={setTab}
           />
+          <TabPanel idBase="kit-tabs-counted" value={tab}>
+            <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
+          </TabPanel>
           <Tabs
             label={g("kitGallery.panelSmall")}
             idBase="kit-tabs-small"
@@ -121,6 +124,9 @@ export function Parts() {
             value={tab}
             onChange={setTab}
           />
+          <TabPanel idBase="kit-tabs-small" value={tab}>
+            <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
+          </TabPanel>
         </div>
       </Case>
       <Case name="TabLinks: page tabs with counts">
