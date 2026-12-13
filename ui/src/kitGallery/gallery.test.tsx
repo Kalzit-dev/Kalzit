@@ -9,6 +9,7 @@ import {
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GROUPS } from "../../e2e/visual/kitGallery";
+import internal from "../components/kitInternal.json";
 import { Gallery } from "./Gallery";
 import de from "./messages/de.json";
 import en from "./messages/en.json";
@@ -22,11 +23,10 @@ const SOURCE = readdirSync(import.meta.dirname)
 /**
  * Components of the kit the gallery does not draw, each with the reason (owner rule, 13 Dec: the
  * gallery shows every component we have). Keep this list short; a new component gets its case
- * in the gallery instead.
+ * in the gallery instead. The list is shared with the docs site's guard (site/ui/tests/
+ * coverage.test.ts, board UiSite frame 11): what the gallery leaves out has no page there either.
  */
-const INTERNAL: Readonly<Record<string, string>> = {
-  LazyPiece: "loads another component's code and draws that component; nothing of its own",
-};
+const INTERNAL: Readonly<Record<string, string>> = internal;
 
 /** Every exported component of components/*.tsx, by name, with its file. */
 function exportedComponents(): { name: string; file: string }[] {

@@ -141,11 +141,13 @@ Each component brings its keyboard handling; a screen adds none of its own.
    (`kitScan.ts`) if it writes kit classes, and its root classes in `KIT_ROOTS`
    (`test/cssCascade.ts`) if it takes a `className`.
 5. Test it with Vitest next to it (`Name.test.tsx`): roles and names, every state, the keyboard,
-   focus in and out.
+   focus in and out. Run `npm run typecheck`, `npm run check`, `npx vitest run --maxWorkers=2
+   src/components src/styles`, and the kit gallery's e2e and visual specs.
 6. Show it in the kit gallery in every state (hover and focus are taken by the visual
    comparison), and add it to the tables above. Every exported component must appear in the
    gallery: `src/kitGallery/gallery.test.tsx` names any that is missing. The only exceptions are
-   on its `INTERNAL` list, each with a reason. New cases go into a new group, so the pictures of
-   the existing groups stay as they are.
-7. Run `npm run typecheck`, `npm run check`, `npx vitest run --maxWorkers=2 src/components
-   src/styles`, and the kit gallery's e2e and visual specs.
+   on the shared `INTERNAL` list (`kitInternal.json`), each with a reason. New cases go into a new
+   group, so the pictures of the existing groups stay as they are.
+7. Give it its page on ui.kalzit.dev (`site/ui`): a page per component file with a live example,
+   in English and German. Every exported component must stand on a page:
+   `site/ui/tests/coverage.test.ts` names any that is missing, with the same `INTERNAL` list.
