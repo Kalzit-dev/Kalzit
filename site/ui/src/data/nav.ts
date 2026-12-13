@@ -25,6 +25,7 @@ const SECTIONS = [
   { page: "getting-started", label: "gettingStarted" },
   { page: "foundations", label: "foundations" },
   { page: "components", label: "components" },
+  { page: "changes", label: "changes" },
 ] as const satisfies readonly { page: PageId; label: keyof ReturnType<typeof t>["nav"] }[];
 
 /** The section a page belongs to: a component page to "Components", a foundation to "Foundations". */

@@ -1,0 +1,105 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { Marked } from "marked";
+import { UI_SRC } from "./kit";
+
+/**
+ * The page "Changes" (board UiSite, frame 10): what changed in the kit, from Kalzit's release
+ * notes. Most lines of the notes are about using Kalzit and not about the kit, so a note has an
+ * optional section "## Kit". A fragment in docs/releases/unreleased carries it until the release;
+ * the release pull request moves it into docs/releases/v<version>.md as the last section. Only
+ * this page reads it; the About page in Kalzit leaves it out. Versions from before the section
+ * stand with a link to their notes, and nobody writes lines for them afterwards.
+ */
+export const RELEASES_DIR = resolve(UI_SRC, "../../docs/releases");
+export const UNRELEASED_DIR = resolve(RELEASES_DIR, "unreleased");
+
+const KIT_HEADING = "## Kit";
+
+/** The list items of a note's "## Kit" section, as Markdown; empty when it has none. */
+export function kitLines(markdown: string): string[] {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const start = lines.findIndex((line) => line.trim() === KIT_HEADING);
+  if (start === -1) return [];
+  const items: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,2} /.test(line)) break;
+    const item = /^[-*] (.*)$/.exec(line);
+    if (item?.[1] !== undefined) {
+      items.push(item[1].trim());
+    } else if (line.trim() !== "" && items.length > 0) {
+      // A continuation line of the item above.
+      items[items.length - 1] = `${items[items.length - 1]} ${line.trim()}`;
+    }
+  }
+  return items;
+}
+
+const marked = new Marked({ gfm: true });
+
+/**
+ * One line as HTML: emphasis and code stay; a link becomes its text, as on Kalzit's About page,
+ * because the notes' links are relative to their folder and the lines read well without them.
+ */
+export function lineHtml(markdown: string): string {
+  const plain = markdown
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  return marked.parseInline(plain, { async: false });
+}
+
+/** "0.8.10" after "0.8.9": the parts compared as numbers. */
+export function compareVersions(a: string, b: string): number {
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
+  for (let at = 0; at < Math.max(left.length, right.length); at++) {
+    const difference = (left[at] ?? 0) - (right[at] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+export interface Change {
+  /** The version, or null for main (not released yet). */
+  version: string | null;
+  /** The kit lines as HTML; empty for a version from before the section. */
+  lines: string[];
+  /** The note on GitHub, the repository path below docs/releases. */
+  source: string;
+}
+
+/**
+ * Main first (the fragments' kit lines, in the order of their file names, only when there are
+ * any), then every released version, newest first.
+ */
+export function changes(dir: string = RELEASES_DIR): Change[] {
+  const unreleased = resolve(dir, "unreleased");
+  const fragments = readdirSync(unreleased)
+    .filter((name) => name.endsWith(".md") && name !== "README.md")
+    .sort();
+  const pending = fragments.flatMap((name) =>
+    kitLines(readFileSync(resolve(unreleased, name), "utf8")),
+  );
+  const versions = readdirSync(dir)
+    .map((name) => /^v(\d+(?:\.\d+)*)\.md$/.exec(name)?.[1])
+    .filter((version) => version !== undefined)
+    .sort((a, b) => compareVersions(b, a));
+  const list: Change[] = versions.map((version) => ({
+    version,
+    lines: kitLines(readFileSync(resolve(dir, `v${version}.md`), "utf8")).map(lineHtml),
+    source: `docs/releases/v${version}.md`,
+  }));
+  if (pending.length > 0) {
+    list.unshift({
+      version: null,
+      lines: pending.map(lineHtml),
+      source: "docs/releases/unreleased",
+    });
+  }
+  return list;
+}
+
+/** The anchor of a version's section: "v0-8-7", or "unreleased" for main (the page's <main> is "#main"). */
+export function changeAnchor(version: string | null): string {
+  return version === null ? "unreleased" : `v${version.replaceAll(".", "-")}`;
+}

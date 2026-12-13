@@ -208,6 +208,20 @@ export const en = {
       playName: "Play {name}",
     },
   },
+  changes: {
+    title: "Changes",
+    description: "What changed in Kalzit’s kit, version by version, from the release notes.",
+    lead: "What changed in the kit. The lines come from Kalzit’s release notes.",
+    main: "main",
+    mainNote: "not released yet",
+    mainSource: "The fragments in docs/releases/unreleased",
+    source: "Release notes {version}",
+    earlierTitle: "Earlier versions",
+    earlier:
+      "These versions came before the notes had a section for the kit. Their release notes say what changed in Kalzit.",
+    howTitle: "Where the lines come from",
+    how: "The release notes are written for the people who use Kalzit, and most of their lines are not about the kit. A note therefore has an optional section “Kit”. Only this page reads it; Kalzit itself shows its release notes without it. Nobody writes lines for older versions afterwards.",
+  },
   components: {
     title: "Components",
     description: "Every component of Kalzit’s kit, by group.",

@@ -12,6 +12,7 @@ const PAGES = {
   "getting-started": { en: "/getting-started/", de: "/de/erste-schritte/" },
   foundations: { en: "/foundations/", de: "/de/grundlagen/" },
   components: { en: "/components/", de: "/de/komponenten/" },
+  changes: { en: "/changelog/", de: "/de/aenderungen/" },
   // The 404 page has no address of its own; its language link leads to the start page.
   "not-found": { en: "/", de: "/de/" },
 } as const satisfies Record<string, Record<Locale, string>>;

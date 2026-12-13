@@ -118,6 +118,7 @@ export function searchIndex(locale: Locale): Entry[] {
         `${pathFor("components", locale)}#${group.id}`,
       ),
     ),
+    page(text.changes.title, text.changes.description, pathFor("changes", locale)),
   ];
   entries.push(...pages);
   return entries;

@@ -473,4 +473,23 @@
     gap: var(--s-space-4);
     padding-block: var(--s-space-section);
   }
+
+  /* Changes: a quiet note beside "main", and the earlier versions as one wrapping row. */
+  .s-change__note {
+    margin-inline-start: var(--s-space-3);
+    color: var(--s-text-muted);
+    font-family: var(--s-font-sans);
+    font-size: var(--s-text-sm);
+    font-weight: var(--s-weight-regular);
+    letter-spacing: normal;
+  }
+
+  .s-change__earlier {
+    display: flex;
+    margin-block-start: var(--s-space-3);
+    flex-wrap: wrap;
+    gap: var(--s-space-2) var(--s-space-4);
+    padding: 0;
+    list-style: none;
+  }
 }
