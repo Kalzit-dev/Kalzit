@@ -292,48 +292,50 @@ One file per area: `docs/quality/sweep-088/ui.md`, `interaction.md`, `frontend-p
 
 ## 4. Owner decisions
 
-Each with the recommended option first.
+**Approved 13 Dec 2026:** the owner chose the recommended option a for every decision, D1 to D10.
 
-1. **Nightly runtime budget.**
+Each with the recommended option first; the chosen option is marked.
+
+1. **Nightly runtime budget.** Chosen: a.
    a. Up to 5 hours, starting 00:30, inside the Windows Update active hours (PG-7) so no restart
    cuts it, and done before the morning gates (recommended). b. Up to 2 hours (the all-theme
    crawl moves to weekly). c. No nightly; everything in the full suite (adds hours to each main
    run).
-2. **Where the nightly runs.**
+2. **Where the nightly runs.** Chosen: a.
    a. On the owner's machine, holding `run.lock`, started by a scheduled task, posting
    `local/nightly` to main (not required for merges) (recommended). b. On GitHub's runners by
    hand (`gh-run.sh`); no quiet machine for timings, so FE-5, SRV-2 and SOAK-1 would stay local.
    c. A separate machine later (PG-7).
-3. **Soak schedule.**
+3. **Soak schedule.** Chosen: a.
    a. Weekends (Saturday night, up to 8 hours) and before each release (recommended).
    b. Every night, 4 hours (no time left for the crawl). c. Before releases only.
-4. **What is mandatory in the gate.**
+4. **What is mandatory in the gate.** Chosen: a.
    a. Light and dark at 360 and 1280, en, loaded and every popup, for changed routes; all other
    themes, widths, de and states in full and nightly (recommended). b. Add 2560 and de to the
    gate (+4 min). c. All widths and themes in the gate (+40 min; breaks the 30-minute gate).
-5. **Where the version fixtures live.**
+5. **Where the version fixtures live.** Chosen: a.
    a. A fixture repository like the visual baselines (`kalzit-visual` pattern: a lock file names
    the commit, fetched once into the cache), made by a script that runs each release binary
    (recommended). b. In this repository under `server/tests/fixtures/upgrade/` (about 30 MB with
    PostgreSQL dumps). c. Made fresh in CI from release downloads each run (needs network; against
    offline-first).
-6. **MSI and service test (WIN-3).**
+6. **MSI and service test (WIN-3).** Chosen: a.
    a. In the nightly once a week, since it installs a service on the machine that hosts the demo,
    and in the release gate (recommended). b. Only in the release gate (`--msi`, as now).
    c. Every nightly.
-7. **Themes in the screenshot diff.**
+7. **Themes in the screenshot diff.** Chosen: a.
    a. Light and dark for every screen in full; all seven themes and forced colors for every
    screen at 1280 in the nightly (recommended). b. Every theme at every width (5x the baselines
    to review). c. Light and dark only, other themes by the color checks alone.
-8. **Severity that blocks the 0.8.8 release.**
+8. **Severity that blocks the 0.8.8 release.** Chosen: a.
    a. Every critical and high finding fixed; medium fixed or moved to 0.8.9 with a reason; low
    may move (recommended). b. Every finding of the gating detectors fixed. c. Critical only.
-9. **When the sweep is done.**
+9. **When the sweep is done.** Chosen: a.
    a. Release 0.8.8 when steps 1-7 are merged and the nightly crawl over the finished kit
    migration has run clean (or listed with reasons) twice in a row; soak and Windows detectors
    may land after the release if they are not ready (recommended). b. Only when every step,
    soak included, is merged. c. On a fixed date with what is ready.
-10. **Accessibility engine.**
+10. **Accessibility engine.** Chosen: a.
     a. Keep the vendored axe-core (already a dev dependency, MPL-2.0, runs offline) and add our
     own rules beside it (recommended). b. Write our own rule set only (clean-room purity, months
     of work). c. axe only, no own rules.
