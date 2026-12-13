@@ -165,9 +165,10 @@ every source of its panels, all as they are now.
   together (`graph.hold_busy` otherwise); the next visitor with the same stored content, values
   and range is served from it without a read. A changed dashboard, panel or value releases it.
 - `GET /public/dashboards/{token}/graph/results/{resultId}` and `POST .../summary`, `.../open`,
-  `.../search`: the held result of one of the link's panels, as the organization's routes of
-  docs/api/datasources.md answer them, with the link checked as above on every request. Visitors
-  see the groups as the panel shows them: levels other than by label are `403`. A result the link
+  `.../search`, `.../rows`: the held result of one of the link's panels, as the organization's
+  routes of docs/api/datasources.md answer them, with the link checked as above on every request.
+  Visitors see the groups as the panel shows them: by label, or by the levels saved with the panel
+  (`groupLevels`); other levels are `403`. A result the link
   does not hold (another link's included) answers `404 graph.result_gone`; a link that stopped
   working answers `sharing.unavailable` like every other public route. This work runs in the
   organization's query slots for visitors (`429 sharing.busy` as below) and in turns of its own,
@@ -224,6 +225,15 @@ lifetimes or values read as times: dimming ones are left aside, as the canvas do
 set with one answers `422 graph.filter_unsupported` for that panel. The stream's overview, counts
 and schema and the result's status keep to those filters too; when the work on a hiding set fails,
 the stream sends an error line and nothing of the result.
+A graph the server sends whole (at or below those sizes, on a link's stream and answer and in
+internal and public snapshots) keeps to the panel's stored hiding filters too, worked out on the
+server as the canvas works them out on the nodes it draws: the nodes they hide, the edges they
+hide and the edges with a hidden end do not go out, and a label or edge type left without nodes
+or edges is not named in the schema; of the notices only that the read ended early stays.
+Dimming filters hide nothing and leave the graph as it is. A hiding set with a lifetime or a
+value read as a time answers `422 graph.filter_unsupported` with the filter's place (`filter`)
+in place of that graph, also in a snapshot; when the work on a hiding set fails, or a stored set
+does not read, the neutral error goes out in its place. Members get the graph whole, as before.
 A graph that is large only by edges whose ends the panel does not draw is not held and is cut
 like the others. A path panel (no `nodeLimit`; it
 draws up to 20,000 nodes) shows its first 50 paths: the nodes and edges on them and both ends of
@@ -299,9 +309,9 @@ what the panel's canvas draws, given per panel id in `graphViews`:
 `levels`, `expand`, `open` and `pulled` are the canvas's (docs/api/datasources.md, "Held graph
 results"; at most 3 levels, 500 divided or open groups and 1,000 pulled-out nodes, `422`
 otherwise). Its open groups' `max` and its pulled-out nodes together draw at most the panel's
-`nodeLimit` (`422 graph.draw_budget` with `nodes` and `max`). A public snapshot groups by label
-alone, as visitors do: other levels would show the values of a property the panel may not show
-(`422 graph.level_invalid`, field `graphViews`). The `path` of a pulled-out node is not kept as
+`nodeLimit` (`422 graph.draw_budget` with `nodes` and `max`). A public snapshot groups as visitors
+do, by label or by the levels saved with the panel (`groupLevels`): other levels would show the
+values of a property the panel may not show (`422 graph.level_invalid`, field `graphViews`). The `path` of a pulled-out node is not kept as
 sent: the server works it out from the result and leaves out a node the result does not hold.
 The panel's stored filters (`options.filters`) apply to the frozen view as on the canvas: a filter
 that hides nodes leaves them out of the snapshot, internal or public, and a dimming one marks
