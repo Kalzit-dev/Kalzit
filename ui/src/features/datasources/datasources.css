@@ -942,8 +942,10 @@
     font-variant-ligatures: none;
   }
 
+  /* One column as wide as the page: an auto column grew with the kind choices' row at 360 px. */
   .ds-filters {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 

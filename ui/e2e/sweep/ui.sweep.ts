@@ -91,6 +91,7 @@ async function visit(
   sweepPage: SweepPage,
   variant: Variant,
   path: string,
+  prepare: (page: Page) => Promise<void>,
   ready: (page: Page) => Promise<void>,
 ): Promise<PageResult> {
   const started = Date.now();
@@ -99,7 +100,7 @@ async function visit(
   const shot = join("shots", variantName(variant), `${fileName(sweepPage.name)}.jpg`);
   let reached = false;
   try {
-    await sweepPage.prepare?.(page);
+    await prepare(page);
     await page.goto(path);
     await ready(page);
     await settle(page);
@@ -174,6 +175,7 @@ for (const variant of VARIANTS) {
           sweepPage,
           variant,
           sweepPage.path(world, extras),
+          async (opened) => await sweepPage.prepare?.(opened, world),
           (opened) => sweepPage.ready(opened, world, variant.language),
         );
         // What the pages wrote to the console, with the page that wrote it.
