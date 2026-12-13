@@ -32,8 +32,14 @@
 
   /* Section */
 
+  /*
+   * One column as wide as the page, never wider: an auto column would grow to the widest
+   * content's minimum (a choice row of the Shares page at 360 px), and everything in the section
+   * with it. Its parts shrink and fold instead (a segmented choice stacks, tiles go one per row).
+   */
   .admin-section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
 

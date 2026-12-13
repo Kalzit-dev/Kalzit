@@ -466,7 +466,7 @@ async fn a_member_without_public_rights_freezes_views_only_into_internal_snapsho
 }
 
 #[tokio::test]
-async fn a_public_snapshot_groups_by_label_alone_never_by_a_property_the_panel_does_not_show() {
+async fn a_public_snapshot_groups_as_the_panel_never_by_a_property_the_panel_does_not_show() {
     let t = T::new().await;
     let source = t.source().await;
     t.setting("server", "sharing.public_enabled", json!(true)).await;
@@ -505,6 +505,22 @@ async fn a_public_snapshot_groups_by_label_alone_never_by_a_property_the_panel_d
         )
         .await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.text());
+    // A panel that saves its levels (`groupLevels`) shows those groups to visitors of a public
+    // link: a public snapshot may keep a view grouped by them, and no other.
+    let saved = dashboard_of(
+        &t,
+        json!({ "id": "g1", "type": "network", "title": "Nach Land", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                "options": { "clickDetails": false, "caption": "name",
+                             "groupLevels": [{ "by": "label" }, { "by": "property", "key": "land" }] },
+                "targets": [ { "refId": "A", "datasourceId": source, "query": { "nodes": 6_000, "edges": 10 } } ] }),
+    )
+    .await;
+    let r = t.post(&format!("~/dashboards/{saved}/snapshots"), by_land(true), &t.owner).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text());
+    let by_name = json!({ "timeRange": range()["timeRange"], "public": true,
+                          "graphViews": { "g1": { "levels": [{ "by": "label" }, { "by": "property", "key": "name" }] } } });
+    let r = t.post(&format!("~/dashboards/{saved}/snapshots"), by_name, &t.owner).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text());
     t.finish().await;
 }
 
@@ -1108,5 +1124,342 @@ async fn a_public_stream_whose_hiding_work_fails_sends_nothing_of_the_result() {
     let lines = r.lines();
     assert_eq!(summary_groups(&lines)["g:Kunde"], 1_000, "{}", r.text());
     assert_eq!(of_type(&lines, "end")[0]["nodes"], 4_000);
+    t.finish().await;
+}
+
+/// A network panel over a small graph (sent whole, not held) with the stored filters `filters`:
+/// A reads 60 Kunde and Produkt nodes with edges between them, B 10 nodes of the label `Geheim`.
+async fn small_filtered_dashboard(t: &T, source: &str, filters: Value) -> String {
+    dashboard_of(
+        t,
+        json!({ "id": "g1", "type": "network", "title": "Wer kauft was", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                "options": { "clickDetails": false, "caption": "name", "filters": filters },
+                "targets": [
+                    { "refId": "A", "datasourceId": source, "query": { "nodes": 60, "edges": 120 } },
+                    { "refId": "B", "datasourceId": source,
+                      "query": { "nodes": 10, "edges": 0, "label": "Geheim", "prefix": "g" } }
+                ] }),
+    )
+    .await
+}
+
+/// Hides the label `Geheim` as a whole and every node from CH.
+fn without_geheim_and_ch(mode: &str) -> Value {
+    json!({ "mode": mode, "filters": [
+        { "id": "l", "target": { "kind": "node" }, "property": "@label",
+          "condition": { "kind": "values", "values": ["Kunde", "Produkt"] } },
+        { "id": "land", "target": { "kind": "node" }, "property": "land",
+          "keepMissing": false, "condition": { "kind": "values", "values": ["DE", "AT"] } }
+    ] })
+}
+
+/// The edges of A between nodes that are not from CH (`n{i}` is from CH for `i % 3 == 2`; edge
+/// `j` runs from `n{j % 60}` to `n{(7j + 1) % 60}`, as the test source reads them).
+fn edges_outside_ch() -> usize {
+    (0..120usize).filter(|j| (j % 60) % 3 != 2 && ((7 * j + 1) % 60) % 3 != 2).count()
+}
+
+/// The ids of the nodes of `graph`, and the id and ends of its edges.
+fn ids_of(graph: &Value) -> (Vec<String>, Vec<(String, String, String)>) {
+    let nodes = graph["nodes"].as_array().unwrap().iter().map(|n| n["id"].as_str().unwrap().to_string()).collect();
+    let edges = graph["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            let text = |k: &str| e[k].as_str().unwrap().to_string();
+            (text("id"), text("from"), text("to"))
+        })
+        .collect();
+    (nodes, edges)
+}
+
+/// What a whole graph keeps of the panel's hiding filters: no node from CH and none of
+/// `Geheim`, no edge with an end left out, and nothing that names what is hidden.
+fn assert_within_hiding(nodes: &[String], edges: &[(String, String, String)], text: &str) {
+    let from_ch = |id: &str| id.starts_with('n') && id[1..].parse::<usize>().unwrap() % 3 == 2;
+    assert_eq!(nodes.len(), 40, "{text:.800}");
+    assert!(nodes.iter().all(|id| !from_ch(id) && !id.starts_with('g')), "{nodes:?}");
+    assert_eq!(edges.len(), edges_outside_ch(), "{text:.800}");
+    assert!(edges.iter().all(|(_, from, to)| nodes.contains(from) && nodes.contains(to)), "{edges:?}");
+    assert!(!text.contains("Geheim"), "the hidden label is not named: {text:.800}");
+    assert!(!text.contains("\"CH\""), "no value of a hidden node: {text:.800}");
+}
+
+#[tokio::test]
+async fn visitors_of_a_small_graph_get_only_what_the_panels_hiding_filters_leave() {
+    let t = T::new().await;
+    let source = t.source().await;
+    t.setting("server", "sharing.public_enabled", json!(true)).await;
+    let dashboard = small_filtered_dashboard(&t, &source, without_geheim_and_ch("hide")).await;
+    let token = public_link(&t, &dashboard, &t.owner).await;
+    let base = format!("/api/public/dashboards/{token}");
+
+    // The stream sends the small graph whole: only what the filters leave, counted as sent.
+    let r = t.send(Method::POST, &format!("{base}/panels/g1/query/stream"), Some(range()), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let lines = r.lines();
+    let items = |kind: &str, ref_id: &str| -> Vec<Value> {
+        of_type(&lines, kind)
+            .iter()
+            .filter(|l| l["refId"] == ref_id)
+            .flat_map(|l| l["items"].as_array().unwrap().clone())
+            .collect()
+    };
+    let graph = json!({ "nodes": items("nodes", "A"), "edges": items("edges", "A") });
+    let (nodes, edges) = ids_of(&graph);
+    assert_within_hiding(&nodes, &edges, &r.text());
+    assert!(items("nodes", "B").is_empty(), "{:.800}", r.text());
+    let end = |ref_id: &str| of_type(&lines, "end").into_iter().find(|l| l["refId"] == ref_id).unwrap().clone();
+    let (a, b) = (end("A"), end("B"));
+    assert_eq!(a["held"], false, "{a}");
+    assert_eq!((a["nodes"].as_u64(), a["edges"].as_u64()), (Some(40), Some(edges.len() as u64)), "{a}");
+    assert_eq!(a["schema"]["labels"], json!(["Kunde", "Produkt"]), "{a}");
+    assert_eq!((b["nodes"].as_u64(), b["schema"]["labels"].clone()), (Some(0), json!([])), "{b}");
+
+    // The panel's answer without a stream holds the same.
+    let r = t.send(Method::POST, &format!("{base}/panels/g1/query"), Some(range()), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let (nodes, edges) = ids_of(&r.json()["results"]["A"]["result"]["graph"]);
+    assert_within_hiding(&nodes, &edges, &r.text());
+    assert_eq!(r.json()["results"]["B"]["result"]["graph"]["nodes"], json!([]), "{}", r.text());
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn a_snapshot_of_a_small_graph_freezes_only_what_the_panels_hiding_filters_leave() {
+    let t = T::new().await;
+    let source = t.source().await;
+    t.setting("server", "sharing.public_enabled", json!(true)).await;
+    let dashboard = small_filtered_dashboard(&t, &source, without_geheim_and_ch("hide")).await;
+    for public in [false, true] {
+        let body = json!({ "timeRange": range()["timeRange"], "public": public });
+        let r = t.post(&format!("~/dashboards/{dashboard}/snapshots"), body, &t.owner).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text());
+        let id = r.json()["snapshot"]["id"].as_str().unwrap().to_string();
+        let answer = stored(&t, &id).await;
+        let (nodes, edges) = ids_of(&answer["results"]["A"]["result"]["graph"]);
+        assert_within_hiding(&nodes, &edges, &answer.to_string());
+        if public {
+            let token = r.json()["token"].as_str().unwrap().to_string();
+            let page = t.send(Method::GET, &format!("/api/public/snapshots/{token}"), None, None).await;
+            assert_eq!(page.status, StatusCode::OK, "{}", page.text());
+            let (nodes, edges) = ids_of(&page.json()["results"]["g1"]["results"]["A"]["result"]["graph"]);
+            assert_within_hiding(&nodes, &edges, &page.text());
+        }
+    }
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn dimming_filters_leave_a_small_graph_whole_and_members_get_it_whole() {
+    let t = T::new().await;
+    let source = t.source().await;
+    t.setting("server", "sharing.public_enabled", json!(true)).await;
+    // Dimming hides nothing: visitors get every node, as before.
+    let dimmed = small_filtered_dashboard(&t, &source, without_geheim_and_ch("dim")).await;
+    let token = public_link(&t, &dimmed, &t.owner).await;
+    let r = t.send(Method::POST, &format!("/api/public/dashboards/{token}/panels/g1/query"), Some(range()), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let results = &r.json()["results"];
+    assert_eq!(results["A"]["result"]["graph"]["nodes"].as_array().unwrap().len(), 60, "{}", r.text());
+    assert_eq!(results["A"]["result"]["graph"]["edges"].as_array().unwrap().len(), 120, "{}", r.text());
+    assert_eq!(results["B"]["result"]["graph"]["nodes"].as_array().unwrap().len(), 10, "{}", r.text());
+
+    // Members get the panel's graph whole with a hiding set too: their canvas filters it.
+    let hiding = small_filtered_dashboard(&t, &source, without_geheim_and_ch("hide")).await;
+    let body = json!({ "timeRange": range()["timeRange"], "cursors": {} });
+    let r = t.post(&format!("~/dashboards/{hiding}/panels/g1/query/stream"), body, &t.owner).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let lines = r.lines();
+    assert_eq!(streamed_nodes(&lines, "A"), 60, "{:.600}", r.text());
+    assert_eq!(streamed_nodes(&lines, "B"), 10, "{:.600}", r.text());
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn a_small_graph_whose_panel_hides_by_a_lifetime_goes_to_no_visitor() {
+    let t = T::new().await;
+    let source = t.source().await;
+    t.setting("server", "sharing.public_enabled", json!(true)).await;
+    let small = json!({ "nodes": 60, "edges": 120 });
+    let hiding = filtered_dashboard_of(&t, &source, lifetime("hide"), small.clone()).await;
+    let token = public_link(&t, &hiding, &t.owner).await;
+    let base = format!("/api/public/dashboards/{token}");
+    // The server does not take the lifetime, and leaving it out would show what the panel hides.
+    let r = t.send(Method::POST, &format!("{base}/panels/g1/query/stream"), Some(range()), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let lines = r.lines();
+    assert!(of_type(&lines, "nodes").is_empty() && of_type(&lines, "edges").is_empty(), "{}", r.text());
+    let error = &of_type(&lines, "error")[0]["error"];
+    assert_eq!(error["code"], "validation", "{error}");
+    assert_eq!(
+        (error["reason"].as_str(), error["params"]["filter"].as_str()),
+        (Some("graph.filter_unsupported"), Some("0"))
+    );
+    let r = t.send(Method::POST, &format!("{base}/panels/g1/query"), Some(range()), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let error = &r.json()["results"]["A"]["error"];
+    assert_eq!(
+        (error["reason"].as_str(), error["params"]["filter"].as_str()),
+        (Some("graph.filter_unsupported"), Some("0"))
+    );
+    // A snapshot keeps nothing of that graph either.
+    let body = json!({ "timeRange": range()["timeRange"], "public": true });
+    let r = t.post(&format!("~/dashboards/{hiding}/snapshots"), body, &t.owner).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text());
+    let id = r.json()["snapshot"]["id"].as_str().unwrap().to_string();
+    let answer = stored(&t, &id).await;
+    assert!(answer["results"]["A"].get("result").is_none(), "{answer}");
+    assert_eq!(answer["results"]["A"]["error"]["reason"], "graph.filter_unsupported", "{answer}");
+
+    // Dimming, the lifetime only fades: visitors get the graph whole.
+    let dimming = filtered_dashboard_of(&t, &source, lifetime("dim"), small).await;
+    let token = public_link(&t, &dimming, &t.owner).await;
+    let r = t.send(Method::POST, &format!("/api/public/dashboards/{token}/panels/g1/query"), Some(range()), None).await;
+    assert_eq!(r.json()["results"]["A"]["result"]["graph"]["nodes"].as_array().unwrap().len(), 60, "{}", r.text());
+    t.finish().await;
+}
+
+/// Whether node `id` passes `kunde_de`: every Produkt node (odd), and the Kunde nodes from DE.
+fn shown_by_kunde_de(id: &str) -> bool {
+    let i: usize = id[1..].parse().unwrap();
+    i % 2 == 1 || i.is_multiple_of(6)
+}
+
+#[tokio::test]
+async fn visitors_tables_and_saved_levels_keep_to_the_panels_stored_filters() {
+    let t = T::new().await;
+    let source = t.source().await;
+    t.setting("server", "sharing.public_enabled", json!(true)).await;
+    let levels = json!([{ "by": "label" }, { "by": "property", "key": "land" }]);
+    let dashboard = dashboard_of(
+        &t,
+        json!({ "id": "g1", "type": "network", "title": "Wer kauft was", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                "options": { "clickDetails": false, "caption": "name", "filters": kunde_de(0), "groupLevels": levels },
+                "targets": [{ "refId": "A", "datasourceId": source, "query": { "nodes": 6_000, "edges": 3_000 } }] }),
+    )
+    .await;
+    let token = public_link(&t, &dashboard, &t.owner).await;
+    let base = format!("/api/public/dashboards/{token}");
+    let r = t.send(Method::POST, &format!("{base}/panels/g1/query/stream"), Some(range()), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let id = result_id(&r.lines());
+    let path = |rest: &str| format!("{base}/graph/results/{id}/{rest}");
+    // What a visitor sends instead: no filters, an empty set, or a dimming one of their own.
+    let sent = [
+        None,
+        Some(json!({ "mode": "hide", "filters": [] })),
+        Some(json!({ "mode": "dim", "filters": [{ "id": "x", "target": { "kind": "node" }, "property": "land",
+                                                   "condition": { "kind": "values", "values": ["AT"] } }] })),
+    ];
+    for filters in sent {
+        let with = |mut body: Value| {
+            body["levels"] = levels.clone();
+            if let Some(f) = &filters {
+                body["filters"] = f.clone();
+            }
+            body
+        };
+        // The tables: the 3,000 Produkt nodes and the 1,000 Kunde nodes from DE, nothing hidden.
+        let r = t.send(Method::POST, &path("rows"), Some(with(json!({ "table": "nodes", "limit": 200 }))), None).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+        assert_eq!(r.json()["total"], 4_000, "{}", r.text().chars().take(300).collect::<String>());
+        for row in r.json()["rows"].as_array().unwrap() {
+            assert!(shown_by_kunde_de(row["node"]["id"].as_str().unwrap()), "{row}");
+        }
+        let r = t
+            .send(Method::POST, &path("rows"), Some(with(json!({ "table": "nodes", "group": "g:Kunde" }))), None)
+            .await;
+        assert_eq!(r.json()["total"], 1_000, "{}", r.text().chars().take(300).collect::<String>());
+        let r = t.send(Method::POST, &path("rows"), Some(with(json!({ "table": "edges", "limit": 200 }))), None).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+        for row in r.json()["rows"].as_array().unwrap() {
+            for end in ["from", "to"] {
+                assert!(shown_by_kunde_de(row["edge"][end].as_str().unwrap()), "{row}");
+            }
+        }
+        let r = t
+            .send(Method::POST, &path("rows"), Some(with(json!({ "table": "groups", "expand": ["g:Kunde"] }))), None)
+            .await;
+        assert_eq!(r.json()["nodes"], 4_000, "{}", r.text());
+        let groups = r.json();
+        let ids: Vec<&str> = groups["rows"].as_array().unwrap().iter().map(|g| g["id"].as_str().unwrap()).collect();
+        assert!(ids.contains(&"g:Kunde/land=DE") && !ids.iter().any(|g| g.starts_with("g:Kunde/land=A")), "{ids:?}");
+        // The bundles join only groups of shown nodes: below Kunde, only DE.
+        let r = t
+            .send(Method::POST, &path("rows"), Some(with(json!({ "table": "bundles", "expand": ["g:Kunde"] }))), None)
+            .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+        let bundles = r.json();
+        let rows = bundles["rows"].as_array().unwrap();
+        assert!(!rows.is_empty(), "{bundles}");
+        for row in rows {
+            for end in ["from", "to"] {
+                let group = row[end].as_str().unwrap();
+                assert!(group == "g:Produkt" || group == "g:Kunde/land=DE", "{row}");
+            }
+        }
+        // The saved levels: below Kunde only DE, and its nodes are all there is to open or find.
+        let s = t.send(Method::POST, &path("summary"), Some(with(json!({ "expand": ["g:Kunde"] }))), None).await;
+        assert_eq!(s.status, StatusCode::OK, "{}", s.text());
+        let summary = s.json();
+        let below: Vec<&str> = summary["groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|g| g["id"].as_str().unwrap())
+            .filter(|g| g.starts_with("g:Kunde/"))
+            .collect();
+        assert_eq!(below, ["g:Kunde/land=DE"], "{}", s.text());
+        let o = t
+            .send(
+                Method::POST,
+                &path("open"),
+                Some(with(json!({ "group": "g:Kunde/land=DE", "maxNodes": 2_000 }))),
+                None,
+            )
+            .await;
+        assert_eq!(o.status, StatusCode::OK, "{}", o.text());
+        let nodes: Vec<Value> =
+            of_type(&o.lines(), "nodes").iter().flat_map(|l| l["items"].as_array().unwrap().clone()).collect();
+        assert_eq!(nodes.len(), 1_000);
+        assert!(not_kunde_de(&nodes).is_empty());
+        let f = t.send(Method::POST, &path("search"), Some(with(json!({ "text": "Kunde" }))), None).await;
+        assert_eq!(f.status, StatusCode::OK, "{}", f.text());
+        assert!(f.json()["total"].as_u64().unwrap() > 0);
+        for hit in f.json()["hits"].as_array().unwrap() {
+            assert!(shown_by_kunde_de(hit["node"]["id"].as_str().unwrap()), "{hit}");
+        }
+    }
+
+    // A hiding set the result cannot take refuses the tables too, with the filter's place.
+    let hiding = filtered_dashboard(&t, &source, lifetime("hide")).await;
+    let token = public_link(&t, &hiding, &t.owner).await;
+    let base = format!("/api/public/dashboards/{token}");
+    let r = t.send(Method::POST, &format!("{base}/panels/g1/query/stream"), Some(range()), None).await;
+    let id = result_id(&r.lines());
+    for table in ["groups", "nodes", "edges", "bundles"] {
+        let r = t
+            .send(Method::POST, &format!("{base}/graph/results/{id}/rows"), Some(json!({ "table": table })), None)
+            .await;
+        assert_eq!((r.status, r.reason().0.as_str()), (StatusCode::UNPROCESSABLE_ENTITY, "graph.filter_unsupported"));
+        assert_eq!(r.json()["error"]["params"]["filter"], "0", "{}", r.text());
+    }
+
+    // Members keep the filters they send: a hiding one narrows their own table.
+    let mine = result_id(&t.stream(&source, json!({ "nodes": 6_000, "edges": 3_000 }), &t.owner).await.lines());
+    let rows = |filters: Value| {
+        let t = &t;
+        let mine = mine.clone();
+        async move {
+            t.post(&format!("~/graph/results/{mine}/rows"), json!({ "table": "nodes", "filters": filters }), &t.owner)
+                .await
+        }
+    };
+    assert_eq!(rows(Value::Null).await.json()["total"], 6_000);
+    let r = rows(kunde_de(0)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    assert_eq!(r.json()["total"], 4_000, "{}", r.text().chars().take(300).collect::<String>());
     t.finish().await;
 }

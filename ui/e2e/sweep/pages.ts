@@ -37,8 +37,10 @@ export interface Extras {
   traceDashboardId: string;
 }
 
-export interface SweepPage extends Omit<MainPage, "path"> {
+export interface SweepPage extends Omit<MainPage, "path" | "prepare"> {
   path: (world: World, extras: Extras) => string;
+  /** Prepares the page before it opens, such as server answers a fresh server cannot give. */
+  prepare?: (page: Page, world: World) => Promise<void>;
   /** Opened without a session, as a visitor sees it. */
   signedOut?: boolean;
 }
@@ -270,6 +272,30 @@ export async function seedExtras(world: Pick<World, "sourceId" | "dashboardId">)
   }
 }
 
+/**
+ * The world's source as the organization's default in the data source list this page reads. A
+ * new panel's query starts with the default source, else the newest one (PanelEditor.tsx,
+ * `addTarget`), and other workers of the e2e run make sources at any moment: one on a port nothing
+ * listens on answers its schema with 502, one without a code editor shows no editor. Only the
+ * default mark changes; the list and every other answer are the server's.
+ */
+async function worldSourceAsDefault(page: Page, world: World): Promise<void> {
+  await page.route(/\/api\/orgs\/[^/]+\/datasources(\?.*)?$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const answer = (await response.json()) as { items?: Record<string, unknown>[] };
+    for (const item of answer.items ?? []) {
+      if (item.id === world.sourceId) item.isDefault = true;
+      else delete item.isDefault;
+    }
+    // The body is new and plain: the server's encoding and length no longer describe it.
+    const headers = { ...response.headers() };
+    delete headers["content-encoding"];
+    delete headers["content-length"];
+    return route.fulfill({ response, headers, json: answer });
+  });
+}
+
 /** The first heading of the page's content. */
 async function anyHeading(page: Page): Promise<void> {
   await expect(page.locator("main h1, main h2, h1").first()).toBeVisible();
@@ -340,6 +366,7 @@ const app: SweepPage[] = [
   {
     name: "new panel",
     path: (w) => `/dashboards/${w.dashboardId}/panels/new`,
+    prepare: worldSourceAsDefault,
     ready: async (page) => {
       await anyHeading(page);
       await expect(page.locator(".cm-editor").first()).toBeVisible();
