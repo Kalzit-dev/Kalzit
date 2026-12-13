@@ -857,7 +857,7 @@ describe("help pages", () => {
           .map((link) => link.getAttribute("href")),
       ).toContain("/help/installation");
       expect(within(body).getByRole("link", { name: "Explore" }).getAttribute("href")).toBe(
-        `https://github.com/MouseWerk/Kalzit/blob/${DOCS_REF}/docs/guide/de/explore.md`,
+        `https://github.com/Kalzit-dev/Kalzit/blob/${DOCS_REF}/docs/guide/de/explore.md`,
       );
     } finally {
       act(() => setLanguage("en"));
@@ -916,7 +916,7 @@ describe("help pages", () => {
       ).toBeTruthy();
       expect(
         within(body).getByRole("link", { name: "The whole guide on GitHub" }).getAttribute("href"),
-      ).toBe(`https://github.com/MouseWerk/Kalzit/blob/${DOCS_REF}/docs/guide/`);
+      ).toBe(`https://github.com/Kalzit-dev/Kalzit/blob/${DOCS_REF}/docs/guide/`);
     } finally {
       failed.mockRestore();
     }
@@ -948,17 +948,17 @@ describe("help pages", () => {
     expect(out).toContain("[Installation](/help/installation#docker)");
     expect(DOCS_REF).toMatch(/^v\d+\.\d+\.\d+/);
     expect(out).toContain(
-      `[Explore](https://github.com/MouseWerk/Kalzit/blob/${DOCS_REF}/docs/guide/explore.md)`,
+      `[Explore](https://github.com/Kalzit-dev/Kalzit/blob/${DOCS_REF}/docs/guide/explore.md)`,
     );
     expect(out).toContain(
-      `[README](https://github.com/MouseWerk/Kalzit/blob/${DOCS_REF}/README.md#quick-start)`,
+      `[README](https://github.com/Kalzit-dev/Kalzit/blob/${DOCS_REF}/README.md#quick-start)`,
     );
     expect(out).not.toContain("![");
     expect(out).toContain("[Web](https://example.com)");
   });
 
   it("drops the language line and resolves German links below de/", () => {
-    const base = `https://github.com/MouseWerk/Kalzit/blob/${DOCS_REF}/docs/guide/de/`;
+    const base = `https://github.com/Kalzit-dev/Kalzit/blob/${DOCS_REF}/docs/guide/de/`;
     const out = prepareGuide(
       "[English](../getting-started.md) | Deutsch\n\n# Erste Schritte\n[Explore](explore.md), [README](../../../README.md)",
       base,
@@ -966,7 +966,7 @@ describe("help pages", () => {
     expect(out).not.toContain("English");
     expect(out).toContain(`[Explore](${base}explore.md)`);
     expect(out).toContain(
-      `[README](https://github.com/MouseWerk/Kalzit/blob/${DOCS_REF}/README.md)`,
+      `[README](https://github.com/Kalzit-dev/Kalzit/blob/${DOCS_REF}/README.md)`,
     );
     expect(prepareGuide("English | [Deutsch](de/installation.md)\n\n# Installation")).not.toContain(
       "Deutsch",

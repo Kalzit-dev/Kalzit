@@ -27,7 +27,7 @@ set -euo pipefail
 # runs any of it, so an edit to this file during a run cannot change the running copy.
 main() {
 
-REPO_SLUG=MouseWerk/Kalzit
+REPO_SLUG=Kalzit-dev/Kalzit
 CI_HOME=${KALZIT_CI_HOME:-C:/Users/klein/kz-ci}
 [ $# -ge 1 ] || { echo "usage: merge.sh PR [PR...]" >&2; exit 2; }
 prs=()

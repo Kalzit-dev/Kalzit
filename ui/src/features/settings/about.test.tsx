@@ -74,14 +74,14 @@ describe("settings, About", () => {
       within(company)
         .getByRole("link", { name: new RegExp(`^${name}`) })
         .getAttribute("href") ?? "";
-    expect(href("GitHub repository")).toBe("https://github.com/MouseWerk/Kalzit");
+    expect(href("GitHub repository")).toBe("https://github.com/Kalzit-dev/Kalzit");
     expect(href("Website")).toBe("https://kalzit.dev/");
     expect(href("Documentation")).toBe("https://kalzit.dev/docs/");
     // The release notes are on this page now, not a link to GitHub.
     expect(within(company).queryByRole("link", { name: /^Release notes/ })).toBeNull();
-    expect(href("Issues on GitHub")).toBe("https://github.com/MouseWerk/Kalzit/issues");
+    expect(href("Issues on GitHub")).toBe("https://github.com/Kalzit-dev/Kalzit/issues");
     expect(href("Security policy")).toBe(
-      "https://github.com/MouseWerk/Kalzit/blob/main/SECURITY.md",
+      "https://github.com/Kalzit-dev/Kalzit/blob/main/SECURITY.md",
     );
 
     const license = screen.getByRole("region", { name: "License" });

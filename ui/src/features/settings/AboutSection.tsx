@@ -9,7 +9,7 @@ import { CalciteCrystal } from "./CalciteCrystal";
 import { normalize } from "./search";
 import "./settings.css";
 
-export const REPOSITORY_URL = "https://github.com/MouseWerk/Kalzit";
+export const REPOSITORY_URL = "https://github.com/Kalzit-dev/Kalzit";
 export const WEBSITE_URL = "https://kalzit.dev";
 export const SECURITY_URL = `${REPOSITORY_URL}/blob/main/SECURITY.md`;
 export const ISSUES_URL = `${REPOSITORY_URL}/issues`;

@@ -221,6 +221,8 @@ enum Mode {
     Hang,
     /// The answer after 1.5 seconds.
     Delay,
+    /// No answer at all, not even its head.
+    HangHead,
     /// 400 to a request with `stream_options`, the answer without.
     RejectStreamOptions,
 }
@@ -234,6 +236,8 @@ struct Seen {
 struct Mock {
     addr: SocketAddr,
     seen: Arc<Mutex<Seen>>,
+    /// The number of requests received so far, sent as each one arrives.
+    arrived: tokio::sync::watch::Receiver<usize>,
 }
 
 impl Mock {
@@ -247,6 +251,15 @@ impl Mock {
 
     fn last(&self) -> (HeaderMap, Value) {
         self.seen.lock().unwrap().requests.last().cloned().unwrap()
+    }
+
+    /// Returns once the mock has received its `n`th request.
+    async fn received(&self, n: usize) {
+        let mut arrived = self.arrived.clone();
+        tokio::time::timeout(common::HANG_GUARD, arrived.wait_for(|count| *count >= n))
+            .await
+            .expect("the request never reached the provider")
+            .unwrap();
     }
 }
 
@@ -283,17 +296,25 @@ fn sse(text: &'static str, hang: bool) -> Response {
 #[expect(clippy::disallowed_methods, reason = "a mock AI provider, not an API route")]
 async fn mock(path: &'static str, stream: &'static str, mode: Mode) -> Mock {
     let seen = Arc::new(Mutex::new(Seen::default()));
+    let (arrived_tx, arrived) = tokio::sync::watch::channel(0usize);
+    let arrived_tx = Arc::new(arrived_tx);
     let handler_seen = seen.clone();
     let app = Router::new().route(
         path,
         axum::routing::post(move |headers: HeaderMap, body: Bytes| {
             let seen = handler_seen.clone();
+            let arrived_tx = arrived_tx.clone();
             async move {
                 let body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                arrived_tx.send_modify(|count| *count += 1);
                 if mode == Mode::Delay {
                     seen.lock().unwrap().requests.push((headers, body));
                     tokio::time::sleep(Duration::from_millis(1500)).await;
                     return sse(stream, false);
+                }
+                if mode == Mode::HangHead {
+                    seen.lock().unwrap().requests.push((headers, body));
+                    return std::future::pending::<Response>().await;
                 }
                 let mut s = seen.lock().unwrap();
                 let asks_usage = body.get("stream_options").is_some();
@@ -323,7 +344,7 @@ async fn mock(path: &'static str, stream: &'static str, mode: Mode) -> Mock {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    Mock { addr, seen }
+    Mock { addr, seen, arrived }
 }
 
 async fn openai(mode: Mode) -> Mock {
@@ -679,7 +700,7 @@ async fn a_running_call_holds_its_place_until_it_is_cancelled_or_dropped() {
     assert_eq!(e.reason.unwrap().code, "ai.limit_user_concurrent");
 
     cancel.cancel();
-    let ended = tokio::time::timeout(common::HANG_GUARD, async {
+    let stopped = tokio::time::timeout(common::HANG_GUARD, async {
         while let Some(item) = first.next().await {
             if let Err(e) = item {
                 return e.reason.map(|r| r.code);
@@ -689,19 +710,19 @@ async fn a_running_call_holds_its_place_until_it_is_cancelled_or_dropped() {
     })
     .await
     .expect("cancelling ends the stream");
-    assert_eq!(ended.as_deref(), Some("ai.cancelled"));
+    assert_eq!(stopped.as_deref(), Some("ai.cancelled"));
 
     // Dropping a stream frees its place as well.
     let second = service::stream(&t.state, &caller, &hello(), &CancellationToken::new()).await;
     let second = match second {
         Ok(s) => s,
         Err(_) => {
-            wait_idle(&t.state).await;
+            ended(&t.state, 1).await;
             service::stream(&t.state, &caller, &hello(), &CancellationToken::new()).await.unwrap()
         }
     };
     drop(second);
-    wait_idle(&t.state).await;
+    ended(&t.state, 2).await;
     let outcomes: Vec<String> = t
         .audit()
         .await
@@ -714,14 +735,13 @@ async fn a_running_call_holds_its_place_until_it_is_cancelled_or_dropped() {
     t.finish().await;
 }
 
-async fn wait_idle(state: &AppState) {
-    let deadline = tokio::time::Instant::now() + common::HANG_GUARD;
-    while state.ai.running() > 0 {
-        assert!(tokio::time::Instant::now() < deadline, "the call kept its place");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    // The audit entry is written right after the place is given back.
-    tokio::time::sleep(Duration::from_millis(200)).await;
+/// Returns once `n` calls have ended: settled, audited and their place given back.
+async fn ended(state: &AppState, n: usize) {
+    let mut ended = state.ai.ended();
+    tokio::time::timeout(common::HANG_GUARD, ended.wait_for(|count| *count >= n))
+        .await
+        .expect("the call never ended")
+        .unwrap();
 }
 
 #[tokio::test]
@@ -967,26 +987,16 @@ async fn a_dropped_call_is_still_counted_and_audited() {
     let mut events = Box::pin(service::stream(&t.state, &caller, &hello(), &CancellationToken::new()).await.unwrap());
     assert_eq!(events.next().await.unwrap().unwrap(), ChatEvent::Text("Hallo".into()));
     drop(events);
-    wait_idle(&t.state).await;
-    // A whole call whose caller went away (a dropped request).
-    let gone = tokio::time::timeout(
-        Duration::from_millis(300),
-        service::complete(&t.state, &caller, &hello(), &CancellationToken::new()),
-    )
-    .await;
-    assert!(gone.is_err());
-    wait_idle(&t.state).await;
+    ended(&t.state, 1).await;
     let audited = calls(&t).await;
-    assert_eq!(audited.len(), 2, "{audited:?}");
-    for call in &audited {
-        assert_eq!(call["outcome"], "cancelled");
-        assert_eq!(call["estimated"], true);
-        assert_eq!(call["inputTokens"], 8, "30 characters of prompt");
-    }
+    assert_eq!(audited.len(), 1, "{audited:?}");
+    assert_eq!(audited[0]["outcome"], "cancelled");
+    assert_eq!(audited[0]["estimated"], true);
+    assert_eq!(audited[0]["inputTokens"], 8, "30 characters of prompt");
     assert_eq!(audited[0]["outputTokens"], 2, "5 characters arrived");
     let (user, _) = service::today(&t.state, &org, &owner.user_id).await.unwrap();
     assert_eq!(user.reserved, 0, "every reservation was settled");
-    assert_eq!(user.requests, 2);
+    assert_eq!(user.requests, 1);
 
     // Anthropic tells the input tokens at once; a call cut short keeps them.
     let slow_anthropic = anthropic(Mode::Hang).await;
@@ -998,10 +1008,100 @@ async fn a_dropped_call_is_still_counted_and_audited() {
     let first = events.next().await.unwrap().unwrap();
     assert_eq!(first, ChatEvent::Usage(Usage { input_tokens: 9, output_tokens: 1 }));
     drop(events);
-    wait_idle(&t.state).await;
+    ended(&t.state, 2).await;
     let last = calls(&t).await.pop().unwrap();
     assert_eq!((last["inputTokens"].as_u64(), last["outputTokens"].as_u64()), (Some(9), Some(1)));
     assert!(last.get("estimated").is_none());
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn a_call_dropped_during_its_admission_is_settled_and_never_reaches_the_provider() {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let mock = openai(Mode::Ok).await;
+    t.post("/api/admin/ai/providers", provider_body("openai", mock.url("/v1"), None), &owner).await;
+    t.enable(&owner).await;
+    t.ack(&org, &owner).await;
+    let caller = t.caller(&org, &owner);
+
+    // Polled once, so the call has begun, then dropped before its admission could finish.
+    let (request, cancel) = (hello(), CancellationToken::new());
+    let mut call = Box::pin(service::complete(&t.state, &caller, &request, &cancel));
+    assert!(futures_util::poll!(&mut call).is_pending());
+    drop(call);
+    ended(&t.state, 1).await;
+    assert_eq!(mock.requests(), 0, "nothing left for the provider");
+    let audited = calls(&t).await;
+    assert_eq!(audited.len(), 1, "{audited:?}");
+    assert_eq!(audited[0]["outcome"], "cancelled");
+    assert_eq!((audited[0]["inputTokens"].as_u64(), audited[0]["outputTokens"].as_u64()), (Some(0), Some(0)));
+    let (user, _) = service::today(&t.state, &org, &owner.user_id).await.unwrap();
+    assert_eq!((user.requests, user.reserved), (1, 0), "counted, and the reservation given back");
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn a_whole_call_dropped_while_its_answer_streams_is_counted_by_estimate() {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let mock = openai(Mode::Hang).await;
+    t.post("/api/admin/ai/providers", provider_body("openai", mock.url("/v1"), None), &owner).await;
+    t.enable(&owner).await;
+    t.ack(&org, &owner).await;
+    let caller = t.caller(&org, &owner);
+
+    // Dropped once the first text of the answer reached the call (a dropped request).
+    let mut answered = t.state.ai.answered();
+    let (request, cancel) = (hello(), CancellationToken::new());
+    tokio::select! {
+        biased;
+        r = tokio::time::timeout(common::HANG_GUARD, answered.wait_for(|n| *n >= 1)) => {
+            r.expect("the answer never began").unwrap();
+        }
+        r = service::complete(&t.state, &caller, &request, &cancel) => {
+            panic!("the hanging provider finished its answer (ok: {})", r.is_ok());
+        }
+    }
+    ended(&t.state, 1).await;
+    let audited = calls(&t).await;
+    assert_eq!(audited.len(), 1, "{audited:?}");
+    assert_eq!(audited[0]["outcome"], "cancelled");
+    assert_eq!(audited[0]["estimated"], true);
+    assert_eq!(audited[0]["inputTokens"], 8, "30 characters of prompt");
+    assert_eq!(audited[0]["outputTokens"], 2, "5 characters arrived");
+    let (user, _) = service::today(&t.state, &org, &owner.user_id).await.unwrap();
+    assert_eq!((user.requests, user.reserved), (1, 0), "counted, and the reservation settled");
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn a_call_dropped_while_the_provider_has_not_answered_is_cancelled_without_tokens() {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let mock = openai(Mode::HangHead).await;
+    t.post("/api/admin/ai/providers", provider_body("openai", mock.url("/v1"), None), &owner).await;
+    t.enable(&owner).await;
+    t.ack(&org, &owner).await;
+    let caller = t.caller(&org, &owner);
+
+    // Dropped once the provider has the request, before it sent anything back.
+    let (request, cancel) = (hello(), CancellationToken::new());
+    tokio::select! {
+        biased;
+        () = mock.received(1) => {}
+        r = service::complete(&t.state, &caller, &request, &cancel) => {
+            panic!("the provider never answered, yet the call ended (ok: {})", r.is_ok());
+        }
+    }
+    ended(&t.state, 1).await;
+    assert_eq!(t.state.ai.running(), 0, "the place is given back");
+    let audited = calls(&t).await;
+    assert_eq!(audited.len(), 1, "{audited:?}");
+    assert_eq!(audited[0]["outcome"], "cancelled");
+    assert_eq!((audited[0]["inputTokens"].as_u64(), audited[0]["outputTokens"].as_u64()), (Some(0), Some(0)));
+    let (user, _) = service::today(&t.state, &org, &owner.user_id).await.unwrap();
+    assert_eq!((user.requests, user.reserved), (1, 0), "counted, and the reservation given back");
     t.finish().await;
 }
 

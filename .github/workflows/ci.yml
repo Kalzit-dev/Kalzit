@@ -1120,7 +1120,7 @@ jobs:
       # widths (30 of them also at twice the device scale), against approved baselines.
       # Linux only: the baselines are Linux pictures (fonts differ per system). It runs even when
       # the e2e tests failed, so its pictures are there to look at; it starts its own server.
-      # The baselines live in MouseWerk/kalzit-visual, at the commit ui/e2e/visual/baselines.lock
+      # The baselines live in Kalzit-dev/kalzit-visual, at the commit ui/e2e/visual/baselines.lock
       # names; `npm run visual` fetches it unless the cache has it.
       - name: Visual baselines commit
         if: ${{ !cancelled() && runner.os == 'Linux' }}

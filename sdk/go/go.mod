@@ -1,3 +1,3 @@
-module github.com/MouseWerk/Kalzit/sdk/go
+module github.com/Kalzit-dev/Kalzit/sdk/go
 
 go 1.24
