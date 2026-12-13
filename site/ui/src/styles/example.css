@@ -1,0 +1,133 @@
+/*
+ * The stage of a live example page: only where the example sits in its frame. Everything the
+ * example shows is the kit with its own sheets and tokens; this layer is the last, so the stage
+ * never reaches into a component.
+ */
+@layer s-example {
+  /* The body fills the frame and centers the stage; the stage keeps the height of its content,
+     which it reports to the page around the frame. */
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+  }
+
+  body:has(.s-stage--start) {
+    justify-content: flex-start;
+  }
+
+  .s-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .s-stage--center {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s-stage--start {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  /* One example as wide as the frame (a table, a list). */
+  .s-stage--stretch {
+    display: block;
+  }
+
+  body:has(.s-stage--stretch) {
+    justify-content: flex-start;
+  }
+
+  /* A setting's row: its words, then the control. */
+  .s-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /* Facts as term and value side by side (a drawer's details). */
+  .s-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+
+  .s-facts > div {
+    display: contents;
+  }
+
+  .s-facts dt {
+    color: var(--text-muted);
+  }
+
+  .s-facts dd {
+    margin: 0;
+  }
+
+  /* An area like a chart, for a tooltip that follows the pointer. */
+  .s-pointer-area {
+    display: grid;
+    place-items: center;
+    min-block-size: calc(var(--space-16) * 2);
+    padding: var(--space-4);
+    border: var(--border-width) dashed var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+
+  /*
+   * A menu shown standing open. The kit draws a menu above its anchor, so the room puts an
+   * empty anchor at its foot and the menu stands over it, as in the kit gallery.
+   */
+  .s-menu-room {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    inline-size: var(--size-menu-min);
+    max-inline-size: 100%;
+    min-block-size: calc(var(--space-16) * 5);
+  }
+
+  .s-menu-anchor {
+    position: relative;
+  }
+
+  /*
+   * Up to the width where the kit opens a menu under its anchor (ui/src/components/menu.css),
+   * the anchor goes to the top. Media queries cannot read a token, so tests/breakpoints.test.ts
+   * keeps the two widths equal.
+   */
+  @media (max-width: 48rem) {
+    .s-menu-room {
+      justify-content: flex-start;
+    }
+  }
+
+  /* The cases of a variants example, each named under it. */
+  .s-cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .s-case {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  .s-case__name {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+  }
+}

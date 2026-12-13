@@ -1,0 +1,58 @@
+---
+import { FONT_LICENSES, LINKS } from "../data/links";
+import { navFor } from "../data/nav";
+import { t } from "../i18n";
+import { type Locale, type PageId, otherLocale, pathFor } from "../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page } = Astro.props;
+const text = t(locale);
+const other = otherLocale(locale);
+---
+
+{/*
+  The footer (board UiSite, frame 2): the sections (the navigation without JavaScript on phones),
+  "Kalzit UI · Built from main", kalzit.dev, GitHub, the legal pages of kalzit.dev, and the note
+  that the site sets no cookies and counts no visits.
+*/}
+<footer class="s-footer">
+  <div class="s-container">
+    <nav class="s-footer__sections" aria-label={text.nav.sections}>
+      {
+        navFor(locale, page).map((item) => (
+          <a class="s-nav-link" href={item.href} aria-current={item.current ? "page" : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
+      <a class="s-nav-link" href={pathFor(page, other)} hreflang={other} lang={other}>
+        {text.nav.languageName}
+      </a>
+    </nav>
+    <div class="s-footer__bottom">
+      <span>{text.meta.siteName} · {text.footer.builtFrom}</span>
+      <a class="s-external" href={LINKS.website} rel="noopener">
+        {text.nav.website}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-external" href={LINKS.repository} rel="noopener">
+        {text.nav.github}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-external" href={LINKS.legalNotice[locale]} rel="noopener">
+        {text.footer.legalNotice}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-external" href={LINKS.privacy[locale]} rel="noopener">
+        {text.footer.privacy}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      {/* The faces the site ships, with their licence texts (SIL Open Font License 1.1). */}
+      <span class="s-footer__fonts">
+        {text.footer.fontLicenses}
+        {FONT_LICENSES.map((font) => <a href={font.href}>{font.name}</a>)}
+      </span>
+      <span class="s-footer__end">{text.footer.noTracking}</span>
+    </div>
+  </div>
+</footer>

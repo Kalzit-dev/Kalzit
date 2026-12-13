@@ -1,0 +1,27 @@
+---
+lead: "A small box of facts or controls next to the button that opened it. It is not modal: the page around it stays usable."
+example: popover
+accessibility:
+  - term: "Role and name"
+    text: "A non-modal `dialog` named by its heading. The button that opens it carries `aria-expanded` and `aria-controls`."
+  - term: "Focus"
+    text: "Goes to its heading on open. Escape closes it and returns the focus to the button."
+  - term: "Closing"
+    text: "A click outside and Tab out of it close it too, without moving the focus back."
+  - term: "Place"
+    text: "It opens below its button, above it where the window has no room below, and stays inside the window, so a scrolling panel cannot clip it."
+rules:
+  - do:
+      code: '<Popover title="Refresh every" …><Checkbox … /></Popover>'
+      text: "A few controls that belong to one button."
+    dont:
+      code: '<Popover title="Edit data source" …><Field …/> × 8</Popover>'
+      text: "A whole form: that is a `Dialog` or a page."
+related:
+  - file: Toggletip
+    note: "text only, no controls"
+  - file: ToolbarMenu
+    note: "a list of actions"
+  - file: Dialog
+    note: "a task that needs the whole attention"
+---

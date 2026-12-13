@@ -1,0 +1,87 @@
+---
+import { MobileNav } from "../islands/MobileNav";
+import { ThemeMenu } from "../islands/ThemeMenu";
+import { LINKS } from "../data/links";
+import { navFor } from "../data/nav";
+import { t } from "../i18n";
+import { type Locale, type PageId, otherLocale, pathFor } from "../i18n/routes";
+import LogoMark from "./LogoMark.astro";
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page } = Astro.props;
+const text = t(locale);
+const other = otherLocale(locale);
+const items = navFor(locale, page);
+const themeText = {
+  label: text.nav.theme,
+  lightGroup: text.theme.lightGroup,
+  darkGroup: text.theme.darkGroup,
+  names: {
+    light: text.theme.light,
+    paper: text.theme.paper,
+    calcite: text.theme.calcite,
+    dark: text.theme.dark,
+    graphite: text.theme.graphite,
+    night: text.theme.night,
+    contrast: text.theme.contrast,
+    system: text.theme.system,
+  },
+};
+const otherPath = pathFor(page, other);
+---
+
+{/*
+  The header (board UiSite, frames 2, 4, 6 and 9): stays on top while the page scrolls. The
+  current section has a quiet fill and more weight, never a colored line. The theme menu and the
+  navigation drawer are the kit's components and need JavaScript; without it the theme follows
+  the device and the footer lists the sections.
+*/}
+<header class="s-header">
+  <div class="s-header__inner s-container">
+    <span class="s-header__narrow">
+      <MobileNav
+        client:only="react"
+        title={text.meta.siteName}
+        menuLabel={text.nav.menu}
+        external={text.nav.external}
+        items={items}
+        language={{ label: text.nav.languageName, href: otherPath, lang: other }}
+        links={[
+          { label: text.nav.github, href: LINKS.repository },
+          { label: text.nav.website, href: LINKS.website },
+        ]}
+      />
+    </span>
+    <a class="s-brand" href={pathFor("home", locale)}>
+      <LogoMark class="s-brand__mark" />
+      <span>{text.meta.siteName}</span>
+    </a>
+    <nav class="s-header__nav" aria-label={text.nav.label}>
+      <ul class="s-header__list" role="list">
+        {
+          items.map((item) => (
+            <li>
+              <a class="s-nav-link" href={item.href} aria-current={item.current ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="s-header__tools">
+      <ThemeMenu client:only="react" text={themeText} />
+      {/* The name starts with the visible short form; only the language's own name is in it. */}
+      <a class="s-nav-link s-header__wide" href={otherPath} hreflang={other}>
+        {text.nav.languageShort}<span class="s-sr-only"> ({text.nav.language}: <span lang={other}>{text.nav.languageName}</span>)</span>
+      </a>
+      <a class="s-nav-link s-header__wide s-external" href={LINKS.repository} rel="noopener">
+        {text.nav.github}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+    </div>
+  </div>
+</header>

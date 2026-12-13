@@ -1,0 +1,315 @@
+---
+import { groupOf, inline, pageText } from "../data/components";
+import { slugOf } from "../data/groups";
+import { internalComponents } from "../data/internal";
+import { LINKS } from "../data/links";
+import { componentPages } from "../data/pages";
+import { propsOf } from "../data/props";
+import { unreleased } from "../data/releases";
+import { usageOf } from "../data/usage";
+import { EXAMPLES } from "../examples/registry";
+import { fill, t } from "../i18n";
+import { type Locale, type PageId, pathFor } from "../i18n/routes";
+import { ExampleBlock } from "../islands/ExampleBlock";
+import Docs from "../layouts/Docs.astro";
+import ExampleFrame from "./ExampleFrame.astro";
+import PropsTable from "./PropsTable.astro";
+
+interface Props {
+  locale: Locale;
+  /** The component file without `.tsx` (`Button`). */
+  file: string;
+}
+
+const { locale, file } = Astro.props;
+const text = t(locale);
+const words = text.component;
+const slug = slugOf(file);
+const page: PageId = `component:${slug}`;
+const content = pageText(file, locale);
+if (content === null) throw new Error(`No page text for ${file} in src/content/components`);
+const group = groupOf(file);
+const internal = internalComponents();
+const docs = propsOf(file).filter((doc) => !internal.has(doc.name));
+const since = unreleased(content.since);
+const sourcePath = `ui/src/components/${file}.tsx`;
+
+const example = content.example === undefined ? undefined : EXAMPLES.get(content.example);
+if (content.example !== undefined && example === undefined) {
+  throw new Error(`${file}: no live example "${content.example}" in src/examples`);
+}
+const codeId = `code-${slug}`;
+const codeLine = example?.spec.code?.(
+  Object.fromEntries((example.spec.options ?? []).map((option) => [option.id, option.default])),
+  locale,
+);
+const holdsState = (example?.spec.options ?? []).some((option) => option.id === "state");
+
+const usage = usageOf(file, file, locale);
+const search = `https://github.com/search?${new URLSearchParams({
+  q: `repo:Kalzit-dev/Kalzit path:ui/src "<${file}"`,
+  type: "code",
+})}`;
+
+// Previous and next follow the navigation; before the first page comes Getting started.
+const pages = componentPages();
+const index = pages.indexOf(file);
+const previousFile = pages[index - 1];
+const nextFile = pages[index + 1];
+const previous =
+  previousFile === undefined
+    ? { label: text.nav.gettingStarted, href: pathFor("getting-started", locale) }
+    : { label: previousFile, href: pathFor(`component:${slugOf(previousFile)}`, locale) };
+const next =
+  nextFile === undefined ? null : { label: nextFile, href: pathFor(`component:${slugOf(nextFile)}`, locale) };
+
+const rules = content.rules ?? [];
+const accessibility = content.accessibility ?? [];
+const related = content.related ?? [];
+const toc = [
+  example !== undefined && { id: "example", label: words.example },
+  content.variants !== undefined && { id: "variants", label: words.variants },
+  docs.length > 0 && { id: "props", label: words.props },
+  accessibility.length > 0 && { id: "accessibility", label: words.accessibility },
+  rules.length > 0 && { id: "rules", label: words.rules },
+  { id: "usage", label: words.usage },
+  related.length > 0 && { id: "related", label: words.related },
+].filter((entry) => entry !== false);
+
+const blockText = {
+  view: words.view,
+  example: words.example,
+  code: words.code,
+  width: words.width,
+  free: words.free,
+  narrow: words.narrow,
+  theme: words.theme,
+  themes: { ...text.theme },
+  failed: text.example.failed,
+  reload: text.example.reload,
+  caption: example === undefined ? "" : fill(words.caption, { name: content.example ?? "" }),
+};
+---
+
+{/*
+  A component page (board UiSite, frames 4 to 6): the same sections in the same order on every
+  page, a section without content left out. The text comes from src/content/components, the props
+  from the TypeScript types (scripts/props.mjs), the uses from the app's files at build time.
+*/}
+<Docs locale={locale} page={page} title={`${file} · ${text.meta.siteName}`} description={content.lead} toc={toc}>
+  <header slot="head" class="s-head">
+    <nav class="s-crumbs" aria-label={text.nav.sections}>
+      <a href={pathFor("components", locale)}>{text.nav.components}</a>
+      <span aria-hidden="true">/</span>
+      <span>{group?.title[locale]}</span>
+    </nav>
+    <h1 class="s-head__title">
+      {file}
+      {since !== null && <span class="s-label">{fill(text.unreleased, { version: since })}</span>}
+    </h1>
+    <p class="s-head__lead">{content.lead}</p>
+    <p class="s-head__meta">
+      <code>{sourcePath}</code>
+      <a class="s-external" href={LINKS.source(sourcePath)}>
+        {words.source}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      {
+        docs.length > 1 && (
+          <span>
+            {text.nav.onThisPage}:{" "}
+            {docs.map((doc, at) => (
+              <>
+                {at > 0 && " · "}
+                <a href={`#${slugOf(doc.name)}`}>{doc.name}</a>
+              </>
+            ))}
+          </span>
+        )
+      }
+    </p>
+  </header>
+
+  {
+    example !== undefined && content.example !== undefined && (
+      <section class="s-section" aria-labelledby="example">
+        <h2 id="example">{words.example}</h2>
+        <div class="s-example-block">
+          <ExampleBlock
+            client:only="react"
+            name={content.example}
+            locale={locale}
+            title={fill(words.frameTitle, { name: file })}
+            text={blockText}
+            codeId={codeId}
+          />
+          <noscript>
+            <p class="s-noscript">{text.example.noScript}</p>
+          </noscript>
+          {codeLine !== undefined && (
+            <div class="s-codeline">
+              <pre class="s-code" tabindex="0"><code id={codeId}>{codeLine}</code></pre>
+              <button type="button" class="s-button s-button--quiet s-copy" data-copy={codeId} data-copied={words.copied}>
+                {words.copy}
+              </button>
+            </div>
+          )}
+          {holdsState && <p class="s-source">{words.optionsNote}</p>}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    content.variants !== undefined && (
+      <section class="s-section" aria-labelledby="variants">
+        <h2 id="variants">{words.variants}</h2>
+        <div class="s-example-host">
+          <ExampleFrame name={content.variants} locale={locale} title={`${words.variants}: ${file}`} />
+        </div>
+        {(content.variantNotes ?? []).map((note) => {
+          const notYet = unreleased(note.since);
+          return (
+            <p class="s-variant-note">
+              <code>{note.name}</code>
+              {notYet !== null && <span class="s-label">{fill(text.unreleased, { version: notYet })}</span>}
+              <span>{note.text}</span>
+            </p>
+          );
+        })}
+      </section>
+    )
+  }
+
+  {
+    docs.length > 0 && (
+      <section class="s-section" aria-labelledby="props">
+        <h2 id="props">{words.props}</h2>
+        {docs.map((doc) => (
+          <div class="s-part">
+            {docs.length > 1 && <h3 id={slugOf(doc.name)}>{doc.name}</h3>}
+            {doc.name !== file && content.parts[doc.name] !== undefined && (
+              <p set:html={inline(content.parts[doc.name] ?? "")} />
+            )}
+            <PropsTable doc={doc} locale={locale} />
+          </div>
+        ))}
+        <p class="s-source">{words.propsNote}</p>
+      </section>
+    )
+  }
+
+  {
+    accessibility.length > 0 && (
+      <section class="s-section" aria-labelledby="accessibility">
+        <h2 id="accessibility">{words.accessibility}</h2>
+        <dl class="s-terms">
+          {accessibility.map((row) => (
+            <div>
+              <dt>{row.term}</dt>
+              <dd set:html={inline(row.text)} />
+            </div>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  {
+    rules.length > 0 && (
+      <section class="s-section" aria-labelledby="rules">
+        <h2 id="rules">{words.rules}</h2>
+        <div class="s-rules-grid">
+          {rules.flatMap((pair, at) =>
+            (["do", "dont"] as const).map((side) => {
+              const rule = pair[side];
+              return (
+                <figure class="s-rule">
+                  <figcaption class="s-rule__label">
+                    <span aria-hidden="true">{side === "do" ? "✓" : "×"}</span> {words[side]}
+                  </figcaption>
+                  {rule.example !== undefined ? (
+                    <div class="s-example-host">
+                      <ExampleFrame name={rule.example} locale={locale} title={`${words[side]} ${at + 1}: ${file}`} />
+                    </div>
+                  ) : (
+                    <pre class="s-code" tabindex="0"><code>{rule.code}</code></pre>
+                  )}
+                  <p set:html={inline(rule.text)} />
+                </figure>
+              );
+            }),
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="s-section" aria-labelledby="usage">
+    <h2 id="usage">{words.usage}</h2>
+    {
+      usage.total === 0 ? (
+        <p>{words.noUsage}</p>
+      ) : (
+        <>
+          <ul class="s-usage" role="list">
+            {usage.areas.slice(0, 3).map((area) => (
+              <li class="s-usage__area">
+                <span class="s-usage__name">
+                  {area.label ?? area.folder}
+                  {area.label !== null && <code class="s-usage__folder">{area.folder}</code>}
+                </span>
+                <span class="s-usage__count">{area.files === 1 ? words.file : fill(words.files, { count: area.files })}</span>
+              </li>
+            ))}
+          </ul>
+          <p>
+            <a class="s-external" href={search}>
+              {words.searchAll}<span class="s-sr-only"> {text.nav.external}</span>
+            </a>
+          </p>
+        </>
+      )
+    }
+    <p class="s-source">{fill(words.usageNote, { name: file })}</p>
+  </section>
+
+  {
+    related.length > 0 && (
+      <section class="s-section" aria-labelledby="related">
+        <h2 id="related">{words.related}</h2>
+        <ul class="s-related" role="list">
+          {related.map((entry) => {
+            const target = entry.file !== undefined && pages.includes(entry.file) ? entry.file : null;
+            const name = entry.file ?? entry.label ?? "";
+            return (
+              <li>
+                {target !== null ? <a href={pathFor(`component:${slugOf(target)}`, locale)}>{name}</a> : <span>{name}</span>}
+                {entry.note !== undefined && <span class="s-related__note"> ({entry.note})</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  <nav class="s-pager" aria-label={`${text.nav.previous}, ${text.nav.next}`}>
+    <a href={previous.href} rel="prev">
+      <span class="s-pager__label">{text.nav.previous}</span>
+      <span>{previous.label}</span>
+    </a>
+    {
+      next !== null && (
+        <a class="s-pager__next" href={next.href} rel="next">
+          <span class="s-pager__label">{text.nav.next}</span>
+          <span>{next.label}</span>
+        </a>
+      )
+    }
+  </nav>
+
+  <script>
+    import "../scripts/copy";
+    import "../scripts/examples";
+  </script>
+</Docs>

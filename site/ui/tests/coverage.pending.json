@@ -1,0 +1,16 @@
+{
+  "files": [
+    "List",
+    "ListToolbar",
+    "FigureTile",
+    "QueryPreview",
+    "Avatar",
+    "Kbd",
+    "CutText",
+    "Disclosure",
+    "Icon",
+    "Page",
+    "Card",
+    "Splitter"
+  ]
+}
