@@ -134,6 +134,5 @@
   /* What the open tooltip names; room below it for the tooltip. */
   .kit-gallery__tip-anchor {
     margin-block-end: var(--space-8);
-    color: var(--text-muted);
   }
 }

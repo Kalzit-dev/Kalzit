@@ -236,7 +236,10 @@ export function Layout() {
   useLayoutEffect(() => {
     split.current?.style.setProperty("--kit-split", `${size}px`);
   }, [size]);
-  const tipBox = useRef<HTMLSpanElement>(null);
+  const tipBox = useRef<HTMLButtonElement>(null);
+  // Open only while the point is hovered or focused, like a chart's tooltip: a tooltip that
+  // stays open would sit over the gallery's other overlay cases.
+  const [tipOpen, setTipOpen] = useState(false);
   return (
     <Group id="kit-layout" title={g("kitGallery.pageAndLayout")}>
       <Case name="Page with its heading, lead and actions">
@@ -269,25 +272,35 @@ export function Layout() {
           <div className="kit-gallery__pane kit-gallery__pane--rest">{g("kitGallery.details")}</div>
         </div>
       </Case>
-      <Case name="FloatingTooltip, open; WithTooltip: hover the button">
-        <span ref={tipBox} className="kit-gallery__tip-anchor">
-          {g("kitGallery.aPointOfThe")}
-        </span>
-        <FloatingTooltip
-          className="tip"
-          anchor={() => {
-            const box = tipBox.current?.getBoundingClientRect();
-            return box === undefined
-              ? null
-              : {
-                  control: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
-                  side: "below",
-                  align: "start",
-                };
-          }}
+      <Case name="FloatingTooltip: hover or focus the point; WithTooltip: hover the button">
+        <Button
+          ref={tipBox}
+          variant="ghost"
+          className="kit-gallery__tip-anchor"
+          onPointerEnter={() => setTipOpen(true)}
+          onPointerLeave={() => setTipOpen(false)}
+          onFocus={() => setTipOpen(true)}
+          onBlur={() => setTipOpen(false)}
         >
-          <span>{g("kitGallery.tooltipText")}</span>
-        </FloatingTooltip>
+          {g("kitGallery.aPointOfThe")}
+        </Button>
+        {tipOpen ? (
+          <FloatingTooltip
+            className="tip"
+            anchor={() => {
+              const box = tipBox.current?.getBoundingClientRect();
+              return box === undefined
+                ? null
+                : {
+                    control: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+                    side: "below",
+                    align: "start",
+                  };
+            }}
+          >
+            <span>{g("kitGallery.tooltipText")}</span>
+          </FloatingTooltip>
+        ) : null}
         <WithTooltip label={g("kitGallery.copyLink")}>
           <Button variant="secondary" icon="copy" aria-label={g("kitGallery.copyLink")} />
         </WithTooltip>
