@@ -4,8 +4,8 @@ import { relative, resolve } from "node:path";
 /**
  * Finds controls written as raw elements outside the kit (rawElements.test.ts,
  * docs/quality/ui-kit/adoption-087.md, KIT-01). kitScan.ts counts kit classes written by hand; a
- * `<button className="graph__segment">` or a `<div role="dialog" className="x__popup">` holds no
- * kit class and slipped past it. This counts the elements and roles themselves, per module and
+ * button or a div with a dialog role that carries only a class of its own screen holds no kit
+ * class and slipped past it. This counts the elements and roles themselves, per module and
  * kind. Plain Node, so the baseline can be written again with `npm run raw:baseline`
  * (scripts/raw-baseline.mjs) after a migration step.
  */

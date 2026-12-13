@@ -375,6 +375,7 @@
     flex: 1 1 0;
     align-items: flex-end;
     block-size: 100%;
+    min-block-size: 0;
     min-inline-size: 0;
     padding: 0;
     border: 0;
