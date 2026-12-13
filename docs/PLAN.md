@@ -674,8 +674,8 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
    - Graph-Analyse zuerst (Entscheidung des Inhabers vom 20.11.2026, Ziel in Abschnitt 15):
      Stufen 0.8.1 bis 0.8.4, dann 0.8.5 als TigerGraph-Patch (Entscheidung des Inhabers vom
      06.12.2026), 0.8.6 als Feinschliff der ganzen Oberfläche (Entscheidung des Inhabers vom
-     30.11.2026; veröffentlicht), danach 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe
-     Größe und Tempo und 0.8.8 mit Graph-Alerts und KI; die übrigen Punkte von M8 folgen ab
+     30.11.2026; veröffentlicht), 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe Größe und
+     Tempo (veröffentlicht) und danach 0.8.8 mit Graph-Alerts und KI; die übrigen Punkte von M8 folgen ab
      0.8.9 oder laufen nebenher.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
@@ -1435,7 +1435,7 @@ Kontaktpunkt), die kleine Zabbix-Quelle, Zertifikatsprüfung abschaltbar und `ht
 Datenquellen, Kontextmenüs überall, Bearbeiten eines Panels aus der Ansicht, regionale
 Datumsformate und die Release Notes auf der Seite „Über Kalzit“ hinzu, dazu der Graph-Explorer auf
 TigerGraph, wobei der Schritt-Katalog vorher sagt, welche Algorithmen in der Datenbank rechnen. Die
-Netzwerkprofile kommen mit 0.8.7.
+Netzwerkprofile kamen mit 0.8.7.
 
 - Jeder Bildschirm wird durchgegangen, auch die Graph-Zeichenfläche: jeder Hover, jede
   Schaltfläche, jeder Fokus, leere, ladende, fehlerhafte und rechtelose Zustände, Menüs, Dialoge,
@@ -1455,6 +1455,12 @@ Entscheidung des Inhabers vom 09.12.2026: zuerst die Netzwerkprofile (siehe „N
 ausgehende Verbindungen“), dann Größe und Tempo für Graphen. Dazu der Umzug der Oberfläche auf
 CSS-Layer und den Baukasten `@kalzit/ui` sowie die Arbeit am Icon-Satz, beide mit einem Board
 zuerst.
+
+Veröffentlicht: die Netzwerkprofile für ausgehende Verbindungen und die Graph-Stufe Größe und
+Tempo (große Ergebnisse als Gruppen mit Stream, Ringen, Filtern, Export, öffentlichen Links und
+Snapshots, erstes Bild in etwa einer Sekunde), dazu das Platzmachen der Panels beim Verschieben,
+schärfere Icons und der geteilte Abfrage-Cache je Dashboard. Der Umzug auf CSS-Layer und den
+Baukasten kommt mit 0.8.9.
 
 - Mit dem Datensatz aus Abschnitt 11 (100.000 Knoten, 500.000 Kanten) bleibt die Ansicht
   bedienbar (Zusammenfassung, Detailstufen); 20.000 sichtbare Knoten in unter einer Sekunde.

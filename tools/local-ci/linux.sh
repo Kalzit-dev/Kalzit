@@ -247,7 +247,7 @@ MORE_CONTAINERS=(kalzit-ci-more-arangodb kalzit-ci-more-gremlin kalzit-ci-more-c
 datasources_more() {
   cargo build --locked --tests
   services_lock
-  reader="$(mktemp)"
+  reader="$(scratch)"
   trap "remove_containers ${MORE_CONTAINERS[*]}; services_unlock; rm -f '$reader'" EXIT
   local p=127.0.0.1
   container kalzit-ci-more-arangodb -p $p:8529:8529 -e ARANGO_ROOT_PASSWORD=kalzit-ci-arango arangodb/arangodb:3.12.4
@@ -293,7 +293,7 @@ e2e() {
   done
   services_lock
   local env_file
-  env_file="$(mktemp)"
+  env_file="$(scratch)"
   # Expanded now: the trap runs after this function returned, when its locals are gone.
   trap "remove_containers kalzit-e2e-mongo kalzit-e2e-opensearch kalzit-e2e-neo4j kalzit-e2e-memgraph; services_unlock; rm -f '$env_file'" EXIT
   remove_containers kalzit-e2e-mongo kalzit-e2e-opensearch kalzit-e2e-neo4j kalzit-e2e-memgraph
@@ -356,7 +356,7 @@ packages() {
   echo "0660ca602b2d2d2ae4781a06c692b3eeb9d437ffea05b831d76e41f4a3188783  $cached" | sha256sum -c -
   sudo tar -xzf "$cached" -C /usr/local/bin nfpm
   local dist
-  dist="$(mktemp -d)/dist"
+  dist="$(scratch -d)/dist"
   [ "$(uname -m)" = x86_64 ]
   # The packaged server listens on port 3000, and WSL forwards its ports to Windows, where 3000
   # is the owner's demo. In this throwaway checkout (cleaned before every run) the package and
@@ -383,7 +383,7 @@ acme() {
   cargo test --locked -p kalzit --test acme_pebble --no-run
   grep -q 'http.kalzit.test' /etc/hosts     || echo "127.0.0.1 http.kalzit.test alpn.kalzit.test" | sudo tee -a /etc/hosts > /dev/null
   local logs
-  logs="$(mktemp -d)"
+  logs="$(scratch -d)"
   services_lock
   "$pebble/bin/pebble-challtestsrv" -defaultIPv4 127.0.0.1 -defaultIPv6 "" -http01 "" -https01 "" \
     -tlsalpn01 "" -doh "" -dnsserver ":8053" -management ":8055" > "$logs/challtestsrv.log" 2>&1 &
@@ -415,7 +415,7 @@ audit() {
   [ "$fetched" = true ]
   cargo fetch --locked
   local log status=0
-  log="$(mktemp)"
+  log="$(scratch)"
   cargo audit --no-fetch 2>&1 | tee "$log" || status=$?
   if grep -q "couldn't check if the package is yanked" "$log"; then
     echo "cargo audit could not check every crate for a yanked release" >&2

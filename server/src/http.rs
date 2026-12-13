@@ -279,8 +279,10 @@ impl reqwest::dns::Resolve for CheckedResolver {
     }
 }
 
-/// rustls needs one process-wide crypto provider for clients built without an explicit one; the
-/// server uses ring everywhere.
+/// rustls needs one process-wide crypto provider for clients and servers built without an
+/// explicit one; the server uses ring everywhere. rustls cannot pick one by itself here: tiberius
+/// and oracle-rs depend on tokio-rustls with its default features, which turn on aws-lc-rs next
+/// to ring for the whole tree. Called by `main` and `AppState::new`; idempotent.
 pub fn ensure_crypto_provider() {
     // Fails only when a provider is already installed, which is fine.
     let _ = rustls::crypto::ring::default_provider().install_default();
