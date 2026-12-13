@@ -123,6 +123,10 @@
     overflow: hidden;
   }
 
+  .kit-gallery__pane--sized {
+    inline-size: var(--kit-split);
+  }
+
   .kit-gallery__pane--rest {
     flex: 1 1 auto;
   }

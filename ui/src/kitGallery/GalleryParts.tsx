@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
@@ -26,6 +26,7 @@ import { TabLinks, Tabs } from "../components/Tabs";
 import { Tag } from "../components/Tag";
 import { Toggletip } from "../components/Toggletip";
 import { useGalleryText } from "./messages";
+import "./kitGallery.css";
 
 /*
  * The second half of the gallery: the variants the first groups leave out (selectable tags,
@@ -229,6 +230,12 @@ export function Layout() {
   const g = useGalleryText();
   const pane = useId();
   const [size, setSize] = useState(192);
+  const split = useRef<HTMLDivElement>(null);
+  // The pane's width as a custom property of the pair, set without a render while dragging.
+  const setWidth = (px: number) => split.current?.style.setProperty("--kit-split", `${px}px`);
+  useLayoutEffect(() => {
+    split.current?.style.setProperty("--kit-split", `${size}px`);
+  }, [size]);
   const tipBox = useRef<HTMLSpanElement>(null);
   return (
     <Group id="kit-layout" title={g("kitGallery.pageAndLayout")}>
@@ -245,8 +252,8 @@ export function Layout() {
         </div>
       </Case>
       <Case name="Splitter: drag it or use the arrow keys">
-        <div className="kit-gallery__fill kit-gallery__split">
-          <div id={pane} className="kit-gallery__pane" style={{ inlineSize: size }}>
+        <div ref={split} className="kit-gallery__fill kit-gallery__split">
+          <div id={pane} className="kit-gallery__pane kit-gallery__pane--sized">
             {g("kitGallery.list")}
           </div>
           <Splitter
@@ -256,7 +263,7 @@ export function Layout() {
             value={size}
             min={SPLIT_MIN}
             max={SPLIT_MAX}
-            onPreview={setSize}
+            onPreview={setWidth}
             onChange={setSize}
           />
           <div className="kit-gallery__pane kit-gallery__pane--rest">{g("kitGallery.details")}</div>
