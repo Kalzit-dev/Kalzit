@@ -208,6 +208,69 @@ export const en = {
       playName: "Play {name}",
     },
   },
+  patterns: {
+    title: "Patterns",
+    description:
+      "The rules Kalzit follows when it puts the kit’s components together, each with a live example.",
+    lead: "A pattern is a rule with an example made of real components.",
+    rule: "The rule",
+    inExample: "Components in the example",
+    code: "Code",
+    frameTitle: "Example: {name}",
+    pages: {
+      forms: {
+        title: "Forms",
+        text: "Apply at once with Undo, or one Save.",
+      },
+      dialogs: {
+        title: "Dialogs",
+        text: "One Close: the X in the title line.",
+      },
+      "page-actions": {
+        title: "Page header actions",
+        text: "Page actions at the top right.",
+      },
+      "empty-states": {
+        title: "Empty states",
+        text: "One sentence, one action.",
+      },
+      errors: {
+        title: "Errors",
+        text: "At the field, in the form, in the page, as a toast.",
+      },
+    },
+  },
+  accessibility: {
+    title: "Accessibility",
+    description:
+      "What the kit does for keyboard, focus, contrast, forced colors and motion, and what the tests hold.",
+    lead: "What every component of the kit brings, and how the tests hold it.",
+    checksTitle: "What we check",
+    checks:
+      "The kit’s tests hold this today: text reaches 4.5:1 on every surface, the lines of fields and the focus ring reach 3:1, in every theme of Kalzit. The tests measure, the site claims no certification.",
+    checksSource: "From ui/src/styles/styles.test.ts.",
+    keyboardTitle: "Keyboard",
+    keyboardSource:
+      "From the kit’s guide, ui/src/components/README.md. Try each one in its example.",
+    focusTitle: "Focus",
+    focus:
+      "The focus ring is neutral and shows only when you work with the keyboard (:focus-visible). A dialog, drawer or menu takes the focus in when it opens and gives it back to the button that opened it when it closes.",
+    colorTitle: "Color and state",
+    color:
+      "No state depends on color alone. A status always has its word. What is chosen shows a quiet surface and a stronger weight, never a colored frame or bar.",
+    forcedTitle: "Forced colors",
+    forced:
+      "Under forced colors (Windows contrast themes) the browser sets the colors. Where a fill carries a state, the kit gives it the system colors Highlight and HighlightText or a CanvasText frame. These sheets do:",
+    motionTitle: "Motion",
+    motion:
+      "“Reduce motion” in the system sets every duration of the kit to 0. Nothing moves then, and nothing is lost.",
+    gapsTitle: "Known gaps",
+    gapsSource: "From docs/quality/ui/kit-gaps.md.",
+    noGaps: "No known gaps.",
+    gapWhere: "Where",
+    gapWhat: "Gap",
+    gapFix: "Proposed fix",
+  },
   changes: {
     title: "Changes",
     description: "What changed in Kalzit’s kit, version by version, from the release notes.",

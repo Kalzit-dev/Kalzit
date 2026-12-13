@@ -1,0 +1,149 @@
+---
+import { forcedColorSheets, keyboardRows, knownGaps } from "../data/accessibility";
+import { slugOf } from "../data/groups";
+import { kitFiles } from "../data/kit";
+import { LINKS } from "../data/links";
+import { fill, t } from "../i18n";
+import { type Locale, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+import ExampleFrame from "./ExampleFrame.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.accessibility;
+const rows = keyboardRows(locale);
+const sheets = forcedColorSheets();
+const gaps = knownGaps();
+
+// A component sheet names its component's page (button.css → Button); a shared sheet its file.
+const files = kitFiles().map((entry) => entry.file);
+const sheetLinks = sheets.map((path) => {
+  const base = path.replace(/^.*\//, "").replace(/\.css$/, "");
+  const file = path.startsWith("ui/src/components/")
+    ? (files.find((name) => slugOf(name) === base) ??
+      files.find((name) => slugOf(name).startsWith(`${base}-`)))
+    : undefined;
+  return { path, href: file === undefined ? null : pathFor(`component:${slugOf(file)}`, locale), file };
+});
+
+const toc = [
+  { id: "checks", label: words.checksTitle },
+  { id: "keyboard", label: words.keyboardTitle },
+  { id: "focus", label: words.focusTitle },
+  { id: "color", label: words.colorTitle },
+  { id: "forced-colors", label: words.forcedTitle },
+  { id: "motion", label: words.motionTitle },
+  { id: "gaps", label: words.gapsTitle },
+];
+---
+
+{/*
+  Accessibility (board UiSite, frame 10): a page without a live example in its head. The keyboard
+  rows come from the kit's guide, each with the live example of its component; the sheets with a
+  forced-colors block and the known gaps are read from the repository at build time.
+*/}
+<Docs locale={locale} page="accessibility" title={`${words.title} · ${text.meta.siteName}`} description={words.description} toc={toc}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{words.title}</h1>
+    <p class="s-head__lead">{words.lead}</p>
+  </header>
+
+  <section class="s-section" aria-labelledby="checks">
+    <h2 id="checks">{words.checksTitle}</h2>
+    <p>{words.checks}</p>
+    <p class="s-source">{words.checksSource}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="keyboard">
+    <h2 id="keyboard">{words.keyboardTitle}</h2>
+    <p class="s-source">{words.keyboardSource}</p>
+    {
+      rows.map((row, at) => (
+        <div class="s-keyrow">
+          <h3 id={`keys-${row.example}`} set:html={row.name} />
+          <p set:html={row.html} />
+          <div class="s-example-host">
+            <ExampleFrame
+              name={row.example}
+              locale={locale}
+              title={fill(text.patterns.frameTitle, { name: `${words.keyboardTitle} ${at + 1}` })}
+            />
+          </div>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class="s-section" aria-labelledby="focus">
+    <h2 id="focus">{words.focusTitle}</h2>
+    <p>{words.focus}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="color">
+    <h2 id="color">{words.colorTitle}</h2>
+    <p>{words.color}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="forced-colors">
+    <h2 id="forced-colors">{words.forcedTitle}</h2>
+    <p>{words.forced}</p>
+    <ul class="s-pattern__parts" role="list">
+      {
+        sheetLinks.map((sheet) => (
+          <li>
+            {sheet.href === null ? (
+              <a class="s-external" href={LINKS.source(sheet.path)} rel="noopener">
+                <code>{sheet.path}</code>
+                <span class="s-sr-only"> {text.nav.external}</span>
+              </a>
+            ) : (
+              <a href={sheet.href}>
+                <code>{sheet.file}</code>
+              </a>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="motion">
+    <h2 id="motion">{words.motionTitle}</h2>
+    <p>{words.motion}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="gaps">
+    <h2 id="gaps">{words.gapsTitle}</h2>
+    {
+      gaps.length === 0 ? (
+        <p>{words.noGaps}</p>
+      ) : (
+        <div class="s-table-wrap">
+          <table class="s-table" lang={locale === "en" ? undefined : "en"}>
+            <thead>
+              <tr>
+                <th scope="col">{words.gapWhere}</th>
+                <th scope="col">{words.gapWhat}</th>
+                <th scope="col">{words.gapFix}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gaps.map((gap) => (
+                <tr>
+                  <td><code>{gap.where}</code></td>
+                  <td>{gap.gap}</td>
+                  <td>{gap.fix}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    <p class="s-source">{words.gapsSource}</p>
+  </section>
+</Docs>

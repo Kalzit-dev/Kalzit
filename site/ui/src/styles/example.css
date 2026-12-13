@@ -50,6 +50,20 @@
     gap: var(--space-4);
   }
 
+  /* Parts of a pattern one under the other (a form, its alert, its buttons). */
+  .s-stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /* A form's buttons at its end, as in a dialog's footer. */
+  .s-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
   /* Facts as term and value side by side (a drawer's details). */
   .s-facts {
     display: grid;

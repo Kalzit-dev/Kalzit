@@ -212,6 +212,69 @@ export const de: SiteText = {
       playName: "{name} abspielen",
     },
   },
+  patterns: {
+    title: "Muster",
+    description:
+      "Die Regeln, nach denen Kalzit die Komponenten des Kits zusammensetzt, jede mit Live-Beispiel.",
+    lead: "Ein Muster ist eine Regel mit einem Beispiel aus echten Komponenten.",
+    rule: "Die Regel",
+    inExample: "Komponenten im Beispiel",
+    code: "Code",
+    frameTitle: "Beispiel: {name}",
+    pages: {
+      forms: {
+        title: "Formulare",
+        text: "Sofort anwenden mit Rückgängig, oder ein Speichern.",
+      },
+      dialogs: {
+        title: "Dialoge",
+        text: "Ein Schließen: das X in der Titelzeile.",
+      },
+      "page-actions": {
+        title: "Aktionen im Seitenkopf",
+        text: "Seitenaktionen oben rechts.",
+      },
+      "empty-states": {
+        title: "Leere Zustände",
+        text: "Ein Satz, eine Aktion.",
+      },
+      errors: {
+        title: "Fehler",
+        text: "Am Feld, im Formular, in der Seite, als Toast.",
+      },
+    },
+  },
+  accessibility: {
+    title: "Barrierefreiheit",
+    description:
+      "Was das Kit für Tastatur, Fokus, Kontraste, erzwungene Farben und Bewegung tut, und was die Tests festhalten.",
+    lead: "Was jede Komponente des Kits mitbringt, und wie die Tests es festhalten.",
+    checksTitle: "Was wir prüfen",
+    checks:
+      "Das halten die Tests des Kits heute fest: Text erreicht 4,5:1 auf jeder Fläche, Linien von Feldern und der Fokusring erreichen 3:1, in jeder Darstellung von Kalzit. Die Tests messen, die Seite behauptet keine Zertifizierung.",
+    checksSource: "Aus ui/src/styles/styles.test.ts.",
+    keyboardTitle: "Tastatur",
+    keyboardSource:
+      "Aus dem Leitfaden des Kits, ui/src/components/README.md. Probiere jede im Beispiel aus.",
+    focusTitle: "Fokus",
+    focus:
+      "Der Fokusring ist neutral und erscheint nur, wenn du mit der Tastatur arbeitest (:focus-visible). Ein Dialog, ein Drawer oder ein Menü holt den Fokus beim Öffnen hinein und gibt ihn beim Schließen an den Button zurück, der es geöffnet hat.",
+    colorTitle: "Farbe und Zustand",
+    color:
+      "Kein Zustand hängt nur an der Farbe. Ein Status steht immer mit Wort. Gewähltes zeigt eine ruhige Fläche und mehr Gewicht, nie einen farbigen Rahmen oder Balken.",
+    forcedTitle: "Erzwungene Farben",
+    forced:
+      "Unter erzwungenen Farben (Kontrastdesigns von Windows) setzt der Browser die Farben. Wo eine Fläche einen Zustand trägt, gibt das Kit ihr die Systemfarben Highlight und HighlightText oder einen Rahmen in CanvasText. Diese Dateien tun das:",
+    motionTitle: "Bewegung",
+    motion:
+      "„Weniger Bewegung“ im System setzt alle Dauern des Kits auf 0. Dann bewegt sich nichts, und nichts geht verloren.",
+    gapsTitle: "Bekannte Lücken",
+    gapsSource: "Aus docs/quality/ui/kit-gaps.md.",
+    noGaps: "Keine bekannten Lücken.",
+    gapWhere: "Wo",
+    gapWhat: "Lücke",
+    gapFix: "Vorgeschlagene Lösung",
+  },
   changes: {
     title: "Änderungen",
     description:

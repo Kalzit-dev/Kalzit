@@ -1,0 +1,12 @@
+---
+import PatternPage from "../../components/PatternPage.astro";
+import { PATTERN_IDS, PATTERNS } from "../../i18n/routes";
+
+export function getStaticPaths() {
+  return PATTERN_IDS.map((id) => ({ params: { slug: PATTERNS[id].en }, props: { id } }));
+}
+
+const { id } = Astro.props;
+---
+
+<PatternPage locale="en" id={id} />
