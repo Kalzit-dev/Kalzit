@@ -33,8 +33,15 @@ RERUNS_FILE="$LOGS/$LEG.reruns"
 STAGE=${KALZIT_CI_STAGE:-full}
 case "$STAGE" in gate | full) ;; *) echo "unknown stage $STAGE" >&2; exit 2 ;; esac
 ONLY=" $(printf '%s' "${KALZIT_CI_ONLY:-}" | tr ',' ' ') "
-# Outcomes and markers of this leg's run (a job runs in a subshell, so no variables).
-STATE_DIR="$(mktemp -d)"
+# Outcomes and markers of this leg's run (a job runs in a subshell, so no variables), in the run's
+# own folder: the shared temp folder is not ours, and on 12 Dec something emptied the Windows
+# one seconds into a run, which lost every outcome of the leg. Removed when the leg ends.
+STATE_DIR="$LOGS/.state-$LEG"
+rm -rf "$STATE_DIR"
+mkdir -p "$STATE_DIR/tmp"
+# The jobs' scratch files and folders, under the leg's state for the same reason: `scratch` for a
+# file, `scratch -d` for a folder (mktemp's options).
+scratch() { mktemp "$@" -p "$STATE_DIR/tmp"; }
 JOB_ORDER=()
 : > "$RERUNS_FILE"
 
@@ -145,13 +152,21 @@ skip_job() {
 }
 
 finish() {
-  local name line failed=()
+  local name line failed=() unrecorded=false
   local lines=()
   for name in "${JOB_ORDER[@]}"; do
-    line="$(cat "$STATE_DIR/job-$name" 2> /dev/null || echo "FAILED   $name (no outcome recorded)")"
+    if ! line="$(cat "$STATE_DIR/job-$name" 2> /dev/null)"; then
+      line="FAILED   $name (no outcome recorded)"
+      unrecorded=true
+    fi
     lines+=("$line")
     case "$line" in FAILED*) failed+=("$name") ;; esac
   done
+  # A missing outcome means the state folder lost files: show what is left of it, for the cause.
+  if [ "$unrecorded" = true ]; then
+    echo "an outcome was not recorded; the state folder $STATE_DIR holds:" >&2
+    ls -la "$STATE_DIR" >&2 2> /dev/null || echo "(the folder is missing)" >&2
+  fi
   {
     if [ ${#failed[@]} -eq 0 ]; then echo success; else echo "failure ${failed[*]}"; fi
     printf '%s\n' "${lines[@]}"
@@ -272,7 +287,9 @@ ui() {
   npm run typecheck
   npm test -- "$TEST_WORKERS"
   if [ "$LEG" = linux ]; then TZ=America/New_York npm test -- "$TEST_WORKERS"; fi
-  npm run build
+  # With the kit gallery (ui/scripts/kit-gallery.mjs), which the e2e and visual runs need; the
+  # app's own bundle, and so the budget below, is the same bytes with it.
+  KALZIT_KIT_GALLERY=1 npm run build
   mark_once ui-build
   npm run budget
 }
@@ -282,19 +299,23 @@ ui() {
 e2e_build() {
   done_once e2e-build && return 0
   ui_install
-  done_once ui-build || (cd "$SRC/ui" && npm run build)
+  done_once ui-build || (cd "$SRC/ui" && KALZIT_KIT_GALLERY=1 npm run build)
   mark_once ui-build
   (cd "$SRC" && cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin)
   mark_once e2e-build
 }
 
 # The server alone (`-p kalzit --bin kalzit`, the package's own features), as ci.yml and
-# release.yml build it for the packages and the MSI; with the UI build of this leg run. It
-# replaces the e2e build's binary, so a later e2e_build builds again.
+# release.yml build it for the packages and the MSI. Its UI is the release build, without the kit
+# gallery: the leg run's build is used only when it has none (dist/__kit), else the UI is built
+# again without the switch and a later e2e_build makes its own with the gallery. It replaces the
+# e2e build's binary, so a later e2e_build builds again.
 package_build() {
   ui_install
-  done_once ui-build || (cd "$SRC/ui" && npm run build)
-  mark_once ui-build
+  if ! done_once ui-build || [ -e "$SRC/ui/dist/__kit" ]; then
+    (cd "$SRC/ui" && npm run build)
+    rm -f "$STATE_DIR/once-ui-build"
+  fi
   (cd "$SRC" && cargo build --profile e2e --locked -p kalzit --bin kalzit)
   rm -f "$STATE_DIR/once-e2e-build"
 }
@@ -416,7 +437,7 @@ plugins() {
   cargo build --release --locked -p kalzit-csv-http -p kalzit-plugin-tool -p kalzit-release
   local tool="$T/release/kalzit-plugin$EXE"
   local work
-  work="$(mktemp -d)"
+  work="$(scratch -d)"
   # On Windows a path the .exe tools can open too (C:/... instead of Git Bash's /tmp/...).
   if command -v cygpath > /dev/null; then work="$(cygpath -m "$work")"; fi
   local key="$work/throwaway-plugin-key" dist="$work/dist"
