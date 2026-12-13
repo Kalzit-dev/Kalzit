@@ -47,6 +47,7 @@ const otherPath = pathFor(page, other);
         client:only="react"
         title={text.meta.siteName}
         menuLabel={text.nav.menu}
+        external={text.nav.external}
         items={items}
         language={{ label: text.nav.languageName, href: otherPath, lang: other }}
         links={[
@@ -74,17 +75,12 @@ const otherPath = pathFor(page, other);
     </nav>
     <div class="s-header__tools">
       <ThemeMenu client:only="react" text={themeText} />
-      <a
-        class="s-nav-link s-header__wide"
-        href={otherPath}
-        hreflang={other}
-        lang={other}
-        aria-label={`${text.nav.languageShort}, ${text.nav.language}: ${text.nav.languageName}`}
-      >
-        {text.nav.languageShort}
+      {/* The name starts with the visible short form; only the language's own name is in it. */}
+      <a class="s-nav-link s-header__wide" href={otherPath} hreflang={other}>
+        {text.nav.languageShort}<span class="s-sr-only"> ({text.nav.language}: <span lang={other}>{text.nav.languageName}</span>)</span>
       </a>
       <a class="s-nav-link s-header__wide s-external" href={LINKS.repository} rel="noopener">
-        {text.nav.github}
+        {text.nav.github}<span class="s-sr-only"> {text.nav.external}</span>
       </a>
     </div>
   </div>

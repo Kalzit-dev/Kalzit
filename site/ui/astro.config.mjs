@@ -1,3 +1,5 @@
+import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
@@ -14,6 +16,21 @@ import { defineConfig } from "astro/config";
 const outDir = process.env.KALZIT_UI_SITE_OUT ?? "./dist";
 const cacheDir = process.env.KALZIT_UI_SITE_CACHE ?? "./node_modules/.vite";
 const kit = fileURLToPath(new URL("../../ui/src", import.meta.url));
+
+/** The licence texts of the faces the site ships, from the kit's font folder into /licenses/fonts/. */
+const fontLicenses = {
+  name: "kalzit-font-licenses",
+  hooks: {
+    "astro:build:done": ({ dir }) => {
+      const fonts = join(kit, "assets", "fonts");
+      const target = join(fileURLToPath(dir), "licenses", "fonts");
+      mkdirSync(target, { recursive: true });
+      for (const name of readdirSync(fonts).filter((file) => /^OFL-.*\.txt$/.test(file))) {
+        copyFileSync(join(fonts, name), join(target, name));
+      }
+    },
+  },
+};
 
 export default defineConfig({
   site: "https://ui.kalzit.dev",
@@ -58,6 +75,7 @@ export default defineConfig({
   // Code in the guides is plain `<pre>`: no highlighter with inline styles (they would break the CSP).
   markdown: { syntaxHighlight: false },
   integrations: [
+    fontLicenses,
     react(),
     sitemap({
       filter: (page) => !/\/(example|404)\b/.test(new URL(page).pathname),

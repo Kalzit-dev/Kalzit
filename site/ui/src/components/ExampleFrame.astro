@@ -37,6 +37,10 @@ const text = t(locale);
   data-example={name}
   data-height={example.spec.height}
   data-own-theme={theme}></iframe>
+<div class="s-example-failed" data-example-failed={name} role="status" hidden>
+  <p>{text.example.failed}</p>
+  <button type="button" class="s-button s-button--quiet">{text.example.reload}</button>
+</div>
 <noscript><p class="s-noscript">{text.example.noScript}</p></noscript>
 
 <script>

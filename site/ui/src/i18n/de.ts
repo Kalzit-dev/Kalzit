@@ -91,7 +91,7 @@ export const de: SiteText = {
     rulesTitle: "Regeln für jeden Bildschirm",
     addingTitle: "Eine Komponente hinzufügen",
     addingLead:
-      "Sieben Schritte aus dem Leitfaden. Neu ist der letzte: Jede exportierte Komponente braucht hier ihre Seite. Fehlt eine, nennt der Build sie.",
+      "Die Schritte aus dem Leitfaden. Neu ist der letzte: Jede exportierte Komponente braucht hier ihre Seite. Fehlt eine, nennt der Build sie.",
     source: "Aus dem Leitfaden des Kits, ui/src/components/README.md.",
   },
   components: {
@@ -107,10 +107,11 @@ export const de: SiteText = {
     noTracking: "Keine Cookies, keine Zählung",
     legalNotice: "Impressum",
     privacy: "Datenschutz",
+    fontLicenses: "Lizenzen der Schriften:",
   },
   notFound: {
     title: "Diese Seite gibt es nicht.",
-    text: "Diese Seite gibt es nicht. Suche nach der Komponente oder sieh in der Übersicht nach.",
+    text: "Suche nach der Komponente oder sieh in der Übersicht nach.",
     overview: "Übersicht der Komponenten",
   },
   example: {

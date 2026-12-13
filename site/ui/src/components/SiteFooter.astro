@@ -1,5 +1,5 @@
 ---
-import { LINKS } from "../data/links";
+import { FONT_LICENSES, LINKS } from "../data/links";
 import { navFor } from "../data/nav";
 import { t } from "../i18n";
 import { type Locale, type PageId, otherLocale, pathFor } from "../i18n/routes";
@@ -35,10 +35,23 @@ const other = otherLocale(locale);
     </nav>
     <div class="s-footer__bottom">
       <span>{text.meta.siteName} · {text.footer.builtFrom}</span>
-      <a class="s-external" href={LINKS.website} rel="noopener">{text.nav.website}</a>
-      <a class="s-external" href={LINKS.repository} rel="noopener">{text.nav.github}</a>
-      <a class="s-external" href={LINKS.legalNotice[locale]} rel="noopener">{text.footer.legalNotice}</a>
-      <a class="s-external" href={LINKS.privacy[locale]} rel="noopener">{text.footer.privacy}</a>
+      <a class="s-external" href={LINKS.website} rel="noopener">
+        {text.nav.website}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-external" href={LINKS.repository} rel="noopener">
+        {text.nav.github}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-external" href={LINKS.legalNotice[locale]} rel="noopener">
+        {text.footer.legalNotice}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-external" href={LINKS.privacy[locale]} rel="noopener">
+        {text.footer.privacy}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      {/* The faces the site ships, with their licence texts (SIL Open Font License 1.1). */}
+      <span class="s-footer__fonts">
+        {text.footer.fontLicenses}
+        {FONT_LICENSES.map((font) => <a href={font.href}>{font.name}</a>)}
+      </span>
       <span class="s-footer__end">{text.footer.noTracking}</span>
     </div>
   </div>

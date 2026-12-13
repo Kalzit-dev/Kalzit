@@ -10,6 +10,8 @@ export interface MobileNavProps {
   items: readonly NavItem[];
   language: { label: string; href: string; lang: string };
   links: readonly { label: string; href: string }[];
+  /** Said after each outside link: "(opens another site)". */
+  external: string;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface MobileNavProps {
  * the kit's drawer. Focus goes in and stays there; Escape and the X close it, and focus returns to
  * the menu button. The language is in here; the theme stays in the header.
  */
-export function MobileNav({ title, menuLabel, items, language, links }: MobileNavProps) {
+export function MobileNav({ title, menuLabel, items, language, links, external }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   return (
     <KitReady>
@@ -75,6 +77,7 @@ export function MobileNav({ title, menuLabel, items, language, links }: MobileNa
                   rel="noopener"
                 >
                   {link.label}
+                  <span className="s-sr-only"> {external}</span>
                 </a>
               ))}
             </div>

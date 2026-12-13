@@ -88,7 +88,7 @@ export const en = {
     rulesTitle: "Rules for every screen",
     addingTitle: "Adding a component",
     addingLead:
-      "Seven steps from the guide. The last one is new: every exported component needs its page here. When one is missing, the build names it.",
+      "The steps from the guide. The last one is new: every exported component needs its page here. When one is missing, the build names it.",
     source: "From the kit’s guide, ui/src/components/README.md.",
   },
   components: {
@@ -104,10 +104,11 @@ export const en = {
     noTracking: "No cookies, no tracking",
     legalNotice: "Legal notice",
     privacy: "Privacy",
+    fontLicenses: "Font licenses:",
   },
   notFound: {
     title: "This page doesn’t exist.",
-    text: "This page doesn’t exist. Search for the component or check the overview.",
+    text: "Search for the component or check the overview.",
     overview: "Component overview",
   },
   example: {

@@ -326,9 +326,13 @@ function Menus() {
   return (
     <Group id="kit-menus" title={g("kitGallery.menus")}>
       <Case name="Menu, inline">
-        <Menu label={g("kitGallery.entries")}>
-          <MenuEntries entries={entries} onChosen={() => undefined} />
-        </Menu>
+        <div className="kit-gallery__menu-room">
+          <div className="kit-gallery__menu-anchor">
+            <Menu label={g("kitGallery.entries")}>
+              <MenuEntries entries={entries} onChosen={() => undefined} />
+            </Menu>
+          </div>
+        </div>
       </Case>
       <Case name="ToolbarMenu: icon and button">
         <ToolbarMenu label={g("kitGallery.actions")} icon="more" entries={entries} />

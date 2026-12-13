@@ -100,6 +100,17 @@
     border-radius: 0;
   }
 
+  /* An example that could not load: the sentence and the button that loads it again. */
+  .s-example-failed:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-space-2) var(--s-space-3);
+    padding: var(--s-space-3) var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
   .s-noscript {
     padding: var(--s-space-4);
     color: var(--s-text-muted);
