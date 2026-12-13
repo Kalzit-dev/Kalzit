@@ -35,9 +35,11 @@ pub struct AiRuntime {
     /// start at the same moment see each other's reservations. Within one server process; with
     /// several processes on one database, each may admit one call over a limit.
     admission: tokio::sync::Mutex<()>,
-    /// The number of calls that gave their place back so far. A call gives it back only after it
-    /// is settled and audited, so this tells when a call has fully ended.
+    /// The number of calls that gave their place back so far, after the call ended (an answered
+    /// call is settled and audited by then).
     ended: tokio::sync::watch::Sender<usize>,
+    /// The number of calls that passed their first event on to their caller so far.
+    answered: tokio::sync::watch::Sender<usize>,
 }
 
 #[derive(Default)]
@@ -124,9 +126,14 @@ impl AiRuntime {
         self.running.lock_or_recover().total
     }
 
-    /// Follows the number of calls that have ended: settled, audited and their place given back.
+    /// Follows the number of calls that have ended and given their place back.
     pub fn ended(&self) -> tokio::sync::watch::Receiver<usize> {
         self.ended.subscribe()
+    }
+
+    /// Follows the number of calls that have passed their first event on to their caller.
+    pub fn answered(&self) -> tokio::sync::watch::Receiver<usize> {
+        self.answered.subscribe()
     }
 }
 
@@ -768,6 +775,7 @@ pub async fn stream(
         let mut received_chars = 0usize;
         let mut result = Ok(());
         let mut started = false;
+        let mut passed_on = false;
         // A caller that goes away during the admission or while the provider has not answered
         // yet cancels the call: in the first case nothing leaves for the provider.
         let asked = tokio::select! {
@@ -805,6 +813,10 @@ pub async fn stream(
                             if tx.send(Ok(event)).await.is_err() {
                                 result = Err(AiError::Cancelled);
                                 break;
+                            }
+                            if !passed_on {
+                                passed_on = true;
+                                state.ai.answered.send_modify(|n| *n += 1);
                             }
                         }
                         Some(Err(e)) => {

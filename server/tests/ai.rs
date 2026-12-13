@@ -700,7 +700,7 @@ async fn a_running_call_holds_its_place_until_it_is_cancelled_or_dropped() {
     assert_eq!(e.reason.unwrap().code, "ai.limit_user_concurrent");
 
     cancel.cancel();
-    let ended = tokio::time::timeout(common::HANG_GUARD, async {
+    let stopped = tokio::time::timeout(common::HANG_GUARD, async {
         while let Some(item) = first.next().await {
             if let Err(e) = item {
                 return e.reason.map(|r| r.code);
@@ -710,19 +710,19 @@ async fn a_running_call_holds_its_place_until_it_is_cancelled_or_dropped() {
     })
     .await
     .expect("cancelling ends the stream");
-    assert_eq!(ended.as_deref(), Some("ai.cancelled"));
+    assert_eq!(stopped.as_deref(), Some("ai.cancelled"));
 
     // Dropping a stream frees its place as well.
     let second = service::stream(&t.state, &caller, &hello(), &CancellationToken::new()).await;
     let second = match second {
         Ok(s) => s,
         Err(_) => {
-            wait_idle(&t.state).await;
+            ended(&t.state, 1).await;
             service::stream(&t.state, &caller, &hello(), &CancellationToken::new()).await.unwrap()
         }
     };
     drop(second);
-    wait_idle(&t.state).await;
+    ended(&t.state, 2).await;
     let outcomes: Vec<String> = t
         .audit()
         .await
@@ -733,15 +733,6 @@ async fn a_running_call_holds_its_place_until_it_is_cancelled_or_dropped() {
     assert_eq!(outcomes.len(), 2, "{outcomes:?}");
     assert!(outcomes.iter().all(|o| o == "cancelled"), "{outcomes:?}");
     t.finish().await;
-}
-
-async fn wait_idle(state: &AppState) {
-    let deadline = tokio::time::Instant::now() + common::HANG_GUARD;
-    while state.ai.running() > 0 {
-        assert!(tokio::time::Instant::now() < deadline, "the call kept its place");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    // A call gives its place back only after it is settled and audited.
 }
 
 /// Returns once `n` calls have ended: settled, audited and their place given back.
@@ -996,9 +987,7 @@ async fn a_dropped_call_is_still_counted_and_audited() {
     let mut events = Box::pin(service::stream(&t.state, &caller, &hello(), &CancellationToken::new()).await.unwrap());
     assert_eq!(events.next().await.unwrap().unwrap(), ChatEvent::Text("Hallo".into()));
     drop(events);
-    wait_idle(&t.state).await;
-    // A whole call dropped while the provider has not answered yet: see
-    // `a_call_dropped_while_the_provider_has_not_answered_is_cancelled_without_tokens`.
+    ended(&t.state, 1).await;
     let audited = calls(&t).await;
     assert_eq!(audited.len(), 1, "{audited:?}");
     assert_eq!(audited[0]["outcome"], "cancelled");
@@ -1019,7 +1008,7 @@ async fn a_dropped_call_is_still_counted_and_audited() {
     let first = events.next().await.unwrap().unwrap();
     assert_eq!(first, ChatEvent::Usage(Usage { input_tokens: 9, output_tokens: 1 }));
     drop(events);
-    wait_idle(&t.state).await;
+    ended(&t.state, 2).await;
     let last = calls(&t).await.pop().unwrap();
     assert_eq!((last["inputTokens"].as_u64(), last["outputTokens"].as_u64()), (Some(9), Some(1)));
     assert!(last.get("estimated").is_none());
@@ -1049,6 +1038,40 @@ async fn a_call_dropped_during_its_admission_is_settled_and_never_reaches_the_pr
     assert_eq!((audited[0]["inputTokens"].as_u64(), audited[0]["outputTokens"].as_u64()), (Some(0), Some(0)));
     let (user, _) = service::today(&t.state, &org, &owner.user_id).await.unwrap();
     assert_eq!((user.requests, user.reserved), (1, 0), "counted, and the reservation given back");
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn a_whole_call_dropped_while_its_answer_streams_is_counted_by_estimate() {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let mock = openai(Mode::Hang).await;
+    t.post("/api/admin/ai/providers", provider_body("openai", mock.url("/v1"), None), &owner).await;
+    t.enable(&owner).await;
+    t.ack(&org, &owner).await;
+    let caller = t.caller(&org, &owner);
+
+    // Dropped once the first text of the answer reached the call (a dropped request).
+    let mut answered = t.state.ai.answered();
+    let (request, cancel) = (hello(), CancellationToken::new());
+    tokio::select! {
+        biased;
+        r = tokio::time::timeout(common::HANG_GUARD, answered.wait_for(|n| *n >= 1)) => {
+            r.expect("the answer never began").unwrap();
+        }
+        r = service::complete(&t.state, &caller, &request, &cancel) => {
+            panic!("the hanging provider finished its answer (ok: {})", r.is_ok());
+        }
+    }
+    ended(&t.state, 1).await;
+    let audited = calls(&t).await;
+    assert_eq!(audited.len(), 1, "{audited:?}");
+    assert_eq!(audited[0]["outcome"], "cancelled");
+    assert_eq!(audited[0]["estimated"], true);
+    assert_eq!(audited[0]["inputTokens"], 8, "30 characters of prompt");
+    assert_eq!(audited[0]["outputTokens"], 2, "5 characters arrived");
+    let (user, _) = service::today(&t.state, &org, &owner.user_id).await.unwrap();
+    assert_eq!((user.requests, user.reserved), (1, 0), "counted, and the reservation settled");
     t.finish().await;
 }
 
