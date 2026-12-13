@@ -29,7 +29,7 @@ everything else is M1.
 | `ui/` | React UI: `ui/src/features/<area>/` per area, `ui/src/panels/<type>/` per panel type. |
 | `ui/src/api/generated/` | Types generated from the server; a test fails when they are stale. |
 
-The website lives in its own private repository, `MouseWerk/kalzit-website`.
+The website lives in its own private repository, `Kalzit-dev/kalzit-website`.
 
 ## API conventions
 
@@ -1877,7 +1877,7 @@ the ACME and plugin folders and a restore drill, is docs/guide/backup.md):
 
 ## Updates
 
-Kalzit updates itself from the GitHub Releases of MouseWerk/Kalzit, or from the same signed
+Kalzit updates itself from the GitHub Releases of Kalzit-dev/Kalzit, or from the same signed
 package uploaded offline (`server/src/updates/`, API docs/api/updates.md, operator guide
 docs/operations/updates.md). Server administrators only; every step is audited (`update.*`).
 
@@ -2140,7 +2140,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   --grep @smoke`); a new core flow gets the tag, the rest run in the full suite.
 
   Known runner fault, not fixed (tracked in
-  [#42](https://github.com/MouseWerk/Kalzit/issues/42)): on the Windows CI runner a page load
+  [#42](https://github.com/Kalzit-dev/Kalzit/issues/42)): on the Windows CI runner a page load
   occasionally fails with `net::ERR_NO_BUFFER_SPACE` (Windows `WSAENOBUFS`) for one of the UI's
   own files, so the page
   stays empty and the test fails on that console entry and a timeout. It is not the suite's own

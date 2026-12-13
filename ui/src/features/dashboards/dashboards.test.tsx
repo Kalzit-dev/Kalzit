@@ -1347,9 +1347,19 @@ describe("performance budget", () => {
       setup("viewer", panels);
       const start = performance.now();
       const { view } = renderApp("/dashboards/d-sales");
-      await waitFor(() => expect(screen.getAllByText("Grace")).toHaveLength(20), {
-        timeout: 10_000,
-      });
+      // The wait checks after every change of the page, and that check was inside the measured
+      // time: a text query over all 20 panels each time, two thirds of the whole. The page's
+      // text holding 20 "Grace" comes first (a necessary condition, read in one pass), the
+      // query itself only then; what counts as done is unchanged.
+      await waitFor(
+        () => {
+          if ((document.body.textContent ?? "").split("Grace").length - 1 < 20) {
+            throw new Error("not all 20 panels show their data yet");
+          }
+          expect(screen.getAllByText("Grace")).toHaveLength(20);
+        },
+        { timeout: 10_000 },
+      );
       best = Math.min(best, performance.now() - start);
       view.unmount();
     }

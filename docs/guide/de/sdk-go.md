@@ -2,7 +2,7 @@
 
 # Go-SDK
 
-`github.com/MouseWerk/Kalzit/sdk/go` (`sdk/go` im Repository) ist ein Client für die öffentliche
+`github.com/Kalzit-dev/Kalzit/sdk/go` (`sdk/go` im Repository) ist ein Client für die öffentliche
 API von Kalzit in Go, ohne Abhängigkeiten außer der Standardbibliothek. Er meldet sich mit dem
 Token eines Dienstkontos an, liest Dashboards, Datenquellen und Alert-Regeln und führt Abfragen
 aus, deren Ergebnisse ihre eigene Datenform behalten (`QueryResult` mit `Frame`, `Documents`,
@@ -15,7 +15,7 @@ Lege ein Dienstkonto und ein Token an wie beim TypeScript-SDK
 ([Ein Token](sdk-typescript.md#ein-token)).
 
 ```go
-import kalzit "github.com/MouseWerk/Kalzit/sdk/go"
+import kalzit "github.com/Kalzit-dev/Kalzit/sdk/go"
 
 client, err := kalzit.New("https://kalzit.example.com", os.Getenv("KALZIT_TOKEN"), orgID)
 if err != nil {

@@ -20,7 +20,7 @@ function status(change: Partial<UpdateStatus> = {}): UpdateStatus {
       size: 48_200_000,
       sha256: "9f3c00000000000000000000000000000000000000000000000000000000a71e",
       notes: "Faster dashboards.",
-      notesUrl: "https://github.com/MouseWerk/Kalzit/releases/tag/v0.2.0",
+      notesUrl: "https://github.com/Kalzit-dev/Kalzit/releases/tag/v0.2.0",
       highlights: [
         { kind: "new", text: "Panel editor on its own page" },
         { kind: "improved", text: "Faster typing" },
