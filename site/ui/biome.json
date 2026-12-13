@@ -8,7 +8,9 @@
       "!node_modules",
       "!package-lock.json",
       "!test-results",
-      "!**/*.astro"
+      "!src/generated",
+      "!**/*.astro",
+      "!**/*.md"
     ]
   },
   "formatter": {

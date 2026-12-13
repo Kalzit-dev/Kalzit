@@ -45,7 +45,8 @@
     root.dataset.choice = choice;
   };
 
-  const own = isExample && CHOICES.includes(params.get("theme")) ? params.get("theme") : null;
+  // An example's own theme: from the address, or chosen later at the example (hold / release).
+  let own = isExample && CHOICES.includes(params.get("theme")) ? params.get("theme") : null;
   apply(own ?? stored());
 
   if (isExample) {
@@ -69,5 +70,15 @@
   window.addEventListener("storage", (event) => {
     if (event.key === KEY && own === null) apply(stored());
   });
-  window.kalzitUiTheme = { apply, stored, KEY, LIGHT, DARK, CHOICES };
+  const hold = (choice) => {
+    if (!CHOICES.includes(choice)) return;
+    own = choice;
+    apply(choice);
+  };
+  const release = () => {
+    own = null;
+    apply(stored());
+  };
+  const isOwn = () => own !== null;
+  window.kalzitUiTheme = { apply, stored, hold, release, isOwn, KEY, LIGHT, DARK, CHOICES };
 })();

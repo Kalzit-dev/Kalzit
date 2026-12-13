@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["../../../ui/src/components/*.tsx"],
+  "exclude": ["../../../ui/src/components/*.test.tsx"]
+}

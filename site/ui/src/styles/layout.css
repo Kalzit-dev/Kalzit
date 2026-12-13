@@ -188,10 +188,6 @@
       overflow: auto;
       padding-block: var(--s-space-2) var(--s-space-6);
     }
-
-    .s-jump {
-      display: none;
-    }
   }
 
   /* The side navigation: sections, and the component groups below "Components". */

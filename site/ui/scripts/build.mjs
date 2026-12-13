@@ -1,11 +1,13 @@
 // The site's build (board UiSite, frame 11): the static pages with Astro, then the checks that
-// look at the finished files. Later steps (props, tokens, usage, the search index) join here.
+// look at the finished files, after the props of the kit (scripts/props.mjs). Later steps (tokens,
+// the search index) join here.
 //
 //   npm run build                 builds into dist/ (the deployment's folder)
 //   KALZIT_UI_SITE_OUT=<dir>       builds elsewhere (local runs keep their output off the checkout)
 //
 // Nothing is sent anywhere: Astro's telemetry is off for every build.
 
+import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,6 +15,10 @@ process.env.ASTRO_TELEMETRY_DISABLED = "1";
 
 const root = resolve(fileURLToPath(import.meta.url), "..", "..");
 process.chdir(root);
+
+// The props of the kit's components, read from its types, for the component pages.
+const props = spawnSync(process.execPath, ["scripts/props.mjs"], { stdio: "inherit" });
+if (props.status !== 0) process.exit(props.status ?? 1);
 
 const { build } = await import("astro");
 await build({ root, logLevel: "warn" });

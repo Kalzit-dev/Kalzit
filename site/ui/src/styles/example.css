@@ -33,4 +33,35 @@
     align-items: flex-start;
     justify-content: flex-start;
   }
+
+  /* One example as wide as the frame (a table, a list). */
+  .s-stage--stretch {
+    display: block;
+  }
+
+  body:has(.s-stage--stretch) {
+    justify-content: flex-start;
+  }
+
+  /* The cases of a variants example, each named under it. */
+  .s-cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .s-case {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  .s-case__name {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+  }
 }

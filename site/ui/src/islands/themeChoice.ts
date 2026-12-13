@@ -8,6 +8,19 @@ export const CHOICES = [...LIGHT, ...DARK, "contrast", "system"] as const;
 export type Choice = (typeof CHOICES)[number];
 
 export const THEME_KEY = "kalzit-ui.theme";
+/** The window event after the site's choice changed in this page; its detail is the choice. */
+export const THEME_EVENT = "kalzit-ui-theme";
+
+/** The variant the page shows now: the choice, or for System the one the device picks. */
+export function shownTheme(): Exclude<Choice, "system"> {
+  const root = document.documentElement.dataset;
+  if (root.theme === "contrast") return "contrast";
+  const dark =
+    root.theme === "dark" ||
+    (root.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const variant = dark ? root.dark : root.light;
+  return isChoice(variant) && variant !== "system" ? variant : "light";
+}
 
 interface Boot {
   apply: (choice: Choice) => void;
@@ -34,6 +47,8 @@ export function writeChoice(choice: Choice): void {
     // Storage blocked: the choice still applies to this page.
   }
   (window as unknown as { kalzitUiTheme?: Boot }).kalzitUiTheme?.apply(choice);
+  // The page's own controls that show the theme (an example's theme field) follow it.
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: choice }));
   // Examples in this page hear of it through a message; the storage event reaches only others.
   for (const frame of document.querySelectorAll<HTMLIFrameElement>("iframe[data-example]")) {
     if (frame.dataset.ownTheme === undefined) {

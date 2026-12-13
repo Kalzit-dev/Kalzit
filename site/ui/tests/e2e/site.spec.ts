@@ -14,6 +14,9 @@ const PAGES = [
   { path: "/de/erste-schritte/", heading: "Erste Schritte" },
   { path: "/components/", heading: "Components" },
   { path: "/de/komponenten/", heading: "Komponenten" },
+  { path: "/components/button/", heading: "Button" },
+  { path: "/de/komponenten/dialog/", heading: "Dialog" },
+  { path: "/components/table/", heading: "Table" },
 ];
 
 const WIDTHS = [1280, 360];
