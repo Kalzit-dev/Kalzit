@@ -1,0 +1,130 @@
+/*
+ * The start page (board UiSite, frame 2): paper, a calm headline in Newsreader, under it a bento
+ * grid of cards with real components. No figures, no logos, no quotes.
+ */
+@layer s-home {
+  .s-hero {
+    display: grid;
+    gap: var(--s-space-5);
+    padding-block: var(--s-space-section) var(--s-space-7);
+  }
+
+  .s-hero__eyebrow {
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-xs);
+    color: var(--s-text-muted);
+  }
+
+  .s-hero__title {
+    max-width: 18ch;
+    font-size: var(--s-text-hero);
+    line-height: 1.04;
+  }
+
+  .s-hero__lead {
+    max-width: 60ch;
+    color: var(--s-text-muted);
+    font-size: var(--s-text-lg);
+    line-height: 1.55;
+  }
+
+  .s-hero .s-note {
+    max-width: 66ch;
+  }
+
+  /* The bento grid: six cards, two of them wide, one column on phones. */
+  .s-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-space-4);
+  }
+
+  @media (min-width: 48rem) {
+    .s-bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .s-bento {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .s-bento__card--wide {
+      grid-column: span 2;
+    }
+  }
+
+  .s-bento__card--full {
+    grid-column: 1 / -1;
+  }
+
+  .s-bento__card {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: var(--s-space-2);
+    padding: var(--s-space-5);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-lg);
+    background: var(--s-raised);
+  }
+
+  .s-bento__title {
+    font-family: var(--s-font-sans);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-semibold);
+    letter-spacing: 0;
+  }
+
+  .s-bento__text {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-bento__stage {
+    align-self: end;
+    margin-block-start: var(--s-space-3);
+  }
+
+  .s-bento__tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-xs);
+    color: var(--s-text-muted);
+  }
+
+  .s-bento__keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+  }
+
+  .s-key {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2rem;
+    min-height: 2rem;
+    justify-content: center;
+    padding-inline: var(--s-space-2);
+    border: var(--s-line-width) solid var(--s-line-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--s-radius-md);
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-bento__themes {
+    display: grid;
+    /* Two by two: each frame wide enough for the button and the switch side by side, also in German. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-space-2);
+  }
+
+  .s-bento__caption {
+    margin-block-start: var(--s-space-4);
+    color: var(--s-text-faint);
+    font-size: var(--s-text-xs);
+  }
+}

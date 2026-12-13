@@ -1,0 +1,476 @@
+/* The content of a page: its head, running text from Markdown, tables and code. */
+@layer s-docs {
+  .s-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+    margin-block-end: var(--s-space-3);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-crumbs a {
+    color: inherit;
+  }
+
+  .s-head {
+    display: grid;
+    gap: var(--s-space-3);
+    margin-block-end: var(--s-space-6);
+  }
+
+  .s-head__title {
+    font-size: var(--s-text-2xl);
+    line-height: 1.08;
+  }
+
+  .s-head__lead {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-lg);
+    line-height: 1.55;
+  }
+
+  .s-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2) var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  /* The jump list under the head on medium widths: "On this page" in one line. */
+  .s-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-1) var(--s-space-3);
+    margin-block-end: var(--s-space-6);
+    font-size: var(--s-text-sm);
+    color: var(--s-text-muted);
+  }
+
+  /* From 1280 on, “On this page” is its own column (layout.css). */
+  @media (min-width: 80rem) {
+    .s-jump {
+      display: none;
+    }
+  }
+
+  .s-jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--s-tap);
+    color: inherit;
+  }
+
+  .s-section {
+    margin-block-start: var(--s-space-7);
+  }
+
+  .s-section > h2,
+  .s-prose h2 {
+    margin-block-end: var(--s-space-4);
+    font-size: var(--s-text-xl);
+  }
+
+  .s-prose {
+    display: grid;
+    gap: var(--s-space-4);
+  }
+
+  .s-prose h2 {
+    margin-block-start: var(--s-space-6);
+  }
+
+  .s-prose h3 {
+    margin-block-start: var(--s-space-4);
+    font-size: var(--s-text-md);
+  }
+
+  .s-prose ul,
+  .s-prose ol {
+    display: grid;
+    gap: var(--s-space-2);
+    padding-inline-start: 1.25rem;
+  }
+
+  .s-prose li::marker {
+    color: var(--s-text-faint);
+  }
+
+  .s-prose pre,
+  .s-code {
+    overflow-x: auto;
+    padding: var(--s-space-4);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-sunken);
+    font-size: var(--s-text-sm);
+    line-height: 1.55;
+  }
+
+  /* Tables stay inside the column: wide ones scroll on their own. */
+  .s-table-wrap {
+    overflow-x: auto;
+  }
+
+  .s-prose table,
+  .s-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--s-text-sm);
+  }
+
+  .s-prose th,
+  .s-prose td,
+  .s-table th,
+  .s-table td {
+    padding: var(--s-space-2) var(--s-space-3);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .s-prose th,
+  .s-table th {
+    color: var(--s-text-muted);
+    font-weight: var(--s-weight-medium);
+  }
+
+  /* The rules of the guide: a bold lead word, then the rule. */
+  .s-rules li strong:first-child {
+    display: block;
+    color: var(--s-text);
+  }
+
+  .s-source {
+    color: var(--s-text-faint);
+    font-size: var(--s-text-xs);
+  }
+
+  /* The overview of the components: cards per group. */
+  .s-groups {
+    display: grid;
+    gap: var(--s-space-6);
+  }
+
+  .s-group__title {
+    margin-block-end: var(--s-space-3);
+    font-family: var(--s-font-sans);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-semibold);
+    letter-spacing: 0;
+  }
+
+  .s-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--s-space-3);
+  }
+
+  .s-card {
+    display: grid;
+    gap: var(--s-space-1);
+    padding: var(--s-space-4);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    text-decoration: none;
+  }
+
+  a.s-card:hover {
+    background: var(--s-hover);
+  }
+
+  .s-card__name {
+    font-weight: var(--s-weight-semibold);
+  }
+
+  .s-card__text {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-pager {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-space-4);
+    margin-block-start: var(--s-space-8);
+    padding-block-start: var(--s-space-5);
+    border-top: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-pager a {
+    display: grid;
+    gap: var(--s-space-1);
+    min-height: var(--s-tap);
+    text-decoration: none;
+  }
+
+  .s-pager__label {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-pager__next {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  /* A component page (frames 4 to 6). */
+  .s-head__title .s-label {
+    margin-inline-start: var(--s-space-3);
+  }
+
+  .s-example-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-space-3);
+  }
+
+  .s-example-block > * {
+    min-width: 0;
+  }
+
+  .s-example-bar,
+  .s-example-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-space-2) var(--s-space-4);
+  }
+
+  .s-example-bar__item,
+  .s-example-options__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-space-2);
+  }
+
+  .s-example-bar__end {
+    margin-inline-start: auto;
+  }
+
+  .s-example-bar__label {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  /* At 360 the options are select fields, two to a row, each label above its field. */
+  .s-example-options--narrow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .s-example-options--narrow .s-example-options__item {
+    display: grid;
+    gap: var(--s-space-1);
+  }
+
+  /* “360” is a real window of 360 px, standing in the middle of the stage. */
+  .s-example-width--360 {
+    width: 360px;
+    max-width: 100%;
+    margin-inline: auto;
+    border-inline: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-example-caption {
+    padding: var(--s-space-2) var(--s-space-3);
+    border-top: var(--s-line-width) solid var(--s-line);
+    color: var(--s-text-faint);
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-codeline {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-space-2);
+  }
+
+  .s-codeline .s-code {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .s-variant-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-space-2);
+    margin-block-start: var(--s-space-3);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-part + .s-part {
+    margin-block-start: var(--s-space-6);
+  }
+
+  .s-part h3 {
+    margin-block-end: var(--s-space-2);
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-md);
+  }
+
+  .s-part > p {
+    margin-block-end: var(--s-space-3);
+  }
+
+  .s-props__name code,
+  code.s-props__name {
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* A name or a default never breaks inside a word; long types wrap at their bars. */
+  .s-props__table th code,
+  .s-props__table td:nth-child(3) code {
+    white-space: nowrap;
+  }
+
+  .s-props__type {
+    overflow-wrap: break-word;
+  }
+
+  .s-props__inherits,
+  .s-props__none {
+    margin-block-start: var(--s-space-3);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-part + .s-source,
+  .s-section > .s-source {
+    margin-block-start: var(--s-space-4);
+  }
+
+  /* Props as cards below 48rem: name and default in a line, the type, then the description. */
+  .s-props__cards {
+    display: none;
+  }
+
+  .s-prop {
+    display: grid;
+    gap: var(--s-space-1);
+    padding-block: var(--s-space-3);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-prop__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-space-2);
+  }
+
+  .s-prop__more summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--s-tap);
+    cursor: pointer;
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  @media (max-width: 47.99rem) {
+    .s-props__table {
+      display: none;
+    }
+
+    .s-props__cards {
+      display: block;
+    }
+  }
+
+  .s-terms {
+    display: grid;
+    gap: var(--s-space-3);
+  }
+
+  .s-terms > div {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) 1fr;
+    gap: var(--s-space-4);
+    padding-block-end: var(--s-space-3);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-terms dt {
+    font-weight: var(--s-weight-medium);
+  }
+
+  @media (max-width: 47.99rem) {
+    .s-terms > div {
+      grid-template-columns: 1fr;
+      gap: var(--s-space-1);
+    }
+  }
+
+  /* Do and don't: side by side from 48rem, in quiet colors only (no red for “don't”). */
+  .s-rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--s-space-5);
+  }
+
+  .s-rule {
+    display: grid;
+    align-content: start;
+    gap: var(--s-space-2);
+    margin: 0;
+  }
+
+  .s-rule__label {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+    font-weight: var(--s-weight-medium);
+  }
+
+  .s-rule .s-code {
+    margin: 0;
+  }
+
+  .s-usage {
+    display: grid;
+    gap: var(--s-space-2);
+    margin-block-end: var(--s-space-3);
+  }
+
+  .s-usage__area {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-space-2);
+    padding-block: var(--s-space-2);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-usage__name {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+  }
+
+  .s-usage__folder,
+  .s-usage__count {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-related {
+    display: grid;
+    gap: var(--s-space-2);
+  }
+
+  .s-related__note {
+    color: var(--s-text-muted);
+  }
+
+  .s-not-found {
+    display: grid;
+    gap: var(--s-space-4);
+    padding-block: var(--s-space-section);
+  }
+}

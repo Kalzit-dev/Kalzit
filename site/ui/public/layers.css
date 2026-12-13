@@ -1,0 +1,12 @@
+/*
+ * The order of the cascade layers, linked first in every page's head (src/layouts/Base.astro,
+ * src/pages/example/[name].astro). The first stylesheet that names a layer fixes its place; the
+ * build may put the sheet of a kit component (a SegmentedControl, a Table) before the page's own,
+ * and without this file that sheet's layer would come first and lose to the reset.
+ *
+ * The site's layers first, then the kit's as in ui/src/styles/index.css. Keep the two in step
+ * with src/styles/site.css.
+ */
+@layer s-tokens, s-reset, s-base, s-layout, s-components, s-home, s-docs;
+@layer reset, tokens, base, vendor, kit, shell, features, utilities, overrides;
+@layer kit.parts, kit.composed;

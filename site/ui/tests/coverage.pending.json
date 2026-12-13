@@ -1,0 +1,29 @@
+{
+  "files": [
+    "Tabs",
+    "Breadcrumbs",
+    "Pagination",
+    "Drawer",
+    "Popover",
+    "Toggletip",
+    "FloatingTooltip",
+    "Toaster",
+    "Notice",
+    "Badge",
+    "Progress",
+    "Skeleton",
+    "EmptyState",
+    "List",
+    "ListToolbar",
+    "FigureTile",
+    "QueryPreview",
+    "Avatar",
+    "Kbd",
+    "CutText",
+    "Disclosure",
+    "Icon",
+    "Page",
+    "Card",
+    "Splitter"
+  ]
+}

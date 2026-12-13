@@ -9,36 +9,55 @@ import {
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GROUPS } from "../../e2e/visual/kitGallery";
+import internal from "../components/kitInternal.json";
 import { Gallery } from "./Gallery";
 import de from "./messages/de.json";
 import en from "./messages/en.json";
 
 const COMPONENTS = resolve(import.meta.dirname, "../components");
-const SOURCE = ["Gallery.tsx", "main.tsx"]
+const SOURCE = readdirSync(import.meta.dirname)
+  .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
   .map((file) => readFileSync(resolve(import.meta.dirname, file), "utf8"))
   .join("\n");
 
-/** Components the gallery does not show on its own, with the reason. */
-const NOT_SHOWN: Readonly<Record<string, string>> = {
-  FloatingTooltip: "drawn by IconButton and the other tooltips; shown as the tooltip state",
-  LazyPiece: "loads another component; draws nothing of its own",
-  Page: "the frame of a whole page of the app, with the shell around it",
-  Splitter: "needs a resizable pair of panes of the app to drag",
-};
+/**
+ * Components of the kit the gallery does not draw, each with the reason (owner rule, 13 Dec: the
+ * gallery shows every component we have). Keep this list short; a new component gets its case
+ * in the gallery instead. The list is shared with the docs site's guard (site/ui/tests/
+ * coverage.test.ts, board UiSite frame 11): what the gallery leaves out has no page there either.
+ */
+const INTERNAL: Readonly<Record<string, string>> = internal;
+
+/** Every exported component of components/*.tsx, by name, with its file. */
+function exportedComponents(): { name: string; file: string }[] {
+  return readdirSync(COMPONENTS)
+    .filter((file) => /^[A-Z]\w*\.tsx$/.test(file) && !file.endsWith(".test.tsx"))
+    .flatMap((file) =>
+      [
+        ...readFileSync(resolve(COMPONENTS, file), "utf8").matchAll(
+          /^export function ([A-Z]\w*)/gm,
+        ),
+      ].map((match) => ({ name: match[1] ?? "", file })),
+    );
+}
 
 describe("the kit gallery", () => {
-  it("shows every component of the kit", () => {
-    const names = readdirSync(COMPONENTS)
-      .filter((file) => /^[A-Z]\w*\.tsx$/.test(file) && !file.endsWith(".test.tsx"))
-      .map((file) => file.replace(".tsx", ""));
-    const missing = names.filter(
-      (name) => NOT_SHOWN[name] === undefined && !SOURCE.includes(`components/${name}"`),
-    );
-    expect(missing).toEqual([]);
-    // A reason for a component that is shown after all would be stale.
-    expect(Object.keys(NOT_SHOWN).filter((name) => SOURCE.includes(`components/${name}"`))).toEqual(
-      [],
-    );
+  it("shows every exported component of the kit", () => {
+    const components = exportedComponents();
+    expect(components.length).toBeGreaterThan(60);
+    const missing = components
+      .filter(
+        ({ name }) => INTERNAL[name] === undefined && !new RegExp(`<${name}[\\s/>]`).test(SOURCE),
+      )
+      .map(({ name, file }) => `${name} (components/${file})`);
+    expect(missing, "add these to the kit gallery (ui/src/kitGallery)").toEqual([]);
+    // A reason for a component that the gallery draws after all, or that is gone, is stale.
+    const names = new Set(components.map(({ name }) => name));
+    expect(
+      Object.keys(INTERNAL).filter(
+        (name) => !names.has(name) || new RegExp(`<${name}[\\s/>]`).test(SOURCE),
+      ),
+    ).toEqual([]);
   });
 
   it("has a section for every group the visual comparison takes", async () => {
