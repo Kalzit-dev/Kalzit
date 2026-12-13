@@ -132,25 +132,29 @@ export function Parts() {
         />
       </Case>
       <Case name="SegmentedControl: small, and icons with names">
-        <SegmentedControl
-          label={g("kitGallery.range")}
-          size="small"
-          value={range}
-          onChange={setRange}
-          options={[
-            { value: "day", label: g("kitGallery.day") },
-            { value: "week", label: g("kitGallery.week") },
-          ]}
-        />
-        <SegmentedControl
-          label={g("kitGallery.view")}
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "list", label: <Icon name="rows" />, name: g("kitGallery.asAList") },
-            { value: "grid", label: <Icon name="dashboards" />, name: g("kitGallery.asAGrid") },
-          ]}
-        />
+        <div className="kit-gallery__cell">
+          <SegmentedControl
+            label={g("kitGallery.range")}
+            size="small"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: "day", label: g("kitGallery.day") },
+              { value: "week", label: g("kitGallery.week") },
+            ]}
+          />
+        </div>
+        <div className="kit-gallery__cell">
+          <SegmentedControl
+            label={g("kitGallery.view")}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "list", label: <Icon name="rows" />, name: g("kitGallery.asAList") },
+              { value: "grid", label: <Icon name="dashboards" />, name: g("kitGallery.asAGrid") },
+            ]}
+          />
+        </div>
       </Case>
       <Case name="Badge: danger and warning">
         <Badge tone="danger">{g("kitGallery.failed")}</Badge>
