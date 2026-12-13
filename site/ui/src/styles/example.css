@@ -81,6 +81,38 @@
     color: var(--text-muted);
   }
 
+  /* A column that cuts its text (CutText): narrow as a menu, or as wide as the frame. */
+  .s-column {
+    /* A grid, so the text inside is a block that can be cut, as in a table cell. */
+    display: grid;
+    inline-size: var(--size-menu-min);
+    max-inline-size: 100%;
+  }
+
+  .s-column--wide {
+    inline-size: 100%;
+  }
+
+  /* Two panes with a separator between them (Splitter); the side pane's width is set by it. */
+  .s-split {
+    display: flex;
+    min-block-size: calc(var(--space-16) * 2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .s-split__pane {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-inline-size: 0;
+    color: var(--text-muted);
+  }
+
+  .s-split__pane--side {
+    flex: none;
+  }
+
   /*
    * A menu shown standing open. The kit draws a menu above its anchor, so the room puts an
    * empty anchor at its foot and the menu stands over it, as in the kit gallery.

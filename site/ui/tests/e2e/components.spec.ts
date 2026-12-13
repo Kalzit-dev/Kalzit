@@ -222,3 +222,29 @@ test("tabs move with the arrow keys and show their panel", async ({ page }) => {
   );
   await expect(frame.getByRole("tabpanel")).toContainText("saved queries");
 });
+
+test("a splitter moves with the keys, a disclosure opens, a cut text keeps it whole", async ({
+  page,
+}) => {
+  await page.goto("/components/splitter/");
+  const split = page.frameLocator('iframe[data-example="splitter"]');
+  const separator = split.getByRole("separator", { name: "Resize the options pane" });
+  await expect(separator).toHaveAttribute("aria-valuenow", "200");
+  await separator.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(separator).toHaveAttribute("aria-valuenow", "216");
+  await page.keyboard.press("End");
+  await expect(separator).toHaveAttribute("aria-valuenow", "360");
+
+  await page.goto("/de/komponenten/disclosure/");
+  const disclosure = page.frameLocator('iframe[data-example="disclosure"]');
+  await expect(disclosure.getByLabel("Zeitlimit")).toBeHidden();
+  await disclosure.getByText("Erweiterte Optionen").click();
+  await expect(disclosure.getByLabel("Zeitlimit")).toBeVisible();
+
+  await page.goto("/components/cut-text/");
+  const cut = page.frameLocator('iframe[data-example="cut-text"]').locator(".truncate");
+  await expect(cut).toHaveAttribute("title", /Revenue by region/);
+  await page.getByRole("radio", { name: "wide" }).click();
+  await expect(cut).not.toHaveAttribute("title", /./);
+});

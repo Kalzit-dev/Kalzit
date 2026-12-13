@@ -4,20 +4,16 @@ import { describe, expect, it } from "vitest";
 import { GROUPS, slugOf } from "../src/data/groups";
 import { internalComponents } from "../src/data/internal";
 import { kitFiles } from "../src/data/kit";
-import pending from "./coverage.pending.json";
 
 /**
  * Every component has its page (board UiSite, frame 11): each exported component of
  * ui/src/components/*.tsx stands on the page of its file, in English and German, unless it is on
  * the kit's INTERNAL list (ui/src/components/kitInternal.json, shared with the gallery's guard).
- *
- * Until the pages are all written (PR U5) the files still without a page are listed in
- * coverage.pending.json. The list may only get shorter: a file that has its page must leave it.
+ * There is no list of pages still to write: a new component needs its page in the same change.
  */
 const CONTENT = resolve(import.meta.dirname, "../src/content/components");
 const files = kitFiles();
 const internal = internalComponents();
-const pendingFiles = new Set<string>(pending.files);
 
 /** The files with at least one component that is not internal: those need a page. */
 const documented = files.filter((entry) => entry.exports.some((name) => !internal.has(name)));
@@ -46,13 +42,11 @@ describe("the component pages", () => {
     for (const { file, exports } of documented) {
       const text = page(file, "en");
       if (text === null) {
-        if (!pendingFiles.has(file)) {
-          problems.push(
-            ...exports
-              .filter((name) => !internal.has(name))
-              .map((name) => `Missing docs page: ${name} (components/${file}.tsx)`),
-          );
-        }
+        problems.push(
+          ...exports
+            .filter((name) => !internal.has(name))
+            .map((name) => `Missing docs page: ${name} (components/${file}.tsx)`),
+        );
         continue;
       }
       for (const name of exports.filter((name) => !internal.has(name))) {
@@ -63,13 +57,6 @@ describe("the component pages", () => {
       }
     }
     expect(problems).toEqual([]);
-  });
-
-  it("list no file as pending that has its page or is gone", () => {
-    const stale = [...pendingFiles].filter(
-      (file) => page(file, "en") !== null || !documented.some((entry) => entry.file === file),
-    );
-    expect(stale, "remove these from tests/coverage.pending.json").toEqual([]);
   });
 
   it("have no page for a component that is gone", () => {
