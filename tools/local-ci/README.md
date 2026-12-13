@@ -224,7 +224,7 @@ Windows, so both legs share a lock around those jobs (`services.lock`).
 | What | Where |
 |---|---|
 | Windows checkout (a detached worktree), caches, logs | `C:/Users/klein/kz-ci` (`KALZIT_CI_HOME`) |
-| Windows build | `C:/Users/klein/kz-target/ci-win` |
+| Windows build | `E:/kz-target/ci-win` (second SSD; `KALZIT_CI_WIN_TARGET` overrides) |
 | Linux checkout, caches | `/home/ci/kz-ci` in WSL (the user `ci`) |
 | Linux build | `/home/ci/kz-target/ci` in WSL |
 | Compiler cache | `C:/Users/klein/kz-ci/cache/sccache`, `/home/ci/kz-ci/cache/sccache` |
