@@ -33,8 +33,15 @@ RERUNS_FILE="$LOGS/$LEG.reruns"
 STAGE=${KALZIT_CI_STAGE:-full}
 case "$STAGE" in gate | full) ;; *) echo "unknown stage $STAGE" >&2; exit 2 ;; esac
 ONLY=" $(printf '%s' "${KALZIT_CI_ONLY:-}" | tr ',' ' ') "
-# Outcomes and markers of this leg's run (a job runs in a subshell, so no variables).
-STATE_DIR="$(mktemp -d)"
+# Outcomes and markers of this leg's run (a job runs in a subshell, so no variables), in the run's
+# own folder: the shared temp folder is not ours, and on 12 Dec something emptied the Windows
+# one seconds into a run, which lost every outcome of the leg. Removed when the leg ends.
+STATE_DIR="$LOGS/.state-$LEG"
+rm -rf "$STATE_DIR"
+mkdir -p "$STATE_DIR/tmp"
+# The jobs' scratch files and folders, under the leg's state for the same reason: `scratch` for a
+# file, `scratch -d` for a folder (mktemp's options).
+scratch() { mktemp "$@" -p "$STATE_DIR/tmp"; }
 JOB_ORDER=()
 : > "$RERUNS_FILE"
 
@@ -145,13 +152,21 @@ skip_job() {
 }
 
 finish() {
-  local name line failed=()
+  local name line failed=() unrecorded=false
   local lines=()
   for name in "${JOB_ORDER[@]}"; do
-    line="$(cat "$STATE_DIR/job-$name" 2> /dev/null || echo "FAILED   $name (no outcome recorded)")"
+    if ! line="$(cat "$STATE_DIR/job-$name" 2> /dev/null)"; then
+      line="FAILED   $name (no outcome recorded)"
+      unrecorded=true
+    fi
     lines+=("$line")
     case "$line" in FAILED*) failed+=("$name") ;; esac
   done
+  # A missing outcome means the state folder lost files: show what is left of it, for the cause.
+  if [ "$unrecorded" = true ]; then
+    echo "an outcome was not recorded; the state folder $STATE_DIR holds:" >&2
+    ls -la "$STATE_DIR" >&2 2> /dev/null || echo "(the folder is missing)" >&2
+  fi
   {
     if [ ${#failed[@]} -eq 0 ]; then echo success; else echo "failure ${failed[*]}"; fi
     printf '%s\n' "${lines[@]}"
@@ -422,7 +437,7 @@ plugins() {
   cargo build --release --locked -p kalzit-csv-http -p kalzit-plugin-tool -p kalzit-release
   local tool="$T/release/kalzit-plugin$EXE"
   local work
-  work="$(mktemp -d)"
+  work="$(scratch -d)"
   # On Windows a path the .exe tools can open too (C:/... instead of Git Bash's /tmp/...).
   if command -v cygpath > /dev/null; then work="$(cygpath -m "$work")"; fi
   local key="$work/throwaway-plugin-key" dist="$work/dist"
