@@ -1,0 +1,194 @@
+/*
+ * The site's own tokens: the palette and type of kalzit.dev (paper and ink, Newsreader for
+ * headlines, Instrument Sans for text), taken over from the website and kept here (board UiSite,
+ * frame 11). Every name starts with --s- so it never meets a token of the kit, whose components
+ * draw the header's menus and the live examples with Kalzit's own tokens (ui/src/styles/tokens.css).
+ *
+ * The ground follows the theme chosen in the header (frame 5): paper for Light, Paper and Calcite;
+ * ink for Dark, Graphite and Night; ink with full lines for High contrast; System follows the
+ * device. This is the only file of the site with literal colors.
+ */
+@layer s-tokens {
+  :root {
+    /* Paper: dark on light, warm stone. */
+    --s-paper-bg: oklch(97.4% 0.005 80);
+    --s-paper-raised: oklch(99.4% 0.003 80);
+    --s-paper-sunken: oklch(94.6% 0.007 78);
+    --s-paper-hover: oklch(92.4% 0.008 78);
+    --s-paper-active: oklch(89.6% 0.01 76);
+    --s-paper-line: oklch(87.5% 0.008 76);
+    --s-paper-line-strong: oklch(70% 0.01 70);
+    --s-paper-text: oklch(20% 0.008 60);
+    --s-paper-text-muted: oklch(42% 0.01 60);
+    --s-paper-text-faint: oklch(47.5% 0.01 60);
+    --s-paper-accent-fill: oklch(85% 0.032 72);
+    --s-paper-accent-fill-hover: oklch(81% 0.04 72);
+    --s-paper-on-accent-fill: oklch(20% 0.008 60);
+    --s-paper-quiet-fill: oklch(20% 0.008 60 / 0.06);
+    --s-paper-quiet-fill-hover: oklch(20% 0.008 60 / 0.1);
+    --s-paper-quiet-line: oklch(20% 0.008 60 / 0.3);
+    --s-paper-focus: oklch(36% 0.01 60);
+
+    /* Ink: light on dark, warm near-black. */
+    --s-ink-bg: oklch(14.5% 0.004 60);
+    --s-ink-raised: oklch(19% 0.005 60);
+    --s-ink-sunken: oklch(11.5% 0.003 60);
+    --s-ink-hover: oklch(23% 0.006 60);
+    --s-ink-active: oklch(27% 0.007 60);
+    --s-ink-line: oklch(28% 0.006 60);
+    --s-ink-line-strong: oklch(46% 0.008 60);
+    --s-ink-text: oklch(94.5% 0.008 80);
+    --s-ink-text-muted: oklch(77% 0.01 75);
+    --s-ink-text-faint: oklch(67% 0.01 70);
+    --s-ink-accent-fill: oklch(85% 0.032 72);
+    --s-ink-accent-fill-hover: oklch(81% 0.04 72);
+    --s-ink-on-accent-fill: oklch(17% 0.006 60);
+    --s-ink-quiet-fill: oklch(100% 0 0 / 0.06);
+    --s-ink-quiet-fill-hover: oklch(100% 0 0 / 0.1);
+    --s-ink-quiet-line: oklch(100% 0 0 / 0.28);
+    --s-ink-focus: oklch(85% 0.008 75);
+
+    --s-shadow-popover: 0 0.75rem 2rem -0.5rem rgb(0 0 0 / 0.28);
+
+    /* Type */
+    --s-font-display:
+      "Newsreader Variable", "Newsreader Fallback", ui-serif, Georgia, "Times New Roman", serif;
+    --s-font-sans:
+      "Instrument Sans Variable", "Instrument Sans Fallback", ui-sans-serif, system-ui,
+      -apple-system, "Segoe UI", sans-serif;
+    --s-font-mono:
+      "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono",
+      monospace;
+    --s-text-2xs: 0.6875rem;
+    --s-text-xs: 0.75rem;
+    --s-text-sm: 0.875rem;
+    --s-text-md: 1rem;
+    --s-text-base: 1.0625rem;
+    --s-text-lg: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
+    --s-text-xl: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+    --s-text-2xl: clamp(2rem, 1.4rem + 2.6vw, 3.375rem);
+    --s-text-hero: clamp(2.5rem, 1.5rem + 3.3vw, 4.5rem);
+    --s-leading-snug: 1.22;
+    --s-leading-body: 1.62;
+    --s-tracking-display: -0.035em;
+    --s-tracking-tight: -0.02em;
+    --s-tracking-mono: -0.01em;
+    --s-weight-regular: 400;
+    --s-weight-medium: 510;
+    --s-weight-semibold: 600;
+    --s-weight-display: 340;
+
+    /* Space and layout */
+    --s-space-1: 0.25rem;
+    --s-space-2: 0.5rem;
+    --s-space-3: 0.75rem;
+    --s-space-4: 1rem;
+    --s-space-5: 1.5rem;
+    --s-space-6: 2rem;
+    --s-space-7: 3rem;
+    --s-space-8: 4rem;
+    --s-space-section: clamp(3rem, 2rem + 5vw, 6rem);
+    --s-page-max: 76rem;
+    --s-gutter: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+    --s-header-height: 3.5rem;
+    /* The three columns of a page from 1280 on (frame 6): navigation, content, "On this page". */
+    --s-nav-width: 15.5rem;
+    --s-content-max: 45rem;
+    --s-toc-width: 13rem;
+    /* Targets for fingers are at least 32 px high (frame 6). */
+    --s-tap: 2rem;
+    --s-example-height: 12rem;
+
+    /* Shape */
+    --s-radius-sm: 3px;
+    --s-radius-md: 4px;
+    --s-radius-lg: 10px;
+    --s-hairline: 1px;
+    --s-line-full: 2px;
+
+    /* Layers */
+    --s-z-header: 10;
+    --s-z-skip: 30;
+
+    /* Motion */
+    --s-duration-fast: 120ms;
+  }
+
+  /* Paper by default: Light, Paper, Calcite, and System on a light device. */
+  :root {
+    color-scheme: light;
+    --s-bg: var(--s-paper-bg);
+    --s-raised: var(--s-paper-raised);
+    --s-sunken: var(--s-paper-sunken);
+    --s-hover: var(--s-paper-hover);
+    --s-active: var(--s-paper-active);
+    --s-line: var(--s-paper-line);
+    --s-line-strong: var(--s-paper-line-strong);
+    --s-text: var(--s-paper-text);
+    --s-text-muted: var(--s-paper-text-muted);
+    --s-text-faint: var(--s-paper-text-faint);
+    --s-accent-fill: var(--s-paper-accent-fill);
+    --s-accent-fill-hover: var(--s-paper-accent-fill-hover);
+    --s-on-accent-fill: var(--s-paper-on-accent-fill);
+    --s-quiet-fill: var(--s-paper-quiet-fill);
+    --s-quiet-fill-hover: var(--s-paper-quiet-fill-hover);
+    --s-quiet-line: var(--s-paper-quiet-line);
+    --s-focus: var(--s-paper-focus);
+    --s-line-width: var(--s-hairline);
+  }
+
+  /* Ink: Dark, Graphite, Night, High contrast, and System on a dark device. */
+  :root[data-theme="dark"],
+  :root[data-theme="contrast"] {
+    color-scheme: dark;
+    --s-bg: var(--s-ink-bg);
+    --s-raised: var(--s-ink-raised);
+    --s-sunken: var(--s-ink-sunken);
+    --s-hover: var(--s-ink-hover);
+    --s-active: var(--s-ink-active);
+    --s-line: var(--s-ink-line);
+    --s-line-strong: var(--s-ink-line-strong);
+    --s-text: var(--s-ink-text);
+    --s-text-muted: var(--s-ink-text-muted);
+    --s-text-faint: var(--s-ink-text-faint);
+    --s-accent-fill: var(--s-ink-accent-fill);
+    --s-accent-fill-hover: var(--s-ink-accent-fill-hover);
+    --s-on-accent-fill: var(--s-ink-on-accent-fill);
+    --s-quiet-fill: var(--s-ink-quiet-fill);
+    --s-quiet-fill-hover: var(--s-ink-quiet-fill-hover);
+    --s-quiet-line: var(--s-ink-quiet-line);
+    --s-focus: var(--s-ink-focus);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] {
+      color-scheme: dark;
+      --s-bg: var(--s-ink-bg);
+      --s-raised: var(--s-ink-raised);
+      --s-sunken: var(--s-ink-sunken);
+      --s-hover: var(--s-ink-hover);
+      --s-active: var(--s-ink-active);
+      --s-line: var(--s-ink-line);
+      --s-line-strong: var(--s-ink-line-strong);
+      --s-text: var(--s-ink-text);
+      --s-text-muted: var(--s-ink-text-muted);
+      --s-text-faint: var(--s-ink-text-faint);
+      --s-accent-fill: var(--s-ink-accent-fill);
+      --s-accent-fill-hover: var(--s-ink-accent-fill-hover);
+      --s-on-accent-fill: var(--s-ink-on-accent-fill);
+      --s-quiet-fill: var(--s-ink-quiet-fill);
+      --s-quiet-fill-hover: var(--s-ink-quiet-fill-hover);
+      --s-quiet-line: var(--s-ink-quiet-line);
+      --s-focus: var(--s-ink-focus);
+    }
+  }
+
+  /* High contrast: ink with full lines and the strongest text. */
+  :root[data-theme="contrast"] {
+    --s-line: var(--s-ink-line-strong);
+    --s-line-strong: var(--s-ink-text-muted);
+    --s-text-muted: var(--s-ink-text);
+    --s-text-faint: var(--s-ink-text-muted);
+    --s-line-width: var(--s-line-full);
+  }
+}

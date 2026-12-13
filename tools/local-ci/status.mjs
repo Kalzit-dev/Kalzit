@@ -19,11 +19,13 @@ const PORT = Number(process.argv[2] ?? 39301)
 const JOBS = {
   windows: [
     ['server', ['server']], ['ui', ['ui']], ['sdk', ['sdk']], ['devkit', ['devkit']],
-    ['devgen', ['devgen', 'server', 'ui']], ['plugins', ['server']], ['e2e', ['e2e']], ['msi', ['msi-requested']],
+    ['devgen', ['devgen', 'server', 'ui']], ['site-ui', ['site_ui']], ['plugins', ['server']], ['e2e', ['e2e']],
+    ['msi', ['msi-requested']],
   ],
   linux: [
     ['changes', ['always']], ['server', ['server']], ['ui', ['ui']], ['sdk', ['sdk']], ['roadmap', ['roadmap']],
-    ['devkit', ['devkit']], ['devgen', ['devgen', 'server', 'ui']], ['plugins', ['server']], ['audit', ['audit']],
+    ['devkit', ['devkit']], ['devgen', ['devgen', 'server', 'ui']], ['site-ui', ['site_ui']], ['plugins', ['server']],
+    ['audit', ['audit']],
     ['update-rights', ['server']], ['postgres', ['server']], ['ldap', ['server']], ['datasources', ['server']],
     ['datasources-sql-kv', ['server']], ['datasources-more', ['server']], ['acme', ['server']], ['e2e', ['e2e']],
     ['visual', ['e2e']], ['packages', ['docker']], ['docker', ['docker']], ['devgen-proof', ['devgen_proof']],
@@ -33,7 +35,7 @@ const JOBS = {
 // they differ; the rest belongs to the full suite.
 const GATE_JOBS = new Map([
   ['changes', null], ['ui', null], ['server', null], ['sdk', null], ['roadmap', null], ['devkit', null],
-  ['devgen', null], ['e2e', null], ['audit', ['lockfiles']],
+  ['devgen', null], ['site-ui', null], ['e2e', null], ['audit', ['lockfiles']],
 ])
 
 const read = path => (existsSync(path) ? readFileSync(path, 'utf8') : undefined)

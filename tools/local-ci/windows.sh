@@ -41,6 +41,8 @@ if ! command -v sccache > /dev/null && [ -x "$HOME/.cargo/bin/sccache.exe" ]; th
 fi
 # A port of the Windows leg's own (the Linux leg uses 4228; WSL forwards localhost).
 KALZIT_CI_SCCACHE_PORT=${KALZIT_CI_SCCACHE_PORT:-4227}
+# The docs site's preview server (job site-ui); the Linux leg uses 8797 (WSL forwards localhost).
+export KALZIT_UI_SITE_PORT=${KALZIT_UI_SITE_PORT:-8796}
 sccache_start
 
 # The gate installs Chromium only (the smoke set runs there), the full suite all three.
@@ -98,6 +100,7 @@ job ui ui -- ui
 job sdk sdk -- sdk
 job devkit devkit -- devkit
 job devgen devgen server ui -- devgen
+job site-ui site_ui -- site_ui
 if [ "$STAGE" = gate ]; then
   job e2e e2e -- e2e
   skip_job plugins "full suite"

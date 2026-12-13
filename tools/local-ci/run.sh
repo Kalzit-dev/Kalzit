@@ -248,7 +248,6 @@ if [ -n "$pr" ] && ! git -C "$src" diff --name-only "$main" "$tested" \
   lockfiles=false
 fi
 areas="$areas"$'\n'"lockfiles=$lockfiles"
-
 # The leg scripts: main's, unless --runner-from-pr. A copy outside the checkout under test.
 runner="$CI_HOME/runner"
 rm -rf "$runner"

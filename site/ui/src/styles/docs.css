@@ -1,0 +1,217 @@
+/* The content of a page: its head, running text from Markdown, tables and code. */
+@layer s-docs {
+  .s-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+    margin-block-end: var(--s-space-3);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-crumbs a {
+    color: inherit;
+  }
+
+  .s-head {
+    display: grid;
+    gap: var(--s-space-3);
+    margin-block-end: var(--s-space-6);
+  }
+
+  .s-head__title {
+    font-size: var(--s-text-2xl);
+    line-height: 1.08;
+  }
+
+  .s-head__lead {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-lg);
+    line-height: 1.55;
+  }
+
+  .s-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2) var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  /* The jump list under the head on medium widths: "On this page" in one line. */
+  .s-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-1) var(--s-space-3);
+    margin-block-end: var(--s-space-6);
+    font-size: var(--s-text-sm);
+    color: var(--s-text-muted);
+  }
+
+  .s-jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--s-tap);
+    color: inherit;
+  }
+
+  .s-section {
+    margin-block-start: var(--s-space-7);
+  }
+
+  .s-section > h2,
+  .s-prose h2 {
+    margin-block-end: var(--s-space-4);
+    font-size: var(--s-text-xl);
+  }
+
+  .s-prose {
+    display: grid;
+    gap: var(--s-space-4);
+  }
+
+  .s-prose h2 {
+    margin-block-start: var(--s-space-6);
+  }
+
+  .s-prose h3 {
+    margin-block-start: var(--s-space-4);
+    font-size: var(--s-text-md);
+  }
+
+  .s-prose ul,
+  .s-prose ol {
+    display: grid;
+    gap: var(--s-space-2);
+    padding-inline-start: 1.25rem;
+  }
+
+  .s-prose li::marker {
+    color: var(--s-text-faint);
+  }
+
+  .s-prose pre,
+  .s-code {
+    overflow-x: auto;
+    padding: var(--s-space-4);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-sunken);
+    font-size: var(--s-text-sm);
+    line-height: 1.55;
+  }
+
+  /* Tables stay inside the column: wide ones scroll on their own. */
+  .s-table-wrap {
+    overflow-x: auto;
+  }
+
+  .s-prose table,
+  .s-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--s-text-sm);
+  }
+
+  .s-prose th,
+  .s-prose td,
+  .s-table th,
+  .s-table td {
+    padding: var(--s-space-2) var(--s-space-3);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .s-prose th,
+  .s-table th {
+    color: var(--s-text-muted);
+    font-weight: var(--s-weight-medium);
+  }
+
+  /* The rules of the guide: a bold lead word, then the rule. */
+  .s-rules li strong:first-child {
+    display: block;
+    color: var(--s-text);
+  }
+
+  .s-source {
+    color: var(--s-text-faint);
+    font-size: var(--s-text-xs);
+  }
+
+  /* The overview of the components: cards per group. */
+  .s-groups {
+    display: grid;
+    gap: var(--s-space-6);
+  }
+
+  .s-group__title {
+    margin-block-end: var(--s-space-3);
+    font-family: var(--s-font-sans);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-semibold);
+    letter-spacing: 0;
+  }
+
+  .s-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--s-space-3);
+  }
+
+  .s-card {
+    display: grid;
+    gap: var(--s-space-1);
+    padding: var(--s-space-4);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    text-decoration: none;
+  }
+
+  a.s-card:hover {
+    background: var(--s-hover);
+  }
+
+  .s-card__name {
+    font-weight: var(--s-weight-semibold);
+  }
+
+  .s-card__text {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-pager {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-space-4);
+    margin-block-start: var(--s-space-8);
+    padding-block-start: var(--s-space-5);
+    border-top: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-pager a {
+    display: grid;
+    gap: var(--s-space-1);
+    min-height: var(--s-tap);
+    text-decoration: none;
+  }
+
+  .s-pager__label {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-pager__next {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  .s-not-found {
+    display: grid;
+    gap: var(--s-space-4);
+    padding-block: var(--s-space-section);
+  }
+}
