@@ -17,7 +17,7 @@ export interface Screen {
   name: string;
   path: (seed: Seed) => string;
   signedOut: boolean;
-  prepare?: (page: Page) => Promise<void>;
+  prepare?: (page: Page, seed: Seed) => Promise<void>;
   ready: (page: Page, seed: Seed, language: Language) => Promise<void>;
   /** Parts of the page that change while it is shown (a countdown), masked in the picture. */
   masks?: (page: Page) => Locator[];
@@ -27,7 +27,12 @@ const fromSweep = (page: SweepPage): Screen => ({
   name: page.name,
   path: (seed) => page.path(seed.world, seed.extras),
   signedOut: page.signedOut === true,
-  ...(page.prepare === undefined ? {} : { prepare: page.prepare }),
+  ...(page.prepare === undefined
+    ? {}
+    : {
+        prepare: (opened: Page, seed: Seed) =>
+          page.prepare?.(opened, seed.world) ?? Promise.resolve(),
+      }),
   ready: (opened, seed, language) => page.ready(opened, seed.world, language),
 });
 
@@ -44,6 +49,9 @@ const OVERRIDES: Readonly<Record<string, Partial<Screen>>> = {
   // graph source, made last) is the same in every run.
   explore: { path: () => "/explore" },
   "explore result": { path: () => "/explore" },
+  // The new panel likewise starts with that newest source here, not with the world's source the
+  // sweep marks as the default.
+  "new panel": { prepare: () => Promise.resolve() },
   // "Send again in 59 s" counts down once a second from the moment the link was sent.
   "register: inbox": {
     masks: (page) => [page.getByRole("button", { name: /^Send again in \d+ s$/ })],
