@@ -39,8 +39,13 @@ test("a person's regional format writes every date, apart from the language", as
   await page.getByRole("button", { name: t("common.undo") }).click();
   await expect(sessions(page)).toContainText(US);
 
+  // The choice is stored when its request has answered: only then a reload reads it back.
+  const stored = page.waitForResponse(
+    (r) => r.url().includes("/api/me/preferences") && r.request().method() === "PATCH",
+  );
   await selectOption(personal(page), { label: choice("de", "05.12.2026, 14:30") });
   await expect(sessions(page)).toContainText(GERMAN);
+  expect((await stored).ok()).toBe(true);
   // The text around the dates stays English.
   await expect(sessions(page)).toContainText(t("admin.account.thisBrowser"));
 
