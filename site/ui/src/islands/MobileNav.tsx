@@ -37,22 +37,18 @@ export function MobileNav({ title, menuLabel, items, language, links, external }
                   {item.label}
                 </a>
                 {item.groups?.map((group) => (
-                  <div key={group.title} className="s-drawer__group">
-                    <p className="s-sidenav__heading">{group.title}</p>
+                  <div key={group.title ?? item.href} className="s-drawer__group">
+                    {group.title !== null && <p className="s-sidenav__heading">{group.title}</p>}
                     <ul className="s-sidenav__list">
                       {group.entries.map((entry) => (
                         <li key={entry.label}>
-                          {entry.href === null ? (
-                            <span className="s-sidenav__pending">{entry.label}</span>
-                          ) : (
-                            <a
-                              className="s-nav-link"
-                              href={entry.href}
-                              aria-current={entry.current ? "page" : undefined}
-                            >
-                              {entry.label}
-                            </a>
-                          )}
+                          <a
+                            className="s-nav-link"
+                            href={entry.href}
+                            aria-current={entry.current ? "page" : undefined}
+                          >
+                            {entry.label}
+                          </a>
                         </li>
                       ))}
                     </ul>

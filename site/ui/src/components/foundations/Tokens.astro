@@ -1,0 +1,101 @@
+---
+import { isPlainColor, THEMES, TOKEN_GROUPS, tokenAnchor, tokens } from "../../data/tokens";
+import { fill, t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import FoundationShell from "../FoundationShell.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations.tokens;
+const list = tokens();
+---
+
+{/*
+  Tokens (board UiSite, frame 7): every custom property of tokens.css in a table per group, with
+  the comment from the file and, where it changes, the value in each theme. The filter (a search
+  and the groups) needs JavaScript; without it the whole table stands.
+*/}
+<FoundationShell locale={locale} id="tokens" source="ui/src/styles/tokens.css" meta={fill(words.counts, { count: list.length })}>
+  <div class="s-filter" data-token-filter data-needs-js hidden>
+    <label class="s-filter__field">
+      <span>{words.filter}</span>
+      <input type="search" class="s-input" data-token-query autocomplete="off" spellcheck="false" />
+    </label>
+    <div class="s-filter__groups" role="group" aria-label={words.group}>
+      <button type="button" class="s-chip" aria-pressed="true" data-token-group="all">{words.groups.all}</button>
+      {
+        TOKEN_GROUPS.map((group) => (
+          <button type="button" class="s-chip" aria-pressed="false" data-token-group={group}>
+            {words.groups[group]}
+          </button>
+        ))
+      }
+    </div>
+    <p class="s-source" role="status" data-token-count data-template={words.shown}></p>
+    <p data-token-none hidden>{words.none}</p>
+  </div>
+
+  {
+    TOKEN_GROUPS.map((group) => {
+      const rows = list.filter((entry) => entry.group === group);
+      return (
+        <section class="s-section" aria-labelledby={group} data-token-section={group}>
+          <h2 id={group}>{words.groups[group]}</h2>
+          <div class="s-table-wrap">
+            <table class="s-table s-tokens">
+              <thead>
+                <tr>
+                  <th scope="col">{words.name}</th>
+                  <th scope="col">{words.value}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const values = THEMES.map((theme) => row.themes[theme.id]);
+                  const varies = new Set(values).size > 1;
+                  return (
+                    <tr id={tokenAnchor(row.name)} data-token-row data-search={`${row.name} ${row.comment}`.toLowerCase()}>
+                      <td class="s-tokens__name">
+                        <code>{row.name}</code>
+                        {row.comment !== "" && <p class="s-tokens__comment">{row.comment}</p>}
+                      </td>
+                      <td class="s-tokens__value">
+                        <code>{row.value}</code>
+                        {!varies && row.value !== values[0] && <code class="s-tokens__resolved">{values[0]}</code>}
+                        {varies && (
+                          <details class="s-tokens__themes">
+                            <summary>{words.perTheme}</summary>
+                            <dl>
+                              {THEMES.map((theme) => (
+                                <div>
+                                  <dt>{text.theme[theme.id]}</dt>
+                                  <dd>
+                                    {isPlainColor(row.themes[theme.id]) && (
+                                      <span class="s-swatch s-swatch--small" data-paint={row.themes[theme.id]} aria-hidden="true" />
+                                    )}
+                                    <code>{row.themes[theme.id]}</code>
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </details>
+                        )}
+                        {row.reducedMotion !== null && (
+                          <p class="s-tokens__comment">{fill(words.reducedMotion, { value: row.reducedMotion })}</p>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      );
+    })
+  }
+</FoundationShell>

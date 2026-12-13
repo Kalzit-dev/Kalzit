@@ -1,0 +1,189 @@
+---
+import { contrastOf, THEMES, type ThemeId, token, tokenAnchor, tokens } from "../../data/tokens";
+import { fill, t } from "../../i18n";
+import { type Locale, pathFor } from "../../i18n/routes";
+import ExampleFrame from "../ExampleFrame.astro";
+import FoundationShell from "../FoundationShell.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations.colors;
+const list = tokens();
+const tokensPage = pathFor("foundation:tokens", locale);
+
+/** The fields of a theme's row (board UiSite, frame 7), and what each one's contrast measures. */
+const FIELDS = [
+  { name: "--bg", kind: "surface" },
+  { name: "--bg-surface", kind: "surface" },
+  { name: "--bg-raised", kind: "surface" },
+  { name: "--bg-hover", kind: "surface" },
+  { name: "--bg-active", kind: "surface" },
+  { name: "--border", kind: "line" },
+  { name: "--text", kind: "ink" },
+  { name: "--text-muted", kind: "ink" },
+  { name: "--accent", kind: "ink" },
+] as const;
+
+function value(name: string, theme: ThemeId): string {
+  return token(name, list).themes[theme];
+}
+
+function field(name: string, kind: "surface" | "line" | "ink", theme: ThemeId) {
+  const color = value(name, theme);
+  const bg = value("--bg", theme);
+  const ink = value("--text", theme);
+  return {
+    name,
+    color,
+    paint: kind === "surface" ? color : bg,
+    ink: kind === "ink" ? color : ink,
+    edge: kind === "line" ? color : null,
+    ratio: kind === "surface" ? contrastOf(ink, color) : contrastOf(color, bg),
+  };
+}
+
+const sides = [
+  { label: text.theme.lightGroup, themes: THEMES.filter((theme) => theme.scheme === "light" && theme.variant !== null) },
+  { label: text.theme.darkGroup, themes: THEMES.filter((theme) => theme.scheme === "dark" && theme.variant !== null) },
+  { label: text.theme.contrast, themes: THEMES.filter((theme) => theme.variant === null) },
+];
+
+const STATUS = ["danger", "warning", "success", "info"] as const;
+const statusThemes = ["light", "dark", "contrast"] as const;
+const series = list.filter((entry) => /^--chart-\d+$/.test(entry.name));
+---
+
+{/*
+  Colors (board UiSite, frame 7): every theme with its surfaces, line, text and accent; each field
+  names its token and value and the measured contrast, and a click copies the name. The values
+  come from tokens.css and the contrast from the kit's own measure; the page script paints them.
+*/}
+<FoundationShell locale={locale} id="colors" source="ui/src/styles/tokens.css">
+  <section class="s-section" aria-labelledby="themes">
+    <h2 id="themes">{words.themes}</h2>
+    <p>{words.legend}</p>
+    {
+      sides.map((side) =>
+        side.themes.map((theme) => (
+          <div class="s-palette">
+            <h3 class="s-palette__title">
+              {text.theme[theme.id]}
+              {side.themes.length > 1 && <span class="s-palette__side">{side.label}</span>}
+            </h3>
+            <ul class="s-palette__fields" role="list">
+              {FIELDS.map((entry) => {
+                const cell = field(entry.name, entry.kind, theme.id);
+                return (
+                  <li>
+                    <button
+                      type="button"
+                      class="s-color"
+                      data-copy-text={cell.name}
+                      data-copied-text={fill(words.copied, { name: cell.name })}
+                      aria-label={`${fill(words.copyName, { name: cell.name })}, ${cell.color}, ${cell.ratio}:1`}
+                    >
+                      <span class="s-color__swatch" data-paint={cell.paint} data-ink={cell.ink} data-edge={cell.edge ?? undefined} aria-hidden="true">
+                        Aa
+                      </span>
+                      <code class="s-color__name">{cell.name}</code>
+                      <span class="s-color__value">{cell.color}</span>
+                      <span class="s-color__ratio">{cell.ratio}:1</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )),
+      )
+    }
+    <p class="s-source">{words.system}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="status">
+    <h2 id="status">{words.status}</h2>
+    <p>{words.statusLead}</p>
+    <div class="s-table-wrap">
+      <table class="s-table s-status">
+        <thead>
+          <tr>
+            <td></td>
+            {statusThemes.map((theme) => <th scope="col">{text.theme[theme]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            STATUS.map((status) => (
+              <tr>
+                <th scope="row">
+                  <a href={`${tokensPage}#${tokenAnchor(`--${status}-text`)}`}>
+                    <code>--{status}-text</code>
+                  </a>
+                  <br />
+                  <a href={`${tokensPage}#${tokenAnchor(`--${status}-bg`)}`}>
+                    <code>--{status}-bg</code>
+                  </a>
+                </th>
+                {statusThemes.map((theme) => {
+                  const ink = value(`--${status}-text`, theme);
+                  const paint = value(`--${status}-bg`, theme);
+                  return (
+                    <td>
+                      <span class="s-status__chip" data-paint={paint} data-ink={ink}>
+                        {words.statusWords[status]}
+                      </span>
+                      <span class="s-color__ratio">{contrastOf(ink, paint)}:1</span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="s-section" aria-labelledby="series">
+    <h2 id="series">{words.series}</h2>
+    <p>{words.seriesLead}</p>
+    {
+      (["light", "dark"] as const).map((theme) => (
+        <div class="s-palette">
+          <h3 class="s-palette__title">{theme === "light" ? text.theme.lightGroup : text.theme.darkGroup}</h3>
+          <ul class="s-palette__fields" role="list">
+            {series.map((entry) => (
+              <li>
+                <button
+                  type="button"
+                  class="s-color"
+                  data-copy-text={entry.name}
+                  data-copied-text={fill(words.copied, { name: entry.name })}
+                  aria-label={`${fill(words.copyName, { name: entry.name })}, ${entry.themes[theme]}`}
+                >
+                  <span class="s-color__swatch" data-paint={value("--bg-raised", theme)} aria-hidden="true">
+                    <span class="s-color__bar" data-paint={entry.themes[theme]} />
+                  </span>
+                  <code class="s-color__name">{entry.name}</code>
+                  <span class="s-color__value">{entry.themes[theme]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class="s-section" aria-labelledby="selected">
+    <h2 id="selected">{words.selected}</h2>
+    <p>{words.selectedLead}</p>
+    <div class="s-example-host">
+      <ExampleFrame name="segmented-control" locale={locale} title={words.selectedExample} />
+    </div>
+  </section>
+</FoundationShell>

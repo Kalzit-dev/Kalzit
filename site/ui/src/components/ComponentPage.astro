@@ -51,14 +51,14 @@ const search = `https://github.com/search?${new URLSearchParams({
   type: "code",
 })}`;
 
-// Previous and next follow the navigation; before the first page comes Getting started.
+// Previous and next follow the navigation; before the first page comes the overview.
 const pages = componentPages();
 const index = pages.indexOf(file);
 const previousFile = pages[index - 1];
 const nextFile = pages[index + 1];
 const previous =
   previousFile === undefined
-    ? { label: text.nav.gettingStarted, href: pathFor("getting-started", locale) }
+    ? { label: text.nav.components, href: pathFor("components", locale) }
     : { label: previousFile, href: pathFor(`component:${slugOf(previousFile)}`, locale) };
 const next =
   nextFile === undefined ? null : { label: nextFile, href: pathFor(`component:${slugOf(nextFile)}`, locale) };

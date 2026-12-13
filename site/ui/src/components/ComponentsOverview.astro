@@ -45,19 +45,11 @@ const toc = GROUPS.map((group) => ({ id: group.id, label: group.title[locale] })
           <div class="s-cards">
             {group.files.map((file) => {
               const parts = (files.get(file) ?? []).filter((name) => name !== file && !internal.has(name));
-              const body = (
-                <>
+              return (
+                <a class="s-card" href={pathFor(`component:${slugOf(file)}`, locale)}>
                   <span class="s-card__name">{file}</span>
                   {parts.length > 0 && <span class="s-card__text">{parts.join(" · ")}</span>}
-                  {!pages.has(file) && <span class="s-card__text">{text.components.noPageYet}</span>}
-                </>
-              );
-              return pages.has(file) ? (
-                <a class="s-card" href={pathFor(`component:${slugOf(file)}`, locale)}>
-                  {body}
                 </a>
-              ) : (
-                <div class="s-card">{body}</div>
               );
             })}
           </div>

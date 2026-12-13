@@ -98,6 +98,11 @@
     /* Targets for fingers are at least 32 px high (frame 6). */
     --s-tap: 2rem;
     --s-example-height: 12rem;
+    /* A search or filter field on a page, and the least width of a color's or an icon's tile. */
+    --s-field-width: 24rem;
+    --s-tile-min: 7.5rem;
+    /* The results of the search, scrolling inside the dialog. */
+    --s-search-height: 55vh;
 
     /* Shape */
     --s-radius-sm: 3px;

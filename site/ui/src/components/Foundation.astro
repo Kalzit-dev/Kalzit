@@ -1,0 +1,23 @@
+---
+import type { FoundationId, Locale } from "../i18n/routes";
+import Colors from "./foundations/Colors.astro";
+import Icons from "./foundations/Icons.astro";
+import Motion from "./foundations/Motion.astro";
+import Spacing from "./foundations/Spacing.astro";
+import Tokens from "./foundations/Tokens.astro";
+import Type from "./foundations/Type.astro";
+
+interface Props {
+  locale: Locale;
+  id: FoundationId;
+}
+
+const { locale, id } = Astro.props;
+---
+
+{id === "tokens" && <Tokens locale={locale} />}
+{id === "colors" && <Colors locale={locale} />}
+{id === "type" && <Type locale={locale} />}
+{id === "spacing" && <Spacing locale={locale} />}
+{id === "motion" && <Motion locale={locale} />}
+{id === "icons" && <Icons locale={locale} />}

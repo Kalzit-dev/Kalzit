@@ -1,0 +1,426 @@
+/*
+ * The foundations pages (board UiSite, frame 7). The frames and captions use the site's tokens;
+ * what a page shows of the kit (a size, a radius, a duration, a color) is drawn with the kit's own
+ * token by the page script (src/scripts/foundations.ts), never with a value typed here.
+ */
+@layer s-foundations {
+  /* Filters: a search field and a row of toggles; the pressed one has a quiet fill and weight. */
+  .s-filter {
+    display: grid;
+    gap: var(--s-space-3);
+    margin-block-end: var(--s-space-5);
+  }
+
+  .s-filter__field {
+    display: grid;
+    gap: var(--s-space-1);
+    max-inline-size: var(--s-field-width);
+    font-size: var(--s-text-sm);
+    font-weight: var(--s-weight-medium);
+  }
+
+  .s-input {
+    min-height: var(--s-tap);
+    padding: var(--s-space-1) var(--s-space-3);
+    border: var(--s-line-width) solid var(--s-line-strong);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    color: var(--s-text);
+    font: inherit;
+    font-weight: var(--s-weight-regular);
+  }
+
+  .s-filter__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+  }
+
+  .s-chip {
+    min-height: var(--s-tap);
+    padding: var(--s-space-1) var(--s-space-3);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: transparent;
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-chip:hover {
+    background: var(--s-hover);
+    color: var(--s-text);
+  }
+
+  .s-chip[aria-pressed="true"] {
+    background: var(--s-active);
+    color: var(--s-text);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* Tokens */
+  .s-tokens code {
+    overflow-wrap: anywhere;
+  }
+
+  .s-tokens__name {
+    inline-size: 45%;
+  }
+
+  .s-tokens__comment {
+    margin-block-start: var(--s-space-1);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-tokens__value {
+    display: grid;
+    gap: var(--s-space-1);
+    justify-items: start;
+  }
+
+  .s-tokens__resolved {
+    color: var(--s-text-muted);
+  }
+
+  .s-tokens__themes summary {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-xs);
+    cursor: pointer;
+  }
+
+  .s-tokens__themes dl {
+    display: grid;
+    gap: var(--s-space-1);
+    margin-block-start: var(--s-space-2);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-tokens__themes dl > div {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--s-space-2);
+  }
+
+  .s-tokens__themes dd {
+    display: flex;
+    gap: var(--s-space-2);
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .s-tokens__themes dt {
+    color: var(--s-text-muted);
+  }
+
+  /* A swatch: a square of a color, on a hairline so a pale one keeps its edge. */
+  .s-swatch {
+    flex: none;
+    inline-size: var(--s-space-4);
+    block-size: var(--s-space-4);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-sm);
+  }
+
+  .s-swatch--small {
+    inline-size: var(--s-space-3);
+    block-size: var(--s-space-3);
+  }
+
+  /* Colors: a theme per row, a field per token. */
+  .s-palette + .s-palette {
+    margin-block-start: var(--s-space-5);
+  }
+
+  .s-palette__title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-2);
+    align-items: baseline;
+    margin-block-end: var(--s-space-2);
+    font-family: var(--s-font-sans);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-semibold);
+    letter-spacing: 0;
+  }
+
+  .s-palette__side {
+    color: var(--s-text-faint);
+    font-size: var(--s-text-xs);
+    font-weight: var(--s-weight-regular);
+  }
+
+  .s-palette__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--s-tile-min), 1fr));
+    gap: var(--s-space-2);
+  }
+
+  .s-color {
+    display: grid;
+    gap: var(--s-space-1);
+    inline-size: 100%;
+    padding: var(--s-space-2);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    color: var(--s-text);
+    text-align: start;
+  }
+
+  .s-color:hover {
+    background: var(--s-hover);
+  }
+
+  .s-color__swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--s-space-7);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-sm);
+    font-size: var(--s-text-md);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* A series color as a thick line on the raised surface, as a chart draws it. */
+  .s-color__bar {
+    inline-size: 70%;
+    block-size: var(--s-space-2);
+    border-radius: var(--s-radius-sm);
+  }
+
+  .s-color__name {
+    font-size: var(--s-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .s-color__value,
+  .s-color__ratio {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-2xs);
+    overflow-wrap: anywhere;
+  }
+
+  .s-status td {
+    white-space: nowrap;
+  }
+
+  .s-status__chip {
+    display: inline-flex;
+    margin-inline-end: var(--s-space-2);
+    padding: var(--s-space-1) var(--s-space-2);
+    border-radius: var(--s-radius-sm);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* Type */
+  .s-specimens,
+  .s-motions {
+    display: grid;
+    gap: var(--s-space-4);
+  }
+
+  .s-specimen {
+    display: grid;
+    gap: var(--s-space-1);
+    padding-block-end: var(--s-space-4);
+    border-bottom: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-specimen__sample {
+    overflow-wrap: anywhere;
+  }
+
+  .s-specimen__meta,
+  .s-motion__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-1) var(--s-space-3);
+    align-items: center;
+    font-size: var(--s-text-xs);
+  }
+
+  .s-measure__value {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-xs);
+  }
+
+  /* Spacing: a bar per step, as long as the step; the columns line up across the rows. */
+  .s-measures {
+    display: grid;
+    grid-template-columns: repeat(3, max-content) 1fr;
+    gap: var(--s-space-3);
+  }
+
+  .s-measure {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    font-size: var(--s-text-xs);
+  }
+
+  .s-measure__bar {
+    block-size: var(--s-space-3);
+    border-radius: var(--s-radius-sm);
+    background: var(--s-line-strong);
+  }
+
+  .s-shapes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-space-5);
+  }
+
+  .s-shape {
+    display: grid;
+    gap: var(--s-space-1);
+    justify-items: start;
+    font-size: var(--s-text-xs);
+  }
+
+  .s-shape__box {
+    inline-size: var(--s-space-8);
+    block-size: var(--s-space-8);
+    border: var(--s-line-full) solid var(--s-line-strong);
+    background: var(--s-sunken);
+  }
+
+  .s-shape__box--height {
+    inline-size: var(--s-space-8);
+  }
+
+  /* Layers: a stack, the highest on top, each a step further in. */
+  .s-stack {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--s-space-1) var(--s-space-3);
+  }
+
+  .s-stack__layer {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    padding: var(--s-space-2) var(--s-space-3);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-stack__value {
+    color: var(--s-text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .s-stack__comment {
+    display: block;
+    color: var(--s-text-muted);
+    font-size: var(--s-text-xs);
+  }
+
+  /* Motion: a dot that crosses its track with the token's duration and curve. */
+  .s-motion {
+    display: grid;
+    gap: var(--s-space-2);
+  }
+
+  .s-motion__play {
+    min-height: var(--s-tap);
+    padding-block: var(--s-space-1);
+    padding-inline: var(--s-space-3);
+    font-size: var(--s-text-sm);
+  }
+
+  .s-motion__track {
+    container-type: inline-size;
+    padding: var(--s-space-1);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-sunken);
+  }
+
+  .s-motion__dot {
+    display: block;
+    inline-size: var(--s-space-4);
+    block-size: var(--s-space-4);
+    border-radius: var(--s-radius-sm);
+    background: var(--s-text);
+    transition: translate var(--s-play-duration) var(--s-play-easing);
+  }
+
+  .s-motion__track[data-at="end"] .s-motion__dot {
+    translate: calc(100cqi - 100%) 0;
+  }
+
+  /* Icons: a tile per icon, the name under it; the grid's size decides how big they are drawn. */
+  .s-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--s-tile-min), 1fr));
+    gap: var(--s-space-2);
+  }
+
+  .s-icon-tile {
+    display: grid;
+    align-content: start;
+    gap: var(--s-space-1);
+  }
+
+  .s-icon-tile__copy {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-space-2);
+    inline-size: 100%;
+    padding: var(--s-space-4) var(--s-space-2) var(--s-space-3);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: var(--s-raised);
+    color: var(--s-text);
+  }
+
+  .s-icon-tile__copy:hover {
+    background: var(--s-hover);
+  }
+
+  .s-icon-tile__picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--s-space-6);
+  }
+
+  .s-icon-tile__name {
+    font-family: var(--s-font-mono);
+    font-size: var(--s-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .s-icon-tile__play {
+    min-height: var(--s-tap);
+    padding-block: var(--s-space-1);
+    padding-inline: var(--s-space-3);
+    font-size: var(--s-text-xs);
+  }
+
+  .s-icons:not([data-size="12"]) .s-icon-tile__picture--small,
+  .s-icons[data-size="12"] .s-icon-tile__picture--normal {
+    display: none;
+  }
+
+  /* The sizes from the kit's tokens: 20 px has no class of its own in the kit, so the grid sets it. */
+  .s-icons[data-size="20"] .icon {
+    inline-size: var(--icon-size-lg);
+    block-size: var(--icon-size-lg);
+  }
+
+  .s-icons[data-size="24"] .icon {
+    inline-size: var(--icon-size-xl);
+    block-size: var(--icon-size-xl);
+  }
+
+  /* What the filters and the script hide stays hidden, over the display of its own rule. */
+  :is(.s-filter, .s-section, .s-icon-tile, .s-button)[hidden] {
+    display: none;
+  }
+}

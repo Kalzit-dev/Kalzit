@@ -215,14 +215,6 @@
     white-space: normal;
   }
 
-  .s-sidenav__pending {
-    display: flex;
-    align-items: center;
-    min-height: var(--s-tap);
-    padding-inline: var(--s-space-3);
-    color: var(--s-text-faint);
-  }
-
   /* "On this page" */
   .s-toc__title {
     margin-block-end: var(--s-space-2);

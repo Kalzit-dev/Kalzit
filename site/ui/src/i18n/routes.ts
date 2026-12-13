@@ -6,19 +6,34 @@
 export const LOCALES = ["en", "de"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-/** The pages the site has, by id. Pages per component, foundation and pattern join with their PRs. */
+/** The pages the site has, by id. Pages per pattern join with their PR. */
 const PAGES = {
   home: { en: "/", de: "/de/" },
   "getting-started": { en: "/getting-started/", de: "/de/erste-schritte/" },
+  foundations: { en: "/foundations/", de: "/de/grundlagen/" },
   components: { en: "/components/", de: "/de/komponenten/" },
   // The 404 page has no address of its own; its language link leads to the start page.
   "not-found": { en: "/", de: "/de/" },
 } as const satisfies Record<string, Record<Locale, string>>;
 
+/** The six foundations pages (board UiSite, frames 1 and 7) and their address names. */
+export const FOUNDATIONS = {
+  tokens: { en: "tokens", de: "tokens" },
+  colors: { en: "colors", de: "farben" },
+  type: { en: "type", de: "schrift" },
+  spacing: { en: "spacing", de: "abstaende" },
+  motion: { en: "motion", de: "bewegung" },
+  icons: { en: "icons", de: "icons" },
+} as const satisfies Record<string, Record<Locale, string>>;
+export type FoundationId = keyof typeof FOUNDATIONS;
+export const FOUNDATION_IDS = Object.keys(FOUNDATIONS) as FoundationId[];
+
 export type StaticPageId = keyof typeof PAGES;
 /** A component page: `component:<slug>`. */
 export type ComponentPageId = `component:${string}`;
-export type PageId = StaticPageId | ComponentPageId;
+/** A foundations page: `foundation:<id>`. */
+export type FoundationPageId = `foundation:${FoundationId}`;
+export type PageId = StaticPageId | ComponentPageId | FoundationPageId;
 
 export function isLocale(value: unknown): value is Locale {
   return (LOCALES as readonly unknown[]).includes(value);
@@ -29,6 +44,10 @@ export function pathFor(page: PageId, locale: Locale): string {
   if (page.startsWith("component:")) {
     const slug = page.slice("component:".length);
     return locale === "en" ? `/components/${slug}/` : `/de/komponenten/${slug}/`;
+  }
+  if (page.startsWith("foundation:")) {
+    const id = page.slice("foundation:".length) as FoundationId;
+    return `${PAGES.foundations[locale]}${FOUNDATIONS[id][locale]}/`;
   }
   return PAGES[page as StaticPageId][locale];
 }

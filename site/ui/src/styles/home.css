@@ -95,6 +95,10 @@
     color: var(--s-text-muted);
   }
 
+  .s-bento__tokens a {
+    color: inherit;
+  }
+
   .s-bento__keys {
     display: flex;
     flex-wrap: wrap;

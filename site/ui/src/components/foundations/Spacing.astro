@@ -1,0 +1,103 @@
+---
+import { pixels, type Token, tokenAnchor, token, tokens } from "../../data/tokens";
+import { t } from "../../i18n";
+import { type Locale, pathFor } from "../../i18n/routes";
+import FoundationShell from "../FoundationShell.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations.spacing;
+const list = tokens();
+const tokensPage = pathFor("foundation:tokens", locale);
+
+const grid = list.filter((entry) => /^--space-\d+$/.test(entry.name) && (pixels(entry.value) ?? 0) > 0);
+const radii = list.filter((entry) => /^--radius-(sm|md|lg|pill)$/.test(entry.name));
+const heights = [token("--control-height", list), token("--size-target-min", list)];
+const layers = list
+  .filter((entry) => entry.name.startsWith("--z-"))
+  .sort((a, b) => Number(b.value) - Number(a.value));
+
+const href = (entry: Token) => `${tokensPage}#${tokenAnchor(entry.name)}`;
+const px = (entry: Token) => {
+  const value = pixels(entry.value);
+  return value === null ? null : `${value} px`;
+};
+---
+
+{/*
+  Spacing and sizes (board UiSite, frame 7): the grid as bars, the radii, the heights of a control
+  and of the least target, and the layers as a stack, highest on top. The page script draws each
+  with its token.
+*/}
+<FoundationShell locale={locale} id="spacing" source="ui/src/styles/tokens.css">
+  <section class="s-section" aria-labelledby="grid">
+    <h2 id="grid">{words.grid}</h2>
+    <ul class="s-measures" role="list">
+      {
+        grid.map((entry) => (
+          <li class="s-measure">
+            <a href={href(entry)}><code>{entry.name}</code></a>
+            <span class="s-measure__value">{entry.value}</span>
+            <span class="s-measure__value">{px(entry)}</span>
+            <span class="s-measure__bar" data-css={`inline-size=var(${entry.name})`} aria-hidden="true" />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="radii">
+    <h2 id="radii">{words.radii}</h2>
+    <ul class="s-shapes" role="list">
+      {
+        radii.map((entry) => (
+          <li class="s-shape">
+            <span class="s-shape__box" data-css={`border-radius=var(${entry.name})`} aria-hidden="true" />
+            <a href={href(entry)}><code>{entry.name}</code></a>
+            <span class="s-measure__value">{entry.value}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="heights">
+    <h2 id="heights">{words.heights}</h2>
+    <p>{words.heightsLead}</p>
+    <ul class="s-shapes" role="list">
+      {
+        heights.map((entry) => (
+          <li class="s-shape">
+            <span class="s-shape__box s-shape__box--height" data-css={`block-size=var(${entry.name})`} aria-hidden="true" />
+            <a href={href(entry)}><code>{entry.name}</code></a>
+            <span class="s-measure__value">
+              {entry.value} · {px(entry)}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="layers">
+    <h2 id="layers">{words.layers}</h2>
+    <p>{words.layersLead}</p>
+    <ol class="s-stack" role="list">
+      {
+        layers.map((entry) => (
+          <li class="s-stack__layer">
+            <span class="s-stack__value">{entry.value}</span>
+            <span>
+              <a href={href(entry)}><code>{entry.name}</code></a>
+              {entry.comment !== "" && <span class="s-stack__comment">{entry.comment}</span>}
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</FoundationShell>

@@ -6,7 +6,7 @@
  * site's rules never reach into them. The site's rules use classes starting with "s-" and tokens
  * starting with "--s-", so neither meets a name of the kit.
  */
-@layer s-tokens, s-reset, s-base, s-layout, s-components, s-home, s-docs;
+@layer s-tokens, s-reset, s-base, s-layout, s-components, s-home, s-docs, s-foundations, s-search;
 @layer reset, tokens, base, vendor, kit, shell, features, utilities, overrides;
 @layer kit.parts, kit.composed;
 
@@ -27,6 +27,8 @@
 @import "./components.css";
 @import "./home.css";
 @import "./docs.css";
+@import "./foundations.css";
+@import "./search.css";
 
 /*
  * High contrast stands on ink here (frame 5), on every device; the kit's own rule lets it follow

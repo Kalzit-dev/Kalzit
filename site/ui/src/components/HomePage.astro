@@ -1,4 +1,5 @@
 ---
+import { tokenAnchor } from "../data/tokens";
 import { t } from "../i18n";
 import { type Locale, pathFor } from "../i18n/routes";
 import Base from "../layouts/Base.astro";
@@ -77,7 +78,13 @@ const themeFrames = ["calcite", "paper", "graphite", "night"] as const;
         <h2 id="card-tokens" class="s-bento__title">{cards.tokens.title}</h2>
         <p class="s-bento__text">{cards.tokens.text}</p>
         <p class="s-bento__stage s-bento__tokens">
-          <code>--bg-active</code><code>--space-4</code><code>--radius-md</code><code>--duration-fast</code>
+          {
+            ["--bg-active", "--space-4", "--radius-md", "--duration-fast"].map((name) => (
+              <a href={`${pathFor("foundation:tokens", locale)}#${tokenAnchor(name)}`}>
+                <code>{name}</code>
+              </a>
+            ))
+          }
         </p>
       </section>
       <section class="s-bento__card" aria-labelledby="card-keyboard">

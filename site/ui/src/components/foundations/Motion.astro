@@ -1,0 +1,108 @@
+---
+import { type Token, tokenAnchor, tokens } from "../../data/tokens";
+import { fill, t } from "../../i18n";
+import { type Locale, pathFor } from "../../i18n/routes";
+import FoundationShell from "../FoundationShell.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations.motion;
+const list = tokens();
+const tokensPage = pathFor("foundation:tokens", locale);
+
+const durations = list.filter((entry) => /^--duration-/.test(entry.name) && !entry.name.startsWith("--duration-icon"));
+const iconDurations = list.filter((entry) => entry.name.startsWith("--duration-icon"));
+const curves = list.filter((entry) => entry.name.startsWith("--easing"));
+const reduced = list.filter((entry) => entry.reducedMotion !== null);
+
+// A curve plays over the longest icon motion, so its shape is easy to follow.
+const CURVE_DURATION = "--duration-icon-long";
+
+/** A row with a track whose dot crosses with the token's duration and curve. */
+function row(entry: Token, duration: string, easing: string) {
+  return {
+    entry,
+    id: `play${entry.name}`,
+    css: `--s-play-duration=var(${duration});--s-play-easing=var(${easing})`,
+    href: `${tokensPage}#${tokenAnchor(entry.name)}`,
+  };
+}
+
+const groups = [
+  { id: "durations", title: words.durations, rows: durations.map((entry) => row(entry, entry.name, "--easing")) },
+  { id: "curve", title: words.curve, rows: curves.map((entry) => row(entry, CURVE_DURATION, entry.name)) },
+  { id: "icon-motion", title: words.icons, rows: iconDurations.map((entry) => row(entry, entry.name, "--easing-icon")) },
+];
+---
+
+{/*
+  Motion (board UiSite, frame 7): each duration and curve of tokens.css with "Play", which moves
+  a dot across its track with that token. With reduced motion the kit's durations are zero, so the
+  dot shows its end state at once, as everywhere in Kalzit.
+*/}
+<FoundationShell locale={locale} id="motion" source="ui/src/styles/tokens.css">
+  {
+    groups.map((group) => (
+      <section class="s-section" aria-labelledby={group.id}>
+        <h2 id={group.id}>{group.title}</h2>
+        <ul class="s-motions" role="list">
+          {group.rows.map((item) => (
+            <li class="s-motion">
+              <p class="s-motion__head">
+                <a href={item.href}><code>{item.entry.name}</code></a>
+                <span class="s-measure__value">{item.entry.value}</span>
+                <button
+                  type="button"
+                  class="s-button s-button--quiet s-motion__play"
+                  data-play-track={item.id}
+                  data-needs-js
+                  hidden
+                  aria-label={fill(words.playName, { name: item.entry.name })}
+                >
+                  {words.play}
+                </button>
+              </p>
+              <div class="s-motion__track" id={item.id} data-css={item.css} aria-hidden="true">
+                <span class="s-motion__dot" />
+              </div>
+              {item.entry.comment !== "" && <p class="s-source">{item.entry.comment}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <section class="s-section" aria-labelledby="less-motion">
+    <h2 id="less-motion">{words.reduced}</h2>
+    <p>{words.reducedLead}</p>
+    <div class="s-table-wrap">
+      <table class="s-table">
+        <thead>
+          <tr>
+            <th scope="col">{text.foundations.tokens.name}</th>
+            <th scope="col">{text.foundations.tokens.value}</th>
+            <th scope="col">{words.reducedColumn}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            reduced.map((entry) => (
+              <tr>
+                <td>
+                  <a href={`${tokensPage}#${tokenAnchor(entry.name)}`}><code>{entry.name}</code></a>
+                </td>
+                <td><code>{entry.value}</code></td>
+                <td><code>{entry.reducedMotion}</code></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</FoundationShell>

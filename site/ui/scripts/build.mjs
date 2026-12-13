@@ -1,6 +1,7 @@
 // The site's build (board UiSite, frame 11): the static pages with Astro, then the checks that
-// look at the finished files, after the props of the kit (scripts/props.mjs). Later steps (tokens,
-// the search index) join here.
+// look at the finished files, after the props of the kit (scripts/props.mjs). Astro itself reads
+// the tokens (src/data/tokens.ts) and writes the search index of each language
+// (src/pages/search.<locale>.json.ts).
 //
 //   npm run build                 builds into dist/ (the deployment's folder)
 //   KALZIT_UI_SITE_OUT=<dir>       builds elsewhere (local runs keep their output off the checkout)

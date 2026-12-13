@@ -1,0 +1,71 @@
+---
+import { sectionsOf } from "../data/foundations";
+import { fill, t } from "../i18n";
+import { FOUNDATION_IDS, type FoundationId, type Locale, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+  id: FoundationId;
+  /** The files the page reads, for the line under the lead. */
+  source: string;
+  /** A line under the lead with a count from the build. */
+  meta?: string;
+}
+
+const { locale, id, source, meta } = Astro.props;
+const text = t(locale);
+const page = text.foundations.pages[id];
+const toc = sectionsOf(id, locale);
+
+// Previous and next follow the navigation: from the overview through the six pages to Components.
+const index = FOUNDATION_IDS.indexOf(id);
+const before = FOUNDATION_IDS[index - 1];
+const after = FOUNDATION_IDS[index + 1];
+const previous =
+  before === undefined
+    ? { label: text.foundations.title, href: pathFor("foundations", locale) }
+    : { label: text.foundations.pages[before].title, href: pathFor(`foundation:${before}`, locale) };
+const next =
+  after === undefined
+    ? { label: text.nav.components, href: pathFor("components", locale) }
+    : { label: text.foundations.pages[after].title, href: pathFor(`foundation:${after}`, locale) };
+---
+
+{/*
+  A foundations page (board UiSite, frame 7): built like a component page, with the navigation on
+  the left and "On this page" on the right, without a props table. Every value comes from the
+  kit's files at build time; the page script draws the swatches and plays the motion.
+*/}
+<Docs locale={locale} page={`foundation:${id}`} title={`${page.title} · ${text.meta.siteName}`} description={page.lead} toc={toc}>
+  <header slot="head" class="s-head">
+    <nav class="s-crumbs" aria-label={text.nav.sections}>
+      <a href={pathFor("foundations", locale)}>{text.foundations.title}</a>
+    </nav>
+    <h1 class="s-head__title">{page.title}</h1>
+    <p class="s-head__lead">{page.lead}</p>
+    <p class="s-head__meta">
+      {meta !== undefined && <span>{meta}</span>}
+      <span>{fill(text.foundations.source, { file: source })}</span>
+    </p>
+  </header>
+
+  <slot />
+
+  <p class="s-sr-only" role="status" data-copy-status></p>
+
+  <nav class="s-pager" aria-label={`${text.nav.previous}, ${text.nav.next}`}>
+    <a href={previous.href} rel="prev">
+      <span class="s-pager__label">{text.nav.previous}</span>
+      <span>{previous.label}</span>
+    </a>
+    <a class="s-pager__next" href={next.href} rel="next">
+      <span class="s-pager__label">{text.nav.next}</span>
+      <span>{next.label}</span>
+    </a>
+  </nav>
+
+  <script>
+    import "../scripts/foundations";
+  </script>
+</Docs>

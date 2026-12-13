@@ -1,5 +1,6 @@
 ---
 import { t } from "../i18n";
+import { Search } from "../islands/Search";
 import { type Locale, pathFor } from "../i18n/routes";
 import Base from "../layouts/Base.astro";
 
@@ -20,6 +21,9 @@ const text = t(locale);
   <main id="main" tabindex="-1" class="s-container s-not-found">
     <h1 class="s-head__title">{text.notFound.title}</h1>
     <p class="s-head__lead">{text.notFound.text}</p>
-    <p><a class="s-button s-button--quiet" href={pathFor("components", locale)}>{text.notFound.overview}</a></p>
+    <div class="s-actions">
+      <Search client:only="react" locale={locale} text={text.search} overview={pathFor("components", locale)} variant="page" />
+      <a class="s-button s-button--quiet" href={pathFor("components", locale)}>{text.notFound.overview}</a>
+    </div>
   </main>
 </Base>
