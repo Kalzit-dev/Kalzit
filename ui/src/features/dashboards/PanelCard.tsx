@@ -293,8 +293,10 @@ export function PanelCard({
   const handleRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const keepHandleFocus = useRef(false);
-  // While the pointer drags or resizes: the card follows through a transform and a placeholder
-  // shows the cell it will land in; both are styled through the CSSOM, without a render per move.
+  // While the pointer drags or resizes: a placeholder shows the cell the panel will land in, and
+  // the card keeps its old size with its content hidden (it follows the pointer through a
+  // transform when moved, and is hidden whole when resized), so nothing is drawn at a size it
+  // will not keep. Both are styled through the CSSOM, without a render per move.
   const [dragging, setDragging] = useState<"move" | "resize" | null>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   // Where the dragged panel would land now, as the grid answered for the last target cell.
@@ -1052,7 +1054,11 @@ export function PanelCard({
     <>
       {inRow}
       {dragging === null ? null : (
-        <div className="dash-placeholder" ref={placeholderRef} aria-hidden="true" />
+        // The panel's stand-in while it is dragged: the cell it lands in, with its title only.
+        // The content is drawn again once, at the size it has after the release.
+        <div className="dash-placeholder" ref={placeholderRef} aria-hidden="true">
+          <span className="dash-placeholder__title truncate">{title}</span>
+        </div>
       )}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter or Space on the arrange handle selects the panel from the keyboard */}
       <article

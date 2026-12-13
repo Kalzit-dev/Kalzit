@@ -688,6 +688,12 @@
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
     overflow: hidden;
+    /*
+     * A layer of its own: the sticky parts inside a panel (a table's heading row, the graph's
+     * tools, all on --z-sticky) order only against each other, never against what lies over the
+     * canvas, such as the inspector's drawer (issue #637).
+     */
+    isolation: isolate;
   }
 
   /*
@@ -813,24 +819,31 @@
     cursor: move;
   }
 
-  /*
-   * Dragging: the card follows the pointer through `translate` (set per frame by the drag), above
-   * the others; the placeholder shows the cell it lands in on release. Resizing grows the
-   * placeholder only.
-   */
   /* Its context menu is open (board ContextMenus086): the header quietly tinted, never a border. */
   .panel-card--menu .panel-card__header {
     background: var(--bg-hover);
   }
 
+  /*
+   * Dragging: the card follows the pointer through `translate` (set per frame by the drag), above
+   * the others; the placeholder shows the cell it lands in on release. Moved, the card keeps its
+   * header and size and leaves its content out until the drop; resized, only the placeholder
+   * stretches and the card is out of sight until the release. Either way the content is drawn
+   * once more, at the panel's final size. Hidden, not removed: the charts keep their state and
+   * their size, so nothing measures or draws during the drag.
+   */
   .panel-card--dragging {
     z-index: var(--z-sticky);
     box-shadow: var(--shadow-menu);
     will-change: translate;
   }
 
+  .panel-card--dragging > :not(.panel-card__header) {
+    visibility: hidden;
+  }
+
   .panel-card--resizing {
-    box-shadow: var(--shadow-menu);
+    visibility: hidden;
   }
 
   /*
@@ -849,6 +862,19 @@
     border-radius: var(--radius-lg);
     background: var(--bg-hover);
     pointer-events: none;
+    /* Its title where the panel's title stands: quiet, cut with an ellipsis. */
+    display: grid;
+    grid-auto-rows: var(--size-panel-header);
+    align-content: start;
+    align-items: center;
+    min-width: 0;
+    padding: var(--space-1) var(--space-1) 0 var(--space-3);
+  }
+
+  .dash-placeholder__title {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
   }
 
   .panel-card__body {
