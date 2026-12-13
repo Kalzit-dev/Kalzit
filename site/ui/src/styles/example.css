@@ -50,6 +50,37 @@
     gap: var(--space-4);
   }
 
+  /* Facts as term and value side by side (a drawer's details). */
+  .s-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+
+  .s-facts > div {
+    display: contents;
+  }
+
+  .s-facts dt {
+    color: var(--text-muted);
+  }
+
+  .s-facts dd {
+    margin: 0;
+  }
+
+  /* An area like a chart, for a tooltip that follows the pointer. */
+  .s-pointer-area {
+    display: grid;
+    place-items: center;
+    min-block-size: calc(var(--space-16) * 2);
+    padding: var(--space-4);
+    border: var(--border-width) dashed var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+
   /*
    * A menu shown standing open. The kit draws a menu above its anchor, so the room puts an
    * empty anchor at its foot and the menu stands over it, as in the kit gallery.

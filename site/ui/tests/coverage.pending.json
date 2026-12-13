@@ -1,18 +1,5 @@
 {
   "files": [
-    "Tabs",
-    "Breadcrumbs",
-    "Pagination",
-    "Drawer",
-    "Popover",
-    "Toggletip",
-    "FloatingTooltip",
-    "Toaster",
-    "Notice",
-    "Badge",
-    "Progress",
-    "Skeleton",
-    "EmptyState",
     "List",
     "ListToolbar",
     "FigureTile",

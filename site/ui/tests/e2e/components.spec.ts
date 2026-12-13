@@ -176,3 +176,45 @@ test("a switch and a check box follow their options and a click", async ({ page 
   await expect(box).toHaveJSProperty("indeterminate", true);
   await expect(page.locator("#code-checkbox")).toContainText("indeterminate");
 });
+
+test("drawer, popover and toasts stay inside their example", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/components/drawer/");
+  const drawerFrame = page.frameLocator('iframe[data-example="drawer"]');
+  await drawerFrame.getByRole("button", { name: "Show details" }).click();
+  const drawer = drawerFrame.getByRole("dialog", { name: "Request 7f3a" });
+  await expect(drawer).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(drawerFrame.getByRole("button", { name: "Show details" })).toBeFocused();
+
+  await page.goto("/components/popover/");
+  const popoverFrame = page.frameLocator('iframe[data-example="popover"]');
+  const refresh = popoverFrame.getByRole("button", { name: "Refresh" });
+  await refresh.click();
+  await expect(refresh).toHaveAttribute("aria-expanded", "true");
+  await expect(popoverFrame.getByRole("dialog", { name: "Refresh every" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(popoverFrame.getByRole("dialog")).toHaveCount(0);
+  await expect(refresh).toBeFocused();
+
+  await page.goto("/de/komponenten/toaster/");
+  const toastFrame = page.frameLocator('iframe[data-example="toaster"]');
+  await page.getByRole("radio", { name: "Fehler" }).click();
+  await toastFrame.getByRole("button", { name: "Ohne Verbindung speichern" }).click();
+  await expect(toastFrame.getByText(/konnte nicht gespeichert werden/)).toBeInViewport();
+  await expect(page.locator("#code-toaster")).toContainText("error: true");
+});
+
+test("tabs move with the arrow keys and show their panel", async ({ page }) => {
+  await page.goto("/components/tabs/");
+  const frame = page.frameLocator('iframe[data-example="tabs"]');
+  await frame.getByRole("tab", { name: /Settings/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(frame.getByRole("tab", { name: /Queries/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(frame.getByRole("tabpanel")).toContainText("saved queries");
+});
