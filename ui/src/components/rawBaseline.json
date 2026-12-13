@@ -251,11 +251,7 @@
   },
   "features/dashboards/AdhocFilters.tsx": {
     "button": 5,
-    "input": 2,
     "role=dialog": 1
-  },
-  "features/dashboards/AnnotationDialog.tsx": {
-    "textarea": 1
   },
   "features/dashboards/Calendar.tsx": {
     "button": 1
@@ -282,14 +278,10 @@
     "button": 1
   },
   "features/dashboards/PanelEditor.tsx": {
-    "button": 3,
-    "input": 2,
-    "textarea": 1
+    "button": 3
   },
   "features/dashboards/PanelInspector.tsx": {
-    "button": 8,
-    "input": 1,
-    "textarea": 1
+    "button": 8
   },
   "features/dashboards/PanelMenu.tsx": {
     "role=menu": 1
@@ -307,7 +299,6 @@
   },
   "features/dashboards/RangePopover.tsx": {
     "button": 2,
-    "input": 3,
     "role=dialog": 1
   },
   "features/dashboards/SaveDialogs.tsx": {
@@ -317,16 +308,11 @@
     "input": 1
   },
   "features/dashboards/ToolDialogs.tsx": {
-    "input": 2,
-    "textarea": 1
+    "input": 2
   },
   "features/dashboards/VariableMultiSelect.tsx": {
     "button": 6,
-    "input": 1,
     "role=menu": 1
-  },
-  "features/dashboards/Variables.tsx": {
-    "input": 1
   },
   "features/datasources/DataSourceDrawer.tsx": {
     "button": 4
