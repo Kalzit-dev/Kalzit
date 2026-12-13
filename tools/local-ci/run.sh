@@ -248,16 +248,6 @@ if [ -n "$pr" ] && ! git -C "$src" diff --name-only "$main" "$tested" \
   lockfiles=false
 fi
 areas="$areas"$'\n'"lockfiles=$lockfiles"
-# The component docs site (site/ui, job `site-ui`) builds from the kit's components, styles and
-# catalogs: it joins the gate when one of them, the site or these scripts change; without a pull
-# request it always runs. Only here, so .github/scripts/changes.sh stays as ci.yml uses it.
-site_ui=true
-if [ -n "$pr" ] && ! git -C "$src" diff --name-only "$main" "$tested" \
-    | grep -qE '^(site/ui/|ui/src/(components|styles|i18n|assets)/|tools/local-ci/)'; then
-  site_ui=false
-fi
-areas="$areas"$'\n'"site_ui=$site_ui"
-
 # The leg scripts: main's, unless --runner-from-pr. A copy outside the checkout under test.
 runner="$CI_HOME/runner"
 rm -rf "$runner"

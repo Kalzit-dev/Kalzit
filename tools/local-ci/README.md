@@ -187,10 +187,10 @@ pull requests (whose text names no local paths); it never merges them. Its full 
 ## What runs
 
 The areas come from `.github/scripts/changes.sh`, as for a pull request on GitHub; a change
-under `.github/` or `tools/local-ci/` runs everything (of the stage). One area is local only:
-`site_ui` (job `site-ui`, the component docs site in `site/ui`), set by `run.sh` when a pull
-request changes `site/ui/`, the kit's `ui/src/components/`, `styles/`, `i18n/` or `assets/`, or
-`tools/local-ci/`, and always without a pull request.
+under `.github/` or `tools/local-ci/` runs everything (of the stage). The area `site_ui` (job
+`site-ui`, the component docs site in `site/ui`) has a job only here: a change under `site/`
+runs that job alone, and a change to the kit's `ui/src/components/`, `styles/`, `i18n/` or
+`assets/` runs it next to the UI's jobs.
 
 | Leg | Fast gate | Full suite adds |
 |---|---|---|

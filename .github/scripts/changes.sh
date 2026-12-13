@@ -19,6 +19,8 @@
 #              TypeScript SDK's types are generated from the server
 #   roadmap    the README's milestone progress bars: docs/roadmap/, tools/roadmap/, README.md and
 #              the design tokens they take their colors from
+#   site_ui    the component docs site (site/ui, ui.kalzit.dev) and what it builds from: the kit's
+#              components, styles, catalogs and assets (only the local CI runs its job, site-ui)
 #
 # changes.sh BASE HEAD   compares two commits (renames count as a deletion and an addition, so
 #                        the old path counts too)
@@ -41,6 +43,7 @@ devgen=false
 devgen_proof=false
 roadmap=false
 sdk=false
+site_ui=false
 unknown=false
 count=0
 
@@ -57,7 +60,15 @@ classify() {
     docs/roadmap/* | tools/roadmap/* | README.md | ui/src/styles/tokens.css)
       roadmap=true ;;
   esac
+  # In addition to the area below: the docs site (job `site-ui`) builds from these.
   case "$path" in
+    ui/src/components/* | ui/src/styles/* | ui/src/i18n/* | ui/src/assets/*)
+      site_ui=true ;;
+  esac
+  case "$path" in
+    # The component docs site: only its own job.
+    site/*)
+      site_ui=true ;;
     # The workflows and the local CI that runs them (tools/local-ci).
     .github/* | tools/local-ci/*)
       workflows=true ;;
@@ -134,6 +145,7 @@ if [ "$workflows" = true ] || [ "$unknown" = true ] || [ "$count" -eq 0 ]; then
   devgen_proof=true
   roadmap=true
   sdk=true
+  site_ui=true
 fi
 [ "$server" = true ] && sdk=true
 [ "$server" = true ] && audit=true
@@ -163,3 +175,4 @@ echo "devgen=$devgen"
 echo "devgen_proof=$devgen_proof"
 echo "roadmap=$roadmap"
 echo "sdk=$sdk"
+echo "site_ui=$site_ui"
