@@ -421,7 +421,10 @@ for (const colorScheme of ["dark", "light"] as const) {
     await expect(
       page.getByRole("heading", { name: t("settings.section.about.label") }),
     ).toBeVisible();
-    await expect(page.getByRole("rowheader", { name: "axum", exact: true })).toBeVisible();
+    // The page is complete once the version line, the update line and the notes have loaded.
+    await expect(page.locator(".about-id__version")).toHaveText(/^Version /);
+    await expect(page.getByRole("list", { name: t("settings.about.update.label") })).toBeVisible();
+    await expect(page.locator(".about-notes__title")).toBeVisible();
     await shoot(page, `about-${colorScheme}`);
     await page.context().close();
   });
