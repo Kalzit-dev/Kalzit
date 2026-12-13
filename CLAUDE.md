@@ -357,7 +357,8 @@ skip or weaken a test.
 - Keep the README screenshots in `docs/screenshots/` current after visible UI changes.
 - The process with roles, flow and places is described in `docs/process.md`.
 - Local load and storage (owner's machine): `CARGO_TARGET_DIR=C:/Users/klein/kz-target/<topic>`
-  (E: and D: are blocked for build scripts, F: is a slow USB stick), `CARGO_BUILD_JOBS=2`,
+  (the local CI's Windows build lives on E:/kz-target/ci-win, tested 13 Dec; D: is a slow HDD, F: a
+  USB stick), `CARGO_BUILD_JOBS=2`,
   `cargo clean` and the folder deleted afterwards, `vitest --maxWorkers=2`, `npm ci` per worktree
   (no junctions to the main checkout's `node_modules`), targeted tests locally, full suites in the local CI
   (`tools/local-ci`).
