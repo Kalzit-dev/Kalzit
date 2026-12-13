@@ -61,22 +61,53 @@ export interface Crawl {
   ): Promise<Opened>;
 }
 
-/** Requests whose end a page waits for: data and code, not streams, documents or pictures. */
-const AWAITED = new Set(["fetch", "xhr", "script", "stylesheet"]);
+/** Code a page loads on the way: chunks and styles, not documents, pictures or streams. */
+const CODE = new Set(["script", "stylesheet"]);
 
-/** Counts a page's awaited requests under way. */
-function trackRequests(page: Page): () => number {
-  let pending = 0;
-  const awaited = (request: Request) => AWAITED.has(request.resourceType());
+/**
+ * What a page waits for: its own fetches, counted in the page from start to settle (an abort
+ * settles one too, which the browser's network events miss for a request answered from a route
+ * handler), and the code it loads on the way.
+ */
+async function trackRequests(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const open = new Map<number, string>();
+    const starts = new Map<string, number>();
+    let next = 0;
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const id = next++;
+      const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+      const url = input instanceof Request ? input.url : String(input);
+      const name = `${method} ${new URL(url, location.href).pathname}`;
+      open.set(id, name);
+      starts.set(name, (starts.get(name) ?? 0) + 1);
+      const answer = fetch(input, init);
+      answer.then(
+        () => open.delete(id),
+        () => open.delete(id),
+      );
+      return answer;
+    };
+    // Each open fetch with how often the page started that request so far.
+    (window as unknown as { sweepFetches: () => string[] }).sweepFetches = () =>
+      [...open.values()].map((name) => `${name} (started ${starts.get(name)}x)`);
+  });
+  const code = new Set<Request>();
   page.on("request", (request) => {
-    if (awaited(request)) pending += 1;
+    if (CODE.has(request.resourceType())) code.add(request);
   });
   const done = (request: Request) => {
-    if (awaited(request)) pending = Math.max(0, pending - 1);
+    code.delete(request);
   };
   page.on("requestfinished", done);
   page.on("requestfailed", done);
-  return () => pending;
+  return async () => [
+    ...(await page.evaluate(
+      () => (window as unknown as { sweepFetches?: () => string[] }).sweepFetches?.() ?? [],
+    )),
+    ...[...code].map((request) => `${request.method()} ${new URL(request.url()).pathname}`),
+  ];
 }
 
 /**
@@ -86,11 +117,17 @@ function trackRequests(page: Page): () => number {
  * request (retries, dependent queries) finishes them, so the crawl judges where it ends, not a
  * moment on the way. Waits on conditions only, within the usual limit.
  */
-export async function holdStill(page: Page, path: string, pending: () => number): Promise<void> {
+export async function holdStill(
+  page: Page,
+  path: string,
+  pending: () => Promise<string[]>,
+): Promise<void> {
+  let open: string[] = [];
   await expect
     .poll(
       async () => {
-        if (pending() > 0) {
+        open = await pending();
+        if (open.length > 0) {
           return false;
         }
         const before = page.url();
@@ -100,11 +137,15 @@ export async function holdStill(page: Page, path: string, pending: () => number)
               requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
             ),
         );
-        return page.url() === before && pending() === 0;
+        open = await pending();
+        return page.url() === before && open.length === 0;
       },
-      { message: `${path} did not hold still`, timeout: STATE_MS },
+      { timeout: STATE_MS },
     )
-    .toBe(true);
+    .toBe(true)
+    .catch(() => {
+      throw new Error(`${path} did not hold still; under way: ${open.join(", ") || "none"}`);
+    });
 }
 
 const [DEFAULT_VARIANT] = variantsOf({ themes: ["light"], widths: [1280], languages: ["en"] });
@@ -134,7 +175,7 @@ export const test = base.extend<{ variant: Variant; crawl: Crawl }>({
             consoleGuard.allow(pattern);
           }
           const page = await (place.guarded ? signedIn : visitor).newPage();
-          const pending = trackRequests(page);
+          const pending = await trackRequests(page);
           const handle = await applyState(page, state);
           // Answers a fresh server cannot give stand in for the server: added after the state's
           // handlers, they come first, and no state changes them.
@@ -150,7 +191,7 @@ export const test = base.extend<{ variant: Variant; crawl: Crawl }>({
             } else {
               await reachState(page, handle);
             }
-            await holdStill(page, place.path, state === "loading" ? () => 0 : pending);
+            await holdStill(page, place.path, state === "loading" ? async () => [] : pending);
             // The account's preferences arrive after the first paint (System until then): wait
             // until the page applied them, within the usual limit.
             let shown = await shownTheme(page);
