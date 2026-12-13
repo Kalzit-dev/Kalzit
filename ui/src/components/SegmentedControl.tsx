@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
+import { WithTooltip } from "./IconButton";
 import "./segmented.css";
 
 export interface SegmentedOption<V extends string> {
@@ -8,7 +9,7 @@ export interface SegmentedOption<V extends string> {
   disabled?: boolean | undefined;
   /**
    * The part's name where its label is only an icon or says less than the value (a count after
-   * a word needs none); also its tooltip.
+   * a word needs none); also its tooltip, the kit's (`WithTooltip`), never a native title.
    */
   name?: string | undefined;
 }
@@ -98,31 +99,39 @@ export function SegmentedControl<V extends string>({
       aria-labelledby={labelledBy}
       aria-disabled={disabled ? true : undefined}
     >
-      {options.map((option, index) => (
-        // biome-ignore lint/a11y/useSemanticElements: radio buttons as buttons, so a choice applies at once
-        <button
-          key={option.value}
-          ref={(element) => {
-            refs.current[index] = element;
-          }}
-          type="button"
-          role="radio"
-          className="segmented-control__option"
-          aria-checked={option.value === value}
-          aria-label={option.name}
-          title={option.name}
-          tabIndex={index === tabStop ? 0 : -1}
-          disabled={disabled || option.disabled === true}
-          onClick={() => {
-            if (option.value !== value) {
-              onChange(option.value);
-            }
-          }}
-          onKeyDown={(event) => onKeyDown(event, index)}
-        >
-          {option.label}
-        </button>
-      ))}
+      {options.map((option, index) => {
+        const radio = (
+          // biome-ignore lint/a11y/useSemanticElements: radio buttons as buttons, so a choice applies at once
+          <button
+            key={option.value}
+            ref={(element) => {
+              refs.current[index] = element;
+            }}
+            type="button"
+            role="radio"
+            className="segmented-control__option"
+            aria-checked={option.value === value}
+            aria-label={option.name}
+            tabIndex={index === tabStop ? 0 : -1}
+            disabled={disabled || option.disabled === true}
+            onClick={() => {
+              if (option.value !== value) {
+                onChange(option.value);
+              }
+            }}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            {option.label}
+          </button>
+        );
+        return option.name === undefined ? (
+          radio
+        ) : (
+          <WithTooltip key={option.value} label={option.name} align="start">
+            {radio}
+          </WithTooltip>
+        );
+      })}
     </div>
   );
 }

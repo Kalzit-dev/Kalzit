@@ -256,7 +256,6 @@ export function FieldGroup({
     <fieldset
       className={className === undefined ? "field field--group" : `field field--group ${className}`}
       aria-describedby={description === "" ? undefined : description}
-      aria-invalid={hasError ? true : undefined}
     >
       <legend className="field__label">{label}</legend>
       {children}

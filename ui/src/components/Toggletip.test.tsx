@@ -36,6 +36,22 @@ describe("Toggletip", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("stays closed after a keyboard press and Escape, until the focus has left", async () => {
+    const user = userEvent.setup();
+    render(<Toggletip label="Über Umsatz">Text</Toggletip>);
+    await user.tab();
+    expect(box()).not.toBeNull();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Über Umsatz" }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    await user.keyboard("{Escape}");
+    expect(box()).toBeNull();
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(box()).not.toBeNull();
+  });
+
   it("keeps Escape for the layer below when it is closed", () => {
     let reached = false;
     render(

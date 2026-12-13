@@ -80,5 +80,9 @@ export function useTip() {
     },
   };
 
-  return { anchorRef, shown, handlers };
+  // For a control that takes Escape itself (it closes what it opened and stops the key there):
+  // the tooltip stays hidden after that Escape too, until the pointer or the focus has left.
+  const dismiss = () => setDismissed(true);
+
+  return { anchorRef, shown, handlers, dismiss };
 }

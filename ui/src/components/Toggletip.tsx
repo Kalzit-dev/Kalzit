@@ -33,7 +33,7 @@ export interface ToggletipProps {
 export function Toggletip({ label, children, icon = "info", align = "start" }: ToggletipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const { anchorRef, shown, handlers } = useTip();
+  const { anchorRef, shown, handlers, dismiss } = useTip();
 
   function tipAnchor(): TooltipAnchor | null {
     const anchor = anchorRef.current;
@@ -55,10 +55,12 @@ export function Toggletip({ label, children, icon = "info", align = "start" }: T
         onClick={() => setOpen((value) => !value)}
         onBlur={() => setOpen(false)}
         onKeyDown={(event) => {
-          // An open text closes first; the layer below (a dialog) keeps its Escape for later.
+          // An open text closes first; the layer below (a dialog) keeps its Escape for later. The
+          // text stays closed after it, also the one that keyboard focus shows (WCAG 1.4.13).
           if (event.key === "Escape" && open && !isComposingKey(event)) {
             event.stopPropagation();
             setOpen(false);
+            dismiss();
           }
         }}
       >

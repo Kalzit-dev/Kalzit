@@ -121,7 +121,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
   Tab close, focus returns to the button after a choice.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over
   disabled tabs.
-- **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose.
+- **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose. A part with a `name` shows it as the kit tooltip on hover and keyboard focus.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,

@@ -128,7 +128,7 @@ export function Parts() {
           label={g("kitGallery.pageTabs")}
           items={[
             { key: "overview", label: g("kitGallery.overview"), to: "/", count: 4 },
-            { key: "changes", label: g("kitGallery.changes"), to: "/changes", count: 18 },
+            { key: "history", label: g("kitGallery.history"), to: "/alerting/history", count: 18 },
           ]}
         />
       </Case>
