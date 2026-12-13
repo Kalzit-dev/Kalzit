@@ -73,7 +73,7 @@ for (const language of ["de", "en"] as const) {
             const context = one.signedOut === true ? visitor : page.context();
             const opened: Page = await context.newPage();
             try {
-              await one.prepare?.(opened);
+              await one.prepare?.(opened, world);
               await opened.goto(one.path(world, extras));
               await one.ready(opened, world, language);
             } finally {
