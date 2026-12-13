@@ -170,7 +170,7 @@ describe("the text of a bug report (frame 6, D6)", () => {
       [
         "Kalzit 0.8.7 (build 3f9c2ab1, 2026-12-12)",
         "Server: Linux x64, SQLite",
-        "Data directory: default location",
+        "Data folder: default location",
         "Updates: up to date, last checked 2026-12-13",
         "Browser: Firefox 145 on Windows",
         FIREFOX,

@@ -1059,10 +1059,6 @@
 
   /* A narrow column (a phone): a fact's value goes under its name (frame 8). */
   @container (width < 30rem) {
-    .about-install .list__row {
-      flex-wrap: wrap;
-    }
-
     .about-value {
       flex-basis: 100%;
       max-width: none;

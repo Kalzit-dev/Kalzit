@@ -98,7 +98,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(lines[0]).toMatch(/^Kalzit \d+\.\d+\.\d+\S* \(build \S+, \d{4}-\d{2}-\d{2}\)$/);
         expect(lines[1]).toMatch(/^Server: (Windows|Linux|macOS) \S+, (SQLite|PostgreSQL)$/);
         expect(lines[2]).toMatch(
-          /^Data directory: (default location|set in kalzit\.toml|from the environment)$/,
+          /^Data folder: (default location|set in kalzit\.toml|from the environment)$/,
         );
         expect(lines[3]).toMatch(/^Updates: /);
         expect(lines[4]).toMatch(/^Browser: Chrome \d+ on (Windows|Linux|macOS)$/);
@@ -158,7 +158,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(lines[3]).toBe(`Interface: en, theme ${colorScheme}, window ${width} x 800`);
         expect(lines[4]).toBe("Page: /admin/server/about");
         expect(lines).toHaveLength(5);
-        expect(text).not.toMatch(/build|Server:|Data directory|Updates:/);
+        expect(text).not.toMatch(/build|Server:|Data folder|Updates:/);
         expect(text).not.toContain(dataDir());
 
         await fitsWidth(page);

@@ -164,7 +164,7 @@ describe("settings, About (board About088)", () => {
         ?.querySelector(".about-value")?.textContent;
     expect(value("Server")).toBe("Linux x64");
     expect(value("Database")).toBe("SQLite");
-    expect(value("Data directory")).toBe("Default location");
+    expect(value("Data folder")).toBe("Default location");
     expect(value("Browser")).toBe("Firefox 145 on Windows");
     expect(value("Interface")).toMatch(/^English · theme /);
     // A configuration warning the server reports; codes this UI does not know are left out.
@@ -186,7 +186,7 @@ describe("settings, About (board About088)", () => {
     expect(await screen.findByText("Version 0.1.0 · built on 2026-10-25")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Update state" })).toBeNull();
     const install = screen.getByRole("region", { name: "This installation" });
-    for (const hidden of ["Server", "Database", "Data directory"]) {
+    for (const hidden of ["Server", "Database", "Data folder"]) {
       expect(within(install).queryByRole("heading", { name: hidden }), hidden).toBeNull();
     }
     expect(within(install).getByRole("heading", { name: "Browser" })).toBeTruthy();
@@ -212,7 +212,7 @@ describe("settings, About (board About088)", () => {
       [
         "Kalzit 0.1.0 (build a1b2c3d4e, 2026-10-25)",
         "Server: Linux x64, SQLite",
-        "Data directory: default location",
+        "Data folder: default location",
         "Updates: up to date, last checked 2027-01-15",
         "Browser: Firefox 145 on Windows",
         FIREFOX,
@@ -347,8 +347,8 @@ describe("settings, About (board About088)", () => {
     expect(href("Handbook")).toMatch(/^\/handbook\//);
     expect(href("Website")).toBe("https://kalzit.dev/");
     expect(href("Source code")).toBe("https://github.com/Kalzit-dev/Kalzit");
-    expect(href("Report a problem")).toBe("https://github.com/Kalzit-dev/Kalzit/issues");
-    expect(href("Report a vulnerability")).toBe(
+    expect(href("Open an issue")).toBe("https://github.com/Kalzit-dev/Kalzit/issues");
+    expect(href("Disclose a vulnerability")).toBe(
       "https://github.com/Kalzit-dev/Kalzit/blob/main/SECURITY.md",
     );
     const outside = within(links).getByRole("link", { name: /^Source code/ });
@@ -357,7 +357,7 @@ describe("settings, About (board About088)", () => {
     const handbook = within(links).getByRole("link", { name: /^Handbook/ });
     expect(handbook.getAttribute("target")).toBeNull();
     // Kalzit sends nothing: reporting a problem is a plain link without the details (D6).
-    expect(href("Report a problem")).not.toContain("?");
+    expect(href("Open an issue")).not.toContain("?");
   });
 
   it("shows this version's lead open and its sections folded with their count, offline", async () => {
@@ -445,7 +445,7 @@ describe("settings, About (board About088)", () => {
     const card = await screen.findByRole("region", { name: "Versionshinweise" });
     expect(
       await within(card).findByText(
-        "Die Versionshinweise gibt es nur auf Englisch. Sie sind Teil von Kalzit und brauchen kein Internet.",
+        "Die Versionshinweise gibt es nur auf Englisch; sie sind Teil von Kalzit und brauchen kein Internet.",
       ),
     ).toBeTruthy();
     expect(within(card).getByRole("heading", { name: "Frühere Versionen" })).toBeTruthy();

@@ -222,7 +222,7 @@ export function reportText(input: ReportInput): string {
       lines.push(`Server: ${parts.join(", ")}`);
     }
     if (about.dataDir !== undefined) {
-      lines.push(`Data directory: ${DATA_DIR_TEXT[about.dataDir]}`);
+      lines.push(`Data folder: ${DATA_DIR_TEXT[about.dataDir]}`);
     }
   }
   if (input.update !== null) {

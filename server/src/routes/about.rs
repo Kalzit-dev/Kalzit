@@ -107,8 +107,8 @@ mod tests {
         assert_eq!(data_dir_source(&c), "config");
 
         let elsewhere = dir.path().join("from-env");
-        let c = Config::from_file(Some(&file), env(&[("KALZIT_PATHS_DATA_DIR", &elsewhere.to_string_lossy())]))
-            .unwrap();
+        let c =
+            Config::from_file(Some(&file), env(&[("KALZIT_PATHS_DATA_DIR", &elsewhere.to_string_lossy())])).unwrap();
         assert_eq!(data_dir_source(&c), "env");
         // The answer is one of three words, whatever the path is.
         assert!(!data_dir_source(&c).contains(std::path::MAIN_SEPARATOR));

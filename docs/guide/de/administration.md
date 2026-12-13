@@ -526,8 +526,8 @@ auch am Ende von **Verwaltung** > **Server**. Sie zeigt:
 - **Versionshinweise** dieser und der früheren Versionen. Sie sind Teil von Kalzit und brauchen
   kein Internet; die Zusammenfassung dieser Version steht offen, **Verbessert** und **Behoben**
   öffnen sich mit einem Klick.
-- **Diese Installation**: dein Browser und die Oberfläche (Sprache und Theme). Server-Admins sehen
-  auch das System des Servers, Kalzits eigene Datenbank und wo das Datenverzeichnis festgelegt ist
+- **Diese Installation**: dein Browser und die Oberfläche (Sprache und Darstellung). Server-Admins sehen
+  auch das System des Servers, Kalzits eigene Datenbank und wo der Datenordner festgelegt ist
   (Standardort, `kalzit.toml` oder die Umgebung). Der Pfad selbst steht nie auf der Seite.
 - **Hilfe und Links**: das eingebaute Handbuch, die Website, der Quellcode, **Problem melden** und
   **Sicherheitslücke melden**.

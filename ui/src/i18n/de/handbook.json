@@ -67,6 +67,6 @@
   "handbook.releaseNotes.itemsOne": "{count} Punkt",
   "handbook.releaseNotes.older": "Ältere Versionen zeigen",
   "handbook.releaseNotes.offline": "Die Versionshinweise sind Teil von Kalzit und brauchen kein Internet.",
-  "handbook.releaseNotes.english": "Die Versionshinweise gibt es nur auf Englisch. Sie sind Teil von Kalzit und brauchen kein Internet.",
+  "handbook.releaseNotes.english": "Die Versionshinweise gibt es nur auf Englisch; sie sind Teil von Kalzit und brauchen kein Internet.",
   "handbook.releaseNotes.failed": "Die Versionshinweise von {version} konnten nicht geladen werden."
 }

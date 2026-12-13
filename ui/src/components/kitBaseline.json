@@ -155,7 +155,6 @@
   "features/reports/ReportsPage.tsx": 3,
   "features/security/RecentSignIns.tsx": 1,
   "features/security/SecuritySection.tsx": 3,
-  "features/settings/AboutSection.tsx": 3,
   "features/settings/AcmeSection.tsx": 11,
   "features/settings/AppearanceSection.tsx": 8,
   "features/settings/BackupsSection.tsx": 8,
