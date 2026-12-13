@@ -55,13 +55,6 @@
     "button": 5,
     "input": 1
   },
-  "documents/DocumentTree.tsx": {
-    "button": 5
-  },
-  "documents/ProjectionEditor.tsx": {
-    "button": 4,
-    "input": 2
-  },
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
@@ -443,13 +436,10 @@
   },
   "features/plugins/CatalogTab.tsx": {
     "button": 1,
-    "input": 2
+    "input": 1
   },
   "features/plugins/InstallDialog.tsx": {
-    "input": 2
-  },
-  "features/plugins/panel/types.tsx": {
-    "textarea": 1
+    "input": 1
   },
   "features/plugins/PluginPage.tsx": {
     "button": 1
@@ -457,10 +447,6 @@
   "features/plugins/PluginsSection.tsx": {
     "button": 1,
     "input": 1
-  },
-  "features/plugins/TrustTab.tsx": {
-    "input": 2,
-    "textarea": 1
   },
   "features/provisioning/GrafanaImportPage.tsx": {
     "button": 1,
