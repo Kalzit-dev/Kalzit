@@ -1,7 +1,14 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, Request } from "@playwright/test";
 import { baseUrl, OWNER, OWNER_DE } from "../support/api";
 import { test as base, expect } from "../support/test";
-import { applyState, type PageState, reachState, type StateHandle, stateConsole } from "./states";
+import {
+  applyState,
+  type PageState,
+  reachState,
+  STATE_MS,
+  type StateHandle,
+  stateConsole,
+} from "./states";
 import {
   applyTheme,
   contextOptions,
@@ -54,6 +61,52 @@ export interface Crawl {
   ): Promise<Opened>;
 }
 
+/** Requests whose end a page waits for: data and code, not streams, documents or pictures. */
+const AWAITED = new Set(["fetch", "xhr", "script", "stylesheet"]);
+
+/** Counts a page's awaited requests under way. */
+function trackRequests(page: Page): () => number {
+  let pending = 0;
+  const awaited = (request: Request) => AWAITED.has(request.resourceType());
+  page.on("request", (request) => {
+    if (awaited(request)) pending += 1;
+  });
+  const done = (request: Request) => {
+    if (awaited(request)) pending = Math.max(0, pending - 1);
+  };
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+  return () => pending;
+}
+
+/** Rounds of "nothing under way, two frames drawn, same address" a page gets to hold still. */
+const STILL_ROUNDS = 5;
+
+/**
+ * Waits until the page holds still: no awaited request under way, two frames drawn, and the
+ * address the same as before them. A page that sends people on once its data is in (a read page
+ * for someone who manages) lands first, so the crawl judges where it ends, not a moment on the
+ * way. Waits on conditions only, within the usual limit per round.
+ */
+export async function holdStill(page: Page, path: string, pending: () => number): Promise<void> {
+  for (let round = 0; round < STILL_ROUNDS; round += 1) {
+    const before = page.url();
+    await expect
+      .poll(pending, { message: `${path}: requests still under way`, timeout: STATE_MS })
+      .toBe(0);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    if (page.url() === before && pending() === 0) {
+      return;
+    }
+  }
+  throw new Error(`${path} did not hold still within ${STILL_ROUNDS} rounds`);
+}
+
 const [DEFAULT_VARIANT] = variantsOf({ themes: ["light"], widths: [1280], languages: ["en"] });
 
 export const test = base.extend<{ variant: Variant; crawl: Crawl }>({
@@ -81,9 +134,11 @@ export const test = base.extend<{ variant: Variant; crawl: Crawl }>({
             consoleGuard.allow(pattern);
           }
           const page = await (place.guarded ? signedIn : visitor).newPage();
-          // The page's own answers first: the state's handlers, added later, come before them.
-          await prepare?.(page);
+          const pending = trackRequests(page);
           const handle = await applyState(page, state);
+          // Answers a fresh server cannot give stand in for the server: added after the state's
+          // handlers, they come first, and no state changes them.
+          await prepare?.(page);
           const close = async () => {
             await handle.release();
             await page.close();
@@ -95,6 +150,7 @@ export const test = base.extend<{ variant: Variant; crawl: Crawl }>({
             } else {
               await reachState(page, handle);
             }
+            await holdStill(page, place.path, state === "loading" ? () => 0 : pending);
             // The account's preferences arrive after the first paint (System until then): wait
             // until the page applied them, within the usual limit.
             let shown = await shownTheme(page);
