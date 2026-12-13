@@ -469,6 +469,26 @@ plugins() {
   rm -rf "$work"
 }
 
+# The component docs site ui.kalzit.dev (site/ui, board UiSite): lint, types, unit tests, the
+# static build (which fails on anything loaded from outside, a dead link or a missing anchor),
+# then the Playwright pages (1280 and 360, light and night, axe, no external request) in
+# Chromium. About three minutes. Its own install; the browsers are the UI's (the same Playwright).
+site_ui() {
+  cd site/ui
+  npm ci --no-audit --no-fund
+  npm run check
+  npm run typecheck
+  npm test -- "$TEST_WORKERS"
+  npm run build
+  local attempt
+  for attempt in 1 2 3; do
+    npx playwright install chromium && break
+    echo "installing the browser failed (attempt $attempt of 3)" >&2
+    [ "$attempt" -lt 3 ] || return 1
+  done
+  npm run e2e
+}
+
 # The SDKs (ci.yml, job `sdk`): TypeScript and Go.
 sdk() {
   (cd sdk/typescript && npm ci --no-audit --no-fund && npm run check && npm run typecheck && npm test -- "$TEST_WORKERS" \

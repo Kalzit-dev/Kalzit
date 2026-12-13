@@ -29,6 +29,8 @@ mkdir -p "$KALZIT_CI_CACHE"
 export PLAYWRIGHT_BROWSERS_PATH="$KALZIT_CI_CACHE/playwright"
 # A port of the Linux leg's own: WSL forwards localhost, so the Windows leg's 4227 is taken.
 KALZIT_CI_SCCACHE_PORT=${KALZIT_CI_SCCACHE_PORT:-4228}
+# The docs site's preview server (job site-ui); the Windows leg uses 8796.
+export KALZIT_UI_SITE_PORT=${KALZIT_UI_SITE_PORT:-8797}
 sccache_start
 
 # A container by name, removed first so a run that died leaves nothing in the way.
@@ -435,6 +437,7 @@ job sdk sdk -- sdk
 job roadmap roadmap -- roadmap
 job devkit devkit -- devkit
 job devgen devgen server ui -- devgen
+job site-ui site_ui -- site_ui
 if [ "$STAGE" = gate ]; then
   # The audit only when a lock file changed (run.sh sets `lockfiles`).
   job audit lockfiles -- audit
