@@ -16,7 +16,7 @@ rules:
       text: "Ein Name, der sagt, was geblättert wird."
     dont:
       code: '<Pagination … />  <Pagination … />'
-      text: "Zwei Listen auf einer Seite, deren Blättern gleich klingt."
+      text: "Listen auf einer Seite, deren Blättern gleich klingt."
 related:
   - file: List
     note: "die Zeilen, durch die sie blättert"

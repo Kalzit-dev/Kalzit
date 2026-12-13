@@ -16,6 +16,10 @@ process.env.ASTRO_TELEMETRY_DISABLED = "1";
 const root = resolve(fileURLToPath(import.meta.url), "..", "..");
 process.chdir(root);
 
+// The released versions, for the "not released yet" note (releases.mjs).
+const { writeReleases } = await import("./releases.mjs");
+writeReleases();
+
 // The props of the kit's components, read from its types, for the component pages.
 const props = spawnSync(process.execPath, ["scripts/props.mjs"], { stdio: "inherit" });
 if (props.status !== 0) process.exit(props.status ?? 1);

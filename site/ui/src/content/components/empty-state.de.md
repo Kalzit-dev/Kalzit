@@ -20,7 +20,7 @@ rules:
       text: "Secondary, wo der Kopf schon den primären Button hat."
     dont:
       code: 'action={{ label: "Neues Dashboard" }}  // und derselbe primäre Button im Kopf'
-      text: "Zwei primäre Buttons auf einem Bildschirm."
+      text: "Ein zweiter primärer Button auf demselben Bildschirm."
 related:
   - file: Skeleton
     note: "lädt noch"

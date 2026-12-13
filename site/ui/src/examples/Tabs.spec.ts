@@ -8,16 +8,16 @@ export const TABS_TEXT = {
     panels: [
       "Address, sign-in and limits of the source.",
       "The saved queries that read from this source.",
-      "The rules that watch data from this source.",
+      "The alert rules that watch data from this source.",
     ],
   },
   de: {
     label: "Datenquelle",
-    tabs: ["Einstellungen", "Abfragen", "Alarmregeln"],
+    tabs: ["Einstellungen", "Abfragen", "Alert-Regeln"],
     panels: [
       "Adresse, Anmeldung und Grenzen der Quelle.",
       "Die gespeicherten Abfragen, die aus dieser Quelle lesen.",
-      "Die Regeln, die Daten aus dieser Quelle beobachten.",
+      "Die Alert-Regeln, die Daten aus dieser Quelle beobachten.",
     ],
   },
 };

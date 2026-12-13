@@ -3,7 +3,7 @@ lead: "The one place for short messages after an action: saved, deleted with Und
 example: toaster
 accessibility:
   - term: "Live regions"
-    text: "Two regions stay in the page: confirmations go to the polite one, errors to the assertive one, because screen readers announce only changes in a region that already exists."
+    text: "Both regions stay in the page: confirmations go to the polite one, errors to the assertive one, because screen readers announce only changes in a region that already exists."
   - term: "Time"
     text: "A confirmation leaves on its own, but never while the pointer or the focus is on it or the window is hidden. An error stays until it is dismissed."
   - term: "Undo"

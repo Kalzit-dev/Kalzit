@@ -15,6 +15,10 @@ const root = resolve(fileURLToPath(import.meta.url), "..", "..");
 process.chdir(root);
 
 const command = process.argv[2];
+// The released versions, for the "not released yet" note (releases.mjs).
+const { writeReleases } = await import("./releases.mjs");
+if (process.argv[2] === "dev") writeReleases();
+
 // The dev server reads the kit's props like the build does (build.mjs).
 if (command === "dev") {
   const props = spawnSync(process.execPath, ["scripts/props.mjs"], { stdio: "inherit" });

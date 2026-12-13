@@ -3,7 +3,7 @@ lead: "Der eine Platz für kurze Meldungen nach einer Aktion: gespeichert, gelö
 example: toaster
 accessibility:
   - term: "Live-Regionen"
-    text: "Zwei Regionen bleiben auf der Seite: Bestätigungen gehen in die höfliche, Fehler in die bestimmte. Screenreader sagen nur Änderungen in einer Region an, die schon besteht."
+    text: "Beide Regionen bleiben auf der Seite: Bestätigungen gehen in die höfliche, Fehler in die bestimmte. Screenreader sagen nur Änderungen in einer Region an, die schon besteht."
   - term: "Zeit"
     text: "Eine Bestätigung geht von selbst, aber nie, solange Zeiger oder Fokus auf ihr sind oder das Fenster verborgen ist. Ein Fehler bleibt, bis er geschlossen wird."
   - term: "Rückgängig"

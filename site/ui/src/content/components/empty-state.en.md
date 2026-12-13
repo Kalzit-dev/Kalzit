@@ -20,7 +20,7 @@ rules:
       text: "Secondary where the header already has the primary button."
     dont:
       code: 'action={{ label: "New dashboard" }}  // and the same primary button in the header'
-      text: "Two primary buttons on one screen."
+      text: "A second primary button on the same screen."
 related:
   - file: Skeleton
     note: "still loading"

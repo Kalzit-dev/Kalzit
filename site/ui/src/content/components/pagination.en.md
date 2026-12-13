@@ -16,7 +16,7 @@ rules:
       text: "A name that says what is paged."
     dont:
       code: '<Pagination … />  <Pagination … />'
-      text: "Two lists on a page whose paging sounds the same."
+      text: "Lists on one page whose paging all sounds the same."
 related:
   - file: List
     note: "the rows it pages through"

@@ -22,7 +22,7 @@ rules:
       text: "A few short choices that apply at once: all in view."
     dont:
       code: '<Select …><option>List</option><option>Cards</option></Select>'
-      text: "Two choices hidden in a list."
+      text: "A couple of choices hidden in a list."
 related:
   - file: Field
     note: "the label, hint and error around it"
