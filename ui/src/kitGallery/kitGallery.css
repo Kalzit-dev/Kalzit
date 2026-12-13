@@ -71,4 +71,65 @@
   .kit-gallery__narrow {
     width: 10rem;
   }
+  /* A row of chart bars (Button variant bar): the bars take the row's height. */
+  .kit-gallery__bars {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-1);
+    block-size: calc(var(--space-8) * 2);
+  }
+
+  .kit-gallery__bar-fill {
+    inline-size: var(--space-6);
+    border-radius: var(--radius-sm);
+    background: var(--text-muted);
+  }
+
+  .kit-gallery__bar-fill--1 {
+    block-size: var(--space-4);
+  }
+
+  .kit-gallery__bar-fill--2 {
+    block-size: var(--space-8);
+  }
+
+  .kit-gallery__bar-fill--3 {
+    block-size: calc(var(--space-8) + var(--space-4));
+  }
+
+  .kit-gallery__bar-fill--4 {
+    block-size: calc(var(--space-8) * 2);
+  }
+
+  /* A page inside the gallery: framed, so its heading reads as one example. */
+  .kit-gallery__page {
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  /* Two panes and the splitter between them. */
+  .kit-gallery__split {
+    flex-direction: row;
+    gap: 0;
+    block-size: calc(var(--space-8) * 3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .kit-gallery__pane {
+    flex: none;
+    padding: var(--space-3);
+    overflow: hidden;
+  }
+
+  .kit-gallery__pane--rest {
+    flex: 1 1 auto;
+  }
+
+  /* What the open tooltip names; room below it for the tooltip. */
+  .kit-gallery__tip-anchor {
+    margin-block-end: var(--space-8);
+    color: var(--text-muted);
+  }
 }
