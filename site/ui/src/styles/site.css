@@ -1,0 +1,37 @@
+/*
+ * The one stylesheet of the site's pages (not of the live examples, which load only the kit's).
+ *
+ * The site's layers come first and the kit's after them: the kit's components in the header (the
+ * theme menu, the search, the navigation drawer; board UiSite D3) keep their own look, and the
+ * site's rules never reach into them. The site's rules use classes starting with "s-" and tokens
+ * starting with "--s-", so neither meets a name of the kit.
+ */
+@layer s-tokens, s-reset, s-base, s-layout, s-components, s-home, s-docs;
+@layer reset, tokens, base, vendor, kit, shell, features, utilities, overrides;
+@layer kit.parts, kit.composed;
+
+/* The kit's tokens (and its bundled faces), and the sheets of the kit components the header uses. */
+@import "../../../../ui/src/styles/tokens.css";
+@import "../../../../ui/src/components/button.css";
+@import "../../../../ui/src/components/menu.css";
+@import "../../../../ui/src/components/dialog.css";
+@import "../../../../ui/src/components/field.css";
+@import "../../../../ui/src/components/list.css";
+/* The icons' sizes stand in the kit's shared sheet; its other rules are the app's shell, whose
+   class names the site never uses. */
+@import "../../../../ui/src/styles/components.css";
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./components.css";
+@import "./home.css";
+@import "./docs.css";
+
+/*
+ * High contrast stands on ink here (frame 5), on every device; the kit's own rule lets it follow
+ * the device. Outside any layer, so it wins over the kit's tokens for the site's pages only.
+ */
+:root[data-theme="contrast"] {
+  color-scheme: dark;
+}
