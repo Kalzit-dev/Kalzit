@@ -33,12 +33,12 @@ Principles for every detector below:
 | Area | What runs | Where | Stage |
 |---|---|---|---|
 | Unit tests | in-module `#[cfg(test)]` across `server/src` (db, authz, alerting eval and state, shapes, parsers) | `server/src/**` | gate |
-| Property tests | `proptest` on hand-written parsers (alert reduce, alert state, Bolt) | `server/src/alerting/eval/reduce.rs`, `.../state/tests.rs`, `server/src/datasources/bolt.rs` | gate |
+| Property tests | `proptest` on hand-written parsers (alert reduce, alert state, Bolt) | `server/src/alerting/eval/reduce.rs`, `server/src/alerting/eval/state/tests.rs`, `server/src/datasources/bolt.rs` | gate |
 | Integration | 51 test binaries against a real server in process: API, access, sharing, alerting, reports, provisioning, SSO/SAML/SCIM, 2FA, plugins, cluster, backups | `server/tests/*.rs`, `server/tests/common/mod.rs` | core flows in the gate, all in full |
 | PostgreSQL as own DB | 16 integration binaries again on `postgres:17` (api, access, cluster, db_copy, access_backups, ...) | `tools/local-ci/linux.sh` `postgres()` | full |
 | Data source containers | PostgreSQL, MySQL, MariaDB, SQL Server, Prometheus, Elasticsearch, OpenSearch, Graphite, Redis, Oracle, ClickHouse, ArangoDB, Gremlin, Couchbase; warehouses against recorded answers | `linux.sh` `datasources*()`, `server/tests/warehouses.rs`, `server/tests/support/warehouse_mock.rs` | full (Linux) |
 | Schema guard | a database from a newer Kalzit is refused in words | `server/src/db.rs` `refuse_newer_schema` and its test | gate |
-| Migrations | 71 SQL migrations applied on fresh databases in every test | `server/migrations/` | gate |
+| Migrations | 70 SQL migrations (numbered up to 0071) applied on fresh databases in every test | `server/migrations/` | gate |
 | `kalzit db copy` | SQLite to PostgreSQL copy, refusals | `server/tests/db_copy.rs` | full |
 | Backups | archive, restore, S3 | `server/src/backups/`, `server/tests/access_backups.rs` | full |
 | Cluster | leader election, leader-only workers | `server/tests/cluster.rs` | full |
@@ -56,13 +56,13 @@ Principles for every detector below:
 | Unit and component | Vitest, about 8,900 tests in 374 files, React Testing Library | `ui/src/**/*.test.tsx` | gate |
 | Lint, types, i18n | Biome, `tsc`, translation split check, glossary terms, raw-control guard (#611) | `ui/scripts/`, `ui/package.json` | gate |
 | Bundle budget | start and total size budgets | `npm run budget` | gate |
-| e2e | 95 Playwright specs, Chromium, Firefox and WebKit for engine checks | `ui/e2e/*.spec.ts`, `ui/e2e/playwright.config.ts` | `@smoke` (about 50) in the gate, all in full |
+| e2e | 95 Playwright specs, Chromium, Firefox and WebKit for engine checks | `ui/e2e/*.spec.ts`, `ui/e2e/playwright.config.ts` | `@smoke` (30 tests) in the gate, all in full |
 | Glitch sentinels | layout shift, long frame, focus lost, scroll jump, error toast, duplicate request, on every e2e test, report-only with `KNOWN_GLITCHES` | `ui/e2e/support/glitches.ts`, `glitch-policy.ts`, `docs/quality/ui/sentinels.md` | every e2e run |
 | Layout relations | header actions wrapped, row height and overlap, one-line wraps, popup outside viewport or away from trigger; 62 pages x 360/768/1280/2560 x light/dark | `ui/e2e/layout-rules.spec.ts`, `support/layout-rules.ts`, `layout-rules.known.json` | 5 pages in the gate, rest full |
 | Accessibility | axe (WCAG 2.0-2.2 A/AA, best practice), serious and critical fail; main pages in light/en and dark/de | `ui/e2e/a11y.spec.ts`, `support/axe.ts` | full |
 | Forced colors | Windows high contrast | `ui/e2e/forced-colors.spec.ts` | full |
 | Panel clipping, scrollbars, tooltips, time picker viewport | targeted layout specs | `panel-clipping.spec.ts`, `scrollbars.spec.ts`, `tooltips.spec.ts`, `time-picker-viewport.spec.ts` | full |
-| Visual comparison | every screen light/dark at 360/1280/2560, pixel diff against baselines in `MouseWerk/kalzit-visual` | `ui/e2e/visual.config.ts`, `ui/e2e/visual/`, `docs/quality/visual/masks.md` | gate when UI changed (Linux), full |
+| Visual comparison | every screen light/dark at 360/1280/2560, pixel diff against baselines in `Kalzit-dev/kalzit-visual` (moved from MouseWerk on 13 Dec; the old URLs redirect) | `ui/e2e/visual.config.ts`, `ui/e2e/visual/`, `docs/quality/visual/masks.md` | gate when UI changed (Linux), full |
 | UI sweep | every page x light/dark x en/de x 1440/1024/390 with overflow, clipped text, truncated, overlap, target size, row height, contrast, name, focus, state frame, console; report-only | `ui/e2e/sweep/ui.sweep.ts`, `support/audit.ts`, `sweep/allow.ts` | on demand |
 | Route coverage | every route of the router is in the sweep or in `UNVISITED_ROUTES` | `ui/e2e/support/routes.ts`, `sweep/pages.ts` | on demand (sweep) |
 | Editing budgets | typing p95, longest task, drag without long tasks, calibrated against the machine | `ui/e2e/budget.spec.ts` | full |
@@ -111,7 +111,7 @@ a separate tool for the website).
 **Routes.** Every route of `support/routes.ts`, which reads the router itself, so a new route
 without a crawler entry fails (as today). This includes the new settings addresses of #618
 (`/admin/org/<section>`, `/admin/server/<section>`, `/account/<section>`, `/admin` with the
-last-used section) and every entry of the redirect table `ui/src/features/settings/legacy.ts`:
+last-used section) and every entry of the redirect table `ui/src/features/settings/legacy.ts` (arrives with #618):
 each earlier `/settings/...` and `/admin/...` address is visited and must land on its new address
 with search and hash kept, with replace (no extra history entry). Detail routes get seeded ids
 (`seedExtras`).
@@ -201,7 +201,7 @@ fresh page, so one click does not change the next.
 
 | Id | What it finds | How | Stage | Runtime |
 |---|---|---|---|---|
-| DB-1 | upgrade faults | fixture databases from every released version: 0.6.0, 0.7.0-0.7.5, 0.8.1-0.8.7, SQLite file and PostgreSQL dump each, made once by running that release's binary with a fixed seed script through its API (orgs, users, roles, teams, folders, dashboards of every panel kind, sources, alert rules with states, silences, policies, share links, snapshots, reports, provisioning sets, plugins, AI settings where present). Stored in `MouseWerk/kalzit-visual`-style fixture repo (decision D5), fetched once into the cache. The test starts the current binary on each, then checks | full | 8 min |
+| DB-1 | upgrade faults | fixture databases from every released version: 0.6.0, 0.7.0-0.7.5, 0.8.1-0.8.7, SQLite file and PostgreSQL dump each, made once by running that release's binary with a fixed seed script through its API (orgs, users, roles, teams, folders, dashboards of every panel kind, sources, alert rules with states, silences, policies, share links, snapshots, reports, provisioning sets, plugins, AI settings where present). Stored in a fixture repository in the style of `Kalzit-dev/kalzit-visual` (decision D5), fetched once into the cache. The test starts the current binary on each, then checks | full | 8 min |
 | DB-2 | integrity after upgrade | after each upgrade: `PRAGMA integrity_check` and `foreign_key_check`; PostgreSQL constraint validation; every seeded object reads back through the API with the same content (a JSON snapshot per fixture, written once by the old binary's API); secrets still decrypt | full | in DB-1 |
 | DB-3 | downgrade refusal | the upgraded database with the previous release's binary: refused in words (exists as a unit test, now end to end on every fixture) | full | in DB-1 |
 | DB-4 | concurrency | SQLite: 32 writers and readers on the same objects (dashboard saves with versions, alert state writes, audit) for 2 min, no `SQLITE_BUSY` surfaces as an error to a request; PostgreSQL: the same mix, no deadlock error, no lost update (version counters); leader election: two and three servers on one PostgreSQL, kill the leader process (only the PIDs the test started), a new leader within the lease, no alert sent twice, no outbox row lost | full | 6 min |
