@@ -238,11 +238,19 @@ test.describe("graph style rules", () => {
     if (viewer === null) throw new Error("no viewer");
     await signIn(page, viewer.email, viewer.password);
     const writes: string[] = [];
+    // The runs of the styled panel's stored query: a change in the sheet runs nothing again.
+    const runs: string[] = [];
     page.on("request", (request) => {
-      // Running the stored queries and counting the visit are reads that go by POST.
+      const path = new URL(request.url()).pathname;
+      // Running the stored queries (graph panels read theirs as a stream) and counting the visit
+      // are reads that go by POST.
+      const read = /\/(query|query\/stream|views)$/.test(path);
+      if (read && path.endsWith(`/panels/source/query/stream`)) {
+        runs.push(request.url());
+      }
       if (
         /\/dashboards\//.test(request.url()) &&
-        !/\/(query|views)$/.test(new URL(request.url()).pathname) &&
+        !read &&
         ["PUT", "POST", "PATCH", "DELETE"].includes(request.method())
       ) {
         writes.push(`${request.method()} ${request.url()}`);
@@ -252,6 +260,8 @@ test.describe("graph style rules", () => {
     const panel = card(page, PANELS.source);
     const legend = rulesLegend(panel);
     await expect(legend).toBeVisible({ timeout: STEP_MS });
+    const runsAtLoad = runs.length;
+    expect(runsAtLoad).toBeGreaterThan(0);
 
     await panel.getByRole("button", { name: /^Style/ }).click();
     const sheet = panel.getByRole("region", { name: t("graphStyle.sheet.label"), exact: true });
@@ -268,6 +278,8 @@ test.describe("graph style rules", () => {
       .getByRole("checkbox", { name: t("graphStyle.rule.on", { n: 1 }), exact: true })
       .uncheck();
     await expect(legend).toBeHidden();
+    // The view's own style is drawn from the result it has: no run of the query again.
+    expect(runs).toHaveLength(runsAtLoad);
     await page.reload();
     await expect(rulesLegend(card(page, PANELS.source))).toBeVisible({ timeout: STEP_MS });
     expect(writes).toEqual([]);

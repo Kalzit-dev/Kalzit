@@ -477,13 +477,13 @@ export function HeldTimeCard({
                       (range.from === undefined || bin.to >= range.from) &&
                       (range.to === undefined || bin.from <= range.to);
                     return (
-                      <button
+                      <Button
                         // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its place
                         key={at}
                         ref={(el) => {
                           bars.current[at] = el;
                         }}
-                        type="button"
+                        variant="bar"
                         className="graph-held__time-bar"
                         data-inside={inside ? "true" : undefined}
                         tabIndex={at === focus ? 0 : -1}
@@ -505,7 +505,7 @@ export function HeldTimeCard({
                             )
                           }
                         />
-                      </button>
+                      </Button>
                     );
                   })}
                 </fieldset>

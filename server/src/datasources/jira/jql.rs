@@ -153,6 +153,18 @@ pub fn expand(jql: &str, req: &SourceQuery, range: &Range) -> Result<String, Sou
     Ok(out)
 }
 
+/// Whether the JQL holds a time range macro in any form `expand` takes (`$__from`, `${__to}`,
+/// `$__timeFilter(..)`), so the range is worked out in the account's time zone.
+pub fn uses_range(jql: &str) -> bool {
+    let chars: Vec<char> = jql.chars().collect();
+    chars.iter().enumerate().any(|(i, c)| {
+        *c == '$' && {
+            let (name, _) = name_at(&chars[i + 1..]);
+            MACROS.contains(&name.as_str())
+        }
+    })
+}
+
 /// A variable or macro name after `$`: `name` or `{name}`, with how many characters it took.
 fn name_at(rest: &[char]) -> (String, usize) {
     if rest.first() == Some(&'{') {
@@ -362,6 +374,12 @@ mod tests {
         );
         let out = expand("worklogDate >= $__from AND worklogDate < ${__to}", &req(json!({})), &range()).unwrap();
         assert_eq!(out, "worklogDate >= \"2026-11-28 09:41\" AND worklogDate < \"2026-12-05 09:42\"");
+        for yes in ["$__from", "x < ${__to}", "$__timeFilter(created)", "${__from}"] {
+            assert!(uses_range(yes), "{yes}");
+        }
+        for no in ["project = $p", "${team}", "summary ~ \"a\"", "$__unknown"] {
+            assert!(!uses_range(no), "{no}");
+        }
         let out = expand("$__timeFilter(cf[10016]) OR $__timeFilter( \"Start date\" )", &req(json!({})), &range());
         assert!(out.unwrap().contains("(cf[10016] >= "));
         for bad in [
