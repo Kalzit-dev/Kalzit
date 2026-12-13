@@ -846,6 +846,12 @@
     visibility: hidden;
   }
 
+  /* The hidden card takes its grip along: the resize cursor stays until the release. */
+  html:has(.panel-card--resizing),
+  html:has(.panel-card--resizing) * {
+    cursor: nwse-resize;
+  }
+
   /*
    * While a panel is moved or resized the others make room live: a card whose cell changed starts
    * where it stood (`translate`, set without a transition) and glides into its new cell. The

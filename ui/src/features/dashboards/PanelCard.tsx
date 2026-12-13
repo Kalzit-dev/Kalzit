@@ -305,6 +305,24 @@ export function PanelCard({
   // press and when the card goes, so no listener outlives the drag.
   const endPress = useRef<(() => void) | null>(null);
   useEffect(() => () => endPress.current?.(), []);
+  // The element inside the card that had focus when a drag began: a resized card is hidden until
+  // the release and a hidden element loses focus, so it takes focus back once the card shows
+  // again. Kept until the dashboard holds the drop (the grid differs from `from`, where the drag
+  // began), which may move the card in the document once more; null for a drag that changed
+  // nothing.
+  const refocusAfterDrag = useRef<{ element: HTMLElement; from: string | null } | null>(null);
+  useEffect(() => {
+    const pending = refocusAfterDrag.current;
+    if (dragging !== null || pending === null) return;
+    const active = document.activeElement;
+    if (pending.element.isConnected && (active === null || active === document.body)) {
+      pending.element.focus({ preventScroll: true });
+    }
+    const { x, y, w, h } = panel.grid;
+    if (pending.from === null || pending.from !== `${x},${y},${w},${h}`) {
+      refocusAfterDrag.current = null;
+    }
+  });
 
   // A keyboard move can change the panel's place in reading order, and moving a focused element
   // in the document drops its focus; the handle takes it back so arrow keys keep working.
@@ -480,6 +498,11 @@ export function PanelCard({
     const begin = () => {
       started = true;
       landingRef.current = null;
+      const active = document.activeElement;
+      refocusAfterDrag.current =
+        active instanceof HTMLElement && card?.contains(active) === true
+          ? { element: active, from: null }
+          : null;
       try {
         target.setPointerCapture(pointerId);
       } catch {
@@ -581,6 +604,7 @@ export function PanelCard({
       // nothing, so the other panels go back to their places too (a section with old gaps is
       // compacted only by a change that is kept).
       if (key(next) === key(start.grid) || key(landing) === key(start.grid)) {
+        if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = null;
         edit.onPreview?.(null);
         card?.style.removeProperty("translate");
         select?.();
@@ -589,6 +613,7 @@ export function PanelCard({
       // The card stands in its new cell in this frame (the drop's offset goes with it) and the
       // other panels already stand where the drop puts them; the dashboard follows as a
       // transition, in slices that leave the main thread free, so it makes no long task.
+      if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = key(start.grid);
       placeAt(card, landing);
       card?.style.removeProperty("translate");
       edit.onDrop?.();

@@ -206,6 +206,9 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
     const series = card(page, "series");
     const before = await boxOf(series);
     const from = await middleOf(series.locator(".panel-card__resize"));
+    // Focus inside the card when the drag begins: hiding the card must not lose it for good.
+    const handle = series.locator(".panel-card__handle");
+    await handle.focus();
 
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -231,7 +234,40 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
     await expect
       .poll(async () => (await boxOf(series.locator(".panel-card__body"))).width)
       .toBeGreaterThan(before.width + cell.width * 3);
+    // The focus came back to where it was.
+    await expect(handle).toBeFocused();
   });
+
+  for (const mode of ["resize", "move"] as const) {
+    test(`Escape during a pointer ${mode}: the panel is back where it was, whole, and the stand-in is gone`, async ({
+      page,
+      world,
+    }) => {
+      await openEditing(page, world);
+      const cell = await cellOf(page);
+      const series = card(page, "series");
+      const before = await boxOf(series);
+      const from = await middleOf(
+        series.locator(mode === "resize" ? ".panel-card__resize" : ".panel-card__handle"),
+      );
+
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + cell.width * 2, from.y + cell.height, { steps: 5 });
+      await page.mouse.move(from.x + cell.width * 4, from.y + cell.height * 2, { steps: 5 });
+      await expect(page.locator(".dash-placeholder")).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      await expect(page.locator(".dash-placeholder")).toHaveCount(0);
+      await expect(series).toBeVisible();
+      await expect(series.locator(".panel-card__body")).toBeVisible();
+      await expect.poll(() => boxOf(series)).toEqual(before);
+      await page.mouse.up();
+      await expect.poll(() => boxOf(series)).toEqual(before);
+      // Still in edit mode: Escape ended only the drag.
+      await expect(series.locator(".panel-card__resize")).toBeVisible();
+    });
+  }
 
   test("moving: the panel keeps its header but not its content until the drop", async ({
     page,
@@ -296,6 +332,7 @@ for (const viewport of [
     const show = graph.getByRole("button", { name: t("graphCanvas.minimap.show") });
     const hide = graph.getByRole("button", { name: t("graphCanvas.minimap.hide") });
     // Small panels start folded: open it first, to measure the open minimap's corner.
+    await expect(show.or(hide)).toBeVisible();
     if (await show.isVisible()) await show.click();
     await expect(open).toBeVisible();
     const [stageBox, openBox] = await Promise.all([boxOf(stage), boxOf(open)]);
@@ -344,19 +381,19 @@ for (const [viewport, graphHeight] of [
     await expect(drawer).toBeVisible();
 
     // The table's sticky heading under the drawer: what is on top where both lie is the drawer.
-    const heading = card(page, "table").locator(".vt__head").first();
+    // The whole heading row: its first cells may lie left of the drawer.
+    const heading = card(page, "table").locator("thead tr").first();
     await expect(heading).toBeVisible();
     const [head, sheet] = await Promise.all([boxOf(heading), boxOf(drawer)]);
-    if (overlaps(head, sheet)) {
-      const x = Math.max(head.x, sheet.x) + 2;
-      const y = head.y + head.height / 2;
-      const onTop = await page.evaluate(
-        ([px, py]) =>
-          document.elementFromPoint(px as number, py as number)?.closest(".dash-inspector") != null,
-        [x, y],
-      );
-      expect(onTop, "the drawer is on top of the table's heading").toBe(true);
-    }
+    expect(overlaps(head, sheet), "drawer covers the table heading").toBe(true);
+    const x = Math.max(head.x, sheet.x) + 2;
+    const y = head.y + head.height / 2;
+    const onTop = await page.evaluate(
+      ([px, py]) =>
+        document.elementFromPoint(px as number, py as number)?.closest(".dash-inspector") != null,
+      [x, y],
+    );
+    expect(onTop, "the drawer is on top of the table's heading").toBe(true);
 
     // The style sheet of the graph: below the graph's toolbar, from its first line.
     await graph.getByRole("button", { name: /^Style/ }).click();
