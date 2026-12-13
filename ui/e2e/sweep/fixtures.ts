@@ -79,32 +79,32 @@ function trackRequests(page: Page): () => number {
   return () => pending;
 }
 
-/** Rounds of "nothing under way, two frames drawn, same address" a page gets to hold still. */
-const STILL_ROUNDS = 5;
-
 /**
  * Waits until the page holds still: no awaited request under way, two frames drawn, and the
- * address the same as before them. A page that sends people on once its data is in (a read page
- * for someone who manages) lands first, so the crawl judges where it ends, not a moment on the
- * way. Waits on conditions only, within the usual limit per round.
+ * address and the quiet the same after them. A page that sends people on once its data is in (a
+ * read page for someone who manages) lands first, and a page whose failed answers start the next
+ * request (retries, dependent queries) finishes them, so the crawl judges where it ends, not a
+ * moment on the way. Waits on conditions only, within the usual limit.
  */
 export async function holdStill(page: Page, path: string, pending: () => number): Promise<void> {
-  for (let round = 0; round < STILL_ROUNDS; round += 1) {
-    const before = page.url();
-    await expect
-      .poll(pending, { message: `${path}: requests still under way`, timeout: STATE_MS })
-      .toBe(0);
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-    );
-    if (page.url() === before && pending() === 0) {
-      return;
-    }
-  }
-  throw new Error(`${path} did not hold still within ${STILL_ROUNDS} rounds`);
+  await expect
+    .poll(
+      async () => {
+        if (pending() > 0) {
+          return false;
+        }
+        const before = page.url();
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            ),
+        );
+        return page.url() === before && pending() === 0;
+      },
+      { message: `${path} did not hold still`, timeout: STATE_MS },
+    )
+    .toBe(true);
 }
 
 const [DEFAULT_VARIANT] = variantsOf({ themes: ["light"], widths: [1280], languages: ["en"] });
