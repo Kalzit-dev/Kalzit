@@ -120,6 +120,20 @@ fn icon_resource(ico: &[u8]) -> Option<Vec<u8>> {
     Some(res)
 }
 
+/// Rebuilds when a file comes or goes in the embedded UI (`ui/dist`, server/src/web.rs). The
+/// embedding tracks the files it found, so a file added to a folder whose other files are
+/// unchanged (the kit gallery below `dist/__kit`, with the app's own files byte-identical) would
+/// leave a stale binary that does not serve it. A folder that is not there is left out: a path
+/// that does not exist would make cargo rebuild every time. Cargo scans a watched folder for the
+/// newest change of any file in it, so a file that comes, goes or changes anywhere below is seen.
+fn watch_ui() {
+    let Ok(manifest) = std::env::var("CARGO_MANIFEST_DIR") else { return };
+    let dist = Path::new(&manifest).join("../ui/dist");
+    if dist.is_dir() {
+        println!("cargo:rerun-if-changed={}", dist.display());
+    }
+}
+
 /// Links the icon into `kalzit.exe` on Windows with the MSVC toolchain.
 fn windows_icon() {
     let Ok(manifest) = std::env::var("CARGO_MANIFEST_DIR") else { return };
@@ -150,6 +164,7 @@ fn main() {
         println!("cargo:rerun-if-env-changed={name}");
     }
     watch_checkout();
+    watch_ui();
     println!("cargo:rustc-env=KALZIT_BUILD_COMMIT={}", commit());
     println!("cargo:rustc-env=KALZIT_BUILD_DATE={}", date());
 }
