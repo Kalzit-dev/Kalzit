@@ -185,6 +185,8 @@ test("drawer, popover and toasts stay inside their example", async ({ page }) =>
   const drawer = drawerFrame.getByRole("dialog", { name: "Request 7f3a" });
   await expect(drawer).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The open drawer passes axe as well.
+  await expectAxeClean(page);
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(drawerFrame.getByRole("button", { name: "Show details" })).toBeFocused();
@@ -195,6 +197,8 @@ test("drawer, popover and toasts stay inside their example", async ({ page }) =>
   await refresh.click();
   await expect(refresh).toHaveAttribute("aria-expanded", "true");
   await expect(popoverFrame.getByRole("dialog", { name: "Refresh every" })).toBeInViewport();
+  // The open popover passes axe as well.
+  await expectAxeClean(page);
   await page.keyboard.press("Escape");
   await expect(popoverFrame.getByRole("dialog")).toHaveCount(0);
   await expect(refresh).toBeFocused();

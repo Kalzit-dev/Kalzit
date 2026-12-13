@@ -22,7 +22,7 @@ rules:
       text: "Wenige kurze Möglichkeiten, die sofort gelten: alle sichtbar."
     dont:
       code: '<Select …><option>Liste</option><option>Karten</option></Select>'
-      text: "Zwei Möglichkeiten in einer Liste versteckt."
+      text: "Wenige Möglichkeiten in einer Liste versteckt."
 related:
   - file: Field
     note: "Label, Hinweis und Fehler darum"
