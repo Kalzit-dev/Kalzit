@@ -32,7 +32,7 @@ import {
 
 /**
  * Every screen in light and dark at the width of the project (visual.config.ts), compared with
- * its approved baseline (baselines.ts: the commit of MouseWerk/kalzit-visual named in
+ * its approved baseline (baselines.ts: the commit of Kalzit-dev/kalzit-visual named in
  * baselines.lock), once as loaded and once with its style sheets in reverse order (reverseSheets
  * in stage.ts). A difference fails; `npm run visual:update` writes new
  * baselines, which a reviewer looks at in the pull request (docs/process.md, "Visual

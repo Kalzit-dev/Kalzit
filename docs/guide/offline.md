@@ -54,7 +54,7 @@ links; the license text opens from Kalzit itself.
 ## Updating offline
 
 1. On a machine with internet, download `kalzit-<version>-<platform>-<arch>.kalzit-update` from the
-   [GitHub release](https://github.com/MouseWerk/Kalzit/releases) (`windows-x64`, `linux-x64` or
+   [GitHub release](https://github.com/Kalzit-dev/Kalzit/releases) (`windows-x64`, `linux-x64` or
    `linux-arm64`).
 2. Carry it to your network and sign in as a server administrator.
 3. Open Administration, Updates, **Offline update**, drop the package there or choose the file.

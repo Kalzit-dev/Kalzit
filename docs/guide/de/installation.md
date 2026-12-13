@@ -27,7 +27,7 @@ Programmdateien.
 ### Installieren
 
 Lade das Paket für deinen Prozessor von den
-[Releases](https://github.com/MouseWerk/Kalzit/releases) herunter, dann (auf ARM `arm64` statt
+[Releases](https://github.com/Kalzit-dev/Kalzit/releases) herunter, dann (auf ARM `arm64` statt
 `x64`):
 
 ```sh
@@ -493,7 +493,7 @@ es.
 ### Mit dem MSI-Paket installieren
 
 1. Lade `kalzit-<version>-windows-x64.msi` von den
-   [Releases](https://github.com/MouseWerk/Kalzit/releases) herunter. Seine SHA-256 steht in
+   [Releases](https://github.com/Kalzit-dev/Kalzit/releases) herunter. Seine SHA-256 steht in
    `kalzit-<version>-manifest.json` desselben Release, das mit Kalzits Release-Schlüssel signiert
    ist: `Get-FileHash kalzit-<version>-windows-x64.msi` muss denselben Wert zeigen.
 2. Führe es aus (es fragt nach Administratorrechten). Der Assistent zeigt die Lizenz (die AGPL,

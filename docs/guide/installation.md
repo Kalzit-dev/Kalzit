@@ -26,7 +26,7 @@ release's signed manifest (`kalzit-<version>-manifest.json`), next to the binari
 ### Install
 
 Download the package for your processor from the
-[releases](https://github.com/MouseWerk/Kalzit/releases), then (on ARM, `arm64` in place of
+[releases](https://github.com/Kalzit-dev/Kalzit/releases), then (on ARM, `arm64` in place of
 `x64`):
 
 ```sh
@@ -474,7 +474,7 @@ without it.
 ### Installing with the MSI package
 
 1. Download `kalzit-<version>-windows-x64.msi` from the
-   [releases](https://github.com/MouseWerk/Kalzit/releases). Its SHA-256 is in
+   [releases](https://github.com/Kalzit-dev/Kalzit/releases). Its SHA-256 is in
    `kalzit-<version>-manifest.json` of the same release, which is signed with Kalzit's release
    key: `Get-FileHash kalzit-<version>-windows-x64.msi` must show the same value.
 2. Run it (it asks for administrator rights). The wizard shows the license (the AGPL, which you

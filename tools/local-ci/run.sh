@@ -59,7 +59,7 @@ set -euo pipefail
 # runs any of it, so an edit to this file during a run cannot change the running copy.
 main() {
 
-REPO_SLUG=MouseWerk/Kalzit
+REPO_SLUG=Kalzit-dev/Kalzit
 DISTRO=${KALZIT_CI_DISTRO:-Ubuntu}
 CI_HOME=${KALZIT_CI_HOME:-C:/Users/klein/kz-ci}
 WIN_TARGET=${KALZIT_CI_WIN_TARGET:-C:/Users/klein/kz-target/ci-win}

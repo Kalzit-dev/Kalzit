@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Where the approved baselines come from. They live in a repository of their own
- * (MouseWerk/kalzit-visual); `baselines.lock` next to this file names it and the commit Kalzit
+ * (Kalzit-dev/kalzit-visual); `baselines.lock` next to this file names it and the commit Kalzit
  * compares against. A run fetches that commit into a cache folder once; `visual:update` writes
  * into a checkout of that repository instead (KALZIT_VISUAL_BASELINES), whose change becomes a
  * pull request there and a new commit in the lock here (docs/process.md, "Visual comparison").

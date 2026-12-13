@@ -37,7 +37,7 @@ const screens = z
   .array(z.string())
   .optional()
   .describe("Screen names (see README) or paths starting with /; default all main screens");
-const repo = z.string().optional().describe("owner/name, default MouseWerk/Kalzit");
+const repo = z.string().optional().describe("owner/name, default Kalzit-dev/Kalzit");
 
 export const TOOLS = [
   tool({

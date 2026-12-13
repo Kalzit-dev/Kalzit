@@ -21,7 +21,7 @@ version="$1" url="$2" sha="$3" date="$4" out="$5"
 here="$(cd "$(dirname "$0")" && pwd)"
 dir="$out/manifests/m/MouseWerk/Kalzit/$version"
 mkdir -p "$dir"
-notes="https://github.com/MouseWerk/Kalzit/releases/tag/v$version"
+notes="https://github.com/Kalzit-dev/Kalzit/releases/tag/v$version"
 for name in MouseWerk.Kalzit.yaml MouseWerk.Kalzit.installer.yaml MouseWerk.Kalzit.locale.en-US.yaml; do
   # winget-pkgs keeps hashes in upper case; the values were checked above, so none holds a `|`.
   sed -e "s|{{VERSION}}|$version|g" \

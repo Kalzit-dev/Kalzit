@@ -8,7 +8,7 @@ import { COMPARISON, screensAt, WIDTHS } from "./visual/variants";
 /**
  * The visual comparison (`npm run visual`): every screen in light and dark at each width of
  * visual/variants.ts, compared pixel by pixel with the approved baselines (visual/baselines.ts:
- * the commit of MouseWerk/kalzit-visual that visual/baselines.lock names).
+ * the commit of Kalzit-dev/kalzit-visual that visual/baselines.lock names).
  * `npm run visual:update` writes the baselines of the screens that changed; nothing else does.
  *
  * Baselines are made on Linux with Chromium only: fonts are drawn differently on Windows and
