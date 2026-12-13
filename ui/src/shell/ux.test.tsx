@@ -284,6 +284,11 @@ describe("keyboard shortcuts help", () => {
     await screen.findByRole("navigation", { name: "Main navigation" });
     fireEvent.keyDown(document.body, { key: "?" });
     const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    // One role query for all headings: each query walks the whole list again, and fourteen of
+    // them were a third of this test's time.
+    const headings = within(dialog)
+      .getAllByRole("heading")
+      .map((heading) => heading.textContent ?? "");
     for (const area of [
       "Everywhere",
       "Menus, lists and tabs",
@@ -300,7 +305,10 @@ describe("keyboard shortcuts help", () => {
       "Alerting: policies",
       "Ask",
     ]) {
-      expect(within(dialog).getByRole("heading", { name: new RegExp(`^${area}`) })).toBeTruthy();
+      expect(
+        headings.filter((name) => name.startsWith(area)),
+        area,
+      ).toHaveLength(1);
     }
     expect(within(dialog).getByText("Open or close the command palette")).toBeTruthy();
     // The focus starts in the search; keys are read by their names, never as signs.
