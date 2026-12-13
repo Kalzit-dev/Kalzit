@@ -565,6 +565,41 @@ async fn data_center_reads_the_pages_after_the_first_together_in_the_sites_page_
 }
 
 #[tokio::test]
+async fn cloud_follows_the_token_when_a_page_holds_fewer_issues_than_asked() {
+    // The site answers at most 300 per page although Kalzit asks for more.
+    let mut fake = Fake::new(Flavor::Cloud, 700);
+    fake.page_cap = 300;
+    let url = serve(fake.clone()).await;
+    let c = cloud(&url, TOKEN, json!({})).await;
+    let mut r = req(json!({ "jql": "project = SHOP" }), json!({}));
+    r.limits.max_rows = 100_000;
+    let frame = frame_of(Jira.query(&c, r).await.unwrap());
+    let keys = &frame.fields()[0].values;
+    assert_eq!(keys.len(), 700);
+    assert!(keys.iter().enumerate().all(|(i, k)| *k == json!(format!("SHOP-{}", i + 1))), "in order, no gap");
+    let seen = fake.seen.lock().unwrap().clone();
+    let tokens: Vec<Value> = seen
+        .iter()
+        .filter(|s| s.path == "/rest/api/3/search/jql")
+        .map(|s| s.body.get("nextPageToken").cloned().unwrap_or(Value::Null))
+        .collect();
+    assert_eq!(tokens, [Value::Null, json!("p300"), json!("p600")]);
+}
+
+/// A macro in the braced form alone still reads the time range in the account's time zone.
+#[tokio::test]
+async fn a_braced_range_macro_alone_uses_the_account_time_zone() {
+    let fake = Fake::new(Flavor::Cloud, 1);
+    let url = serve(fake.clone()).await;
+    let c = cloud(&url, TOKEN, json!({})).await;
+    Jira.query(&c, req(json!({ "jql": "created < ${__to}" }), json!({}))).await.unwrap();
+    let seen = fake.seen.lock().unwrap().clone();
+    let search = seen.iter().find(|s| s.path == "/rest/api/3/search/jql").unwrap();
+    // Berlin is UTC+1 in December: the range ends 2026-12-08 00:00 UTC, one minute on.
+    assert_eq!(search.body["jql"], "created < \"2026-12-08 01:01\"");
+}
+
+#[tokio::test]
 async fn data_center_fills_a_short_page_in_the_middle() {
     let fake = Fake::new(Flavor::DataCenter, 2_500);
     fake.short_at.lock().unwrap().push(1_000);
@@ -602,7 +637,11 @@ async fn one_429_holds_back_every_query_of_the_source() {
         |c: Arc<Connection>| tokio::spawn(async move { Jira.query(&c, req(json!({ "jql": "" }), json!({}))).await });
     let first = run(c.clone());
     // The first query is answered 429 with `Retry-After: 1`.
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    let started = std::time::Instant::now();
+    while searches() < 1 {
+        assert!(started.elapsed() < Duration::from_secs(10), "the first search never arrived");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
     assert_eq!(searches(), 1);
     let others: Vec<_> = (0..3).map(|_| run(c.clone())).collect();
     tokio::time::sleep(Duration::from_millis(400)).await;

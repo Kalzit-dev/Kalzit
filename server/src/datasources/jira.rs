@@ -549,7 +549,7 @@ async fn run_query(s: &Shared, q: &JiraQuery, req: &SourceQuery) -> Result<Query
     let run = Run::new(&req.limits.budget, req.limits.timeout);
     // The account's time zone is needed first only where the JQL holds the time range;
     // otherwise its request goes out with the first search page (PERF-J1).
-    let ranged = q.result == ResultKind::Timeseries || q.jql.contains("$__");
+    let ranged = q.result == ResultKind::Timeseries || jql::uses_range(&q.jql);
     let tz = if ranged { s.tz(&run).await? } else { Tz::UTC };
     let range = jql::Range::new(req.range.from, req.range.to, tz);
     let text = jql::expand(&q.jql, req, &range)?;
