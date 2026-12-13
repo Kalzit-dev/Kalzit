@@ -1,0 +1,67 @@
+/*
+ * The stage of a live example page: only where the example sits in its frame. Everything the
+ * example shows is the kit with its own sheets and tokens; this layer is the last, so the stage
+ * never reaches into a component.
+ */
+@layer s-example {
+  /* The body fills the frame and centers the stage; the stage keeps the height of its content,
+     which it reports to the page around the frame. */
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+  }
+
+  body:has(.s-stage--start) {
+    justify-content: flex-start;
+  }
+
+  .s-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .s-stage--center {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s-stage--start {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  /* One example as wide as the frame (a table, a list). */
+  .s-stage--stretch {
+    display: block;
+  }
+
+  body:has(.s-stage--stretch) {
+    justify-content: flex-start;
+  }
+
+  /* The cases of a variants example, each named under it. */
+  .s-cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .s-case {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  .s-case__name {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+  }
+}

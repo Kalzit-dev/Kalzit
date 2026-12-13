@@ -1,0 +1,102 @@
+---
+import { t } from "../i18n";
+import { type Locale, pathFor } from "../i18n/routes";
+import Base from "../layouts/Base.astro";
+import ExampleFrame from "./ExampleFrame.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const cards = text.home.cards;
+const names = {
+  light: text.theme.light,
+  paper: text.theme.paper,
+  calcite: text.theme.calcite,
+  dark: text.theme.dark,
+  graphite: text.theme.graphite,
+  night: text.theme.night,
+  contrast: text.theme.contrast,
+  system: text.theme.system,
+};
+const [before, after] = text.home.caption.split("{theme}");
+const themeFrames = ["calcite", "paper", "graphite", "night"] as const;
+---
+
+{/*
+  The start page (board UiSite, frame 2): paper, a calm headline in Newsreader, the "internal kit"
+  note, and a bento grid with real components. No figures, no logos, no quotes.
+*/}
+<Base locale={locale} page="home" title={text.meta.homeTitle} description={text.meta.homeDescription}>
+  <main id="main" tabindex="-1" class="s-container">
+    <section class="s-hero" aria-labelledby="home-title">
+      <p class="s-hero__eyebrow">{text.home.eyebrow}</p>
+      <h1 id="home-title" class="s-hero__title">{text.home.title}</h1>
+      <p class="s-hero__lead">{text.home.lead}</p>
+      <div class="s-actions">
+        <a class="s-button s-button--primary" href={pathFor("components", locale)}>{text.home.browse}</a>
+        <a class="s-button s-button--quiet" href={pathFor("getting-started", locale)}>{text.home.start}</a>
+      </div>
+      <p class="s-note">{text.internalKit}</p>
+    </section>
+
+    <div class="s-bento">
+      <section class="s-bento__card s-bento__card--wide" aria-labelledby="card-actions">
+        <h2 id="card-actions" class="s-bento__title">{cards.actions.title}</h2>
+        <p class="s-bento__text">{cards.actions.text}</p>
+        <div class="s-bento__stage">
+          <ExampleFrame name="home-actions" locale={locale} title={cards.actions.title} />
+        </div>
+      </section>
+      <section class="s-bento__card" aria-labelledby="card-choices">
+        <h2 id="card-choices" class="s-bento__title">{cards.choices.title}</h2>
+        <p class="s-bento__text">{cards.choices.text}</p>
+        <div class="s-bento__stage">
+          <ExampleFrame name="home-choices" locale={locale} title={cards.choices.title} />
+        </div>
+      </section>
+      <section class="s-bento__card" aria-labelledby="card-themes">
+        <h2 id="card-themes" class="s-bento__title">{cards.themes.title}</h2>
+        <p class="s-bento__text">{cards.themes.text}</p>
+        <div class="s-bento__stage s-bento__themes">
+          {
+            themeFrames.map((theme) => (
+              <ExampleFrame
+                name="home-theme"
+                locale={locale}
+                theme={theme}
+                title={`${cards.themes.title}: ${names[theme]}`}
+              />
+            ))
+          }
+        </div>
+      </section>
+      <section class="s-bento__card" aria-labelledby="card-tokens">
+        <h2 id="card-tokens" class="s-bento__title">{cards.tokens.title}</h2>
+        <p class="s-bento__text">{cards.tokens.text}</p>
+        <p class="s-bento__stage s-bento__tokens">
+          <code>--bg-active</code><code>--space-4</code><code>--radius-md</code><code>--duration-fast</code>
+        </p>
+      </section>
+      <section class="s-bento__card" aria-labelledby="card-keyboard">
+        <h2 id="card-keyboard" class="s-bento__title">{cards.keyboard.title}</h2>
+        <p class="s-bento__text">{cards.keyboard.text}</p>
+        <p class="s-bento__stage s-bento__keys">
+          <kbd class="s-key">Tab</kbd><kbd class="s-key">↑</kbd><kbd class="s-key">↓</kbd><kbd class="s-key">Esc</kbd>
+        </p>
+      </section>
+      <section class="s-bento__card s-bento__card--full" aria-labelledby="card-patterns">
+        <h2 id="card-patterns" class="s-bento__title">{cards.patterns.title}</h2>
+        <p class="s-bento__text">{cards.patterns.text}</p>
+      </section>
+    </div>
+    <p class="s-bento__caption">
+      {before}<span data-theme-name={JSON.stringify(names)}>{names.system}</span>{after}
+    </p>
+  </main>
+  <script>
+    import "../scripts/home";
+  </script>
+</Base>

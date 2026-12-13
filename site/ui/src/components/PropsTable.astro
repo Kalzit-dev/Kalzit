@@ -1,0 +1,106 @@
+---
+import type { ComponentDoc } from "../data/props";
+import { fill, t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+
+interface Props {
+  doc: ComponentDoc;
+  locale: Locale;
+}
+
+const { doc, locale } = Astro.props;
+const text = t(locale).component;
+const props = doc.props;
+const [first = null, second = null, ...rest] = props;
+const shown = [first, second].filter((prop) => prop !== null);
+
+/** “except className and children”, in the page's language. */
+function listed(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} ${text.and} ${names.at(-1)}`;
+}
+
+const inherits =
+  doc.inherits === null
+    ? null
+    : fill(text.inherits, {
+        element: doc.inherits.element,
+        except:
+          doc.inherits.omitted.length > 0
+            ? fill(text.inheritsExcept, { names: listed(doc.inherits.omitted) })
+            : "",
+        ref: doc.ref ? text.andRef : "",
+      });
+---
+
+{/*
+  The props of one component (board UiSite, frames 4 and 6): a table from 48rem on, cards below
+  it, where the first two show and the rest opens with a button. A prop without a comment keeps
+  an empty description; nothing is made up.
+*/}
+{
+  props.length === 0 ? (
+    <p class="s-props__none">{text.noProps}</p>
+  ) : (
+    <>
+      <div class="s-table-wrap s-props__table">
+        <table class="s-table">
+          <thead>
+            <tr>
+              <th scope="col">{text.propName}</th>
+              <th scope="col">{text.propType}</th>
+              <th scope="col">{text.propDefault}</th>
+              <th scope="col">{text.propDescription}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {props.map((prop) => (
+              <tr>
+                <th scope="row" class="s-props__name">
+                  <code>{prop.name}</code>
+                </th>
+                <td>
+                  <code class="s-props__type">{prop.type}</code>
+                </td>
+                <td>{prop.default === null ? <span aria-hidden="true">–</span> : <code>{prop.default}</code>}</td>
+                <td lang="en">{prop.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="s-props__cards">
+        {shown.map((prop) => (
+          <div class="s-prop">
+            <p class="s-prop__head">
+              <code class="s-props__name">{prop.name}</code>
+              {prop.default !== null && <code>{prop.default}</code>}
+            </p>
+            <p>
+              <code class="s-props__type">{prop.type}</code>
+            </p>
+            {prop.description !== "" && <p lang="en">{prop.description}</p>}
+          </div>
+        ))}
+        {rest.length > 0 && (
+          <details class="s-prop__more">
+            <summary>{fill(text.moreProps, { count: rest.length })}</summary>
+            {rest.map((prop) => (
+              <div class="s-prop">
+                <p class="s-prop__head">
+                  <code class="s-props__name">{prop.name}</code>
+                  {prop.default !== null && <code>{prop.default}</code>}
+                </p>
+                <p>
+                  <code class="s-props__type">{prop.type}</code>
+                </p>
+                {prop.description !== "" && <p lang="en">{prop.description}</p>}
+              </div>
+            ))}
+          </details>
+        )}
+      </div>
+    </>
+  )
+}
+{inherits !== null && <p class="s-props__inherits">{inherits}</p>}
