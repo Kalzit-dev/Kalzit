@@ -154,7 +154,7 @@ the first rows are drawn when there are many; the panel says so.
 
 Values stand above their bars (below negative ones), straight where they fit the bar's width and
 turned upright where the bars are narrow, with several queries too; stacked, each value stands
-inside its part. A value that has no room even so (a bar narrower than a line of text, a part
+inside its part, and stacked to 100 % a part shows its share (the tooltip keeps the value). A value that has no room even so (a bar narrower than a line of text, a part
 too short) is left out: the panel says how many, and the tooltip shows them.
 
 ## Table

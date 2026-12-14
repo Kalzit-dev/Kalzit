@@ -166,7 +166,8 @@ Panel sagt das.
 
 Werte stehen über ihren Balken (unter negativen), waagerecht, wo sie in die Breite des Balkens
 passen, und hochkant, wo die Balken schmal sind, auch bei mehreren Abfragen; gestapelt steht jeder
-Wert in seinem Teil. Ein Wert, der auch so keinen Platz hat (ein Balken schmaler als eine
+Wert in seinem Teil, und auf 100 % gestapelt zeigt ein Teil seinen Anteil (der Tooltip behält den
+Wert). Ein Wert, der auch so keinen Platz hat (ein Balken schmaler als eine
 Textzeile, ein zu kurzer Teil), fehlt: Das Panel sagt, wie viele, und der Tooltip zeigt sie.
 
 ## Tabelle

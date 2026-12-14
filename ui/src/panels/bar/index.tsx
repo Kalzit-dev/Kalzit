@@ -465,14 +465,21 @@ function BarPanel({
       min: yMin,
       max: yMax,
     });
-  // Every bar's value, measured, where values are shown.
+  // Every bar's value, measured, where values are shown. A stacked part without height (a zero,
+  // or a category whose total is zero) has nothing to write in. Stacked to 100 %, a part shows
+  // its share as the axis does; the tooltip keeps the value.
   const texts = data.series.map((s, index) =>
     (segments[index] ?? []).map((part, row) => {
       const value = s.values[row];
       if (!options.showValues || part === null || value === null || value === undefined) {
         return null;
       }
-      const text = displayText(shown(s, value));
+      if (stacked && part.from === part.to) return null;
+      const text = displayText(
+        percentAxis
+          ? displayValue(part.to - part.from, "number", { unit: "percent" }, dateLocale)
+          : shown(s, value),
+      );
       return text === "" ? null : { text, width: measure(text) };
     }),
   );

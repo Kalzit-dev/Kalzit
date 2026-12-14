@@ -432,6 +432,37 @@ describe("stacked bars (#658)", () => {
     );
   });
 
+  it("leave parts without height unwritten, without a note that values were left out", () => {
+    const a = query("A", [
+      ["north", 0],
+      ["south", 2],
+    ]);
+    const b = query("B", [
+      ["north", 0],
+      ["south", 4],
+    ]);
+    for (const stacking of ["normal", "percent"]) {
+      const { container, unmount } = renderPanel("bar", [a, b], NONE, {
+        stacking,
+        showValues: true,
+      });
+      expect(container.querySelector(".panel-note"), stacking).toBeNull();
+      expect(container.querySelectorAll(".bar__value"), stacking).toHaveLength(2);
+      unmount();
+    }
+  });
+
+  it("write each part's share when stacked to 100 %", () => {
+    const a = query("A", [["north", 1]]);
+    const b = query("B", [["north", 3]]);
+    const { container } = renderPanel("bar", [a, b], NONE, {
+      stacking: "percent",
+      showValues: true,
+    });
+    const written = [...container.querySelectorAll(".bar__value")].map((t) => t.textContent);
+    expect(written).toEqual(["25%", "75%"]);
+  });
+
   it("writes values inside the parts that hold them", () => {
     expect(insidePlace(20, 40, 20)).toBe("inside");
     expect(insidePlace(40, 20, 60)).toBe("insideTurned");
@@ -471,6 +502,21 @@ describe("a pie chart's colour overrides (#659)", () => {
     expect(looks({ defaults: { color: "warn" }, overrides: [] })).toEqual(
       Array.from({ length: 3 }, () => ({ colorClass: "tone--warn", freeColor: null })),
     );
+  });
+
+  it("apply in their usual order, a later override for the field winning over one for a name", () => {
+    const config: FieldConfig = {
+      defaults: {},
+      overrides: [
+        { matcher: { type: "name", value: "south" }, properties: { color: FREE } },
+        { matcher: { type: "name", value: "value" }, properties: { color: "warn" } },
+      ],
+    };
+    expect(looks(config).map((look) => look.colorClass)).toEqual([
+      "tone--warn",
+      "tone--warn",
+      "tone--warn",
+    ]);
   });
 
   it("reach the drawn slices", () => {

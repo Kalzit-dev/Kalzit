@@ -98,22 +98,18 @@ function ownColor(options: FieldOptions): ColorLook | undefined {
 }
 
 /**
- * The options of one row's slice: the value field's options, then every override that matches
- * the slice's name (the row's category, such as "Nord"), as each row of a result of categories
- * is a slice of its own. An override for the field colours all of its slices; one for a name
- * colours that slice.
+ * The options of one row's slice: each row of a result of categories is a slice of its own, so
+ * an override applies where it matches the value field or the slice's name (the row's category,
+ * such as "Nord"), in the usual order, a later one winning property by property. An override for
+ * the field colours all of its slices; one for a name colours that slice.
  */
 function rowOptions(field: Field, name: string, config: FieldConfig): FieldOptions {
-  const options = fieldOptionsFor(field, config);
-  const named = config.overrides.filter((override) =>
-    matches(override.matcher, { name, type: field.type, values: [] }),
-  );
-  return named.length === 0
-    ? options
-    : fieldOptionsFor(
-        { name, type: field.type, values: [] },
-        { defaults: options, overrides: named },
-      );
+  const slice: Field = { name, type: field.type, values: [] };
+  // The overrides that apply, in their order, each made to match the field itself.
+  const overrides = config.overrides
+    .filter((o) => matches(o.matcher, field) || matches(o.matcher, slice))
+    .map((o) => ({ ...o, matcher: { type: "name" as const, value: field.name } }));
+  return fieldOptionsFor(field, { defaults: config.defaults, overrides });
 }
 
 /**
