@@ -128,10 +128,6 @@
     min-width: 0;
   }
 
-  .usage-table-wrap {
-    overflow-x: auto;
-  }
-
   .usage-table {
     width: 100%;
     border-collapse: collapse;

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseCss } from "../test/cssParse";
 import {
   Table,
@@ -11,6 +11,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableScroll,
   type TableSort,
 } from "./Table";
 
@@ -173,5 +174,44 @@ describe("Table", () => {
     );
     const head = plain.querySelector("thead");
     expect(head !== null && hidden(head)).toBe(true);
+  });
+});
+
+/** The one observer TableScroll makes, so a test can say when the box changed its size. */
+class FakeResizeObserver {
+  static report: () => void = () => undefined;
+  constructor(callback: () => void) {
+    FakeResizeObserver.report = callback;
+  }
+  observe() {}
+  disconnect() {}
+}
+
+/** Gives the box the widths of a table that fits (or does not), then reports a resize. */
+function measure(box: HTMLElement, content: number, place: number) {
+  Object.defineProperty(box, "scrollWidth", { configurable: true, value: content });
+  Object.defineProperty(box, "clientWidth", { configurable: true, value: place });
+  act(() => FakeResizeObserver.report());
+}
+
+describe("TableScroll", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("is a region named after its table, in the tab order only while the table is wider", () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    render(
+      <TableScroll title="Applies">
+        <People />
+      </TableScroll>,
+    );
+    const box = screen.getByRole("region", { name: "Applies, table" });
+    expect(box.className).toBe("table-scroll");
+    expect(box.getAttribute("tabindex")).toBeNull();
+    measure(box, 900, 600);
+    expect(box.getAttribute("tabindex")).toBe("0");
+    measure(box, 600, 600);
+    expect(box.getAttribute("tabindex")).toBeNull();
   });
 });

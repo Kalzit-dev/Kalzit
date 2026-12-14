@@ -29,6 +29,7 @@ import { REPORT_FILTERS, type ReportFilter, type ReportsSearch } from "./routes"
 import { ReportsFrame, StateLabel, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
+import { TableScroll } from "../../components/Table";
 
 type Filter = ReportFilter | "all";
 const FILTERS: readonly Filter[] = ["all", ...REPORT_FILTERS];
@@ -227,106 +228,108 @@ export function ReportsPage() {
       ) : null}
       {reports.isSuccess && shown.length > 0 ? (
         <div className="alert-card alert-table-wrap report-list">
-          <ContextMenu {...rowMenu.props} />
-          <table className="alert-table report-table" {...STACK_ROLES.table} {...rowMenu.trigger}>
-            <thead {...STACK_ROLES.rowgroup}>
-              <tr {...STACK_ROLES.row}>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.report")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.schedule")}
-                </th>
-                <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.format")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.recipients")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.next")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.last")}
-                </th>
-                <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.owner")}
-                </th>
-                {/* Named by its label: a hidden span in the cell would lie outside the table's
+          <TableScroll title={t("reports.title")}>
+            <ContextMenu {...rowMenu.props} />
+            <table className="alert-table report-table" {...STACK_ROLES.table} {...rowMenu.trigger}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.report")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.schedule")}
+                  </th>
+                  <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.format")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.recipients")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.next")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.last")}
+                  </th>
+                  <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.owner")}
+                  </th>
+                  {/* Named by its label: a hidden span in the cell would lie outside the table's
                     scroll box and widen the page. */}
-                <th
-                  scope="col"
-                  aria-label={t("reports.col.actions")}
-                  {...STACK_ROLES.columnheader}
-                />
-              </tr>
-            </thead>
-            <tbody {...STACK_ROLES.rowgroup}>
-              {shown.map((report) => {
-                const quiet = report.paused || report.suspended !== null;
-                return (
-                  <tr
-                    key={report.id}
-                    className={quiet ? "report-row--quiet" : undefined}
-                    {...STACK_ROLES.row}
-                    {...rowMenu.row(report.id)}
-                  >
-                    <td className="report-table__name" {...STACK_ROLES.cell}>
-                      <Link
-                        to="/reports/$reportId"
-                        params={{ reportId: report.id }}
-                        className="alert-rule-name"
+                  <th
+                    scope="col"
+                    aria-label={t("reports.col.actions")}
+                    {...STACK_ROLES.columnheader}
+                  />
+                </tr>
+              </thead>
+              <tbody {...STACK_ROLES.rowgroup}>
+                {shown.map((report) => {
+                  const quiet = report.paused || report.suspended !== null;
+                  return (
+                    <tr
+                      key={report.id}
+                      className={quiet ? "report-row--quiet" : undefined}
+                      {...STACK_ROLES.row}
+                      {...rowMenu.row(report.id)}
+                    >
+                      <td className="report-table__name" {...STACK_ROLES.cell}>
+                        <Link
+                          to="/reports/$reportId"
+                          params={{ reportId: report.id }}
+                          className="alert-rule-name"
+                        >
+                          {report.name}
+                        </Link>
+                        <ReportContent report={report} />
+                      </td>
+                      <td
+                        className={report.schedule.kind === "cron" ? "alert-mono-cell" : undefined}
+                        data-label={t("reports.col.schedule")}
+                        {...STACK_ROLES.cell}
                       >
-                        {report.name}
-                      </Link>
-                      <ReportContent report={report} />
-                    </td>
-                    <td
-                      className={report.schedule.kind === "cron" ? "alert-mono-cell" : undefined}
-                      data-label={t("reports.col.schedule")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {scheduleText(t, dateLocale, report.schedule)}
-                    </td>
-                    <td
-                      className="report-table__fold"
-                      data-label={t("reports.col.format")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {formatsText(report.formats)}
-                    </td>
-                    <td
-                      className="alert-num-left"
-                      data-label={t("reports.col.recipients")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {recipientsText(t, report.recipients)}
-                    </td>
-                    <td
-                      className="alert-num-left"
-                      data-label={t("reports.col.next")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {report.nextRunAt === null || quiet ? "–" : time.dayTime(report.nextRunAt)}
-                    </td>
-                    <td data-label={t("reports.col.last")} {...STACK_ROLES.cell}>
-                      <LastRun report={report} day={time.day} />
-                    </td>
-                    <td
-                      className="report-table__fold"
-                      data-label={t("reports.col.owner")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {report.ownerName ?? t("reports.ownerGone")}
-                    </td>
-                    <td className="report-table__menu" {...STACK_ROLES.cell}>
-                      <ReportMenu {...propsOf(report)} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        {scheduleText(t, dateLocale, report.schedule)}
+                      </td>
+                      <td
+                        className="report-table__fold"
+                        data-label={t("reports.col.format")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {formatsText(report.formats)}
+                      </td>
+                      <td
+                        className="alert-num-left"
+                        data-label={t("reports.col.recipients")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {recipientsText(t, report.recipients)}
+                      </td>
+                      <td
+                        className="alert-num-left"
+                        data-label={t("reports.col.next")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {report.nextRunAt === null || quiet ? "–" : time.dayTime(report.nextRunAt)}
+                      </td>
+                      <td data-label={t("reports.col.last")} {...STACK_ROLES.cell}>
+                        <LastRun report={report} day={time.day} />
+                      </td>
+                      <td
+                        className="report-table__fold"
+                        data-label={t("reports.col.owner")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {report.ownerName ?? t("reports.ownerGone")}
+                      </td>
+                      <td className="report-table__menu" {...STACK_ROLES.cell}>
+                        <ReportMenu {...propsOf(report)} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       ) : null}
       {suspended.map((report) => (
