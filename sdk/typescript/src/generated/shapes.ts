@@ -1115,7 +1115,59 @@ attempt: number, triggeredBy: string | null, scheduledFor: number | null, status
 /**
  * Recipients who got the PDF only: without `data:export`, and every outside address.
  */
-csvWithheld: number, attachmentBytes: number | null, pages: number | null, };
+csvWithheld: number, attachmentBytes: number | null, pages: number | null, 
+/**
+ * What each panel came to (Redesign089 D5); `null` for a run that made nothing (skipped,
+ * suspended, still queued, or its results were too large) and for runs before 0.8.9.
+ */
+outcome: ReportOutcome | null, };
+
+export type PanelResult = "included" | "leftOut" | "failed";
+
+export type PanelOutcome = { panelId: string, 
+/**
+ * The title the report shows; empty for a panel no longer on the dashboard.
+ */
+title: string, result: PanelResult, 
+/**
+ * Drawn in the PDF file with its content (not as a placeholder).
+ */
+pdf: boolean, 
+/**
+ * The CSV files with the panel's tables, inside `ReportOutcome.csvFile` when that is a zip.
+ */
+csv: Array<string>, 
+/**
+ * Why the panel is left out of a file or failed: a reason of docs/api/reports.md and an
+ * English text; `null` when it is in every file it can be in.
+ */
+reason: RunError | null, };
+
+export type ReportOutcome = { 
+/**
+ * Whether the files were made. `false` when a panel failed: the panels then say what each
+ * would have been, and the failed one why the run stopped.
+ */
+made: boolean, 
+/**
+ * The PDF file's name, when one was made.
+ */
+pdfFile: string | null, 
+/**
+ * The CSV attachment's name (one `.csv`, or a `.zip` of several), when one was made.
+ */
+csvFile: string | null, panels: Array<PanelOutcome>, };
+
+export type ReportPreview = { 
+/**
+ * The PDF file, base64 (standard alphabet, with padding).
+ */
+pdf: string, pages: number, 
+/**
+ * The PDF's size in a mail (base64 with line breaks), to compare with
+ * `ReportLimits.maxAttachmentBytes`.
+ */
+attachmentBytes: number, outcome: ReportOutcome, };
 
 export type ReportLimits = { maxReportsPerOrg: number, maxRunsPerOrgHour: number, maxRecipients: number, maxAttachmentBytes: number, historyRetentionDays: number, };
 

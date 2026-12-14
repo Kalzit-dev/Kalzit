@@ -49,10 +49,9 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
             let names: Vec<String> = planned.iter().filter(|p| p.panel == index).map(|p| p.name.clone()).collect();
             let csv_reason = if formats.csv && names.is_empty() {
                 match (&panel.content, left_out.iter().find(|l| l.panel_id == panel.id)) {
-                    (_, Some(l)) => Some(reason(
-                        l.code,
-                        "documents, a graph or a trace need a step to a table for a CSV file",
-                    )),
+                    (_, Some(l)) => {
+                        Some(reason(l.code, "documents, a graph or a trace need a step to a table for a CSV file"))
+                    }
                     // A text panel belongs in the PDF only; without one it is in no file.
                     (Content::Text(_), None) if !formats.pdf => {
                         Some(reason("reports.csv_no_table", "a text panel holds no table for a CSV file"))
@@ -60,7 +59,9 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
                     (Content::Results(_), None) if !formats.pdf => {
                         Some(reason("reports.no_data", "no data in the time range"))
                     }
-                    (Content::Unavailable { code, message }, None) if !formats.pdf => Some(reason(code, message.clone())),
+                    (Content::Unavailable { code, message }, None) if !formats.pdf => {
+                        Some(reason(code, message.clone()))
+                    }
                     _ => None,
                 }
             } else {
@@ -119,7 +120,10 @@ mod tests {
     }
 
     fn table() -> Content {
-        Content::Results(Results { frames: vec![NamedFrame { name: "A".into(), frame: frame() }], ..Default::default() })
+        Content::Results(Results {
+            frames: vec![NamedFrame { name: "A".into(), frame: frame() }],
+            ..Default::default()
+        })
     }
 
     fn documents() -> Content {
@@ -164,7 +168,10 @@ mod tests {
                 "p6",
                 "stat",
                 "Summe",
-                Content::Unavailable { code: "steps.timeout".into(), message: "step 1: the steps took too long".into() },
+                Content::Unavailable {
+                    code: "steps.timeout".into(),
+                    message: "step 1: the steps took too long".into(),
+                },
             ),
         ])
     }

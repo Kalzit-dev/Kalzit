@@ -747,10 +747,7 @@ async fn preview(
     let file = crate::analysis::export::file_name(&c.name, "pdf");
     // What the panels come to, as a run of this draft would store it. The CSV files are planned
     // by name only: a preview draws the PDF, and the CSV names do not depend on the rows.
-    let formats = crate::reports::outcome::Formats {
-        pdf: true,
-        csv: c.formats.contains(&ReportFormat::Csv),
-    };
+    let formats = crate::reports::outcome::Formats { pdf: true, csv: c.formats.contains(&ReportFormat::Csv) };
     let csv_file = formats.csv.then(|| {
         let (planned, _) = crate::reports::csv::plan(&g);
         match planned.as_slice() {
@@ -769,11 +766,8 @@ async fn preview(
     .map_err(|e| ApiError::internal("reports", e))?;
     if let Some(outcome) = outcome {
         use base64::Engine;
-        let attachment = crate::mail::message::Attachment {
-            name: file,
-            content_type: "application/pdf",
-            data: rendered.bytes,
-        };
+        let attachment =
+            crate::mail::message::Attachment { name: file, content_type: "application/pdf", data: rendered.bytes };
         let attachment_bytes = i64::try_from(run::encoded_size(&[&attachment])).unwrap_or(i64::MAX);
         let body = ReportPreview {
             pdf: base64::engine::general_purpose::STANDARD.encode(&attachment.data),

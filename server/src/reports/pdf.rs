@@ -690,7 +690,11 @@ pub fn placeholder(panel: &PanelOut) -> Option<(String, String)> {
                 (Content::Unavailable { .. }, _) => message,
                 (_, "reports.no_data") => "no data in the time range".to_string(),
                 (Content::Results(r), "reports.shape_mismatch") => {
-                    format!("the panel shows another result shape than the query returns ({}: {})", panel.kind, shape_names(r))
+                    format!(
+                        "the panel shows another result shape than the query returns ({}: {})",
+                        panel.kind,
+                        shape_names(r)
+                    )
                 }
                 _ => message,
             };

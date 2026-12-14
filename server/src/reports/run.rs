@@ -23,8 +23,8 @@ use serde_json::{Value, json};
 
 use super::gather::{Content, Gathered, Spec};
 use super::model::{
-    RecipientView, Report, ReportFormat, ReportLanguage, ReportOutcome, ReportRun, ReportTimeRange, RunError, RunStatus,
-    RunTrigger, Suspension,
+    RecipientView, Report, ReportFormat, ReportLanguage, ReportOutcome, ReportRun, ReportTimeRange, RunError,
+    RunStatus, RunTrigger, Suspension,
 };
 use super::schedule::Schedule;
 use crate::app::AppState;
@@ -1009,14 +1009,12 @@ pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> Api
     let sent_before: Vec<String> = sent_to.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
     let outcome = match attempt(state, mailer, &report, run_id, &sent_before).await {
         Ok(o) => o,
-        Err(e) => {
-            Outcome::Failed {
-                problem: problem("reports.internal", e.message),
-                retry: true,
-                sent_to: sent_before,
-                outcome: None,
-            }
-        }
+        Err(e) => Outcome::Failed {
+            problem: problem("reports.internal", e.message),
+            retry: true,
+            sent_to: sent_before,
+            outcome: None,
+        },
     };
     finish(state, mailer, &report, run_id, attempt_no, outcome).await
 }

@@ -193,11 +193,7 @@ mod tests {
         assert_eq!(
             left_out,
             [
-                LeftOut {
-                    panel_id: "p3".into(),
-                    panel: "Bestellungen".into(),
-                    code: "reports.csv_needs_projection"
-                },
+                LeftOut { panel_id: "p3".into(), panel: "Bestellungen".into(), code: "reports.csv_needs_projection" },
                 LeftOut { panel_id: "p5".into(), panel: "Trace".into(), code: "reports.csv_needs_projection" }
             ]
         );
