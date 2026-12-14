@@ -414,7 +414,10 @@ export const MAIN_PAGES: readonly MainPage[] = [
     ready: async (page, _world, language) => {
       await heading("admin.updates.title")(page, _world, language);
       await expect(
-        page.getByRole("region", { name: t("admin.updates.history.title", {}, language) }),
+        page.getByRole("region", {
+          name: t("admin.updates.history.title", {}, language),
+          exact: true,
+        }),
       ).toBeVisible();
     },
   },

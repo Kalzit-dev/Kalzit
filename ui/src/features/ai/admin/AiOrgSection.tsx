@@ -36,6 +36,7 @@ import { ProvidersCard } from "./ProvidersCard";
 import { UsageCard } from "./UsageCard";
 import "./ai-admin.css";
 import { Select } from "../../../components/Select";
+import { TableScroll } from "../../../components/Table";
 
 const INHERIT = "inherit";
 
@@ -332,43 +333,45 @@ function ReadableSources({ orgId }: { orgId: string }) {
         <p className="ai-card__body settings-hint">{t("ai.org.sources.none")}</p>
       ) : (
         <div className="ai-table-wrap">
-          <table className="ai-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("ai.org.sources.source")}</th>
-                <th scope="col">{t("ai.org.sources.state")}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t("ai.admin.providers.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.data.map((source) => (
-                <tr key={source.id}>
-                  <td>
-                    <span className="ai-table__name">
-                      <KindMark kind={source.kind} small />
-                      <span>{source.name}</span>
-                    </span>
-                  </td>
-                  <td className={open.has(source.id) ? undefined : "ai-muted"}>
-                    {open.has(source.id) ? t("ai.org.sources.open") : t("ai.org.sources.closed")}
-                  </td>
-                  <td className="ai-table__actions">
-                    <Link
-                      to="/data-sources/$datasourceId"
-                      params={{ datasourceId: source.id }}
-                      hash="ai"
-                      className={buttonClass({ variant: "ghost", size: "small" })}
-                      aria-label={t("ai.org.sources.settingsNamed", { name: source.name })}
-                    >
-                      {t("ai.org.sources.settings")}
-                    </Link>
-                  </td>
+          <TableScroll title={t("ai.org.sources.title")}>
+            <table className="ai-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("ai.org.sources.source")}</th>
+                  <th scope="col">{t("ai.org.sources.state")}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t("ai.admin.providers.actions")}</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {sources.data.map((source) => (
+                  <tr key={source.id}>
+                    <td>
+                      <span className="ai-table__name">
+                        <KindMark kind={source.kind} small />
+                        <span>{source.name}</span>
+                      </span>
+                    </td>
+                    <td className={open.has(source.id) ? undefined : "ai-muted"}>
+                      {open.has(source.id) ? t("ai.org.sources.open") : t("ai.org.sources.closed")}
+                    </td>
+                    <td className="ai-table__actions">
+                      <Link
+                        to="/data-sources/$datasourceId"
+                        params={{ datasourceId: source.id }}
+                        hash="ai"
+                        className={buttonClass({ variant: "ghost", size: "small" })}
+                        aria-label={t("ai.org.sources.settingsNamed", { name: source.name })}
+                      >
+                        {t("ai.org.sources.settings")}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
     </Card>

@@ -224,11 +224,17 @@ const REFUSED_STYLES = {
 for (const [name, { inject, problem }] of Object.entries(REFUSED_STYLES)) {
   test(`the console guard catches ${name} on an admin page`, async ({ page, consoleGuard }) => {
     await signInOwner(page);
-    // Within the app, as above: a full page load would cancel the start page's requests.
+    // Within the app, as above: a full page load would cancel the start page's requests. Members
+    // live in Verwaltung's section list (board SettingsRedesign2).
     await page
       .getByRole("navigation", { name: t("nav.label") })
-      .getByRole("link", { name: t("nav.members"), exact: true })
+      .getByRole("link", { name: t("admin.nav"), exact: true })
       .click();
+    await page
+      .getByRole("navigation", { name: t("settings.frame.adminNav") })
+      .getByRole("link", { name: t("admin.members.title"), exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/org\/members$/);
     // The page heading; the members card has a heading of the same name.
     await expect(
       page.getByRole("heading", { level: 1, name: t("admin.members.title") }),
