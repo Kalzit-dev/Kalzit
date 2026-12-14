@@ -1255,10 +1255,8 @@ async fn a_test_run_goes_only_to_the_person_who_asked() {
     assert_eq!(mailed, None);
     fake.down.store(false, Ordering::SeqCst);
     // The creator loses a right: the test run is recorded as suspended, the report is not.
-    let (nora_id,): (String,) = sqlx::query_as("SELECT id FROM users WHERE email = 'nora@example.de'")
-        .fetch_one(&t.state.db)
-        .await
-        .unwrap();
+    let (nora_id,): (String,) =
+        sqlx::query_as("SELECT id FROM users WHERE email = 'nora@example.de'").fetch_one(&t.state.db).await.unwrap();
     let r = t.create(&editor, t.report_body(&dashboard, json!([{ "userId": other_id }]))).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let noras = r.body["id"].as_str().unwrap().to_string();
@@ -1286,11 +1284,10 @@ async fn a_test_run_goes_only_to_the_person_who_asked() {
     let r = t.call(&Who::Owner, Method::POST, &test, None).await;
     assert_eq!(r.status, StatusCode::ACCEPTED, "an hour later: {}", r.body);
     // Audited, without an address.
-    let rows: Vec<(String,)> =
-        sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.test_sent'")
-            .fetch_all(&t.state.db)
-            .await
-            .unwrap();
+    let rows: Vec<(String,)> = sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.test_sent'")
+        .fetch_all(&t.state.db)
+        .await
+        .unwrap();
     assert_eq!(rows.len(), 8, "{rows:?}");
     assert!(rows.iter().all(|r| !r.0.contains('@')), "{rows:?}");
     t.finish().await;

@@ -519,8 +519,7 @@ fn report_mail(
         }
         ReportLanguage::En => {
             if test {
-                paragraphs
-                    .push("A test run, sent only to you. The report's recipients received nothing.".to_string());
+                paragraphs.push("A test run, sent only to you. The report's recipients received nothing.".to_string());
             }
             paragraphs.push(format!(
                 "Here is the report \"{}\" of the dashboard \"{}\", time range {}.",
@@ -1001,15 +1000,29 @@ async fn attempt_as(
         note,
     })
 }
+/// What `execute` reads of a claimed run.
+#[derive(sqlx::FromRow)]
+struct Claimed {
+    org_id: String,
+    report_id: String,
+    attempt: i64,
+    sent_to: Option<String>,
+    trigger_kind: String,
+    triggered_by: Option<String>,
+}
+
 /// Runs the claimed run `run_id` to its end and stores how it ended.
 pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> ApiResult<()> {
-    let row: Option<(String, String, i64, Option<String>, String, Option<String>)> = sqlx::query_as(
+    let row: Option<Claimed> = sqlx::query_as(
         "SELECT org_id, report_id, attempt, sent_to, trigger_kind, triggered_by FROM report_runs WHERE id = $1",
     )
     .bind(run_id)
     .fetch_optional(&state.db)
     .await?;
-    let Some((org_id, report_id, attempt_no, sent_to, trigger, triggered_by)) = row else { return Ok(()) };
+    let Some(Claimed { org_id, report_id, attempt: attempt_no, sent_to, trigger_kind: trigger, triggered_by }) = row
+    else {
+        return Ok(());
+    };
     // A test run without the person who started it reaches nobody.
     let test = trigger == TEST_TRIGGER;
     let test_for = test.then(|| triggered_by.unwrap_or_default());

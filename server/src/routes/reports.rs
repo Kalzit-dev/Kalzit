@@ -708,8 +708,10 @@ async fn send_test(
         .fetch_optional(&state.db)
         .await?;
     if !matches!(person, Some((0,))) {
-        return Err(ApiError::forbidden("a test run goes to the person who starts it; a service account has no mailbox")
-            .because("reports.test_needs_person"));
+        return Err(ApiError::forbidden(
+            "a test run goes to the person who starts it; a service account has no mailbox",
+        )
+        .because("reports.test_needs_person"));
     }
     let now = state.clock.now_ms();
     let max = crate::reports::limits(&state).await?.max_runs_per_org_hour;
