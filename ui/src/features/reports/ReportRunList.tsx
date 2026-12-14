@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useId } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Skeleton } from "../../components/Skeleton";
@@ -232,16 +231,16 @@ function Runs({ stored }: { stored: Report }) {
                   <Fragment key={run.id}>
                     <TableRow>
                       <TableCell label={t("reports.runs.time")}>
-                        <button
-                          type="button"
-                          className="report-runs__toggle"
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          icon={expanded ? "chevronDown" : "chevron"}
                           aria-expanded={expanded}
                           aria-controls={expanded ? details : undefined}
                           onClick={() => setSearch({ run: expanded ? undefined : run.id })}
                         >
-                          <Icon name={expanded ? "chevronDown" : "chevron"} />
                           {time.dayTime(run.scheduledFor ?? run.createdAt)}
-                        </button>
+                        </Button>
                       </TableCell>
                       <TableCell label={t("reports.runs.trigger")}>
                         {run.attempt > 1

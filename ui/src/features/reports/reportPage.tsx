@@ -23,6 +23,7 @@ import type { ReportDraft } from "./model";
 import { SendDialog } from "./ReportsPage";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportsFrame, useReports, useReportTime } from "./shared";
+import "./reportEditor.css";
 
 /**
  * The frame of one report's three pages when the reports switch is on (board Redesign089,
