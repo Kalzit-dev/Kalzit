@@ -47,6 +47,7 @@ export const FAKE_REPORTS_ON: ReportsStatus = {
     historyRetentionDays: 90,
   },
   reports: 0,
+  testRun: true,
 };
 
 /** A run as the server answers it; `patch` sets what a test is about. */

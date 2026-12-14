@@ -11,7 +11,7 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 |---|---|---|
 | `GET /api/orgs/{orgId}/reports` | `reports:read` | The reports on dashboards the caller can read, newest first (`Page<Report>`) |
 | `POST /api/orgs/{orgId}/reports` | `reports:write` | Create (`ReportInput`); `201` with the report. The caller becomes the creator, whose current rights every run uses |
-| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits |
+| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `testRun: true` when the server offers "send only to me" |
 | `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason |
 | `GET /api/orgs/{orgId}/reports/{reportId}` | `reports:read` | One report |
 | `PUT /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Change, with `version` (`409 version_conflict` with the current report otherwise). The report keeps its creator |

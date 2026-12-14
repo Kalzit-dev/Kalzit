@@ -288,6 +288,8 @@ pub struct ReportsStatus {
     pub external_domains: Vec<String>,
     pub limits: ReportLimits,
     pub reports: i64,
+    /// This server answers `POST /reports/{id}/test` ("send only to me"); always true.
+    pub test_run: bool,
 }
 
 /// The answer of `POST /reports/{id}/send`: the run that was queued.
