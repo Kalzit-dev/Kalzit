@@ -593,11 +593,13 @@ function Feedback() {
       <Case name="SaveBar: changes, one change, a new item, an action for phones">
         <div className="kit-gallery__fill">
           <SaveBar
+            placement="inline"
             changes={[g("kitGallery.range"), g("kitGallery.recipients")]}
             onSave={() => undefined}
             onDiscard={() => undefined}
           />
           <SaveBar
+            placement="inline"
             changes={[g("kitGallery.threshold")]}
             onSave={() => undefined}
             onDiscard={() => undefined}
@@ -605,6 +607,7 @@ function Feedback() {
             extraOnPhone
           />
           <SaveBar
+            placement="inline"
             changes={[]}
             always
             saveLabel={g("kitGallery.createReport")}

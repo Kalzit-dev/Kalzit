@@ -49,6 +49,11 @@
    * Phones: the bottom bar across the width, flush with the window's edge, one line of text above
    * buttons that share the width and are as tall as a finger needs.
    */
+  .save-bar--inline {
+    position: relative;
+    inset-block-end: auto;
+  }
+
   @media (max-width: 48rem) {
     .save-bar {
       inset-block-end: 0;
@@ -85,6 +90,14 @@
       min-width: 0;
       min-height: var(--size-touch-target);
       justify-content: center;
+    }
+  }
+
+  /* In the flow, also on a phone: inside its container's width. */
+  @media (max-width: 48rem) {
+    .save-bar--inline {
+      inset-block-end: auto;
+      margin-inline: 0;
     }
   }
 }

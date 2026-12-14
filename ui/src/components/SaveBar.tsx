@@ -29,6 +29,11 @@ export interface SaveBarProps {
   extraOnPhone?: boolean | undefined;
   /** The region's name for screen readers; "Speichern" unless given. */
   label?: string | undefined;
+  /**
+   * `inline` stands in the flow instead of at the window's edge: for showing several bars at
+   * once (the kit's gallery). Editors keep the default.
+   */
+  placement?: "edge" | "inline" | undefined;
 }
 
 /**
@@ -48,6 +53,7 @@ export function SaveBar({
   extra,
   extraOnPhone = false,
   label,
+  placement = "edge",
 }: SaveBarProps) {
   const { t } = useI18n();
   if (changes.length === 0 && !always) {
@@ -55,7 +61,10 @@ export function SaveBar({
   }
   const fields = changes.join(", ");
   return (
-    <section className="save-bar" aria-label={label ?? t("common.saveBar.label")}>
+    <section
+      className={placement === "inline" ? "save-bar save-bar--inline" : "save-bar"}
+      aria-label={label ?? t("common.saveBar.label")}
+    >
       <p className="save-bar__text">
         {changes.length === 0
           ? null

@@ -71,14 +71,4 @@
   .kit-gallery__narrow {
     width: 10rem;
   }
-
-  /*
-   * The save bars stand one under the other in their case instead of at the window's edge, where
-   * three of them would lie on top of each other; on a phone inside the case's width.
-   */
-  .kit-gallery__fill .save-bar {
-    position: relative;
-    inset-block-end: auto;
-    margin-inline: 0;
-  }
 }
