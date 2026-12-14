@@ -42,6 +42,29 @@ describe("alerting layout guards", () => {
     expect(value(".alert-ptree", "container")).toEqual(["alert-tree / inline-size"]);
   });
 
+  it("lets a wide list scroll: every list frame holds the kit's box, and that box scrolls", () => {
+    const kit = parseCss(
+      readFileSync(resolve(import.meta.dirname, "../../components/table.css"), "utf8"),
+    );
+    const scroll = kit
+      .filter((rule) => rule.selector.trim() === ".table-scroll")
+      .flatMap((rule) => rule.declarations)
+      .filter((declaration) => declaration.property === "overflow-x")
+      .map((declaration) => declaration.value);
+    expect(scroll).toEqual(["auto"]);
+    for (const page of [
+      "ContactPointsPage.tsx",
+      "HistoryPage.tsx",
+      "RuleRouting.tsx",
+      "RulesPage.tsx",
+      "SilencesPage.tsx",
+    ]) {
+      const source = readFileSync(resolve(import.meta.dirname, page), "utf8");
+      expect(source, page).toContain("alert-table-wrap");
+      expect(source, page).toContain("<TableScroll");
+    }
+  });
+
   it("folds source, shape and interval of a rule into two lines when the room is short", () => {
     // Wide: the board's columns, the folded lines hidden.
     expect(value(".alert-rules__fold", "display")).toEqual(["none"]);
