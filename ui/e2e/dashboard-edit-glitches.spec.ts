@@ -155,14 +155,20 @@ function boxOf(locator: Locator): Promise<Box> {
 /** The layout relation rules of issue #637 (support/layout-rules.ts). */
 const RELATIONS: readonly Rule[] = ["sheet-under-sticky", "panel-cut-off", "pane-top-hidden"];
 
-/** What the relation rules find on the page as it is now (after two frames). */
+/**
+ * What the relation rules find on the page as it is now (after two frames). The drawer, the
+ * panels and the style sheet have to be measured, so a missing mark fails instead of passing.
+ */
 async function relations(page: Page): Promise<Violation[]> {
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
-  return judge(await page.evaluate(measureLayout)).filter((found) =>
-    RELATIONS.includes(found.rule),
-  );
+  const measured = await page.evaluate(measureLayout);
+  const kinds = new Set(measured.map((one) => one.kind));
+  for (const kind of ["sheet", "panel", "pane"] as const) {
+    expect(kinds.has(kind), `a "${kind}" mark measured`).toBe(true);
+  }
+  return judge(measured).filter((found) => RELATIONS.includes(found.rule));
 }
 
 function overlaps(a: Box, b: Box): boolean {

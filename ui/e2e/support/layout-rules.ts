@@ -140,6 +140,7 @@ export type Measured =
   | MeasuredSheet
   | MeasuredPanel
   | MeasuredPane;
+export type MeasuredKind = Measured["kind"];
 
 export interface Violation {
   rule: Rule;
