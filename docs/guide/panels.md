@@ -191,7 +191,7 @@ slices when every field becomes one. Colours follow the field options: an overri
 slice's name (such as `north`) colours that slice, an override for the value field or a fixed
 colour colours all of its slices, and value mappings and thresholds colour single slices.
 
-**Slice order** sets the order clockwise from twelve o'clock: **As in the data** (the default),
+**Slice order** sets the order clockwise from the top: **As in the data** (the default),
 **By value, largest first**, **By value, smallest first**, **By name** (numbers in names by their
 value) or **Your own order**. Your own order lists the slices of the preview: drag a slice by its
 handle or move it with its arrow buttons. The list is stored by slice name; slices it does not name

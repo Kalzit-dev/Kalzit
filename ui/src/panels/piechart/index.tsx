@@ -584,7 +584,13 @@ function PieEditor({ options, onChange, sliceNames }: PanelEditorProps<PieOption
           value={options.sliceNames}
           preview={sliceNames}
           max={MAX_ORDER_NAMES}
-          onChange={(names) => onChange({ ...options, sliceNames: names })}
+          onChange={(names) =>
+            onChange({
+              ...options,
+              // A name longer than the server takes keeps its data place instead.
+              sliceNames: names.filter((name) => name.length <= MAX_ORDER_NAME_CHARS),
+            })
+          }
         />
       ) : null}
       <SelectField

@@ -235,7 +235,7 @@
   "panels.pie.percent": "Percent",
   "panels.pie.other": "Other",
   "panels.pie.sliceOrder": "Slice order",
-  "panels.pie.sliceOrderHint": "Clockwise from twelve o'clock. Every slice keeps its color in every order.",
+  "panels.pie.sliceOrderHint": "Clockwise from the top. Every slice keeps its color in every order.",
   "panels.pie.sliceOrder.data": "As in the data",
   "panels.pie.sliceOrder.valueDesc": "By value, largest first",
   "panels.pie.sliceOrder.valueAsc": "By value, smallest first",

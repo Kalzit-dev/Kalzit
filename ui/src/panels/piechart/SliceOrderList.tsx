@@ -1,4 +1,5 @@
 import { type DragEvent, useRef, useState } from "react";
+import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
@@ -78,23 +79,21 @@ export function SliceOrderList({
 
   const known = new Set(preview ?? []);
   return (
-    <div className="field slice-order" data-option="">
-      <span className="field__label">{label}</span>
-      <p className="field__hint">{t("panels.pie.sliceNamesHint")}</p>
+    // The choice "Your own order" right above names the list; the list carries the name for
+    // assistive technology.
+    <div data-option="">
+      <Hint>{t("panels.pie.sliceNamesHint")}</Hint>
       {names.length === 0 ? (
-        <p className="field__hint">{t("panels.pie.sliceNamesEmpty")}</p>
+        <Hint>{t("panels.pie.sliceNamesEmpty")}</Hint>
       ) : (
-        <List label={label} className="slice-order__list">
+        <List label={label}>
           {names.map((name, index) => {
             const missing = preview !== undefined && !known.has(name);
             return (
               <Row
                 key={name}
-                className={
-                  dragged === index
-                    ? "slice-order__row slice-order__row--dragged"
-                    : "slice-order__row"
-                }
+                // The dragged row takes the list's quiet tint, never a frame.
+                found={dragged === index}
                 draggable
                 onDragStart={(event) => {
                   event.dataTransfer.effectAllowed = "move";
@@ -103,7 +102,7 @@ export function SliceOrderList({
                 onDragEnd={() => setDragged(null)}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => onDrop(event, index)}
-                leading={<Icon name="grip" className="slice-order__grip" />}
+                leading={<Icon name="grip" />}
                 title={name === "" ? t("panels.pie.sliceUnnamed") : name}
                 meta={missing ? t("panels.pie.sliceMissing") : undefined}
                 actions={
