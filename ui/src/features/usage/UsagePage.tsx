@@ -409,34 +409,36 @@ function DashboardsTable({
     return <Empty text={t("usage.dashboards.none")} />;
   }
   return (
-    <TableScroll title={t("usage.dashboards.title")} className="usage-table-wrap">
-      <table className="usage-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("usage.col.dashboard")}</th>
-            {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.views")}
-            </th>
-            <th scope="col">{t("usage.col.lastViewed")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={`${row.orgId}/${row.id}`}>
-              <th scope="row" className="usage-table__name">
-                <DashboardLink orgId={row.orgId} currentOrgId={currentOrgId} dashboardId={row.id}>
-                  {row.title}
-                </DashboardLink>
+    <div className="usage-table-wrap">
+      <TableScroll title={t("usage.dashboards.title")}>
+        <table className="usage-table">
+          <thead>
+            <tr>
+              <th scope="col">{t("usage.col.dashboard")}</th>
+              {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.views")}
               </th>
-              <OrgCell name={row.orgName} show={showOrg} />
-              <td className="usage-table__number">{format.number(row.views)}</td>
-              <td className="usage-muted">{format.date(row.lastViewedAt)}</td>
+              <th scope="col">{t("usage.col.lastViewed")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableScroll>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.orgId}/${row.id}`}>
+                <th scope="row" className="usage-table__name">
+                  <DashboardLink orgId={row.orgId} currentOrgId={currentOrgId} dashboardId={row.id}>
+                    {row.title}
+                  </DashboardLink>
+                </th>
+                <OrgCell name={row.orgName} show={showOrg} />
+                <td className="usage-table__number">{format.number(row.views)}</td>
+                <td className="usage-muted">{format.date(row.lastViewedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+    </div>
   );
 }
 
@@ -460,74 +462,75 @@ function PanelsTable({
     );
   }
   return (
-    <TableScroll
-      title={t(kind === "slow" ? "usage.slowPanels.title" : "usage.failingPanels.title")}
-      className="usage-table-wrap"
-    >
-      <table className="usage-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("usage.col.panel")}</th>
-            <th scope="col">{t("usage.col.dashboard")}</th>
-            {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.runs")}
-            </th>
-            {kind === "slow" ? (
-              <>
-                <th scope="col" className="usage-table__number">
-                  {t("usage.col.p50")}
-                </th>
-                <th scope="col" className="usage-table__number">
-                  {t("usage.col.p95")}
-                </th>
-              </>
-            ) : (
-              <>
-                <th scope="col" className="usage-table__number">
-                  {t("usage.col.errors")}
-                </th>
-                <th scope="col" className="usage-table__number">
-                  {t("usage.col.errorRate")}
-                </th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={`${row.orgId}/${row.dashboardId}/${row.panelId}`}>
-              <th scope="row" className="usage-table__name">
-                <DashboardLink
-                  orgId={row.orgId}
-                  currentOrgId={currentOrgId}
-                  dashboardId={row.dashboardId}
-                  panelId={row.panelId}
-                >
-                  {row.panelTitle === "" ? t("usage.untitledPanel") : row.panelTitle}
-                </DashboardLink>
+    <div className="usage-table-wrap">
+      <TableScroll
+        title={t(kind === "slow" ? "usage.slowPanels.title" : "usage.failingPanels.title")}
+      >
+        <table className="usage-table">
+          <thead>
+            <tr>
+              <th scope="col">{t("usage.col.panel")}</th>
+              <th scope="col">{t("usage.col.dashboard")}</th>
+              {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.runs")}
               </th>
-              <td className="usage-muted">{row.dashboardTitle}</td>
-              <OrgCell name={row.orgName} show={showOrg} />
-              <td className="usage-table__number">{format.number(row.runs)}</td>
               {kind === "slow" ? (
                 <>
-                  <td className="usage-table__number">{format.duration(row.p50Ms)}</td>
-                  <td className="usage-table__number">{format.duration(row.p95Ms)}</td>
+                  <th scope="col" className="usage-table__number">
+                    {t("usage.col.p50")}
+                  </th>
+                  <th scope="col" className="usage-table__number">
+                    {t("usage.col.p95")}
+                  </th>
                 </>
               ) : (
                 <>
-                  <td className="usage-table__number">{format.number(row.errors)}</td>
-                  <td className="usage-table__number">
-                    {format.percent(errorRate(row.errors, row.runs))}
-                  </td>
+                  <th scope="col" className="usage-table__number">
+                    {t("usage.col.errors")}
+                  </th>
+                  <th scope="col" className="usage-table__number">
+                    {t("usage.col.errorRate")}
+                  </th>
                 </>
               )}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableScroll>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.orgId}/${row.dashboardId}/${row.panelId}`}>
+                <th scope="row" className="usage-table__name">
+                  <DashboardLink
+                    orgId={row.orgId}
+                    currentOrgId={currentOrgId}
+                    dashboardId={row.dashboardId}
+                    panelId={row.panelId}
+                  >
+                    {row.panelTitle === "" ? t("usage.untitledPanel") : row.panelTitle}
+                  </DashboardLink>
+                </th>
+                <td className="usage-muted">{row.dashboardTitle}</td>
+                <OrgCell name={row.orgName} show={showOrg} />
+                <td className="usage-table__number">{format.number(row.runs)}</td>
+                {kind === "slow" ? (
+                  <>
+                    <td className="usage-table__number">{format.duration(row.p50Ms)}</td>
+                    <td className="usage-table__number">{format.duration(row.p95Ms)}</td>
+                  </>
+                ) : (
+                  <>
+                    <td className="usage-table__number">{format.number(row.errors)}</td>
+                    <td className="usage-table__number">
+                      {format.percent(errorRate(row.errors, row.runs))}
+                    </td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+    </div>
   );
 }
 
@@ -562,63 +565,65 @@ function SourcesTable({
     return <Empty text={t("usage.sources.none")} />;
   }
   return (
-    <TableScroll title={t("usage.sources.title")} className="usage-table-wrap">
-      <table className="usage-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("usage.col.source")}</th>
-            {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.queries")}
-            </th>
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.errors")}
-            </th>
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.p50")}
-            </th>
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.p95")}
-            </th>
-            <th scope="col" className="usage-table__number">
-              {t("usage.col.hitRate")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const classes = errorClasses(row, t, format);
-            return (
-              <tr key={`${row.orgId}/${row.id}`}>
-                <th scope="row" className="usage-table__name">
-                  {row.orgId === currentOrgId ? (
-                    <Link to="/data-sources/$datasourceId" params={{ datasourceId: row.id }}>
-                      {row.name}
-                    </Link>
-                  ) : (
-                    <span>{row.name}</span>
-                  )}
-                </th>
-                <OrgCell name={row.orgName} show={showOrg} />
-                <td className="usage-table__number">{format.number(row.queries)}</td>
-                <td className="usage-table__number">
-                  <span>
-                    {format.number(row.errors)} (
-                    {format.percent(errorRate(row.errors, row.queries))})
-                  </span>
-                  {classes === "" ? null : <span className="usage-table__detail">{classes}</span>}
-                </td>
-                <td className="usage-table__number">{format.duration(row.p50Ms)}</td>
-                <td className="usage-table__number">{format.duration(row.p95Ms)}</td>
-                <td className="usage-table__number">
-                  {format.percent(hitRate(row.cacheHits, row.cacheMisses))}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </TableScroll>
+    <div className="usage-table-wrap">
+      <TableScroll title={t("usage.sources.title")}>
+        <table className="usage-table">
+          <thead>
+            <tr>
+              <th scope="col">{t("usage.col.source")}</th>
+              {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.queries")}
+              </th>
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.errors")}
+              </th>
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.p50")}
+              </th>
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.p95")}
+              </th>
+              <th scope="col" className="usage-table__number">
+                {t("usage.col.hitRate")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const classes = errorClasses(row, t, format);
+              return (
+                <tr key={`${row.orgId}/${row.id}`}>
+                  <th scope="row" className="usage-table__name">
+                    {row.orgId === currentOrgId ? (
+                      <Link to="/data-sources/$datasourceId" params={{ datasourceId: row.id }}>
+                        {row.name}
+                      </Link>
+                    ) : (
+                      <span>{row.name}</span>
+                    )}
+                  </th>
+                  <OrgCell name={row.orgName} show={showOrg} />
+                  <td className="usage-table__number">{format.number(row.queries)}</td>
+                  <td className="usage-table__number">
+                    <span>
+                      {format.number(row.errors)} (
+                      {format.percent(errorRate(row.errors, row.queries))})
+                    </span>
+                    {classes === "" ? null : <span className="usage-table__detail">{classes}</span>}
+                  </td>
+                  <td className="usage-table__number">{format.duration(row.p50Ms)}</td>
+                  <td className="usage-table__number">{format.duration(row.p95Ms)}</td>
+                  <td className="usage-table__number">
+                    {format.percent(hitRate(row.cacheHits, row.cacheMisses))}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
+    </div>
   );
 }
 
@@ -670,52 +675,54 @@ function UnusedCard({
       ) : data.items.length === 0 ? (
         <Empty text={t("usage.unused.none", { days: data.days })} />
       ) : (
-        <TableScroll title={t("usage.unused.title")} className="usage-table-wrap">
-          <table className="usage-table">
-            <caption className="usage-table__caption">
-              {data.recordedSince === null || data.recordedSince <= data.since
-                ? t("usage.unused.count", {
-                    shown: format.number(data.items.length),
-                    total: format.number(data.total),
-                  })
-                : t("usage.unused.countSince", {
-                    shown: format.number(data.items.length),
-                    total: format.number(data.total),
-                    date: format.date(data.recordedSince),
-                  })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("usage.col.dashboard")}</th>
-                {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
-                <th scope="col">{t("usage.col.lastViewed")}</th>
-                <th scope="col">{t("usage.col.created")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((row) => (
-                <tr key={`${row.orgId}/${row.id}`}>
-                  <th scope="row" className="usage-table__name">
-                    <DashboardLink
-                      orgId={row.orgId}
-                      currentOrgId={currentOrgId}
-                      dashboardId={row.id}
-                    >
-                      {row.title}
-                    </DashboardLink>
-                  </th>
-                  <OrgCell name={row.orgName} show={showOrg} />
-                  <td className="usage-muted">
-                    {row.lastViewedAt === null
-                      ? t("usage.unused.never")
-                      : format.date(row.lastViewedAt)}
-                  </td>
-                  <td className="usage-muted">{format.date(row.createdAt)}</td>
+        <div className="usage-table-wrap">
+          <TableScroll title={t("usage.unused.title")}>
+            <table className="usage-table">
+              <caption className="usage-table__caption">
+                {data.recordedSince === null || data.recordedSince <= data.since
+                  ? t("usage.unused.count", {
+                      shown: format.number(data.items.length),
+                      total: format.number(data.total),
+                    })
+                  : t("usage.unused.countSince", {
+                      shown: format.number(data.items.length),
+                      total: format.number(data.total),
+                      date: format.date(data.recordedSince),
+                    })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("usage.col.dashboard")}</th>
+                  {showOrg ? <th scope="col">{t("usage.col.org")}</th> : null}
+                  <th scope="col">{t("usage.col.lastViewed")}</th>
+                  <th scope="col">{t("usage.col.created")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+              </thead>
+              <tbody>
+                {data.items.map((row) => (
+                  <tr key={`${row.orgId}/${row.id}`}>
+                    <th scope="row" className="usage-table__name">
+                      <DashboardLink
+                        orgId={row.orgId}
+                        currentOrgId={currentOrgId}
+                        dashboardId={row.id}
+                      >
+                        {row.title}
+                      </DashboardLink>
+                    </th>
+                    <OrgCell name={row.orgName} show={showOrg} />
+                    <td className="usage-muted">
+                      {row.lastViewedAt === null
+                        ? t("usage.unused.never")
+                        : format.date(row.lastViewedAt)}
+                    </td>
+                    <td className="usage-muted">{format.date(row.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
       )}
     </Card>
   );

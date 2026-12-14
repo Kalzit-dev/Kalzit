@@ -300,126 +300,132 @@ export function ProvidersTab({
         </Card>
       ) : (
         <Card>
-          <TableScroll title={t("sso.tab.providers")} className="sso-table-wrap">
-            <table className="sso-table" data-shortcuts="providers" {...rowMenu.trigger}>
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <span className="visually-hidden">{t("sso.providers.order")}</span>
-                  </th>
-                  <th scope="col">{t("sso.providers.name")}</th>
-                  <th scope="col">{t("sso.providers.kind")}</th>
-                  <th scope="col">{t("sso.providers.place")}</th>
-                  <th scope="col">{t("sso.providers.status")}</th>
-                  <th scope="col" className="sso-table__number">
-                    {t("sso.providers.people")}
-                  </th>
-                  <th scope="col">
-                    <span className="visually-hidden">{t("sso.providers.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {providers.map((provider) => {
-                  const status = providerStatus(t, provider);
-                  // LDAP signs in through the password form, never with a button of its own,
-                  // so it has no place among the buttons and no handle (board frame 5A).
-                  const directory = provider.kind === "ldap";
-                  if (provider.enabled && !directory) {
-                    place += 1;
-                  }
-                  return (
-                    <tr
-                      key={provider.id}
-                      {...rowMenu.row(provider.id)}
-                      className={dragged === provider.id ? "sso-table__row--dragged" : undefined}
-                      draggable={!directory}
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = "move";
-                        setDragged(provider.id);
-                      }}
-                      onDragEnd={() => setDragged(null)}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => onDrop(event, provider)}
-                    >
-                      <td className="sso-table__handle">
-                        {directory ? null : (
-                          <Button
-                            variant="ghost"
-                            className="icon-button"
-                            aria-label={t("sso.providers.moveNamed", { name: provider.name })}
-                            {...shortcutProps("providers.move")}
-                            title={t("sso.providers.moveHint", {
-                              keys: shortcutText("providers.move"),
-                            })}
-                            onKeyDown={(event) => onHandleKey(event, provider)}
-                          >
-                            <Icon name="chevronUpDown" />
-                          </Button>
-                        )}
-                      </td>
-                      <td>
-                        <span className="sso-provider">
-                          <span className="sso-mark" aria-hidden="true">
-                            {kindMark(provider.kind)}
-                          </span>
-                          <span className="sso-provider__text">
-                            <span className="sso-provider__name">{provider.name}</span>
-                            <span className="sso-mono sso-muted" translate="no">
-                              {provider.issuer}
+          <div className="sso-table-wrap">
+            <TableScroll title={t("sso.tab.providers")}>
+              <table className="sso-table" data-shortcuts="providers" {...rowMenu.trigger}>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span className="visually-hidden">{t("sso.providers.order")}</span>
+                    </th>
+                    <th scope="col">{t("sso.providers.name")}</th>
+                    <th scope="col">{t("sso.providers.kind")}</th>
+                    <th scope="col">{t("sso.providers.place")}</th>
+                    <th scope="col">{t("sso.providers.status")}</th>
+                    <th scope="col" className="sso-table__number">
+                      {t("sso.providers.people")}
+                    </th>
+                    <th scope="col">
+                      <span className="visually-hidden">{t("sso.providers.actions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {providers.map((provider) => {
+                    const status = providerStatus(t, provider);
+                    // LDAP signs in through the password form, never with a button of its own,
+                    // so it has no place among the buttons and no handle (board frame 5A).
+                    const directory = provider.kind === "ldap";
+                    if (provider.enabled && !directory) {
+                      place += 1;
+                    }
+                    return (
+                      <tr
+                        key={provider.id}
+                        {...rowMenu.row(provider.id)}
+                        className={dragged === provider.id ? "sso-table__row--dragged" : undefined}
+                        draggable={!directory}
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = "move";
+                          setDragged(provider.id);
+                        }}
+                        onDragEnd={() => setDragged(null)}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={(event) => onDrop(event, provider)}
+                      >
+                        <td className="sso-table__handle">
+                          {directory ? null : (
+                            <Button
+                              variant="ghost"
+                              className="icon-button"
+                              aria-label={t("sso.providers.moveNamed", { name: provider.name })}
+                              {...shortcutProps("providers.move")}
+                              title={t("sso.providers.moveHint", {
+                                keys: shortcutText("providers.move"),
+                              })}
+                              onKeyDown={(event) => onHandleKey(event, provider)}
+                            >
+                              <Icon name="chevronUpDown" />
+                            </Button>
+                          )}
+                        </td>
+                        <td>
+                          <span className="sso-provider">
+                            <span className="sso-mark" aria-hidden="true">
+                              {kindMark(provider.kind)}
+                            </span>
+                            <span className="sso-provider__text">
+                              <span className="sso-provider__name">{provider.name}</span>
+                              <span className="sso-mono sso-muted" translate="no">
+                                {provider.issuer}
+                              </span>
                             </span>
                           </span>
-                        </span>
-                      </td>
-                      <td>
-                        <span className="sso-pill">
-                          {kindLabel(t, provider.kind, provider.flavor)}
-                        </span>
-                      </td>
-                      <td>
-                        {!provider.enabled
-                          ? t("sso.providers.placeHidden")
-                          : directory
-                            ? t("sso.providers.placeForm")
-                            : t("sso.providers.placeButton", { place })}
-                      </td>
-                      <td>
-                        <span className="sso-status">
-                          <span className="ds-status" data-status={status.status}>
-                            <span className="ds-status__dot" aria-hidden="true" />
-                            <span>{status.text}</span>
+                        </td>
+                        <td>
+                          <span className="sso-pill">
+                            {kindLabel(t, provider.kind, provider.flavor)}
                           </span>
-                          <span className="sso-muted sso-small">
-                            {provider.lastSignInAt === null
-                              ? t("sso.providers.noSignIn")
-                              : t("sso.providers.lastSignIn", {
-                                  time: formatDateTime(provider.lastSignInAt, dateLocale, timeZone),
-                                })}
+                        </td>
+                        <td>
+                          {!provider.enabled
+                            ? t("sso.providers.placeHidden")
+                            : directory
+                              ? t("sso.providers.placeForm")
+                              : t("sso.providers.placeButton", { place })}
+                        </td>
+                        <td>
+                          <span className="sso-status">
+                            <span className="ds-status" data-status={status.status}>
+                              <span className="ds-status__dot" aria-hidden="true" />
+                              <span>{status.text}</span>
+                            </span>
+                            <span className="sso-muted sso-small">
+                              {provider.lastSignInAt === null
+                                ? t("sso.providers.noSignIn")
+                                : t("sso.providers.lastSignIn", {
+                                    time: formatDateTime(
+                                      provider.lastSignInAt,
+                                      dateLocale,
+                                      timeZone,
+                                    ),
+                                  })}
+                            </span>
                           </span>
-                        </span>
-                      </td>
-                      <td className="sso-table__number">{provider.people}</td>
-                      <td className="sso-table__actions">
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          aria-label={t("sso.providers.editNamed", { name: provider.name })}
-                          onClick={() => setEditing({ mode: "edit", provider, startTest: false })}
-                        >
-                          {t("sso.providers.edit")}
-                        </Button>
-                        <ToolbarMenu
-                          label={t("sso.providers.menu", { name: provider.name })}
-                          icon="more"
-                          entries={entriesOf(provider)}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableScroll>
+                        </td>
+                        <td className="sso-table__number">{provider.people}</td>
+                        <td className="sso-table__actions">
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            aria-label={t("sso.providers.editNamed", { name: provider.name })}
+                            onClick={() => setEditing({ mode: "edit", provider, startTest: false })}
+                          >
+                            {t("sso.providers.edit")}
+                          </Button>
+                          <ToolbarMenu
+                            label={t("sso.providers.menu", { name: provider.name })}
+                            icon="more"
+                            entries={entriesOf(provider)}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TableScroll>
+          </div>
         </Card>
       )}
       <p className="notice sso-info">

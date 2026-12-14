@@ -219,78 +219,80 @@ function RunsTable({
   }
   return (
     <Card>
-      <TableScroll title={t("sso.sync.runs")} className="sso-table-wrap">
-        <table className="sso-table" aria-label={t("sso.sync.runs")}>
-          <thead>
-            <tr>
-              <th scope="col">{t("sso.sync.col.start")}</th>
-              <th scope="col" className="sso-table__number">
-                {t("sso.sync.col.duration")}
-              </th>
-              <th scope="col" className="sso-table__number">
-                {t("sso.sync.col.checked")}
-              </th>
-              <th scope="col" className="sso-table__number">
-                {t("sso.sync.col.changed")}
-              </th>
-              <th scope="col" className="sso-table__number">
-                {t("sso.sync.col.deactivated")}
-              </th>
-              <th scope="col">{t("sso.sync.col.result")}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t("sso.providers.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {runs.map((run) => {
-              const status = RUN_STATUS[run.status];
-              return (
-                <tr key={run.id}>
-                  <td>{time(run.startedAt)}</td>
-                  <td className="sso-table__number">{seconds(run)}</td>
-                  <td className="sso-table__number">
-                    {run.status === "failed" ? "–" : run.checked}
-                  </td>
-                  <td className="sso-table__number">{run.changed}</td>
-                  <td className="sso-table__number">{run.deactivated}</td>
-                  <td>
-                    <span className="sso-status">
-                      <span className="ds-status" data-status={status.dot}>
-                        <span className="ds-status__dot" aria-hidden="true" />
-                        <span>{t(status.key)}</span>
+      <div className="sso-table-wrap">
+        <TableScroll title={t("sso.sync.runs")}>
+          <table className="sso-table" aria-label={t("sso.sync.runs")}>
+            <thead>
+              <tr>
+                <th scope="col">{t("sso.sync.col.start")}</th>
+                <th scope="col" className="sso-table__number">
+                  {t("sso.sync.col.duration")}
+                </th>
+                <th scope="col" className="sso-table__number">
+                  {t("sso.sync.col.checked")}
+                </th>
+                <th scope="col" className="sso-table__number">
+                  {t("sso.sync.col.changed")}
+                </th>
+                <th scope="col" className="sso-table__number">
+                  {t("sso.sync.col.deactivated")}
+                </th>
+                <th scope="col">{t("sso.sync.col.result")}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t("sso.providers.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {runs.map((run) => {
+                const status = RUN_STATUS[run.status];
+                return (
+                  <tr key={run.id}>
+                    <td>{time(run.startedAt)}</td>
+                    <td className="sso-table__number">{seconds(run)}</td>
+                    <td className="sso-table__number">
+                      {run.status === "failed" ? "–" : run.checked}
+                    </td>
+                    <td className="sso-table__number">{run.changed}</td>
+                    <td className="sso-table__number">{run.deactivated}</td>
+                    <td>
+                      <span className="sso-status">
+                        <span className="ds-status" data-status={status.dot}>
+                          <span className="ds-status__dot" aria-hidden="true" />
+                          <span>{t(status.key)}</span>
+                        </span>
+                        {run.status === "halted" ? (
+                          <span className="sso-muted sso-small">
+                            {t("sso.sync.haltedDetail", {
+                              count: run.wouldDeactivate,
+                              accounts: run.accounts,
+                              percent: Math.round(
+                                (100 * run.wouldDeactivate) / Math.max(1, run.accounts),
+                              ),
+                              threshold: run.threshold,
+                            })}
+                          </span>
+                        ) : run.status === "failed" && run.error !== null ? (
+                          <span className="sso-muted sso-small">
+                            {t("sso.sync.failedDetail", { error: run.error })}
+                          </span>
+                        ) : null}
                       </span>
+                    </td>
+                    <td className="sso-table__actions">
                       {run.status === "halted" ? (
-                        <span className="sso-muted sso-small">
-                          {t("sso.sync.haltedDetail", {
-                            count: run.wouldDeactivate,
-                            accounts: run.accounts,
-                            percent: Math.round(
-                              (100 * run.wouldDeactivate) / Math.max(1, run.accounts),
-                            ),
-                            threshold: run.threshold,
-                          })}
-                        </span>
-                      ) : run.status === "failed" && run.error !== null ? (
-                        <span className="sso-muted sso-small">
-                          {t("sso.sync.failedDetail", { error: run.error })}
-                        </span>
+                        <Button variant="ghost" size="small" onClick={() => onReview(run.id)}>
+                          {t("sso.sync.review")}
+                        </Button>
                       ) : null}
-                    </span>
-                  </td>
-                  <td className="sso-table__actions">
-                    {run.status === "halted" ? (
-                      <Button variant="ghost" size="small" onClick={() => onReview(run.id)}>
-                        {t("sso.sync.review")}
-                      </Button>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </TableScroll>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableScroll>
+      </div>
     </Card>
   );
 }
@@ -312,17 +314,16 @@ function DeactivatedTable({
       <p className="settings-hint">{t("sso.sync.deactivatedHint")}</p>
       {sync.deactivated.length === 0 ? null : (
         <Card>
-          <TableScroll
-            title={t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}
-            className="sso-table-wrap"
-          >
-            <PeopleTable
-              t={t}
-              people={sync.deactivated}
-              label={t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}
-              at={(person) => time(person.at)}
-            />
-          </TableScroll>
+          <div className="sso-table-wrap">
+            <TableScroll title={t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}>
+              <PeopleTable
+                t={t}
+                people={sync.deactivated}
+                label={t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}
+                at={(person) => time(person.at)}
+              />
+            </TableScroll>
+          </div>
         </Card>
       )}
     </section>
@@ -459,9 +460,11 @@ function ReviewDialog({
             </p>
           ) : null}
           <Card>
-            <TableScroll title={t("sso.sync.pending")} className="sso-table-wrap">
-              <PeopleTable t={t} people={data.pending} label={t("sso.sync.pending")} />
-            </TableScroll>
+            <div className="sso-table-wrap">
+              <TableScroll title={t("sso.sync.pending")}>
+                <PeopleTable t={t} people={data.pending} label={t("sso.sync.pending")} />
+              </TableScroll>
+            </div>
           </Card>
         </div>
       )}

@@ -42,9 +42,9 @@ export function PluginId({ id, muted = false }: { id: string; muted?: boolean })
 /** A table that scrolls sideways when the card is narrower than its columns (the kit's box). */
 export function TableScroll({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <KitTableScroll title={title} className="plugins-table-wrap">
-      {children}
-    </KitTableScroll>
+    <div className="plugins-table-wrap">
+      <KitTableScroll title={title}>{children}</KitTableScroll>
+    </div>
   );
 }
 

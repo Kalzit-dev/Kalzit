@@ -165,76 +165,78 @@ export function MappingsTab({
         </Card>
       ) : (
         <Card>
-          <TableScroll title={t("sso.tab.mappings")} className="sso-table-wrap">
-            <table className="sso-table" aria-label={t("sso.tab.mappings")}>
-              <thead>
-                <tr>
-                  <th scope="col">{t("sso.mappings.group")}</th>
-                  <th scope="col">{t("sso.mappings.org")}</th>
-                  <th scope="col">{t("sso.mappings.team")}</th>
-                  <th scope="col">{t("sso.mappings.role")}</th>
-                  <th scope="col">{t("sso.mappings.decides")}</th>
-                  <th scope="col" className="sso-table__number">
-                    {t("sso.mappings.people")}
-                  </th>
-                  <th scope="col">
-                    <span className="visually-hidden">{t("sso.providers.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((mapping) => (
-                  <tr key={mapping.id}>
-                    <td>
-                      <span className="sso-provider__text">
-                        <span className="sso-mono" translate="no">
-                          {mapping.group}
-                        </span>
-                        <span className="sso-muted sso-small">{mapping.providerName}</span>
-                      </span>
-                    </td>
-                    <td>{mapping.orgName}</td>
-                    <td>{mapping.teamName ?? "–"}</td>
-                    <td>{roleLabel(t, mapping.role, undefined)}</td>
-                    <td>
-                      {mapping.idpDecides ? (
-                        <span className="sso-decides">
-                          <Icon name="lock" />
-                          {t("sso.mappings.idpDecides")}
-                        </span>
-                      ) : (
-                        t("sso.mappings.kalzitAdds")
-                      )}
-                    </td>
-                    <td className="sso-table__number">{mapping.people}</td>
-                    <td className="sso-table__actions">
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        aria-label={t("sso.mappings.editNamed", { group: mapping.group })}
-                        onClick={() => setEditing({ mode: "edit", mapping })}
-                      >
-                        {t("sso.mappings.edit")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        aria-label={t("sso.mappings.removeNamed", { group: mapping.group })}
-                        aria-disabled={remove.isPending}
-                        onClick={() => {
-                          if (!remove.isPending) {
-                            remove.mutate(mapping);
-                          }
-                        }}
-                      >
-                        {t("sso.mappings.remove")}
-                      </Button>
-                    </td>
+          <div className="sso-table-wrap">
+            <TableScroll title={t("sso.tab.mappings")}>
+              <table className="sso-table" aria-label={t("sso.tab.mappings")}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("sso.mappings.group")}</th>
+                    <th scope="col">{t("sso.mappings.org")}</th>
+                    <th scope="col">{t("sso.mappings.team")}</th>
+                    <th scope="col">{t("sso.mappings.role")}</th>
+                    <th scope="col">{t("sso.mappings.decides")}</th>
+                    <th scope="col" className="sso-table__number">
+                      {t("sso.mappings.people")}
+                    </th>
+                    <th scope="col">
+                      <span className="visually-hidden">{t("sso.providers.actions")}</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
+                </thead>
+                <tbody>
+                  {list.map((mapping) => (
+                    <tr key={mapping.id}>
+                      <td>
+                        <span className="sso-provider__text">
+                          <span className="sso-mono" translate="no">
+                            {mapping.group}
+                          </span>
+                          <span className="sso-muted sso-small">{mapping.providerName}</span>
+                        </span>
+                      </td>
+                      <td>{mapping.orgName}</td>
+                      <td>{mapping.teamName ?? "–"}</td>
+                      <td>{roleLabel(t, mapping.role, undefined)}</td>
+                      <td>
+                        {mapping.idpDecides ? (
+                          <span className="sso-decides">
+                            <Icon name="lock" />
+                            {t("sso.mappings.idpDecides")}
+                          </span>
+                        ) : (
+                          t("sso.mappings.kalzitAdds")
+                        )}
+                      </td>
+                      <td className="sso-table__number">{mapping.people}</td>
+                      <td className="sso-table__actions">
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          aria-label={t("sso.mappings.editNamed", { group: mapping.group })}
+                          onClick={() => setEditing({ mode: "edit", mapping })}
+                        >
+                          {t("sso.mappings.edit")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          aria-label={t("sso.mappings.removeNamed", { group: mapping.group })}
+                          aria-disabled={remove.isPending}
+                          onClick={() => {
+                            if (!remove.isPending) {
+                              remove.mutate(mapping);
+                            }
+                          }}
+                        >
+                          {t("sso.mappings.remove")}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+          </div>
         </Card>
       )}
       <PreviewCard />

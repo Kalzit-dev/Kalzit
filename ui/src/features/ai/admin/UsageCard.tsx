@@ -102,46 +102,48 @@ export function UsageCard({
       ) : rows.length === 0 ? (
         <p className="ai-card__body settings-hint">{t("ai.admin.usage.none", { days })}</p>
       ) : (
-        <TableScroll title={t("ai.admin.usage.title")} className="ai-table-wrap">
-          <table className="ai-table">
-            <caption className="ai-table__caption">
-              {t("ai.admin.usage.summary", {
-                days,
-                requests: number.format(total.requests),
-                tokens: number.format(total.tokens),
-              })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("ai.admin.usage.day")}</th>
-                <th scope="col">{who}</th>
-                <th scope="col" className="ai-table__number">
-                  {t("ai.admin.usage.requests")}
-                </th>
-                <th scope="col" className="ai-table__number">
-                  {t("ai.admin.usage.inputTokens")}
-                </th>
-                <th scope="col" className="ai-table__number">
-                  {t("ai.admin.usage.outputTokens")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const id = row.orgId ?? row.userId ?? "";
-                return (
-                  <tr key={`${row.day}-${id}`}>
-                    <td>{dayFormat.format(new Date(`${row.day}T00:00:00Z`))}</td>
-                    <td>{nameOf(id)}</td>
-                    <td className="ai-table__number">{number.format(row.requests)}</td>
-                    <td className="ai-table__number">{number.format(row.inputTokens)}</td>
-                    <td className="ai-table__number">{number.format(row.outputTokens)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
+        <div className="ai-table-wrap">
+          <TableScroll title={t("ai.admin.usage.title")}>
+            <table className="ai-table">
+              <caption className="ai-table__caption">
+                {t("ai.admin.usage.summary", {
+                  days,
+                  requests: number.format(total.requests),
+                  tokens: number.format(total.tokens),
+                })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("ai.admin.usage.day")}</th>
+                  <th scope="col">{who}</th>
+                  <th scope="col" className="ai-table__number">
+                    {t("ai.admin.usage.requests")}
+                  </th>
+                  <th scope="col" className="ai-table__number">
+                    {t("ai.admin.usage.inputTokens")}
+                  </th>
+                  <th scope="col" className="ai-table__number">
+                    {t("ai.admin.usage.outputTokens")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const id = row.orgId ?? row.userId ?? "";
+                  return (
+                    <tr key={`${row.day}-${id}`}>
+                      <td>{dayFormat.format(new Date(`${row.day}T00:00:00Z`))}</td>
+                      <td>{nameOf(id)}</td>
+                      <td className="ai-table__number">{number.format(row.requests)}</td>
+                      <td className="ai-table__number">{number.format(row.inputTokens)}</td>
+                      <td className="ai-table__number">{number.format(row.outputTokens)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
       )}
       {footer === undefined ? null : <div className="ai-card__foot">{footer}</div>}
     </Card>

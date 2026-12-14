@@ -49,20 +49,22 @@ export function PrivacyNotice({
         </div>
         <span className="ai-chip">{t("ai.admin.privacy.forEveryone")}</span>
       </div>
-      <TableScroll title={t("ai.admin.privacy.title")} className="ai-table-wrap">
-        <table className="ai-table ai-table--plain">
-          <tbody>
-            {functions.map((row) => (
-              <tr key={row.name}>
-                <th scope="row" className="ai-table__label">
-                  {row.name}
-                </th>
-                <td>{row.text}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableScroll>
+      <div className="ai-table-wrap">
+        <TableScroll title={t("ai.admin.privacy.title")}>
+          <table className="ai-table ai-table--plain">
+            <tbody>
+              {functions.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row" className="ai-table__label">
+                    {row.name}
+                  </th>
+                  <td>{row.text}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
+      </div>
       {noticeText === undefined ? null : (
         <NoticeTextRow setting={noticeText} changes={changes} found={found} rowId={rowId} />
       )}

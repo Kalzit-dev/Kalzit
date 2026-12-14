@@ -158,69 +158,71 @@ export function ReportRunsPage() {
         </p>
       ) : null}
       {items.length === 0 ? null : (
-        <TableScroll title={stored.name} className="alert-card alert-table-wrap">
-          <table className="alert-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("reports.runs.time")}</th>
-                <th scope="col">{t("reports.runs.trigger")}</th>
-                <th scope="col" className="alert-num">
-                  {t("reports.runs.duration")}
-                </th>
-                <th scope="col">{t("reports.runs.delivered")}</th>
-                <th scope="col" className="alert-num">
-                  {t("reports.runs.size")}
-                </th>
-                <th scope="col">{t("reports.runs.result")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((run) => {
-                const took = runSeconds(run);
-                return (
-                  <tr key={run.id}>
-                    <td className="alert-num-left">
-                      {time.clock(run.scheduledFor ?? run.createdAt)}
-                    </td>
-                    <td>
-                      {t(run.trigger === "manual" ? "reports.menu.send" : "reports.col.schedule")}
-                      {run.attempt > 1 ? (
-                        <span className="alert-sub">{t("reports.runs.retry")}</span>
-                      ) : null}
-                    </td>
-                    <td className="alert-num">{took === null ? "–" : seconds.format(took)}</td>
-                    <td className="alert-num-left">
-                      {active(run) || run.status === "skipped" || run.status === "suspended"
-                        ? "–"
-                        : t("reports.runs.sent", { sent: run.sent, all: run.recipients })}
-                      {run.skippedRecipients > 0 ? (
-                        <span className="alert-sub">
-                          {t("reports.runs.skipped", { count: run.skippedRecipients })}
-                        </span>
-                      ) : null}
-                      {run.csvWithheld > 0 ? (
-                        <span className="alert-sub">
-                          {t("reports.runs.pdfOnly", { count: run.csvWithheld })}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="alert-num">
-                      {run.attachmentBytes === null
-                        ? "–"
-                        : formatBytes(run.attachmentBytes, language)}
-                    </td>
-                    <td>
-                      <StateLabel state={run.status} quiet={run.status === "ok"} />
-                      {run.error === null ? null : (
-                        <span className="alert-sub">{codeText(t, run.error)}</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
+        <div className="alert-card alert-table-wrap">
+          <TableScroll title={stored.name}>
+            <table className="alert-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("reports.runs.time")}</th>
+                  <th scope="col">{t("reports.runs.trigger")}</th>
+                  <th scope="col" className="alert-num">
+                    {t("reports.runs.duration")}
+                  </th>
+                  <th scope="col">{t("reports.runs.delivered")}</th>
+                  <th scope="col" className="alert-num">
+                    {t("reports.runs.size")}
+                  </th>
+                  <th scope="col">{t("reports.runs.result")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((run) => {
+                  const took = runSeconds(run);
+                  return (
+                    <tr key={run.id}>
+                      <td className="alert-num-left">
+                        {time.clock(run.scheduledFor ?? run.createdAt)}
+                      </td>
+                      <td>
+                        {t(run.trigger === "manual" ? "reports.menu.send" : "reports.col.schedule")}
+                        {run.attempt > 1 ? (
+                          <span className="alert-sub">{t("reports.runs.retry")}</span>
+                        ) : null}
+                      </td>
+                      <td className="alert-num">{took === null ? "–" : seconds.format(took)}</td>
+                      <td className="alert-num-left">
+                        {active(run) || run.status === "skipped" || run.status === "suspended"
+                          ? "–"
+                          : t("reports.runs.sent", { sent: run.sent, all: run.recipients })}
+                        {run.skippedRecipients > 0 ? (
+                          <span className="alert-sub">
+                            {t("reports.runs.skipped", { count: run.skippedRecipients })}
+                          </span>
+                        ) : null}
+                        {run.csvWithheld > 0 ? (
+                          <span className="alert-sub">
+                            {t("reports.runs.pdfOnly", { count: run.csvWithheld })}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="alert-num">
+                        {run.attachmentBytes === null
+                          ? "–"
+                          : formatBytes(run.attachmentBytes, language)}
+                      </td>
+                      <td>
+                        <StateLabel state={run.status} quiet={run.status === "ok"} />
+                        {run.error === null ? null : (
+                          <span className="alert-sub">{codeText(t, run.error)}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
       )}
       {runs.hasNextPage ? (
         <div className="alert-row-actions report-more">

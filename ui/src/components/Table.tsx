@@ -183,8 +183,6 @@ export function TableCell({
 export interface TableScrollProps {
   /** The table's name; the scroll box is a region named after it ("Applies, table"). */
   title: string;
-  /** Further classes for the place the box sits in (layout and frame only). */
-  className?: string | undefined;
   children: ReactNode;
 }
 
@@ -192,9 +190,9 @@ export interface TableScrollProps {
  * The box around a table that scrolls sideways when its place is narrower than the columns. It is
  * a region of its own named after the table, and while the table is wider than the box, it is in
  * the tab order, so keyboard users can scroll it too (WCAG 2.1.1); its focus ring is the neutral
- * one of every element.
+ * one of every element. A frame or card look stays on an element of the area around it.
  */
-export function TableScroll({ title, className, children }: TableScrollProps) {
+export function TableScroll({ title, children }: TableScrollProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLElement>(null);
   const [overflows, setOverflows] = useState(false);
@@ -225,7 +223,7 @@ export function TableScroll({ title, className, children }: TableScrollProps) {
   return (
     <section
       ref={ref}
-      className={join("table-scroll", className)}
+      className="table-scroll"
       aria-label={t("common.table.scrollLabel", { title })}
       tabIndex={overflows ? 0 : undefined}
     >

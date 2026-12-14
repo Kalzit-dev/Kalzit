@@ -107,47 +107,51 @@ export function ServiceAccountsPage() {
       ) : accounts.length === 0 ? (
         <p className="admin-empty">{t("admin.serviceAccounts.empty")}</p>
       ) : (
-        <TableScroll title={t("admin.serviceAccounts.title")} className="admin-table-card">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("admin.serviceAccounts.account")}</th>
-                <th scope="col">{t("admin.serviceAccounts.role")}</th>
-                <th scope="col">{t("admin.serviceAccounts.tokens")}</th>
-                <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
-                <th scope="col">{t("admin.serviceAccounts.createdBy")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((account) => (
-                <tr
-                  key={account.id}
-                  className="admin-table__row"
-                  data-selected={account.id === selected}
-                >
-                  <td>
-                    <button
-                      type="button"
-                      className="admin-table__pick"
-                      aria-pressed={account.id === selected}
-                      onClick={() => setSelected(account.id === selected ? null : account.id)}
-                    >
-                      <Icon name="robot" />
-                      {account.name}
-                    </button>
-                    {account.disabled ? <Badge>{t("admin.serviceAccounts.disabled")}</Badge> : null}
-                  </td>
-                  <td>{roleLabel(t, account.role, roles.data)}</td>
-                  <td>
-                    <TokenCount t={t} account={account} now={now} />
-                  </td>
-                  <td className="admin-table__muted">{ago(account.lastUsedAt)}</td>
-                  <td className="admin-table__muted">{account.createdByName ?? "–"}</td>
+        <div className="admin-table-card">
+          <TableScroll title={t("admin.serviceAccounts.title")}>
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("admin.serviceAccounts.account")}</th>
+                  <th scope="col">{t("admin.serviceAccounts.role")}</th>
+                  <th scope="col">{t("admin.serviceAccounts.tokens")}</th>
+                  <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
+                  <th scope="col">{t("admin.serviceAccounts.createdBy")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+              </thead>
+              <tbody>
+                {accounts.map((account) => (
+                  <tr
+                    key={account.id}
+                    className="admin-table__row"
+                    data-selected={account.id === selected}
+                  >
+                    <td>
+                      <button
+                        type="button"
+                        className="admin-table__pick"
+                        aria-pressed={account.id === selected}
+                        onClick={() => setSelected(account.id === selected ? null : account.id)}
+                      >
+                        <Icon name="robot" />
+                        {account.name}
+                      </button>
+                      {account.disabled ? (
+                        <Badge>{t("admin.serviceAccounts.disabled")}</Badge>
+                      ) : null}
+                    </td>
+                    <td>{roleLabel(t, account.role, roles.data)}</td>
+                    <td>
+                      <TokenCount t={t} account={account} now={now} />
+                    </td>
+                    <td className="admin-table__muted">{ago(account.lastUsedAt)}</td>
+                    <td className="admin-table__muted">{account.createdByName ?? "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
       )}
       {list.hasMore ? (
         <Button aria-disabled={list.loadingMore} onClick={list.loadMore}>
@@ -338,92 +342,96 @@ function AccountDetail({
         {account.tokens.length === 0 ? (
           <p className="admin-empty">{t("admin.serviceAccounts.noTokensYet")}</p>
         ) : (
-          <TableScroll title={t("admin.serviceAccounts.tokens")} className="admin-table-card">
-            <table className="admin-table" aria-label={t("admin.serviceAccounts.tokens")}>
-              <thead>
-                <tr>
-                  <th scope="col">{t("admin.serviceAccounts.token")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.expires")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.allowedIps")}</th>
-                  <th scope="col">
-                    <span className="visually-hidden">{t("admin.serviceAccounts.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {account.tokens.map((token) => {
-                  const active = tokenActive(token, now);
-                  const name = (
-                    <td>
-                      <div className={active ? "admin-table__strong" : undefined}>{token.name}</div>
-                      <div className="admin-table__mono" translate="no">{`${token.prefix}…`}</div>
-                    </td>
-                  );
-                  if (!active) {
-                    const ended =
-                      token.revokedAt !== null
-                        ? t("admin.serviceAccounts.revokedOn", {
-                            date: formatDateTime(token.revokedAt, dateLocale, timeZone),
-                            name: token.revokedByName ?? "–",
-                          })
-                        : t("admin.serviceAccounts.expiredOn", {
-                            date: formatDateTime(token.expiresAt, dateLocale, timeZone),
-                          });
+          <div className="admin-table-card">
+            <TableScroll title={t("admin.serviceAccounts.tokens")}>
+              <table className="admin-table" aria-label={t("admin.serviceAccounts.tokens")}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("admin.serviceAccounts.token")}</th>
+                    <th scope="col">{t("admin.serviceAccounts.expires")}</th>
+                    <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
+                    <th scope="col">{t("admin.serviceAccounts.allowedIps")}</th>
+                    <th scope="col">
+                      <span className="visually-hidden">{t("admin.serviceAccounts.actions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {account.tokens.map((token) => {
+                    const active = tokenActive(token, now);
+                    const name = (
+                      <td>
+                        <div className={active ? "admin-table__strong" : undefined}>
+                          {token.name}
+                        </div>
+                        <div className="admin-table__mono" translate="no">{`${token.prefix}…`}</div>
+                      </td>
+                    );
+                    if (!active) {
+                      const ended =
+                        token.revokedAt !== null
+                          ? t("admin.serviceAccounts.revokedOn", {
+                              date: formatDateTime(token.revokedAt, dateLocale, timeZone),
+                              name: token.revokedByName ?? "–",
+                            })
+                          : t("admin.serviceAccounts.expiredOn", {
+                              date: formatDateTime(token.expiresAt, dateLocale, timeZone),
+                            });
+                      return (
+                        <tr key={token.id} className="admin-table__row admin-table__row--ended">
+                          {name}
+                          <td colSpan={3}>{ended}</td>
+                          <td />
+                        </tr>
+                      );
+                    }
                     return (
-                      <tr key={token.id} className="admin-table__row admin-table__row--ended">
+                      <tr key={token.id} className="admin-table__row">
                         {name}
-                        <td colSpan={3}>{ended}</td>
-                        <td />
+                        <td className="admin-table__nowrap">
+                          {formatDateTime(token.expiresAt, dateLocale, timeZone)}
+                          <div className="admin-table__muted">
+                            {t("admin.serviceAccounts.inDays", {
+                              count: daysUntil(token.expiresAt, now),
+                            })}
+                          </div>
+                        </td>
+                        <td className="admin-table__nowrap">
+                          {ago(token.lastUsedAt)}
+                          {token.lastUsedAddress === null ? null : (
+                            <div className="admin-table__mono">{token.lastUsedAddress}</div>
+                          )}
+                        </td>
+                        <td className="admin-table__mono">
+                          {token.allowedIps.length === 0
+                            ? t("admin.serviceAccounts.anywhere")
+                            : token.allowedIps.join(", ")}
+                        </td>
+                        <td className="admin-table__actions">
+                          {canAct ? (
+                            <Button
+                              variant="ghost-danger"
+                              size="small"
+                              className="admin-danger-text"
+                              aria-label={t("admin.serviceAccounts.revokeNamed", {
+                                name: token.name,
+                              })}
+                              onClick={() => {
+                                revoke.reset();
+                                setRevoking(token);
+                              }}
+                            >
+                              {t("admin.serviceAccounts.revoke")}
+                            </Button>
+                          ) : null}
+                        </td>
                       </tr>
                     );
-                  }
-                  return (
-                    <tr key={token.id} className="admin-table__row">
-                      {name}
-                      <td className="admin-table__nowrap">
-                        {formatDateTime(token.expiresAt, dateLocale, timeZone)}
-                        <div className="admin-table__muted">
-                          {t("admin.serviceAccounts.inDays", {
-                            count: daysUntil(token.expiresAt, now),
-                          })}
-                        </div>
-                      </td>
-                      <td className="admin-table__nowrap">
-                        {ago(token.lastUsedAt)}
-                        {token.lastUsedAddress === null ? null : (
-                          <div className="admin-table__mono">{token.lastUsedAddress}</div>
-                        )}
-                      </td>
-                      <td className="admin-table__mono">
-                        {token.allowedIps.length === 0
-                          ? t("admin.serviceAccounts.anywhere")
-                          : token.allowedIps.join(", ")}
-                      </td>
-                      <td className="admin-table__actions">
-                        {canAct ? (
-                          <Button
-                            variant="ghost-danger"
-                            size="small"
-                            className="admin-danger-text"
-                            aria-label={t("admin.serviceAccounts.revokeNamed", {
-                              name: token.name,
-                            })}
-                            onClick={() => {
-                              revoke.reset();
-                              setRevoking(token);
-                            }}
-                          >
-                            {t("admin.serviceAccounts.revoke")}
-                          </Button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableScroll>
+                  })}
+                </tbody>
+              </table>
+            </TableScroll>
+          </div>
         )}
       </div>
       <div className="admin-sa-card__row admin-sa-card__row--plain">

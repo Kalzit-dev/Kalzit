@@ -129,111 +129,113 @@ export function ProvidersCard({
     );
   } else {
     body = (
-      <TableScroll title={t("ai.admin.providers.title")} className="ai-table-wrap">
-        <table className="ai-table">
-          <thead>
-            <tr>
-              <th scope="col">{t("ai.admin.providers.name")}</th>
-              <th scope="col">{t("ai.admin.providers.kind")}</th>
-              <th scope="col">{t("ai.admin.providers.baseUrl")}</th>
-              <th scope="col">{t("ai.admin.providers.model")}</th>
-              <th scope="col">{t("ai.admin.providers.leaves")}</th>
-              <th scope="col">{t("ai.admin.providers.status")}</th>
-              {canWrite ? (
-                <th scope="col">
-                  <span className="visually-hidden">{t("ai.admin.providers.actions")}</span>
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {providers.data.map((provider) => {
-              const status = providerStatus(t, provider);
-              return (
-                <tr key={provider.id}>
-                  <td>
-                    <span className="ai-provider">
-                      <span className="ai-avatar" aria-hidden="true">
-                        {initials(provider.name)}
+      <div className="ai-table-wrap">
+        <TableScroll title={t("ai.admin.providers.title")}>
+          <table className="ai-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("ai.admin.providers.name")}</th>
+                <th scope="col">{t("ai.admin.providers.kind")}</th>
+                <th scope="col">{t("ai.admin.providers.baseUrl")}</th>
+                <th scope="col">{t("ai.admin.providers.model")}</th>
+                <th scope="col">{t("ai.admin.providers.leaves")}</th>
+                <th scope="col">{t("ai.admin.providers.status")}</th>
+                {canWrite ? (
+                  <th scope="col">
+                    <span className="visually-hidden">{t("ai.admin.providers.actions")}</span>
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {providers.data.map((provider) => {
+                const status = providerStatus(t, provider);
+                return (
+                  <tr key={provider.id}>
+                    <td>
+                      <span className="ai-provider">
+                        <span className="ai-avatar" aria-hidden="true">
+                          {initials(provider.name)}
+                        </span>
+                        <span className="ai-provider__text">
+                          <span className="ai-table__name">
+                            <span>{provider.name}</span>
+                            {provider.isDefault ? (
+                              <span className="ai-chip">{t("ai.admin.providers.default")}</span>
+                            ) : null}
+                          </span>
+                          {provider.leavesOwnNetwork === undefined ? null : (
+                            <span className="ai-muted ai-small">
+                              {provider.leavesOwnNetwork
+                                ? t("ai.admin.providers.cloud")
+                                : t("ai.admin.providers.ownNetwork")}
+                            </span>
+                          )}
+                        </span>
                       </span>
-                      <span className="ai-provider__text">
-                        <span className="ai-table__name">
-                          <span>{provider.name}</span>
-                          {provider.isDefault ? (
-                            <span className="ai-chip">{t("ai.admin.providers.default")}</span>
+                    </td>
+                    <td>{kindLabel(t, provider.kind)}</td>
+                    <td>
+                      <span className="ai-mono ai-muted" translate="no">
+                        {provider.baseUrl}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="ai-mono" translate="no">
+                        {provider.model}
+                      </span>
+                    </td>
+                    <td>
+                      {provider.leavesOwnNetwork === false ? (
+                        t("ai.admin.providers.leavesNo")
+                      ) : (
+                        <span>
+                          {t("ai.admin.providers.leavesYes")}
+                          {" · "}
+                          <span className="ai-mono" translate="no">
+                            {providerHost(provider.baseUrl)}
+                          </span>
+                          {provider.leavesOwnNetworkEstimated === true ? (
+                            <span className="ai-muted ai-small">
+                              {" "}
+                              {t("ai.admin.providers.estimated")}
+                            </span>
                           ) : null}
                         </span>
-                        {provider.leavesOwnNetwork === undefined ? null : (
+                      )}
+                    </td>
+                    <td>
+                      <span className="ai-table__status">
+                        <span className="ds-status" data-status={status.status}>
+                          <span className="ds-status__dot" aria-hidden="true" />
+                          <span>{status.text}</span>
+                        </span>
+                        {provider.lastTest === undefined ? null : (
                           <span className="ai-muted ai-small">
-                            {provider.leavesOwnNetwork
-                              ? t("ai.admin.providers.cloud")
-                              : t("ai.admin.providers.ownNetwork")}
+                            {timeFormat.format(provider.lastTest.at)}
                           </span>
                         )}
                       </span>
-                    </span>
-                  </td>
-                  <td>{kindLabel(t, provider.kind)}</td>
-                  <td>
-                    <span className="ai-mono ai-muted" translate="no">
-                      {provider.baseUrl}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="ai-mono" translate="no">
-                      {provider.model}
-                    </span>
-                  </td>
-                  <td>
-                    {provider.leavesOwnNetwork === false ? (
-                      t("ai.admin.providers.leavesNo")
-                    ) : (
-                      <span>
-                        {t("ai.admin.providers.leavesYes")}
-                        {" · "}
-                        <span className="ai-mono" translate="no">
-                          {providerHost(provider.baseUrl)}
-                        </span>
-                        {provider.leavesOwnNetworkEstimated === true ? (
-                          <span className="ai-muted ai-small">
-                            {" "}
-                            {t("ai.admin.providers.estimated")}
-                          </span>
-                        ) : null}
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <span className="ai-table__status">
-                      <span className="ds-status" data-status={status.status}>
-                        <span className="ds-status__dot" aria-hidden="true" />
-                        <span>{status.text}</span>
-                      </span>
-                      {provider.lastTest === undefined ? null : (
-                        <span className="ai-muted ai-small">
-                          {timeFormat.format(provider.lastTest.at)}
-                        </span>
-                      )}
-                    </span>
-                  </td>
-                  {canWrite ? (
-                    <td className="ai-table__actions">
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        aria-label={t("ai.admin.providers.editNamed", { name: provider.name })}
-                        onClick={() => setEditing({ mode: "edit", provider })}
-                      >
-                        {t("ai.admin.providers.edit")}
-                      </Button>
                     </td>
-                  ) : null}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </TableScroll>
+                    {canWrite ? (
+                      <td className="ai-table__actions">
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          aria-label={t("ai.admin.providers.editNamed", { name: provider.name })}
+                          onClick={() => setEditing({ mode: "edit", provider })}
+                        >
+                          {t("ai.admin.providers.edit")}
+                        </Button>
+                      </td>
+                    ) : null}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableScroll>
+      </div>
     );
   }
 

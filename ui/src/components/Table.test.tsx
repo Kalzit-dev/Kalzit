@@ -202,12 +202,12 @@ describe("TableScroll", () => {
   it("is a region named after its table, in the tab order only while the table is wider", () => {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     render(
-      <TableScroll title="Applies" className="place">
+      <TableScroll title="Applies">
         <People />
       </TableScroll>,
     );
     const box = screen.getByRole("region", { name: "Applies, table" });
-    expect(box.className).toBe("table-scroll place");
+    expect(box.className).toBe("table-scroll");
     expect(box.getAttribute("tabindex")).toBeNull();
     measure(box, 900, 600);
     expect(box.getAttribute("tabindex")).toBe("0");

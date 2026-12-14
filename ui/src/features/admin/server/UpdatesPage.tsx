@@ -1228,82 +1228,84 @@ function History({
       {shown.length === 0 ? (
         <p className="updates-muted updates-history__empty">{t("admin.updates.history.none")}</p>
       ) : (
-        <TableScroll title={t("admin.updates.history.title")} className="updates-table-wrap">
-          <table className="updates-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("admin.updates.history.version")}</th>
-                <th scope="col">{t("admin.updates.history.date")}</th>
-                <th scope="col">{t("admin.updates.history.kind")}</th>
-                <th scope="col">{t("admin.updates.history.by")}</th>
-                <th scope="col">{t("admin.updates.history.result")}</th>
-                <th scope="col">{t("admin.updates.history.duration")}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t("admin.updates.history.action")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((h) => {
-                const target = targets.get(h.version);
-                const offerReturn =
-                  h.outcome === "installed" &&
-                  target !== undefined &&
-                  target.restorePossible &&
-                  !returned.has(h.version);
-                if (offerReturn) {
-                  returned.add(h.version);
-                }
-                const current = h.outcome === "installed" && h.version === data.installed.version;
-                return (
-                  <tr key={`${h.version}-${h.at}`}>
-                    <td>
-                      <span className="updates-mono">{h.version}</span>
-                      {current ? (
-                        <Badge className="updates-history__current">
-                          {t("admin.updates.history.current")}
-                        </Badge>
-                      ) : null}
-                    </td>
-                    <td>{formatDateTime(h.at, dateLocale, timeZone)}</td>
-                    <td>{kindText(h)}</td>
-                    <td>{personName(data, h.actor, t)}</td>
-                    <td>
-                      <span className={h.outcome === "installed" ? "updates-ok" : "updates-warn"}>
-                        {t(OUTCOME_TEXT[h.outcome])}
-                      </span>
-                      {h.outcome === "installed" ? null : (
-                        <div className="updates-muted">
-                          {h.reasonCode === null
-                            ? (h.reason ?? "")
-                            : reasonOf(t, {
-                                reason: h.reasonCode,
-                                params: {},
-                                message: h.reason ?? "",
-                              })}
-                        </div>
-                      )}
-                    </td>
-                    <td className="updates-mono">
-                      {h.durationMs === null ? "" : formatDuration(h.durationMs)}
-                    </td>
-                    <td>
-                      {offerReturn && target !== undefined && data.mode.automatic ? (
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          onClick={() => onReturn(h.version, target.needsDatabaseRestore)}
-                        >
-                          {t("admin.updates.history.returnTo")}
-                        </Button>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
+        <div className="updates-table-wrap">
+          <TableScroll title={t("admin.updates.history.title")}>
+            <table className="updates-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("admin.updates.history.version")}</th>
+                  <th scope="col">{t("admin.updates.history.date")}</th>
+                  <th scope="col">{t("admin.updates.history.kind")}</th>
+                  <th scope="col">{t("admin.updates.history.by")}</th>
+                  <th scope="col">{t("admin.updates.history.result")}</th>
+                  <th scope="col">{t("admin.updates.history.duration")}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t("admin.updates.history.action")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((h) => {
+                  const target = targets.get(h.version);
+                  const offerReturn =
+                    h.outcome === "installed" &&
+                    target !== undefined &&
+                    target.restorePossible &&
+                    !returned.has(h.version);
+                  if (offerReturn) {
+                    returned.add(h.version);
+                  }
+                  const current = h.outcome === "installed" && h.version === data.installed.version;
+                  return (
+                    <tr key={`${h.version}-${h.at}`}>
+                      <td>
+                        <span className="updates-mono">{h.version}</span>
+                        {current ? (
+                          <Badge className="updates-history__current">
+                            {t("admin.updates.history.current")}
+                          </Badge>
+                        ) : null}
+                      </td>
+                      <td>{formatDateTime(h.at, dateLocale, timeZone)}</td>
+                      <td>{kindText(h)}</td>
+                      <td>{personName(data, h.actor, t)}</td>
+                      <td>
+                        <span className={h.outcome === "installed" ? "updates-ok" : "updates-warn"}>
+                          {t(OUTCOME_TEXT[h.outcome])}
+                        </span>
+                        {h.outcome === "installed" ? null : (
+                          <div className="updates-muted">
+                            {h.reasonCode === null
+                              ? (h.reason ?? "")
+                              : reasonOf(t, {
+                                  reason: h.reasonCode,
+                                  params: {},
+                                  message: h.reason ?? "",
+                                })}
+                          </div>
+                        )}
+                      </td>
+                      <td className="updates-mono">
+                        {h.durationMs === null ? "" : formatDuration(h.durationMs)}
+                      </td>
+                      <td>
+                        {offerReturn && target !== undefined && data.mode.automatic ? (
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            onClick={() => onReturn(h.version, target.needsDatabaseRestore)}
+                          >
+                            {t("admin.updates.history.returnTo")}
+                          </Button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
       )}
       {data.rollbackTargets.length > 0 && !data.mode.automatic ? (
         <p className="updates-hint">{t("admin.updates.history.manualReturn")}</p>
