@@ -5,7 +5,8 @@ import { expect, signInOwner, test } from "./support/test";
 /**
  * A bar chart with several queries draws the bars of every visible query, not only one of them,
  * and a free colour (`#rrggbb`) set through an override reaches the marks of the bar chart, the
- * pie chart and the stat, not only the time series.
+ * pie chart and the stat, not only the time series. With several queries every bar carries its
+ * value, the queries can stack, and an override for a category's name colours its pie slice.
  */
 let dashboardId = "";
 
@@ -46,7 +47,7 @@ test.beforeAll(async ({ world }) => {
           // A hidden query stays out of the drawing.
           target("D", perRegion("ROUND(MIN(amount)) AS smallest"), true),
         ],
-        options: { legend: { mode: "list", placement: "bottom", values: [] } },
+        options: { showValues: true, legend: { mode: "list", placement: "bottom", values: [] } },
       },
       {
         id: "bar-free",
@@ -75,6 +76,26 @@ test.beforeAll(async ({ world }) => {
         options: { colorMode: "value" },
         fieldConfig: override("total"),
       },
+      {
+        id: "stacked",
+        type: "bar",
+        title: "Stacked queries",
+        grid: { x: 0, y: 16, w: 12, h: 8 },
+        targets: [
+          target("A", perRegion("ROUND(SUM(amount)) AS total")),
+          target("B", perRegion("ROUND(MAX(amount) * 50) AS largest")),
+        ],
+        options: { stacking: "normal" },
+      },
+      {
+        id: "pie-slice",
+        type: "piechart",
+        title: "Pie with one region in a free colour",
+        grid: { x: 12, y: 16, w: 12, h: 8 },
+        targets: [target("A", perRegion("ROUND(SUM(amount)) AS total"))],
+        options: { labels: "none" },
+        fieldConfig: override("Ost"),
+      },
     ],
   });
   await owner.dispose();
@@ -94,6 +115,30 @@ test("a bar chart shows the bars of all its visible queries", async ({ page }) =
     .locator(".bar__rect")
     .evaluateAll((rects) => rects.map((rect) => getComputedStyle(rect).fill));
   expect(new Set(fills).size).toBe(3);
+  // Every bar of every query carries its value.
+  await expect(card.locator(".bar__value")).toHaveCount(REGIONS.length * 3);
+  await expect(card.locator(".panel-note")).toHaveCount(0);
+});
+
+test("stacked bars put the queries of a region on each other", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const bars = page.locator('[data-panel-id="stacked"] .bar__rect');
+  await expect(bars).toHaveCount(REGIONS.length * 2);
+  const xs = await bars.evaluateAll((rects) => rects.map((rect) => rect.getAttribute("x")));
+  // One column per region: both queries' parts stand at the same place.
+  expect(new Set(xs).size).toBe(REGIONS.length);
+});
+
+test("an override for a region's name colours its pie slice", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const slices = page.locator('[data-panel-id="pie-slice"] .pie__slice');
+  await expect(slices).toHaveCount(REGIONS.length);
+  const fills = await slices.evaluateAll((paths) =>
+    paths.map((path) => getComputedStyle(path).fill),
+  );
+  expect(fills.map((fill) => fill === FREE_RGB)).toEqual(REGIONS.map((r) => r === "Ost"));
 });
 
 test("a free colour from an override reaches bar, pie and stat", async ({ page }) => {

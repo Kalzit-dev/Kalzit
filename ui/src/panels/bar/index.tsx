@@ -15,6 +15,7 @@ import {
   type FieldOptions,
   fieldOptionsFor,
 } from "../fieldConfig/fieldConfig";
+import { STACKINGS, type Stacking } from "../fieldConfig/graphStyle";
 import { Legend, WithLegend } from "../fieldConfig/Legend";
 import { LegendTooltipEditor } from "../fieldConfig/LegendTooltipEditor";
 import {
@@ -54,6 +55,8 @@ export interface BarOptions {
   /** Each bar's value above it, where the bar is wide enough for the text. */
   showValues: boolean;
   categoryLabels: (typeof CATEGORY_LABELS)[number];
+  /** The series of a category side by side (off), on each other, or on each other to 100 %. */
+  stacking: Stacking;
   legend: LegendOptions;
   tooltip: TooltipOptions;
   /** A unit typed before the field options existed; the field options' unit wins. */
@@ -65,6 +68,7 @@ function parseOptions(stored: unknown): BarOptions {
   const options: BarOptions = {
     showValues: value.showValues === true,
     categoryLabels: CATEGORY_LABELS.find((c) => c === value.categoryLabels) ?? "auto",
+    stacking: STACKINGS.find((s) => s === value.stacking) ?? "none",
     legend: parseLegend(value),
     tooltip: parseTooltip(value),
   };
@@ -81,6 +85,10 @@ const PAD = 8;
 const VALUE_ROOM = 14;
 /** From a bar's end to the middle of its value's line, in px. */
 const VALUE_OFFSET = 6;
+/** Share of the chart's height the values at the bars' ends may take, turned ones included. */
+const MAX_VALUE_SHARE = 0.3;
+/** Room kept around a value written inside a bar, in px. */
+const INSIDE_ROOM = 4;
 /** Share of a category's width its bars take; the rest separates the categories. */
 const GROUP_FILL = 0.8;
 /** The gap between bars of one category, in px, where the bars are wide enough for it. */
@@ -98,6 +106,88 @@ export function barSlots(
   const step = span / Math.max(series, 1);
   const gap = series > 1 && step >= BAR_GAP * 4 ? BAR_GAP : 0;
   return { offset: (group - span) / 2, width: Math.max(step - gap, 1), step };
+}
+
+/** One bar or one part of a stacked bar, from one value to another on the value axis. */
+export interface BarSegment {
+  from: number;
+  to: number;
+}
+
+/**
+ * Where each value's bar runs, per series and category. Side by side (`none`) every bar stands
+ * on `base`; stacked, positive values pile up from zero and negative ones down from it, in the
+ * series' order; `percent` stacks each value's share of its category's total (of the absolute
+ * values) to 100. Missing values, and values a log axis cannot draw (≤ 0), have no bar.
+ */
+export function barSegments(
+  series: readonly (readonly (number | null)[])[],
+  categories: number,
+  stacking: Stacking,
+  base: number,
+  log: boolean,
+): (BarSegment | null)[][] {
+  const out = series.map((): (BarSegment | null)[] => []);
+  const drawn = (v: number | null | undefined): v is number =>
+    v !== null && v !== undefined && !(log && v <= 0);
+  for (let row = 0; row < categories; row++) {
+    let total = 0;
+    if (stacking === "percent") {
+      for (const values of series) {
+        const v = values[row];
+        if (drawn(v)) total += Math.abs(v);
+      }
+    }
+    let up = 0;
+    let down = 0;
+    series.forEach((values, index) => {
+      const v = values[row];
+      const segments = out[index] as (BarSegment | null)[];
+      if (!drawn(v)) {
+        segments.push(null);
+        return;
+      }
+      if (stacking === "none") {
+        segments.push({ from: base, to: v });
+        return;
+      }
+      const part = stacking === "percent" ? (total === 0 ? 0 : (v / total) * 100) : v;
+      if (part >= 0) {
+        segments.push({ from: up, to: up + part });
+        up += part;
+      } else {
+        segments.push({ from: down, to: down + part });
+        down += part;
+      }
+    });
+  }
+  return out;
+}
+
+/** Where a value is written: at its bar's end, inside its part of a stack, straight or turned. */
+export type ValuePlace = "end" | "endTurned" | "inside" | "insideTurned";
+
+/**
+ * A value at its bar's end (above it, or below a negative one): straight while it fits the bar's
+ * slot, so values of neighbouring bars never touch; else turned upright along the bar while the
+ * slot is a text line wide and the turned text fits the `room` at the bar's end. Null when it
+ * fits neither: the panel leaves it out and says how many values it left out (the tooltip
+ * still shows them).
+ */
+export function endPlace(textWidth: number, slot: number, room: number): ValuePlace | null {
+  if (textWidth <= slot) return "end";
+  if (slot >= LABEL_LINE && textWidth + VALUE_OFFSET <= room) return "endTurned";
+  return null;
+}
+
+/**
+ * A value inside its part of a stacked bar: straight where the part is a line high and wide
+ * enough, else turned where it is a line wide and tall enough; null where neither fits.
+ */
+export function insidePlace(textWidth: number, width: number, height: number): ValuePlace | null {
+  if (textWidth + INSIDE_ROOM <= width && height >= LABEL_LINE) return "inside";
+  if (width >= LABEL_LINE && textWidth + INSIDE_ROOM <= height) return "insideTurned";
+  return null;
 }
 
 interface BarSeries {
@@ -287,15 +377,57 @@ function BarPanel({
     return <EmptyPanel reason={emptyReason(frames, "noValues")} />;
   }
   const values = data.series.flatMap((s) => s.values).filter((v): v is number => v !== null);
-  // A loop, not a spread: many series of many bars would overflow the call stack.
-  let low = 0;
-  for (const v of values) if (v < low) low = v;
-  // The value axis from the panel's axis options (linear, log, log around zero, soft limits).
-  const axis = barAxis(values, config.defaults, 4);
+  const stacking = options.stacking;
+  const stacked = stacking !== "none";
+  const log = config.defaults.axisScale === "log";
+  // Side by side, bars stand on zero; a log axis has no zero, so they stand on its lower end,
+  // which needs the axis first. Stacked parts always start at zero (clamped onto a log axis).
+  const stackedSegments = stacked
+    ? barSegments(
+        data.series.map((s) => s.values),
+        data.categories.length,
+        stacking,
+        0,
+        log,
+      )
+    : null;
+  // The value axis from the panel's axis options (linear, log, log around zero, soft limits),
+  // over the values, or over the stacks' ends; a stack to 100 % ignores min and max.
+  const { min: _min, max: _max, ...free } = config.defaults;
+  const axis =
+    stackedSegments === null
+      ? barAxis(values, config.defaults, 4)
+      : barAxis(
+          [
+            ...stackedSegments.flat().flatMap((s) => (s === null ? [] : [s.to])),
+            ...(log ? values.filter((v) => v <= 0) : []),
+          ],
+          stacking === "percent" ? free : config.defaults,
+          4,
+        );
   const yMin = axis.min;
   const yMax = axis.max;
+  // A log axis has no zero: bars stand on its lower end.
+  const base = axis.spec.scale === "log" ? yMin : 0;
+  const segments =
+    stackedSegments ??
+    barSegments(
+      data.series.map((s) => s.values),
+      data.categories.length,
+      "none",
+      base,
+      axis.spec.scale === "log",
+    );
+  let low = 0;
+  // A loop, not a spread: many series of many bars would overflow the call stack.
+  for (const s of segments) for (const part of s) if (part !== null && part.to < low) low = part.to;
   const axisOptions = data.series[0]?.options ?? config.defaults;
-  const axisUnit = axisOptions.unit === "none" ? undefined : axisOptions.unit;
+  const percentAxis = stacking === "percent";
+  const axisUnit = percentAxis
+    ? "percent"
+    : axisOptions.unit === "none"
+      ? undefined
+      : axisOptions.unit;
   const measure = (text: string) => labelWidth(text, labelFont);
   // The value axis is as wide as its widest label (or the width set for it), so short labels
   // leave the bars more room, but never wider than a share of the chart: longer labels drop their
@@ -303,7 +435,7 @@ function BarPanel({
   const tickTexts = fitAxisLabels(
     axis.ticks,
     axisUnit,
-    axisOptions.decimals,
+    percentAxis ? undefined : axisOptions.decimals,
     dateLocale,
     Math.max((axis.width ?? Math.floor(width * MAX_AXIS_SHARE)) - AXIS_GAP, 0),
     measure,
@@ -314,7 +446,8 @@ function BarPanel({
   const axisLeft = room.left;
   const plotWidth = Math.max(width - axisLeft - room.right, 10);
   const group = plotWidth / data.categories.length;
-  const slots = barSlots(group, data.series.length);
+  // Stacked, each category has one bar as wide as a lone series' bar.
+  const slots = barSlots(group, stacked ? 1 : data.series.length);
   // The category names: straight while they fit, else turned or thinned out evenly, never cut
   // at the panel's edge.
   const names =
@@ -327,22 +460,67 @@ function BarPanel({
           height,
           room.right + group / 2,
         );
-  // Values below negative bars need room above the category names (or the bottom edge).
-  const valuesBelow = options.showValues && low < 0 ? VALUE_ROOM : 0;
-  const bottom = (names === null ? PAD : names.height) + valuesBelow;
-  // Values above the bars need room under the top edge.
-  const top = options.showValues ? PAD + VALUE_ROOM : PAD;
-  const plotHeight = Math.max(height - bottom - top, 10);
-  const clampY = (v: number) => Math.min(Math.max(v, yMin), yMax);
-  const y = (v: number) => top + plotHeight - axis.fraction(clampY(v)) * plotHeight;
-  // A log axis has no zero: bars stand on its lower end.
-  const base = axis.spec.scale === "log" ? yMin : 0;
-  const nameTop = top + plotHeight + valuesBelow;
   const shown = (s: BarSeries, value: number) =>
     displayValue(value, "number", s.options, dateLocale, {
       min: yMin,
       max: yMax,
     });
+  // Every bar's value, measured, where values are shown.
+  const texts = data.series.map((s, index) =>
+    (segments[index] ?? []).map((part, row) => {
+      const value = s.values[row];
+      if (!options.showValues || part === null || value === null || value === undefined) {
+        return null;
+      }
+      const text = displayText(shown(s, value));
+      return text === "" ? null : { text, width: measure(text) };
+    }),
+  );
+  // Side by side, values stand at the bars' ends: straight, or turned where the bars are narrow,
+  // with room kept above the plot (and below it for negative bars) for the longest of them.
+  const endRoom = Math.max(VALUE_ROOM, Math.floor(height * MAX_VALUE_SHARE));
+  let roomAbove = 0;
+  let roomBelow = 0;
+  const endPlaces = texts.map((row, index) =>
+    row.map((label, at) => {
+      if (stacked || label === null) return null;
+      const place = endPlace(label.width, slots.step, endRoom);
+      const need = place === "endTurned" ? label.width + VALUE_OFFSET : VALUE_ROOM;
+      const part = segments[index]?.[at];
+      if (place !== null && part !== null && part !== undefined) {
+        if (part.to < 0) roomBelow = Math.max(roomBelow, need);
+        else roomAbove = Math.max(roomAbove, need);
+      }
+      return place;
+    }),
+  );
+  // Values below negative bars need room above the category names (or the bottom edge).
+  const valuesBelow =
+    options.showValues && !stacked && low < 0 ? Math.max(VALUE_ROOM, roomBelow) : 0;
+  const bottom = (names === null ? PAD : names.height) + valuesBelow;
+  // Values above the bars need room under the top edge.
+  const top = options.showValues && !stacked ? PAD + Math.max(VALUE_ROOM, roomAbove) : PAD;
+  const plotHeight = Math.max(height - bottom - top, 10);
+  const clampY = (v: number) => Math.min(Math.max(v, yMin), yMax);
+  const y = (v: number) => top + plotHeight - axis.fraction(clampY(v)) * plotHeight;
+  const nameTop = top + plotHeight + valuesBelow;
+  // Stacked, values go inside their parts, where a part holds them.
+  const places = stacked
+    ? texts.map((row, index) =>
+        row.map((label, at) => {
+          const part = segments[index]?.[at];
+          if (label === null || part === null || part === undefined) return null;
+          return insidePlace(label.width, slots.width, Math.abs(y(part.to) - y(part.from)));
+        }),
+      )
+    : endPlaces;
+  // Values that fit nowhere are left out, and the panel says how many.
+  let left = 0;
+  texts.forEach((row, index) => {
+    row.forEach((label, at) => {
+      if (label !== null && places[index]?.[at] === null) left++;
+    });
+  });
 
   const items: ReadoutItem[] = data.categories.map((category, row) => ({
     label: category,
@@ -429,21 +607,22 @@ function BarPanel({
                     <g key={row} onPointerEnter={() => hover(row)}>
                       {data.series.map((s, index) => {
                         const value = s.values[row];
-                        if (value === null || value === undefined) {
+                        const part = segments[index]?.[row];
+                        if (
+                          value === null ||
+                          value === undefined ||
+                          part === null ||
+                          part === undefined
+                        ) {
                           return null;
                         }
-                        if (axis.spec.scale === "log" && value <= 0) {
-                          return null;
-                        }
-                        const barTop = y(Math.max(value, base));
-                        const barBottom = y(Math.min(value, base));
+                        const barTop = y(Math.max(part.from, part.to));
+                        const barBottom = y(Math.min(part.from, part.to));
                         const display = shown(s, value);
                         const look = valueColor(display, s.look);
-                        const x = x0 + index * slots.step;
-                        const text = options.showValues ? displayText(display) : "";
-                        // A value is written at its bar's end (above, or below a negative bar) only
-                        // where it fits the bar's width.
-                        const fits = text !== "" && labelWidth(text, labelFont) <= slots.step;
+                        const x = stacked ? x0 : x0 + index * slots.step;
+                        const label = texts[index]?.[row] ?? null;
+                        const place = places[index]?.[row] ?? null;
                         return (
                           // biome-ignore lint/suspicious/noArrayIndexKey: series order is fixed
                           <FreeColorGroup key={index} freeColor={look.freeColor}>
@@ -455,20 +634,17 @@ function BarPanel({
                               height={Math.max(barBottom - barTop, 1)}
                               onPointerEnter={() => hover(row, index)}
                             />
-                            {fits ? (
-                              <text
-                                className="ts__label"
+                            {label === null || place === null ? null : (
+                              <BarValue
+                                text={label.text}
+                                place={place}
                                 x={x + slots.width / 2}
-                                y={
-                                  value < 0
-                                    ? barBottom + VALUE_ROOM - VALUE_OFFSET
-                                    : barTop - VALUE_OFFSET
-                                }
-                                textAnchor="middle"
-                              >
-                                {text}
-                              </text>
-                            ) : null}
+                                top={barTop}
+                                bottom={barBottom}
+                                below={part.to < part.from}
+                                colorClass={look.colorClass}
+                              />
+                            )}
                           </FreeColorGroup>
                         );
                       })}
@@ -491,6 +667,13 @@ function BarPanel({
           )}
         </Readout>
       </WithLegend>
+      {left === 0 ? null : (
+        <p className="panel-note">
+          {t(left === 1 ? "panels.bar.valuesLeftOut.one" : "panels.bar.valuesLeftOut.other", {
+            count: left,
+          })}
+        </p>
+      )}
       {data.truncated ? (
         <p className="panel-note">{t("dashboards.panels.barsTruncated", { count: MAX_BARS })}</p>
       ) : null}
@@ -502,6 +685,71 @@ function BarPanel({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * One bar's value: at its end (above it, or below a bar that runs down), straight or turned to
+ * run away from the bar; or inside its part of a stack, in the text colour for that fill.
+ */
+function BarValue({
+  text,
+  place,
+  x,
+  top,
+  bottom,
+  below,
+  colorClass,
+}: {
+  text: string;
+  place: ValuePlace;
+  x: number;
+  top: number;
+  bottom: number;
+  below: boolean;
+  colorClass: string;
+}) {
+  if (place === "inside" || place === "insideTurned") {
+    const y = (top + bottom) / 2;
+    return (
+      <text
+        className={`bar__value bar__value--inside ${colorClass}`}
+        x={x}
+        y={y}
+        textAnchor="middle"
+        transform={
+          place === "insideTurned" ? `rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})` : undefined
+        }
+      >
+        {text}
+      </text>
+    );
+  }
+  if (place === "endTurned") {
+    // Upright, reading upwards: it starts just above the bar, or ends just below a bar that runs
+    // down.
+    const y = below ? bottom + VALUE_OFFSET : top - VALUE_OFFSET;
+    return (
+      <text
+        className="ts__label bar__value"
+        x={x}
+        y={y}
+        textAnchor={below ? "end" : "start"}
+        transform={`rotate(-90 ${x.toFixed(2)} ${y.toFixed(2)})`}
+      >
+        {text}
+      </text>
+    );
+  }
+  return (
+    <text
+      className="ts__label bar__value"
+      x={x}
+      y={below ? bottom + VALUE_ROOM - VALUE_OFFSET : top - VALUE_OFFSET}
+      textAnchor="middle"
+    >
+      {text}
+    </text>
   );
 }
 
@@ -559,6 +807,13 @@ function BarEditor({ options, onChange }: PanelEditorProps<BarOptions>) {
         label={t("dashboards.panels.showValues")}
         checked={options.showValues}
         onChange={(showValues) => onChange({ ...options, showValues })}
+      />
+      <SelectField
+        id={`${id}-stacking`}
+        label={t("panels.graph.stack")}
+        value={options.stacking}
+        choices={STACKINGS.map((s) => [s, t(`panels.graph.stack.${s}`)])}
+        onChange={(stacking) => onChange({ ...options, stacking })}
       />
       <SelectField
         id={`${id}-categories`}

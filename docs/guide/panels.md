@@ -147,9 +147,15 @@ hidden), orientation.
 ## Bar chart
 
 One bar per row, grouped by field. Options: **Orientation** (Horizontal, Vertical), **Category
-names** (as many as fit, hidden), **Show values on bars**, legend. A bar chart of one series takes
-the quiet monochrome look of the time series. Only the first rows are drawn when there are many;
-the panel says so.
+names** (as many as fit, hidden), **Stack series** (off: side by side; normal: on each other,
+positive values up and negative ones down; percent: each category to 100 %), **Show values on
+bars**, legend. A bar chart of one series takes the quiet monochrome look of the time series. Only
+the first rows are drawn when there are many; the panel says so.
+
+Values stand above their bars (below negative ones), straight where they fit the bar's width and
+turned upright where the bars are narrow, with several queries too; stacked, each value stands
+inside its part. A value that has no room even so (a bar narrower than a line of text, a part
+too short) is left out: the panel says how many, and the tooltip shows them.
 
 ## Table
 
@@ -177,7 +183,9 @@ population spread, a row count), the import report says so.
 **Shape** Pie or Donut. **Labels** None, Percent, Name or Value; **Label position** On the slices
 (a slice too small for its label leaves it out; the legend and tooltip still show it) or Beside
 the circle. The legend table can list the value, the share or both. **Value** reduces fields to
-slices when every field becomes one.
+slices when every field becomes one. Colours follow the field options: an override for a
+slice's name (such as `north`) colours that slice, an override for the value field or a fixed
+colour colours all of its slices, and value mappings and thresholds colour single slices.
 
 ## Histogram
 

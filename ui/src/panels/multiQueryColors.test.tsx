@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Frame } from "../api/generated/shapes";
-import { answerKey, barData } from "./bar";
+import { answerKey, barData, barSegments, endPlace, insidePlace } from "./bar";
 import { displayValue, type FieldConfig, type Thresholds } from "./fieldConfig/fieldConfig";
 import {
   colorLook,
@@ -12,7 +12,7 @@ import {
   valueColor,
 } from "./fieldConfig/seriesColor";
 import { nameFrame } from "./frame";
-import { pieSlices } from "./piechart";
+import { pieSlices, sliceLook } from "./piechart";
 import { getPanel } from "./registry";
 import type { AnyPanelPlugin } from "./types";
 
@@ -316,5 +316,171 @@ describe("free colours", () => {
       );
       expect(freeColorOf(mark)).toBe(FREE);
     }
+  });
+});
+
+describe("a bar chart's values with several queries (#657)", () => {
+  // Eight regions of three queries: each bar's slot is narrower than its value written straight.
+  const regions = ["n", "e", "s", "w", "ne", "nw", "se", "sw"];
+  const results = ["A", "B", "C"].map((refId, q) =>
+    query(
+      refId,
+      regions.map((region, row): [string, number] => [region, 10_001 + q * 100 + row]),
+    ),
+  );
+
+  it("writes the value of every bar of every query", () => {
+    const { container } = renderPanel("bar", results, NONE, { showValues: true });
+    const bars = container.querySelectorAll(".bar__rect");
+    expect(bars).toHaveLength(24);
+    const written = [...container.querySelectorAll(".bar__svg text")].map((t) => t.textContent);
+    for (const [q] of ["A", "B", "C"].entries()) {
+      for (const [row] of regions.entries()) {
+        const value = 10_001 + q * 100 + row;
+        expect(
+          written.some((text) => text?.replace(/\D/g, "") === String(value)),
+          `value ${value}`,
+        ).toBe(true);
+      }
+    }
+    expect(container.querySelector(".panel-note")).toBeNull();
+  });
+
+  it("turns a value upright where the bar is narrow, and leaves out only what fits nowhere", () => {
+    expect(endPlace(20, 30, 60)).toBe("end");
+    expect(endPlace(40, 20, 60)).toBe("endTurned");
+    // Narrower than a line of text, or longer than the room above the bars.
+    expect(endPlace(40, 10, 60)).toBeNull();
+    expect(endPlace(80, 20, 60)).toBeNull();
+  });
+
+  it("says how many values it left out", () => {
+    const many = ["A", "B", "C"].map((refId) =>
+      query(
+        refId,
+        Array.from({ length: 40 }, (_, row): [string, number] => [`r${row}`, 123_456 + row]),
+      ),
+    );
+    const { container } = renderPanel("bar", many, NONE, { showValues: true });
+    expect(container.querySelector(".panel-note")?.textContent).toMatch(/120/);
+    expect(container.querySelectorAll(".bar__value")).toHaveLength(0);
+  });
+});
+
+describe("stacked bars (#658)", () => {
+  const values = [
+    [1, 2, null],
+    [3, -4, 5],
+  ];
+
+  it("stand side by side when stacking is off", () => {
+    expect(barSegments(values, 3, "none", 0, false)).toEqual([
+      [{ from: 0, to: 1 }, { from: 0, to: 2 }, null],
+      [
+        { from: 0, to: 3 },
+        { from: 0, to: -4 },
+        { from: 0, to: 5 },
+      ],
+    ]);
+  });
+
+  it("pile positive values up and negative ones down", () => {
+    expect(barSegments(values, 3, "normal", 0, false)).toEqual([
+      [{ from: 0, to: 1 }, { from: 0, to: 2 }, null],
+      [
+        { from: 1, to: 4 },
+        { from: 0, to: -4 },
+        { from: 0, to: 5 },
+      ],
+    ]);
+  });
+
+  it("stack shares to 100 % of each category", () => {
+    const [first, second] = barSegments(values, 3, "percent", 0, false);
+    expect(first?.[0]).toEqual({ from: 0, to: 25 });
+    expect(second?.[0]).toEqual({ from: 25, to: 100 });
+    expect(first?.[1]?.to).toBeCloseTo((2 / 6) * 100);
+    expect(second?.[1]?.to).toBeCloseTo((-4 / 6) * 100);
+    expect(second?.[2]).toEqual({ from: 0, to: 100 });
+  });
+
+  it("is an option of the panel, off unless chosen", () => {
+    const plugin = getPanel("bar") as AnyPanelPlugin;
+    expect(plugin.options({})).toMatchObject({ stacking: "none" });
+    expect(plugin.options({ stacking: "percent" })).toMatchObject({ stacking: "percent" });
+    expect(plugin.options({ stacking: "sideways" })).toMatchObject({ stacking: "none" });
+  });
+
+  it("draws one bar per category with the queries on each other", () => {
+    const a = query("A", [
+      ["north", 1],
+      ["south", 2],
+    ]);
+    const b = query("B", [
+      ["north", 3],
+      ["south", 4],
+    ]);
+    const { container } = renderPanel("bar", [a, b], NONE, { stacking: "normal" });
+    const bars = [...container.querySelectorAll(".bar__rect")];
+    expect(bars).toHaveLength(4);
+    const at = (bar: Element, name: string) => Number(bar.getAttribute(name));
+    const [northA, northB] = bars;
+    // The same column, B standing on A.
+    expect(at(northA as Element, "x")).toBe(at(northB as Element, "x"));
+    expect(at(northB as Element, "y") + at(northB as Element, "height")).toBeCloseTo(
+      at(northA as Element, "y"),
+    );
+  });
+
+  it("writes values inside the parts that hold them", () => {
+    expect(insidePlace(20, 40, 20)).toBe("inside");
+    expect(insidePlace(40, 20, 60)).toBe("insideTurned");
+    expect(insidePlace(40, 10, 10)).toBeNull();
+  });
+});
+
+describe("a pie chart's colour overrides (#659)", () => {
+  const regions = query("A", [
+    ["north", 1],
+    ["south", 2],
+    ["west", 3],
+  ]);
+  const looks = (config: FieldConfig) => {
+    const slices = pieSlices([regions], config, "last", "en");
+    return slices.map((slice, index) => sliceLook(slice, index, slices.length));
+  };
+
+  it("colour one slice through an override of its name", () => {
+    const config: FieldConfig = {
+      defaults: {},
+      overrides: [{ matcher: { type: "name", value: "south" }, properties: { color: FREE } }],
+    };
+    expect(looks(config)).toEqual([
+      { colorClass: "series-1", freeColor: null },
+      { colorClass: FREE_CLASS, freeColor: FREE },
+      { colorClass: "series-3", freeColor: null },
+    ]);
+  });
+
+  it("colour the slices of a field through an override of the field or a fixed colour", () => {
+    const byField: FieldConfig = {
+      defaults: {},
+      overrides: [{ matcher: { type: "name", value: "value" }, properties: { color: FREE } }],
+    };
+    expect(looks(byField).every((look) => look.freeColor === FREE)).toBe(true);
+    expect(looks({ defaults: { color: "warn" }, overrides: [] })).toEqual(
+      Array.from({ length: 3 }, () => ({ colorClass: "tone--warn", freeColor: null })),
+    );
+  });
+
+  it("reach the drawn slices", () => {
+    const config: FieldConfig = {
+      defaults: {},
+      overrides: [{ matcher: { type: "name", value: "west" }, properties: { color: FREE } }],
+    };
+    const { container } = renderPanel("piechart", [regions], config);
+    const slices = [...container.querySelectorAll(".pie__slice")];
+    expect(slices).toHaveLength(3);
+    expect(slices.map((slice) => freeColorOf(slice))).toEqual(["", "", FREE]);
   });
 });
