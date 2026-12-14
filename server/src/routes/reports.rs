@@ -21,8 +21,8 @@ use crate::extract::JsonBody;
 use crate::net::RequestInfo;
 use crate::reports::gather::{self, Spec};
 use crate::reports::model::{
-    MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportRun,
-    ReportTimeRange, ReportsStatus, RunStatus, SendNow,
+    MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportPreview,
+    ReportRun, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
 };
 use crate::reports::run::{self, RUN_COLUMNS, RunRow, Stored};
 use crate::reports::{range, schedule};
@@ -35,7 +35,8 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::GET, "/orgs/{orgId}/reports", read, list),
         route(Method::POST, "/orgs/{orgId}/reports", write, create),
         route(Method::GET, "/orgs/{orgId}/reports/status", read, status),
-        // A draft as PDF, with the caller's own rights; nothing is stored or sent.
+        // A draft as PDF, with the caller's own rights; nothing is stored or sent. `?outcome=true`
+        // answers JSON with the file and what each panel came to (Redesign089 D5).
         route(Method::POST, "/orgs/{orgId}/reports/preview", write, preview).long_running(),
         route(Method::GET, "/orgs/{orgId}/reports/{reportId}", read, detail),
         route(Method::PUT, "/orgs/{orgId}/reports/{reportId}", write, update),
@@ -703,11 +704,21 @@ async fn runs(
     Ok(Json(Page { items: page.items.into_iter().map(RunRow::view).collect(), next_cursor: page.next_cursor }))
 }
 
+/// `?outcome=true` answers the preview as JSON with the outcome per panel (Redesign089 D5).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PreviewQuery {
+    #[serde(default)]
+    outcome: bool,
+}
+
 /// The PDF file of a draft, made with the caller's rights. Panels that fail show their reason in
-/// place, so the draft can be fixed.
+/// place, so the draft can be fixed. With `?outcome=true` the answer is a `ReportPreview`: the
+/// same file (base64) with what each panel came to, as a run would store it.
 async fn preview(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
+    QueryParams(q): QueryParams<PreviewQuery>,
     JsonBody(input): JsonBody<ReportInput>,
 ) -> ApiResult<Response> {
     if !crate::reports::enabled_for(&state, &ctx.org_id).await? {
@@ -733,6 +744,22 @@ async fn preview(
     let max = crate::reports::limits(&state).await?.max_attachment_bytes;
     let g = gather::gather(&state, &ctx, &spec, now, &gather::Budget::new(max, true)).await?;
     let (name, lang) = (c.name.clone(), input.language);
+    let file = crate::analysis::export::file_name(&c.name, "pdf");
+    // What the panels come to, as a run of this draft would store it. The CSV files are planned
+    // by name only: a preview draws the PDF, and the CSV names do not depend on the rows.
+    let formats = crate::reports::outcome::Formats {
+        pdf: true,
+        csv: c.formats.contains(&ReportFormat::Csv),
+    };
+    let csv_file = formats.csv.then(|| {
+        let (planned, _) = crate::reports::csv::plan(&g);
+        match planned.as_slice() {
+            [] => None,
+            [one] => Some(one.name.clone()),
+            _ => Some(file.trim_end_matches(".pdf").to_string() + ".zip"),
+        }
+    });
+    let outcome = q.outcome.then(|| crate::reports::outcome::made(&g, formats, Some(file.clone()), csv_file.flatten()));
     let rendered = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         crate::reports::pdf::render(&g, &crate::reports::pdf::Cover { title: &name, generated_at: now }, lang)
@@ -740,7 +767,22 @@ async fn preview(
     .await
     .map_err(|e| ApiError::internal("reports", e))?
     .map_err(|e| ApiError::internal("reports", e))?;
-    let file = crate::analysis::export::file_name(&c.name, "pdf");
+    if let Some(outcome) = outcome {
+        use base64::Engine;
+        let attachment = crate::mail::message::Attachment {
+            name: file,
+            content_type: "application/pdf",
+            data: rendered.bytes,
+        };
+        let attachment_bytes = i64::try_from(run::encoded_size(&[&attachment])).unwrap_or(i64::MAX);
+        let body = ReportPreview {
+            pdf: base64::engine::general_purpose::STANDARD.encode(&attachment.data),
+            pages: i64::try_from(rendered.pages).unwrap_or(i64::MAX),
+            attachment_bytes,
+            outcome,
+        };
+        return Ok(([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response());
+    }
     Ok((
         [
             (header::CONTENT_TYPE, "application/pdf".to_string()),

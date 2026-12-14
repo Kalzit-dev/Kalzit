@@ -68,6 +68,7 @@ export function fakeRun(id: string, patch: Partial<ReportRun> = {}): ReportRun {
     csvWithheld: 0,
     attachmentBytes: 214_000,
     pages: 3,
+    outcome: null,
     ...patch,
   };
 }

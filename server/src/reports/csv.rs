@@ -21,8 +21,56 @@ pub struct File {
 /// A panel left out of the CSV files, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeftOut {
+    pub panel_id: String,
     pub panel: String,
     pub code: &'static str,
+}
+
+/// One CSV file a report holds: which panel's table (by position in `Gathered::panels` and among
+/// the panel's frames) under which name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Planned {
+    pub panel: usize,
+    pub frame: usize,
+    pub name: String,
+}
+
+/// The CSV files of `g` by name, without writing them, and the panels left out. The names and
+/// the panels left out do not depend on the rows, so a preview cut to what a PDF draws plans the
+/// same files as a run.
+pub fn plan(g: &Gathered) -> (Vec<Planned>, Vec<LeftOut>) {
+    let mut out = Vec::new();
+    let mut left_out = Vec::new();
+    let mut names = BTreeSet::new();
+    for (index, panel) in g.panels.iter().enumerate() {
+        let title = if panel.title.trim().is_empty() { panel.id.clone() } else { panel.title.clone() };
+        let Content::Results(results) = &panel.content else {
+            // Text panels hold no table; a panel that could not run fails the whole run first.
+            continue;
+        };
+        if results.frames.is_empty() {
+            if !results.documents.is_empty() || !results.graphs.is_empty() || !results.traces.is_empty() {
+                left_out.push(LeftOut {
+                    panel_id: panel.id.clone(),
+                    panel: title,
+                    code: "reports.csv_needs_projection",
+                });
+            }
+            continue;
+        }
+        let several = results.frames.len() > 1;
+        for (frame, f) in results.frames.iter().enumerate() {
+            let base = if several { format!("{title} {}", f.name) } else { title.clone() };
+            let mut name = export::file_name(&base, "csv");
+            let mut n = 2;
+            while !names.insert(name.clone()) {
+                name = export::file_name(&format!("{base} {n}"), "csv");
+                n += 1;
+            }
+            out.push(Planned { panel: index, frame, name });
+        }
+    }
+    (out, left_out)
 }
 
 /// The CSV files of `g`, and the panels left out.
@@ -31,33 +79,15 @@ pub fn files(g: &Gathered, lang: ReportLanguage) -> (Vec<File>, Vec<LeftOut>) {
         ReportLanguage::De => ExportLanguage::De,
         ReportLanguage::En => ExportLanguage::En,
     };
-    let mut out = Vec::new();
-    let mut left_out = Vec::new();
-    let mut names = BTreeSet::new();
-    for panel in &g.panels {
-        let title = if panel.title.trim().is_empty() { panel.id.clone() } else { panel.title.clone() };
-        let Content::Results(results) = &panel.content else {
-            // Text panels hold no table; a panel that could not run fails the whole run first.
-            continue;
-        };
-        if results.frames.is_empty() {
-            if !results.documents.is_empty() || !results.graphs.is_empty() || !results.traces.is_empty() {
-                left_out.push(LeftOut { panel: title, code: "reports.csv_needs_projection" });
-            }
-            continue;
-        }
-        let several = results.frames.len() > 1;
-        for f in &results.frames {
-            let base = if several { format!("{title} {}", f.name) } else { title.clone() };
-            let mut name = export::file_name(&base, "csv");
-            let mut n = 2;
-            while !names.insert(name.clone()) {
-                name = export::file_name(&format!("{base} {n}"), "csv");
-                n += 1;
-            }
-            out.push(File { name, data: export::csv(&f.frame, language) });
-        }
-    }
+    let (planned, left_out) = plan(g);
+    let out = planned
+        .into_iter()
+        .filter_map(|p| {
+            let Content::Results(results) = &g.panels.get(p.panel)?.content else { return None };
+            let f = results.frames.get(p.frame)?;
+            Some(File { name: p.name, data: export::csv(&f.frame, language) })
+        })
+        .collect();
     (out, left_out)
 }
 
@@ -163,8 +193,12 @@ mod tests {
         assert_eq!(
             left_out,
             [
-                LeftOut { panel: "Bestellungen".into(), code: "reports.csv_needs_projection" },
-                LeftOut { panel: "Trace".into(), code: "reports.csv_needs_projection" }
+                LeftOut {
+                    panel_id: "p3".into(),
+                    panel: "Bestellungen".into(),
+                    code: "reports.csv_needs_projection"
+                },
+                LeftOut { panel_id: "p5".into(), panel: "Trace".into(), code: "reports.csv_needs_projection" }
             ]
         );
         let de = super::files(&g, ReportLanguage::De).0;
