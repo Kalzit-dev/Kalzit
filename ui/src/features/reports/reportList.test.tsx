@@ -84,7 +84,7 @@ describe("the rebuilt list of reports (board Redesign089, frame 3)", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
-    ).toEqual(["Report", "Schedule", "Recipients", "Next run", "Last run", "Actions"]);
+    ).toEqual(["Name", "Schedule", "Recipients", "Next run", "Last run", "Actions"]);
     const suspended = screen.getByRole("link", { name: "Monatsabschluss" }).closest("tr");
     if (suspended === null) throw new Error("no row");
     expect(within(suspended).getByText("suspended")).toBeTruthy();
@@ -117,7 +117,7 @@ describe("the rebuilt list of reports (board Redesign089, frame 3)", () => {
   it("says when the list could not be loaded, that reports run anyway, and tries again", async () => {
     const { user } = open("/reports", "editor", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
-      s.failNext("/api/orgs/o1/reports", 503, "unavailable", "GET");
+      s.failNext("/api/orgs/o1/reports?limit=200", 503, "unavailable", "GET");
     });
     expect(await screen.findByRole("heading", { name: t("reports.list.loadFailed") })).toBeTruthy();
     expect(screen.getByText(t("reports.list.keepRunning"), { exact: false })).toBeTruthy();

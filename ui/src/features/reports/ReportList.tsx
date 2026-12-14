@@ -134,20 +134,23 @@ export function ReportList(props: ReportListProps) {
         value={props.text}
         onChange={props.onText}
       />
-      <SegmentedControl
-        label={t("reports.filter.label")}
-        value={props.filter}
-        options={props.filters.map((filter) => ({
-          value: filter,
-          label: (
-            <>
-              {t(`reports.filter.${filter}`)}{" "}
-              <span className="report-list__count">{props.count(filter)}</span>
-            </>
-          ),
-        }))}
-        onChange={props.onFilter}
-      />
+      {/* A cell of its own, so its width check sees the room it really has. */}
+      <div>
+        <SegmentedControl
+          label={t("reports.filter.label")}
+          value={props.filter}
+          options={props.filters.map((filter) => ({
+            value: filter,
+            label: (
+              <>
+                {t(`reports.filter.${filter}`)}{" "}
+                <span className="report-list__count">{props.count(filter)}</span>
+              </>
+            ),
+          }))}
+          onChange={props.onFilter}
+        />
+      </div>
       <ListToolbarEnd>
         <span className="report-list__zone">{t("reports.zone", { zone: props.zone })}</span>
       </ListToolbarEnd>
