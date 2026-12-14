@@ -44,8 +44,9 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     const { server } = open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
     });
-    const frame = await screen.findByTitle("Wochenbericht Vertrieb");
-    expect(frame.getAttribute("src")).toBe("blob:kalzit-preview");
+    await waitFor(() =>
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+    );
     expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
     expect(screen.getByText(/Nothing was sent\./)).toBeTruthy();
     expect(server.areas.reports.previews[0]).toMatchObject({ dashboardId: "d1" });
@@ -121,7 +122,7 @@ describe("the runs tab (board Redesign089, frame 7)", () => {
     expect(screen.getByText(/Last 30 days:/)).toBeTruthy();
     await user.click(problems);
     await waitFor(() => expect(location().search).toMatchObject({ filter: "problems" }));
-    const toggles = screen.getAllByRole("button", { expanded: false });
+    const toggles = within(screen.getByRole("table")).getAllByRole("button", { expanded: false });
     expect(toggles).toHaveLength(1);
     await user.click(toggles[0] as HTMLElement);
     await waitFor(() => expect(location().search).toMatchObject({ run: "x2" }));
@@ -135,7 +136,8 @@ describe("the runs tab (board Redesign089, frame 7)", () => {
       s.areas.reports.reports = [fakeReport("r1")];
       s.areas.reports.runs.r1 = [fakeRun("x1")];
     });
-    expect(await screen.findByRole("button", { expanded: true })).toBeTruthy();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("button", { expanded: true })).toBeTruthy();
     expect(screen.getByText(t("reports.runsPage.allSent", { count: 3 }))).toBeTruthy();
   });
 

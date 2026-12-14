@@ -251,7 +251,7 @@
   "reports.previewPage.files": "Files",
   "reports.previewPage.csvAtRun": "The CSV files are made at the run, one per table panel.",
   "reports.previewPage.testRun": "Send only to me",
-  "reports.previewPage.note": "The PDF comes from Kalzit's own renderer: close to the UI, not pixel-identical. If a panel here does not match the dashboard, that is a bug we want to know about.",
+  "reports.previewPage.note": "The PDF comes from Kalzit’s own renderer: close to the UI, not pixel-identical. If a panel here does not match the dashboard, that is a bug we want to know about.",
   "reports.previewPage.contains": "What the report contains",
   "reports.previewPage.shown": "{shown} of {all} shown",
   "reports.previewPage.inPdf": "in the PDF",

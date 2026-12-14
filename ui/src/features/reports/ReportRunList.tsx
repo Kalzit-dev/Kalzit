@@ -172,31 +172,36 @@ function Runs({ stored }: { stored: Report }) {
   return (
     <div className="report-runs">
       <div className="report-runs__bar">
-        <SegmentedControl
-          label={t("reports.runsPage.filter")}
-          value={filter ?? "all"}
-          options={[
-            {
-              value: "all",
-              label: (
-                <>
-                  {t("reports.filter.all")}{" "}
-                  <span className="report-runs__count">{items.length}</span>
-                </>
-              ),
-            },
-            {
-              value: "problems",
-              label: (
-                <>
-                  {t("reports.filter.problems")}{" "}
-                  <span className="report-runs__count">{problems.length}</span>
-                </>
-              ),
-            },
-          ]}
-          onChange={(value) => setSearch({ filter: value === "problems" ? "problems" : undefined })}
-        />
+        {/* A cell of its own, so its width check sees the room it really has. */}
+        <div>
+          <SegmentedControl
+            label={t("reports.runsPage.filter")}
+            value={filter ?? "all"}
+            options={[
+              {
+                value: "all",
+                label: (
+                  <>
+                    {t("reports.filter.all")}{" "}
+                    <span className="report-runs__count">{items.length}</span>
+                  </>
+                ),
+              },
+              {
+                value: "problems",
+                label: (
+                  <>
+                    {t("reports.filter.problems")}{" "}
+                    <span className="report-runs__count">{problems.length}</span>
+                  </>
+                ),
+              },
+            ]}
+            onChange={(value) =>
+              setSearch({ filter: value === "problems" ? "problems" : undefined })
+            }
+          />
+        </div>
         <p className="report-runs__summary">{t("reports.runsPage.last30", { summary })}</p>
       </div>
       {shown.length === 0 ? (

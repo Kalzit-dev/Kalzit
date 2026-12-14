@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { appRoute } from "../../app/baseRoutes";
 import { Button, buttonClass } from "../../components/Button";
@@ -72,16 +72,17 @@ export function staysOnReport(reportId: string) {
 
 /**
  * Lets the kept changes go when the person leaves the report (after the question): the next
- * visit starts from the saved state. The address has moved on when the page goes away.
+ * visit starts from the saved state. The router has the new address when the page goes away.
  */
 export function useDropDraftOnLeave(reportId: string | null): void {
+  const router = useRouter();
   useEffect(
     () => () => {
-      if (reportId !== null && !insideReport(reportId, window.location.pathname)) {
+      if (reportId !== null && !insideReport(reportId, router.latestLocation.pathname)) {
         keepDraft(reportId, null);
       }
     },
-    [reportId],
+    [reportId, router],
   );
 }
 
