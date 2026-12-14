@@ -1,0 +1,147 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { translate } from "../../i18n/i18n";
+import { overrideSwitch } from "../../lib/switches";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { emptyModel } from "../dashboards/model";
+import { addDashboard } from "../dashboards/test/fakeDashboards";
+import { hasRunProblem } from "./ReportRunList";
+import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
+
+const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
+  translate("en", key, params ?? {});
+
+function open(path: string, setup?: (s: ReturnType<typeof installFakeServer>) => void) {
+  const server = installFakeServer({
+    signedIn: true,
+    user: {
+      ...TEST_USER,
+      isServerAdmin: false,
+      orgs: [{ id: "o1", name: "MouseWerk", role: "editor" }],
+    },
+  });
+  server.areas.reports.status = { ...FAKE_REPORTS_ON };
+  addDashboard(server.areas.dashboards, "d1", emptyModel("Verkauf Überblick"));
+  setup?.(server);
+  return { server, ...renderApp(path) };
+}
+
+const urls = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+beforeEach(() => {
+  overrideSwitch("reports", true);
+  URL.createObjectURL = () => "blob:kalzit-preview";
+  URL.revokeObjectURL = () => undefined;
+});
+afterEach(() => {
+  window.localStorage.clear();
+  URL.createObjectURL = urls.create;
+  URL.revokeObjectURL = urls.revoke;
+});
+
+describe("the preview tab (board Redesign089, frame 6)", () => {
+  it("draws the saved report on the page, with its file against the mail limit", async () => {
+    const { server } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    const frame = await screen.findByTitle("Wochenbericht Vertrieb");
+    expect(frame.getAttribute("src")).toBe("blob:kalzit-preview");
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    expect(screen.getByText(/Nothing was sent\./)).toBeTruthy();
+    expect(server.areas.reports.previews[0]).toMatchObject({ dashboardId: "d1" });
+    // The tabs of the report, the preview the current one.
+    const tabs = screen.getByRole("navigation", { name: t("reports.tabs") });
+    expect(
+      within(tabs)
+        .getByRole("link", { name: t("reports.preview") })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    // Without the server's per-panel outcome and test run (D5, D6), neither shows.
+    expect(screen.queryByText(t("reports.previewPage.contains"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("reports.previewPage.testRun") })).toBeNull();
+  });
+
+  it("says why the preview failed and offers to try again", async () => {
+    open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, enabled: false };
+    });
+    expect(
+      await screen.findByText(
+        t("reports.previewPage.failed", { reason: t("reports.reason.disabled") }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
+  });
+
+  it("leads back to the settings without the switch", async () => {
+    overrideSwitch("reports", false);
+    const { location } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    await waitFor(() => expect(location().pathname).toBe("/reports/r1"));
+  });
+
+  it("draws unsaved changes from the form and says so", async () => {
+    const { user, server } = open("/reports/r1", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    await user.type(await screen.findByLabelText("Name"), " neu");
+    await user.click(screen.getByRole("button", { name: t("reports.preview") }));
+    expect(await screen.findByText(t("reports.previewPage.changed"))).toBeTruthy();
+    await waitFor(() =>
+      expect(server.areas.reports.previews.at(-1)).toMatchObject({
+        name: "Wochenbericht Vertrieb neu",
+      }),
+    );
+    // Back on the settings the change is still there.
+    await user.click(screen.getByRole("link", { name: t("reports.tab.settings") }));
+    expect(((await screen.findByLabelText("Name")) as HTMLInputElement).value).toBe(
+      "Wochenbericht Vertrieb neu",
+    );
+  });
+});
+
+describe("the runs tab (board Redesign089, frame 7)", () => {
+  it("counts problems, filters them and opens a run with what happened and what to do", async () => {
+    const { user, location } = open("/reports/r1/runs", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [
+        fakeRun("x2", {
+          status: "failed",
+          attempt: 2,
+          sent: 0,
+          error: { code: "reports.attachment_too_large", message: "" },
+        }),
+        fakeRun("x1"),
+      ];
+    });
+    const problems = await screen.findByRole("radio", { name: /With problems/ });
+    expect(problems.textContent).toContain("1");
+    expect(screen.getByText(/Last 30 days:/)).toBeTruthy();
+    await user.click(problems);
+    await waitFor(() => expect(location().search).toMatchObject({ filter: "problems" }));
+    const toggles = screen.getAllByRole("button", { expanded: false });
+    expect(toggles).toHaveLength(1);
+    await user.click(toggles[0] as HTMLElement);
+    await waitFor(() => expect(location().search).toMatchObject({ run: "x2" }));
+    expect(screen.getByRole("heading", { name: t("reports.runsPage.happened") })).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.secondAttempt"))).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.todo.attachment_too_large"))).toBeTruthy();
+  });
+
+  it("opens the run an address names", async () => {
+    open("/reports/r1/runs?run=x1", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [fakeRun("x1")];
+    });
+    expect(await screen.findByRole("button", { expanded: true })).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.allSent", { count: 3 }))).toBeTruthy();
+  });
+
+  it("counts a run that left someone out as a problem", () => {
+    expect(hasRunProblem(fakeRun("a"))).toBe(false);
+    expect(hasRunProblem(fakeRun("b", { skippedRecipients: 1 }))).toBe(true);
+    expect(hasRunProblem(fakeRun("c", { status: "skipped" }))).toBe(true);
+  });
+});

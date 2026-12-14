@@ -188,3 +188,65 @@ export function reportQuery(orgId: string, id: string) {
     queryFn: ({ signal }) => fetchReport(orgId, id, signal),
   });
 }
+
+/**
+ * What one panel brings into a report (board Redesign089, D5): whether it is in the PDF, whether
+ * it goes out as CSV, and why not, as a reason code of the reports' list ("Was im Bericht
+ * steht"). Never data of the result. Sent by servers with the per-panel outcome only; the UI
+ * shows the list where the server answers with one and leaves it out otherwise.
+ */
+export interface PanelOutcome {
+  panelId: string;
+  title: string;
+  pdf: boolean;
+  csv: boolean;
+  /** Why the panel is missing from the PDF or has no CSV; null when nothing is missing. */
+  reason: string | null;
+}
+
+function isOutcome(value: unknown): value is PanelOutcome {
+  return (
+    isRecord(value) &&
+    typeof value.panelId === "string" &&
+    typeof value.title === "string" &&
+    typeof value.pdf === "boolean" &&
+    typeof value.csv === "boolean" &&
+    (value.reason === null || typeof value.reason === "string")
+  );
+}
+
+/** The per-panel outcome a run carries, when the server sends one. */
+export function runPanels(run: ReportRun): PanelOutcome[] | null {
+  const panels = (run as ReportRun & { panels?: unknown }).panels;
+  return Array.isArray(panels) && panels.every(isOutcome) ? panels : null;
+}
+
+/** Whether the server offers the per-panel outcome (D5) and the run only to oneself (D6). */
+export function statusOffers(
+  status: ReportsStatus | undefined,
+  part: "panelOutcome" | "testRun",
+): boolean {
+  return status !== undefined && (status as ReportsStatus & Record<string, unknown>)[part] === true;
+}
+
+/** The per-panel outcome of a draft, as its preview would draw it; nothing is sent or stored. */
+export async function fetchPreviewPanels(
+  orgId: string,
+  input: ReportInput,
+  signal?: AbortSignal,
+): Promise<PanelOutcome[]> {
+  const value = await send("POST", path(orgId, "preview", "panels"), input, signal);
+  if (!isRecord(value) || !Array.isArray(value.panels) || !value.panels.every(isOutcome)) {
+    return expectShape(undefined, (_: unknown): _ is PanelOutcome[] => false, "panel outcome");
+  }
+  return value.panels;
+}
+
+/** A run of the saved report to the person asking only (D6); listed with the trigger "test". */
+export async function sendTest(orgId: string, id: string): Promise<ReportRun> {
+  const value = await send("POST", path(orgId, id, "test"));
+  if (!isRecord(value) || !isRun(value.run)) {
+    return expectShape(undefined, isRun, "report run");
+  }
+  return value.run;
+}

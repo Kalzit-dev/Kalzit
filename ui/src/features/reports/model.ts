@@ -403,3 +403,27 @@ export function changedParts(initial: ReportDraft, draft: ReportDraft): DraftPar
   };
   return DRAFT_PARTS.filter((part) => !PART_FIELDS[part].every(same));
 }
+
+/** A stored report as the input its preview draws: the saved state, without the form. */
+export function storedInput(report: Report): ReportInput {
+  return {
+    name: report.name,
+    description: report.description,
+    dashboardId: report.dashboardId,
+    ...(report.panelIds === null ? {} : { panelIds: report.panelIds }),
+    ...(report.timeRange === null ? {} : { timeRange: report.timeRange }),
+    variables: report.variables,
+    schedule: report.schedule,
+    timeZone: report.timeZone,
+    formats: report.formats,
+    language: report.language,
+    recipients: report.recipients.flatMap((recipient): Recipient[] =>
+      recipient.userId !== undefined
+        ? [{ userId: recipient.userId }]
+        : recipient.email === null
+          ? []
+          : [{ email: recipient.email }],
+    ),
+    paused: report.paused,
+  };
+}
