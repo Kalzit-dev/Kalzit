@@ -107,6 +107,7 @@ test.beforeAll(async ({ world }) => {
         options: {
           labels: "none",
           legend: { mode: "list", placement: "bottom", values: [] },
+          legendValues: [],
           sliceOrder: "manual",
           sliceNames: ["West", "Nord"],
         },
