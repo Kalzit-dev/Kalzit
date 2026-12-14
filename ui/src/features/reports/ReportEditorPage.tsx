@@ -910,51 +910,53 @@ function ReportEditor({
           </fieldset>
           <aside className="report-editor__side" aria-label={t("reports.editor.arrives")}>
             <Card title={t("reports.editor.arrives")} titleAs="h2" padded>
-              <p className="report-editor__sentence">
-                {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
-              </p>
-              {upcoming.length === 0 ? null : (
-                <>
-                  <h3 className="report-editor__subtitle">{t("reports.editor.nextRuns")}</h3>
-                  <ul className="report-editor__runs">
-                    {upcoming.map((at) => (
-                      <li key={at}>{zoneTime.dayTime(at)}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <p className="report-editor__note">
-                {status === undefined
-                  ? null
-                  : `${t("reports.editor.limit", {
-                      size: formatBytes(status.limits.maxAttachmentBytes, language),
-                    })} `}
-                {stored === undefined || stored.ownerId === me.id
-                  ? t("reports.rights.yours")
-                  : t("reports.rights.owner", {
-                      name: stored.ownerName ?? t("reports.ownerGone"),
-                    })}
-              </p>
-              {readOnly ? null : (
-                <Button
-                  icon="eye"
-                  aria-disabled={previewBlocked || undefined}
-                  aria-describedby={previewBlocked ? `${ids}-preview-why` : undefined}
-                  onClick={() =>
-                    !previewBlocked &&
-                    setPreviewing({
-                      ...inputOf(draft, multi),
-                      name: draft.name.trim() === "" ? t("reports.new") : draft.name.trim(),
-                    })
-                  }
-                >
-                  {t("reports.preview")}
-                </Button>
-              )}
-              {!readOnly && draft.dashboardId === "" ? (
-                <Hint id={`${ids}-preview-why`}>{t("reports.dashboardPick")}</Hint>
-              ) : null}
-              {stored === undefined && !readOnly ? <Hint>{t("reports.tip")}</Hint> : null}
+              <div className="report-editor__summary">
+                <p className="report-editor__sentence">
+                  {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
+                </p>
+                {upcoming.length === 0 ? null : (
+                  <>
+                    <h3 className="report-editor__subtitle">{t("reports.editor.nextRuns")}</h3>
+                    <ul className="report-editor__runs">
+                      {upcoming.map((at) => (
+                        <li key={at}>{zoneTime.dayTime(at)}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <p className="report-editor__note">
+                  {status === undefined
+                    ? null
+                    : `${t("reports.editor.limit", {
+                        size: formatBytes(status.limits.maxAttachmentBytes, language),
+                      })} `}
+                  {stored === undefined || stored.ownerId === me.id
+                    ? t("reports.rights.yours")
+                    : t("reports.rights.owner", {
+                        name: stored.ownerName ?? t("reports.ownerGone"),
+                      })}
+                </p>
+                {readOnly ? null : (
+                  <Button
+                    icon="eye"
+                    aria-disabled={previewBlocked || undefined}
+                    aria-describedby={previewBlocked ? `${ids}-preview-why` : undefined}
+                    onClick={() =>
+                      !previewBlocked &&
+                      setPreviewing({
+                        ...inputOf(draft, multi),
+                        name: draft.name.trim() === "" ? t("reports.new") : draft.name.trim(),
+                      })
+                    }
+                  >
+                    {t("reports.preview")}
+                  </Button>
+                )}
+                {!readOnly && draft.dashboardId === "" ? (
+                  <Hint id={`${ids}-preview-why`}>{t("reports.dashboardPick")}</Hint>
+                ) : null}
+                {stored === undefined && !readOnly ? <Hint>{t("reports.tip")}</Hint> : null}
+              </div>
             </Card>
           </aside>
         </div>

@@ -33,7 +33,7 @@
     min-width: 0;
   }
 
-  .report-editor__side .card {
+  .report-editor__summary {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
