@@ -41,6 +41,8 @@
    */
   .alert-table-wrap {
     container: alert-list / inline-size;
+    /* The card's rounded corners clip the table's header row; the kit's box inside scrolls. */
+    overflow: clip;
   }
 
   .alert-nowrap {

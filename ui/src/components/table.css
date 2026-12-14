@@ -22,10 +22,12 @@
 
   /*
    * The box of a table wider than its place (TableScroll): it scrolls sideways on its own, and
-   * Tab reaches it while it does; the focus ring is the neutral one of every element.
+   * Tab reaches it while it does; the focus ring is the neutral one of every element. Its width
+   * comes from its place, never from the table, so no frame or column around it grows wider.
    */
   .table-scroll {
     overflow-x: auto;
+    contain: inline-size;
   }
 
   .table th,
