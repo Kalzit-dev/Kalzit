@@ -58,12 +58,15 @@
   "handbook.off.title": "Das Handbuch ist ausgeschaltet",
   "handbook.off.text": "Ein Server-Admin hat es unter Einstellungen > Darstellung und Marke ausgeschaltet.",
   "handbook.pageStart": "Seitenanfang",
-  "handbook.releaseNotes.current": "Diese Version: Kalzit {version}",
   "handbook.releaseNotes.version": "Kalzit {version}",
   "handbook.releaseNotes.earlier": "Frühere Versionen",
   "handbook.releaseNotes.improved": "Verbessert",
   "handbook.releaseNotes.fixed": "Behoben",
-  "handbook.releaseNotes.english": "Die Release Notes gibt es nur auf Englisch.",
-  "handbook.releaseNotes.loading": "Release Notes werden geladen…",
-  "handbook.releaseNotes.failed": "Die Release Notes von {version} konnten nicht geladen werden."
+  "handbook.releaseNotes.thisVersion": "diese Version",
+  "handbook.releaseNotes.items": "{count} Punkte",
+  "handbook.releaseNotes.itemsOne": "{count} Punkt",
+  "handbook.releaseNotes.older": "Ältere Versionen zeigen",
+  "handbook.releaseNotes.offline": "Die Versionshinweise sind Teil von Kalzit und brauchen kein Internet.",
+  "handbook.releaseNotes.english": "Die Versionshinweise gibt es nur auf Englisch; sie sind Teil von Kalzit und brauchen kein Internet.",
+  "handbook.releaseNotes.failed": "Die Versionshinweise von {version} konnten nicht geladen werden."
 }

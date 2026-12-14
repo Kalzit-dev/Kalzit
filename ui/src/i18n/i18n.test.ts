@@ -304,6 +304,12 @@ describe("catalogs", () => {
       "In Kalzit",
       // The product and a version number, as a release's notes name it (the About page).
       "Kalzit {version}",
+      // The glossary word for a site on the web is the same in both languages (About088 board).
+      "Website",
+      // The license by its own name (About page).
+      "GNU Affero General Public License v3.0 (AGPL-3.0)",
+      // The program that shows Kalzit is a Browser in German, too (About page).
+      "Browser",
       "Variable",
       // Graph layouts (Graph081 board, frame 12): Radial is the German word, too.
       "Radial",
