@@ -430,6 +430,17 @@ export function PanelCard({
     "--w": panel.grid.w,
     "--h": panel.grid.h,
   });
+  // A resized card is hidden, so the page carries its cursor (dashboards.css) until the release.
+  // An attribute on the root, set once per resize: `html:has(.panel-card--resizing)` restyled the
+  // whole page on every node a key added anywhere, such as in a query's editor.
+  useLayoutEffect(() => {
+    if (dragging !== "resize") {
+      return;
+    }
+    const root = document.documentElement;
+    root.toggleAttribute("data-panel-resizing", true);
+    return () => root.removeAttribute("data-panel-resizing");
+  }, [dragging]);
   // The placeholder starts where the panel is.
   useLayoutEffect(() => {
     if (dragging !== null) {
