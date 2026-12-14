@@ -30,5 +30,6 @@
   "contextMenu.kind.panel": "Panel · {type}",
   "contextMenu.kind.row": "Row · {count} panels",
   "contextMenu.kind.rowOne": "Row · 1 panel",
-  "contextMenu.kind.dashboard": "Dashboard · {folder}"
+  "contextMenu.kind.dashboard": "Dashboard · {folder}",
+  "common.table.scrollLabel": "{title}, table"
 }

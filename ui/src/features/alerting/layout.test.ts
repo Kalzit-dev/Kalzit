@@ -34,10 +34,35 @@ const TIGHT = /@container alert-list \(width < 56rem\)/;
 const NARROW = /@container alert-list \(width < 40rem\)/;
 
 describe("alerting layout guards", () => {
-  it("keeps a list's frame from widening the page: it is a size container that scrolls", () => {
+  it("keeps a list's frame from widening the page: it is a size container, the kit's box in it scrolls", () => {
     expect(value(".alert-table-wrap", "container")).toEqual(["alert-list / inline-size"]);
-    expect(value(".alert-table-wrap", "overflow-x")).toEqual(["auto"]);
+    // The kit's TableScroll inside scrolls and joins the tab order; a frame that scrolled itself
+    // would be a scroll box the keyboard cannot reach.
+    expect(value(".alert-table-wrap", "overflow-x")).toEqual([]);
     expect(value(".alert-ptree", "container")).toEqual(["alert-tree / inline-size"]);
+  });
+
+  it("lets a wide list scroll: every list frame holds the kit's box, and that box scrolls", () => {
+    const kit = parseCss(
+      readFileSync(resolve(import.meta.dirname, "../../components/table.css"), "utf8"),
+    );
+    const scroll = kit
+      .filter((rule) => rule.selector.trim() === ".table-scroll")
+      .flatMap((rule) => rule.declarations)
+      .filter((declaration) => declaration.property === "overflow-x")
+      .map((declaration) => declaration.value);
+    expect(scroll).toEqual(["auto"]);
+    for (const page of [
+      "ContactPointsPage.tsx",
+      "HistoryPage.tsx",
+      "RuleRouting.tsx",
+      "RulesPage.tsx",
+      "SilencesPage.tsx",
+    ]) {
+      const source = readFileSync(resolve(import.meta.dirname, page), "utf8");
+      expect(source, page).toContain("alert-table-wrap");
+      expect(source, page).toContain("<TableScroll");
+    }
   });
 
   it("folds source, shape and interval of a rule into two lines when the room is short", () => {

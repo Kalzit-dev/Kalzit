@@ -48,6 +48,7 @@ import { allowedWhen, useAdminAccess } from "../sections";
 import { InviteDialog, LinksDialog, PendingInvitations } from "./Invitations";
 import { groupsText, holdsRole, RoleSelect, useRoles } from "./shared";
 import "./members.css";
+import { TableScroll } from "../../../components/Table";
 
 // The requests from self-registration, with their texts: only where registration is used.
 const REQUESTS = pieceSource<{ orgId: string }>(() =>
@@ -331,211 +332,216 @@ export function MembersPage() {
         >
           {/* Only the table scrolls sideways; the title line stays in place. */}
           <div className="admin-members-scroll">
-            <ContextMenu {...rowMenu.props} />
-            <table
-              className="admin-table admin-members"
-              aria-label={t("admin.members.cardTitle")}
-              {...STACK_ROLES.table}
-              {...rowMenu.trigger}
-            >
-              <thead {...STACK_ROLES.rowgroup}>
-                <tr {...STACK_ROLES.row}>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("admin.members.colPerson")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("admin.members.colRole")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("admin.members.colTeam")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("admin.members.colSignIn")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader} className="admin-members__fold">
-                    {t("admin.members.colSecondFactor")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("admin.members.colActive")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    <span className="visually-hidden">{t("admin.members.colActions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody {...STACK_ROLES.rowgroup} {...keys.listProps}>
-                {members.map((member, index) => {
-                  const managed = member.idpManaged === true;
-                  const { canChange, canRemove } = rightsOf(member);
-                  return (
+            <TableScroll title={t("admin.members.cardTitle")}>
+              <ContextMenu {...rowMenu.props} />
+              <table
+                className="admin-table admin-members"
+                aria-label={t("admin.members.cardTitle")}
+                {...STACK_ROLES.table}
+                {...rowMenu.trigger}
+              >
+                <thead {...STACK_ROLES.rowgroup}>
+                  <tr {...STACK_ROLES.row}>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.members.colPerson")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.members.colRole")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.members.colTeam")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.members.colSignIn")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader} className="admin-members__fold">
+                      {t("admin.members.colSecondFactor")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.members.colActive")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      <span className="visually-hidden">{t("admin.members.colActions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody {...STACK_ROLES.rowgroup} {...keys.listProps}>
+                  {members.map((member, index) => {
+                    const managed = member.idpManaged === true;
+                    const { canChange, canRemove } = rightsOf(member);
+                    return (
+                      <tr
+                        key={member.userId}
+                        className="admin-table__row"
+                        {...STACK_ROLES.row}
+                        {...keys.rowProps(index)}
+                        {...rowMenu.row(member.userId)}
+                      >
+                        <td {...STACK_ROLES.cell}>
+                          <div className="admin-person">
+                            <Avatar name={member.name} />
+                            <div className="admin-person__text">
+                              <span className="admin-person__name">
+                                {member.name}
+                                {member.userId === me.id ? (
+                                  <Badge>{t("admin.members.you")}</Badge>
+                                ) : null}
+                                {member.serverAdmin === true ? (
+                                  <Badge title={t("admin.members.serverAdminHint")}>
+                                    {t("admin.members.serverAdmin")}
+                                  </Badge>
+                                ) : null}
+                                {member.technical === true ? (
+                                  <Badge>{t("admin.members.technical")}</Badge>
+                                ) : null}
+                              </span>
+                              <CutText className="admin-table__mono truncate" text={member.email} />
+                            </div>
+                          </div>
+                        </td>
+                        <td {...STACK_ROLES.cell}>
+                          <div className="admin-members__role">
+                            {canChange ? (
+                              <RoleSelect
+                                label={t("admin.members.roleOf", { name: member.name })}
+                                value={member.role}
+                                roles={roles.data}
+                                access={access}
+                                pending={changeRole.isPending}
+                                onChange={(role) =>
+                                  member.userId === me.id
+                                    ? setOwnRole({ member, role })
+                                    : changeRole.mutate({ member, role, undo: false })
+                                }
+                              />
+                            ) : (
+                              <span
+                                className="admin-person__role"
+                                title={
+                                  managed
+                                    ? t("admin.members.idpManagedHint")
+                                    : canWrite
+                                      ? t("admin.members.aboveYou")
+                                      : undefined
+                                }
+                              >
+                                {roleLabel(t, member.role, roles.data)}
+                                {managed ? (
+                                  <Badge className="admin-row__lock">
+                                    <Icon name="lock" />
+                                    {t("admin.members.idpManaged")}
+                                  </Badge>
+                                ) : null}
+                              </span>
+                            )}
+                          </div>
+                          <MemberOrigin member={member} roles={roles.data} />
+                        </td>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__muted"
+                          data-label={t("admin.members.colTeam")}
+                        >
+                          <TeamNames teams={member.teams ?? []} />
+                        </td>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__muted"
+                          data-label={t("admin.members.colSignIn")}
+                        >
+                          {/* Only those who manage members see how and when others sign in. */}
+                          {!canWrite
+                            ? "–"
+                            : (member.signInProvider ?? t("admin.members.signInPassword"))}
+                          {/* Shown instead of the second factor's column where it has no room. */}
+                          <span className="admin-members__folded">
+                            <SecondFactorBadge summary={member.secondFactor} />
+                          </span>
+                        </td>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-members__fold admin-table__nowrap"
+                        >
+                          <SecondFactorBadge summary={member.secondFactor} />
+                        </td>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__muted admin-table__nowrap"
+                          data-label={t("admin.members.colActive")}
+                        >
+                          {member.lastActiveAt == null
+                            ? "–"
+                            : relativeTime(
+                                activeFormat,
+                                member.lastActiveAt,
+                                Date.now(),
+                                t("admin.members.justNow"),
+                              )}
+                        </td>
+                        <td {...STACK_ROLES.cell} className="admin-table__actions">
+                          {canChange || canRemove ? (
+                            <ToolbarMenu
+                              label={t("admin.members.moreFor", { name: member.name })}
+                              icon="more"
+                              entries={memberEntries(member)}
+                            />
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {removed.map((person) => (
                     <tr
-                      key={member.userId}
+                      key={`removed-${person.userId}`}
                       className="admin-table__row"
                       {...STACK_ROLES.row}
-                      {...keys.rowProps(index)}
-                      {...rowMenu.row(member.userId)}
                     >
                       <td {...STACK_ROLES.cell}>
                         <div className="admin-person">
-                          <Avatar name={member.name} />
+                          <Avatar name={person.name} />
                           <div className="admin-person__text">
-                            <span className="admin-person__name">
-                              {member.name}
-                              {member.userId === me.id ? (
-                                <Badge>{t("admin.members.you")}</Badge>
-                              ) : null}
-                              {member.serverAdmin === true ? (
-                                <Badge title={t("admin.members.serverAdminHint")}>
-                                  {t("admin.members.serverAdmin")}
-                                </Badge>
-                              ) : null}
-                              {member.technical === true ? (
-                                <Badge>{t("admin.members.technical")}</Badge>
-                              ) : null}
-                            </span>
-                            <CutText className="admin-table__mono truncate" text={member.email} />
+                            <span className="admin-person__name">{person.name}</span>
+                            <CutText className="admin-table__mono truncate" text={person.email} />
                           </div>
                         </div>
                       </td>
-                      <td {...STACK_ROLES.cell}>
-                        <div className="admin-members__role">
-                          {canChange ? (
-                            <RoleSelect
-                              label={t("admin.members.roleOf", { name: member.name })}
-                              value={member.role}
-                              roles={roles.data}
-                              access={access}
-                              pending={changeRole.isPending}
-                              onChange={(role) =>
-                                member.userId === me.id
-                                  ? setOwnRole({ member, role })
-                                  : changeRole.mutate({ member, role, undo: false })
-                              }
-                            />
-                          ) : (
-                            <span
-                              className="admin-person__role"
-                              title={
-                                managed
-                                  ? t("admin.members.idpManagedHint")
-                                  : canWrite
-                                    ? t("admin.members.aboveYou")
-                                    : undefined
-                              }
-                            >
-                              {roleLabel(t, member.role, roles.data)}
-                              {managed ? (
-                                <Badge className="admin-row__lock">
-                                  <Icon name="lock" />
-                                  {t("admin.members.idpManaged")}
-                                </Badge>
-                              ) : null}
-                            </span>
-                          )}
-                        </div>
-                        <MemberOrigin member={member} roles={roles.data} />
-                      </td>
                       <td
                         {...STACK_ROLES.cell}
-                        className="admin-table__muted"
-                        data-label={t("admin.members.colTeam")}
+                        colSpan={5}
+                        className="admin-table__muted admin-members__removed"
                       >
-                        <TeamNames teams={member.teams ?? []} />
-                      </td>
-                      <td
-                        {...STACK_ROLES.cell}
-                        className="admin-table__muted"
-                        data-label={t("admin.members.colSignIn")}
-                      >
-                        {/* Only those who manage members see how and when others sign in. */}
-                        {!canWrite
-                          ? "–"
-                          : (member.signInProvider ?? t("admin.members.signInPassword"))}
-                        {/* Shown instead of the second factor's column where it has no room. */}
-                        <span className="admin-members__folded">
-                          <SecondFactorBadge summary={member.secondFactor} />
-                        </span>
-                      </td>
-                      <td {...STACK_ROLES.cell} className="admin-members__fold admin-table__nowrap">
-                        <SecondFactorBadge summary={member.secondFactor} />
-                      </td>
-                      <td
-                        {...STACK_ROLES.cell}
-                        className="admin-table__muted admin-table__nowrap"
-                        data-label={t("admin.members.colActive")}
-                      >
-                        {member.lastActiveAt == null
-                          ? "–"
-                          : relativeTime(
-                              activeFormat,
-                              member.lastActiveAt,
-                              Date.now(),
-                              t("admin.members.justNow"),
-                            )}
+                        <Badge>{t("admin.members.removedBadge")}</Badge>{" "}
+                        {t("admin.members.removedOrigin", {
+                          by: person.byName ?? "–",
+                          date: formatDateTime(person.removedAt, dateLocale, timeZone),
+                          groups: groupsText(t, person.groups),
+                        })}
                       </td>
                       <td {...STACK_ROLES.cell} className="admin-table__actions">
-                        {canChange || canRemove ? (
-                          <ToolbarMenu
-                            label={t("admin.members.moreFor", { name: member.name })}
-                            icon="more"
-                            entries={memberEntries(member)}
-                          />
+                        {holdsRole(
+                          access,
+                          person.role === "owner" ? "admin" : person.role,
+                          roles.data,
+                        ) ? (
+                          <Button
+                            size="small"
+                            aria-label={t("admin.members.readmitNamed", { name: person.name })}
+                            aria-disabled={readmit.isPending}
+                            onClick={() => {
+                              if (!readmit.isPending) {
+                                readmit.mutate(person);
+                              }
+                            }}
+                          >
+                            {t("admin.members.readmit")}
+                          </Button>
                         ) : null}
                       </td>
                     </tr>
-                  );
-                })}
-                {removed.map((person) => (
-                  <tr
-                    key={`removed-${person.userId}`}
-                    className="admin-table__row"
-                    {...STACK_ROLES.row}
-                  >
-                    <td {...STACK_ROLES.cell}>
-                      <div className="admin-person">
-                        <Avatar name={person.name} />
-                        <div className="admin-person__text">
-                          <span className="admin-person__name">{person.name}</span>
-                          <CutText className="admin-table__mono truncate" text={person.email} />
-                        </div>
-                      </div>
-                    </td>
-                    <td
-                      {...STACK_ROLES.cell}
-                      colSpan={5}
-                      className="admin-table__muted admin-members__removed"
-                    >
-                      <Badge>{t("admin.members.removedBadge")}</Badge>{" "}
-                      {t("admin.members.removedOrigin", {
-                        by: person.byName ?? "–",
-                        date: formatDateTime(person.removedAt, dateLocale, timeZone),
-                        groups: groupsText(t, person.groups),
-                      })}
-                    </td>
-                    <td {...STACK_ROLES.cell} className="admin-table__actions">
-                      {holdsRole(
-                        access,
-                        person.role === "owner" ? "admin" : person.role,
-                        roles.data,
-                      ) ? (
-                        <Button
-                          size="small"
-                          aria-label={t("admin.members.readmitNamed", { name: person.name })}
-                          aria-disabled={readmit.isPending}
-                          onClick={() => {
-                            if (!readmit.isPending) {
-                              readmit.mutate(person);
-                            }
-                          }}
-                        >
-                          {t("admin.members.readmit")}
-                        </Button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           </div>
         </Card>
       )}
