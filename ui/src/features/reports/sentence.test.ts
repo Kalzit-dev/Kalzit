@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { reportSentence, reportSentenceValues, whenText } from "./sentence";
+import {
+  type ReportSentenceInput,
+  reportSentence,
+  reportSentenceValues,
+  whenText,
+} from "./sentence";
 
 const en = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
   translate("en", key, params ?? {});
 const de = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
   translate("de", key, params ?? {});
 
-const WEEKLY = {
+const WEEKLY: ReportSentenceInput = {
   schedule: { kind: "weekly", time: "07:00", weekdays: ["mon"] },
   timeZone: "Europe/Berlin",
   dashboard: "Umsatz nach Region",
@@ -15,11 +20,11 @@ const WEEKLY = {
   format: "pdf",
   recipients: 5,
   range: "Letzte 7 Tage",
-} as const;
+};
 
 describe("a report as a sentence", () => {
   it("says when, what, as which files, to how many and with which range, in German", () => {
-    expect(reportSentence(de, "de", "de", { ...WEEKLY, schedule: { ...WEEKLY.schedule } })).toBe(
+    expect(reportSentence(de, "de", "de", WEEKLY)).toBe(
       "Jeden Montag um 07:00 (Europe/Berlin) geht „Umsatz nach Region“ als PDF an 5 Empfänger, mit dem Zeitraum Letzte 7 Tage.",
     );
   });
@@ -28,7 +33,6 @@ describe("a report as a sentence", () => {
     expect(
       reportSentence(en, "en", "en", {
         ...WEEKLY,
-        schedule: { ...WEEKLY.schedule },
         panels: 2,
         format: "both",
         recipients: 1,
@@ -62,7 +66,6 @@ describe("a report as a sentence", () => {
   it("reads before anything is chosen: no dashboard, nobody, one panel", () => {
     const values = reportSentenceValues(de, "de", "de", {
       ...WEEKLY,
-      schedule: { ...WEEKLY.schedule },
       dashboard: "",
       recipients: 0,
     });
@@ -71,7 +74,6 @@ describe("a report as a sentence", () => {
     expect(
       reportSentenceValues(de, "de", "de", {
         ...WEEKLY,
-        schedule: { ...WEEKLY.schedule },
         panels: 1,
       }).what,
     ).toBe("1 Panel aus „Umsatz nach Region“");
