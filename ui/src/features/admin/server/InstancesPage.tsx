@@ -7,6 +7,7 @@ import { allowedWhen, useAdminAccess } from "../sections";
 import { type ClusterView, getInstances, type Instance, instanceKeys } from "./instancesApi";
 import "./updates.css";
 import "./instances.css";
+import { TableScroll } from "../../../components/Table";
 
 /** The page asks again this often, so heartbeats and a change of leader show without a reload. */
 const REFRESH_MS = 5000;
@@ -129,7 +130,7 @@ function Table({ data }: { data: ClusterView }) {
           {t("admin.instances.count", { count: data.instances.length })}
         </span>
       </div>
-      <div className="updates-table-wrap">
+      <TableScroll title={t("admin.instances.list")} className="updates-table-wrap">
         <table className="updates-table">
           <thead>
             <tr>
@@ -172,7 +173,7 @@ function Table({ data }: { data: ClusterView }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </section>
   );
 }

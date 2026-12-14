@@ -23,6 +23,7 @@ import { importReportQuery } from "./api";
 import { noticeKey, parseNotice } from "./importNotice";
 import "../admin/admin.css";
 import "./provisioning.css";
+import { TableScroll } from "../../components/Table";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
 const STATUSES: readonly ItemStatus[] = ["converted", "approximated", "skipped"];
@@ -139,7 +140,7 @@ export function ReportView({ report }: { report: ImportReport }) {
       {groups.length === 0 ? (
         <p className="prov-block__empty">{t("provisioning.import.nothingHere")}</p>
       ) : (
-        <div className="admin-table-card">
+        <TableScroll title={t("provisioning.import.reportTitle")} className="admin-table-card">
           <table className="admin-table prov-report__table">
             <thead>
               <tr>
@@ -179,7 +180,7 @@ export function ReportView({ report }: { report: ImportReport }) {
               </tbody>
             ))}
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   );

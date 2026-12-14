@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { TableScroll } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { fromWall, wallInput } from "../../lib/zonedTime";
@@ -149,7 +150,7 @@ export function SilencesPage() {
         </p>
       ) : null}
       {shown.length === 0 ? null : (
-        <div className="alert-card alert-table-wrap">
+        <TableScroll title={t("alerting.tab.silences")} className="alert-card alert-table-wrap">
           <table className="alert-table alert-table--stack" {...STACK_ROLES.table}>
             <thead {...STACK_ROLES.rowgroup}>
               <tr {...STACK_ROLES.row}>
@@ -247,7 +248,7 @@ export function SilencesPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <p className="alert-hint">{t("alerting.silences.footer")}</p>
       {start === null ? null : (

@@ -36,6 +36,7 @@ import { ProvidersCard } from "./ProvidersCard";
 import { UsageCard } from "./UsageCard";
 import "./ai-admin.css";
 import { Select } from "../../../components/Select";
+import { TableScroll } from "../../../components/Table";
 
 const INHERIT = "inherit";
 
@@ -331,7 +332,7 @@ function ReadableSources({ orgId }: { orgId: string }) {
       ) : sources.data.length === 0 ? (
         <p className="ai-card__body settings-hint">{t("ai.org.sources.none")}</p>
       ) : (
-        <div className="ai-table-wrap">
+        <TableScroll title={t("ai.org.sources.title")} className="ai-table-wrap">
           <table className="ai-table">
             <thead>
               <tr>
@@ -369,7 +370,7 @@ function ReadableSources({ orgId }: { orgId: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Card>
   );

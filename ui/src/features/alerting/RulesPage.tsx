@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { TableScroll } from "../../components/Table";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -262,7 +263,7 @@ export function RulesPage() {
         </p>
       )}
       {rules.isError ? <p className="field__error">{alertingErrorText(t, rules.error)}</p> : null}
-      <div className="alert-card alert-table-wrap">
+      <TableScroll title={t("alerting.tab.rules")} className="alert-card alert-table-wrap">
         <ContextMenu {...rowMenu.props} />
         <table
           className="alert-table alert-table--stack alert-rules"
@@ -423,7 +424,7 @@ export function RulesPage() {
         {rules.isSuccess && shown.length === 0 ? (
           <p className="alert-muted alert-pad">{t("alerting.rules.noMatch")}</p>
         ) : null}
-      </div>
+      </TableScroll>
       <p className="alert-hint">
         {t(canWrite ? "alerting.rules.footer" : "alerting.rules.footerReadOnly")}
       </p>

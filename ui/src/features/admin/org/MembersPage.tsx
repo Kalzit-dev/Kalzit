@@ -48,6 +48,7 @@ import { allowedWhen, useAdminAccess } from "../sections";
 import { InviteDialog, LinksDialog, PendingInvitations } from "./Invitations";
 import { groupsText, holdsRole, RoleSelect, useRoles } from "./shared";
 import "./members.css";
+import { TableScroll } from "../../../components/Table";
 
 // The requests from self-registration, with their texts: only where registration is used.
 const REQUESTS = pieceSource<{ orgId: string }>(() =>
@@ -330,7 +331,7 @@ export function MembersPage() {
           }
         >
           {/* Only the table scrolls sideways; the title line stays in place. */}
-          <div className="admin-members-scroll">
+          <TableScroll title={t("admin.members.cardTitle")} className="admin-members-scroll">
             <ContextMenu {...rowMenu.props} />
             <table
               className="admin-table admin-members"
@@ -536,7 +537,7 @@ export function MembersPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Card>
       )}
       {withRemoved && removedList.data?.length === 0 ? (

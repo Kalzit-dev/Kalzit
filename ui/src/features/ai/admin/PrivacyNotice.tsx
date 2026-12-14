@@ -7,6 +7,7 @@ import { settingText } from "../../admin/catalog";
 import { Dialog } from "../../admin/components/Dialog";
 import { type Changes, lockedBadge, lockHint, RowFrame } from "../../settings/rows";
 import "./ai-admin.css";
+import { TableScroll } from "../../../components/Table";
 
 /** The longest addition the server takes (`ai.notice_text`). */
 const MAX_NOTICE_CHARS = 2000;
@@ -48,7 +49,7 @@ export function PrivacyNotice({
         </div>
         <span className="ai-chip">{t("ai.admin.privacy.forEveryone")}</span>
       </div>
-      <div className="ai-table-wrap">
+      <TableScroll title={t("ai.admin.privacy.title")} className="ai-table-wrap">
         <table className="ai-table ai-table--plain">
           <tbody>
             {functions.map((row) => (
@@ -61,7 +62,7 @@ export function PrivacyNotice({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {noticeText === undefined ? null : (
         <NoticeTextRow setting={noticeText} changes={changes} found={found} rowId={rowId} />
       )}

@@ -26,6 +26,7 @@ import {
   usageKeys,
 } from "./api";
 import "./usage.css";
+import { TableScroll } from "../../components/Table";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -408,7 +409,7 @@ function DashboardsTable({
     return <Empty text={t("usage.dashboards.none")} />;
   }
   return (
-    <div className="usage-table-wrap">
+    <TableScroll title={t("usage.dashboards.title")} className="usage-table-wrap">
       <table className="usage-table">
         <thead>
           <tr>
@@ -435,7 +436,7 @@ function DashboardsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -459,7 +460,10 @@ function PanelsTable({
     );
   }
   return (
-    <div className="usage-table-wrap">
+    <TableScroll
+      title={t(kind === "slow" ? "usage.slowPanels.title" : "usage.failingPanels.title")}
+      className="usage-table-wrap"
+    >
       <table className="usage-table">
         <thead>
           <tr>
@@ -523,7 +527,7 @@ function PanelsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -558,7 +562,7 @@ function SourcesTable({
     return <Empty text={t("usage.sources.none")} />;
   }
   return (
-    <div className="usage-table-wrap">
+    <TableScroll title={t("usage.sources.title")} className="usage-table-wrap">
       <table className="usage-table">
         <thead>
           <tr>
@@ -614,7 +618,7 @@ function SourcesTable({
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -666,7 +670,7 @@ function UnusedCard({
       ) : data.items.length === 0 ? (
         <Empty text={t("usage.unused.none", { days: data.days })} />
       ) : (
-        <div className="usage-table-wrap">
+        <TableScroll title={t("usage.unused.title")} className="usage-table-wrap">
           <table className="usage-table">
             <caption className="usage-table__caption">
               {data.recordedSince === null || data.recordedSince <= data.since
@@ -711,7 +715,7 @@ function UnusedCard({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Card>
   );

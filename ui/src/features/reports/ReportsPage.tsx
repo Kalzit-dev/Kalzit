@@ -29,6 +29,7 @@ import { REPORT_FILTERS, type ReportFilter, type ReportsSearch } from "./routes"
 import { ReportsFrame, StateLabel, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
+import { TableScroll } from "../../components/Table";
 
 type Filter = ReportFilter | "all";
 const FILTERS: readonly Filter[] = ["all", ...REPORT_FILTERS];
@@ -226,7 +227,7 @@ export function ReportsPage() {
         <p className="alert-card alert-pad alert-muted report-none">{t("reports.noMatch")}</p>
       ) : null}
       {reports.isSuccess && shown.length > 0 ? (
-        <div className="alert-card alert-table-wrap report-list">
+        <TableScroll title={t("reports.title")} className="alert-card alert-table-wrap report-list">
           <ContextMenu {...rowMenu.props} />
           <table className="alert-table report-table" {...STACK_ROLES.table} {...rowMenu.trigger}>
             <thead {...STACK_ROLES.rowgroup}>
@@ -327,7 +328,7 @@ export function ReportsPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
       {suspended.map((report) => (
         <p key={report.id} className="alert-note report-suspended">

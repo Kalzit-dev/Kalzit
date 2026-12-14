@@ -24,6 +24,7 @@ import { ssoErrorText } from "./texts";
 import "../../datasources/datasources.css";
 import "../../settings/settings.css";
 import "./sso.css";
+import { TableScroll } from "../../../components/Table";
 
 /** Status dot and word of a run; never colour alone. */
 const RUN_STATUS: Record<SyncRun["status"], { dot: string; key: MessageKey }> = {
@@ -218,7 +219,7 @@ function RunsTable({
   }
   return (
     <Card>
-      <div className="sso-table-wrap">
+      <TableScroll title={t("sso.sync.runs")} className="sso-table-wrap">
         <table className="sso-table" aria-label={t("sso.sync.runs")}>
           <thead>
             <tr>
@@ -289,7 +290,7 @@ function RunsTable({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Card>
   );
 }
@@ -311,14 +312,17 @@ function DeactivatedTable({
       <p className="settings-hint">{t("sso.sync.deactivatedHint")}</p>
       {sync.deactivated.length === 0 ? null : (
         <Card>
-          <div className="sso-table-wrap">
+          <TableScroll
+            title={t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}
+            className="sso-table-wrap"
+          >
             <PeopleTable
               t={t}
               people={sync.deactivated}
               label={t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}
               at={(person) => time(person.at)}
             />
-          </div>
+          </TableScroll>
         </Card>
       )}
     </section>
@@ -455,9 +459,9 @@ function ReviewDialog({
             </p>
           ) : null}
           <Card>
-            <div className="sso-table-wrap">
+            <TableScroll title={t("sso.sync.pending")} className="sso-table-wrap">
               <PeopleTable t={t} people={data.pending} label={t("sso.sync.pending")} />
-            </div>
+            </TableScroll>
           </Card>
         </div>
       )}

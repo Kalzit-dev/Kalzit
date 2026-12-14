@@ -19,6 +19,7 @@ import { PROVISIONING_KEY, provisionedQuery } from "./api";
 import { UnlockDialog } from "./ManagedBadge";
 import "../admin/admin.css";
 import "./provisioning.css";
+import { TableScroll } from "../../components/Table";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
 const KINDS: readonly ResourceKind[] = ["dashboard", "datasource", "role", "alertRule"];
@@ -291,7 +292,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
               ) : applies.data.items.length === 0 ? (
                 <p className="prov-block__empty">{t("provisioning.applies.none")}</p>
               ) : (
-                <div className="admin-table-card">
+                <TableScroll title={t("provisioning.applies.title")} className="admin-table-card">
                   <table className="admin-table">
                     <thead>
                       <tr>
@@ -337,7 +338,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                       })}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               )}
             </section>
           ) : null}
@@ -356,7 +357,10 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                 </Select>
               ) : null}
             </div>
-            <div className="admin-table-card prov-resources-card">
+            <TableScroll
+              title={t("provisioning.list.title")}
+              className="admin-table-card prov-resources-card"
+            >
               <table className="admin-table prov-resources" {...STACK_ROLES.table}>
                 <thead {...STACK_ROLES.rowgroup}>
                   <tr {...STACK_ROLES.row}>
@@ -442,7 +446,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="prov-footnote">{t("provisioning.list.footnote")}</p>
           </section>
         </>

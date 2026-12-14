@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Select } from "../../components/Select";
+import { TableScroll } from "../../components/Table";
 import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
@@ -197,7 +198,7 @@ export function HistoryPage() {
         <p className="alert-card alert-pad alert-muted">{t("alerting.history.none")}</p>
       ) : null}
       {entries.length === 0 ? null : (
-        <div className="alert-card alert-table-wrap">
+        <TableScroll title={t("alerting.tab.history")} className="alert-card alert-table-wrap">
           <table className="alert-table">
             <caption className="visually-hidden">{t("alerting.history.tableCaption")}</caption>
             <thead>
@@ -270,7 +271,7 @@ export function HistoryPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {history.hasNextPage ? (
         <button

@@ -10,6 +10,7 @@ import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { TableScroll } from "../../../components/Table";
 import { TextField } from "../../../components/TextField";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { basePath } from "../../../lib/basePath";
@@ -106,7 +107,7 @@ export function ServiceAccountsPage() {
       ) : accounts.length === 0 ? (
         <p className="admin-empty">{t("admin.serviceAccounts.empty")}</p>
       ) : (
-        <div className="admin-table-card">
+        <TableScroll title={t("admin.serviceAccounts.title")} className="admin-table-card">
           <table className="admin-table">
             <thead>
               <tr>
@@ -146,7 +147,7 @@ export function ServiceAccountsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {list.hasMore ? (
         <Button aria-disabled={list.loadingMore} onClick={list.loadMore}>
@@ -337,7 +338,7 @@ function AccountDetail({
         {account.tokens.length === 0 ? (
           <p className="admin-empty">{t("admin.serviceAccounts.noTokensYet")}</p>
         ) : (
-          <div className="admin-table-card">
+          <TableScroll title={t("admin.serviceAccounts.tokens")} className="admin-table-card">
             <table className="admin-table" aria-label={t("admin.serviceAccounts.tokens")}>
               <thead>
                 <tr>
@@ -422,7 +423,7 @@ function AccountDetail({
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </div>
       <div className="admin-sa-card__row admin-sa-card__row--plain">

@@ -6,6 +6,7 @@ import { LoadState } from "../../admin/components/Section";
 import { Segmented } from "../../settings/rows";
 import { type AiScope, type AiUsageRow, aiAdminKeys, fetchAiUsage } from "../adminApi";
 import "./ai-admin.css";
+import { TableScroll } from "../../../components/Table";
 import { dateTimeFormat } from "../../../lib/regionalFormat";
 
 export const USAGE_PERIODS = [7, 30] as const;
@@ -101,7 +102,7 @@ export function UsageCard({
       ) : rows.length === 0 ? (
         <p className="ai-card__body settings-hint">{t("ai.admin.usage.none", { days })}</p>
       ) : (
-        <div className="ai-table-wrap">
+        <TableScroll title={t("ai.admin.usage.title")} className="ai-table-wrap">
           <table className="ai-table">
             <caption className="ai-table__caption">
               {t("ai.admin.usage.summary", {
@@ -140,7 +141,7 @@ export function UsageCard({
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {footer === undefined ? null : <div className="ai-card__foot">{footer}</div>}
     </Card>

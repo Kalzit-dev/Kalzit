@@ -36,6 +36,7 @@ import { panelCounts, ReportView } from "./ImportReport";
 import { noticeKey } from "./importNotice";
 import "../admin/admin.css";
 import "./provisioning.css";
+import { TableScroll } from "../../components/Table";
 
 /** Spelled out like the other roles of the stacking table (components/stackTable.ts). */
 const ROW_HEADER = { role: "rowheader" } as const;
@@ -487,7 +488,7 @@ export function GrafanaImportPage() {
             {t("provisioning.import.sourcesTitle")}
           </h1>
           <p className="prov-card__lead">{t("provisioning.import.sourcesLead")}</p>
-          <div className="admin-table-card">
+          <TableScroll title={t("provisioning.import.sourcesTitle")} className="admin-table-card">
             {/* The rows stack on a phone; the roles are spelled out so they stay a table. */}
             <table className="admin-table prov-map" {...STACK_ROLES.table}>
               <thead {...STACK_ROLES.rowgroup}>
@@ -573,7 +574,7 @@ export function GrafanaImportPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {left > 0 ? <p className="prov-hint">{t("provisioning.import.leftOutHint")}</p> : null}
           {read.sources.some((source) => source.variable) ? (
             <p className="prov-hint">{t("provisioning.import.variableHint")}</p>

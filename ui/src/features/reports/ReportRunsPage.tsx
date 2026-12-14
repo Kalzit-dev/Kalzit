@@ -23,6 +23,7 @@ import { codeText, reportErrorText } from "./reasons";
 import { ReportsFrame, ReportTabs, StateLabel, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
+import { TableScroll } from "../../components/Table";
 
 /** A run still on its way: the list reads again until it is done. */
 const active = (run: ReportRun) => run.status === "queued" || run.status === "running";
@@ -157,7 +158,7 @@ export function ReportRunsPage() {
         </p>
       ) : null}
       {items.length === 0 ? null : (
-        <div className="alert-card alert-table-wrap">
+        <TableScroll title={stored.name} className="alert-card alert-table-wrap">
           <table className="alert-table">
             <thead>
               <tr>
@@ -219,7 +220,7 @@ export function ReportRunsPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {runs.hasNextPage ? (
         <div className="alert-row-actions report-more">

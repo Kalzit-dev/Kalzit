@@ -27,6 +27,7 @@ import { SamlDialog } from "./SamlDialog";
 import { ssoErrorText } from "./texts";
 import "../../datasources/datasources.css";
 import "./sso.css";
+import { TableScroll } from "../../../components/Table";
 
 type Editing =
   | { mode: "add"; kind: ProviderKind }
@@ -299,7 +300,7 @@ export function ProvidersTab({
         </Card>
       ) : (
         <Card>
-          <div className="sso-table-wrap">
+          <TableScroll title={t("sso.tab.providers")} className="sso-table-wrap">
             <table className="sso-table" data-shortcuts="providers" {...rowMenu.trigger}>
               <thead>
                 <tr>
@@ -418,7 +419,7 @@ export function ProvidersTab({
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Card>
       )}
       <p className="notice sso-info">

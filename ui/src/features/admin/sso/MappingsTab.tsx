@@ -37,6 +37,7 @@ import { outcomeDetail, ssoErrorText } from "./texts";
 import "../../settings/settings.css";
 import "./sso.css";
 import { Select } from "../../../components/Select";
+import { TableScroll } from "../../../components/Table";
 
 /** The fields a mapping holds, as a mapping is sent back to undo its removal or change. */
 function inputOf(mapping: Mapping): MappingInput {
@@ -164,7 +165,7 @@ export function MappingsTab({
         </Card>
       ) : (
         <Card>
-          <div className="sso-table-wrap">
+          <TableScroll title={t("sso.tab.mappings")} className="sso-table-wrap">
             <table className="sso-table" aria-label={t("sso.tab.mappings")}>
               <thead>
                 <tr>
@@ -233,7 +234,7 @@ export function MappingsTab({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Card>
       )}
       <PreviewCard />

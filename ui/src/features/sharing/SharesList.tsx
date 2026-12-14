@@ -19,6 +19,7 @@ import {
 import { ExpiryDialog, RevokeDialog } from "./ShareDialogs";
 import "../admin/admin.css";
 import "./sharing.css";
+import { TableScroll } from "../../components/Table";
 
 type KindFilter = "all" | "link" | "snapshot" | "exploration";
 
@@ -173,7 +174,7 @@ export function SharesList({
           </Select>
         ) : null}
       </div>
-      <div className="admin-table-card share-table-card">
+      <TableScroll title={t("admin.shares.title")} className="admin-table-card share-table-card">
         <ContextMenu {...rowMenu.props} />
         <table className="admin-table share-table" {...rowMenu.trigger}>
           <thead>
@@ -307,7 +308,7 @@ export function SharesList({
             {t(filtered ? "sharing.list.noMatch" : "sharing.list.none")}
           </p>
         ) : null}
-      </div>
+      </TableScroll>
       {/* Under the table it explains, never alone on a second line of the filters. */}
       <Hint>{t("sharing.list.kept")}</Hint>
       {managing?.what === "revoke" ? (

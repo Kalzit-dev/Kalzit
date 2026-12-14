@@ -51,6 +51,7 @@ import {
 } from "./updatesApi";
 import "./updates.css";
 import { Select } from "../../../components/Select";
+import { TableScroll } from "../../../components/Table";
 import { type DateLocale, dateTimeFormat } from "../../../lib/regionalFormat";
 
 /** Phases in which the status changes by itself; the page asks again every second. */
@@ -1227,7 +1228,7 @@ function History({
       {shown.length === 0 ? (
         <p className="updates-muted updates-history__empty">{t("admin.updates.history.none")}</p>
       ) : (
-        <div className="updates-table-wrap">
+        <TableScroll title={t("admin.updates.history.title")} className="updates-table-wrap">
           <table className="updates-table">
             <thead>
               <tr>
@@ -1302,7 +1303,7 @@ function History({
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {data.rollbackTargets.length > 0 && !data.mode.automatic ? (
         <p className="updates-hint">{t("admin.updates.history.manualReturn")}</p>

@@ -15,6 +15,7 @@ import {
 import { kindLabel, ProviderDialog } from "./ProviderDialog";
 import "../../datasources/datasources.css";
 import "./ai-admin.css";
+import { TableScroll } from "../../../components/Table";
 import { dateTimeFormat } from "../../../lib/regionalFormat";
 
 /** The status of a provider from its last test, as the data source list shows a source's. */
@@ -128,7 +129,7 @@ export function ProvidersCard({
     );
   } else {
     body = (
-      <div className="ai-table-wrap">
+      <TableScroll title={t("ai.admin.providers.title")} className="ai-table-wrap">
         <table className="ai-table">
           <thead>
             <tr>
@@ -232,7 +233,7 @@ export function ProvidersCard({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     );
   }
 

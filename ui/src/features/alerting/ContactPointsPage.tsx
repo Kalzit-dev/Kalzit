@@ -12,6 +12,7 @@ import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { TableScroll } from "../../components/Table";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
@@ -208,7 +209,10 @@ export function ContactPointsPage() {
         <p className="alert-card alert-pad alert-muted">{t("alerting.contact.empty")}</p>
       ) : null}
       {list.length === 0 ? null : (
-        <div className="alert-card alert-table-wrap">
+        <TableScroll
+          title={t("alerting.tab.contactPoints")}
+          className="alert-card alert-table-wrap"
+        >
           <ContextMenu {...rowMenu.props} />
           <table
             className="alert-table alert-table--stack"
@@ -299,7 +303,7 @@ export function ContactPointsPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <p className="alert-hint">
         {t(canContacts ? "alerting.contact.footerAdmin" : "alerting.contact.footer")}

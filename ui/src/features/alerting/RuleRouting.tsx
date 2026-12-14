@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { TableScroll } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
 import { checkRoutes, policyKeys } from "./policies";
@@ -71,7 +72,7 @@ export function PolicyRoutes({
       ) : check.isError ? (
         <p className="field__error">{alertingErrorText(t, check.error)}</p>
       ) : (
-        <div className="alert-table-wrap">
+        <TableScroll title={t("alerting.routing.label")} className="alert-table-wrap">
           <table className="alert-table alert-table--compact">
             <thead>
               <tr>
@@ -115,7 +116,7 @@ export function PolicyRoutes({
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {check.data?.truncated === true ? (
         <p className="alert-hint">{t("alerting.routing.truncated")}</p>
