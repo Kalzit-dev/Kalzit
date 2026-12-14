@@ -1,0 +1,67 @@
+@layer features {
+  /*
+   * The list of reports of board Redesign089 (frame 3, ReportList.tsx): the kit's toolbar and
+   * table; this places the lines of a row. The state is a word, the problem a sentence in the
+   * muted text color; nothing is told by a color alone, no row turns pale. Tokens only.
+   */
+  .report-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .report-list__count,
+  .report-list__zone,
+  .report-list__sub,
+  .report-list__none {
+    color: var(--text-muted);
+  }
+
+  .report-list__count {
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .report-list__zone {
+    font-size: var(--font-size-sm);
+  }
+
+  .report-list__none {
+    margin: 0;
+  }
+
+  .report-list__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .report-list__sub {
+    display: block;
+    font-size: var(--font-size-sm);
+  }
+
+  .report-list__problem {
+    display: block;
+    max-width: var(--size-text-max);
+    margin-block-start: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  .report-list__last {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+  }
+
+  .report-list__last .report-list__sub {
+    display: inline;
+  }
+
+  .report-list__loading {
+    padding: var(--space-4);
+  }
+}

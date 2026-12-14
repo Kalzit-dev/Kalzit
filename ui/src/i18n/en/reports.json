@@ -204,5 +204,18 @@
   "reports.sentence.format.both": "PDF and CSV",
   "reports.sentence.nobody": "nobody yet",
   "reports.sentence.recipient": "1 recipient",
-  "reports.sentence.recipients": "{count} recipients"
+  "reports.sentence.recipients": "{count} recipients",
+  "reports.list.col.report": "Report",
+  "reports.list.whole": "whole dashboard",
+  "reports.list.panel": "1 panel",
+  "reports.list.panels": "{count} panels",
+  "reports.list.byYou": "by you",
+  "reports.list.by": "by {name}",
+  "reports.list.resumes": "The report runs again as soon as the right is back.",
+  "reports.list.partial": "{sent} of {count} delivered, {skipped} skipped.",
+  "reports.list.copy": "Duplicate with your rights",
+  "reports.list.viewRun": "View runs",
+  "reports.list.loadFailed": "The reports could not be loaded",
+  "reports.list.keepRunning": "Your reports keep running regardless.",
+  "reports.list.fullHint": "Delete one nobody needs any more, or ask a server admin for a higher limit."
 }
