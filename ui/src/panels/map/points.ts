@@ -320,7 +320,7 @@ function toneOf(
       options.thresholds ?? DEFAULT_THRESHOLDS,
       range ?? { min: 0, max: 100 },
     );
-    return { tone: step.tone };
+    return step.color === undefined ? { tone: step.tone } : { free: step.color };
   }
   return range === null ? { heat: HEAT_STEPS } : { heat: scaleStep(value, range) };
 }

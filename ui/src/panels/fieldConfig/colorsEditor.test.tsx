@@ -89,7 +89,7 @@ describe("colours editor", () => {
     const hex = within(row).getByRole("textbox", { name: "Hex" });
     await user.clear(hex);
     await user.type(hex, "#12ab");
-    expect(screen.getByText(/Enter a color as # and six hex digits/)).toBeTruthy();
+    expect(screen.getByText(/Enter a color as # and six \(or three\) hex digits/)).toBeTruthy();
     expect(last().overrides[0]?.properties.color).toBe("#6aa3d8");
     await user.type(hex, "EF");
     expect(last().overrides[0]?.properties.color).toBe("#12abef");
@@ -98,6 +98,54 @@ describe("colours editor", () => {
     await user.click(hex);
     await user.paste(" #A1B2C3 ");
     expect(last().overrides[0]?.properties.color).toBe("#a1b2c3");
+    // The short form counts once the field is left, stored in full.
+    await user.clear(hex);
+    await user.type(hex, "#F0A");
+    expect(last().overrides[0]?.properties.color).toBe("#a1b2c3");
+    await user.tab();
+    expect(last().overrides[0]?.properties.color).toBe("#ff00aa");
+    expect(hex).toHaveProperty("value", "#ff00aa");
+  });
+
+  it("offers a custom colour for the fixed colour, thresholds and mappings of every panel", async () => {
+    const seen: FieldConfig[] = [];
+    // biome-ignore lint/correctness/noComponentHookFactories: a host component local to this test
+    function Host() {
+      const [config, setConfig] = useState<FieldConfig>(EMPTY_FIELD_CONFIG);
+      return (
+        <FieldConfigEditor
+          value={config}
+          groups={["thresholds", "mappings", "color", "overrides"]}
+          seriesNames={[]}
+          onChange={(next) => {
+            seen.push(next);
+            setConfig(next);
+          }}
+        />
+      );
+    }
+    const user = userEvent.setup();
+    render(<Host />);
+    await openSection(user, "Color");
+    const fixed = screen.getByRole("group", { name: "Series color" });
+    await user.click(within(fixed).getByRole("radio", { name: "Custom color" }));
+    await user.type(within(fixed).getByRole("textbox", { name: "Hex" }), "2a9d8f");
+    expect(seen.at(-1)?.defaults.color).toBe("#2a9d8f");
+    await openSection(user, "Value mappings");
+    await user.click(screen.getByRole("button", { name: "Add mapping" }));
+    const mapped = screen.getAllByRole("group", { name: "Color" }).at(-1) as HTMLElement;
+    await user.click(within(mapped).getByRole("radio", { name: "Custom color" }));
+    await user.type(within(mapped).getByRole("textbox", { name: "Hex" }), "e0115f");
+    expect(seen.at(-1)?.defaults.mappings).toEqual([
+      { type: "value", value: "", color: "#e0115f" },
+    ]);
+    // A tone replaces the free colour: one colour per mapping.
+    await user.click(within(mapped).getByRole("radio", { name: "Warning" }));
+    expect(seen.at(-1)?.defaults.mappings).toEqual([{ type: "value", value: "", tone: "warn" }]);
+    await openSection(user, "Thresholds");
+    await user.click(screen.getByRole("button", { name: "Add thresholds" }));
+    const base = screen.getByRole("group", { name: "Base color" });
+    expect(within(base).getByRole("radio", { name: "Custom color" })).toBeTruthy();
   });
 
   it("gives threshold steps free colours and shows them in the chart on request", async () => {

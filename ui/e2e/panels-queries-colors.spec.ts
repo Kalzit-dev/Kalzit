@@ -7,6 +7,8 @@ import { expect, signInOwner, test } from "./support/test";
  * and a free colour (`#rrggbb`) set through an override reaches the marks of the bar chart, the
  * pie chart and the stat, not only the time series. With several queries every bar carries its
  * value, the queries can stack, and an override for a category's name colours its pie slice.
+ * A value mapping's custom colour reaches a table's cells, and a pie chart draws its slices in
+ * its own order.
  */
 let dashboardId = "";
 
@@ -96,6 +98,39 @@ test.beforeAll(async ({ world }) => {
         options: { labels: "none" },
         fieldConfig: override("Ost"),
       },
+      {
+        id: "pie-order",
+        type: "piechart",
+        title: "Pie in its own slice order",
+        grid: { x: 0, y: 24, w: 12, h: 8 },
+        targets: [target("A", perRegion("ROUND(SUM(amount)) AS total"))],
+        options: {
+          labels: "none",
+          legend: { mode: "list", placement: "bottom", values: [] },
+          sliceOrder: "manual",
+          sliceNames: ["West", "Nord"],
+        },
+      },
+      {
+        id: "table-hex",
+        type: "table",
+        title: "Table cells in a custom colour",
+        grid: { x: 12, y: 24, w: 12, h: 8 },
+        targets: [target("A", perRegion("ROUND(SUM(amount)) AS total"))],
+        options: {},
+        fieldConfig: {
+          defaults: {},
+          overrides: [
+            {
+              matcher: { type: "name", value: "total" },
+              properties: {
+                cellDisplay: "color-background",
+                mappings: [{ type: "range", from: null, to: null, color: FREE }],
+              },
+            },
+          ],
+        },
+      },
     ],
   });
   await owner.dispose();
@@ -164,4 +199,26 @@ test("a free colour from an override reaches bar, pie and stat", async ({ page }
   const value = page.locator('[data-panel-id="stat-free"] .stat__value');
   await expect(value).toBeVisible();
   await expect(value).toHaveCSS("color", FREE_RGB);
+});
+
+test("a pie chart draws its slices in its own order", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const card = page.locator('[data-panel-id="pie-order"]');
+  await expect(card.locator(".pie__slice")).toHaveCount(REGIONS.length);
+  // The listed names first, the others after them in data order.
+  await expect(card.locator(".ts__legend-item")).toHaveText(["West", "Nord", "Ost", "Süd"]);
+});
+
+test("a value mapping's custom colour fills a table's cells", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const cells = page.locator('[data-panel-id="table-hex"] .vt__cell--fill');
+  await expect(cells).toHaveCount(REGIONS.length);
+  for (const background of await cells.evaluateAll((tds) =>
+    tds.map((td) => getComputedStyle(td).backgroundColor),
+  )) {
+    // The tint of the colour: the colour itself, translucent over the surface.
+    expect(background).toMatch(/^rgba\(42, 157, 143, 0\.\d+\)$/);
+  }
 });

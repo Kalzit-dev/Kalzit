@@ -4,30 +4,35 @@ import { useI18n } from "../../i18n/i18n";
 import { useOptionShown } from "../optionFilter";
 import { useThemeVersion } from "../useThemeVersion";
 import { contrastRatio, MIN_MARK_CONTRAST } from "./contrast";
-import { type ColorValue, type HexColor, isHexColor, TONES, type Tone } from "./fieldConfig";
+import {
+  type ColorValue,
+  type HexColor,
+  isHexColor,
+  parseHexColor,
+  TONES,
+  type Tone,
+} from "./fieldConfig";
 import { Swatch } from "./Legend";
 import { toneLabel } from "./toneLabel";
 import "../viz.css";
 import { Field, Input } from "../../components/Field";
 
 /**
- * A colour picked from the theme's tones as swatches, or, where the panel draws them, a free
- * colour (`#rrggbb`) typed or picked next to them. A free colour stays the same in every theme,
- * so its contrast is checked against the panel surface in the light and in the dark scheme.
+ * A colour picked from the theme's tones as swatches, or a free colour (`#rrggbb`, typed as
+ * `#rgb` too) typed or picked next to them; every panel draws both. A free colour stays the same
+ * in every theme, so its contrast is checked against the panel surface in the light and in the
+ * dark scheme.
  */
 export function ColorField({
   label,
   value,
   onChange,
-  allowFree = false,
   optional = false,
   compact = false,
 }: {
   label: string;
   value: ColorValue | undefined;
   onChange: (color: ColorValue | undefined) => void;
-  /** Offer a free colour; only panels that draw free colours (the time series) do. */
-  allowFree?: boolean;
   /** Offer "none", which leaves the colour to the scheme or palette. */
   optional?: boolean;
   /** Smaller swatches, for rows such as threshold steps. */
@@ -75,19 +80,17 @@ export function ColorField({
             onSelect={() => choose(tone)}
           />
         ))}
-        {allowFree ? (
-          <SwatchOption
-            name={name}
-            label={t("panels.color.custom")}
-            className={free ? "series-free" : "color-field__add"}
-            freeColor={free ? value : null}
-            checked={free || customOpen}
-            onSelect={() => setCustomOpen(true)}
-            icon={free ? null : "plus"}
-          />
-        ) : null}
+        <SwatchOption
+          name={name}
+          label={t("panels.color.custom")}
+          className={free ? "series-free" : "color-field__add"}
+          freeColor={free ? value : null}
+          checked={free || customOpen}
+          onSelect={() => setCustomOpen(true)}
+          icon={free ? null : "plus"}
+        />
       </div>
-      {allowFree && (free || customOpen) ? (
+      {free || customOpen ? (
         <FreeColorInput value={free ? value : undefined} onChange={(hex) => onChange(hex)} />
       ) : null}
     </fieldset>
@@ -159,7 +162,8 @@ function useSurfaces(): {
 
 /**
  * The free colour: a hex field and the browser's colour picker, kept in step, and the contrast
- * against the panel surface. A value is only passed on once it is a full `#rrggbb`.
+ * against the panel surface. A value is only passed on once it is a full `#rrggbb`, or a short
+ * `#rgb` when the field is left; it is stored as `#rrggbb`.
  */
 export function FreeColorInput({
   value,
@@ -174,12 +178,13 @@ export function FreeColorInput({
   // A value changed elsewhere (undo, reset) replaces the text, unless the text already says it.
   useEffect(() => {
     if (value !== undefined) {
-      setText((current) => (current.trim().toLowerCase() === value ? current : value));
+      setText((current) => (parseHexColor(current) === value ? current : value));
     }
   }, [value]);
   const { probes, surfaces } = useSurfaces();
-  const valid = isHexColor(text.trim());
-  const hex = valid ? (text.trim().toLowerCase() as HexColor) : value;
+  const parsed = parseHexColor(text);
+  const valid = parsed !== null;
+  const hex = parsed ?? value;
   const ratio = (surface: string) =>
     hex === undefined || surface === "" ? null : contrastRatio(hex, surface);
   const onLight = ratio(surfaces.light);
@@ -218,9 +223,18 @@ export function FreeColorInput({
             onChange={(event) => {
               const next = event.currentTarget.value;
               setText(next);
+              // A full `#rrggbb` applies while typing; the short `#rgb` once the field is left,
+              // so typing on to six digits does not pass a colour on halfway.
               const trimmed = next.trim();
               if (isHexColor(trimmed)) {
                 onChange(trimmed.toLowerCase() as HexColor);
+              }
+            }}
+            onBlur={() => {
+              const typed = parseHexColor(text);
+              if (typed !== null && typed !== value) {
+                setText(typed);
+                onChange(typed);
               }
             }}
           />

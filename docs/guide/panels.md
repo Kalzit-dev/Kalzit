@@ -60,6 +60,10 @@ expression** (RE2 syntax: no lookaround or backreferences), then **Show as** a t
 The first mapping that fits a value decides. A dashboard with an invalid pattern is not saved, and
 the message names the panel.
 
+Wherever a colour is chosen (a fixed colour, a series, a threshold step, a value mapping, in every
+panel), **Custom color** takes a hex code next to the palette: `#rrggbb`, or the short `#rgb`,
+stored as `#rrggbb` once you leave the field. Every panel draws it.
+
 ### Colours
 
 Under **Colors**, the **Color scheme**:
@@ -186,6 +190,13 @@ the circle. The legend table can list the value, the share or both. **Value** re
 slices when every field becomes one. Colours follow the field options: an override for a
 slice's name (such as `north`) colours that slice, an override for the value field or a fixed
 colour colours all of its slices, and value mappings and thresholds colour single slices.
+
+**Slice order** sets the order clockwise from twelve o'clock: **As in the data** (the default),
+**By value, largest first**, **By value, smallest first**, **By name** (numbers in names by their
+value) or **Your own order**. Your own order lists the slices of the preview: drag a slice by its
+handle or move it with its arrow buttons. The list is stored by slice name; slices it does not name
+follow in data order, and names that are no longer in the data can be taken out. Each slice keeps
+its colour in every order; the slice that sums up the smallest ones stays last.
 
 ## Histogram
 

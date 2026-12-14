@@ -1297,6 +1297,19 @@
     font-size: var(--font-size-xs);
   }
 
+  /* The pie chart's own slice order: a row per slice, a handle to drag, buttons to move. */
+  .slice-order__row {
+    cursor: grab;
+  }
+
+  .slice-order__row--dragged {
+    background: var(--bg-active);
+  }
+
+  .slice-order__grip {
+    color: var(--text-muted);
+  }
+
   /* Check boxes a row apart, so each keeps a 24 px target (WCAG 2.5.8). */
   .viz-editor__group {
     display: grid;

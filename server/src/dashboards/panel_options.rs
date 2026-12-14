@@ -40,6 +40,8 @@ pub const MAX_AXIS_WIDTH: u32 = 400;
 /// Values a legend shows per series, its width beside the drawing and the series it names
 /// (`ui/src/panels/fieldConfig/legendOptions.ts`).
 pub const MAX_LEGEND_VALUES: usize = 6;
+/// Slice names a pie chart's own order lists (`sliceNames`), each at most `MAX_TEXT_CHARS`.
+pub const MAX_PIE_ORDER_NAMES: usize = 100;
 pub const MIN_LEGEND_WIDTH: u32 = 80;
 pub const MAX_LEGEND_WIDTH: u32 = 1000;
 pub const MAX_LEGEND_LIMIT: u32 = 1000;
@@ -245,12 +247,13 @@ struct Thresholds {
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
-// The tones are checked by parsing; nothing reads them afterwards.
+// The tones are checked by parsing; nothing reads them afterwards. `color` is a free colour
+// (`#rrggbb`) in place of a tone.
 #[allow(dead_code)]
 enum Mapping {
-    Value { value: String, text: Option<String>, tone: Option<Tone> },
-    Range { from: Option<f64>, to: Option<f64>, text: Option<String>, tone: Option<Tone> },
-    Regex { pattern: String, text: Option<String>, tone: Option<Tone> },
+    Value { value: String, text: Option<String>, tone: Option<Tone>, color: Option<String> },
+    Range { from: Option<f64>, to: Option<f64>, text: Option<String>, tone: Option<Tone>, color: Option<String> },
+    Regex { pattern: String, text: Option<String>, tone: Option<Tone>, color: Option<String> },
 }
 
 #[derive(Debug, Deserialize)]
@@ -402,6 +405,8 @@ choice!(PieType { Pie = "pie", Donut = "donut" });
 choice!(PieLabels { None = "none", Percent = "percent", Name = "name", Value = "value" });
 choice!(LabelPlacement { Inside = "inside", Outside = "outside" });
 choice!(PieLegendValue { Value = "value", Percent = "percent" });
+// The order of a pie chart's slices: as in the data, by value, by name, or a list of names.
+choice!(SliceOrder { Data = "data", ValueDesc = "valueDesc", ValueAsc = "valueAsc", Name = "name", Manual = "manual" });
 choice!(CategoryLabels { Auto = "auto", Hidden = "hidden" });
 choice!(ValueDisplay { Text = "text", Color = "color", Hidden = "hidden" });
 choice!(NamePlacement { Left = "left", Top = "top", Hidden = "hidden" });
@@ -687,6 +692,9 @@ struct PieOptions {
     legend: Option<Legend>,
     legend_values: Option<Vec<PieLegendValue>>,
     tooltip: Option<Tooltip>,
+    slice_order: Option<SliceOrder>,
+    /// The slices' own order by name (`manual`); slices not listed follow in data order.
+    slice_names: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1332,21 +1340,26 @@ fn check_options(at: &str, o: &FieldOptions) -> Result<(), String> {
         }
         for (i, m) in mappings.iter().enumerate() {
             let what = format!("{at}.mappings[{i}]");
-            let (matched, text) = match m {
-                Mapping::Value { value, text, .. } => (Some(value), text),
-                Mapping::Regex { pattern, text, .. } => {
+            let (matched, text, color) = match m {
+                Mapping::Value { value, text, color, .. } => (Some(value), text, color),
+                Mapping::Regex { pattern, text, color, .. } => {
                     check_pattern(&format!("{what}.pattern"), pattern)?;
-                    (Some(pattern), text)
+                    (Some(pattern), text, color)
                 }
-                Mapping::Range { from, to, text, .. } => {
+                Mapping::Range { from, to, text, color, .. } => {
                     if let (Some(from), Some(to)) = (from, to)
                         && from > to
                     {
                         return Err(format!("{what}.from must not be above to"));
                     }
-                    (None, text)
+                    (None, text, color)
                 }
             };
+            if let Some(color) = color
+                && !is_hex_color(color)
+            {
+                return Err(format!("{what}.color must be a colour like #1a2b3c"));
+            }
             if let Some(matched) = matched {
                 check_text(&format!("{what}.value"), matched, MAX_TEXT_CHARS, false)?;
             }
@@ -1542,6 +1555,17 @@ pub fn check(kind: &str, options: &Value, field_config: &Value) -> Result<(), St
                 let kinds: Vec<_> = values.iter().map(std::mem::discriminant).collect();
                 if kinds.iter().enumerate().any(|(i, kind)| kinds[..i].contains(kind)) {
                     return Err("options.legendValues takes each value once".into());
+                }
+            }
+            if let Some(names) = &o.slice_names {
+                if names.len() > MAX_PIE_ORDER_NAMES {
+                    return Err(format!("options.sliceNames takes at most {MAX_PIE_ORDER_NAMES} names"));
+                }
+                for (i, name) in names.iter().enumerate() {
+                    check_text(&format!("options.sliceNames[{i}]"), name, MAX_TEXT_CHARS, false)?;
+                    if names[..i].contains(name) {
+                        return Err(format!("options.sliceNames[{i}] repeats a name"));
+                    }
                 }
             }
             check_tooltip(o.tooltip.as_ref())?;
@@ -2540,6 +2564,47 @@ mod tests {
         }
         // Stored tones stay valid as they were.
         assert_eq!(check("stat", &json!({}), &json!({ "defaults": { "color": "ok" } })), Ok(()));
+    }
+
+    #[test]
+    fn pie_slice_order_is_accepted_and_bounded() {
+        assert_eq!(check("piechart", &json!({}), &json!({})), Ok(()));
+        for order in ["data", "valueDesc", "valueAsc", "name", "manual"] {
+            assert_eq!(check("piechart", &json!({ "sliceOrder": order }), &json!({})), Ok(()), "{order}");
+        }
+        let manual = json!({ "sliceOrder": "manual", "sliceNames": ["Nord", "Süd", "West"] });
+        assert_eq!(check("piechart", &manual, &json!({})), Ok(()));
+        let full: Vec<String> = (0..MAX_PIE_ORDER_NAMES).map(|i| format!("s{i}")).collect();
+        assert_eq!(check("piechart", &json!({ "sliceNames": full }), &json!({})), Ok(()));
+        let too_many: Vec<String> = (0..=MAX_PIE_ORDER_NAMES).map(|i| format!("s{i}")).collect();
+        for (options, expect) in [
+            (json!({ "sliceOrder": "random" }), "options"),
+            (json!({ "sliceNames": too_many }), "options.sliceNames takes at most"),
+            (json!({ "sliceNames": ["Nord", "Nord"] }), "options.sliceNames[1] repeats"),
+            (json!({ "sliceNames": ["x".repeat(MAX_TEXT_CHARS + 1)] }), "options.sliceNames[0]"),
+            (json!({ "sliceNames": "Nord" }), "options"),
+        ] {
+            let err = check("piechart", &options, &json!({})).unwrap_err();
+            assert!(err.contains(expect), "{options}: {err}");
+        }
+    }
+
+    #[test]
+    fn value_mappings_take_a_free_colour_and_refuse_other_forms() {
+        let mapping = |color: Value| {
+            json!({ "defaults": { "mappings": [
+                { "type": "value", "value": "1", "text": "Up", "color": color.clone() },
+                { "type": "range", "from": 0, "to": 5, "color": color.clone() },
+                { "type": "regex", "pattern": "^err", "tone": "critical" }
+            ] } })
+        };
+        for panel in ["stat", "table", "state-timeline", "piechart", "bar"] {
+            assert_eq!(check(panel, &json!({}), &mapping(json!("#2a9d8f"))), Ok(()), "{panel}");
+        }
+        for wrong in [json!("#abc"), json!("teal"), json!("#2a9d8f00"), json!(" #2a9d8f")] {
+            let err = check("stat", &json!({}), &mapping(wrong.clone())).unwrap_err();
+            assert!(err.contains("mappings[0].color"), "{wrong}: {err}");
+        }
     }
 
     #[test]
