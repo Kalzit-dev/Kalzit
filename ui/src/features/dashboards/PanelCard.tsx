@@ -77,7 +77,7 @@ import {
 import { formatNumber } from "../alerting/ruleModel";
 import { reasonText } from "../datasources/reasons";
 import { clampSize } from "./gridEngine";
-import { dragCells, readSnap } from "./gridSnap";
+import { dragCells, freeResizeSize, readSnap, swallowAltRelease } from "./gridSnap";
 import { linkHref } from "./links";
 import {
   clampGrid,
@@ -493,6 +493,7 @@ export function PanelCard({
     // Snapping is the person's setting; Alt turns it around while the pointer moves.
     const snap = readSnap();
     let alt = event.altKey;
+    let altUsed = alt;
     const startSize = { width: card?.offsetWidth ?? 0, height: card?.offsetHeight ?? 0 };
     let next = start.grid;
     let placed = key(start.grid);
@@ -535,8 +536,9 @@ export function PanelCard({
       } else if (snap === alt) {
         // Without snapping the card's edge follows the pointer, the cell it lands in follows
         // after a whole cell.
-        card?.style.setProperty("width", `${Math.max(cell.width, startSize.width + dxPx)}px`);
-        card?.style.setProperty("height", `${Math.max(cell.height, startSize.height + dyPx)}px`);
+        const size = freeResizeSize({ ...startSize, cells: g }, dxPx, dyPx, cell);
+        card?.style.setProperty("width", `${size.width}px`);
+        card?.style.setProperty("height", `${size.height}px`);
       } else {
         card?.style.removeProperty("width");
         card?.style.removeProperty("height");
@@ -562,6 +564,7 @@ export function PanelCard({
       }
       pointer = { x: move.clientX, y: move.clientY };
       alt = move.altKey;
+      if (alt) altUsed = true;
       if (!started) {
         if (!pastThreshold(start, pointer)) {
           return;
@@ -599,6 +602,7 @@ export function PanelCard({
         return;
       }
       cancelAnimationFrame(frame);
+      if (altUsed) swallowAltRelease();
       if (drop) {
         follow();
       } else {
