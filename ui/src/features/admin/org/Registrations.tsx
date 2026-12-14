@@ -10,6 +10,7 @@ import {
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Select } from "../../../components/Select";
+import { TableScroll } from "../../../components/Table";
 import { hasMessage, useI18n } from "../../../i18n/i18n";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { adminKeys, listServerSettings } from "../api";
@@ -95,66 +96,70 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
           </h3>
           <p className="invitations__lead">{t("serverAdmin.requests.lead")}</p>
         </div>
-        <table className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
-          <thead>
-            <tr>
-              <th scope="col">{t("admin.members.colPerson")}</th>
-              <th scope="col">{t("serverAdmin.requests.asked")}</th>
-              <th scope="col">{t("admin.members.colRole")}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t("admin.members.colActions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((request) => (
-              <tr key={request.id} className="admin-table__row">
-                <td>
-                  <span className="signups__name">{request.name}</span>
-                  <span className="signups__address">{request.email}</span>
-                </td>
-                <td className="admin-table__nowrap">
-                  {formatDateTime(request.confirmedAt ?? request.createdAt, dateLocale, timeZone)}
-                </td>
-                <td>
-                  <Select
-                    value={roleOf(request)}
-                    aria-label={t("serverAdmin.requests.roleFor", { name: request.name })}
-                    onChange={(role) => setRoles((current) => ({ ...current, [request.id]: role }))}
-                  >
-                    {ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {t(`admin.role.${role}`)}
-                      </option>
-                    ))}
-                  </Select>
-                </td>
-                <td className="admin-table__actions">
-                  {/* Hairline and ghost: the page's one filled button stays "Invite". */}
-                  <div className="signups__actions">
-                    <Button
-                      size="small"
-                      disabled={approve.isPending || settings.isPending}
-                      onClick={() => approve.mutate(request)}
-                    >
-                      {t("serverAdmin.requests.approve")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      onClick={() => {
-                        decline.reset();
-                        setDeclining(request);
-                      }}
-                    >
-                      {t("sso.unmapped.refuse")}
-                    </Button>
-                  </div>
-                </td>
+        <TableScroll title={t("serverAdmin.requests.title")}>
+          <table className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
+            <thead>
+              <tr>
+                <th scope="col">{t("admin.members.colPerson")}</th>
+                <th scope="col">{t("serverAdmin.requests.asked")}</th>
+                <th scope="col">{t("admin.members.colRole")}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t("admin.members.colActions")}</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((request) => (
+                <tr key={request.id} className="admin-table__row">
+                  <td>
+                    <span className="signups__name">{request.name}</span>
+                    <span className="signups__address">{request.email}</span>
+                  </td>
+                  <td className="admin-table__nowrap">
+                    {formatDateTime(request.confirmedAt ?? request.createdAt, dateLocale, timeZone)}
+                  </td>
+                  <td>
+                    <Select
+                      value={roleOf(request)}
+                      aria-label={t("serverAdmin.requests.roleFor", { name: request.name })}
+                      onChange={(role) =>
+                        setRoles((current) => ({ ...current, [request.id]: role }))
+                      }
+                    >
+                      {ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {t(`admin.role.${role}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </td>
+                  <td className="admin-table__actions">
+                    {/* Hairline and ghost: the page's one filled button stays "Invite". */}
+                    <div className="signups__actions">
+                      <Button
+                        size="small"
+                        disabled={approve.isPending || settings.isPending}
+                        onClick={() => approve.mutate(request)}
+                      >
+                        {t("serverAdmin.requests.approve")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="small"
+                        onClick={() => {
+                          decline.reset();
+                          setDeclining(request);
+                        }}
+                      >
+                        {t("sso.unmapped.refuse")}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </section>
       <ConfirmDialog
         alert

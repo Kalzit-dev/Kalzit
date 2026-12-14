@@ -34,9 +34,11 @@ const TIGHT = /@container alert-list \(width < 56rem\)/;
 const NARROW = /@container alert-list \(width < 40rem\)/;
 
 describe("alerting layout guards", () => {
-  it("keeps a list's frame from widening the page: it is a size container that scrolls", () => {
+  it("keeps a list's frame from widening the page: it is a size container, the kit's box in it scrolls", () => {
     expect(value(".alert-table-wrap", "container")).toEqual(["alert-list / inline-size"]);
-    expect(value(".alert-table-wrap", "overflow-x")).toEqual(["auto"]);
+    // The kit's TableScroll inside scrolls and joins the tab order; a frame that scrolled itself
+    // would be a scroll box the keyboard cannot reach.
+    expect(value(".alert-table-wrap", "overflow-x")).toEqual([]);
     expect(value(".alert-ptree", "container")).toEqual(["alert-tree / inline-size"]);
   });
 
