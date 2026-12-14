@@ -1,0 +1,169 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { translate } from "../../i18n/i18n";
+import { overrideSwitch } from "../../lib/switches";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { pickOption } from "../../test/select";
+import { emptyModel } from "../dashboards/model";
+import { addDashboard } from "../dashboards/test/fakeDashboards";
+import { PG_ID } from "../datasources/test/fakeDatasources";
+import { changedParts, draftFromReport } from "./model";
+import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
+
+const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
+  translate("en", key, params ?? {});
+
+function open(
+  path: string,
+  role: string,
+  setup?: (s: ReturnType<typeof installFakeServer>) => void,
+) {
+  const server = installFakeServer({
+    signedIn: true,
+    user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "MouseWerk", role }] },
+  });
+  server.areas.reports.status = { ...FAKE_REPORTS_ON };
+  setup?.(server);
+  return { server, ...renderApp(path) };
+}
+
+function addSales(server: ReturnType<typeof installFakeServer>) {
+  const model = emptyModel("Verkauf Überblick");
+  model.panels.push({
+    id: "p1",
+    type: "stat",
+    title: "Umsatz heute",
+    grid: { x: 0, y: 0, w: 12, h: 8 },
+    targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT 1 AS v" } }],
+    transformations: [],
+    options: {},
+    fieldConfig: {},
+  });
+  addDashboard(server.areas.dashboards, "d1", model);
+}
+
+beforeEach(() => overrideSwitch("reports", true));
+afterEach(() => window.localStorage.clear());
+
+describe("what the save bar counts as a change", () => {
+  it("names the changed parts in the form's order, and nothing for trimmed text", () => {
+    const initial = draftFromReport(fakeReport("r1"));
+    expect(changedParts(initial, initial)).toEqual([]);
+    expect(changedParts(initial, { ...initial, name: ` ${initial.name} ` })).toEqual([]);
+    expect(
+      changedParts(initial, {
+        ...initial,
+        recipients: [],
+        range: "now-24h|now",
+        weekdays: ["mon"],
+      }),
+    ).toEqual(["range", "recipients"]);
+    expect(changedParts(initial, { ...initial, weekdays: ["mon", "fri"], format: "csv" })).toEqual([
+      "schedule",
+      "format",
+    ]);
+  });
+});
+
+describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () => {
+  it("builds a new report as one form, says it as a sentence and creates it from the bar", async () => {
+    const { user, server, location } = open("/reports/new", "editor", addSales);
+    // A new report has no tabs; the bar stands from the start with its own word.
+    const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
+    expect(within(bar).getByRole("button", { name: t("reports.editor.create") })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: t("reports.tabs") })).toBeNull();
+    for (const title of [
+      t("reports.editor.general"),
+      t("reports.step.content"),
+      t("reports.step.range"),
+      t("reports.col.schedule"),
+      t("reports.col.recipients"),
+      t("reports.editor.formatMail"),
+    ]) {
+      expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
+    }
+
+    // Saving with gaps names them above the form, each a way to its field.
+    await user.click(within(bar).getByRole("button", { name: t("reports.editor.create") }));
+    expect(await screen.findByText(t("reports.editor.missingMany", { count: 3 }))).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("reports.name") }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+    expect(server.areas.reports.saved).toEqual([]);
+
+    await user.type(screen.getByLabelText("Name"), "Wochenbericht Vertrieb");
+    await pickOption(user, screen.getByLabelText("Dashboard"), "Verkauf Überblick");
+    await user.click(screen.getByRole("radio", { name: "Daily" }));
+    await user.type(screen.getByLabelText(t("reports.recipients.add")), "Grace Hopper{Enter}");
+    const side = screen.getByRole("complementary", { name: t("reports.editor.arrives") });
+    expect(side.textContent).toContain(
+      "Every day at 07:00 (Europe/Berlin), “Verkauf Überblick” goes out as PDF to 1 recipient",
+    );
+    await user.click(within(bar).getByRole("button", { name: t("reports.editor.create") }));
+    await waitFor(() => expect(location().pathname).toBe("/reports/report-1"));
+    expect(server.areas.reports.saved[0]).toMatchObject({ name: "Wochenbericht Vertrieb" });
+  });
+
+  it("shows the bar only with changes, names them, and discards them", async () => {
+    const { user } = open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    const name = await screen.findByLabelText("Name");
+    expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull();
+    await user.type(name, " neu");
+    const bar = screen.getByRole("region", { name: t("common.saveBar.label") });
+    expect(bar.textContent).toContain("1 unsaved change: Name.");
+    await user.click(within(bar).getByRole("button", { name: t("common.saveBar.discard") }));
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
+      "Wochenbericht Vertrieb",
+    );
+    expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull();
+    // The header holds what acts at once: send now and the menu with the rest.
+    expect(screen.getByRole("button", { name: t("reports.menu.send") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("reports.editor.more") })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: t("reports.tabs") })).toBeTruthy();
+  });
+
+  it("says in the header why a report does not run, and that its last run failed", async () => {
+    open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [
+        fakeReport("r1", {
+          suspended: {
+            code: "reports.creator_no_export",
+            message: "",
+            since: Date.UTC(2026, 11, 10),
+          },
+        }),
+        fakeReport("r2"),
+      ];
+    });
+    expect(
+      await screen.findByText(
+        new RegExp(t("reports.reason.creator_no_export").replace(/[.:]/g, ".")),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("reports.editor.onlyPdf") })).toBeTruthy();
+  });
+
+  it("points to the runs after a failed run", async () => {
+    open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [
+        fakeReport("r1", {
+          lastRun: fakeRun("x1", {
+            status: "failed",
+            error: { code: "reports.attachment_too_large", message: "" },
+          }),
+        }),
+      ];
+    });
+    expect(
+      await screen.findByText(
+        t("reports.editor.lastFailed", { reason: t("reports.reason.attachment_too_large") }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("reports.list.viewRun") })).toBeTruthy();
+  });
+});
