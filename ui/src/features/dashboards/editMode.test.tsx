@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { shortcutsOf } from "../../shortcuts/registry";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
@@ -271,6 +271,27 @@ describe("snapping to the grid while a panel is dragged", () => {
     setup();
     await dragThreeQuarters(true);
     await waitFor(() => expect(rowOf("Stock")).toBe("9"));
+  });
+
+  it("swallows the release of Alt only when Alt is still held at the drop", async () => {
+    writeSnap(false);
+    setup();
+    for (const [heldAtDrop, prevented] of [
+      [true, true],
+      [false, false],
+    ] as const) {
+      await dragThreeQuarters(true);
+      fireEvent.pointerUp(window, {
+        button: 0,
+        pointerId: 1,
+        clientX: 40,
+        altKey: heldAtDrop,
+      });
+      const release = new KeyboardEvent("keyup", { key: "Alt", cancelable: true });
+      window.dispatchEvent(release);
+      expect(release.defaultPrevented).toBe(prevented);
+      cleanup();
+    }
   });
 
   it("is switched in the overflow menu while editing and remembered", async () => {

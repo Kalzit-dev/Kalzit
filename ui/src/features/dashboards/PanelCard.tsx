@@ -559,7 +559,7 @@ export function PanelCard({
       // The button is up, but its release never reached the page (let go outside the window,
       // or taken by a dialog): the press ends here, as a cancel.
       if ((move.buttons & 1) === 0) {
-        finish(false);
+        finish(false, move.altKey);
         return;
       }
       pointer = { x: move.clientX, y: move.clientY };
@@ -577,7 +577,7 @@ export function PanelCard({
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId === pointerId) {
-        finish(up.type === "pointerup");
+        finish(up.type === "pointerup", up.altKey);
       }
     };
     // Escape during a drag puts every panel back; it ends nothing else (edit mode, a drawer).
@@ -585,11 +585,11 @@ export function PanelCard({
       if (started && press.key === "Escape" && !isComposingKey(press)) {
         press.preventDefault();
         press.stopImmediatePropagation();
-        finish(false);
+        finish(false, press.altKey);
       }
     };
     /** Ends the press: a drop where the pointer is (`drop`), else back where it started. */
-    const finish = (drop: boolean) => {
+    const finish = (drop: boolean, altHeld = false) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -602,7 +602,8 @@ export function PanelCard({
         return;
       }
       cancelAnimationFrame(frame);
-      if (altUsed) swallowAltRelease();
+      // Only while Alt is still down: its release is coming, and nothing else's.
+      if (altUsed && altHeld) swallowAltRelease();
       if (drop) {
         follow();
       } else {
