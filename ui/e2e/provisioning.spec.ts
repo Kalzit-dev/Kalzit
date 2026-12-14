@@ -108,9 +108,9 @@ test("a dashboard from files is marked, read-only, and unlocked in an emergency"
   const drift = page.getByRole("region", { name: t("provisioning.drift.title") });
   await expect(drift).toContainText(title);
   await expect(drift).toContainText(t("provisioning.drift.unlocked"));
-  await expect(page.getByRole("region", { name: t("provisioning.applies.title") })).toContainText(
-    set,
-  );
+  await expect(
+    page.getByRole("region", { name: t("provisioning.applies.title"), exact: true }),
+  ).toContainText(set);
 });
 
 test("a Grafana dashboard is imported in steps, with its report kept", async ({ page }) => {

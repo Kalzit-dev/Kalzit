@@ -41,7 +41,6 @@
    */
   .alert-table-wrap {
     container: alert-list / inline-size;
-    overflow-x: auto;
   }
 
   .alert-nowrap {

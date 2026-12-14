@@ -20,6 +20,14 @@
     font-size: var(--font-size-sm);
   }
 
+  /*
+   * The box of a table wider than its place (TableScroll): it scrolls sideways on its own, and
+   * Tab reaches it while it does; the focus ring is the neutral one of every element.
+   */
+  .table-scroll {
+    overflow-x: auto;
+  }
+
   .table th,
   .table td {
     height: var(--size-row);
