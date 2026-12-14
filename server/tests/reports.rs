@@ -1195,3 +1195,103 @@ async fn a_report_holds_on_to_the_source_its_values_pick() {
     );
     t.finish().await;
 }
+
+/// Redesign089 D6: "send only to me" runs the report as saved, mails only the person who asked,
+/// with their rights checked like any recipient's; it is never retried, mails the creator no
+/// failure, keeps the suspension as it is, is limited per person and audited.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_test_run_goes_only_to_the_person_who_asked() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let (other_id, _) = t.person("Ole Berg", "ole@example.de", "viewer").await;
+    let (_, editor) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (_, admin) = t.person("Ada Kern", "ada@example.de", "admin").await;
+    let r = t.create(&Who::Owner, t.report_body(&dashboard, json!([{ "userId": other_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let test = format!("/reports/{id}/test");
+    // Only who may send the report, and only a person with a mailbox.
+    let r = t.call(&editor, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.not_owner"), "{}", r.body);
+    let viewer = t.as_role("viewer").await;
+    let r = t.call(&viewer, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let robot = t.as_role("admin").await;
+    let r = t.call(&robot, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.test_needs_person"), "{}", r.body);
+    // The creator's test: one mail to the creator, none to the recipient.
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    assert_eq!((r.body["run"]["trigger"].as_str(), r.body["run"]["status"].as_str()), (Some("test"), Some("queued")));
+    let fake = Fake::default();
+    assert_eq!(t.run(&fake).await, 1);
+    let mails = fake.take();
+    assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"]);
+    assert!(mails[0].text.contains("Ein Testlauf, nur an dich gesendet"), "{}", mails[0].text);
+    assert_eq!(mails[0].files.len(), 2, "PDF and CSV, as saved");
+    let run = &t.runs(&id).await[0];
+    assert_eq!(
+        (run["trigger"].as_str(), run["status"].as_str(), run["sent"].as_i64(), run["triggeredBy"].as_str()),
+        (Some("test"), Some("ok"), Some(1), Some(t.owner_id.as_str())),
+        "{run}"
+    );
+    // An organization admin's test goes to the admin. The mail server is down: the run fails
+    // once, is not tried again, and the creator hears nothing.
+    fake.down.store(true, Ordering::SeqCst);
+    fake.reachable.lock().unwrap().push("lea@example.de".into());
+    let r = t.call(&admin, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    assert_eq!(t.run(&fake).await, 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!((run["status"].as_str(), run["attempt"].as_i64()), (Some("failed"), Some(1)), "{run}");
+    t.advance(6 * MINUTE);
+    assert_eq!(t.run(&fake).await, 0, "no retry of a test run");
+    assert!(fake.take().is_empty(), "no failure mail to the creator");
+    let (mailed,): (Option<i64>,) = sqlx::query_as("SELECT failure_mailed_at FROM reports WHERE id = $1")
+        .bind(&id)
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!(mailed, None);
+    fake.down.store(false, Ordering::SeqCst);
+    // The creator loses a right: the test run is recorded as suspended, the report is not.
+    let (nora_id,): (String,) = sqlx::query_as("SELECT id FROM users WHERE email = 'nora@example.de'")
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    let r = t.create(&editor, t.report_body(&dashboard, json!([{ "userId": other_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let noras = r.body["id"].as_str().unwrap().to_string();
+    t.set_role(&nora_id, "viewer").await;
+    let r = t.call(&admin, Method::POST, &format!("/reports/{noras}/test"), None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    t.run(&fake).await;
+    let run = &t.runs(&noras).await[0];
+    assert_eq!(
+        (run["status"].as_str(), run["error"]["code"].as_str()),
+        (Some("suspended"), Some("reports.creator_no_permission")),
+        "{run}"
+    );
+    let r = t.call(&admin, Method::GET, &format!("/reports/{noras}"), None).await;
+    assert_eq!(r.body["suspended"], Value::Null, "{}", r.body);
+    assert!(fake.take().is_empty());
+    // At most 5 per report, person and hour.
+    for _ in 0..4 {
+        let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+        assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    }
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::TOO_MANY_REQUESTS, "reports.test_rate_limited"), "{}", r.body);
+    t.advance(HOUR);
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "an hour later: {}", r.body);
+    // Audited, without an address.
+    let rows: Vec<(String,)> =
+        sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.test_sent'")
+            .fetch_all(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(rows.len(), 8, "{rows:?}");
+    assert!(rows.iter().all(|r| !r.0.contains('@')), "{rows:?}");
+    t.finish().await;
+}

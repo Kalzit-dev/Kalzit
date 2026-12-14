@@ -33,6 +33,11 @@ use crate::error::ApiResult;
 use crate::mail::message::{Attachment, Content as MailContent};
 use crate::mail::templates::{html, text};
 
+/// The `trigger_kind` of a test run ("send only to me", Redesign089 D6).
+pub const TEST_TRIGGER: &str = "test";
+/// Test runs one person may start per report and hour.
+pub const TESTS_PER_HOUR: i64 = 5;
+
 /// The pause before the one retry of a failed run.
 pub const RETRY_AFTER_MS: i64 = 5 * 60_000;
 /// How long a claimed run is left to its worker before it counts as interrupted.
@@ -160,7 +165,11 @@ impl RunRow {
     pub fn view(self) -> ReportRun {
         ReportRun {
             id: self.id,
-            trigger: if self.trigger_kind == "manual" { RunTrigger::Manual } else { RunTrigger::Schedule },
+            trigger: match self.trigger_kind.as_str() {
+                "manual" => RunTrigger::Manual,
+                TEST_TRIGGER => RunTrigger::Test,
+                _ => RunTrigger::Schedule,
+            },
             attempt: self.attempt,
             triggered_by: self.triggered_by,
             scheduled_for: self.scheduled_for,
@@ -459,6 +468,7 @@ fn range_text(g: &Gathered, lang: ReportLanguage) -> String {
 }
 
 /// The mail with the report.
+#[expect(clippy::too_many_arguments, reason = "the parts of one mail, passed through")]
 fn report_mail(
     report: &Stored,
     g: &Gathered,
@@ -467,6 +477,7 @@ fn report_mail(
     creator: &str,
     host: &str,
     unsubscribe: Option<&str>,
+    test: bool,
 ) -> MailContent {
     let lang = report.language();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
@@ -474,6 +485,11 @@ fn report_mail(
     let mut paragraphs = Vec::new();
     let (subject, footer) = match lang {
         ReportLanguage::De => {
+            if test {
+                paragraphs.push(
+                    "Ein Testlauf, nur an dich gesendet. Die Empfänger des Berichts haben nichts bekommen.".to_string(),
+                );
+            }
             paragraphs.push(format!(
                 "Hier ist der Bericht „{}“ zum Dashboard „{}“, Zeitraum {}.",
                 report.name,
@@ -502,6 +518,10 @@ fn report_mail(
             )
         }
         ReportLanguage::En => {
+            if test {
+                paragraphs
+                    .push("A test run, sent only to you. The report's recipients received nothing.".to_string());
+            }
             paragraphs.push(format!(
                 "Here is the report \"{}\" of the dashboard \"{}\", time range {}.",
                 report.name,
@@ -592,8 +612,34 @@ pub async fn is_account(db: &sqlx::AnyPool, email: &str) -> ApiResult<bool> {
     Ok(row.is_some())
 }
 
-/// The recipients that may receive the report now, and how many were left out.
-async fn targets(state: &AppState, report: &Stored) -> ApiResult<(Vec<Target>, i64)> {
+/// The one recipient of a test run: the person who started it, while they are an active member
+/// who may read the dashboard (checked like any member among the recipients), never a service
+/// account. `None` when they may not receive it now.
+async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
+    let person: Option<(i64,)> = sqlx::query_as("SELECT service_account FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(&state.db)
+        .await?;
+    if !matches!(person, Some((0,))) {
+        return Ok(None);
+    }
+    let Some(ctx) = member_ctx(state, &report.org_id, user_id).await? else { return Ok(None) };
+    if !reads_dashboard(state, &ctx, &report.dashboard_id).await? {
+        return Ok(None);
+    }
+    let csv = ctx.permissions.contains(&Permission::DataExport);
+    Ok(Some(Target { email: ctx.user.email, external: false, csv }))
+}
+
+/// The recipients that may receive the report now, and how many were left out. A test run goes
+/// to the person who started it (`test_for`) and nobody else.
+async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> ApiResult<(Vec<Target>, i64)> {
+    if let Some(user_id) = test_for {
+        return Ok(match test_target(state, report, user_id).await? {
+            Some(t) => (vec![t], 0),
+            None => (Vec::new(), 1),
+        });
+    }
     let mut out: Vec<Target> = Vec::new();
     let mut skipped = 0;
     let external_ok = super::external_allowed(state, &report.org_id).await?;
@@ -805,6 +851,7 @@ async fn attempt(
     report: &Stored,
     run_id: &str,
     sent_before: &[String],
+    test_for: Option<&str>,
 ) -> ApiResult<Outcome> {
     let now = state.clock.now_ms();
     let ctx = match creator_ctx(state, report).await? {
@@ -813,10 +860,12 @@ async fn attempt(
     };
     // A creator who reaches the organization as server admin: what the run writes is marked so.
     let via = ctx.via_server_admin();
-    crate::audit::as_server_admin_if(via, attempt_as(state, mailer, report, run_id, sent_before, &ctx, now)).await
+    let run = attempt_as(state, mailer, report, run_id, sent_before, &ctx, now, test_for);
+    crate::audit::as_server_admin_if(via, run).await
 }
 
 /// `attempt` once the creator's context `ctx` holds.
+#[expect(clippy::too_many_arguments, reason = "the parts of one run, passed through")]
 async fn attempt_as(
     state: &AppState,
     mailer: &dyn Mailer,
@@ -825,9 +874,10 @@ async fn attempt_as(
     sent_before: &[String],
     ctx: &OrgCtx,
     now: i64,
+    test_for: Option<&str>,
 ) -> ApiResult<Outcome> {
     let fail = |problem: Problem, retry: bool| Outcome::Failed { problem, retry, sent_to: sent_before.to_vec() };
-    let (targets, mut skipped) = targets(state, report).await?;
+    let (targets, mut skipped) = targets(state, report, test_for).await?;
     if targets.is_empty() {
         return Ok(fail(problem("reports.no_recipients", "no recipient may receive this report now"), false));
     }
@@ -900,8 +950,16 @@ async fn attempt_as(
             None
         };
         let left_out = if t.csv { made.left_out.as_slice() } else { &[] };
-        let content =
-            report_mail(report, &made.gathered, &files, left_out, &ctx.user.name, &host, unsubscribe.as_deref());
+        let content = report_mail(
+            report,
+            &made.gathered,
+            &files,
+            left_out,
+            &ctx.user.name,
+            &host,
+            unsubscribe.as_deref(),
+            test_for.is_some(),
+        );
         match mailer.send(&t.email, &content, &files, unsubscribe.as_deref()).await {
             Ok(()) => {
                 sent_to.push(t.email.clone());
@@ -945,12 +1003,16 @@ async fn attempt_as(
 }
 /// Runs the claimed run `run_id` to its end and stores how it ended.
 pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> ApiResult<()> {
-    let row: Option<(String, String, i64, Option<String>)> =
-        sqlx::query_as("SELECT org_id, report_id, attempt, sent_to FROM report_runs WHERE id = $1")
-            .bind(run_id)
-            .fetch_optional(&state.db)
-            .await?;
-    let Some((org_id, report_id, attempt_no, sent_to)) = row else { return Ok(()) };
+    let row: Option<(String, String, i64, Option<String>, String, Option<String>)> = sqlx::query_as(
+        "SELECT org_id, report_id, attempt, sent_to, trigger_kind, triggered_by FROM report_runs WHERE id = $1",
+    )
+    .bind(run_id)
+    .fetch_optional(&state.db)
+    .await?;
+    let Some((org_id, report_id, attempt_no, sent_to, trigger, triggered_by)) = row else { return Ok(()) };
+    // A test run without the person who started it reaches nobody.
+    let test = trigger == TEST_TRIGGER;
+    let test_for = test.then(|| triggered_by.unwrap_or_default());
     let Some(report) = load(&state.db, &org_id, &report_id).await? else { return Ok(()) };
     if !super::enabled_for(state, &org_id).await? {
         // Turned off for the server or the organization after the run was queued.
@@ -967,15 +1029,17 @@ pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> Api
         return Ok(());
     }
     let sent_before: Vec<String> = sent_to.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
-    let outcome = match attempt(state, mailer, &report, run_id, &sent_before).await {
+    let outcome = match attempt(state, mailer, &report, run_id, &sent_before, test_for.as_deref()).await {
         Ok(o) => o,
         Err(e) => {
             Outcome::Failed { problem: problem("reports.internal", e.message), retry: true, sent_to: sent_before }
         }
     };
-    finish(state, mailer, &report, run_id, attempt_no, outcome).await
+    finish(state, mailer, &report, run_id, attempt_no, outcome, test).await
 }
 
+/// Stores how a run ended. A test run (`test`) only records itself: it is not tried again, the
+/// creator gets no failure mail, and the report's suspension stays as the scheduled runs left it.
 async fn finish(
     state: &AppState,
     mailer: &dyn Mailer,
@@ -983,6 +1047,7 @@ async fn finish(
     run_id: &str,
     attempt_no: i64,
     outcome: Outcome,
+    test: bool,
 ) -> ApiResult<()> {
     let now = state.clock.now_ms();
     match outcome {
@@ -1007,10 +1072,12 @@ async fn finish(
             .execute(&mut *tx)
             .await?;
             // Rights are back: the report is no longer suspended.
-            sqlx::query("UPDATE reports SET suspended_reason = NULL, suspended_at = NULL WHERE id = $1")
-                .bind(&report.id)
-                .execute(&mut *tx)
-                .await?;
+            if !test {
+                sqlx::query("UPDATE reports SET suspended_reason = NULL, suspended_at = NULL WHERE id = $1")
+                    .bind(&report.id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
             crate::db::commit(tx).await?;
         }
         Outcome::Suspended(p) => {
@@ -1026,6 +1093,10 @@ async fn finish(
             .bind(run_id)
             .execute(&mut *tx)
             .await?;
+            if test {
+                crate::db::commit(tx).await?;
+                return Ok(());
+            }
             let reason = json!({ "code": p.code, "message": p.message }).to_string();
             sqlx::query(
                 "UPDATE reports SET suspended_reason = $1, suspended_at = COALESCE(suspended_at, $2) WHERE id = $3",
@@ -1040,7 +1111,7 @@ async fn finish(
         }
         Outcome::Failed { problem: p, retry, sent_to } => {
             let sent_json = serde_json::to_string(&sent_to).expect("addresses always serialize");
-            if retry && attempt_no < 2 {
+            if retry && attempt_no < 2 && !test {
                 sqlx::query(
                     "UPDATE report_runs SET status = $1, attempt = 2, not_before = $2, lease_until = NULL, sent_to = $3, \
                      error_code = $4, error_message = $5 WHERE id = $6",
@@ -1069,7 +1140,9 @@ async fn finish(
             .execute(&state.db)
             .await?;
             tracing::warn!(report = %report.id, "report run failed: {} ({})", p.message, p.code);
-            tell_creator(state, mailer, report, &p, now).await?;
+            if !test {
+                tell_creator(state, mailer, report, &p, now).await?;
+            }
         }
     }
     Ok(())

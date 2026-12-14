@@ -170,6 +170,10 @@ pub struct Report {
 pub enum RunTrigger {
     Schedule,
     Manual,
+    /// "Send only to me" (Redesign089 D6): a run as saved, mailed only to the person who started
+    /// it (`triggeredBy`). No retry, no failure mail to the creator, and the report's suspension
+    /// stays as it is.
+    Test,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
