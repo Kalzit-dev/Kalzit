@@ -1,0 +1,38 @@
+/*
+ * States over time as a strip (StateStrip.tsx): fills from the state tokens on a sunken track,
+ * never a frame. The one place its look is defined (kit.test.ts, "keeps the kit in its own files").
+ */
+@layer kit.parts {
+  .state-strip {
+    display: block;
+    min-width: 0;
+  }
+
+  .state-strip__track {
+    display: block;
+    width: 100%;
+    height: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--bg-hover);
+  }
+
+  .state-strip__part {
+    fill: var(--bg-hover);
+  }
+
+  .state-strip__part[data-tone="danger"] {
+    fill: var(--danger-text);
+  }
+
+  .state-strip__part[data-tone="warning"] {
+    fill: var(--warning-text);
+  }
+
+  .state-strip__part[data-tone="success"] {
+    fill: var(--success-text);
+  }
+
+  .state-strip__part[data-tone="muted"] {
+    fill: var(--border-strong);
+  }
+}

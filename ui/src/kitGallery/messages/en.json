@@ -144,5 +144,21 @@
   "kitGallery.shownFromTheStart": "Shown from the start.",
   "kitGallery.aLongNameThat": "A long name that does not fit and is cut with an ellipsis at the end of the line",
   "kitGallery.kitGallery": "Kit gallery",
-  "kitGallery.openState": "Open"
+  "kitGallery.openState": "Open",
+  "kitGallery.rules": "Rules",
+  "kitGallery.silences": "Silences",
+  "kitGallery.history": "History",
+  "kitGallery.contactPoints": "Contact points",
+  "kitGallery.policies": "Policies",
+  "kitGallery.alerting": "Alerting",
+  "kitGallery.range": "Range",
+  "kitGallery.recipients": "Recipients",
+  "kitGallery.threshold": "Threshold",
+  "kitGallery.evaluateNow": "Evaluate now",
+  "kitGallery.createReport": "Create report",
+  "kitGallery.stripOk": "OK from 00:00 to 09:00",
+  "kitGallery.stripPending": "Pending from 09:00 to 10:00",
+  "kitGallery.stripFiring": "Firing from 10:00 to 14:00",
+  "kitGallery.stripNoData": "No data from 14:00 to 16:00",
+  "kitGallery.stripQuiet": "Nothing recorded from 16:00 to 24:00"
 }

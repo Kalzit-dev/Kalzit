@@ -1,0 +1,85 @@
+import type { ReactNode } from "react";
+import { useI18n } from "../i18n/i18n";
+import { Button } from "./Button";
+import "./saveBar.css";
+
+export interface SaveBarProps {
+  /**
+   * The names of the changed fields, in the form's order ("Zeitraum", "Empfänger"). The bar
+   * stands only while there is at least one, unless `always`.
+   */
+  changes: readonly string[];
+  /** Saves; while `saving` a second click does nothing. */
+  onSave: () => void;
+  /** Puts the form back to the saved state; left out where there is none yet (a new item). */
+  onDiscard?: (() => void) | undefined;
+  /** The save button's word when it is not "Speichern" ("Bericht anlegen"). */
+  saveLabel?: string | undefined;
+  saving?: boolean | undefined;
+  /**
+   * The bar stands from the start, also without changes: a new item, whose form has nothing
+   * saved to compare with and only one way to be kept.
+   */
+  always?: boolean | undefined;
+  /**
+   * An action next to Save that belongs to the editor ("Jetzt auswerten"). With `extraOnPhone`
+   * only on a phone, where the editor's own place for it lies far down the page.
+   */
+  extra?: ReactNode;
+  extraOnPhone?: boolean | undefined;
+  /** The region's name for screen readers; "Speichern" unless given. */
+  label?: string | undefined;
+}
+
+/**
+ * The bar to save an editor (board Redesign089, frames 4 and 20, D3): it appears at the lower
+ * edge as soon as something is changed, says what is changed and offers Discard and Save, and
+ * stays at the edge while the page scrolls. On a phone it is the bottom bar across the width,
+ * its buttons as large as a finger needs. One bar for every editor; the question before leaving
+ * with changes is the page's leave guard (`shell/useLeaveGuard`), not the bar's.
+ */
+export function SaveBar({
+  changes,
+  onSave,
+  onDiscard,
+  saveLabel,
+  saving = false,
+  always = false,
+  extra,
+  extraOnPhone = false,
+  label,
+}: SaveBarProps) {
+  const { t } = useI18n();
+  if (changes.length === 0 && !always) {
+    return null;
+  }
+  const fields = changes.join(", ");
+  return (
+    <section className="save-bar" aria-label={label ?? t("common.saveBar.label")}>
+      <p className="save-bar__text">
+        {changes.length === 0
+          ? null
+          : changes.length === 1
+            ? t("common.saveBar.one", { fields })
+            : t("common.saveBar.many", { count: changes.length, fields })}
+      </p>
+      <div className="save-bar__actions">
+        {extra === undefined || extra === null ? null : (
+          <span
+            className={extraOnPhone ? "save-bar__extra save-bar__extra--phone" : "save-bar__extra"}
+          >
+            {extra}
+          </span>
+        )}
+        {onDiscard === undefined || changes.length === 0 ? null : (
+          <Button onClick={onDiscard} disabled={saving}>
+            {t("common.saveBar.discard")}
+          </Button>
+        )}
+        <Button variant="primary" onClick={onSave} loading={saving}>
+          {saveLabel ?? t("common.saveBar.save")}
+        </Button>
+      </div>
+    </section>
+  );
+}

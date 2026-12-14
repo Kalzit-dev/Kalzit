@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Select } from "../../components/Select";
+import { StateStrip, type StripTone } from "../../components/StateStrip";
 import { TableScroll } from "../../components/Table";
 import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -334,6 +335,15 @@ function detailText(
   return "";
 }
 
+/** The tones of the states in the timeline: a state that is fine draws nothing on the track. */
+const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
+  firing: "danger",
+  pending: "warning",
+  error: "warning",
+  no_data: "muted",
+  ok: "none",
+};
+
 function Timeline({
   entries,
   from,
@@ -369,36 +379,20 @@ function Timeline({
         {rows.map((row) => (
           <li key={row.key} className="alert-timeline__row">
             <span className="alert-timeline__name">{row.title}</span>
-            <svg
-              className="alert-tl"
-              viewBox="0 0 1000 10"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              {row.segments.map((segment) => (
-                <rect
-                  key={`${segment.from}`}
-                  className="alert-tl__part"
-                  data-state={segment.state}
-                  x={((segment.from - from) / span) * 1000}
-                  y={0}
-                  width={Math.max(((segment.to - segment.from) / span) * 1000, 1)}
-                  height={10}
-                />
-              ))}
-            </svg>
-            <span className="visually-hidden">
-              {row.segments
-                .map((segment) =>
-                  t("alerting.history.segment", {
-                    state: t(stateKey(segment.state)),
-                    from: clock.format(segment.from),
-                    to: clock.format(segment.to),
-                  }),
-                )
-                .join("; ")}
-            </span>
+            <StateStrip
+              from={from}
+              to={to}
+              segments={row.segments.map((segment) => ({
+                from: segment.from,
+                to: segment.to,
+                tone: STATE_TONES[segment.state],
+                text: t("alerting.history.segment", {
+                  state: t(stateKey(segment.state)),
+                  from: clock.format(segment.from),
+                  to: clock.format(segment.to),
+                }),
+              }))}
+            />
           </li>
         ))}
       </ul>

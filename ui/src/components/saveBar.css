@@ -1,0 +1,90 @@
+/*
+ * The bar to save an editor (SaveBar.tsx, board Redesign089 frames 4, 9 and 20): raised at the
+ * lower edge of the page while there are changes, a neutral frame line on top, never an accent
+ * frame. The one place its look is defined (kit.test.ts, "keeps the kit in its own files").
+ */
+@layer kit.parts {
+  .save-bar {
+    position: sticky;
+    inset-block-end: var(--space-sticky-bottom);
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .save-bar__text {
+    flex: 1 1 var(--size-notice-text-min);
+    min-width: 0;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .save-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .save-bar__extra {
+    display: contents;
+  }
+
+  /* Only on a phone: an action whose own place lies far down the page there. */
+  .save-bar__extra--phone {
+    display: none;
+  }
+
+  /*
+   * Phones: the bottom bar across the width, flush with the window's edge, one line of text above
+   * buttons that share the width and are as tall as a finger needs.
+   */
+  @media (max-width: 48rem) {
+    .save-bar {
+      inset-block-end: 0;
+      flex-direction: column;
+      align-items: stretch;
+      margin-inline: calc(var(--space-gutter) * -1);
+      padding: var(--space-2) var(--space-gutter)
+        calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+      border-inline: 0;
+      border-block-end: 0;
+      border-radius: 0;
+    }
+
+    .save-bar__text {
+      flex: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .save-bar__text:empty {
+      display: none;
+    }
+
+    .save-bar__actions {
+      flex-wrap: nowrap;
+      margin-inline-start: 0;
+    }
+
+    .save-bar__actions .button,
+    .save-bar__extra--phone {
+      display: flex;
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: var(--size-touch-target);
+      justify-content: center;
+    }
+  }
+}

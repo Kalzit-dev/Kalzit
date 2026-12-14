@@ -4,6 +4,11 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "rea
 export interface TabItem<K extends string> {
   key: K;
   label: ReactNode;
+  /**
+   * A divider before this tab: it starts a second group (Alerting: what is used daily, then after
+   * the divider the setup of the delivery). Drawn for the eye only; the tabs stay one set.
+   */
+  divider?: boolean | undefined;
 }
 
 /**
@@ -62,7 +67,8 @@ export function Tabs<K extends string>({
   }
   return (
     <div ref={listRef} className="tabs" role="tablist" aria-label={label} onKeyDown={move}>
-      {tabs.map((tab) => (
+      {tabs.map((tab) => [
+        tab.divider === true ? <TabsDivider key={`${tab.key}-divider`} /> : null,
         <button
           key={tab.key}
           type="button"
@@ -75,10 +81,41 @@ export function Tabs<K extends string>({
           onClick={() => onChange(tab.key)}
         >
           {tab.label}
-        </button>
-      ))}
+        </button>,
+      ])}
     </div>
   );
+}
+
+/**
+ * Tabs that are pages: one link per page in a navigation, the current one marked by the router
+ * (`aria-current="page"`) with the same neutral tint as a chosen tab. The links are router
+ * `<Link>`s with the class `TAB_CLASS`; `TabsDivider` between two of them starts a second group.
+ */
+export function NavTabs({
+  label,
+  className,
+  children,
+}: {
+  /** The navigation's name for screen readers. */
+  label: string;
+  /** Further classes for the place it sits in (layout only). */
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <nav className={className === undefined ? "tabs" : `tabs ${className}`} aria-label={label}>
+      {children}
+    </nav>
+  );
+}
+
+/** The class of a link in `NavTabs`. */
+export const TAB_CLASS = "tabs__tab";
+
+/** A thin neutral line between two groups of tabs, for the eye only. */
+export function TabsDivider() {
+  return <span className="tabs__divider" aria-hidden="true" />;
 }
 
 /** The panel of the chosen tab of a `Tabs` with the same `idBase`. */
