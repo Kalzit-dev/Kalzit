@@ -2771,7 +2771,10 @@ function DashboardView({
                   </div>
                 )}
                 {wideCanvas && inspector !== null ? (
-                  <div className="dash-inspector">{inspector}</div>
+                  // data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts).
+                  <div className="dash-inspector" data-layout="sheet">
+                    {inspector}
+                  </div>
                 ) : null}
               </div>
             )

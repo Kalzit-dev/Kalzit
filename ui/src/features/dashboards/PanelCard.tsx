@@ -1092,6 +1092,8 @@ export function PanelCard({
         ref={cardRef}
         className={className}
         data-panel-id={panel.id}
+        // The layout rules of the e2e checks (e2e/support/layout-rules.ts): never cut off sideways.
+        data-layout="panel"
         aria-labelledby={titleId}
         aria-busy={results.isFetching}
         aria-current={selected ? "true" : undefined}

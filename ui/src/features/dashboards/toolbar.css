@@ -265,7 +265,8 @@
   /*
    * The inspector's drawer shares the panels' cell, at its end, and sticks under the toolbar
    * while the page scrolls. It shows only while a panel is selected, so the canvas never
-   * narrows under the pointer; it is as tall as the window below its sticky top allows.
+   * narrows under the pointer; it is as tall as the window below its sticky top allows. A sheet
+   * over the content: on the sheet layer, above every sticky part of the panels (issue #637).
    */
   .dash-inspector {
     position: sticky;
@@ -274,7 +275,7 @@
       var(--dash-toolbar-height, 0px) +
       var(--space-2)
     );
-    z-index: var(--z-sticky-column);
+    z-index: var(--z-sheet);
     grid-row: 1;
     grid-column: 1;
     justify-self: end;

@@ -50,6 +50,18 @@ const DETAIL_PAGES: readonly MainPage[] = [
     },
   },
   {
+    // Edit mode with the panel selected: on wide screens the inspector's drawer lies over the
+    // canvas (issue #637: sticky parts under it, no panel cut off beside it).
+    name: "dashboard editing, panel selected",
+    path: (world) => `/dashboards/${world.dashboardId}?edit=true`,
+    ready: async (page) => {
+      const panel = page.locator('[data-panel-id="p1"]');
+      await expect(panel.locator(".panel-card__resize")).toBeVisible();
+      await panel.locator(".panel-card__title").click();
+      await expect(panel).toHaveAttribute("aria-current", "true");
+    },
+  },
+  {
     name: "team",
     path: () => `/admin/org/teams/${teamId}`,
     ready: async (page, _world, language) => {

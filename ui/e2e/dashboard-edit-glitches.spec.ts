@@ -3,6 +3,7 @@ import type { GraphSet, QueryResponse } from "../src/api/generated/shapes";
 import { Api, unique } from "./support/api";
 import { fulfillStream } from "./support/graphStream";
 import { t } from "./support/i18n";
+import { judge, measureLayout, type Rule, type Violation } from "./support/layout-rules";
 import { expect, signInOwner, test, type World } from "./support/test";
 
 /*
@@ -149,6 +150,19 @@ function boxOf(locator: Locator): Promise<Box> {
       height: Math.round(box.height),
     };
   });
+}
+
+/** The layout relation rules of issue #637 (support/layout-rules.ts). */
+const RELATIONS: readonly Rule[] = ["sheet-under-sticky", "panel-cut-off", "pane-top-hidden"];
+
+/** What the relation rules find on the page as it is now (after two frames). */
+async function relations(page: Page): Promise<Violation[]> {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  return judge(await page.evaluate(measureLayout)).filter((found) =>
+    RELATIONS.includes(found.rule),
+  );
 }
 
 function overlaps(a: Box, b: Box): boolean {
@@ -360,7 +374,9 @@ for (const viewport of [
 }
 
 for (const [viewport, graphHeight] of [
+  [{ width: 1024, height: 768 }, 12],
   [{ width: 1280, height: 900 }, 12],
+  [{ width: 1920, height: 1080 }, 12],
   [{ width: 2560, height: 1440 }, 12],
   // A short graph panel: the style sheet used to be a window of a few lines there.
   [{ width: 1440, height: 900 }, 6],
@@ -410,6 +426,9 @@ for (const [viewport, graphHeight] of [
       pane.y + pane.height,
     );
     expect(await style.evaluate((s) => s.scrollTop)).toBe(0);
+    // The same relations as rules (support/layout-rules.ts): sheet over sticky parts, the pane's
+    // top below the toolbar and in sight, every panel whole sideways.
+    expect(await relations(page), "layout relation rules").toEqual([]);
     // Nothing inside the panel is scrolled away under its frame.
     for (const scrolled of await graph.evaluate((element) =>
       [element, ...element.querySelectorAll("*")]
@@ -439,3 +458,81 @@ for (const [viewport, graphHeight] of [
     expect(sideways, "nothing scrolls sideways").toEqual([]);
   });
 }
+
+/**
+ * Proof that the relation rules catch the glitches of #637: on the page above, each is brought
+ * back the way it looked on 13 Dec, and the rule has to report it.
+ */
+test.describe("the layout relation rules catch the glitches of #637", () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test("the table's sticky heading over the drawer, the style sheet's top under the toolbar, a panel cut off at the left", async ({
+    page,
+    world,
+  }) => {
+    await openEditing(page, world, 6);
+    const graph = card(page, "graph");
+    await expect(
+      graph.locator(".graph__stage").or(graph.getByText(t("graph.notice.noWebgl"))),
+    ).toBeVisible({ timeout: STEP_MS });
+    await graph.locator(".panel-card__title").click();
+    await expect(page.locator(".dash-inspector")).toBeVisible();
+    await graph.getByRole("button", { name: /^Style/ }).click();
+    const style = graph.getByRole("region", { name: t("graphStyle.sheet.label"), exact: true });
+    await expect(style).toBeVisible();
+    expect(await relations(page)).toEqual([]);
+    // The rules found, each once (the heading row and its cells are each sticky).
+    const rules = async () => [...new Set((await relations(page)).map((found) => found.rule))];
+
+    // The drawer on the layer it had (the sticky column's) and the panels without a layer of
+    // their own: the table's heading row is drawn over the drawer. Written through the CSSOM,
+    // which the page's CSP allows.
+    await page.locator(".dash-inspector").evaluate((drawer: HTMLElement) => {
+      drawer.style.zIndex = "var(--z-sticky-column)";
+    });
+    await card(page, "table").evaluate((table: HTMLElement) => {
+      table.style.isolation = "auto";
+    });
+    await expect.poll(rules).toEqual(["sheet-under-sticky"]);
+    await page.locator(".dash-inspector").evaluate((drawer: HTMLElement) => {
+      drawer.style.zIndex = "";
+    });
+    await card(page, "table").evaluate((table: HTMLElement) => {
+      table.style.isolation = "";
+    });
+    await expect.poll(rules).toEqual([]);
+
+    // The short panel scrolled so far that the style sheet starts above what it shows.
+    const scroller = graph.locator(".graph");
+    await scroller.evaluate((element) => {
+      const sheet = element.querySelector(".graph-style-sheet");
+      if (sheet === null) throw new Error("no style sheet");
+      element.scrollTop +=
+        sheet.getBoundingClientRect().top - element.getBoundingClientRect().top + 24;
+    });
+    await expect.poll(rules).toEqual(["pane-top-hidden"]);
+    await scroller.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect.poll(rules).toEqual([]);
+
+    // The canvas pushed left until the graph panel starts 40 px left of the window's edge, as
+    // on 13 Dec: it is cut off at the left (and so is the panel below it, in the same column),
+    // by the 40 px and the width of what lies left of the main area that clips it.
+    const left = (await boxOf(graph)).x;
+    await page.locator(".dash-canvas").evaluate((canvas: HTMLElement, by) => {
+      canvas.style.translate = `${-by}px 0`;
+    }, left + 40);
+    const cut = await relations(page);
+    expect(cut.length).toBeGreaterThan(0);
+    for (const found of cut) {
+      expect(found).toEqual(
+        expect.objectContaining({
+          rule: "panel-cut-off",
+          detail: expect.stringMatching(/^cut off \d+ px at the left$/),
+        }),
+      );
+      expect(Number(/\d+/.exec(found.detail)?.[0])).toBeGreaterThanOrEqual(40);
+    }
+  });
+});
