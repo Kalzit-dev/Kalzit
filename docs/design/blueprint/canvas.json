@@ -425,6 +425,14 @@
       "w": 1440,
       "x": 63840,
       "y": 0
+    },
+    "Redesign089.dc.html": {
+      "expand": "fill",
+      "h": 27900,
+      "title": "Reports and Alerting, redesigned (0.8.9, draft for approval)",
+      "w": 1440,
+      "x": 65360,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -498,7 +506,8 @@
     "Graph087.dc.html",
     "SettingsRedesign2.dc.html",
     "Graph088.dc.html",
-    "UiSite.dc.html"
+    "UiSite.dc.html",
+    "Redesign089.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
