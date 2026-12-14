@@ -77,6 +77,7 @@ import {
 import { formatNumber } from "../alerting/ruleModel";
 import { reasonText } from "../datasources/reasons";
 import { clampSize } from "./gridEngine";
+import { dragCells, readSnap } from "./gridSnap";
 import { linkHref } from "./links";
 import {
   clampGrid,
@@ -489,6 +490,10 @@ export function PanelCard({
     const cell = edit.cellSize();
     const key = (g: GridPos) => `${g.x},${g.y},${g.w},${g.h}`;
     let pointer = { x: start.x, y: start.y };
+    // Snapping is the person's setting; Alt turns it around while the pointer moves.
+    const snap = readSnap();
+    let alt = event.altKey;
+    const startSize = { width: card?.offsetWidth ?? 0, height: card?.offsetHeight ?? 0 };
     let next = start.grid;
     let placed = key(start.grid);
     let frame = 0;
@@ -516,8 +521,7 @@ export function PanelCard({
       frame = 0;
       const dxPx = pointer.x - start.x;
       const dyPx = pointer.y - start.y;
-      const dx = Math.round(dxPx / cell.width);
-      const dy = Math.round(dyPx / cell.height);
+      const { dx, dy } = dragCells(dxPx, dyPx, cell, snap, alt);
       const g = start.grid;
       // A resize keeps the panel's corner: the width ends at the last column.
       next =
@@ -528,6 +532,14 @@ export function PanelCard({
       // restyle everything inside the card on every frame.
       if (mode === "move") {
         card?.style.setProperty("translate", `${dxPx}px ${dyPx}px`);
+      } else if (snap === alt) {
+        // Without snapping the card's edge follows the pointer, the cell it lands in follows
+        // after a whole cell.
+        card?.style.setProperty("width", `${Math.max(cell.width, startSize.width + dxPx)}px`);
+        card?.style.setProperty("height", `${Math.max(cell.height, startSize.height + dyPx)}px`);
+      } else {
+        card?.style.removeProperty("width");
+        card?.style.removeProperty("height");
       }
       // The grid lays out again only when the target cell changes, not on every move: the other
       // panels make room, and the placeholder shows where this one lands.
@@ -549,6 +561,7 @@ export function PanelCard({
         return;
       }
       pointer = { x: move.clientX, y: move.clientY };
+      alt = move.altKey;
       if (!started) {
         if (!pastThreshold(start, pointer)) {
           return;
@@ -607,6 +620,8 @@ export function PanelCard({
         if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = null;
         edit.onPreview?.(null);
         card?.style.removeProperty("translate");
+        card?.style.removeProperty("width");
+        card?.style.removeProperty("height");
         select?.();
         return;
       }
@@ -616,6 +631,8 @@ export function PanelCard({
       if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = key(start.grid);
       placeAt(card, landing);
       card?.style.removeProperty("translate");
+      card?.style.removeProperty("width");
+      card?.style.removeProperty("height");
       edit.onDrop?.();
       startTransition(() => {
         edit.onGrid(next, false);

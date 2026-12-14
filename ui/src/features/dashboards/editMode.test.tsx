@@ -4,6 +4,7 @@ import { shortcutsOf } from "../../shortcuts/registry";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
+import { writeSnap } from "./gridSnap";
 import { emptyModel, type PanelModel } from "./model";
 import { clearCopiedPanel, panelShortcutOf } from "./panelShortcuts";
 import { addDashboard } from "./test/fakeDashboards";
@@ -34,7 +35,10 @@ function setup(
   return server;
 }
 
-afterEach(() => clearCopiedPanel());
+afterEach(() => {
+  clearCopiedPanel();
+  window.localStorage.clear();
+});
 
 async function openEditing() {
   const rendered = renderApp("/dashboards/d-main?edit=true");
@@ -228,6 +232,59 @@ describe("making room while a panel is dragged", () => {
       orders.style.getPropertyValue("--col"),
       orders.style.getPropertyValue("--row"),
     ]).toEqual(["13", "1"]);
+  });
+});
+
+describe("snapping to the grid while a panel is dragged", () => {
+  const rowOf = (name: string) =>
+    screen.getByRole("article", { name }).style.getPropertyValue("--row");
+
+  /** Presses on Orders' header and moves 30 px right: three quarters of a cell (40 px in tests). */
+  async function dragThreeQuarters(alt: boolean) {
+    const { card } = await openEditing();
+    const header = card.querySelector(".panel-card__header") as HTMLElement;
+    fireEvent.pointerDown(header, { button: 0, buttons: 1, pointerId: 1, clientX: 10 });
+    fireEvent.pointerMove(window, { buttons: 1, pointerId: 1, clientX: 40, altKey: alt });
+    return card;
+  }
+
+  it("snaps by default: three quarters of a cell moves the panel and Stock gives way", async () => {
+    setup();
+    await dragThreeQuarters(false);
+    await waitFor(() => expect(rowOf("Stock")).toBe("9"));
+  });
+
+  it("follows only whole cells once snapping is off, and the card follows the pointer", async () => {
+    writeSnap(false);
+    setup();
+    const card = await dragThreeQuarters(false);
+    await waitFor(() => expect(card.style.getPropertyValue("translate")).toBe("30px 0px"));
+    expect(rowOf("Stock")).toBe("1");
+    // A whole cell: the layout follows, and the neighbour still gives way.
+    fireEvent.pointerMove(window, { buttons: 1, pointerId: 1, clientX: 60 });
+    await waitFor(() => expect(rowOf("Stock")).toBe("9"));
+    fireEvent.pointerUp(window, { button: 0, pointerId: 1, clientX: 60 });
+  });
+
+  it("turns the setting around while Alt is held", async () => {
+    writeSnap(false);
+    setup();
+    await dragThreeQuarters(true);
+    await waitFor(() => expect(rowOf("Stock")).toBe("9"));
+  });
+
+  it("is switched in the overflow menu while editing and remembered", async () => {
+    setup();
+    const { user } = await openEditing();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const item = await screen.findByRole("menuitemcheckbox", { name: "Snap" });
+    expect(item.getAttribute("aria-checked")).toBe("true");
+    await user.click(item);
+    expect(window.localStorage.getItem("kalzit.dashboardSnap")).toBe("off");
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      (await screen.findByRole("menuitemcheckbox", { name: "Snap" })).getAttribute("aria-checked"),
+    ).toBe("false");
   });
 });
 
