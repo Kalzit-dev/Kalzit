@@ -1,6 +1,6 @@
 import { useId, useRef } from "react";
 import { isRecord } from "../../api/client";
-import type { Frame } from "../../api/generated/shapes";
+import type { Field, Frame } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
 import type { DateLocale } from "../../lib/regionalFormat";
 import { FreeColorGroup } from "../fieldConfig/FreeColor";
@@ -11,6 +11,7 @@ import {
   type FieldConfig,
   type FieldOptions,
   fieldOptionsFor,
+  matches,
 } from "../fieldConfig/fieldConfig";
 import { Legend, WithLegend } from "../fieldConfig/Legend";
 import { LegendTooltipEditor } from "../fieldConfig/LegendTooltipEditor";
@@ -20,7 +21,7 @@ import {
   parseTooltip,
   type TooltipOptions,
 } from "../fieldConfig/legendOptions";
-import { type ColorLook, colorLook, displayColor } from "../fieldConfig/seriesColor";
+import { type ColorLook, colorLook, displayColor, seriesColor } from "../fieldConfig/seriesColor";
 import { formatValue, frameName, rowCount, toNumber, valueFields } from "../frame";
 import { labelWidth, useProbeFont } from "../measure";
 import { PiePreview } from "../picker/previews";
@@ -30,6 +31,7 @@ import { CheckboxField, EmptyPanel, emptyReason, SelectField } from "../shared";
 import { parseReducer, REDUCERS, type Reducer } from "../stat/reduce";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
+import { nameChars, SliceOrderList } from "./SliceOrderList";
 import "../viz.css";
 
 export const PIE_TYPES = ["pie", "donut"] as const;
@@ -39,6 +41,15 @@ export const LABEL_PLACEMENTS = ["inside", "outside"] as const;
 /** The legend's columns: each slice's value and its share of the whole. */
 export const PIE_LEGEND_VALUES = ["value", "percent"] as const;
 export type PieLegendValue = (typeof PIE_LEGEND_VALUES)[number];
+/**
+ * The order of the slices, clockwise from twelve o'clock: as the data gives them, by value, by
+ * name, or a list of names of one's own (`sliceNames`).
+ */
+export const SLICE_ORDERS = ["data", "valueDesc", "valueAsc", "name", "manual"] as const;
+export type SliceOrder = (typeof SLICE_ORDERS)[number];
+/** Names the own order lists at most, each at most this long (the server's bounds). */
+export const MAX_ORDER_NAMES = 100;
+export const MAX_ORDER_NAME_CHARS = 200;
 
 export interface PieOptions {
   pieType: (typeof PIE_TYPES)[number];
@@ -50,6 +61,9 @@ export interface PieOptions {
   /** The legend's values, in this order. */
   legendValues: PieLegendValue[];
   tooltip: TooltipOptions;
+  sliceOrder: SliceOrder;
+  /** The own order by slice name (`manual`); slices not listed follow in data order. */
+  sliceNames: string[];
 }
 
 function parseOptions(stored: unknown): PieOptions {
@@ -71,6 +85,17 @@ function parseOptions(stored: unknown): PieOptions {
         ]
       : [...PIE_LEGEND_VALUES],
     tooltip: parseTooltip(value),
+    sliceOrder: SLICE_ORDERS.find((o) => o === value.sliceOrder) ?? "data",
+    // Each name once, within the bounds; the server refuses repeats and longer lists.
+    sliceNames: Array.isArray(value.sliceNames)
+      ? [
+          ...new Set(
+            (value.sliceNames as unknown[]).filter(
+              (n): n is string => typeof n === "string" && nameChars(n) <= MAX_ORDER_NAME_CHARS,
+            ),
+          ),
+        ].slice(0, MAX_ORDER_NAMES)
+      : [],
   };
 }
 
@@ -83,8 +108,97 @@ export interface Slice {
   other?: boolean;
   value: number;
   options: FieldOptions;
-  /** The slice's colour where it has one (mapping, threshold step or the field's own); else none. */
+  /**
+   * The slice's colour where a value gives it one (mapping, threshold step) or its options have
+   * one of their own (fixed colour, from the defaults or an override); else none, and the
+   * colour scheme or the palette colours it by its place (`sliceLook`).
+   */
   look: ColorLook | undefined;
+  /**
+   * The slice's place in the data, which gives it its palette colour: a slice keeps its colour
+   * whatever the order it is drawn in. Absent: its place in the list it is in.
+   */
+  place?: number;
+}
+
+/**
+ * The slices in the order the panel draws them. Every slice keeps its place in the data
+ * (`place`), so its colour stays the same in every order. The slice that sums up the smallest
+ * ones stays last. By name compares as people read (numbers in names by their value); the own
+ * order puts the listed names first, in the list's order, and the rest after them in data order.
+ */
+export function orderSlices(
+  slices: readonly Slice[],
+  order: SliceOrder,
+  names: readonly string[],
+  language: string,
+): Slice[] {
+  const placed = slices.map((slice, place) => ({ ...slice, place }));
+  const other = placed.filter((slice) => slice.other === true);
+  const rest = placed.filter((slice) => slice.other !== true);
+  const collator = new Intl.Collator(language, { numeric: true, sensitivity: "base" });
+  const sorted = [...rest];
+  switch (order) {
+    case "valueDesc":
+      sorted.sort((a, b) => b.value - a.value || a.place - b.place);
+      break;
+    case "valueAsc":
+      sorted.sort((a, b) => a.value - b.value || a.place - b.place);
+      break;
+    case "name":
+      sorted.sort((a, b) => collator.compare(a.name, b.name) || a.place - b.place);
+      break;
+    case "manual": {
+      const at = new Map(names.map((name, index) => [name, index]));
+      const rank = (slice: Slice) => at.get(slice.name) ?? names.length;
+      sorted.sort((a, b) => rank(a) - rank(b) || a.place - b.place);
+      break;
+    }
+    default:
+      break;
+  }
+  return [...sorted, ...other];
+}
+
+/** The names of the slices as the data gives them, for the editor's own order. */
+export function sliceNamesOf(
+  frames: readonly Frame[],
+  config: FieldConfig,
+  options: PieOptions,
+  dateLocale: DateLocale,
+): string[] {
+  return pieSlices(frames, config, options.reducer, dateLocale)
+    .filter((slice) => slice.other !== true)
+    .map((slice) => slice.name);
+}
+
+/** A colour the options set for the slice itself: the fixed colour of the defaults or an override. */
+function ownColor(options: FieldOptions): ColorLook | undefined {
+  return options.color === undefined ? undefined : colorLook(options.color);
+}
+
+/**
+ * The options of one row's slice: each row of a result of categories is a slice of its own, so
+ * an override applies where it matches the value field or the slice's name (the row's category,
+ * such as "Nord"), in the usual order, a later one winning property by property. An override for
+ * the field colours all of its slices; one for a name colours that slice.
+ */
+function rowOptions(field: Field, name: string, config: FieldConfig): FieldOptions {
+  const slice: Field = { name, type: field.type, values: [] };
+  // The overrides that apply, in their order, each made to match the field itself.
+  const overrides = config.overrides
+    .filter((o) => matches(o.matcher, field) || matches(o.matcher, slice))
+    .map((o) => ({ ...o, matcher: { type: "name" as const, value: field.name } }));
+  return fieldOptionsFor(field, { defaults: config.defaults, overrides });
+}
+
+/**
+ * The colour of the slice at `index` of `count`, as every panel decides a series' colour
+ * (`seriesColor`): its own (value, fixed colour), else the scheme (one colour, a ramp, the
+ * threshold base), else the palette by its place.
+ */
+export function sliceLook(slice: Slice, index: number, count: number): ColorLook {
+  return slice.look ?? seriesColor(slice.options, index, count, false);
 }
 
 /** A result of categories: a text field, several rows and a value field. */
@@ -138,19 +252,13 @@ export function pieSlices(
     const label = frame.fields.find((field) => field.type === "string");
     const field = valueFields(frame)[0];
     if (label === undefined || field === undefined) continue;
-    const options = fieldOptionsFor(field, config);
     for (let row = 0; row < rowCount(frame); row++) {
       const value = toNumber(field.values[row]);
       if (value === null || value <= 0) continue;
+      const name = formatValue(label.type, label.values[row], dateLocale);
+      const options = rowOptions(field, name, config);
       const display = displayValue(field.values[row], field.type, options, dateLocale);
-      // The slices of one field take the palette, not the field's one colour: only a mapping or
-      // a threshold step colours a single slice.
-      slices.push({
-        name: formatValue(label.type, label.values[row], dateLocale),
-        value,
-        options,
-        look: displayColor(display),
-      });
+      slices.push({ name, value, options, look: displayColor(display) ?? ownColor(options) });
       sources.push(frame);
     }
   }
@@ -163,9 +271,7 @@ export function pieSlices(
       name: item.name,
       value,
       options: item.options,
-      look:
-        displayColor(item.display) ??
-        (item.options.color === undefined ? undefined : colorLook(item.options.color)),
+      look: displayColor(item.display) ?? ownColor(item.options),
     });
   }
   if (slices.length <= MAX_SLICES) {
@@ -309,7 +415,12 @@ function PiePanel({
   const { width, height } = useElementSize(boxRef);
   const probeRef = useRef<HTMLSpanElement>(null);
   const labelFont = useProbeFont(probeRef);
-  const slices = pieSlices(frames, fieldConfig, options.reducer, dateLocale);
+  const slices = orderSlices(
+    pieSlices(frames, fieldConfig, options.reducer, dateLocale),
+    options.sliceOrder,
+    options.sliceNames,
+    language,
+  );
   if (slices.length === 0) {
     return <EmptyPanel reason={emptyReason(frames, "noValues")} />;
   }
@@ -319,7 +430,7 @@ function PiePanel({
   const valueText = (slice: Slice) =>
     displayText(displayValue(slice.value, "number", slice.options, dateLocale));
   const lookOf = (slice: Slice, index: number): ColorLook =>
-    slice.look ?? colorLook(undefined, index);
+    sliceLook(slice, slice.place ?? index, slices.length);
   let angle = 0;
   const arcs = slices.map((slice) => {
     const from = angle;
@@ -440,7 +551,7 @@ function PiePanel({
   );
 }
 
-function PieEditor({ options, onChange }: PanelEditorProps<PieOptions>) {
+function PieEditor({ options, onChange, sliceNames }: PanelEditorProps<PieOptions>) {
   const { t } = useI18n();
   const id = useId();
   return (
@@ -460,6 +571,29 @@ function PieEditor({ options, onChange }: PanelEditorProps<PieOptions>) {
         choices={REDUCERS.map((r) => [r, t(`dashboards.panels.reducer.${r}`)])}
         onChange={(reducer) => onChange({ ...options, reducer })}
       />
+      <SelectField
+        id={`${id}-order`}
+        label={t("panels.pie.sliceOrder")}
+        hint={t("panels.pie.sliceOrderHint")}
+        value={options.sliceOrder}
+        choices={SLICE_ORDERS.map((o) => [o, t(`panels.pie.sliceOrder.${o}`)])}
+        onChange={(sliceOrder) => onChange({ ...options, sliceOrder })}
+      />
+      {options.sliceOrder === "manual" ? (
+        <SliceOrderList
+          value={options.sliceNames}
+          preview={sliceNames}
+          max={MAX_ORDER_NAMES}
+          maxChars={MAX_ORDER_NAME_CHARS}
+          onChange={(names) =>
+            onChange({
+              ...options,
+              // A name longer than the server takes keeps its data place instead.
+              sliceNames: names.filter((name) => nameChars(name) <= MAX_ORDER_NAME_CHARS),
+            })
+          }
+        />
+      ) : null}
       <SelectField
         id={`${id}-labels`}
         label={t("panels.pie.labels")}

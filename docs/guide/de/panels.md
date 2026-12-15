@@ -65,6 +65,10 @@ Ersetzen, was für einen Wert gezeigt wird. **Trifft** nach **Wert**, **Bereich*
 ein Text und eine Farbe. Die erste Zuordnung, die zu einem Wert passt, entscheidet. Ein Dashboard
 mit einem ungültigen Muster wird nicht gespeichert, und die Meldung nennt das Panel.
 
+Überall, wo du eine Farbe wählst (feste Farbe, Reihe, Schwellenwert-Stufe, Wertzuordnung, in jedem
+Panel), nimmt **Eigene Farbe** neben der Palette einen Hex-Code: `#rrggbb` oder kurz `#rgb`, das
+beim Verlassen des Felds als `#rrggbb` gespeichert wird. Jedes Panel zeichnet sie.
+
 ### Farben
 
 Unter **Farben** das **Farbschema**:
@@ -158,9 +162,17 @@ ausgeblendet), **Namen** (vor dem Balken, über dem Balken, ausgeblendet), Ausri
 ## Balkendiagramm
 
 Ein Balken je Zeile, gruppiert nach Feld. Optionen: **Ausrichtung** (Waagerecht, Senkrecht),
-**Kategorienamen** (so viele, wie Platz haben, ausgeblendet), **Werte an den Balken anzeigen**,
-Legende. Ein Balkendiagramm mit einer Reihe nimmt den ruhigen einfarbigen Stil der Zeitreihe an.
-Bei vielen Zeilen werden nur die ersten gezeichnet; das Panel sagt das.
+**Kategorienamen** (so viele, wie Platz haben, ausgeblendet), **Reihen stapeln** (aus: nebeneinander;
+normal: aufeinander, positive Werte nach oben und negative nach unten; Prozent: jede Kategorie auf
+100 %), **Werte an den Balken anzeigen**, Legende. Ein Balkendiagramm mit einer Reihe nimmt den
+ruhigen einfarbigen Stil der Zeitreihe an. Bei vielen Zeilen werden nur die ersten gezeichnet; das
+Panel sagt das.
+
+Werte stehen über ihren Balken (unter negativen), waagerecht, wo sie in die Breite des Balkens
+passen, und hochkant, wo die Balken schmal sind, auch bei mehreren Abfragen; gestapelt steht jeder
+Wert in seinem Teil, und auf 100 % gestapelt zeigt ein Teil seinen Anteil (der Tooltip behält den
+Wert). Ein Wert, der auch so keinen Platz hat (ein Balken schmaler als eine
+Textzeile, ein zu kurzer Teil), fehlt: Das Panel sagt, wie viele, und der Tooltip zeigt sie.
 
 ## Tabelle
 
@@ -191,7 +203,18 @@ der Import-Bericht.
 Beschriftung** Auf den Kreisstücken (ein Stück, das für seine Beschriftung zu klein ist, lässt sie
 weg; Legende und Tooltip zeigen sie trotzdem) oder Neben dem Kreis. Die Legendentabelle kann den
 Wert, den Anteil oder beides listen. **Wert** fasst Felder zu Stücken zusammen, wenn jedes Feld
-eines wird.
+eines wird. Die Farben folgen den Feldoptionen: Eine Abweichung für den Namen eines Stücks (etwa
+`Nord`) färbt dieses Stück, eine Abweichung für das Wertfeld oder eine feste Farbe färbt alle
+seine Stücke, Wertzuordnungen und Schwellenwerte färben einzelne Stücke.
+
+**Reihenfolge der Segmente** legt die Reihenfolge im Uhrzeigersinn ab zwölf Uhr fest: **Wie in den
+Daten** (Standard), **Nach Wert, größtes zuerst**, **Nach Wert, kleinstes zuerst**, **Nach Name**
+(Zahlen in Namen nach ihrem Wert) oder **Eigene Reihenfolge**. Die eigene Reihenfolge listet die
+Segmente der Vorschau: Zieh ein Segment am Griff oder verschieb es mit seinen Pfeilknöpfen. Die
+Liste wird nach dem Namen der Segmente gespeichert; Segmente, die sie nicht nennt, folgen in der
+Reihenfolge der Daten, und Namen, die nicht mehr in den Daten stehen, kannst du herausnehmen. Jedes
+Segment behält in jeder Reihenfolge seine Farbe; das Segment, das die kleinsten zusammenfasst,
+bleibt zuletzt.
 
 ## Histogramm
 

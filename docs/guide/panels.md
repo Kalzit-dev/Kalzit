@@ -60,6 +60,10 @@ expression** (RE2 syntax: no lookaround or backreferences), then **Show as** a t
 The first mapping that fits a value decides. A dashboard with an invalid pattern is not saved, and
 the message names the panel.
 
+Wherever a colour is chosen (a fixed colour, a series, a threshold step, a value mapping, in every
+panel), **Custom color** takes a hex code next to the palette: `#rrggbb`, or the short `#rgb`,
+stored as `#rrggbb` once you leave the field. Every panel draws it.
+
 ### Colours
 
 Under **Colors**, the **Color scheme**:
@@ -147,9 +151,15 @@ hidden), orientation.
 ## Bar chart
 
 One bar per row, grouped by field. Options: **Orientation** (Horizontal, Vertical), **Category
-names** (as many as fit, hidden), **Show values on bars**, legend. A bar chart of one series takes
-the quiet monochrome look of the time series. Only the first rows are drawn when there are many;
-the panel says so.
+names** (as many as fit, hidden), **Stack series** (off: side by side; normal: on each other,
+positive values up and negative ones down; percent: each category to 100 %), **Show values on
+bars**, legend. A bar chart of one series takes the quiet monochrome look of the time series. Only
+the first rows are drawn when there are many; the panel says so.
+
+Values stand above their bars (below negative ones), straight where they fit the bar's width and
+turned upright where the bars are narrow, with several queries too; stacked, each value stands
+inside its part, and stacked to 100 % a part shows its share (the tooltip keeps the value). A value that has no room even so (a bar narrower than a line of text, a part
+too short) is left out: the panel says how many, and the tooltip shows them.
 
 ## Table
 
@@ -177,7 +187,16 @@ population spread, a row count), the import report says so.
 **Shape** Pie or Donut. **Labels** None, Percent, Name or Value; **Label position** On the slices
 (a slice too small for its label leaves it out; the legend and tooltip still show it) or Beside
 the circle. The legend table can list the value, the share or both. **Value** reduces fields to
-slices when every field becomes one.
+slices when every field becomes one. Colours follow the field options: an override for a
+slice's name (such as `north`) colours that slice, an override for the value field or a fixed
+colour colours all of its slices, and value mappings and thresholds colour single slices.
+
+**Slice order** sets the order clockwise from the top: **As in the data** (the default),
+**By value, largest first**, **By value, smallest first**, **By name** (numbers in names by their
+value) or **Your own order**. Your own order lists the slices of the preview: drag a slice by its
+handle or move it with its arrow buttons. The list is stored by slice name; slices it does not name
+follow in data order, and names that are no longer in the data can be taken out. Each slice keeps
+its colour in every order; the slice that sums up the smallest ones stays last.
 
 ## Histogram
 
