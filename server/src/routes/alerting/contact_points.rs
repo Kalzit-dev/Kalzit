@@ -1069,6 +1069,7 @@ pub async fn test(
         settings: settings.clone(),
         sent_to: Vec::new(),
         attempt: 1,
+        form_secret: None,
     };
     let started = std::time::Instant::now();
     let attempt = outbox::send_within(&state, &out, TEST_LIMIT).await;
@@ -1124,7 +1125,20 @@ async fn certificate_offer(
         None if settings.url_end.is_some() => store::chat_url(&state.db, &state.secrets, id).await.ok()?,
         None => return None,
     };
-    let (host, port) = crate::network::trust::tls_server_of(&url)?;
+    offer_for(state, org_id, settings, &url).await
+}
+
+/// The certificate of the receiver at `url`, through the settings' network profile.
+async fn offer_for(
+    state: &AppState,
+    org_id: &str,
+    settings: &Settings,
+    url: &str,
+) -> Option<crate::network::trust::CertificateOffer> {
+    if settings.tls_skip_verify {
+        return None;
+    }
+    let (host, port) = crate::network::trust::tls_server_of(url)?;
     let proxy = crate::network::proxy_for_item(state, org_id, settings.network_profile.as_deref(), Some("alerting"))
         .await
         .ok()?;
@@ -1134,6 +1148,147 @@ async fn certificate_offer(
     crate::network::trust::offer(&policy, proxy.as_deref(), &host, port, &own, ca, std::time::Duration::from_secs(10))
         .await
         .filter(|offer| settings.tls_pin_sha256.as_deref() != Some(offer.sha256.as_str()))
+}
+
+/// The body of a test with the form's values (Redesign089 D14): the contact point as the form has
+/// it, and when the form edits a saved one, its id, whose stored secrets stand in for secret
+/// fields left unchanged.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FormTest {
+    #[serde(default)]
+    contact_point_id: Option<String>,
+    contact_point: Body,
+}
+
+/// Sends the example message (`Kalzit-Event: test`) with the values of an unsaved form
+/// (Redesign089 D14), checked exactly as a save checks them (kind, URL and target policy, Kalzit
+/// itself, metadata addresses, network profile, "don't verify" only for `https://` and only when
+/// the form has it, Jira's settings). It goes the same way as every message: the network profile
+/// or alerting's outbound proxy, the largest webhook payload, the same 5 tests per minute (per
+/// contact point, or per person for a new one) and per organization, and none while the
+/// organization sent its messages for the hour. A secret typed into the form (Slack or Teams URL,
+/// Jira token) is used for this send only, never stored, logged or answered; a secret field left
+/// unchanged uses the stored one of `contactPointId` under the same rules as saving (a new address
+/// or certificate check needs it again). A new webhook has no signing secret before it is saved:
+/// its test is signed with a one-time secret the receiver cannot check. Nothing is written to the
+/// contact point or its history; the test is audited without content.
+pub async fn test_form(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Extension(info): Extension<RequestInfo>,
+    JsonBody(form): JsonBody<FormTest>,
+) -> ApiResult<Json<Tested>> {
+    let FormTest { contact_point_id, contact_point: body } = form;
+    let saved = match &contact_point_id {
+        Some(id) => {
+            let row = load(&state.db, &ctx.org_id, id).await.map_err(|e| e.with_field("contactPointId"))?;
+            if row.kind != body.kind {
+                return Err(invalid("kind", "the kind of a contact point cannot change", "alerts.kind_invalid"));
+            }
+            let settings: Settings = serde_json::from_str(&row.settings)
+                .map_err(|e| ApiError::internal("stored contact point settings", e))?;
+            Some((id.clone(), settings))
+        }
+        None => None,
+    };
+    // Checked as a save would, before a test is counted.
+    let Checked { name, settings, chat_url, token } =
+        check_body(&state, &ctx.org_id, &body, saved.as_ref().map(|(_, s)| s)).await?;
+    // The hourly limit before the per-minute ones: a refused test uses none of their places.
+    let max = crate::alerting::limits::for_org(&state, &ctx.org_id).await?.max_messages_per_org_hour;
+    if outbox::sent_last_hour(&state, &ctx.org_id).await? >= max {
+        return Err(ApiError::rate_limited(
+            format!("this organization sent its {max} messages for this hour"),
+            std::time::Duration::from_secs(60),
+        )
+        .because("alerts.messages_per_hour")
+        .param("max", max));
+    }
+    let now_mono = state.clock.monotonic_ms();
+    let key = match &saved {
+        Some((id, _)) => format!("alert-test:{id}"),
+        None => format!("alert-test-form:{}:{}", ctx.org_id, ctx.user.id),
+    };
+    state
+        .alerting
+        .tests
+        .try_acquire(&key, &key, now_mono)
+        .map_err(|wait| ApiError::rate_limited("at most 5 test sends per minute and contact point", wait))?;
+    let org_key = format!("alert-test-org:{}", ctx.org_id);
+    state.alerting.org_tests.try_acquire(&org_key, &org_key, now_mono).map_err(|wait| {
+        ApiError::rate_limited(format!("at most {TESTS_PER_ORG_MINUTE} test sends per minute and organization"), wait)
+    })?;
+    let id = saved.as_ref().map(|(id, _)| id.clone()).unwrap_or_default();
+    // The form's own secret, else the stored one of the saved contact point (by its id).
+    let form_secret = match body.kind.as_str() {
+        "webhook" if saved.is_none() => Some(store::new_secret()),
+        "jira" => token,
+        kind if CHAT_KINDS.contains(&kind) => chat_url.clone(),
+        _ => None,
+    };
+    let (org_name,): (String,) =
+        sqlx::query_as("SELECT name FROM orgs WHERE id = $1").bind(&ctx.org_id).fetch_one(&state.db).await?;
+    let now = state.clock.now_ms();
+    let out = Outgoing {
+        delivery_id: None,
+        org_id: ctx.org_id.clone(),
+        contact_point_id: id.clone(),
+        kind: body.kind.clone(),
+        message: Payload::Rule(test_message(&ctx.org_id, &org_name, &settings.language, now)),
+        settings: settings.clone(),
+        sent_to: Vec::new(),
+        attempt: 1,
+        form_secret,
+    };
+    let started = std::time::Instant::now();
+    let attempt = outbox::send_within(&state, &out, TEST_LIMIT).await;
+    let duration_ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
+    drop(out);
+    let now = state.clock.now_ms();
+    let mut tx = crate::db::begin(&state.db).await?;
+    let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
+    let mut summary = audit_summary(&id, &name, &body.kind, &settings);
+    summary["saved"] = json!(saved.is_some());
+    summary["ok"] = json!(attempt.ok);
+    summary["result"] = json!(attempt.result);
+    if let Some(issue) = &attempt.jira {
+        summary["issueKey"] = json!(issue.issue_key);
+    }
+    let action = "alert_contact_point.tested_unsaved";
+    audit(&mut tx, &actor, Some(&ctx.org_id), action, ("alert_contact_point", &id), summary).await?;
+    crate::db::commit(tx).await?;
+    let (issue_key, issue_url) = match attempt.jira {
+        Some(issue) => (Some(issue.issue_key), Some(issue.issue_url)),
+        None => (None, None),
+    };
+    // A refused receiver (Kalzit itself, a metadata address) is never read.
+    let certificate = if attempt.ok || attempt.result == "blocked" {
+        None
+    } else {
+        let url = match (&settings.url, &settings.jira, &chat_url) {
+            (Some(url), _, _) => Some(Zeroizing::new(url.clone())),
+            (None, Some(j), _) => Some(Zeroizing::new(j.url.clone())),
+            (None, None, Some(url)) => Some(url.clone()),
+            (None, None, None) if settings.url_end.is_some() && !id.is_empty() => {
+                store::chat_url(&state.db, &state.secrets, &id).await.ok()
+            }
+            _ => None,
+        };
+        match url {
+            Some(url) => offer_for(&state, &ctx.org_id, &settings, &url).await,
+            None => None,
+        }
+    };
+    Ok(Json(Tested {
+        ok: attempt.ok,
+        result: attempt.result,
+        duration_ms,
+        retry_after_secs: attempt.retry_after_secs,
+        issue_key,
+        issue_url,
+        certificate,
+    }))
 }
 
 #[derive(Deserialize)]
