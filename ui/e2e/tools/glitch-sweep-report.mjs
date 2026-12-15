@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+/**
+ * Turns a glitch sweep (glitch-rules.spec.ts run with `KALZIT_GLITCH_SWEEP=<folder>`) into the
+ * findings file and the seed of `e2e/glitch-rules.known.json`:
+ *
+ *   KALZIT_GLITCH_SWEEP=C:/Users/klein/kz-ci/glitch-sweep npx playwright test \
+ *     -c e2e/playwright.config.ts --project chromium --grep @glitch
+ *   node e2e/tools/glitch-sweep-report.mjs C:/Users/klein/kz-ci/glitch-sweep \
+ *     ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
+ *
+ * One row per rule, element and state (the pages, widths and themes it shows on listed in the
+ * row), ids GS-1.., grouped into fix batches by area (one batch, one fix pull request). Every
+ * page and width a row covers becomes an entry of the known list with the row's id.
+ */
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [dir, out, list, date] = process.argv.slice(2);
+if (dir === undefined || out === undefined || list === undefined || date === undefined) {
+  process.stderr.write(
+    "usage: glitch-sweep-report.mjs <sweep folder> <findings.md> <known.json> <date>\n",
+  );
+  process.exit(2);
+}
+
+const findings = readdirSync(join(dir, "findings"))
+  .filter((file) => file.endsWith(".json"))
+  .flatMap((file) => JSON.parse(readFileSync(join(dir, "findings", file), "utf8")));
+
+const AREAS = [
+  [/^graph/, "Graph canvas"],
+  [/^trace/, "Traces"],
+  [/alert|contact point|notification polic|silence/, "Alerting"],
+  [/^report/, "Reports"],
+  [/^settings: \/account|^account$/, "Konto"],
+  [
+    /^settings: \/admin\/org|^team$|^role$|^members$|^organization$|^teams$|^roles$/,
+    "Verwaltung (organization)",
+  ],
+  [
+    /^settings: |^general settings$|cors|registration|^administration$|^plugins|^updates|^apps|^ai /,
+    "Verwaltung (server)",
+  ],
+  [
+    /data source|^explore$|saved analys|^file|^import report|^grafana import/,
+    "Data sources and Explore",
+  ],
+  [/dashboard|panel|playlist|snapshot|public|share|library|^new panel/, "Dashboards and panels"],
+];
+const areaOf = (page) =>
+  AREAS.find(([pattern]) => pattern.test(page))?.[1] ?? "Shell, Start and sign-in";
+
+const SEVERITY = {
+  overlap: "high",
+  "outside-frame": "high",
+  "text-clipped": "medium",
+  "ring-partial": "medium",
+  "scroll-in-scroll": "medium",
+  "double-frame": "medium",
+  "stray-close": "medium",
+  "pane-too-tall": "low",
+  "edge-misaligned": "low",
+  "controls-wrap": "low",
+};
+/** Glitches the owner reported by eye on 2026-12-15: high whatever the rule. */
+const OWNER = /time-picker__search|graph-quick|graph__details/;
+const FIX = {
+  "scroll-in-scroll":
+    "Let one of the two scroll: give the inner box its natural height or stop the outer one from scrolling; where nesting is meant, mark it `data-scroll-nested` with the reason",
+  "ring-partial":
+    "Draw the ring on the field's box (`:has(:focus-visible)` on the wrapper) and none on the inner input, so it goes round icon and input",
+  "double-frame":
+    "Drop the box's frame (or the control's), or give the box even room; a lone control needs no second frame",
+  overlap: "Give the siblings room (gap, `min-width: 0`, wrap) so they no longer lie on each other",
+  "text-clipped":
+    "Let the text wrap, or cut it with `text-overflow: ellipsis` and the whole text in a title",
+  "outside-frame":
+    "Keep it inside: size it to its frame (max-width/max-height), or place the popup so it flips into the viewport and out of the clipping box",
+  "pane-too-tall":
+    "Let the pane take its content's height (`align-self: start`, no stretch), or mark it `data-layout-fill` with the reason it fills",
+  "edge-misaligned":
+    "Start the controls on the text's edge (no inline padding of ghost controls at the start), or indent the text the same",
+  "stray-close":
+    "Move Close into the title as the X (one Close per dialog, owner decision of 2026-12-04); keep only real actions in the footer",
+  "controls-wrap":
+    "Keep short labels on one line and give the group room (or stack it as a list on narrow panes)",
+};
+
+const rows = new Map();
+for (const one of findings) {
+  const key = `${one.rule} ${one.element} ${one.state}`;
+  let row = rows.get(key);
+  if (row === undefined) {
+    row = {
+      rule: one.rule,
+      element: one.element,
+      state: one.state,
+      pages: new Map(),
+      detail: one.detail,
+      shot: one.shot,
+    };
+    rows.set(key, row);
+  }
+  let at = row.pages.get(one.page);
+  if (at === undefined) {
+    at = { widths: new Set(), themes: new Set() };
+    row.pages.set(one.page, at);
+  }
+  at.widths.add(one.width);
+  at.themes.add(one.theme);
+}
+
+const sortedRows = [...rows.values()]
+  .map((row) => {
+    const areas = new Set([...row.pages.keys()].map(areaOf));
+    return { ...row, area: areas.size === 1 ? [...areas][0] : "Shared: shell and kit components" };
+  })
+  .sort(
+    (a, b) =>
+      a.area.localeCompare(b.area) ||
+      a.rule.localeCompare(b.rule) ||
+      a.element.localeCompare(b.element) ||
+      a.state.localeCompare(b.state),
+  );
+sortedRows.forEach((row, index) => {
+  row.id = `GS-${index + 1}`;
+  row.severity = OWNER.test(row.element) || OWNER.test(row.detail) ? "high" : SEVERITY[row.rule];
+});
+
+const cell = (text) => String(text).replaceAll("|", "\\|").replaceAll("\n", " ");
+const list3 = (items, more = 4) =>
+  items.length <= more
+    ? items.join("; ")
+    : `${items.slice(0, more).join("; ")}; and ${items.length - more} more`;
+const byArea = new Map();
+for (const row of sortedRows) {
+  if (!byArea.has(row.area)) byArea.set(row.area, []);
+  byArea.get(row.area).push(row);
+}
+
+const perRule = {};
+const rowsPerRule = {};
+for (const one of findings) perRule[one.rule] = (perRule[one.rule] ?? 0) + 1;
+for (const row of sortedRows) rowsPerRule[row.rule] = (rowsPerRule[row.rule] ?? 0) + 1;
+
+const lines = [];
+lines.push(`# Glitch sweep ${date}`);
+lines.push("");
+lines.push(
+  "The glitch rules of `ui/e2e/support/glitch-rules.ts` (owner decision of 2026-12-15) run by " +
+    "`ui/e2e/glitch-rules.spec.ts` over every page of the sweep's list and the opened states of " +
+    "`ui/e2e/support/glitch-states.ts`, at 360, 900, 1280, 1500 and 2560 px, light and dark, with " +
+    "each page's menus, pickers and popovers opened at 360 and 1280 px. Every row below is on " +
+    "`ui/e2e/glitch-rules.known.json` (by page and width, reason = the row's id), so the gate " +
+    "passes today and fails on any new glitch; a fix removes its entries. Pictures (the found " +
+    "elements outlined in magenta) are in `C:/Users/klein/kz-ci/glitch-sweep/shots/`.",
+);
+lines.push("");
+lines.push(
+  "One row per rule, element and state; it names the pages, widths and themes it shows on.",
+);
+lines.push(
+  "Severity: high = the owner saw it, or overlap and outside-frame (something cannot be read or",
+);
+lines.push("reached); medium = visibly wrong; low = untidy.");
+lines.push("");
+lines.push("## Counts");
+lines.push("");
+lines.push("| Rule | Findings (page, state, width, theme) | Rows |");
+lines.push("|---|---|---|");
+for (const rule of Object.keys(SEVERITY)) {
+  lines.push(`| ${rule} | ${perRule[rule] ?? 0} | ${rowsPerRule[rule] ?? 0} |`);
+}
+lines.push(`| all | ${findings.length} | ${sortedRows.length} |`);
+lines.push("");
+lines.push("## Fix batches");
+lines.push("");
+lines.push("| Batch | Area | Rows | High | Medium | Low |");
+lines.push("|---|---|---|---|---|---|");
+let batch = 0;
+const batchOf = new Map();
+for (const [area, areaRows] of byArea) {
+  batch += 1;
+  batchOf.set(area, `FB-${batch}`);
+  const count = (level) => areaRows.filter((row) => row.severity === level).length;
+  lines.push(
+    `| FB-${batch} | ${area} | ${areaRows[0].id} to ${areaRows.at(-1).id} (${areaRows.length}) | ${count("high")} | ${count("medium")} | ${count("low")} |`,
+  );
+}
+lines.push("");
+for (const [area, areaRows] of byArea) {
+  lines.push(`## ${batchOf.get(area)}: ${area}`);
+  lines.push("");
+  lines.push(
+    "| Id | Route and state | Width and theme | Rule | Element | Severity | Proposed fix | Screenshot | Status |",
+  );
+  lines.push("|---|---|---|---|---|---|---|---|---|");
+  for (const row of areaRows) {
+    const pages = [...row.pages.keys()].sort();
+    const widths = [...new Set([...row.pages.values()].flatMap((at) => [...at.widths]))].sort(
+      (a, b) => a - b,
+    );
+    const themes = [...new Set([...row.pages.values()].flatMap((at) => [...at.themes]))]
+      .sort()
+      .reverse();
+    const where = `${list3(pages)}${row.state === "" ? "" : `; ${row.state}`}`;
+    lines.push(
+      `| ${row.id} | ${cell(where)} | ${widths.join(", ")}; ${themes.join(", ")} | ${row.rule} | \`${cell(row.element)}\`: ${cell(row.detail)} | ${row.severity} | ${cell(FIX[row.rule])} | \`${cell(row.shot.replaceAll("\\", "/"))}\` | not fixed; ${batchOf.get(area)} |`,
+    );
+  }
+  lines.push("");
+}
+writeFileSync(out, `${lines.join("\n")}`);
+
+const keyOf = (one) => `${one.page} @${one.width} ${one.rule} ${one.element}`;
+const entries = new Map();
+for (const row of sortedRows) {
+  for (const [page, at] of row.pages) {
+    for (const width of at.widths) {
+      const entry = {
+        page,
+        width,
+        rule: row.rule,
+        element: row.element,
+        reason: `seed ${date} (${row.id}); ${row.detail}`,
+      };
+      if (!entries.has(keyOf(entry))) entries.set(keyOf(entry), entry);
+    }
+  }
+}
+const known = [...entries.values()].sort((a, b) =>
+  keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0,
+);
+writeFileSync(list, `${JSON.stringify(known, null, 2)}\n`);
+process.stdout.write(
+  `${findings.length} findings, ${sortedRows.length} rows in ${byArea.size} batches; ${known.length} known entries\n`,
+);
+for (const rule of Object.keys(SEVERITY)) {
+  process.stdout.write(
+    `  ${rule}: ${perRule[rule] ?? 0} findings, ${rowsPerRule[rule] ?? 0} rows\n`,
+  );
+}

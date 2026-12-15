@@ -1,0 +1,147 @@
+import type { Page } from "@playwright/test";
+import { Api, unique } from "./api";
+import { t } from "./i18n";
+import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
+import { expect, signInOwner, type World } from "./test";
+import { startEditing } from "./ui";
+
+/**
+ * The opened states the glitch rules check beyond the pages of the sweep (glitch-rules.spec.ts):
+ * the ones a person opens and the generic trigger walk does not reach, the ones where the owner
+ * found a glitch by eye (the Add pane's search, the graph canvas' "Most important nodes" and its
+ * pane), and the graph canvas with its tools. Every page of the sweep also gets its menus,
+ * pickers and popovers opened one by one (`TRIGGERS` in the spec).
+ */
+export interface GlitchState {
+  name: string;
+  /** In the fast gate (@smoke) besides the full suite. */
+  smoke?: boolean;
+  /** Needs the test plugin (KALZIT_E2E_PLUGIN_BINARY): the graph comes from it. */
+  plugin?: boolean;
+  /** Opens the state on a signed-in page (owner, English). */
+  open: (page: Page, world: World) => Promise<void>;
+}
+
+const STEP_MS = 30_000;
+
+/** A dashboard with one graph panel whose graph comes from the test plugin (no database). */
+async function graphDashboard(title: string): Promise<string> {
+  const id = `dev.e2etest.glitch${Math.random().toString(36).slice(2, 8)}`;
+  const owner = await Api.owner();
+  try {
+    const key = publisherKey();
+    const trusted = await owner.context.post("/api/admin/plugin-keys", {
+      data: { name: unique("Glitch rules publisher"), publicKey: key.publicKey },
+    });
+    expect(trusted.ok(), await trusted.text()).toBe(true);
+    const host = (await (await owner.context.get("/api/admin/plugin-host")).json()) as {
+      landlockAvailable?: boolean;
+    };
+    if (process.platform === "linux" && host.landlockAvailable === false) {
+      await owner.context.patch("/api/admin/plugin-host", { data: { allowWithoutLandlock: true } });
+    }
+    const installed = await owner.context.post("/api/admin/plugins", {
+      headers: { "Content-Type": "application/zip" },
+      data: testPluginPackage({ id, name: "E2E glitch graph" }, key),
+    });
+    expect(installed.ok(), await installed.text()).toBe(true);
+    for (const [step, data] of [
+      ["approve", { version: "1.0.0" }],
+      ["enable", undefined],
+    ] as const) {
+      const answer = await owner.context.post(
+        `/api/admin/plugins/${id}/${step}`,
+        data === undefined ? {} : { data },
+      );
+      expect(answer.ok(), await answer.text()).toBe(true);
+    }
+    const sourceId = await owner.createSource(unique("Graph (plugin, glitch rules)"), id, {
+      host: "graph.example.test",
+    });
+    return await owner.createDashboard({
+      schemaVersion: 1,
+      title: unique("Glitch rules graph"),
+      timeRange: { from: "now-6h", to: "now" },
+      panels: [
+        {
+          id: "g",
+          type: "network",
+          title,
+          grid: { x: 0, y: 0, w: 24, h: 14 },
+          targets: [{ refId: "A", datasourceId: sourceId, query: { do: "graph" } }],
+        },
+      ],
+    });
+  } finally {
+    await owner.dispose();
+  }
+}
+
+const GRAPH_TITLE = "Network";
+let graphDashboardId: Promise<string> | null = null;
+
+/** Opens the graph dashboard (made once per worker) and waits for the drawing. */
+async function openGraph(page: Page): Promise<void> {
+  graphDashboardId ??= graphDashboard(GRAPH_TITLE);
+  const id = await graphDashboardId;
+  await page.goto(`/dashboards/${id}`, { timeout: STEP_MS });
+  const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
+  const drawing = panel.getByRole("application", { name: GRAPH_TITLE, exact: true });
+  const noWebgl = panel.getByText(t("graph.notice.noWebgl"), { exact: true });
+  // The plugin's process starts with the first query.
+  await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
+  if (await noWebgl.isVisible()) {
+    throw new Error("this browser cannot draw graphs: the graph states need WebGL");
+  }
+}
+
+export const GLITCH_STATES: readonly GlitchState[] = [
+  {
+    name: "dashboard add pane",
+    smoke: true,
+    open: async (page, world) => {
+      await page.goto(`/dashboards/${world.dashboardId}`);
+      await expect(page.getByRole("heading", { name: world.dashboardTitle })).toBeVisible();
+      await startEditing(page);
+      await page
+        .getByRole("button", { name: t("toolbar.add"), exact: true })
+        .first()
+        .click();
+      await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
+    },
+  },
+  {
+    name: "graph canvas",
+    plugin: true,
+    open: async (page) => {
+      await openGraph(page);
+    },
+  },
+  {
+    name: "graph most important nodes",
+    smoke: true,
+    plugin: true,
+    open: async (page) => {
+      await openGraph(page);
+      const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
+      await panel
+        .getByRole("group", { name: t("graphCanvas.quick.bar"), exact: true })
+        .getByRole("button", { name: t("graphCanvas.quick.top") })
+        .click({ timeout: STEP_MS });
+      await expect(
+        panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true }),
+      ).toBeVisible({ timeout: STEP_MS });
+    },
+  },
+  {
+    name: "command palette",
+    open: async (page) => {
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(page.getByRole("dialog").first()).toBeVisible();
+    },
+  },
+];
+
+export { PLUGIN_BINARY, signInOwner };

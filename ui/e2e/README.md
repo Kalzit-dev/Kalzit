@@ -60,6 +60,56 @@ its own with a ratchet list beside it (`<spec>.known.json`, same format and rule
 Four pages of each run in the fast gate (`@smoke`: general settings, account, Start, a
 dashboard); the rest in the full suite.
 
+To seed or update one of these lists after a rule or a fix, run its spec with the JSON reporter
+and let `tools/reseed-known.mjs` take the ratchet's messages over (new entries get the reason
+you give, fixed ones go):
+
+```sh
+PLAYWRIGHT_JSON_OUTPUT_NAME=run.json npx playwright test -c e2e/playwright.config.ts \
+  --project chromium --reporter=list,json e2e/focus-rings.spec.ts
+node e2e/tools/reseed-known.mjs run.json e2e/focus-rings.known.json "seed 2026-12-15 (TG-1)"
+```
+
+## Glitch rules
+
+`support/glitch-rules.ts` holds the geometric checks for the glitches people find by eye (owner
+decision of 2026-12-15), measured in the page and judged in Node like the layout rules (unit
+tests in `support/glitch-rules.test.ts`):
+
+| Rule               | What it reports                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scroll-in-scroll` | An element that scrolls on an axis inside an ancestor (or the page) that scrolls on the same axis, both with content to scroll. Allowed where an element on the way says why: `data-scroll-nested="<reason>"` (the code editor, a panel's body). |
+| `ring-partial`     | A focused field whose ring does not go round the field: a bordered box a little larger than the ringed element (the ring on the input, the frame on its wrapper), or an icon beside it in the same row.   |
+| `double-frame`     | A button or chip alone in a framed box only a little larger than itself (at most 16 px on each side), with uneven room (more than 3 px apart) or a frame of its own.                                        |
+| `overlap`          | Two visible in-flow siblings (controls, texts, pictures) on top of each other by more than 2 px both ways.                                                                                                |
+| `text-clipped`     | Text cut by its own box (`overflow: hidden` or `clip`) without `text-overflow: ellipsis`, or cut at the bottom without a line clamp.                                                                       |
+| `outside-frame`    | An element drawn past (or cut by) its dialog, a popup (menu, listbox, popover, dialog) cut by a box that clips, or a popup past the viewport.                                                              |
+| `pane-too-tall`    | A framed pane, popover, dialog or section at least 200 px high whose lowest 40 % (and at least 120 px) are empty, unless it says it fills: `data-layout-fill="<reason>"`.                                  |
+| `edge-misaligned`  | A box's text and the controls above or below it start 2 to 24 px apart (a ghost button's label indented against the text over it).                                                                        |
+| `stray-close`      | A "Close" below a dialog's or pane's title row: the X belongs in the title, footers hold real actions (owner decision of 2026-12-04).                                                                      |
+| `controls-wrap`    | At 768 px and wider: two to four buttons of a group broken over lines, or a short button label on two lines.                                                                                              |
+
+`glitch-rules.spec.ts` runs them on every page of the sweep's list and on the opened states of
+`support/glitch-states.ts` (the dashboard Add pane, the graph canvas and its "Most important
+nodes" pane, the command palette), at 360, 900, 1280, 1500 and 2560 px, light and dark. On each
+page it also opens the menus, pickers, popovers and disclosures of the main area (on Start those
+of the shell too), up to six, one by one at 360 and 1280 px, and checks each in both themes. The
+focus rings are measured in the light theme.
+
+Every test is tagged `@glitch`. The full suite runs all of them (`--grep @glitch` runs only
+these); the fast gate runs the `@smoke` subset: Start, a dashboard, general settings, account, the
+Add pane and "Most important nodes". The list `glitch-rules.known.json` is the ratchet, as above;
+its reasons name the finding (`GS-<n>`) in `docs/quality/ui/glitch-sweep-2026-12-15.md`.
+
+A full sweep with pictures writes every finding and a screenshot with the found elements outlined:
+
+```sh
+KALZIT_GLITCH_SWEEP=C:/Users/klein/kz-ci/glitch-sweep npx playwright test \
+  -c e2e/playwright.config.ts --project chromium --grep @glitch
+node e2e/tools/glitch-sweep-report.mjs C:/Users/klein/kz-ci/glitch-sweep \
+  ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
+```
+
 ## Stale chunks
 
 `stale-chunk.spec.ts` (`@smoke`) opens a page, then answers 404 for every file under `/assets/`

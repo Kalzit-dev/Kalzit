@@ -275,5 +275,11 @@ export function CodeMirrorEditor({
     }
   }, [value]);
 
-  return <div className="code-editor code-editor--cm" ref={hostRef} />;
+  return (
+    <div
+      className="code-editor code-editor--cm"
+      data-scroll-nested="a code editor scrolls its own text, as every editor does"
+      ref={hostRef}
+    />
+  );
 }

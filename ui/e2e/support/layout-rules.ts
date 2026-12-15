@@ -29,6 +29,17 @@ export const RULES = [
   // Judged in frame-rules.ts, by focus-rings.spec.ts and frames.spec.ts with lists of their own.
   "ring-clipped",
   "box-outside-frame",
+  // Judged in glitch-rules.ts, by glitch-rules.spec.ts with a list of its own.
+  "scroll-in-scroll",
+  "ring-partial",
+  "double-frame",
+  "overlap",
+  "text-clipped",
+  "outside-frame",
+  "pane-too-tall",
+  "edge-misaligned",
+  "stray-close",
+  "controls-wrap",
 ] as const;
 export type Rule = (typeof RULES)[number];
 
