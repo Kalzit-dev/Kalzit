@@ -47,6 +47,7 @@ export const FAKE_REPORTS_ON: ReportsStatus = {
     historyRetentionDays: 90,
   },
   reports: 0,
+  panelOutcome: true,
 };
 
 /** A run as the server answers it; `patch` sets what a test is about. */
@@ -68,6 +69,7 @@ export function fakeRun(id: string, patch: Partial<ReportRun> = {}): ReportRun {
     csvWithheld: 0,
     attachmentBytes: 214_000,
     pages: 3,
+    outcome: null,
     ...patch,
   };
 }

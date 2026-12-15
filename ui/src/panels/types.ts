@@ -193,6 +193,11 @@ export interface PanelEditorProps<Options> {
    * column (the table footer). Absent where there is no preview.
    */
   tableColumns?: readonly TableColumn[];
+  /**
+   * The slice names of the preview in data order, for the pie chart's own slice order. Absent
+   * where there is no preview or the panel is no pie chart.
+   */
+  sliceNames?: readonly string[];
 }
 
 /** A field of the preview, by name and type. */
