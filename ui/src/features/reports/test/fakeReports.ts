@@ -29,6 +29,8 @@ export interface FakeReportsState {
   /** The bodies of saves, previews and what was sent, for checking what the UI asked for. */
   saved: ReportInput[];
   previews: ReportInput[];
+  /** "Nur an mich senden" is refused: the caller may not read the dashboard (Redesign089 D6). */
+  testRefused: boolean;
   /** What each panel comes to in a preview with `?outcome=true` (Redesign089 D5). */
   outcome: PanelOutcome[];
   sent: string[];
@@ -119,6 +121,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     saved: [],
     previews: [],
     outcome: [],
+    testRefused: false,
     sent: [],
     paused: [],
   };
@@ -218,6 +221,15 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       if (report === undefined) return refusal(404, "not_found");
       if (sub === "runs") {
         return json(200, { items: state.runs[id] ?? [], nextCursor: null });
+      }
+      if (sub === "test") {
+        if (state.testRefused) return refusal(403, "forbidden", "reports.test_no_dashboard");
+        const run = fakeRun(`run-${next++}`, {
+          trigger: "test" as ReportRun["trigger"],
+          status: "queued",
+        });
+        state.runs[id] = [run, ...(state.runs[id] ?? [])];
+        return json(202, { run });
       }
       if (sub === "send") {
         if (!state.status.mailConfigured) {

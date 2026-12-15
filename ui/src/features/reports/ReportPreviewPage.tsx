@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { saveFile } from "../../analysis/api";
+import { isApiError } from "../../api/client";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
+import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
@@ -143,8 +145,15 @@ function PreviewBody({
       showToast({ message: t("reports.previewPage.testQueued") });
       await queryClient.invalidateQueries({ queryKey: [REPORTS_KEY, orgId, "runs"] });
     },
-    onError: (error) => showToast({ message: reportErrorText(t, error), error: true }),
+    // A test follows the recipients' rule (board Redesign089, D6): without read access to the
+    // dashboard the server refuses it with 403 and sends nothing; that stays on the page.
+    onError: (error) => {
+      if (!isApiError(error, "forbidden")) {
+        showToast({ message: reportErrorText(t, error), error: true });
+      }
+    },
   });
+  const testRefused = test.isError && isApiError(test.error, "forbidden");
   const file = preview.data?.file;
   const mailBytes = preview.data?.mailBytes ?? 0;
   const outcome = preview.data?.outcome ?? null;
@@ -164,6 +173,7 @@ function PreviewBody({
     void queryClient.refetchQueries({
       queryKey: [REPORTS_KEY, orgId, "preview", input, withOutcome],
     });
+  const testHint = useId();
   const offersTest =
     stored !== undefined && canWrite && manages(stored) && statusOffers(status, "testRun");
 
@@ -253,12 +263,24 @@ function PreviewBody({
           </Card>
           {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
           {offersTest ? (
-            <Button
-              aria-disabled={test.isPending || undefined}
-              onClick={() => !test.isPending && test.mutate()}
-            >
-              {t("reports.previewPage.testRun")}
-            </Button>
+            <div className="report-preview-page__test">
+              <Button
+                aria-disabled={test.isPending || undefined}
+                aria-describedby={testHint}
+                onClick={() => !test.isPending && test.mutate()}
+              >
+                {t("reports.previewPage.testRun")}
+              </Button>
+              <Hint id={testHint}>{t("reports.previewPage.testHint")}</Hint>
+              {testRefused ? (
+                <Notice tone="danger" role="alert">
+                  {t("reports.previewPage.testRefused", {
+                    dashboard: stored?.dashboardTitle ?? "",
+                  })}{" "}
+                  {t("reports.previewPage.testRefusedHint")}
+                </Notice>
+              ) : null}
+            </div>
           ) : null}
           <p className="report-preview-page__muted">{t("reports.previewPage.note")}</p>
         </aside>

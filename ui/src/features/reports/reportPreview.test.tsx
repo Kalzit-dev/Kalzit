@@ -101,6 +101,27 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(server.areas.reports.previews).toHaveLength(1);
   });
 
+  it("sends a test only to oneself, and says on the page when the dashboard is not readable (D6)", async () => {
+    const { user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true } as typeof FAKE_REPORTS_ON;
+      s.areas.reports.testRefused = true;
+    });
+    const send = await screen.findByRole("button", { name: t("reports.previewPage.testRun") });
+    expect(screen.getByText(t("reports.previewPage.testHint"))).toBeTruthy();
+    await user.click(send);
+    expect(
+      await screen.findByText(
+        new RegExp(
+          t("reports.previewPage.testRefused", { dashboard: "Verkauf Überblick" }).replace(
+            /[.*+?^${}()|[\]\\]/g,
+            "\\$&",
+          ),
+        ),
+      ),
+    ).toBeTruthy();
+  });
+
   it("says why the preview failed and offers to try again", async () => {
     open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
@@ -168,6 +189,15 @@ describe("the runs tab (board Redesign089, frame 7)", () => {
     expect(screen.getByRole("heading", { name: t("reports.runsPage.happened") })).toBeTruthy();
     expect(screen.getByText(t("reports.runsPage.secondAttempt"))).toBeTruthy();
     expect(screen.getByText(t("reports.runsPage.todo.attachment_too_large"))).toBeTruthy();
+  });
+
+  it("names a test run as such", async () => {
+    open("/reports/r1/runs?run=t1", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [fakeRun("t1", { trigger: "test" as "manual" })];
+    });
+    expect(await screen.findByText(t("reports.runsPage.trigger.test"))).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.testOnly"))).toBeTruthy();
   });
 
   it("opens the run an address names", async () => {

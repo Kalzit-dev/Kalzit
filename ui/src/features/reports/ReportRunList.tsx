@@ -42,6 +42,17 @@ export function hasRunProblem(run: ReportRun): boolean {
   );
 }
 
+/**
+ * What started a run, as a word: the schedule, "Jetzt senden", or "Test" for "Nur an mich
+ * senden" (board Redesign089, frame 7, D6), and the second attempt after a failure.
+ */
+function triggerText(t: Translate, run: ReportRun): string {
+  if (run.attempt > 1) return t("reports.runs.retry");
+  const trigger: string = run.trigger;
+  if (trigger === "test") return t("reports.runsPage.trigger.test");
+  return t(trigger === "manual" ? "reports.menu.send" : "reports.col.schedule");
+}
+
 /** The catalog's next step for a reason, where there is one ("Was du tun kannst"). */
 function todoText(t: Translate, code: string): string | null {
   const key = `reports.runsPage.todo.${code.startsWith("reports.") ? code.slice(8) : code}`;
@@ -56,6 +67,7 @@ function todoText(t: Translate, code: string): string | null {
 function happenedText(t: Translate, run: ReportRun): string[] {
   const lines: string[] = [];
   if (run.error !== null) lines.push(codeText(t, run.error));
+  if ((run.trigger as string) === "test") lines.push(t("reports.runsPage.testOnly"));
   if (run.attempt > 1) lines.push(t("reports.runsPage.secondAttempt"));
   if (run.status === "failed") lines.push(t("reports.runsPage.nothingSent"));
   if (run.skippedRecipients > 0) {
@@ -242,15 +254,7 @@ function Runs({ stored }: { stored: Report }) {
                           {time.dayTime(run.scheduledFor ?? run.createdAt)}
                         </Button>
                       </TableCell>
-                      <TableCell label={t("reports.runs.trigger")}>
-                        {run.attempt > 1
-                          ? t("reports.runs.retry")
-                          : t(
-                              run.trigger === "manual"
-                                ? "reports.menu.send"
-                                : "reports.col.schedule",
-                            )}
-                      </TableCell>
+                      <TableCell label={t("reports.runs.trigger")}>{triggerText(t, run)}</TableCell>
                       <TableCell label={t("reports.runs.result")}>
                         <StateLabel state={run.status} quiet={run.status === "ok"} />
                         {run.error === null ? null : (

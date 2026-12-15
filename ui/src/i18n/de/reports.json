@@ -281,5 +281,10 @@
   "reports.runsPage.todo.render_failed": "Öffne die Vorschau; zeigt sie denselben Fehler, nimm das Panel heraus und melde uns den Fehler.",
   "reports.runsPage.todo.missed": "Zur geplanten Zeit lief kein Server. Läufe werden nicht nachgeholt; der nächste kommt wie geplant.",
   "reports.runsPage.todo.creator_no_export": "Bekommt die Person das Recht data:export zurück, läuft der Bericht weiter. Oder schick nur die PDF.",
-  "reports.runsPage.todo.creator_gone": "Lege eine Kopie an; sie läuft mit deinen Rechten."
+  "reports.runsPage.todo.creator_gone": "Lege eine Kopie an; sie läuft mit deinen Rechten.",
+  "reports.previewPage.testHint": "Geht an dich, wenn du das Dashboard lesen darfst, wie jeder Empfänger.",
+  "reports.previewPage.testRefused": "Der Test ging nicht: Du darfst das Dashboard „{dashboard}“ nicht lesen.",
+  "reports.previewPage.testRefusedHint": "Ein Test an dich folgt derselben Regel wie jeder Empfänger. Bitte einen Admin der Organisation um Leserechte auf das Dashboard. Es wurde nichts gesendet.",
+  "reports.runsPage.trigger.test": "Test",
+  "reports.runsPage.testOnly": "Nur an die Person, die ihn ausgelöst hat, aus „Nur an mich senden“."
 }

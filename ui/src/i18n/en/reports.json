@@ -281,5 +281,10 @@
   "reports.runsPage.todo.render_failed": "Open the preview; if it shows the same error, take the panel out and report the bug to us.",
   "reports.runsPage.todo.missed": "No server ran at the planned time. Runs are not made up; the next one comes as planned.",
   "reports.runsPage.todo.creator_no_export": "The report runs again once the person gets the right data:export back. Or send only the PDF.",
-  "reports.runsPage.todo.creator_gone": "Make a copy; it runs with your rights."
+  "reports.runsPage.todo.creator_gone": "Make a copy; it runs with your rights.",
+  "reports.previewPage.testHint": "Goes to you if you can read the dashboard, like any recipient.",
+  "reports.previewPage.testRefused": "The test did not go out: you cannot read the dashboard “{dashboard}”.",
+  "reports.previewPage.testRefusedHint": "A test to you follows the same rule as any recipient. Ask an admin of the organization for read access to the dashboard. Nothing was sent.",
+  "reports.runsPage.trigger.test": "Test",
+  "reports.runsPage.testOnly": "Only to the person who started it, from “Send only to me”."
 }
