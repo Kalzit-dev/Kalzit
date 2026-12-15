@@ -132,7 +132,15 @@ mod tests {
     }
 
     fn panel(id: &str, title: &str, content: Content) -> PanelOut {
-        PanelOut { id: id.into(), title: title.into(), kind: "table".into(), options: Value::Null, unit: None, content }
+        PanelOut {
+            id: id.into(),
+            title: title.into(),
+            kind: "table".into(),
+            options: Value::Null,
+            field_config: Value::Null,
+            unit: None,
+            content,
+        }
     }
 
     fn gathered(panels: Vec<PanelOut>) -> Gathered {
@@ -200,6 +208,45 @@ mod tests {
         let de = super::files(&g, ReportLanguage::De).0;
         let text = String::from_utf8(de[0].data.clone()).unwrap();
         assert!(text.starts_with('\u{feff}') && text.contains("Nord;1234,5"), "{text}");
+    }
+
+    #[test]
+    fn every_query_of_a_bar_panel_gets_its_file() {
+        let second = Frame::new(vec![
+            Field {
+                name: "Region".into(),
+                field_type: FieldType::String,
+                unit: None,
+                values: vec![json!("Süd")],
+                labels: None,
+            },
+            Field {
+                name: "Kosten".into(),
+                field_type: FieldType::Number,
+                unit: None,
+                values: vec![json!(7)],
+                labels: None,
+            },
+        ])
+        .unwrap();
+        let mut bars = panel(
+            "p1",
+            "Regionen",
+            Content::Results(Results {
+                frames: vec![
+                    NamedFrame { name: "A".into(), frame: frame() },
+                    NamedFrame { name: "B".into(), frame: second },
+                ],
+                ..Default::default()
+            }),
+        );
+        bars.kind = "bar".into();
+        let (files, left_out) = files(&gathered(vec![bars]), ReportLanguage::En);
+        assert!(left_out.is_empty());
+        let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names.len(), 2, "{names:?}");
+        assert!(names[0].contains('A') && names[1].contains('B'), "{names:?}");
+        assert!(String::from_utf8_lossy(&files[1].data).contains("Kosten"));
     }
 
     #[test]

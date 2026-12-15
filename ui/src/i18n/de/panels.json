@@ -213,6 +213,8 @@
   "panels.bar.categoryLabels": "Kategorienamen",
   "panels.bar.categoryLabels.auto": "So viele, wie Platz haben",
   "panels.bar.categoryLabels.hidden": "Ausgeblendet",
+  "panels.bar.valuesLeftOut.one": "1 Wert hat an seinem Balken keinen Platz; der Tooltip zeigt ihn.",
+  "panels.bar.valuesLeftOut.other": "{count} Werte haben an ihren Balken keinen Platz; der Tooltip zeigt sie.",
   "panels.orientation": "Ausrichtung",
   "panels.orientation.horizontal": "Waagerecht",
   "panels.orientation.vertical": "Senkrecht",

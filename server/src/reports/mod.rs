@@ -5,8 +5,9 @@
 //!   which time it shows, both in the report's time zone.
 //! - `gather`: runs the panels' stored queries and steps with the rights of the report's owner and
 //!   keeps every result in its own shape; `pdf` draws them (Kalzit's own renderer, no browser),
-//!   `csv` writes the tables; `outcome` says per panel what the files hold and why something is
-//!   missing (Redesign089 D5).
+//!   with the series' names and colours from `look` (the panel's field options, as the UI reads
+//!   them), and `csv` writes the tables; `outcome` says per panel what the files hold and why
+//!   something is missing (Redesign089 D5).
 //! - `run`: one run, from the rights check to the mail; `worker`: the queue of runs on the leading
 //!   server, filled by the schedule and by "send now", and the retention of the history.
 //!
@@ -14,6 +15,7 @@
 
 pub mod csv;
 pub mod gather;
+pub mod look;
 pub mod model;
 pub mod outcome;
 pub mod pdf;

@@ -116,7 +116,15 @@ mod tests {
     }
 
     fn panel(id: &str, kind: &str, title: &str, content: Content) -> PanelOut {
-        PanelOut { id: id.into(), title: title.into(), kind: kind.into(), options: Value::Null, unit: None, content }
+        PanelOut {
+            id: id.into(),
+            title: title.into(),
+            kind: kind.into(),
+            options: Value::Null,
+            field_config: Value::Null,
+            unit: None,
+            content,
+        }
     }
 
     fn table() -> Content {

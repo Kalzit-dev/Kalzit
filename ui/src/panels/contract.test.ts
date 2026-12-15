@@ -428,7 +428,7 @@ function editorOptions(type: string): unknown[] {
   // The other choice of each layout option, and a pie legend without values.
   if (type === "bar") {
     return [
-      parse({ categoryLabels: "hidden", showValues: true }),
+      parse({ categoryLabels: "hidden", showValues: true, stacking: "percent" }),
       ...LEGEND_TOOLTIP.map((stored) => parse(stored)),
     ];
   }
