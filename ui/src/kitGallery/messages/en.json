@@ -160,5 +160,8 @@
   "kitGallery.stripPending": "Pending from 09:00 to 10:00",
   "kitGallery.stripFiring": "Firing from 10:00 to 14:00",
   "kitGallery.stripNoData": "No data from 14:00 to 16:00",
-  "kitGallery.stripQuiet": "Nothing recorded from 16:00 to 24:00"
+  "kitGallery.stripQuiet": "Nothing recorded from 16:00 to 24:00",
+  "kitGallery.barChanges": "Save, two changes",
+  "kitGallery.barPhone": "Save, with a phone action",
+  "kitGallery.barNew": "Save, new item"
 }

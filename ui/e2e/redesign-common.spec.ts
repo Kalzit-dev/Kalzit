@@ -13,15 +13,17 @@ test("the save bar says what is changed and on a phone spans the width with larg
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(GALLERY_PATH);
-  const bars = page.getByRole("region", { name: "Save", exact: true });
-  await expect(bars).toHaveCount(3);
-  await expect(bars.first()).toContainText("2 unsaved changes: Range, Recipients.");
-  await expect(bars.nth(2).getByRole("button", { name: "Create report" })).toBeVisible();
+  // Each bar is a region of its own name, so the gallery's three stay apart for screen readers.
+  const bar = (name: string) => page.getByRole("region", { name, exact: true });
+  await expect(bar("Save, two changes")).toContainText("2 unsaved changes: Range, Recipients.");
+  await expect(bar("Save, new item").getByRole("button", { name: "Create report" })).toBeVisible();
   // On a wide screen the action meant for phones is not there.
-  await expect(bars.nth(1).getByRole("button", { name: "Evaluate now" })).toBeHidden();
+  await expect(
+    bar("Save, with a phone action").getByRole("button", { name: "Evaluate now" }),
+  ).toBeHidden();
 
   await page.setViewportSize({ width: 360, height: 780 });
-  const second = bars.nth(1);
+  const second = bar("Save, with a phone action");
   await expect(second.getByRole("button", { name: "Evaluate now" })).toBeVisible();
   for (const name of ["Evaluate now", "Discard", "Save"]) {
     const box = await second.getByRole("button", { name, exact: true }).boundingBox();

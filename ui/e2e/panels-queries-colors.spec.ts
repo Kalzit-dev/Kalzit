@@ -5,7 +5,10 @@ import { expect, signInOwner, test } from "./support/test";
 /**
  * A bar chart with several queries draws the bars of every visible query, not only one of them,
  * and a free colour (`#rrggbb`) set through an override reaches the marks of the bar chart, the
- * pie chart and the stat, not only the time series.
+ * pie chart and the stat, not only the time series. With several queries every bar carries its
+ * value, the queries can stack, and an override for a category's name colours its pie slice.
+ * A value mapping's custom colour reaches a table's cells, and a pie chart draws its slices in
+ * its own order.
  */
 let dashboardId = "";
 
@@ -46,7 +49,7 @@ test.beforeAll(async ({ world }) => {
           // A hidden query stays out of the drawing.
           target("D", perRegion("ROUND(MIN(amount)) AS smallest"), true),
         ],
-        options: { legend: { mode: "list", placement: "bottom", values: [] } },
+        options: { showValues: true, legend: { mode: "list", placement: "bottom", values: [] } },
       },
       {
         id: "bar-free",
@@ -75,6 +78,60 @@ test.beforeAll(async ({ world }) => {
         options: { colorMode: "value" },
         fieldConfig: override("total"),
       },
+      {
+        id: "stacked",
+        type: "bar",
+        title: "Stacked queries",
+        grid: { x: 0, y: 16, w: 12, h: 8 },
+        targets: [
+          target("A", perRegion("ROUND(SUM(amount)) AS total")),
+          target("B", perRegion("ROUND(MAX(amount) * 50) AS largest")),
+        ],
+        options: { stacking: "normal" },
+      },
+      {
+        id: "pie-slice",
+        type: "piechart",
+        title: "Pie with one region in a free colour",
+        grid: { x: 12, y: 16, w: 12, h: 8 },
+        targets: [target("A", perRegion("ROUND(SUM(amount)) AS total"))],
+        options: { labels: "none" },
+        fieldConfig: override("Ost"),
+      },
+      {
+        id: "pie-order",
+        type: "piechart",
+        title: "Pie in its own slice order",
+        grid: { x: 0, y: 24, w: 12, h: 8 },
+        targets: [target("A", perRegion("ROUND(SUM(amount)) AS total"))],
+        options: {
+          labels: "none",
+          legend: { mode: "list", placement: "bottom", values: [] },
+          legendValues: [],
+          sliceOrder: "manual",
+          sliceNames: ["West", "Nord"],
+        },
+      },
+      {
+        id: "table-hex",
+        type: "table",
+        title: "Table cells in a custom colour",
+        grid: { x: 12, y: 24, w: 12, h: 8 },
+        targets: [target("A", perRegion("ROUND(SUM(amount)) AS total"))],
+        options: {},
+        fieldConfig: {
+          defaults: {},
+          overrides: [
+            {
+              matcher: { type: "name", value: "total" },
+              properties: {
+                cellDisplay: "color-background",
+                mappings: [{ type: "range", from: null, to: null, color: FREE }],
+              },
+            },
+          ],
+        },
+      },
     ],
   });
   await owner.dispose();
@@ -94,6 +151,30 @@ test("a bar chart shows the bars of all its visible queries", async ({ page }) =
     .locator(".bar__rect")
     .evaluateAll((rects) => rects.map((rect) => getComputedStyle(rect).fill));
   expect(new Set(fills).size).toBe(3);
+  // Every bar of every query carries its value.
+  await expect(card.locator(".bar__value")).toHaveCount(REGIONS.length * 3);
+  await expect(card.locator(".panel-note")).toHaveCount(0);
+});
+
+test("stacked bars put the queries of a region on each other", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const bars = page.locator('[data-panel-id="stacked"] .bar__rect');
+  await expect(bars).toHaveCount(REGIONS.length * 2);
+  const xs = await bars.evaluateAll((rects) => rects.map((rect) => rect.getAttribute("x")));
+  // One column per region: both queries' parts stand at the same place.
+  expect(new Set(xs).size).toBe(REGIONS.length);
+});
+
+test("an override for a region's name colours its pie slice", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const slices = page.locator('[data-panel-id="pie-slice"] .pie__slice');
+  await expect(slices).toHaveCount(REGIONS.length);
+  const fills = await slices.evaluateAll((paths) =>
+    paths.map((path) => getComputedStyle(path).fill),
+  );
+  expect(fills.map((fill) => fill === FREE_RGB)).toEqual(REGIONS.map((r) => r === "Ost"));
 });
 
 test("a free colour from an override reaches bar, pie and stat", async ({ page }) => {
@@ -119,4 +200,26 @@ test("a free colour from an override reaches bar, pie and stat", async ({ page }
   const value = page.locator('[data-panel-id="stat-free"] .stat__value');
   await expect(value).toBeVisible();
   await expect(value).toHaveCSS("color", FREE_RGB);
+});
+
+test("a pie chart draws its slices in its own order", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const card = page.locator('[data-panel-id="pie-order"]');
+  await expect(card.locator(".pie__slice")).toHaveCount(REGIONS.length);
+  // The listed names first, the others after them in data order.
+  await expect(card.locator(".ts__legend-item")).toHaveText(["West", "Nord", "Ost", "Süd"]);
+});
+
+test("a value mapping's custom colour fills a table's cells", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const cells = page.locator('[data-panel-id="table-hex"] .vt__cell--fill');
+  await expect(cells).toHaveCount(REGIONS.length);
+  for (const background of await cells.evaluateAll((tds) =>
+    tds.map((td) => getComputedStyle(td).backgroundColor),
+  )) {
+    // The tint of the colour: the colour itself, translucent over the surface.
+    expect(background).toMatch(/^rgba\(42, 157, 143, 0\.\d+\)$/);
+  }
 });

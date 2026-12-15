@@ -168,4 +168,26 @@ test.describe("panels make room while one is moved or resized", { tag: "@smoke" 
       .poll(async () => Math.round((await card(page, "orders").boundingBox())?.height ?? 0))
       .toBeGreaterThan(Math.round(cell.height * 11));
   });
+
+  test("without snapping the layout follows only after a whole cell", async ({ page, world }) => {
+    await openEditing(page, world);
+    // The setting is a view preference of the browser, read when a drag starts.
+    await page.evaluate(() => window.localStorage.setItem("kalzit.dashboardSnap", "off"));
+    const cell = await cellOf(page);
+    const stockBefore = await boxOf(card(page, "stock"));
+    const from = await middleOf(card(page, "orders").locator(".panel-card__handle"));
+
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    // Three quarters of a cell would snap to the next column; now Stock stays where it is.
+    await page.mouse.move(from.x + cell.width * 0.75, from.y, { steps: 5 });
+    await expect.poll(async () => (await boxOf(card(page, "stock"))).y).toBe(stockBefore.y);
+    // A whole cell: Stock gives way.
+    await page.mouse.move(from.x + cell.width * 1.1, from.y, { steps: 5 });
+    await expect
+      .poll(async () => (await boxOf(card(page, "stock"))).y)
+      .toBeGreaterThan(stockBefore.y);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+  });
 });

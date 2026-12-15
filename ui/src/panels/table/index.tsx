@@ -26,8 +26,8 @@ import {
   fieldExtent,
   fieldOptionsFor,
   findMapping,
-  toneClass,
 } from "../fieldConfig/fieldConfig";
+import { colorLook, displayColor, freeColorVars } from "../fieldConfig/seriesColor";
 import { compareValues, formatValue, int64Key, isNumeric, rowCount, toNumber } from "../frame";
 import { type GraphStyle, parseGraphStyle, ruleCount } from "../graph/style/schema";
 import type * as TableStyle from "../graph/style/tableStyle";
@@ -468,6 +468,14 @@ function Cell({
   const mode = options.cellDisplay ?? "auto";
   const tone = display?.tone;
   const state = toneName(tone);
+  // The value's colour from its mapping or threshold step: a tone or a free colour.
+  const valueLook = displayColor(display ?? undefined);
+  const gaugeLook = valueLook ?? colorLook(options.color, 0);
+  const cellRef = useRef<HTMLTableCellElement>(null);
+  useStyleVars(
+    cellRef,
+    freeColorVars(mode === "gauge" ? gaugeLook.freeColor : valueLook?.freeColor),
+  );
   const typeClass = `vt__cell vt__cell--${field.type}`;
   // A rule's color dot wins over the column's colors (scheme, thresholds, value mappings); a
   // rule that sets only icon, badge or label keeps them and adds its own to the text.
@@ -482,18 +490,26 @@ function Cell({
     look !== undefined && RuleCell !== undefined ? <RuleCell look={look} text={text} /> : text;
   const spokenState =
     state === undefined ? null : <span className="visually-hidden">{` (${t(state)})`}</span>;
-  if (mode === "color-text" && tone !== undefined) {
+  if (mode === "color-text" && valueLook !== undefined) {
     return (
-      <td className={`${typeClass} vt__cell--tone ${toneClass(tone)}`} aria-colindex={colIndex}>
+      <td
+        ref={cellRef}
+        className={`${typeClass} vt__cell--tone ${valueLook.colorClass}`}
+        aria-colindex={colIndex}
+      >
         <span className="vt__swatch" aria-hidden="true" />
         {shown}
         {spokenState}
       </td>
     );
   }
-  if (mode === "color-background" && tone !== undefined) {
+  if (mode === "color-background" && valueLook !== undefined) {
     return (
-      <td className={`${typeClass} vt__cell--fill ${toneClass(tone)}`} aria-colindex={colIndex}>
+      <td
+        ref={cellRef}
+        className={`${typeClass} vt__cell--fill ${valueLook.colorClass}`}
+        aria-colindex={colIndex}
+      >
         {shown}
         {spokenState}
       </td>
@@ -502,11 +518,11 @@ function Cell({
   if (mode === "gauge" && display !== null && display.numeric !== null) {
     const share = fraction(display.numeric, column.range ?? { min: 0, max: 100 });
     return (
-      <td className={`${typeClass} vt__cell--gauge`} aria-colindex={colIndex}>
+      <td ref={cellRef} className={`${typeClass} vt__cell--gauge`} aria-colindex={colIndex}>
         <svg className="vt__gauge" aria-hidden="true" preserveAspectRatio="none">
           <rect className="vt__gauge-track" x="0" y="0" width="100%" height="100%" />
           <rect
-            className={`vt__gauge-bar ${toneClass(tone ?? options.color, 0)}`}
+            className={`vt__gauge-bar ${gaugeLook.colorClass}`}
             x="0"
             y="0"
             width={`${(share * 100).toFixed(2)}%`}
