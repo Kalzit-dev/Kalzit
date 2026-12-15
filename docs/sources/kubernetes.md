@@ -25,27 +25,33 @@ as visible steps.
 - **Through Kalzit's own HTTP client** (`crate::http`), so the network profiles (board
   `Network086.dc.html`), the trusted certificate pin, the CA certificate and the opt-in "Zertifikat
   nicht prüfen" work as for every HTTP kind (D1, D14). The kind joins `NETWORK_PROFILE_KINDS`.
+- **Address guard.** The API server address goes through the same target check as every source
+  (`targets::is_always_blocked` and the target rules): Kalzit's own data and the cloud metadata
+  addresses are always refused. Redirects are not followed.
 
 ## 2. Connection and settings form
 
 | Field | Type | Notes |
 |---|---|---|
-| API server address | string, target, required | `https://…`; plain `http` only for `localhost` with a warning. |
+| API server address | string, target, required | `https://…`; plain `http` is allowed for any host, as for the other sources, with a warning on the form and in the list that the token then travels in clear text. |
 | Sign-in | select, target | "ServiceAccount-Token" (default). Client certificates come later (D2). |
 | Token | secret | Kept in the encrypted secret store; never logged, never part of an error. |
 | CA certificate (PEM) | text, target | The recommended way for a cluster's own CA. |
 | Trusted certificate | common field | SHA-256 pin, as for every kind. |
-| Don't verify certificate | bool, target, off | Owner decision 2026-12-08: opt-in, warning on the form and in the list, audited. |
+| Don't verify certificate | bool, target, off | Owner decision 2026-12-08: opt-in, warning on the form and in the list, audited. Only with `https`. |
 | Connection via | common field | Network profile. |
-| Namespaces | list, optional | Restricts the source to these namespaces (for namespaced roles); empty: the whole cluster. |
+| Namespaces | list, optional | Restricts the source to these namespaces (for namespaced roles); empty setting: the whole cluster. |
 | Objects per query | number | Default 5,000, at most 50,000 (D13). |
-| Show ConfigMap contents / env values | two bools, off | Off: values are masked in documents (D10). |
+| Show values (ConfigMaps, environment, commands) | bool, off | Off: the masked set of section 4 is masked (D10). |
 
 **Kubeconfig import.** "Kubeconfig einlesen" opens a dialog in the browser: paste or drop the file,
 pick a context, and Kalzit fills address, CA and token from it. The file itself is never sent to
 or stored by the server, only the filled fields. Contexts with `exec` or `auth-provider` sign-in
 (cloud CLIs) cannot be used, because Kalzit never starts programs and works offline; the dialog
-says so and points to the ServiceAccount below (D2).
+says so as a warning on the selected context, and nothing is carried over; it points to the
+ServiceAccount below (D2). A kubeconfig's `insecure-skip-tls-verify` and `proxy-url` are never
+carried over; the form's "Zertifikat nicht prüfen" and "Verbindung über" are the only ways to get
+that behaviour.
 
 **Ready-made access.** The form and the guide carry a copyable manifest: a `ServiceAccount`
 `kalzit-reader` in namespace `kalzit`, a `ClusterRole` `kalzit-read` with only `get`, `list` and
@@ -74,17 +80,28 @@ is JSON and is shown below the builder, as for every kind:
 Variables go in only as values of these fields (namespaces, selector values), never as text that
 builds a path. Selectors are parsed and checked before any request.
 
+**Namespaces in a query.** An empty `namespaces` in a query means the source's namespaces setting
+(when it is set), never the whole cluster; a namespace outside that list is refused before the
+first request. On a namespace-restricted source Kalzit lists no cluster-scoped objects: Node nodes
+come only as names from `spec.nodeName` of the pods, Namespace nodes only from the source's list,
+both without a fetched object; a notice on the result says so.
+
 ## 4. Results in their native shapes
 
 | Result kind | Shape | Content |
 |---|---|---|
 | Graph | `graph` | Nodes for Namespace, Deployment, StatefulSet, DaemonSet, ReplicaSet, Job, CronJob, Pod, Service, EndpointSlice (folded into the Service edge by default), Ingress, ConfigMap, Secret (name only), PersistentVolumeClaim and Node, plus CRD objects found through owner references. Edges `OWNS` (owner references), `SELECTS` (Service to Pod by selector and EndpointSlices), `ROUTES_TO` (Ingress to Service, with host and path), `MOUNTS` (Pod to ConfigMap, Secret, PVC), `REFERENCES` (env and envFrom), `RUNS_ON` (Pod to Node). Node id `Kind/namespace/name`, properties `uid`, `namespace`, labels, `health`, `problem`, `since`. |
-| Objects | `documents` | The objects as the API returns them, without `managedFields` and the last-applied annotation; ConfigMap data and env values masked unless the source allows them; Secrets never (they are not read). |
+| Objects | `documents` | The objects as the API returns them, without `managedFields` and the last-applied annotation; the masked set below is masked unless the source allows it; Secrets never (they are not read). |
 | Counts | `frame` | Kind, namespace, phase or state, count. |
 | Pods | `frame` | Namespace, pod, phase, ready, restarts, reason, last termination, node, age. |
 | Problems | `frame` | Object, problem (CrashLoopBackOff, ImagePullBackOff, OOMKilled, Pending, Unschedulable, NotReady, unavailable replicas, Service without endpoints, PVC pending), since, detail. |
 | Events | `frame` | Time, type, reason, object, message, count; the cluster keeps events for about an hour. |
 | Usage | `frame` | CPU and memory per pod or node now, from metrics-server; empty with a notice when it is missing. History comes from a Prometheus source (D6). |
+
+**Masked set (D10).** Every `env[].value`, `command` and `args` (in all containers, init and
+ephemeral containers, pod templates of workloads included), and ConfigMap `data` and `binaryData`.
+Masking happens on the server, before results become documents, snapshots or public links. Graph
+node properties never carry these values, whatever the switch says.
 
 Health (`ok`, `warn`, `error`, `unknown`) and `problem` are worked out by the source with fixed,
 documented rules (D9), so the canvas, tables and alert rules all see the same words.
@@ -118,7 +135,9 @@ kube-state-metrics and cAdvisor series. A data source variable `$cluster` switch
 Rules work on frame results as for every source (rule = stored query, explicit reduce, condition).
 The dashboard offers four templates the person may create, none is created by itself (D12):
 pods in CrashLoopBackOff for 5 minutes, a Node not ready, a Deployment with unavailable replicas
-for 10 minutes, a PVC pending for 15 minutes. Graph rules (Graph088) work on the graph result too;
+for 10 minutes, a PVC pending for 15 minutes. Each template's filter is an explicit, visible
+step of the rule's query (for example "Filtern: reason = CrashLoopBackOff"), followed by the
+reduce and the condition; no hidden query option filters. Graph rules (Graph088) work on the graph result too;
 no Kubernetes-specific rule logic.
 
 ## 8. Rights
@@ -130,13 +149,21 @@ no Kubernetes-specific rule logic.
   Kalzit does not map Kalzit people to Kubernetes users. A `403` for one kind leaves that kind out
   and says so in a notice; it does not fail the whole query.
 - Every query is checked on the server against the source's namespaces setting.
+- Helper endpoints, all checked on the server: discovery with CRDs and the suggestions for labels
+  and namespaces need `datasources:query` and obey the source's namespaces and the masking; the
+  `$namespace` variable query of a viewer must be the stored variable query of a dashboard they
+  may read (own variable queries need `datasources:query`); "Übersicht anlegen" needs
+  `dashboards:write` in the folder; the connection test with its two review requests needs
+  `datasources:write`.
 - Audit: creating, changing and deleting the source, the TLS switch and the pin, as for every kind.
 
 ## 9. Errors in plain language
 
 Unreachable (DNS, refused, timeout, network profile), certificate not trusted, token rejected
 (`401`), no rights for a kind (`403`, named), account may write (refused at save), exec sign-in in
-the kubeconfig, metrics-server missing, too many objects (cut with a notice and the limit),
+the kubeconfig (a warning on the selected context), a namespace outside the source's list
+(refused) and Nodes and Namespaces as names only on a namespace-restricted source, metrics-server
+missing, too many objects (cut with a notice and the limit),
 watch expired (`410 Gone`, Kalzit lists again by itself).
 
 ## 10. Tests
