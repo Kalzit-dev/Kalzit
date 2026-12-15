@@ -72,35 +72,144 @@ fn hex(value: &str) -> Option<Rgb> {
     Some((byte(0)?, byte(2)?, byte(4)?))
 }
 
+/// A value mapping and the tone it gives (`ValueMapping`).
+#[derive(Debug, Clone)]
+enum Mapping {
+    Value(String, Option<Rgb>),
+    Range(Option<f64>, Option<f64>, Option<Rgb>),
+    /// None: a pattern that does not compile matches nothing.
+    Regex(Option<regex::Regex>, Option<Rgb>),
+}
+
+fn pattern(text: &str) -> Option<regex::Regex> {
+    (!text.is_empty() && !crate::dashboards::pattern_syntax::refused_syntax(text))
+        .then(|| regex::RegexBuilder::new(text).size_limit(MAX_PATTERN_BYTES).build().ok())
+        .flatten()
+}
+
+/// The first `max` characters of a text, as patterns test it.
+fn tested(text: &str) -> &str {
+    match text.char_indices().nth(MAX_TESTED_CHARS) {
+        Some((at, _)) => &text[..at],
+        None => text,
+    }
+}
+
 /// The options of one field that decide how a report draws it.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default)]
 pub struct Options {
     pub display_name: Option<String>,
     /// The field's own colour.
     pub color: Option<Rgb>,
     pub scheme: Option<String>,
-    /// The colour of the thresholds' base step.
-    pub threshold_base: Option<Rgb>,
+    /// The threshold steps: the base first (no value), then the others by value, each with its
+    /// colour (its free colour, else its tone), as `parseThresholds` reads them.
+    pub steps: Vec<(Option<f64>, Rgb)>,
+    /// The steps compare where a value lies between min and max, 0 to 100.
+    pub percentage: bool,
+    mappings: Vec<Mapping>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
     pub comparison: bool,
 }
 
 impl Options {
     fn from_map(map: &Map<String, Value>) -> Self {
-        let threshold_base =
-            map.get("thresholds").and_then(|t| t.get("steps")).and_then(Value::as_array).and_then(|steps| {
-                // The first step with a known tone is the base (`parseThresholds`).
-                steps.iter().find_map(|s| {
-                    let tone = s.get("tone").and_then(Value::as_str).and_then(color_of)?;
-                    Some(s.get("color").and_then(Value::as_str).and_then(hex).unwrap_or(tone))
-                })
-            });
+        let thresholds = map.get("thresholds");
+        let mut steps: Vec<(Option<f64>, Rgb)> = Vec::new();
+        for s in thresholds.and_then(|t| t.get("steps")).and_then(Value::as_array).into_iter().flatten().take(20) {
+            let Some(tone) = s.get("tone").and_then(Value::as_str).and_then(color_of) else { continue };
+            let color = s.get("color").and_then(Value::as_str).and_then(hex).unwrap_or(tone);
+            if steps.is_empty() {
+                steps.push((None, color));
+            } else if let Some(v) = s.get("value").and_then(Value::as_f64) {
+                steps.push((Some(v), color));
+            }
+        }
+        if steps.len() > 1 {
+            steps[1..].sort_by(|a, b| a.0.unwrap_or(0.0).total_cmp(&b.0.unwrap_or(0.0)));
+        }
+        let tone = |m: &Value| m.get("tone").and_then(Value::as_str).and_then(color_of);
+        let text = |m: &Value, key: &str| m.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+        let mappings = map
+            .get("mappings")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .take(100)
+            .filter_map(|m| match m.get("type").and_then(Value::as_str)? {
+                "value" => Some(Mapping::Value(text(m, "value"), tone(m))),
+                "range" => Some(Mapping::Range(
+                    m.get("from").and_then(Value::as_f64),
+                    m.get("to").and_then(Value::as_f64),
+                    tone(m),
+                )),
+                "regex" => Some(Mapping::Regex(pattern(&text(m, "pattern")), tone(m))),
+                _ => None,
+            })
+            .collect();
         Self {
             display_name: map.get("displayName").and_then(Value::as_str).filter(|n| !n.is_empty()).map(str::to_string),
             color: map.get("color").and_then(Value::as_str).and_then(color_of),
             scheme: map.get("colorScheme").and_then(Value::as_str).map(str::to_string),
-            threshold_base,
+            steps,
+            percentage: thresholds.and_then(|t| t.get("mode")).and_then(Value::as_str) == Some("percentage"),
+            mappings,
+            min: map.get("min").and_then(Value::as_f64),
+            max: map.get("max").and_then(Value::as_f64),
             comparison: map.get("comparison").and_then(Value::as_bool) == Some(true),
         }
+    }
+
+    /// The colour a value's mapping or threshold step gives it (`displayValue`, `displayColor`):
+    /// a mapping's tone wins over the step; none when neither gives one. `range` is the data's
+    /// range for percentage steps; the field's min and max win over it (`rangeOf`).
+    pub fn value_color(&self, raw: &Value, range: (f64, f64)) -> Option<Rgb> {
+        let numeric = crate::analysis::steps::number_at(raw);
+        if raw.is_null() || numeric.is_some_and(|v| !v.is_finite()) {
+            return None;
+        }
+        let as_text = match raw {
+            Value::String(s) => s.clone(),
+            other => other.to_string(),
+        };
+        let mapped = self.mappings.iter().find_map(|m| {
+            let (hit, tone) = match m {
+                Mapping::Value(wanted, tone) => {
+                    let number = wanted.trim().parse::<f64>().ok().filter(|_| !wanted.trim().is_empty());
+                    let hit = match (numeric, number) {
+                        (Some(a), Some(b)) => a == b,
+                        _ => &as_text == wanted,
+                    };
+                    (hit, tone)
+                }
+                Mapping::Range(from, to, tone) => {
+                    let hit = numeric.is_some_and(|v| from.is_none_or(|f| v >= f) && to.is_none_or(|t| v <= t));
+                    (hit, tone)
+                }
+                Mapping::Regex(re, tone) => (re.as_ref().is_some_and(|re| re.is_match(tested(&as_text))), tone),
+            };
+            hit.then_some(*tone)
+        });
+        if let Some(Some(tone)) = mapped {
+            return Some(tone);
+        }
+        let v = numeric?;
+        let (base, rest) = self.steps.split_first()?;
+        let position = if self.percentage {
+            let (min, max) = (self.min.unwrap_or(range.0), self.max.unwrap_or(range.1));
+            let span = if max - min == 0.0 { 1.0 } else { max - min };
+            (v - min) / span * 100.0
+        } else {
+            v
+        };
+        let mut found = base.1;
+        for (value, color) in rest {
+            if value.is_some_and(|s| position >= s) {
+                found = *color;
+            }
+        }
+        Some(found)
     }
 
     /// The colour of series `index` of `count`, as `seriesColor` decides it.
@@ -110,9 +219,9 @@ impl Options {
         }
         let scheme = self.scheme.as_deref();
         if scheme == Some("thresholds")
-            && let Some(base) = self.threshold_base
+            && let Some((_, base)) = self.steps.first()
         {
-            return base;
+            return *base;
         }
         let ramp = match scheme {
             Some("single") => return PALETTE[0],
@@ -169,10 +278,7 @@ impl FieldConfig {
                 let matcher = o.get("matcher")?;
                 let text = matcher.get("value").and_then(Value::as_str).unwrap_or_default().to_string();
                 let matcher = if matcher.get("type").and_then(Value::as_str) == Some("regex") {
-                    let compiled = (!text.is_empty() && !crate::dashboards::pattern_syntax::refused_syntax(&text))
-                        .then(|| regex::RegexBuilder::new(&text).size_limit(MAX_PATTERN_BYTES).build().ok())
-                        .flatten();
-                    Matcher::Pattern(compiled)
+                    Matcher::Pattern(pattern(&text))
                 } else {
                     Matcher::Name(text)
                 };
@@ -187,13 +293,7 @@ impl FieldConfig {
     fn matches(matcher: &Matcher, names: &[&str]) -> bool {
         match matcher {
             Matcher::Name(n) => names.contains(&n.as_str()),
-            Matcher::Pattern(Some(re)) => names.iter().any(|name| {
-                let tested = match name.char_indices().nth(MAX_TESTED_CHARS) {
-                    Some((at, _)) => &name[..at],
-                    None => name,
-                };
-                re.is_match(tested)
-            }),
+            Matcher::Pattern(Some(re)) => names.iter().any(|name| re.is_match(tested(name))),
             Matcher::Pattern(None) => false,
         }
     }
@@ -257,6 +357,35 @@ mod tests {
         assert_eq!((c.color, c.display_name.as_deref()), (None, Some("X")));
         // A slice's name matches too.
         assert_eq!(config.options_for("value", None, Some("b")).color, Some((0, 255, 0)));
+    }
+
+    #[test]
+    fn values_take_the_colour_of_their_mapping_then_their_threshold_step() {
+        let config = FieldConfig::parse(&json!({ "defaults": {
+            "thresholds": { "mode": "absolute", "steps": [
+                { "value": null, "tone": "ok" }, { "value": 80, "tone": "critical" }, { "value": 50, "tone": "warn", "color": "#123456" }
+            ] },
+            "mappings": [{ "type": "value", "value": "7", "tone": "chart-2" }, { "type": "regex", "pattern": "^x", "tone": "neutral" }]
+        } }));
+        let o = config.options_for("v", None, None);
+        let at = |v: Value| o.value_color(&v, (0.0, 100.0));
+        assert_eq!(at(json!(7)), Some(PALETTE[1]));
+        assert_eq!(at(json!(10)), Some(OK));
+        assert_eq!(at(json!(60)), Some((0x12, 0x34, 0x56)));
+        assert_eq!(at(json!(90)), Some(CRITICAL));
+        assert_eq!(at(json!("xy")), Some(NEUTRAL));
+        assert_eq!(at(Value::Null), None);
+        let percent = FieldConfig::parse(&json!({ "defaults": { "max": 200,
+            "thresholds": { "mode": "percentage", "steps": [{ "value": null, "tone": "ok" }, { "value": 50, "tone": "warn" }] } } }));
+        let p = percent.options_for("v", None, None);
+        assert_eq!(
+            (p.value_color(&json!(90), (0.0, 100.0)), p.value_color(&json!(110), (0.0, 100.0))),
+            (Some(OK), Some(WARN))
+        );
+        assert_eq!(
+            FieldConfig::parse(&json!({})).options_for("v", None, None).value_color(&json!(1), (0.0, 1.0)),
+            None
+        );
     }
 
     #[test]
