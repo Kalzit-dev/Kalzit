@@ -608,15 +608,15 @@ async fn send_now(state: &AppState, out: &Outgoing) -> Attempt {
             let now = state.clock.now_ms();
             let secrets = match &out.form_secret {
                 Some(secret) => vec![secret.clone()],
-                None => match contact_points::signing_secrets(&state.db, &state.secrets, &out.contact_point_id, now)
-                    .await
-                {
-                    Ok(secrets) => secrets,
-                    Err(e) => {
-                        tracing::warn!("webhook delivery: the secret cannot be read: {}", e.message);
-                        return failed("failed", &[]);
+                None => {
+                    match contact_points::signing_secrets(&state.db, &state.secrets, &out.contact_point_id, now).await {
+                        Ok(secrets) => secrets,
+                        Err(e) => {
+                            tracing::warn!("webhook delivery: the secret cannot be read: {}", e.message);
+                            return failed("failed", &[]);
+                        }
                     }
-                },
+                }
             };
             let max = match super::limits::for_org(state, &out.org_id).await {
                 Ok(limits) => usize::try_from(limits.webhook_max_bytes).unwrap_or(usize::MAX),

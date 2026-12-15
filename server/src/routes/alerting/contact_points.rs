@@ -1138,7 +1138,7 @@ async fn offer_for(
     if settings.tls_skip_verify {
         return None;
     }
-    let (host, port) = crate::network::trust::tls_server_of(&url)?;
+    let (host, port) = crate::network::trust::tls_server_of(url)?;
     let proxy = crate::network::proxy_for_item(state, org_id, settings.network_profile.as_deref(), Some("alerting"))
         .await
         .ok()?;

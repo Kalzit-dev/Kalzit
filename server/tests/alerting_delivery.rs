@@ -2175,9 +2175,8 @@ async fn a_contact_point_is_tested_with_the_forms_values_before_saving() {
     let (cp, secret) = t.webhook(&hook.url()).await;
     let mut edited = form(&hook.url());
     edited["name"] = json!("Lager neu");
-    let r = t
-        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": edited })))
-        .await;
+    let r =
+        t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": edited }))).await;
     assert_eq!(r.body["ok"].as_bool(), Some(true), "{}", r.body);
     let got = hook.take();
     verify(&got[0].0, &got[0].2, &secret);
@@ -2185,9 +2184,7 @@ async fn a_contact_point_is_tested_with_the_forms_values_before_saving() {
     assert_eq!((r.body["name"].as_str(), r.body["lastDelivery"].clone()), (Some("Lager-Webhook"), Value::Null));
     // Another kind than the saved one is refused.
     let slack = json!({ "name": "Kanal", "kind": "slack", "language": "de" });
-    let r = t
-        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": slack })))
-        .await;
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": slack }))).await;
     assert_eq!(r.body["error"]["reason"], "alerts.kind_invalid", "{}", r.body);
     // Slack: a typed URL is used once and never stored; a saved one is used when the field is
     // left empty, under the rules of saving.
