@@ -2,6 +2,7 @@ import { type PointerEvent, useId, useRef, useState } from "react";
 import type { Frame } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
 import { valueAxis } from "../axis";
+import { FreeColorGroup } from "../fieldConfig/FreeColor";
 import {
   displayNameOf,
   displayText,
@@ -204,6 +205,7 @@ export function XYChart({
             name: seriesBy === undefined ? s.name : displayNameOf(s.yField, s.options),
             value: fmt(s.ys[d.i] as number, s.options),
             colorClass: s.colorClass,
+            freeColor: s.freeColor,
           },
         ];
         if (data.sizeField !== undefined && sizeOptions !== undefined) {
@@ -271,7 +273,7 @@ export function XYChart({
 
   const legendItems =
     data.series.length > 1 || seriesBy !== undefined
-      ? data.series.map((s) => ({ name: s.name, colorClass: s.colorClass }))
+      ? data.series.map((s) => ({ name: s.name, colorClass: s.colorClass, freeColor: s.freeColor }))
       : [];
   const count = new Intl.NumberFormat(language);
   const lines = show !== "points" && !density;
@@ -346,17 +348,18 @@ export function XYChart({
                 .map((_, i) => i)
                 .sort((a, b) => (s.xs[a] as number) - (s.xs[b] as number));
               return (
-                <path
-                  // biome-ignore lint/suspicious/noArrayIndexKey: series keep their order; names can repeat
-                  key={si}
-                  className={`xy__line ${s.colorClass}`}
-                  d={linePath(
-                    order.map((i) => s.xs[i] as number),
-                    order.map((i) => s.ys[i] as number),
-                    { x: px, y: py },
-                    AXIS_LEFT + plotWidth,
-                  )}
-                />
+                // biome-ignore lint/suspicious/noArrayIndexKey: series keep their order; names can repeat
+                <FreeColorGroup key={si} freeColor={s.freeColor}>
+                  <path
+                    className={`xy__line ${s.colorClass}`}
+                    d={linePath(
+                      order.map((i) => s.xs[i] as number),
+                      order.map((i) => s.ys[i] as number),
+                      { x: px, y: py },
+                      AXIS_LEFT + plotWidth,
+                    )}
+                  />
+                </FreeColorGroup>
               );
             })
           : null}
@@ -364,7 +367,7 @@ export function XYChart({
           ? visible.map((d) => {
               const s = data.series[d.s];
               if (s === undefined) return null;
-              return (
+              const circle = (
                 <circle
                   key={`${d.s}:${d.i}`}
                   className={`xy__point ${fillClass(d)}`}
@@ -373,6 +376,14 @@ export function XYChart({
                   r={radius(d)}
                   fillOpacity={opacity}
                 />
+              );
+              // Only points in a free colour need its group; a ramp colours by value instead.
+              return s.freeColor === null || data.colorField !== undefined ? (
+                circle
+              ) : (
+                <FreeColorGroup key={`${d.s}:${d.i}`} freeColor={s.freeColor}>
+                  {circle}
+                </FreeColorGroup>
               );
             })
           : null}
