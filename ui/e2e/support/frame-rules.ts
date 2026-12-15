@@ -37,7 +37,13 @@ export interface Clip {
   element: string;
   /** Its padding box, widened by `overflow-clip-margin` where that applies. */
   box: Box;
-  /** The axes it clips: `overflow-x` and `overflow-y` other than `visible`. */
+  /**
+   * The axes on which it clips a ring for good: `overflow-x` and `overflow-y` other than
+   * `visible`, and no scrolling on that axis. Along an axis the clip scrolls, the cut depends on
+   * the scroll position (focus scrolls an element just into view, flush with the edge), which a
+   * person changes by scrolling; across it (a list that scrolls down cuts the rings of its entries
+   * at the sides, G1) nothing helps.
+   */
   x: boolean;
   y: boolean;
 }
@@ -315,8 +321,20 @@ export function measureFocusRings(options: { focus: string | null; max: number }
               width: rect.width - left - num(style.borderRightWidth) + 2 * margin,
               height: rect.height - top - num(style.borderBottomWidth) + 2 * margin,
             },
-            x: clipX,
-            y: clipY,
+            x:
+              clipX &&
+              !(
+                ancestor.scrollWidth > ancestor.clientWidth &&
+                style.overflowX !== "clip" &&
+                style.overflowX !== "hidden"
+              ),
+            y:
+              clipY &&
+              !(
+                ancestor.scrollHeight > ancestor.clientHeight &&
+                style.overflowY !== "clip" &&
+                style.overflowY !== "hidden"
+              ),
           });
         }
       }

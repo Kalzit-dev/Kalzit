@@ -626,7 +626,9 @@ function quietPage(page: Page): Promise<void> {
         await cdp.send("WebAuthn.addVirtualAuthenticator", {
           options: {
             protocol: "ctap2",
-            transport: "internal",
+            // Not "internal": Chromium allows one internal authenticator per tab, and that one
+            // belongs to tests with their own (passkey-sign-in.spec.ts).
+            transport: "usb",
             hasResidentKey: false,
             hasUserVerification: true,
             isUserVerified: true,

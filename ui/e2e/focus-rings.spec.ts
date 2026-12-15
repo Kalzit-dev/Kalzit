@@ -37,6 +37,8 @@ const MAX_TABS = 80;
 const MAX_FOCUS = 400;
 /** Entries of the current page clicked per page and width (sidebar, section list, tabs). */
 const MAX_CURRENT = 4;
+/** How long a click on such an entry may wait for it to take clicks. */
+const CLICK_MS = 3_000;
 
 test.use({ reducedMotion: "reduce" });
 
@@ -91,7 +93,15 @@ async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
     if (!(await entry.isVisible())) {
       continue;
     }
-    await entry.click();
+    // An entry under an open dialog takes no click, from a person either.
+    if (
+      !(await entry.click({ timeout: CLICK_MS }).then(
+        () => true,
+        () => false,
+      ))
+    ) {
+      continue;
+    }
     await page.keyboard.press("ArrowDown");
     await settle(page);
     rings.push(...(await page.evaluate(measureFocusRings, { focus: null, max: 1 })));

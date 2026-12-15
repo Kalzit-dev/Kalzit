@@ -10,8 +10,8 @@ import { expect, signInOwner, test } from "./support/test";
  * opens a page whose part it has not loaded yet. Each case here opens a page, then answers 404
  * for every file under /assets/ the page has not loaded (the release swap), and goes on to another
  * page in the app. Within 10 s the page has to show the new page (a reload loads the new build:
- * from the first new document on, every file is there again) or a message with a way to reload;
- * never an empty page, never the old page frozen.
+ * from the first new document on, every file is there again), or a message whose button then
+ * leads to the new page within 10 s; never an empty page, never the old page frozen.
  *
  * A case that does not hold yet is listed in stale-chunk.known.json with its reason: it then has
  * to show exactly that failure, and once it holds the test fails until the entry is removed, so the
@@ -40,12 +40,12 @@ interface Case {
 
 const CASES: readonly Case[] = [
   { name: "Verwaltung section", from: "/admin/server/general", to: "/admin/server/backups" },
-  { name: "Konto section", from: "/account/profile", to: "/account/security" },
+  { name: "Konto section", from: "/account/profile", to: "/account/shares" },
   { name: "main navigation", from: "/admin/server/general", to: "/alerting" },
   {
-    name: "Verwaltung section, stylesheets only",
+    name: "main navigation, stylesheets only",
     from: "/admin/server/general",
-    to: "/admin/server/email",
+    to: "/alerting",
     cssOnly: true,
   },
 ];
@@ -140,28 +140,38 @@ for (const one of CASES) {
     });
 
     await page.locator(`a[href$="${one.to}"]:visible`).first().click();
-    let seen = "";
-    const deadline = Date.now() + RECOVER_MS;
-    while (Date.now() < deadline) {
-      seen = await outcome(page, one.to, before).catch(() => "reloading");
-      if (seen === "page" || seen === "recovery") {
-        break;
+    const settle = async (done: string[]) => {
+      let last = "";
+      const deadline = Date.now() + RECOVER_MS;
+      while (Date.now() < deadline) {
+        last = await outcome(page, one.to, before).catch(() => "reloading");
+        if (done.includes(last)) {
+          break;
+        }
+        await page.waitForTimeout(250);
       }
-      await page.waitForTimeout(250);
+      return last;
+    };
+    let seen = await settle(["page", "recovery"]);
+    // A way out has to lead out: its button brings the new page (a reload loads the new build).
+    if (seen === "recovery") {
+      await page.locator('[role="alert"]').locator("button, a[href]").first().click();
+      const after = await settle(["page"]);
+      seen = after === "page" ? "recovery, then the page" : `recovery, then ${after}`;
     }
 
     // The case has to meet a missing part, or it proves nothing.
     expect(blocked, `no file under /assets/ was missing on the way to ${one.to}`).toBeGreaterThan(
       0,
     );
-    const holds = seen === "page" || seen === "recovery";
+    const holds = seen === "page" || seen === "recovery, then the page";
     const known = KNOWN.find((entry) => entry.case === one.name);
     test.info().annotations.push({
       type: "stale chunk",
       description: `${seen}; ${blocked} file(s) missing; reloaded: ${swapped}`,
     });
     if (known === undefined) {
-      expect(seen, "the page after a stale chunk").toMatch(/^(page|recovery)$/);
+      expect(seen, "the page after a stale chunk").toMatch(/^(page|recovery, then the page)$/);
     } else {
       expect(
         holds,
