@@ -23,6 +23,7 @@ import { importReportQuery } from "./api";
 import { noticeKey, parseNotice } from "./importNotice";
 import "../admin/admin.css";
 import "./provisioning.css";
+import { TableScroll } from "../../components/Table";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
 const STATUSES: readonly ItemStatus[] = ["converted", "approximated", "skipped"];
@@ -140,45 +141,47 @@ export function ReportView({ report }: { report: ImportReport }) {
         <p className="prov-block__empty">{t("provisioning.import.nothingHere")}</p>
       ) : (
         <div className="admin-table-card">
-          <table className="admin-table prov-report__table">
-            <thead>
-              <tr>
-                <th scope="col">{t("provisioning.import.element")}</th>
-                <th scope="col">{t("provisioning.import.kind")}</th>
-                <th scope="col">{t("provisioning.import.different")}</th>
-              </tr>
-            </thead>
-            {groups.map((group) => (
-              <tbody key={group.status}>
-                <tr className="prov-report__group">
-                  <th scope="rowgroup" colSpan={3}>
-                    {t(STATUS_TEXT[group.status])}
-                    <span className="prov-report__group-count">{group.items.length}</span>
-                  </th>
+          <TableScroll title={t("provisioning.import.reportTitle")}>
+            <table className="admin-table prov-report__table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("provisioning.import.element")}</th>
+                  <th scope="col">{t("provisioning.import.kind")}</th>
+                  <th scope="col">{t("provisioning.import.different")}</th>
                 </tr>
-                {group.items.map((item: ImportItem, index) => (
-                  // Names repeat (two panels of one title); the report's order does not change.
-                  // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-                  <tr key={index}>
-                    <th scope="row" className="prov-report__name">
-                      {itemTitle(t, item)}
+              </thead>
+              {groups.map((group) => (
+                <tbody key={group.status}>
+                  <tr className="prov-report__group">
+                    <th scope="rowgroup" colSpan={3}>
+                      {t(STATUS_TEXT[group.status])}
+                      <span className="prov-report__group-count">{group.items.length}</span>
                     </th>
-                    <td>{t(KIND_TEXT[item.kind])}</td>
-                    <td className="prov-report__notes">
-                      {item.notes.length === 0
-                        ? "–"
-                        : item.notes.map((note, at) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: notes are a fixed list.
-                            <span key={at} className="prov-report__note">
-                              {noteText(t, note)}
-                            </span>
-                          ))}
-                    </td>
                   </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
+                  {group.items.map((item: ImportItem, index) => (
+                    // Names repeat (two panels of one title); the report's order does not change.
+                    // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+                    <tr key={index}>
+                      <th scope="row" className="prov-report__name">
+                        {itemTitle(t, item)}
+                      </th>
+                      <td>{t(KIND_TEXT[item.kind])}</td>
+                      <td className="prov-report__notes">
+                        {item.notes.length === 0
+                          ? "–"
+                          : item.notes.map((note, at) => (
+                              // biome-ignore lint/suspicious/noArrayIndexKey: notes are a fixed list.
+                              <span key={at} className="prov-report__note">
+                                {noteText(t, note)}
+                              </span>
+                            ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </TableScroll>
         </div>
       )}
     </div>

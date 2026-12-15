@@ -9,14 +9,15 @@ import { expect, signInOwner, test } from "./support/test";
 
 /**
  * Settings sections whose cards hold long texts, selects, switches and list fields, each with
- * what shows once its settings have loaded (the cards come after the section's own query).
+ * its address in Verwaltung or Konto and what shows once its settings have loaded (the cards
+ * come after the section's own query).
  */
-const SECTIONS: Record<string, string> = {
-  general: ".card .settings-row",
-  datasources: ".card .settings-list",
-  "org-reports": ".card .settings-list",
-  reports: ".card .settings-row",
-  "account-security": ".card .list__row",
+const SECTIONS: Record<string, { path: string; loaded: string }> = {
+  general: { path: "/admin/server/general", loaded: ".card .settings-row" },
+  datasources: { path: "/admin/server/datasources", loaded: ".card .settings-list" },
+  "org-reports": { path: "/admin/org/reports", loaded: ".card .settings-list" },
+  reports: { path: "/admin/server/reports", loaded: ".card .settings-row" },
+  "account-security": { path: "/account/security", loaded: ".card .list__row" },
 };
 
 /** Cards whose content is wider than the card itself, with the overflow in pixels. */
@@ -34,10 +35,10 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 800 } });
 
-    for (const [section, loaded] of Object.entries(SECTIONS)) {
+    for (const [section, { path, loaded }] of Object.entries(SECTIONS)) {
       test(`the cards of settings: ${section} keep their rows inside`, async ({ page }) => {
         await signInOwner(page);
-        await page.goto(`/settings/${section}`);
+        await page.goto(path);
         await expect(page.locator("#settings-section-title")).toBeVisible();
         await expect(page.locator(loaded).first()).toBeVisible();
         await expect(page.locator(".shell__main .loading")).toHaveCount(0);

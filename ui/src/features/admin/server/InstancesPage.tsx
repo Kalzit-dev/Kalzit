@@ -7,6 +7,7 @@ import { allowedWhen, useAdminAccess } from "../sections";
 import { type ClusterView, getInstances, type Instance, instanceKeys } from "./instancesApi";
 import "./updates.css";
 import "./instances.css";
+import { TableScroll } from "../../../components/Table";
 
 /** The page asks again this often, so heartbeats and a change of leader show without a reload. */
 const REFRESH_MS = 5000;
@@ -130,48 +131,55 @@ function Table({ data }: { data: ClusterView }) {
         </span>
       </div>
       <div className="updates-table-wrap">
-        <table className="updates-table">
-          <thead>
-            <tr>
-              <th scope="col">{t("admin.instances.col.server")}</th>
-              <th scope="col">{t("admin.instances.col.version")}</th>
-              <th scope="col">{t("admin.instances.col.address")}</th>
-              <th scope="col">{t("admin.instances.col.started")}</th>
-              <th scope="col">{t("admin.instances.col.heartbeat")}</th>
-              <th scope="col">{t("admin.instances.col.state")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.instances.map((instance) => (
-              <tr key={instance.id} className={instance.alive ? undefined : "instances__row--gone"}>
-                <td>
-                  <div className="instances__server">
-                    <span className="updates-strong">{instance.host}</span>
-                    {instance.leader ? <Badge>{t("admin.instances.badge.leader")}</Badge> : null}
-                    {instance.current ? <Badge>{t("admin.instances.badge.current")}</Badge> : null}
-                  </div>
-                  <div className="updates-mono updates-muted" title={instance.id}>
-                    {instance.id.slice(0, 8)}
-                  </div>
-                </td>
-                <td className="updates-mono">{instance.version}</td>
-                <td className="updates-mono">{instance.address}</td>
-                <td>{formatDateTime(instance.startedAt, dateLocale, timeZone)}</td>
-                <td>{formatDateTime(instance.heartbeatAt, dateLocale, timeZone)}</td>
-                <td>
-                  <span className={instance.alive ? "updates-ok" : "updates-muted"}>
-                    {t(state(instance))}
-                  </span>
-                  {instance.stoppedAt === null ? null : (
-                    <div className="updates-muted">
-                      {formatDateTime(instance.stoppedAt, dateLocale, timeZone)}
-                    </div>
-                  )}
-                </td>
+        <TableScroll title={t("admin.instances.list")}>
+          <table className="updates-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("admin.instances.col.server")}</th>
+                <th scope="col">{t("admin.instances.col.version")}</th>
+                <th scope="col">{t("admin.instances.col.address")}</th>
+                <th scope="col">{t("admin.instances.col.started")}</th>
+                <th scope="col">{t("admin.instances.col.heartbeat")}</th>
+                <th scope="col">{t("admin.instances.col.state")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.instances.map((instance) => (
+                <tr
+                  key={instance.id}
+                  className={instance.alive ? undefined : "instances__row--gone"}
+                >
+                  <td>
+                    <div className="instances__server">
+                      <span className="updates-strong">{instance.host}</span>
+                      {instance.leader ? <Badge>{t("admin.instances.badge.leader")}</Badge> : null}
+                      {instance.current ? (
+                        <Badge>{t("admin.instances.badge.current")}</Badge>
+                      ) : null}
+                    </div>
+                    <div className="updates-mono updates-muted" title={instance.id}>
+                      {instance.id.slice(0, 8)}
+                    </div>
+                  </td>
+                  <td className="updates-mono">{instance.version}</td>
+                  <td className="updates-mono">{instance.address}</td>
+                  <td>{formatDateTime(instance.startedAt, dateLocale, timeZone)}</td>
+                  <td>{formatDateTime(instance.heartbeatAt, dateLocale, timeZone)}</td>
+                  <td>
+                    <span className={instance.alive ? "updates-ok" : "updates-muted"}>
+                      {t(state(instance))}
+                    </span>
+                    {instance.stoppedAt === null ? null : (
+                      <div className="updates-muted">
+                        {formatDateTime(instance.stoppedAt, dateLocale, timeZone)}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </div>
     </section>
   );
