@@ -2035,7 +2035,9 @@
       ],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {},
@@ -2060,7 +2062,9 @@
       ],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {
@@ -2125,7 +2129,9 @@
       ],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {
@@ -2154,7 +2160,9 @@
       ],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {
@@ -2242,7 +2250,9 @@
       ],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {
@@ -2323,7 +2333,9 @@
       ],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {
@@ -2386,7 +2398,9 @@
       "legendValues": [],
       "tooltip": {
         "mode": "all"
-      }
+      },
+      "sliceOrder": "data",
+      "sliceNames": []
     },
     "fieldConfig": {
       "defaults": {},

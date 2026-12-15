@@ -118,7 +118,6 @@ export function ColorsEditor({
           label={scheme === "single" ? t("panels.colors.single") : t("panels.colors.allSeries")}
           value={defaults.color}
           optional={scheme === "palette"}
-          allowFree
           onChange={(color) => setDefault("color", color)}
         />
       ) : null}

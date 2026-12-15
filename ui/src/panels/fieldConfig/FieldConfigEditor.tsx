@@ -20,13 +20,10 @@ import {
   THRESHOLD_DISPLAYS,
   type ThresholdDisplay,
   type Thresholds,
-  TONES,
-  type Tone,
   type ValueMapping,
 } from "./fieldConfig";
 import { GraphStyleEditor } from "./GraphStyleEditor";
 import { patternStatus, usePatternEngine } from "./pattern";
-import { toneLabel } from "./toneLabel";
 import { CUSTOM_PREFIX, isKnownUnit, UNIT_GROUPS, UNITS } from "./units";
 import "../viz.css";
 import { Button } from "../../components/Button";
@@ -98,32 +95,6 @@ export function Section({
         </OptionFilterContext>
       </div>
     </details>
-  );
-}
-
-function ToneSelect({
-  label,
-  value,
-  onChange,
-  optional,
-}: {
-  label: string;
-  value: Tone | undefined;
-  onChange: (tone: Tone | undefined) => void;
-  optional?: boolean;
-}) {
-  const { t } = useI18n();
-  const choices: (readonly [string, string])[] = [
-    ...(optional === true ? [["", t("panels.tone.none")] as const] : []),
-    ...TONES.map((tone) => [tone, toneLabel(t, tone)] as const),
-  ];
-  return (
-    <SelectField
-      label={label}
-      value={value ?? ""}
-      choices={choices}
-      onChange={(next) => onChange(next === "" ? undefined : (next as Tone))}
-    />
   );
 }
 
@@ -199,13 +170,10 @@ export function UnitPicker({
 function ThresholdsEditor({
   value,
   onChange,
-  allowFree = false,
   display,
 }: {
   value: Thresholds | undefined;
   onChange: (thresholds: Thresholds | undefined) => void;
-  /** Steps may take free colours (the time series draws them). */
-  allowFree?: boolean;
   /** Whether and how the chart draws the steps; only the time series offers it. */
   display?: { value: ThresholdDisplay; onChange: (display: ThresholdDisplay) => void } | undefined;
 }) {
@@ -253,7 +221,6 @@ function ThresholdsEditor({
               label={index === 0 ? t("panels.thresholds.baseColor") : t("panels.color")}
               value={step.color ?? step.tone}
               compact
-              allowFree={allowFree}
               onChange={(color) => {
                 if (color === undefined) return;
                 if (isHexColor(color)) {
@@ -329,7 +296,7 @@ function MappingEditor({
           ["regex", t("panels.mappings.type.regex")],
         ]}
         onChange={(type) => {
-          const shown = { text: mapping.text, tone: mapping.tone };
+          const shown = { text: mapping.text, tone: mapping.tone, color: mapping.color };
           onChange(JSON.parse(JSON.stringify({ ...newMapping(type), ...shown })) as ValueMapping);
         }}
       />
@@ -387,13 +354,21 @@ function MappingEditor({
           onChange(text === "" ? rest : { ...rest, text });
         }}
       />
-      <ToneSelect
+      <ColorField
         label={t("panels.color")}
-        value={mapping.tone}
+        value={mapping.color ?? mapping.tone}
         optional
-        onChange={(tone) => {
-          const { tone: _old, ...rest } = mapping;
-          onChange(tone === undefined ? rest : { ...rest, tone });
+        compact
+        onChange={(color) => {
+          // One colour per mapping: a tone or a free colour.
+          const { tone: _tone, color: _free, ...rest } = mapping;
+          onChange(
+            color === undefined
+              ? rest
+              : isHexColor(color)
+                ? { ...rest, color }
+                : { ...rest, tone: color },
+          );
         }}
       />
       <Button variant="ghost" size="small" onClick={onRemove}>
@@ -489,7 +464,6 @@ function OptionsFields({
           <ThresholdsEditor
             value={options.thresholds}
             onChange={(thresholds) => onChange(set(options, "thresholds", thresholds))}
-            allowFree={groups.includes("colors")}
             display={
               groups.includes("colors")
                 ? {
@@ -544,7 +518,6 @@ function OptionsFields({
             label={t("panels.fixedColor")}
             value={options.color}
             optional
-            allowFree={groups.includes("colors")}
             onChange={(color) => onChange(set(options, "color", color))}
           />
           {groups.includes("colors") ? (

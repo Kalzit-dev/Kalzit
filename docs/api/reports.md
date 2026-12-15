@@ -3,7 +3,8 @@
 Scheduled PDF and CSV reports of a dashboard, sent by mail. What a report holds, how runs work and
 the settings are described in the guide ([Reports](../guide/reports.md)); this page lists the
 routes and the reasons they answer with. The types (`ReportInput`, `Report`, `ReportRun`,
-`ReportsStatus`, `SendNow`) are in `ui/src/api/generated/shapes.ts`.
+`ReportOutcome`, `ReportPreview`, `ReportsStatus`, `SendNow`) are in
+`ui/src/api/generated/shapes.ts`.
 
 ## Routes
 
@@ -11,8 +12,8 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 |---|---|---|
 | `GET /api/orgs/{orgId}/reports` | `reports:read` | The reports on dashboards the caller can read, newest first (`Page<Report>`) |
 | `POST /api/orgs/{orgId}/reports` | `reports:write` | Create (`ReportInput`); `201` with the report. The caller becomes the creator, whose current rights every run uses |
-| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `testRun: true` when the server offers "send only to me" |
-| `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason |
+| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `panelOutcome: true` when the server answers the outcome per panel; `testRun: true` when the server offers "send only to me" |
+| `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason. With `?outcome=true` the answer is JSON (`ReportPreview`): the same PDF as base64, its pages and size in a mail, and the outcome per panel |
 | `GET /api/orgs/{orgId}/reports/{reportId}` | `reports:read` | One report |
 | `PUT /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Change, with `version` (`409 version_conflict` with the current report otherwise). The report keeps its creator |
 | `DELETE /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Delete, with its runs |
@@ -20,7 +21,7 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 | `POST /api/orgs/{orgId}/reports/{reportId}/test` | `reports:write`, creator or `org:write` | "Send only to me": queue a run of the report as saved whose only recipient is the caller; `202` with the run (`trigger: "test"`). See "Test runs" |
 | `POST /api/orgs/{orgId}/reports/{reportId}/pause` | `reports:write` | Pause, with `{ "version" }` (`409 version_conflict` with the current report otherwise). Never checks the report's content, so it works on a report that could not be saved as it is; answers the report. A report already paused is answered as it is: no new version, no audit entry |
 | `POST /api/orgs/{orgId}/reports/{reportId}/resume` | `reports:write`, creator or `org:write` | Resume, with `{ "version" }`. Checks the report as an update would (panels, rights, recipients) and answers with the same reasons when it cannot run; answers the report. Members among the recipients who left the organization are removed from the report instead of refusing it (the audit entry counts them); a report already running is answered as it is |
-| `GET /api/orgs/{orgId}/reports/{reportId}/runs` | `reports:read` | The runs, newest first (`Page<ReportRun>`) |
+| `GET /api/orgs/{orgId}/reports/{reportId}/runs` | `reports:read` | The runs, newest first (`Page<ReportRun>`), each with its outcome per panel |
 | `GET`, `POST /api/reports/unsubscribe/{token}` | public | The unsubscribe page and the one-click unsubscribe (RFC 8058) of outside addresses |
 
 A report runs and mails with its creator's rights, so only the creator and organization admins
@@ -59,6 +60,40 @@ Run errors (`ReportRun.error.code`) and the reason of a suspension (`Report.susp
 the same reasons as the routes. A failed query keeps only its code and a log id in the run
 (`the query failed; the server log names the cause under <id>`), never the source's own text, as
 recipients, run history and the failure mail need no rights on the source.
+
+## Outcome per panel
+
+A preview with `?outcome=true` and every run that got as far as its panels carry an outcome
+(`ReportOutcome`, Redesign089 D5): for each panel in the report's order its id, its title, the
+result `included`, `leftOut` or `failed`, whether the PDF draws it (`pdf`), the CSV files with its
+tables (`csv`, inside `csvFile` when that is a zip) and the reason when it is missing from a file
+or failed (`reason`, a reason of the table below with an English text). The renderers work it
+out from what they draw and write; it holds titles, file names and reasons, never a value of the
+results.
+
+- `included`: in every file the report made. A text panel in the PDF counts, as it holds no
+  table.
+- `leftOut`: drawn as a placeholder in the PDF (`reports.panel_removed`,
+  `reports.panel_no_queries`, `reports.no_data`, `reports.shape_mismatch`) or missing from the CSV
+  files (`reports.csv_needs_projection`, `reports.csv_no_table`).
+- `failed`: its query or steps failed. The preview shows the reason in its place; a run fails as a
+  whole, its outcome has `made: false` and says for the other panels what they would have been.
+  The preview's outcome says the same: `made` is `false` when a panel failed, as a run of the
+  draft would send nothing, while the preview's PDF and its file names are still there.
+
+The CSV part of the outcome follows the report's formats. At a run, recipients without
+`data:export` get the PDF only, and a run whose recipients may all not export makes no CSV at
+all; the preview cannot know that, so it can plan CSV files such a run leaves out. A run's own
+outcome says what the run made.
+
+The preview with `?outcome=true` carries the PDF as base64 in the JSON answer and is not refused
+above `reports.max_attachment_bytes`: `attachmentBytes` says how large the files would be in a
+mail, so the editor can warn before a run fails with `reports.attachment_too_large`. The panels'
+results are held within the same budget as at a run.
+
+A run keeps its outcome as long as the run itself (`reports.history_retention_days`); the files
+are never kept. Runs that made nothing (skipped, suspended, results too large) and runs before
+0.8.9 have none (`null`). Who may read the runs reads the outcome: the same rights as the report.
 
 ## Reasons
 
@@ -127,3 +162,4 @@ UI, with `message` as the English fallback.
 | `reports.no_data` | | a PDF placeholder: no data in the time range |
 | `reports.shape_mismatch` | | a PDF placeholder: the result's shape does not fit the panel type |
 | `reports.csv_needs_projection` | | a panel left out of the CSV files: documents, a graph or a trace without a step to a table |
+| `reports.csv_no_table` | | outcome of a CSV-only report: a text panel holds no table, so it is in no file |
