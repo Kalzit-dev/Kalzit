@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expect, signIn, signInOwner, test } from "./support/test";
@@ -56,7 +57,117 @@ test("Verwaltung: level switch, sections by rights and earlier addresses", {
       account.getByRole("link", { name: t("settings.section.profile.label"), exact: true }),
     ).toBeVisible();
     await expect(account.getByRole("radiogroup")).toHaveCount(0);
+
+    // Konto has its own entry in the main navigation, for viewers too.
+    await other.goto("/");
+    await nav.getByRole("link", { name: t("settings.navAccount"), exact: true }).click();
+    await expect(other).toHaveURL(/\/account\/profile$/);
   } finally {
     await context.close();
   }
 });
+
+/** A box as the page lays it out, and the box its focus ring takes (outline width and offset). */
+async function boxes(page: Page, selector: string) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const reach =
+        style.outlineStyle === "none"
+          ? 0
+          : Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+      return {
+        box: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
+        ring: {
+          left: rect.left - reach,
+          right: rect.right + reach,
+          top: rect.top - reach,
+          bottom: rect.bottom + reach,
+        },
+      };
+    });
+}
+
+function expectInside(
+  inner: { left: number; right: number },
+  outer: { left: number; right: number },
+  what: string,
+) {
+  expect(inner.left, `${what}: left edge`).toBeGreaterThanOrEqual(outer.left - 0.5);
+  expect(inner.right, `${what}: right edge`).toBeLessThanOrEqual(outer.right + 0.5);
+}
+
+// The frame uses the width it has (owner decision of 2026-12-15): the switch, the search and the
+// section list stay inside their card, the ring of a focused entry inside the scrolling list,
+// a click leaves no ring behind, and the selects of a card share one edge.
+for (const width of [900, 1280, 1500]) {
+  test(`settings frame at ${width} px: search, rings and controls inside their places`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInOwner(page);
+    for (const path of ["/admin/org/general", "/account/shortcuts"]) {
+      await page.goto(path);
+      await expect(page.locator("#settings-section-title")).toBeVisible();
+      const nav = await boxes(page, ".settings-nav");
+      const search = await boxes(page, ".settings-search__field");
+      expectInside(search.box, nav.box, `${path}: the search field in its card`);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        `${path}: no sideways scrolling`,
+      ).toBeLessThanOrEqual(width);
+
+      const list = page.locator(".settings-nav__list");
+      if (!(await list.isVisible())) {
+        // The narrow frame shows the select in place of the list.
+        await expect(page.locator(".settings-nav__select")).toBeVisible();
+        continue;
+      }
+      // A click, then a key that scrolls the section: no ring on the entry (the owner's path).
+      const other = list.locator(".settings-nav__link:not([aria-current])").first();
+      await other.click();
+      await expect(other).toHaveAttribute("aria-current", "page");
+      await page.keyboard.press("PageDown");
+      expect(
+        await page.evaluate(() => document.querySelector(".settings-nav :focus-visible") === null),
+        `${path}: a click leaves no focus ring in the list`,
+      ).toBe(true);
+      // From the keyboard the current entry shows its ring, drawn inside the scrolling list.
+      await list.locator('[aria-current="page"]').focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowUp");
+      const focused = await boxes(page, ".settings-nav__list :focus-visible");
+      const listBox = await boxes(page, ".settings-nav__list");
+      expect(focused.ring.right - focused.ring.left).toBeGreaterThan(0);
+      expectInside(focused.ring, listBox.box, `${path}: the focus ring in the list`);
+    }
+
+    // The selects of a card beside their text start on one edge.
+    await page.goto("/admin/org/general");
+    await expect(page.locator("#settings-section-title")).toBeVisible();
+    const edges = await page.locator(".settings-card").evaluateAll((cards) =>
+      cards.map((card) =>
+        [...card.querySelectorAll<HTMLElement>(".settings-row")]
+          .map((row) => ({
+            title: row.querySelector(".settings-row__title")?.getBoundingClientRect(),
+            select: row.querySelector(".settings-select")?.getBoundingClientRect(),
+          }))
+          .filter(
+            ({ title, select }) =>
+              title !== undefined && select !== undefined && select.top < title.bottom,
+          )
+          .map(({ select }) => Math.round(select?.left ?? 0)),
+      ),
+    );
+    const beside = edges.filter((card) => card.length > 1);
+    if (width >= 1280) {
+      expect(beside.length, "selects beside their text").toBeGreaterThan(0);
+    }
+    for (const card of beside) {
+      expect(new Set(card).size, `selects of a card share one edge: ${card.join(", ")}`).toBe(1);
+    }
+  });
+}

@@ -164,7 +164,7 @@
   "features/settings/QueryCacheCard.tsx": 2,
   "features/settings/rows.tsx": 12,
   "features/settings/serverRows.tsx": 2,
-  "features/settings/SettingsLayout.tsx": 2,
+  "features/settings/SettingsLayout.tsx": 1,
   "features/settings/TransferSection.tsx": 4,
   "features/sharing/PublicPages.tsx": 3,
   "features/sharing/ShareDialog.tsx": 3,

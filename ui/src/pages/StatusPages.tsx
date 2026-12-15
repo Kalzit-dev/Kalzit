@@ -1,7 +1,10 @@
 import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { isApiError } from "../api/client";
 import { AccessEnd, AccessLayout } from "../auth/AccessLayout";
+import { Button } from "../components/Button";
 import { useI18n } from "../i18n/i18n";
+import { isStaleBuildError, reloadForNewBuild } from "../lib/staleBuild";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 /**
@@ -29,9 +32,50 @@ export function NotFoundPage() {
 
 /**
  * Shown when a route guard or loader fails, most often because the server is not reachable: in
- * the same frame, with the way to try again.
+ * the same frame, with the way to try again. A page whose code is gone after an update (a tab
+ * opened before it) loads the new version once by itself (lib/staleBuild.ts); if that did not
+ * help, the page says so and offers to reload.
  */
-export function ErrorPage({ error, reset }: ErrorComponentProps) {
+export function ErrorPage(props: ErrorComponentProps) {
+  return isStaleBuildError(props.error) ? (
+    <StaleBuildPage error={props.error} />
+  ) : (
+    <FailedPage {...props} />
+  );
+}
+
+function StaleBuildPage({ error }: { error: unknown }) {
+  const { t } = useI18n();
+  useDocumentTitle("errorPage.updated.title");
+  // Nothing while the page reloads; the message only when the reload was held back.
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!reloadForNewBuild(error)) {
+      setHeld(true);
+    }
+  }, [error]);
+  if (!held) {
+    return null;
+  }
+  return (
+    <AccessLayout>
+      <div role="alert">
+        <AccessEnd
+          icon="info"
+          title={t("errorPage.updated.title")}
+          text={t("errorPage.updated.text")}
+          action={
+            <Button variant="primary" block onClick={() => window.location.reload()}>
+              {t("errorPage.updated.reload")}
+            </Button>
+          }
+        />
+      </div>
+    </AccessLayout>
+  );
+}
+
+function FailedPage({ error, reset }: ErrorComponentProps) {
   const { t } = useI18n();
   useDocumentTitle("errorPage.title");
   const router = useRouter();

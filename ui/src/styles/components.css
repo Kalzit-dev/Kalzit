@@ -964,10 +964,21 @@
     line-height: var(--line-height-tight);
   }
 
+  /* Says that the row opens a menu, as the organization's card at the top does. */
+  .user-button__chevron {
+    display: flex;
+    flex: none;
+    color: var(--text-muted);
+  }
+
   /* The icon rail shows only the avatar; the hidden name stays the button's accessible name. */
   .shell[data-sidebar="collapsed"] .user-button {
     justify-content: center;
     padding-inline: 0;
+  }
+
+  .shell[data-sidebar="collapsed"] .user-button__chevron {
+    display: none;
   }
 
   .shell[data-sidebar="collapsed"] .user-button__text {
@@ -994,7 +1005,8 @@
    * button beside it (board MobileNav; shellUx.css).
    */
   @media (max-width: 48rem) {
-    .user-button__text {
+    .user-button__text,
+    .user-button__chevron {
       display: none;
     }
 

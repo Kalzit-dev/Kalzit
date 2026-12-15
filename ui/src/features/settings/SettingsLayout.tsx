@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -107,8 +108,9 @@ export function AccountFrame() {
 /**
  * The frame of both places (board SettingsRedesign2, frames 3 and 5): the section list with its
  * groups next to the main navigation, the level switch and the search above it, and the section
- * in one column in the middle of the space (44rem for settings, 72rem for lists, D10). Each
- * section has its own address; the list shows only what the person may open.
+ * in one column that grows with the room up to the width of a list page (owner decision of
+ * 2026-12-15, in place of D10's fixed 44rem). Each section has its own address; the list shows
+ * only what the person may open.
  */
 function SettingsFrame({ place }: { place: "admin" | "account" }) {
   const { t } = useI18n();
@@ -185,20 +187,22 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
         orgName={org?.name}
         alone={alone}
       />
-      <div className="settings" data-nav={sections.length === 0 ? "none" : undefined}>
-        {sections.length === 0 || level === undefined ? null : (
-          <SectionList
-            place={place}
-            level={level}
-            levels={levels}
-            sections={sections}
-            current={current}
-            orgName={org?.name}
-          />
-        )}
-        <div className="settings-main">
-          <div className="settings-column" data-width={current?.width ?? "settings"}>
-            {body}
+      <div className="settings-frame">
+        <div className="settings" data-nav={sections.length === 0 ? "none" : undefined}>
+          {sections.length === 0 || level === undefined ? null : (
+            <SectionList
+              place={place}
+              level={level}
+              levels={levels}
+              sections={sections}
+              current={current}
+              orgName={org?.name}
+            />
+          )}
+          <div className="settings-main">
+            <div className="settings-column" data-width={current?.width ?? "settings"}>
+              {body}
+            </div>
           </div>
         </div>
       </div>
@@ -313,26 +317,31 @@ function SectionList({
           )
         ) : null}
         <SettingsSearch access={access} orgName={orgName} />
-        <label className="settings-nav__select field">
-          <span className="field__label">{t("settings.sectionSelect")}</span>
-          <Select value={currentPath ?? ""} onChange={(next) => void navigate({ to: next as "/" })}>
-            {currentPath === undefined ? <option value="" /> : null}
-            {groups.map(({ group, sections: inGroup }) => {
-              const options = inGroup.map((section) => (
-                <option key={section.slug} value={framePath(section)}>
-                  {t(section.label)}
-                </option>
-              ));
-              return group === undefined ? (
-                options
-              ) : (
-                <optgroup key={group} label={t(group)}>
-                  {options}
-                </optgroup>
-              );
-            })}
-          </Select>
-        </label>
+        <div className="settings-nav__pick">
+          <label className="settings-nav__select field">
+            <span className="visually-hidden">{t("settings.sectionSelect")}</span>
+            <Select
+              value={currentPath ?? ""}
+              onChange={(next) => void navigate({ to: next as "/" })}
+            >
+              {currentPath === undefined ? <option value="" /> : null}
+              {groups.map(({ group, sections: inGroup }) => {
+                const options = inGroup.map((section) => (
+                  <option key={section.slug} value={framePath(section)}>
+                    {t(section.label)}
+                  </option>
+                ));
+                return group === undefined ? (
+                  options
+                ) : (
+                  <optgroup key={group} label={t(group)}>
+                    {options}
+                  </optgroup>
+                );
+              })}
+            </Select>
+          </label>
+        </div>
       </div>
       <ul className="settings-nav__list" ref={listRef} onKeyDown={onListKey}>
         {groups.map(({ group, sections: inGroup }, index) => {
@@ -346,6 +355,7 @@ function SectionList({
                   className="settings-nav__link"
                   data-section={path}
                   aria-current={path === currentPath ? "page" : undefined}
+                  onClick={blurAfterPointer}
                 >
                   <span className="truncate" title={t(section.label)}>
                     {t(section.label)}
@@ -370,6 +380,18 @@ function SectionList({
       </ul>
     </nav>
   );
+}
+
+/**
+ * A section opened with the mouse or a tap leaves no focus behind on its entry: the browser
+ * would draw the focus ring around it at the next key press (scrolling the page with the arrow
+ * keys, say), and the arrow keys would move through the list instead of scrolling the section.
+ * A click from the keyboard (Enter) keeps the focus where it is; `detail` counts pointer clicks.
+ */
+function blurAfterPointer(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.detail > 0) {
+    event.currentTarget.blur();
+  }
 }
 
 /** The read page in place of an administration page for Members or Teams, else null. */

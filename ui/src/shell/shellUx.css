@@ -1119,10 +1119,11 @@
   .top-bar__search {
     display: flex;
     align-items: center;
-    /* Its own content's width, as when a tooltip anchor wrapped it; it may shrink to half the
-       token's width, so New and Help keep their room. */
+    /* As wide as a search field (the token), its name on the left and the keys on the right; it
+       may shrink to half the token's width, so New and Help keep their room. */
     flex: 0 1 auto;
     gap: var(--space-2);
+    width: var(--size-top-search);
     min-width: calc(var(--size-top-search) / 2);
     min-height: var(--control-height);
     padding: 0 var(--space-1) 0 var(--space-2);
