@@ -36,6 +36,7 @@ import { panelCounts, ReportView } from "./ImportReport";
 import { noticeKey } from "./importNotice";
 import "../admin/admin.css";
 import "./provisioning.css";
+import { TableScroll } from "../../components/Table";
 
 /** Spelled out like the other roles of the stacking table (components/stackTable.ts). */
 const ROW_HEADER = { role: "rowheader" } as const;
@@ -488,91 +489,93 @@ export function GrafanaImportPage() {
           </h1>
           <p className="prov-card__lead">{t("provisioning.import.sourcesLead")}</p>
           <div className="admin-table-card">
-            {/* The rows stack on a phone; the roles are spelled out so they stay a table. */}
-            <table className="admin-table prov-map" {...STACK_ROLES.table}>
-              <thead {...STACK_ROLES.rowgroup}>
-                <tr {...STACK_ROLES.row}>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("provisioning.import.inFile")}
-                  </th>
-                  <th scope="col" className="prov-map__num" {...STACK_ROLES.columnheader}>
-                    {t("provisioning.import.uses")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("provisioning.import.inKalzit")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("provisioning.import.state")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody {...STACK_ROLES.rowgroup}>
-                {read.sources.map((source: GrafanaSource) => {
-                  const chosen = mapping[source.key] ?? "";
-                  const suggested = suggestSource(source, available);
-                  const label =
-                    source.key === "default"
-                      ? t("provisioning.import.defaultSource")
-                      : source.label;
-                  return (
-                    <tr key={source.key} {...STACK_ROLES.row}>
-                      <th scope="row" className="prov-map__source" {...ROW_HEADER}>
-                        <span className="prov-map__name">{label}</span>
-                        <span className="prov-map__sub">
-                          {[source.type, source.key === "default" ? "" : source.key]
-                            .filter((part) => part !== "" && part !== label)
-                            .join(" · ")}
-                        </span>
-                      </th>
-                      <td
-                        className="prov-map__num"
-                        data-label={t("provisioning.import.uses")}
-                        {...STACK_ROLES.cell}
-                      >
-                        {source.uses}
-                      </td>
-                      <td data-label={t("provisioning.import.inKalzit")} {...STACK_ROLES.cell}>
-                        <Select
-                          value={chosen}
-                          aria-label={t("provisioning.import.sourceFor", { name: label })}
-                          onChange={(id) =>
-                            setMapping((current) => ({ ...current, [source.key]: id }))
-                          }
+            <TableScroll title={t("provisioning.import.sourcesTitle")}>
+              {/* The rows stack on a phone; the roles are spelled out so they stay a table. */}
+              <table className="admin-table prov-map" {...STACK_ROLES.table}>
+                <thead {...STACK_ROLES.rowgroup}>
+                  <tr {...STACK_ROLES.row}>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("provisioning.import.inFile")}
+                    </th>
+                    <th scope="col" className="prov-map__num" {...STACK_ROLES.columnheader}>
+                      {t("provisioning.import.uses")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("provisioning.import.inKalzit")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("provisioning.import.state")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody {...STACK_ROLES.rowgroup}>
+                  {read.sources.map((source: GrafanaSource) => {
+                    const chosen = mapping[source.key] ?? "";
+                    const suggested = suggestSource(source, available);
+                    const label =
+                      source.key === "default"
+                        ? t("provisioning.import.defaultSource")
+                        : source.label;
+                    return (
+                      <tr key={source.key} {...STACK_ROLES.row}>
+                        <th scope="row" className="prov-map__source" {...ROW_HEADER}>
+                          <span className="prov-map__name">{label}</span>
+                          <span className="prov-map__sub">
+                            {[source.type, source.key === "default" ? "" : source.key]
+                              .filter((part) => part !== "" && part !== label)
+                              .join(" · ")}
+                          </span>
+                        </th>
+                        <td
+                          className="prov-map__num"
+                          data-label={t("provisioning.import.uses")}
+                          {...STACK_ROLES.cell}
                         >
-                          <option value="">{t("provisioning.import.leaveOut")}</option>
-                          {choices(source).map((group) => (
-                            <optgroup key={group.kind} label={group.kind}>
-                              {group.sources.map((candidate) => (
-                                <option key={candidate.id} value={candidate.id}>
-                                  {candidate.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ))}
-                        </Select>
-                      </td>
-                      <td
-                        className="prov-map__state"
-                        data-label={t("provisioning.import.state")}
-                        {...STACK_ROLES.cell}
-                      >
-                        {chosen === ""
-                          ? t(
-                              suggested.why === "none"
-                                ? "provisioning.import.noSource"
-                                : "provisioning.import.leftOut",
-                            )
-                          : source.variable
-                            ? t("provisioning.import.becomesFixed")
-                            : chosen === suggested.id
-                              ? t(SUGGESTION_TEXT[suggested.why])
-                              : t("provisioning.import.chosen")}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          {source.uses}
+                        </td>
+                        <td data-label={t("provisioning.import.inKalzit")} {...STACK_ROLES.cell}>
+                          <Select
+                            value={chosen}
+                            aria-label={t("provisioning.import.sourceFor", { name: label })}
+                            onChange={(id) =>
+                              setMapping((current) => ({ ...current, [source.key]: id }))
+                            }
+                          >
+                            <option value="">{t("provisioning.import.leaveOut")}</option>
+                            {choices(source).map((group) => (
+                              <optgroup key={group.kind} label={group.kind}>
+                                {group.sources.map((candidate) => (
+                                  <option key={candidate.id} value={candidate.id}>
+                                    {candidate.name}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ))}
+                          </Select>
+                        </td>
+                        <td
+                          className="prov-map__state"
+                          data-label={t("provisioning.import.state")}
+                          {...STACK_ROLES.cell}
+                        >
+                          {chosen === ""
+                            ? t(
+                                suggested.why === "none"
+                                  ? "provisioning.import.noSource"
+                                  : "provisioning.import.leftOut",
+                              )
+                            : source.variable
+                              ? t("provisioning.import.becomesFixed")
+                              : chosen === suggested.id
+                                ? t(SUGGESTION_TEXT[suggested.why])
+                                : t("provisioning.import.chosen")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TableScroll>
           </div>
           {left > 0 ? <p className="prov-hint">{t("provisioning.import.leftOutHint")}</p> : null}
           {read.sources.some((source) => source.variable) ? (

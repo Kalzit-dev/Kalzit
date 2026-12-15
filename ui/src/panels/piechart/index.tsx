@@ -1,6 +1,6 @@
 import { useId, useRef } from "react";
 import { isRecord } from "../../api/client";
-import type { Frame } from "../../api/generated/shapes";
+import type { Field, Frame } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
 import type { DateLocale } from "../../lib/regionalFormat";
 import { FreeColorGroup } from "../fieldConfig/FreeColor";
@@ -11,6 +11,7 @@ import {
   type FieldConfig,
   type FieldOptions,
   fieldOptionsFor,
+  matches,
 } from "../fieldConfig/fieldConfig";
 import { Legend, WithLegend } from "../fieldConfig/Legend";
 import { LegendTooltipEditor } from "../fieldConfig/LegendTooltipEditor";
@@ -20,7 +21,7 @@ import {
   parseTooltip,
   type TooltipOptions,
 } from "../fieldConfig/legendOptions";
-import { type ColorLook, colorLook, displayColor } from "../fieldConfig/seriesColor";
+import { type ColorLook, colorLook, displayColor, seriesColor } from "../fieldConfig/seriesColor";
 import { formatValue, frameName, rowCount, toNumber, valueFields } from "../frame";
 import { labelWidth, useProbeFont } from "../measure";
 import { PiePreview } from "../picker/previews";
@@ -83,8 +84,41 @@ export interface Slice {
   other?: boolean;
   value: number;
   options: FieldOptions;
-  /** The slice's colour where it has one (mapping, threshold step or the field's own); else none. */
+  /**
+   * The slice's colour where a value gives it one (mapping, threshold step) or its options have
+   * one of their own (fixed colour, from the defaults or an override); else none, and the
+   * colour scheme or the palette colours it by its place (`sliceLook`).
+   */
   look: ColorLook | undefined;
+}
+
+/** A colour the options set for the slice itself: the fixed colour of the defaults or an override. */
+function ownColor(options: FieldOptions): ColorLook | undefined {
+  return options.color === undefined ? undefined : colorLook(options.color);
+}
+
+/**
+ * The options of one row's slice: each row of a result of categories is a slice of its own, so
+ * an override applies where it matches the value field or the slice's name (the row's category,
+ * such as "Nord"), in the usual order, a later one winning property by property. An override for
+ * the field colours all of its slices; one for a name colours that slice.
+ */
+function rowOptions(field: Field, name: string, config: FieldConfig): FieldOptions {
+  const slice: Field = { name, type: field.type, values: [] };
+  // The overrides that apply, in their order, each made to match the field itself.
+  const overrides = config.overrides
+    .filter((o) => matches(o.matcher, field) || matches(o.matcher, slice))
+    .map((o) => ({ ...o, matcher: { type: "name" as const, value: field.name } }));
+  return fieldOptionsFor(field, { defaults: config.defaults, overrides });
+}
+
+/**
+ * The colour of the slice at `index` of `count`, as every panel decides a series' colour
+ * (`seriesColor`): its own (value, fixed colour), else the scheme (one colour, a ramp, the
+ * threshold base), else the palette by its place.
+ */
+export function sliceLook(slice: Slice, index: number, count: number): ColorLook {
+  return slice.look ?? seriesColor(slice.options, index, count, false);
 }
 
 /** A result of categories: a text field, several rows and a value field. */
@@ -138,19 +172,13 @@ export function pieSlices(
     const label = frame.fields.find((field) => field.type === "string");
     const field = valueFields(frame)[0];
     if (label === undefined || field === undefined) continue;
-    const options = fieldOptionsFor(field, config);
     for (let row = 0; row < rowCount(frame); row++) {
       const value = toNumber(field.values[row]);
       if (value === null || value <= 0) continue;
+      const name = formatValue(label.type, label.values[row], dateLocale);
+      const options = rowOptions(field, name, config);
       const display = displayValue(field.values[row], field.type, options, dateLocale);
-      // The slices of one field take the palette, not the field's one colour: only a mapping or
-      // a threshold step colours a single slice.
-      slices.push({
-        name: formatValue(label.type, label.values[row], dateLocale),
-        value,
-        options,
-        look: displayColor(display),
-      });
+      slices.push({ name, value, options, look: displayColor(display) ?? ownColor(options) });
       sources.push(frame);
     }
   }
@@ -163,9 +191,7 @@ export function pieSlices(
       name: item.name,
       value,
       options: item.options,
-      look:
-        displayColor(item.display) ??
-        (item.options.color === undefined ? undefined : colorLook(item.options.color)),
+      look: displayColor(item.display) ?? ownColor(item.options),
     });
   }
   if (slices.length <= MAX_SLICES) {
@@ -318,8 +344,7 @@ function PiePanel({
   const nameOf = (slice: Slice) => (slice.other === true ? t("panels.pie.other") : slice.name);
   const valueText = (slice: Slice) =>
     displayText(displayValue(slice.value, "number", slice.options, dateLocale));
-  const lookOf = (slice: Slice, index: number): ColorLook =>
-    slice.look ?? colorLook(undefined, index);
+  const lookOf = (slice: Slice, index: number): ColorLook => sliceLook(slice, index, slices.length);
   let angle = 0;
   const arcs = slices.map((slice) => {
     const from = angle;
