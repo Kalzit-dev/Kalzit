@@ -77,6 +77,7 @@ import {
 import { formatNumber } from "../alerting/ruleModel";
 import { reasonText } from "../datasources/reasons";
 import { clampSize } from "./gridEngine";
+import { dragCells, freeResizeSize, readSnap, swallowAltRelease } from "./gridSnap";
 import { linkHref } from "./links";
 import {
   clampGrid,
@@ -500,6 +501,11 @@ export function PanelCard({
     const cell = edit.cellSize();
     const key = (g: GridPos) => `${g.x},${g.y},${g.w},${g.h}`;
     let pointer = { x: start.x, y: start.y };
+    // Snapping is the person's setting; Alt turns it around while the pointer moves.
+    const snap = readSnap();
+    let alt = event.altKey;
+    let altUsed = alt;
+    const startSize = { width: card?.offsetWidth ?? 0, height: card?.offsetHeight ?? 0 };
     let next = start.grid;
     let placed = key(start.grid);
     let frame = 0;
@@ -527,8 +533,7 @@ export function PanelCard({
       frame = 0;
       const dxPx = pointer.x - start.x;
       const dyPx = pointer.y - start.y;
-      const dx = Math.round(dxPx / cell.width);
-      const dy = Math.round(dyPx / cell.height);
+      const { dx, dy } = dragCells(dxPx, dyPx, cell, snap, alt);
       const g = start.grid;
       // A resize keeps the panel's corner: the width ends at the last column.
       next =
@@ -539,6 +544,15 @@ export function PanelCard({
       // restyle everything inside the card on every frame.
       if (mode === "move") {
         card?.style.setProperty("translate", `${dxPx}px ${dyPx}px`);
+      } else if (snap === alt) {
+        // Without snapping the card's edge follows the pointer, the cell it lands in follows
+        // after a whole cell.
+        const size = freeResizeSize({ ...startSize, cells: g }, dxPx, dyPx, cell);
+        card?.style.setProperty("width", `${size.width}px`);
+        card?.style.setProperty("height", `${size.height}px`);
+      } else {
+        card?.style.removeProperty("width");
+        card?.style.removeProperty("height");
       }
       // The grid lays out again only when the target cell changes, not on every move: the other
       // panels make room, and the placeholder shows where this one lands.
@@ -556,10 +570,12 @@ export function PanelCard({
       // The button is up, but its release never reached the page (let go outside the window,
       // or taken by a dialog): the press ends here, as a cancel.
       if ((move.buttons & 1) === 0) {
-        finish(false);
+        finish(false, move.altKey);
         return;
       }
       pointer = { x: move.clientX, y: move.clientY };
+      alt = move.altKey;
+      if (alt) altUsed = true;
       if (!started) {
         if (!pastThreshold(start, pointer)) {
           return;
@@ -572,7 +588,7 @@ export function PanelCard({
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId === pointerId) {
-        finish(up.type === "pointerup");
+        finish(up.type === "pointerup", up.altKey);
       }
     };
     // Escape during a drag puts every panel back; it ends nothing else (edit mode, a drawer).
@@ -580,11 +596,11 @@ export function PanelCard({
       if (started && press.key === "Escape" && !isComposingKey(press)) {
         press.preventDefault();
         press.stopImmediatePropagation();
-        finish(false);
+        finish(false, press.altKey);
       }
     };
     /** Ends the press: a drop where the pointer is (`drop`), else back where it started. */
-    const finish = (drop: boolean) => {
+    const finish = (drop: boolean, altHeld = false) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -597,6 +613,8 @@ export function PanelCard({
         return;
       }
       cancelAnimationFrame(frame);
+      // Only while Alt is still down: its release is coming, and nothing else's.
+      if (altUsed && altHeld) swallowAltRelease();
       if (drop) {
         follow();
       } else {
@@ -618,6 +636,8 @@ export function PanelCard({
         if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = null;
         edit.onPreview?.(null);
         card?.style.removeProperty("translate");
+        card?.style.removeProperty("width");
+        card?.style.removeProperty("height");
         select?.();
         return;
       }
@@ -627,6 +647,8 @@ export function PanelCard({
       if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = key(start.grid);
       placeAt(card, landing);
       card?.style.removeProperty("translate");
+      card?.style.removeProperty("width");
+      card?.style.removeProperty("height");
       edit.onDrop?.();
       startTransition(() => {
         edit.onGrid(next, false);
