@@ -14,9 +14,8 @@ import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
-  fetchPreviewPanels,
   type PanelOutcome,
-  previewReport,
+  previewWithOutcome,
   REPORTS_KEY,
   type Report,
   type ReportInput,
@@ -127,22 +126,16 @@ function PreviewBody({
   const queryClient = useQueryClient();
   const { status, manages, canWrite } = useReports();
   const name = input.name === "" ? t("reports.new") : input.name;
+  const withOutcome = statusOffers(status, "panelOutcome");
   const preview = useQuery({
-    queryKey: [REPORTS_KEY, orgId, "preview", input],
-    queryFn: ({ signal }) => previewReport(orgId, { ...input, name }, signal),
+    queryKey: [REPORTS_KEY, orgId, "preview", input, withOutcome],
+    queryFn: ({ signal }) => previewWithOutcome(orgId, { ...input, name }, withOutcome, signal),
     // Drawn once per visit and on "Neu rendern": a preview costs a run's worth of queries. It
     // stays while the person looks at another tab of the report.
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 5 * 60_000,
     retry: false,
-    enabled: orgId !== "",
-  });
-  const outcome = useQuery({
-    queryKey: [REPORTS_KEY, orgId, "preview-panels", input],
-    queryFn: ({ signal }) => fetchPreviewPanels(orgId, input, signal),
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-    enabled: orgId !== "" && statusOffers(status, "panelOutcome"),
+    enabled: orgId !== "" && status !== undefined,
   });
   const test = useMutation({
     mutationFn: () => sendTest(orgId, stored?.id ?? ""),
@@ -152,7 +145,9 @@ function PreviewBody({
     },
     onError: (error) => showToast({ message: reportErrorText(t, error), error: true }),
   });
-  const file = preview.data;
+  const file = preview.data?.file;
+  const mailBytes = preview.data?.mailBytes ?? 0;
+  const outcome = preview.data?.outcome ?? null;
   // The address of the file for the viewer and "Öffnen"; given back when the page goes.
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -163,10 +158,12 @@ function PreviewBody({
     return () => URL.revokeObjectURL(created);
   }, [file]);
   const maxBytes = status?.limits.maxAttachmentBytes;
-  const tooLarge = file !== undefined && maxBytes !== undefined && file.blob.size > maxBytes;
+  const tooLarge = file !== undefined && maxBytes !== undefined && mailBytes > maxBytes;
   const withCsv = input.formats.includes("csv");
   const redraw = () =>
-    void queryClient.refetchQueries({ queryKey: [REPORTS_KEY, orgId, "preview", input] });
+    void queryClient.refetchQueries({
+      queryKey: [REPORTS_KEY, orgId, "preview", input, withOutcome],
+    });
   const offersTest =
     stored !== undefined && canWrite && manages(stored) && statusOffers(status, "testRun");
 
@@ -184,7 +181,7 @@ function PreviewBody({
       {tooLarge && maxBytes !== undefined && file !== undefined ? (
         <Notice tone="warning">
           {t("reports.previewPage.tooLarge", {
-            size: formatBytes(file.blob.size, language),
+            size: formatBytes(mailBytes, language),
             max: formatBytes(maxBytes, language),
           })}
         </Notice>
@@ -233,9 +230,9 @@ function PreviewBody({
                       </span>
                       <span className="report-preview-page__muted">
                         {maxBytes === undefined
-                          ? formatBytes(file.blob.size, language)
+                          ? formatBytes(mailBytes, language)
                           : t("reports.preview.size", {
-                              size: formatBytes(file.blob.size, language),
+                              size: formatBytes(mailBytes, language),
                               max: formatBytes(maxBytes, language),
                             })}
                       </span>
@@ -254,7 +251,7 @@ function PreviewBody({
               </>
             )}
           </Card>
-          {outcome.isSuccess ? <PanelOutcomes panels={outcome.data} /> : null}
+          {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
           {offersTest ? (
             <Button
               aria-disabled={test.isPending || undefined}
@@ -292,13 +289,8 @@ export function PanelOutcomes({ panels }: { panels: readonly PanelOutcome[] }) {
             <span className="report-preview-page__muted">
               {[
                 t(panel.pdf ? "reports.previewPage.inPdf" : "reports.previewPage.notInPdf"),
-                panel.csv
-                  ? t("reports.previewPage.asCsv")
-                  : panel.reason === null
-                    ? null
-                    : t("reports.previewPage.noCsv", {
-                        reason: codeText(t, { code: panel.reason, message: "" }),
-                      }),
+                panel.csv.length > 0 ? t("reports.previewPage.asCsv") : null,
+                panel.reason === null ? null : codeText(t, panel.reason),
               ]
                 .filter((part) => part !== null)
                 .join(" · ")}

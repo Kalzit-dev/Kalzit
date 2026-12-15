@@ -62,6 +62,45 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.queryByRole("button", { name: t("reports.previewPage.testRun") })).toBeNull();
   });
 
+  it("names what each panel comes to where the server offers the outcome (D5)", async () => {
+    const { server } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, panelOutcome: true } as typeof FAKE_REPORTS_ON;
+      s.areas.reports.outcome = [
+        {
+          panelId: "p1",
+          title: "Umsatz je Region",
+          result: "included",
+          pdf: true,
+          csv: ["umsatz.csv"],
+          reason: null,
+        },
+        {
+          panelId: "p2",
+          title: "Lieferpfade",
+          result: "leftOut",
+          pdf: true,
+          csv: [],
+          reason: { code: "reports.csv_needs_projection", message: "" },
+        },
+      ];
+    });
+    const contains = await screen.findByRole("heading", {
+      name: t("reports.previewPage.contains"),
+    });
+    const card = contains.closest("section") ?? document.body;
+    expect(
+      within(card as HTMLElement).getByText(t("reports.previewPage.shown", { shown: 2, all: 2 })),
+    ).toBeTruthy();
+    expect(within(card as HTMLElement).getByText("Umsatz je Region")).toBeTruthy();
+    expect(screen.getByText(/in the PDF · as CSV/)).toBeTruthy();
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    await waitFor(() =>
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+    );
+    expect(server.areas.reports.previews).toHaveLength(1);
+  });
+
   it("says why the preview failed and offers to try again", async () => {
     open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];

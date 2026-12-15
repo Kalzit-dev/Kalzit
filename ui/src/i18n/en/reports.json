@@ -257,7 +257,6 @@
   "reports.previewPage.inPdf": "in the PDF",
   "reports.previewPage.notInPdf": "not in the PDF",
   "reports.previewPage.asCsv": "as CSV",
-  "reports.previewPage.noCsv": "no CSV: {reason}",
   "reports.runsPage.secondAttempt": "Kalzit tried again after 5 minutes and then stopped.",
   "reports.runsPage.nothingSent": "Nothing went to the recipients; the person who owns the report got a mail about the failure.",
   "reports.runsPage.skipped": "{count} recipients skipped: they could not read the dashboard or are no longer in the organization.",

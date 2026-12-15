@@ -4,7 +4,7 @@ import {
   type FakeRequest,
   json,
 } from "../../../test/fakeServer";
-import type { Report, ReportInput, ReportRun, ReportsStatus } from "../api";
+import type { PanelOutcome, Report, ReportInput, ReportRun, ReportsStatus } from "../api";
 
 /**
  * The report routes of docs/api/reports.md for tests: status, the reports with their runs, the
@@ -29,6 +29,8 @@ export interface FakeReportsState {
   /** The bodies of saves, previews and what was sent, for checking what the UI asked for. */
   saved: ReportInput[];
   previews: ReportInput[];
+  /** What each panel comes to in a preview with `?outcome=true` (Redesign089 D5). */
+  outcome: PanelOutcome[];
   sent: string[];
   /** The pause and resume requests, with the version each named. */
   paused: { id: string; paused: boolean; version: number }[];
@@ -116,6 +118,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     refuse: null,
     saved: [],
     previews: [],
+    outcome: [],
     sent: [],
     paused: [],
   };
@@ -165,7 +168,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
 
   return {
     state,
-    handle: ({ method, route, body, permissions }: FakeRequest) => {
+    handle: ({ method, route, search, body, permissions }: FakeRequest) => {
       const parts = route.split("/").slice(4);
       if (parts[0] !== "reports") return undefined;
       const [, id, sub] = parts;
@@ -189,6 +192,20 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       if (id === "preview") {
         state.previews.push(input);
         if (!state.status.enabled) return refusal(409, "conflict", "reports.disabled");
+        // With the outcome per panel (Redesign089 D5): JSON with the PDF as base64.
+        if (search.get("outcome") === "true") {
+          return json(200, {
+            pdf: btoa("%PDF-1.7 fake"),
+            pages: 1,
+            attachmentBytes: 18,
+            outcome: {
+              made: true,
+              pdfFile: "wochenbericht.pdf",
+              csvFile: null,
+              panels: state.outcome,
+            },
+          });
+        }
         return new Response(new Blob(["%PDF-1.7 fake"], { type: "application/pdf" }), {
           status: 200,
           headers: {

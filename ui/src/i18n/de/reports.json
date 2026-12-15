@@ -257,7 +257,6 @@
   "reports.previewPage.inPdf": "in der PDF",
   "reports.previewPage.notInPdf": "nicht in der PDF",
   "reports.previewPage.asCsv": "als CSV",
-  "reports.previewPage.noCsv": "keine CSV: {reason}",
   "reports.runsPage.secondAttempt": "Kalzit hat es nach 5 Minuten noch einmal versucht und dann aufgehört.",
   "reports.runsPage.nothingSent": "An die Empfänger ging nichts; die Person, der der Bericht gehört, hat eine Mail über den Fehler bekommen.",
   "reports.runsPage.skipped": "{count} Empfänger übersprungen: Diese Personen durften das Dashboard nicht lesen oder sind nicht mehr in der Organisation.",
