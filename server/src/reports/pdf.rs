@@ -1983,20 +1983,30 @@ fn draw_tables(
         y += 18.0;
     }
     let max_rows = table_rows(tables.len());
+    // The tables that fit whole, the first always; those that do not are counted in the note.
+    let all: f32 = tables.iter().map(|t| table_height(t, tables.len())).sum();
+    let reserve = if more > 0 || y + all > bottom + 0.5 { 16.0 } else { 0.0 };
+    let (mut shown, mut need) = (0, 0.0);
     for part in tables {
-        let mut th = table_height(part, tables.len()).min(bottom - y - note_h(more));
+        let h = table_height(part, tables.len());
+        if shown > 0 && y + need + h > bottom - reserve {
+            break;
+        }
+        need += h;
+        shown += 1;
+    }
+    for part in &tables[..shown] {
+        let mut th = table_height(part, tables.len()).min(bottom - reserve - y);
         if tables.len() > 1 {
             let name = pen.fonts.fit(part.name, w, 8.5, Weight::Semibold);
             pen.text(x, y + 10.0, 8.5, Weight::Semibold, TEXT, &name);
             y += 16.0;
             th -= 16.0;
         }
-        if th < ROW_H * 2.0 {
-            break;
-        }
-        draw_table(pen, part.frame, part.total, max_rows, x, y, w, th, zone, lang, words);
+        draw_table(pen, part.frame, part.total, max_rows, x, y, w, th.max(ROW_H * 2.0), zone, lang, words);
         y += th;
     }
+    let more = more + tables.len() - shown;
     if more > 0 {
         note(pen, x, y + 11.0, more, words.more_results);
     }
@@ -3038,6 +3048,16 @@ mod tests {
         out.options = json!({ "showValues": true });
         let (_, text) = render_all(vec![out], ReportLanguage::En);
         assert!(text.contains(&format!("{}valuesdonotfitattheirbars", 2 * MAX_BARS)), "{text}");
+    }
+
+    #[test]
+    fn tables_that_do_not_fit_the_card_are_counted() {
+        fn big(name: &str) -> (&str, Vec<Field>) {
+            (name, vec![numbers("n", &(0..30).map(f64::from).collect::<Vec<_>>())])
+        }
+        let out = panel("p", "heatmap", "Drei", Content::Results(queries(vec![big("A"), big("B"), big("C")])));
+        let (_, text) = render_all(vec![out], ReportLanguage::En);
+        assert!(text.contains("1moreresultsnotshown"), "{text}");
     }
 
     #[test]
