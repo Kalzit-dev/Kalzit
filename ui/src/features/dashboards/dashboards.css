@@ -846,9 +846,13 @@
     visibility: hidden;
   }
 
-  /* The hidden card takes its grip along: the resize cursor stays until the release. */
-  html:has(.panel-card--resizing),
-  html:has(.panel-card--resizing) * {
+  /*
+   * The hidden card takes its grip along: the resize cursor stays until the release. The card
+   * marks the page while it is resized (PanelCard), not `html:has()`: that made every node a key
+   * adds anywhere restyle the whole page.
+   */
+  html[data-panel-resizing],
+  html[data-panel-resizing] * {
     cursor: nwse-resize;
   }
 
