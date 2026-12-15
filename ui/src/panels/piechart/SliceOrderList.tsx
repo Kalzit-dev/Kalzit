@@ -29,12 +29,15 @@ export function moveName(names: readonly string[], from: number, to: number): st
 /**
  * The pie chart's own order of slices: one row per slice name with a handle to drag it and two
  * buttons that move it a place up or down, so the keyboard reaches every order too. A move
- * stores the whole list as shown; a name the preview lacks can be taken out.
+ * stores the whole list as shown; a name the preview lacks can be taken out. The list holds at
+ * most `max` names, each at most `maxChars` long, as the server takes them: further slices and
+ * longer names are not ordered and keep their place in the data, which the list says.
  */
 export function SliceOrderList({
   value,
   preview,
   max,
+  maxChars,
   onChange,
 }: {
   /** The stored order. */
@@ -43,32 +46,55 @@ export function SliceOrderList({
   preview: readonly string[] | undefined;
   /** Names the list may hold. */
   max: number;
+  /** Characters a name may have to be ordered. */
+  maxChars: number;
   onChange: (names: string[]) => void;
 }) {
   const { t } = useI18n();
   const label = t("panels.pie.sliceNames");
   const shown = useOptionShown(label, value);
-  const names = orderNames(value, preview ?? []);
+  const all = orderNames(value, preview ?? []);
+  const fitting = all.filter((name) => name.length <= maxChars);
+  // The names that can be ordered, as many as the list may hold; the rest keep their data place.
+  const names = fitting.slice(0, max);
+  const cut = fitting.length - names.length;
+  const tooLong = all.filter((name) => name.length > maxChars);
   const [dragged, setDragged] = useState<number | null>(null);
   // Where the focus goes after a move: the same button on the moved row, or the other one when
-  // the row reached an end.
+  // the row reached an end; after a removal the next remove button, or the list.
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const listRef = useRef<HTMLUListElement>(null);
   const [status, setStatus] = useState("");
   if (!shown) {
     return null;
   }
+  const spoken = (name: string) => (name === "" ? t("panels.pie.sliceUnnamed") : name);
 
   function move(from: number, to: number, focus: "up" | "down" | null) {
     const name = names[from];
     if (name === undefined) return;
-    const next = moveName(names, from, to).slice(0, max);
+    const next = moveName(names, from, to);
     onChange(next);
-    setStatus(t("panels.pie.sliceMoved", { name, place: to + 1, count: next.length }));
+    setStatus(
+      t("panels.pie.sliceMoved", { name: spoken(name), place: to + 1, count: next.length }),
+    );
     if (focus === null) return;
     const side = (to === 0 && focus === "up") || (to === next.length - 1 && focus === "down");
     const key = `${name}\n${side ? (focus === "up" ? "down" : "up") : focus}`;
     // After the list is drawn again in its new order.
     requestAnimationFrame(() => buttons.current.get(key)?.focus());
+  }
+
+  function remove(name: string) {
+    const removable = names.filter((n) => missing(n));
+    const at = removable.indexOf(name);
+    const after = removable[at + 1] ?? removable[at - 1];
+    onChange(names.filter((n) => n !== name));
+    setStatus(t("panels.pie.sliceRemoved", { name: spoken(name) }));
+    requestAnimationFrame(() => {
+      const target = after === undefined ? undefined : buttons.current.get(`${after}\nremove`);
+      (target ?? listRef.current)?.focus();
+    });
   }
 
   function onDrop(event: DragEvent<HTMLLIElement>, to: number) {
@@ -78,17 +104,21 @@ export function SliceOrderList({
   }
 
   const known = new Set(preview ?? []);
+  function missing(name: string): boolean {
+    return preview !== undefined && !known.has(name);
+  }
   return (
     // The choice "Your own order" right above names the list; the list carries the name for
     // assistive technology.
     <div data-option="">
       <Hint>{t("panels.pie.sliceNamesHint")}</Hint>
-      {names.length === 0 ? (
+      {all.length === 0 ? (
         <Hint>{t("panels.pie.sliceNamesEmpty")}</Hint>
       ) : (
-        <List label={label}>
+        // The list takes the focus when its last removable name is gone.
+        <List label={label} ref={listRef} tabIndex={-1}>
           {names.map((name, index) => {
-            const missing = preview !== undefined && !known.has(name);
+            const gone = missing(name);
             return (
               <Row
                 key={name}
@@ -104,12 +134,12 @@ export function SliceOrderList({
                 onDrop={(event) => onDrop(event, index)}
                 leading={<Icon name="grip" />}
                 title={name === "" ? t("panels.pie.sliceUnnamed") : name}
-                meta={missing ? t("panels.pie.sliceMissing") : undefined}
+                meta={gone ? t("panels.pie.sliceMissing") : undefined}
                 actions={
                   <>
                     <IconButton
                       icon="arrowUp"
-                      label={t("panels.pie.sliceUp", { name })}
+                      label={t("panels.pie.sliceUp", { name: spoken(name) })}
                       disabled={index === 0}
                       ref={(element) => {
                         if (element === null) buttons.current.delete(`${name}\nup`);
@@ -119,7 +149,7 @@ export function SliceOrderList({
                     />
                     <IconButton
                       icon="arrowDown"
-                      label={t("panels.pie.sliceDown", { name })}
+                      label={t("panels.pie.sliceDown", { name: spoken(name) })}
                       disabled={index === names.length - 1}
                       ref={(element) => {
                         if (element === null) buttons.current.delete(`${name}\ndown`);
@@ -127,11 +157,15 @@ export function SliceOrderList({
                       }}
                       onClick={() => move(index, index + 1, "down")}
                     />
-                    {missing ? (
+                    {gone ? (
                       <IconButton
                         icon="close"
-                        label={t("panels.pie.sliceRemove", { name })}
-                        onClick={() => onChange(names.filter((n) => n !== name))}
+                        label={t("panels.pie.sliceRemove", { name: spoken(name) })}
+                        ref={(element) => {
+                          if (element === null) buttons.current.delete(`${name}\nremove`);
+                          else buttons.current.set(`${name}\nremove`, element);
+                        }}
+                        onClick={() => remove(name)}
                       />
                     ) : null}
                   </>
@@ -139,8 +173,16 @@ export function SliceOrderList({
               />
             );
           })}
+          {tooLong.map((name) => (
+            <Row
+              key={`long:${name}`}
+              title={name}
+              meta={t("panels.pie.sliceTooLong", { max: maxChars })}
+            />
+          ))}
         </List>
       )}
+      {cut > 0 ? <Hint>{t("panels.pie.sliceCut", { max, count: cut })}</Hint> : null}
       <p className="visually-hidden" role="status" aria-live="polite">
         {status}
       </p>

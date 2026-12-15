@@ -584,6 +584,7 @@ function PieEditor({ options, onChange, sliceNames }: PanelEditorProps<PieOption
           value={options.sliceNames}
           preview={sliceNames}
           max={MAX_ORDER_NAMES}
+          maxChars={MAX_ORDER_NAME_CHARS}
           onChange={(names) =>
             onChange({
               ...options,

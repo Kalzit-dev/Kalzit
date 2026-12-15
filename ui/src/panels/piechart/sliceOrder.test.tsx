@@ -130,7 +130,13 @@ describe("the own order's list", () => {
     });
     const onChange = vi.fn();
     const { rerender } = render(
-      <SliceOrderList value={[]} preview={["Süd", "Nord", "West"]} max={100} onChange={onChange} />,
+      <SliceOrderList
+        value={[]}
+        preview={["Süd", "Nord", "West"]}
+        max={100}
+        maxChars={200}
+        onChange={onChange}
+      />,
     );
     const list = screen.getByRole("list", { name: "Slices in your order" });
     expect(
@@ -147,6 +153,7 @@ describe("the own order's list", () => {
         value={["Süd", "West", "Nord"]}
         preview={["Süd", "Nord", "West"]}
         max={100}
+        maxChars={200}
         onChange={onChange}
       />,
     );
@@ -162,6 +169,7 @@ describe("the own order's list", () => {
         value={["West", "Süd", "Nord"]}
         preview={["Süd", "Nord", "West"]}
         max={100}
+        maxChars={200}
         onChange={onChange}
       />,
     );
@@ -174,7 +182,15 @@ describe("the own order's list", () => {
 
   it("moves a slice by dragging it onto another row", () => {
     const onChange = vi.fn();
-    render(<SliceOrderList value={[]} preview={["a", "b", "c"]} max={100} onChange={onChange} />);
+    render(
+      <SliceOrderList
+        value={[]}
+        preview={["a", "b", "c"]}
+        max={100}
+        maxChars={200}
+        onChange={onChange}
+      />,
+    );
     const rows = screen.getAllByRole("listitem");
     const data = { effectAllowed: "", setData: () => undefined };
     fireEvent.dragStart(rows[0] as HTMLElement, { dataTransfer: data });
@@ -185,14 +201,114 @@ describe("the own order's list", () => {
 
   it("marks names the preview lacks and lets them go", () => {
     const onChange = vi.fn();
-    render(<SliceOrderList value={["Gone", "a"]} preview={["a"]} max={100} onChange={onChange} />);
+    render(
+      <SliceOrderList
+        value={["Gone", "a"]}
+        preview={["a"]}
+        max={100}
+        maxChars={200}
+        onChange={onChange}
+      />,
+    );
     expect(screen.getByText("Not in the current data")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove Gone from the list" }));
     expect(onChange).toHaveBeenLastCalledWith(["a"]);
   });
 
+  it("after a removal moves the focus to the next remove button, then to the list, and says so", () => {
+    const frames: (() => void)[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames.push(cb as unknown as () => void);
+      return frames.length;
+    });
+    const flush = () =>
+      act(() => {
+        for (const cb of frames.splice(0)) cb();
+      });
+    const onChange = vi.fn();
+    const props = { preview: ["a"], max: 100, maxChars: 200, onChange };
+    const { rerender } = render(<SliceOrderList value={["Gone", "Old", "a"]} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Gone from the list" }));
+    expect(onChange).toHaveBeenLastCalledWith(["Old", "a"]);
+    expect(screen.getByRole("status").textContent).toBe("Gone was taken out of the list.");
+    rerender(<SliceOrderList value={["Old", "a"]} {...props} />);
+    flush();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Remove Old from the list");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Old from the list" }));
+    rerender(<SliceOrderList value={["a"]} {...props} />);
+    flush();
+    expect(document.activeElement).toBe(screen.getByRole("list", { name: "Slices in your order" }));
+    vi.restoreAllMocks();
+  });
+
+  it("orders at most the stored maximum and says how many keep their data place", () => {
+    const many = Array.from({ length: 101 }, (_, i) => `s${i}`);
+    const onChange = vi.fn();
+    render(
+      <SliceOrderList value={[]} preview={many} max={100} maxChars={200} onChange={onChange} />,
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(100);
+    expect(
+      screen.getByText(
+        "The list orders the first 100 slices; 1 more keep their place in the data.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Move s99 up" }));
+    const stored = onChange.mock.lastCall?.[0] as string[];
+    expect(stored).toHaveLength(100);
+    expect(stored.slice(97, 100)).toEqual(["s97", "s99", "s98"]);
+  });
+
+  it("shows names too long to store without move buttons, and never stores them", () => {
+    const long = "x".repeat(201);
+    const onChange = vi.fn();
+    render(
+      <SliceOrderList
+        value={[]}
+        preview={["a", long, "b"]}
+        max={100}
+        maxChars={200}
+        onChange={onChange}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    const longRow = rows[2] as HTMLElement;
+    expect(within(longRow).getByText(long)).toBeTruthy();
+    expect(
+      within(longRow).getByText("Longer than 200 characters: keeps its place in the data."),
+    ).toBeTruthy();
+    expect(within(longRow).queryAllByRole("button")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Move b up" }));
+    expect(onChange).toHaveBeenLastCalledWith(["b", "a"]);
+  });
+
+  it("names an unnamed slice in its buttons and its announcement", () => {
+    const onChange = vi.fn();
+    render(
+      <SliceOrderList
+        value={[]}
+        preview={["a", ""]}
+        max={100}
+        maxChars={200}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Move (no name) up" }));
+    expect(onChange).toHaveBeenLastCalledWith(["", "a"]);
+    expect(screen.getByRole("status").textContent).toBe("(no name) is now at place 1 of 2.");
+  });
+
   it("asks for the data while there is nothing to list", () => {
-    render(<SliceOrderList value={[]} preview={undefined} max={100} onChange={() => undefined} />);
+    render(
+      <SliceOrderList
+        value={[]}
+        preview={undefined}
+        max={100}
+        maxChars={200}
+        onChange={() => undefined}
+      />,
+    );
     expect(screen.getByText("Run the query to list the slices.")).toBeTruthy();
   });
 });
