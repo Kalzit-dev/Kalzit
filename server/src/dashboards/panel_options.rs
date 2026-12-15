@@ -2590,6 +2590,18 @@ mod tests {
     }
 
     #[test]
+    fn pie_slice_names_count_characters_not_bytes_or_utf16_units() {
+        // 200 characters: 300 UTF-16 units and 600 bytes, as the editor counts them too.
+        let fits = "ä\u{1D538}".repeat(MAX_TEXT_CHARS / 2);
+        assert_eq!(fits.chars().count(), MAX_TEXT_CHARS);
+        assert_eq!(fits.encode_utf16().count(), 300);
+        assert_eq!(check("piechart", &json!({ "sliceNames": [fits.clone()] }), &json!({})), Ok(()));
+        let over = format!("{fits}ö");
+        let err = check("piechart", &json!({ "sliceNames": [over] }), &json!({})).unwrap_err();
+        assert!(err.contains("options.sliceNames[0] takes at most 200 characters"), "{err}");
+    }
+
+    #[test]
     fn value_mappings_take_a_free_colour_and_refuse_other_forms() {
         let mapping = |color: Value| {
             json!({ "defaults": { "mappings": [

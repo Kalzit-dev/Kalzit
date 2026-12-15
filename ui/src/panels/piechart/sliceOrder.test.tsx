@@ -241,6 +241,27 @@ describe("the own order's list", () => {
     vi.restoreAllMocks();
   });
 
+  it("after removing the last name without a preview moves the focus to the empty line", () => {
+    const frames: (() => void)[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames.push(cb as unknown as () => void);
+      return frames.length;
+    });
+    const onChange = vi.fn();
+    const props = { preview: [], max: 100, maxChars: 200, onChange };
+    const { rerender } = render(<SliceOrderList value={["Gone"]} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Gone from the list" }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    rerender(<SliceOrderList value={[]} {...props} />);
+    act(() => {
+      for (const cb of frames.splice(0)) cb();
+    });
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByText("Run the query to list the slices."));
+    expect(screen.getByRole("status").textContent).toBe("Gone was taken out of the list.");
+    vi.restoreAllMocks();
+  });
+
   it("orders at most the stored maximum and says how many keep their data place", () => {
     const many = Array.from({ length: 101 }, (_, i) => `s${i}`);
     const onChange = vi.fn();
@@ -281,6 +302,30 @@ describe("the own order's list", () => {
     expect(within(longRow).queryAllByRole("button")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Move b up" }));
     expect(onChange).toHaveBeenLastCalledWith(["b", "a"]);
+  });
+
+  it("counts characters as the server does, so an umlaut or a letter beyond the BMP counts once", () => {
+    // 200 characters but 300 UTF-16 units; one more character is too long.
+    const fits = "ä\u{1D538}".repeat(100);
+    const over = `${fits}ö`;
+    expect(fits.length).toBe(300);
+    const onChange = vi.fn();
+    render(
+      <SliceOrderList
+        value={[]}
+        preview={["a", fits, over]}
+        max={100}
+        maxChars={200}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Move ${fits} up` }));
+    expect(onChange).toHaveBeenLastCalledWith([fits, "a"]);
+    const overRow = screen.getAllByRole("listitem")[2] as HTMLElement;
+    expect(within(overRow).getByText(over)).toBeTruthy();
+    expect(within(overRow).queryAllByRole("button")).toHaveLength(0);
+    const stored = pieChartPanel.options({ sliceOrder: "manual", sliceNames: [fits, over, "a"] });
+    expect(stored.sliceNames).toEqual([fits, "a"]);
   });
 
   it("names an unnamed slice in its buttons and its announcement", () => {

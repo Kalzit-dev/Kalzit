@@ -15,6 +15,14 @@ export function orderNames(stored: readonly string[], preview: readonly string[]
   return [...stored, ...preview.filter((name) => !stored.includes(name))];
 }
 
+/**
+ * The characters of a name as the server counts them: code points, so an umlaut or an emoji is
+ * one character, not two UTF-16 units.
+ */
+export function nameChars(name: string): number {
+  return [...name].length;
+}
+
 /** `names` with the name at `from` moved to `to`; the same list when either lies outside. */
 export function moveName(names: readonly string[], from: number, to: number): string[] {
   if (from === to || from < 0 || to < 0 || from >= names.length || to >= names.length) {
@@ -54,16 +62,17 @@ export function SliceOrderList({
   const label = t("panels.pie.sliceNames");
   const shown = useOptionShown(label, value);
   const all = orderNames(value, preview ?? []);
-  const fitting = all.filter((name) => name.length <= maxChars);
+  const fitting = all.filter((name) => nameChars(name) <= maxChars);
   // The names that can be ordered, as many as the list may hold; the rest keep their data place.
   const names = fitting.slice(0, max);
   const cut = fitting.length - names.length;
-  const tooLong = all.filter((name) => name.length > maxChars);
+  const tooLong = all.filter((name) => nameChars(name) > maxChars);
   const [dragged, setDragged] = useState<number | null>(null);
   // Where the focus goes after a move: the same button on the moved row, or the other one when
-  // the row reached an end; after a removal the next remove button, or the list.
+  // the row reached an end; after a removal the next remove button, the list, or its empty line.
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const listRef = useRef<HTMLUListElement>(null);
+  const emptyRef = useRef<HTMLParagraphElement>(null);
   const [status, setStatus] = useState("");
   if (!shown) {
     return null;
@@ -93,7 +102,8 @@ export function SliceOrderList({
     setStatus(t("panels.pie.sliceRemoved", { name: spoken(name) }));
     requestAnimationFrame(() => {
       const target = after === undefined ? undefined : buttons.current.get(`${after}\nremove`);
-      (target ?? listRef.current)?.focus();
+      // With the last name gone and no preview the list gives way to the empty line.
+      (target ?? listRef.current ?? emptyRef.current)?.focus();
     });
   }
 
@@ -113,7 +123,9 @@ export function SliceOrderList({
     <div data-option="">
       <Hint>{t("panels.pie.sliceNamesHint")}</Hint>
       {all.length === 0 ? (
-        <Hint>{t("panels.pie.sliceNamesEmpty")}</Hint>
+        <Hint ref={emptyRef} tabIndex={-1}>
+          {t("panels.pie.sliceNamesEmpty")}
+        </Hint>
       ) : (
         // The list takes the focus when its last removable name is gone.
         <List label={label} ref={listRef} tabIndex={-1}>

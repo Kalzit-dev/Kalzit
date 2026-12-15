@@ -31,7 +31,7 @@ import { CheckboxField, EmptyPanel, emptyReason, SelectField } from "../shared";
 import { parseReducer, REDUCERS, type Reducer } from "../stat/reduce";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
-import { SliceOrderList } from "./SliceOrderList";
+import { nameChars, SliceOrderList } from "./SliceOrderList";
 import "../viz.css";
 
 export const PIE_TYPES = ["pie", "donut"] as const;
@@ -91,7 +91,7 @@ function parseOptions(stored: unknown): PieOptions {
       ? [
           ...new Set(
             (value.sliceNames as unknown[]).filter(
-              (n): n is string => typeof n === "string" && n.length <= MAX_ORDER_NAME_CHARS,
+              (n): n is string => typeof n === "string" && nameChars(n) <= MAX_ORDER_NAME_CHARS,
             ),
           ),
         ].slice(0, MAX_ORDER_NAMES)
@@ -589,7 +589,7 @@ function PieEditor({ options, onChange, sliceNames }: PanelEditorProps<PieOption
             onChange({
               ...options,
               // A name longer than the server takes keeps its data place instead.
-              sliceNames: names.filter((name) => name.length <= MAX_ORDER_NAME_CHARS),
+              sliceNames: names.filter((name) => nameChars(name) <= MAX_ORDER_NAME_CHARS),
             })
           }
         />
