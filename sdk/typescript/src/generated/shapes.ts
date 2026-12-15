@@ -1187,7 +1187,12 @@ allowExternalRecipients: boolean,
 /**
  * ... in these mail domains only; empty for any.
  */
-externalDomains: Array<string>, limits: ReportLimits, reports: number, };
+externalDomains: Array<string>, limits: ReportLimits, reports: number, 
+/**
+ * This server answers `POST /reports/preview?outcome=true` and stores the outcome per panel
+ * with each run; always true.
+ */
+panelOutcome: boolean, };
 
 export type SendNow = { run: ReportRun, };
 

@@ -329,6 +329,7 @@ async fn status(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>
         external_domains: crate::reports::external_domains(&state, &ctx.org_id).await?,
         limits: crate::reports::limits(&state).await?,
         reports,
+        panel_outcome: true,
     }))
 }
 

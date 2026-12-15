@@ -992,6 +992,7 @@ async fn an_organization_may_turn_reports_off() {
     assert_eq!(reason(&r), "reports.disabled");
     let r = t.call(&Who::Owner, Method::GET, "/reports/status", None).await;
     assert_eq!(r.body["enabled"], false);
+    assert_eq!(r.body["panelOutcome"], true);
     let fake = Fake::default();
     t.advance(HOUR);
     assert_eq!(t.run(&fake).await, 0);

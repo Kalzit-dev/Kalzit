@@ -352,6 +352,9 @@ pub struct ReportsStatus {
     pub external_domains: Vec<String>,
     pub limits: ReportLimits,
     pub reports: i64,
+    /// This server answers `POST /reports/preview?outcome=true` and stores the outcome per panel
+    /// with each run; always true.
+    pub panel_outcome: bool,
 }
 
 /// The answer of `POST /reports/{id}/send`: the run that was queued.
