@@ -1195,6 +1195,16 @@ pub async fn test_form(
     // Checked as a save would, before a test is counted.
     let Checked { name, settings, chat_url, token } =
         check_body(&state, &ctx.org_id, &body, saved.as_ref().map(|(_, s)| s)).await?;
+    // The hourly limit before the per-minute ones: a refused test uses none of their places.
+    let max = crate::alerting::limits::for_org(&state, &ctx.org_id).await?.max_messages_per_org_hour;
+    if outbox::sent_last_hour(&state, &ctx.org_id).await? >= max {
+        return Err(ApiError::rate_limited(
+            format!("this organization sent its {max} messages for this hour"),
+            std::time::Duration::from_secs(60),
+        )
+        .because("alerts.messages_per_hour")
+        .param("max", max));
+    }
     let now_mono = state.clock.monotonic_ms();
     let key = match &saved {
         Some((id, _)) => format!("alert-test:{id}"),
@@ -1209,15 +1219,6 @@ pub async fn test_form(
     state.alerting.org_tests.try_acquire(&org_key, &org_key, now_mono).map_err(|wait| {
         ApiError::rate_limited(format!("at most {TESTS_PER_ORG_MINUTE} test sends per minute and organization"), wait)
     })?;
-    let max = crate::alerting::limits::for_org(&state, &ctx.org_id).await?.max_messages_per_org_hour;
-    if outbox::sent_last_hour(&state, &ctx.org_id).await? >= max {
-        return Err(ApiError::rate_limited(
-            format!("this organization sent its {max} messages for this hour"),
-            std::time::Duration::from_secs(60),
-        )
-        .because("alerts.messages_per_hour")
-        .param("max", max));
-    }
     let id = saved.as_ref().map(|(id, _)| id.clone()).unwrap_or_default();
     // The form's own secret, else the stored one of the saved contact point (by its id).
     let form_secret = match body.kind.as_str() {

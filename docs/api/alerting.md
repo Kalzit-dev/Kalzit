@@ -1012,7 +1012,8 @@ are checked exactly as a save checks them, with the same reasons at the same fie
 check, Kalzit itself and metadata addresses, the network profile, "Don't verify certificate" only
 for an `https://` address and only when the form has it, Jira's settings). The message goes the
 same way as every message: through the network profile or alerting's outbound proxy, within the
-largest webhook payload. The same limits apply: 5 per minute and contact point (for a new one, per
+largest webhook payload. A form that does not pass these checks is refused before any limit
+counts it. The same limits apply: 5 per minute and contact point (for a new one, per
 person), 20 per minute and organization (`429 rate_limited`), and no test while the organization
 sent its `alerting.max_messages_per_org_hour` messages for the hour (`429`, reason
 `alerts.messages_per_hour`, param `max`); the test itself does not count towards that limit.
