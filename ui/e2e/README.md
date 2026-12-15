@@ -18,7 +18,7 @@ checks of one box at a time (overflow, overlap) cannot see. The kit components m
 | `data-layout="popup"`                                                            | `Menu`, the `Select` popup, `Dialog`                           | `popup-outside-viewport`, `popup-away-from-trigger` (more than 24 px from the control that opened it)                              |
 
 `layout-rules.spec.ts` runs them on every main page (`support/pages.ts`) and on an organization
-and a team page, at 360, 768, 1280 and 2560 px, in the light and the dark theme, and once more with
+and a team page, at 360, 768, 900, 1280, 1500 and 2560 px, in the light and the dark theme, and once more with
 the first menu of the header's actions open. It measures once the page holds still (two
 measurements a frame apart agree), in the page (`measureLayout`), and judges the boxes in Node
 (`judge`), so the rules are plain functions with unit tests (`support/layout-rules.test.ts`, run
@@ -45,6 +45,31 @@ list sorted, unique and pointing at real rules and widths.
 4. Run `layout-rules.spec.ts`; list what main shows in `layout-rules.known.json` with findings in
    `docs/quality/ui/sentinels.md`, or fix it in the same pull request.
 
+## Focus rings and frames
+
+Two geometric rules (`support/frame-rules.ts`, unit tests in `support/frame-rules.test.ts`) run
+on every page of the sweep's list (`sweep/pages.ts`, held against the router), each in a spec of
+its own with a ratchet list beside it (`<spec>.known.json`, same format and rules as
+`layout-rules.known.json`):
+
+| Spec                  | Rule                | What it checks                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `focus-rings.spec.ts` | `ring-clipped`      | The focus ring (outline with its offset, or a box-shadow with a spread) lies inside every ancestor that clips (`overflow` not `visible`, `contain: paint`), at 1280 and 1500 px, in three states: Tab through the page; a click on the entry of the current page, then ArrowDown; `element.focus()` on every focusable element after a key press. An element scrolled half out of its list is not counted. |
+| `frames.spec.ts`      | `box-outside-frame` | Every element lies inside the padding box of its nearest ancestor that draws a frame on that side (a border, a background of its own, a shadow), at 360, 900, 1280, 1500 and 2560 px. Positioned content (popups, badges), the inside of SVG and canvas, and sides that clip are left out.                                                                                                                 |
+
+Four pages of each run in the fast gate (`@smoke`: general settings, account, Start, a
+dashboard); the rest in the full suite.
+
+## Stale chunks
+
+`stale-chunk.spec.ts` (`@smoke`) opens a page, then answers 404 for every file under `/assets/`
+the page has not loaded (what a release does to a tab opened before it), and follows a link to a
+page in another part. Within 10 s the page shows the new page (a reload loads the new build: from
+the first new document on, every file is there again) or a message with a way out; never an empty
+`main`, never the old page frozen. Each case also has to meet a missing file, or it proves
+nothing. A case that does not hold yet is listed in `stale-chunk.known.json` with its reason; it
+must then still fail, and once it holds the test fails until the entry is removed.
+
 ## Glitch sentinels
 
 `support/glitches.ts` and the `glitches` fixture in `support/test.ts` watch every test, without
@@ -58,6 +83,8 @@ changes to the specs. A probe in every document (an init script) records:
 | `scroll-jump`       | A scroll of 200 px or more with no input and no route change in the second before and no input in the 500 ms after (Playwright scrolls an element into view, then clicks)                                               |
 | `error-toast`       | An error toast                                                                                                                                                                                                          |
 | `duplicate-request` | The same POST, PUT, PATCH or DELETE (address and body) twice within one second in one document of a page (a route change inside the app stays in it); POSTs to `READ_ONLY_POST_ROUTES` are left out                     |
+| `chunk-load-failed` | A file of the app the server did not find (404 under `/assets/`), Vite's `vite:preloadError`, or a rejected import ("dynamically imported module", "Unable to preload"); gates from the start                           |
+| `blank-main`        | `main` (or the body, on pages without one) without visible text or a picture 4 s after a navigation (a new document or a route change); reports only until calibrated                                                   |
 
 The thresholds are fixed (`THRESHOLDS`), far from what a healthy page does, so a busy machine does
 not change the verdict. Records go to the runner as they happen and are read once more from the
@@ -68,7 +95,11 @@ A test that causes a finding on purpose declares it, with a reason:
 
 ```ts
 test("a conflict shows an error", async ({ page, glitches }) => {
-  glitches.allow("error-toast", /changed meanwhile/, "the test provokes the conflict");
+  glitches.allow(
+    "error-toast",
+    /changed meanwhile/,
+    "the test provokes the conflict",
+  );
   // ...
 });
 ```
@@ -88,7 +119,7 @@ Every run writes `glitches.json` and `glitches.md` into its output folder (`e2e/
 findings the run did not show (fixed, or a page the run did not visit) and the declarations that
 matched nothing. Each test counts once, also when it ran again.
 
-All categories report only. `GATING` in `support/glitch-policy.ts` switches a category to failing
+All categories but `chunk-load-failed` report only (a consistent build never misses one of its own files, so that one gates from the start; `stale-chunk.spec.ts` declares what it provokes). `GATING` in `support/glitch-policy.ts` switches a category to failing
 the test that causes a new finding; a unit test allows that only once the category has no known
 findings left. So: fix the known findings of a category, remove their entries, then switch it on.
 A category in `UNCALIBRATED` may not gate at all: `long-frame` stays there until its threshold is

@@ -13,6 +13,12 @@ export const GATING: Readonly<Record<Category, boolean>> = {
   "scroll-jump": false,
   "error-toast": false,
   "duplicate-request": false,
+  // Gating from the start: a consistent build never misses one of its own files, so any finding
+  // is a broken build or a test that provokes it (stale-chunk.spec.ts declares its own).
+  "chunk-load-failed": true,
+  // Reports first: the time a page may take to show something is not calibrated on the CI
+  // machines yet (THRESHOLDS.blankMainMs).
+  "blank-main": false,
 };
 
 /**
@@ -21,7 +27,7 @@ export const GATING: Readonly<Record<Category, boolean>> = {
  * docs/quality/ui/sentinels.md). An entry leaves this list once its threshold is calibrated on the
  * CI machines, as budget.spec.ts does for its budgets; a unit test holds it.
  */
-export const UNCALIBRATED: readonly Category[] = ["long-frame"];
+export const UNCALIBRATED: readonly Category[] = ["long-frame", "blank-main"];
 
 /**
  * The findings on main when the sentinels came (docs/quality/ui/sentinels.md), by key. The report

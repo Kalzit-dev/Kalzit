@@ -26,11 +26,17 @@ export const RULES = [
   "text-overflow",
   "popup-outside-viewport",
   "popup-away-from-trigger",
+  // Judged in frame-rules.ts, by focus-rings.spec.ts and frames.spec.ts with lists of their own.
+  "ring-clipped",
+  "box-outside-frame",
 ] as const;
 export type Rule = (typeof RULES)[number];
 
-/** The widths the rules run at: a phone, a tablet, a laptop and a large monitor. */
-export const WIDTHS = [360, 768, 1280, 2560] as const;
+/**
+ * The widths the rules run at: a phone, a tablet, a small window (where settings rows wrap), a
+ * laptop, 1500 (a laptop at 125 %, the owner's own width) and a large monitor.
+ */
+export const WIDTHS = [360, 768, 900, 1280, 1500, 2560] as const;
 
 export interface Box {
   x: number;
@@ -455,7 +461,10 @@ export function ratchet(
 }
 
 /** The lines a failed ratchet reports, with what to do about each. */
-export function ratchetMessage(result: { unexpected: Seen[]; fixed: Known[] }): string {
+export function ratchetMessage(
+  result: { unexpected: Seen[]; fixed: Known[] },
+  list = "e2e/layout-rules.known.json",
+): string {
   const lines: string[] = [];
   for (const one of result.unexpected) {
     lines.push(
@@ -463,7 +472,7 @@ export function ratchetMessage(result: { unexpected: Seen[]; fixed: Known[] }): 
     );
   }
   for (const entry of result.fixed) {
-    lines.push(`fixed, remove it from e2e/layout-rules.known.json: ${keyOf(entry)}`);
+    lines.push(`fixed, remove it from ${list}: ${keyOf(entry)}`);
   }
   return lines.join("\n");
 }

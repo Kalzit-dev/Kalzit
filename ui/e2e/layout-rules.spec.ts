@@ -18,8 +18,8 @@ import { MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
- * The layout relation rules (support/layout-rules.ts) on every main page, at 360, 768, 1280 and
- * 2560 px, in the light and the dark theme, and with the first menu of the header's actions open.
+ * The layout relation rules (support/layout-rules.ts) on every main page, at 360, 768, 900, 1280,
+ * 1500 and 2560 px, in the light and the dark theme, and with the first menu of the header's actions open.
  * A violation fails the test unless it is known (layout-rules.known.json); a known one that is
  * gone fails it too, until its entry is removed, so the list only shrinks.
  */
