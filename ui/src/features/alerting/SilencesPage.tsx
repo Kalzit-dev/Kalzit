@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { TableScroll } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { fromWall, wallInput } from "../../lib/zonedTime";
@@ -150,103 +151,108 @@ export function SilencesPage() {
       ) : null}
       {shown.length === 0 ? null : (
         <div className="alert-card alert-table-wrap">
-          <table className="alert-table alert-table--stack" {...STACK_ROLES.table}>
-            <thead {...STACK_ROLES.rowgroup}>
-              <tr {...STACK_ROLES.row}>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.silences.column.status")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.silences.column.matchers")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.silences.column.window")}
-                </th>
-                <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
-                  {t("alerting.silences.column.affected")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.silences.column.by")}
-                </th>
-                {canWrite ? (
+          <TableScroll title={t("alerting.tab.silences")}>
+            <table className="alert-table alert-table--stack" {...STACK_ROLES.table}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
                   <th scope="col" {...STACK_ROLES.columnheader}>
-                    <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
+                    {t("alerting.silences.column.status")}
                   </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody {...STACK_ROLES.rowgroup}>
-              {shown.map((silence) => (
-                <tr key={silence.id} {...STACK_ROLES.row}>
-                  <td className="alert-table__lead" {...STACK_ROLES.cell}>
-                    <span className="alert-chip">
-                      {t(`alerting.silences.status.${silence.status}`)}
-                    </span>
-                  </td>
-                  <td className="alert-silence__what" {...STACK_ROLES.cell}>
-                    <span className="alert-labels">
-                      {silence.matchers.map((matcher) => (
-                        <span
-                          key={matcherText(matcher)}
-                          className="alert-chip alert-chip--mono"
-                          translate="no"
-                        >
-                          {matcherText(matcher)}
-                        </span>
-                      ))}
-                    </span>
-                    <span className="alert-sub">{silence.comment}</span>
-                  </td>
-                  <td {...STACK_ROLES.cell} data-label={t("alerting.silences.column.window")}>
-                    {silence.status === "expired"
-                      ? t("alerting.silences.endedAt", {
-                          at: time(silence.endedAt ?? silence.endsAt),
-                        })
-                      : silence.status === "pending"
-                        ? t("alerting.silences.fromTo", {
-                            from: time(silence.startsAt),
-                            to: time(silence.endsAt),
-                          })
-                        : t("alerting.silences.until", { at: time(silence.endsAt) })}
-                  </td>
-                  <td
-                    className="alert-num"
-                    {...STACK_ROLES.cell}
-                    data-label={t("alerting.silences.column.affected")}
-                  >
-                    {silence.status === "expired" ? "–" : (affected.get(silence.id) ?? "–")}
-                  </td>
-                  <td {...STACK_ROLES.cell} data-label={t("alerting.silences.column.by")}>
-                    {silence.createdByName ?? "–"}
-                  </td>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("alerting.silences.column.matchers")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("alerting.silences.column.window")}
+                  </th>
+                  <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
+                    {t("alerting.silences.column.affected")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("alerting.silences.column.by")}
+                  </th>
                   {canWrite ? (
-                    <td className="alert-table__tool alert-table__tool--end" {...STACK_ROLES.cell}>
-                      {silence.status === "expired" ? (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
-                          onClick={() => setAgain({ matchers: silence.matchers })}
-                        >
-                          {t("alerting.silences.again")}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
-                          aria-label={t("alerting.silences.endNamed", {
-                            matchers: silence.matchers.map(matcherText).join(", "),
-                          })}
-                          onClick={() => setEnding(silence)}
-                        >
-                          {t("alerting.silences.end")}
-                        </button>
-                      )}
-                    </td>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
+                    </th>
                   ) : null}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody {...STACK_ROLES.rowgroup}>
+                {shown.map((silence) => (
+                  <tr key={silence.id} {...STACK_ROLES.row}>
+                    <td className="alert-table__lead" {...STACK_ROLES.cell}>
+                      <span className="alert-chip">
+                        {t(`alerting.silences.status.${silence.status}`)}
+                      </span>
+                    </td>
+                    <td className="alert-silence__what" {...STACK_ROLES.cell}>
+                      <span className="alert-labels">
+                        {silence.matchers.map((matcher) => (
+                          <span
+                            key={matcherText(matcher)}
+                            className="alert-chip alert-chip--mono"
+                            translate="no"
+                          >
+                            {matcherText(matcher)}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="alert-sub">{silence.comment}</span>
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("alerting.silences.column.window")}>
+                      {silence.status === "expired"
+                        ? t("alerting.silences.endedAt", {
+                            at: time(silence.endedAt ?? silence.endsAt),
+                          })
+                        : silence.status === "pending"
+                          ? t("alerting.silences.fromTo", {
+                              from: time(silence.startsAt),
+                              to: time(silence.endsAt),
+                            })
+                          : t("alerting.silences.until", { at: time(silence.endsAt) })}
+                    </td>
+                    <td
+                      className="alert-num"
+                      {...STACK_ROLES.cell}
+                      data-label={t("alerting.silences.column.affected")}
+                    >
+                      {silence.status === "expired" ? "–" : (affected.get(silence.id) ?? "–")}
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("alerting.silences.column.by")}>
+                      {silence.createdByName ?? "–"}
+                    </td>
+                    {canWrite ? (
+                      <td
+                        className="alert-table__tool alert-table__tool--end"
+                        {...STACK_ROLES.cell}
+                      >
+                        {silence.status === "expired" ? (
+                          <button
+                            type="button"
+                            className="button button--ghost button--small"
+                            onClick={() => setAgain({ matchers: silence.matchers })}
+                          >
+                            {t("alerting.silences.again")}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="button button--ghost button--small"
+                            aria-label={t("alerting.silences.endNamed", {
+                              matchers: silence.matchers.map(matcherText).join(", "),
+                            })}
+                            onClick={() => setEnding(silence)}
+                          >
+                            {t("alerting.silences.end")}
+                          </button>
+                        )}
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
       <p className="alert-hint">{t("alerting.silences.footer")}</p>

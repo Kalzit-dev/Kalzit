@@ -6,6 +6,7 @@ import { LoadState } from "../../admin/components/Section";
 import { Segmented } from "../../settings/rows";
 import { type AiScope, type AiUsageRow, aiAdminKeys, fetchAiUsage } from "../adminApi";
 import "./ai-admin.css";
+import { TableScroll } from "../../../components/Table";
 import { dateTimeFormat } from "../../../lib/regionalFormat";
 
 export const USAGE_PERIODS = [7, 30] as const;
@@ -102,44 +103,46 @@ export function UsageCard({
         <p className="ai-card__body settings-hint">{t("ai.admin.usage.none", { days })}</p>
       ) : (
         <div className="ai-table-wrap">
-          <table className="ai-table">
-            <caption className="ai-table__caption">
-              {t("ai.admin.usage.summary", {
-                days,
-                requests: number.format(total.requests),
-                tokens: number.format(total.tokens),
-              })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("ai.admin.usage.day")}</th>
-                <th scope="col">{who}</th>
-                <th scope="col" className="ai-table__number">
-                  {t("ai.admin.usage.requests")}
-                </th>
-                <th scope="col" className="ai-table__number">
-                  {t("ai.admin.usage.inputTokens")}
-                </th>
-                <th scope="col" className="ai-table__number">
-                  {t("ai.admin.usage.outputTokens")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const id = row.orgId ?? row.userId ?? "";
-                return (
-                  <tr key={`${row.day}-${id}`}>
-                    <td>{dayFormat.format(new Date(`${row.day}T00:00:00Z`))}</td>
-                    <td>{nameOf(id)}</td>
-                    <td className="ai-table__number">{number.format(row.requests)}</td>
-                    <td className="ai-table__number">{number.format(row.inputTokens)}</td>
-                    <td className="ai-table__number">{number.format(row.outputTokens)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <TableScroll title={t("ai.admin.usage.title")}>
+            <table className="ai-table">
+              <caption className="ai-table__caption">
+                {t("ai.admin.usage.summary", {
+                  days,
+                  requests: number.format(total.requests),
+                  tokens: number.format(total.tokens),
+                })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("ai.admin.usage.day")}</th>
+                  <th scope="col">{who}</th>
+                  <th scope="col" className="ai-table__number">
+                    {t("ai.admin.usage.requests")}
+                  </th>
+                  <th scope="col" className="ai-table__number">
+                    {t("ai.admin.usage.inputTokens")}
+                  </th>
+                  <th scope="col" className="ai-table__number">
+                    {t("ai.admin.usage.outputTokens")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const id = row.orgId ?? row.userId ?? "";
+                  return (
+                    <tr key={`${row.day}-${id}`}>
+                      <td>{dayFormat.format(new Date(`${row.day}T00:00:00Z`))}</td>
+                      <td>{nameOf(id)}</td>
+                      <td className="ai-table__number">{number.format(row.requests)}</td>
+                      <td className="ai-table__number">{number.format(row.inputTokens)}</td>
+                      <td className="ai-table__number">{number.format(row.outputTokens)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
       {footer === undefined ? null : <div className="ai-card__foot">{footer}</div>}

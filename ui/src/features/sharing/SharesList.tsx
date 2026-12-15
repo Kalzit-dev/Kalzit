@@ -19,6 +19,7 @@ import {
 import { ExpiryDialog, RevokeDialog } from "./ShareDialogs";
 import "../admin/admin.css";
 import "./sharing.css";
+import { TableScroll } from "../../components/Table";
 
 type KindFilter = "all" | "link" | "snapshot" | "exploration";
 
@@ -174,139 +175,143 @@ export function SharesList({
         ) : null}
       </div>
       <div className="admin-table-card share-table-card">
-        <ContextMenu {...rowMenu.props} />
-        <table className="admin-table share-table" {...rowMenu.trigger}>
-          <thead>
-            <tr>
-              <th scope="col">{t("sharing.list.name")}</th>
-              <th scope="col" className="share-table__wide">
-                {t("sharing.list.kindColumn")}
-              </th>
-              {showCreator ? (
+        <TableScroll title={t("admin.shares.title")}>
+          <ContextMenu {...rowMenu.props} />
+          <table className="admin-table share-table" {...rowMenu.trigger}>
+            <thead>
+              <tr>
+                <th scope="col">{t("sharing.list.name")}</th>
                 <th scope="col" className="share-table__wide">
-                  {t("sharing.list.by")}
+                  {t("sharing.list.kindColumn")}
                 </th>
-              ) : null}
-              <th scope="col" className="share-table__wide">
-                {t("sharing.list.created")}
-              </th>
-              <th scope="col" className="share-table__mid">
-                {t("sharing.list.expires")}
-              </th>
-              <th scope="col" className="share-table__num share-table__mid">
-                {t("sharing.list.views")}
-              </th>
-              <th scope="col">{t("sharing.list.statusColumn")}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t("sharing.list.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((share) => {
-              const item = shareOf(share);
-              const shown = shownStatus(share, now);
-              const ended = shown === "expired" || shown === "revoked";
-              const name = shareName(t, share);
-              const org = orgName?.(share.orgId);
-              const detail =
-                shown === "suspended"
-                  ? suspendedText(t, item.suspendedReason)
-                  : shown === "revoked" && item.revokedAt !== null
-                    ? t("sharing.list.revokedOn", {
-                        date: dateText(item.revokedAt, dateLocale, timeZone),
-                      })
-                    : undefined;
-              return (
-                <tr
-                  key={keyOf(share)}
-                  className={ended ? "admin-table__row--ended" : undefined}
-                  {...rowMenu.row(keyOf(share))}
-                >
-                  <th scope="row" className="share-table__name">
-                    {share.kind === "snapshot" && !ended ? (
-                      <Link
-                        to="/dashboards/$dashboardId/snapshots/$snapshotId"
-                        params={{ dashboardId: item.dashboardId, snapshotId: item.id }}
-                        className="share-table__title"
-                      >
-                        {name}
-                      </Link>
-                    ) : (
-                      <span className="share-table__title">{name}</span>
-                    )}
-                    <span className="share-table__sub">
-                      {[
-                        share.kind === "snapshot"
-                          ? (item.dashboardTitle ?? t("sharing.list.hiddenDashboard"))
-                          : share.kind === "explorationSnapshot"
-                            ? (item.dashboardTitle ?? t("sharing.list.hiddenExploration"))
-                            : null,
-                        share.kind === "explorationLink" && share.link.failedAt !== null && !ended
-                          ? t("sharing.list.incomplete", {
-                              date: dateText(share.link.failedAt, dateLocale, timeZone),
-                            })
-                          : null,
-                        org,
-                        detail,
-                      ]
-                        .filter((part) => part !== null && part !== undefined)
-                        .join(" · ")}
-                    </span>
-                    {/* Where the card is too narrow for every column, their values stand here
-                        instead (sharing.css): kind and creator first, then expiry and views. */}
-                    <span className="share-table__sub share-table__fold-wide">
-                      {[kindText(t, share), showCreator ? item.createdByName : null]
-                        .filter((part) => part !== null)
-                        .join(" · ")}
-                    </span>
-                    <span className="share-table__sub share-table__fold-mid">
-                      {t("sharing.list.expiresOn", {
-                        date: dateText(item.expiresAt, dateLocale, timeZone),
-                      })}
-                      {" · "}
-                      {t("sharing.views", { count: number.format(item.views) })}
-                    </span>
+                {showCreator ? (
+                  <th scope="col" className="share-table__wide">
+                    {t("sharing.list.by")}
                   </th>
-                  <td className="share-table__nowrap share-table__wide">{kindText(t, share)}</td>
-                  {showCreator ? (
-                    <td className="share-table__nowrap share-table__wide">
-                      {item.createdByName ?? "–"}
+                ) : null}
+                <th scope="col" className="share-table__wide">
+                  {t("sharing.list.created")}
+                </th>
+                <th scope="col" className="share-table__mid">
+                  {t("sharing.list.expires")}
+                </th>
+                <th scope="col" className="share-table__num share-table__mid">
+                  {t("sharing.list.views")}
+                </th>
+                <th scope="col">{t("sharing.list.statusColumn")}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t("sharing.list.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((share) => {
+                const item = shareOf(share);
+                const shown = shownStatus(share, now);
+                const ended = shown === "expired" || shown === "revoked";
+                const name = shareName(t, share);
+                const org = orgName?.(share.orgId);
+                const detail =
+                  shown === "suspended"
+                    ? suspendedText(t, item.suspendedReason)
+                    : shown === "revoked" && item.revokedAt !== null
+                      ? t("sharing.list.revokedOn", {
+                          date: dateText(item.revokedAt, dateLocale, timeZone),
+                        })
+                      : undefined;
+                return (
+                  <tr
+                    key={keyOf(share)}
+                    className={ended ? "admin-table__row--ended" : undefined}
+                    {...rowMenu.row(keyOf(share))}
+                  >
+                    <th scope="row" className="share-table__name">
+                      {share.kind === "snapshot" && !ended ? (
+                        <Link
+                          to="/dashboards/$dashboardId/snapshots/$snapshotId"
+                          params={{ dashboardId: item.dashboardId, snapshotId: item.id }}
+                          className="share-table__title"
+                        >
+                          {name}
+                        </Link>
+                      ) : (
+                        <span className="share-table__title">{name}</span>
+                      )}
+                      <span className="share-table__sub">
+                        {[
+                          share.kind === "snapshot"
+                            ? (item.dashboardTitle ?? t("sharing.list.hiddenDashboard"))
+                            : share.kind === "explorationSnapshot"
+                              ? (item.dashboardTitle ?? t("sharing.list.hiddenExploration"))
+                              : null,
+                          share.kind === "explorationLink" && share.link.failedAt !== null && !ended
+                            ? t("sharing.list.incomplete", {
+                                date: dateText(share.link.failedAt, dateLocale, timeZone),
+                              })
+                            : null,
+                          org,
+                          detail,
+                        ]
+                          .filter((part) => part !== null && part !== undefined)
+                          .join(" · ")}
+                      </span>
+                      {/* Where the card is too narrow for every column, their values stand here
+                        instead (sharing.css): kind and creator first, then expiry and views. */}
+                      <span className="share-table__sub share-table__fold-wide">
+                        {[kindText(t, share), showCreator ? item.createdByName : null]
+                          .filter((part) => part !== null)
+                          .join(" · ")}
+                      </span>
+                      <span className="share-table__sub share-table__fold-mid">
+                        {t("sharing.list.expiresOn", {
+                          date: dateText(item.expiresAt, dateLocale, timeZone),
+                        })}
+                        {" · "}
+                        {t("sharing.views", { count: number.format(item.views) })}
+                      </span>
+                    </th>
+                    <td className="share-table__nowrap share-table__wide">{kindText(t, share)}</td>
+                    {showCreator ? (
+                      <td className="share-table__nowrap share-table__wide">
+                        {item.createdByName ?? "–"}
+                      </td>
+                    ) : null}
+                    <td className="share-table__date share-table__wide">
+                      {dateText(item.createdAt, dateLocale, timeZone)}
                     </td>
-                  ) : null}
-                  <td className="share-table__date share-table__wide">
-                    {dateText(item.createdAt, dateLocale, timeZone)}
-                  </td>
-                  <td className="share-table__date share-table__mid">
-                    {dateText(item.expiresAt, dateLocale, timeZone)}
-                  </td>
-                  <td className="share-table__num share-table__mid">{number.format(item.views)}</td>
-                  <td>
-                    <span className={`share-status share-status--${shown}`}>
-                      {t(STATUS_TEXT[shown])}
-                    </span>
-                  </td>
-                  <td className="share-table__actions">
-                    {ended || item.status === undefined ? null : (
-                      // One menu per row: two buttons each pushed the last column out of a
-                      // 1280 px window.
-                      <ToolbarMenu
-                        label={t("sharing.list.rowMenu", { name })}
-                        icon="more"
-                        entries={entriesOf(share)}
-                      />
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {rows.length === 0 ? (
-          <p className="share-table__empty">
-            {t(filtered ? "sharing.list.noMatch" : "sharing.list.none")}
-          </p>
-        ) : null}
+                    <td className="share-table__date share-table__mid">
+                      {dateText(item.expiresAt, dateLocale, timeZone)}
+                    </td>
+                    <td className="share-table__num share-table__mid">
+                      {number.format(item.views)}
+                    </td>
+                    <td>
+                      <span className={`share-status share-status--${shown}`}>
+                        {t(STATUS_TEXT[shown])}
+                      </span>
+                    </td>
+                    <td className="share-table__actions">
+                      {ended || item.status === undefined ? null : (
+                        // One menu per row: two buttons each pushed the last column out of a
+                        // 1280 px window.
+                        <ToolbarMenu
+                          label={t("sharing.list.rowMenu", { name })}
+                          icon="more"
+                          entries={entriesOf(share)}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {rows.length === 0 ? (
+            <p className="share-table__empty">
+              {t(filtered ? "sharing.list.noMatch" : "sharing.list.none")}
+            </p>
+          ) : null}
+        </TableScroll>
       </div>
       {/* Under the table it explains, never alone on a second line of the filters. */}
       <Hint>{t("sharing.list.kept")}</Hint>

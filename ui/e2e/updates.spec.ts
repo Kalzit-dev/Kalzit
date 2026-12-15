@@ -25,7 +25,10 @@ test("refuses a file that is not an update package and makes a backup on request
     buffer: Buffer.from("this is not a Kalzit update"),
   });
   await expect(page.getByText(/The release files are not valid/).first()).toBeVisible();
-  const history = page.getByRole("region", { name: t("admin.updates.history.title") });
+  const history = page.getByRole("region", {
+    name: t("admin.updates.history.title"),
+    exact: true,
+  });
   await expect(history.getByText(t("admin.updates.history.aborted")).first()).toBeVisible();
 
   // A backup copies the whole database (VACUUM INTO); on a busy Windows runner that has taken
