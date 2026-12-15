@@ -82,6 +82,30 @@ export function reloadForNewBuild(error?: unknown, deps: ReloadDeps = {}): boole
   return true;
 }
 
+/** The part of the router's history that holds the pages' leave guards. */
+export interface GuardedHistory {
+  _getBlockers: () => readonly { enableBeforeUnload?: (() => boolean) | boolean }[];
+}
+
+/**
+ * Whether a page holds unsaved changes: one of its leave guards (`useBlocker`, `useLeaveGuard`)
+ * would ask before a reload. Such a page never reloads by itself; the person reloads when ready.
+ */
+export function hasUnsavedChanges(history: GuardedHistory): boolean {
+  try {
+    return history
+      ._getBlockers()
+      .some(({ enableBeforeUnload }) =>
+        typeof enableBeforeUnload === "function"
+          ? enableBeforeUnload()
+          : enableBeforeUnload === true,
+      );
+  } catch {
+    // A guard that cannot answer counts as one holding changes.
+    return true;
+  }
+}
+
 /**
  * Vite reports a failed load of a page's code or styles as `vite:preloadError` before the import
  * fails. While a navigation waits for that page, reloading there gets the new version before
@@ -91,6 +115,7 @@ export function reloadForNewBuild(error?: unknown, deps: ReloadDeps = {}): boole
  * import fails and the error page shows (pages/StatusPages.tsx).
  */
 export function installStaleBuildReload(
+  /** A navigation waits for the page, and nothing on the current page is unsaved. */
   isNavigating: () => boolean,
   target: Pick<Window, "addEventListener"> = window,
   deps: ReloadDeps = {},

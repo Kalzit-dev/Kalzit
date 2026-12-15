@@ -4,7 +4,7 @@ import { isApiError } from "../api/client";
 import { AccessEnd, AccessLayout } from "../auth/AccessLayout";
 import { Button } from "../components/Button";
 import { useI18n } from "../i18n/i18n";
-import { isStaleBuildError, reloadForNewBuild } from "../lib/staleBuild";
+import { hasUnsavedChanges, isStaleBuildError, reloadForNewBuild } from "../lib/staleBuild";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 /**
@@ -47,13 +47,17 @@ export function ErrorPage(props: ErrorComponentProps) {
 function StaleBuildPage({ error }: { error: unknown }) {
   const { t } = useI18n();
   useDocumentTitle("errorPage.updated.title");
+  const router = useRouter();
+  // Read while drawing, before the failed page goes: its leave guards still say whether it held
+  // unsaved changes. Such a page is not reloaded by itself; the button leaves it to the person.
+  const [unsaved] = useState(() => hasUnsavedChanges(router.history));
   // Nothing while the page reloads; the message only when the reload was held back.
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState(unsaved);
   useEffect(() => {
-    if (!reloadForNewBuild(error)) {
+    if (!unsaved && !reloadForNewBuild(error)) {
       setHeld(true);
     }
-  }, [error]);
+  }, [error, unsaved]);
   if (!held) {
     return null;
   }

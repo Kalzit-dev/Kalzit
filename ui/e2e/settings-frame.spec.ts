@@ -121,11 +121,15 @@ for (const width of [900, 1280, 1500]) {
       ).toBeLessThanOrEqual(width);
 
       const list = page.locator(".settings-nav__list");
-      if (!(await list.isVisible())) {
-        // The narrow frame shows the select in place of the list.
+      if (width < 1000) {
+        // The frame is narrower than the list and a useful column: the select takes the list's
+        // place above the section, which has the whole width.
+        await expect(list).toBeHidden();
         await expect(page.locator(".settings-nav__select")).toBeVisible();
         continue;
       }
+      await expect(list).toBeVisible();
+      await expect(page.locator(".settings-nav__select")).toBeHidden();
       // A click, then a key that scrolls the section: no ring on the entry (the owner's path).
       const target = await list
         .locator(".settings-nav__link:not([aria-current])")
@@ -134,11 +138,20 @@ for (const width of [900, 1280, 1500]) {
       const other = list.locator(`.settings-nav__link[data-section="${target}"]`);
       await other.click();
       await expect(other).toHaveAttribute("aria-current", "page");
+      // The focus goes on from the new section's title, not from the list or the page's body.
+      await expect(page.locator(".settings-column h1")).toBeFocused();
       await page.keyboard.press("PageDown");
       expect(
         await page.evaluate(() => document.querySelector(".settings-nav :focus-visible") === null),
         `${path}: a click leaves no focus ring in the list`,
       ).toBe(true);
+      expect(
+        await page.evaluate(() => {
+          const title = document.querySelector(".settings-column h1");
+          return title === null ? "" : getComputedStyle(title).outlineStyle;
+        }),
+        `${path}: the title draws no ring after a key press either`,
+      ).toBe("none");
       // From the keyboard the current entry shows its ring, drawn inside the scrolling list.
       await list.locator('[aria-current="page"]').focus();
       await page.keyboard.press("ArrowDown");

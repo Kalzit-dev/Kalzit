@@ -1275,17 +1275,17 @@
   }
 
   /*
-   * The settings frame: section list, the column for settings (lists use --content-max-width),
-   * preview column, accent swatch and logo tile.
+   * The settings frame: section list, a reading column for long text (About's notes; the
+   * section column itself grows to --content-max-width), preview column, accent swatch and logo
+   * tile.
    */
   :root {
     --size-settings-nav: 15rem;
     --size-settings-column: 44rem;
     --size-settings-preview: 20rem;
     --size-settings-main: 62.5rem;
-    /* A setting's select: wide enough for a short word, capped so a long value is cut with "...". */
-    --size-settings-select-min: 10rem;
-    --size-settings-select-max: 22rem;
+    /* A setting's select and text field: one width, so the controls of a card share one edge. */
+    --size-settings-control: 16rem;
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
     --size-swatch: 1.625rem;

@@ -6,6 +6,7 @@ import {
   createRouter,
   Outlet,
   RouterProvider,
+  useBlocker,
 } from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,6 +15,7 @@ import { ErrorPage } from "../pages/StatusPages";
 import { expectConsoleOutput } from "../test/console";
 import { installFakeServer } from "../test/fakeServer";
 import {
+  hasUnsavedChanges,
   installStaleBuildReload,
   isStaleBuildError,
   RELOAD_MARK,
@@ -110,6 +112,34 @@ describe("a file of an older build", () => {
   });
 });
 
+/**
+ * A page holding unsaved changes when `dirty` is set: its guard asks before a reload, and lets
+ * moves inside the app through, as a page with a part of its own that loads later does.
+ */
+function Guarded({ dirty }: { dirty: boolean }) {
+  useBlocker({ shouldBlockFn: () => false, enableBeforeUnload: () => dirty });
+  return <Outlet />;
+}
+
+describe("unsaved changes", () => {
+  it("are what a leave guard would ask about before a reload", () => {
+    const history = (...guards: { enableBeforeUnload?: (() => boolean) | boolean }[]) => ({
+      _getBlockers: () => guards,
+    });
+    expect(hasUnsavedChanges(history())).toBe(false);
+    expect(hasUnsavedChanges(history({}, { enableBeforeUnload: false }))).toBe(false);
+    expect(hasUnsavedChanges(history({ enableBeforeUnload: () => false }))).toBe(false);
+    expect(hasUnsavedChanges(history({ enableBeforeUnload: true }))).toBe(true);
+    expect(hasUnsavedChanges(history({}, { enableBeforeUnload: () => true }))).toBe(true);
+    const broken = {
+      enableBeforeUnload: () => {
+        throw new Error("gone");
+      },
+    };
+    expect(hasUnsavedChanges(history(broken))).toBe(true);
+  });
+});
+
 describe("the error page for a page whose code is gone", () => {
   const reload = vi.fn();
   const location = window.location;
@@ -129,19 +159,29 @@ describe("the error page for a page whose code is gone", () => {
     sessionStorage.clear();
   });
 
-  function renderFailing(error: Error) {
-    const root = createRootRoute({ component: Outlet, errorComponent: ErrorPage });
-    const page = createRoute({
+  function renderFailing(error: Error, dirty = false) {
+    const root = createRootRoute({
+      component: () => <Guarded dirty={dirty} />,
+      errorComponent: ErrorPage,
+    });
+    // The page is open first, so its guard is in place; the next page's code is gone.
+    const start = createRoute({
       getParentRoute: () => root,
       path: "/",
+      component: () => <p>Start</p>,
+    });
+    const page = createRoute({
+      getParentRoute: () => root,
+      path: "/broken",
       component: () => {
         throw error;
       },
     });
     const router = createRouter({
-      routeTree: root.addChildren([page]),
+      routeTree: root.addChildren([start, page]),
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
+    void router.load().then(() => router.navigate({ to: "/broken" as "/" }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
       <QueryClientProvider client={client}>
@@ -164,6 +204,16 @@ describe("the error page for a page whose code is gone", () => {
     const button = await screen.findByRole("button", { name: "Reload" });
     expect(screen.getByRole("alert").textContent).toContain("This tab is older than the server");
     expect(reload).not.toHaveBeenCalled();
+    await userEvent.click(button);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expectConsoleOutput(/dynamically imported module/, /Error in route match/);
+  });
+
+  it("never reloads a page with unsaved changes by itself: the button leaves it to the person", async () => {
+    renderFailing(new TypeError(CHROMIUM), true);
+    const button = await screen.findByRole("button", { name: "Reload" });
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(RELOAD_MARK)).toBeNull();
     await userEvent.click(button);
     expect(reload).toHaveBeenCalledTimes(1);
     expectConsoleOutput(/dynamically imported module/, /Error in route match/);

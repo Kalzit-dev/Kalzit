@@ -1,4 +1,11 @@
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -238,6 +245,7 @@ function SectionList({
   const navigate = useNavigate();
   const listRef = useRef<HTMLUListElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const headingAfterPointer = useHeadingAfterPointer();
   const currentPath = current === undefined ? undefined : framePath(current);
   const shown = sections.map((section) => section.slug).join(" ");
 
@@ -355,7 +363,7 @@ function SectionList({
                   className="settings-nav__link"
                   data-section={path}
                   aria-current={path === currentPath ? "page" : undefined}
-                  onClick={blurAfterPointer}
+                  onClick={headingAfterPointer}
                 >
                   <span className="truncate" title={t(section.label)}>
                     {t(section.label)}
@@ -382,16 +390,53 @@ function SectionList({
   );
 }
 
+/** How long a section opened with the mouse may take to show its title, in frames. */
+const HEADING_WAIT_FRAMES = 120;
+
 /**
- * A section opened with the mouse or a tap leaves no focus behind on its entry: the browser
- * would draw the focus ring around it at the next key press (scrolling the page with the arrow
- * keys, say), and the arrow keys would move through the list instead of scrolling the section.
- * A click from the keyboard (Enter) keeps the focus where it is; `detail` counts pointer clicks.
+ * A section opened with the mouse or a tap takes the focus to its title: the entry keeps none,
+ * so the browser draws no focus ring around it at the next key press (scrolling with the arrow
+ * keys, say), the arrow keys scroll the section instead of moving through the list, and Tab goes
+ * on from the section's top. A click from the keyboard (Enter) keeps the focus on the entry;
+ * `detail` counts pointer clicks. The title is found once the new page has drawn (a page of its
+ * own, such as Members, loads first).
  */
-function blurAfterPointer(event: MouseEvent<HTMLAnchorElement>) {
-  if (event.detail > 0) {
-    event.currentTarget.blur();
-  }
+function useHeadingAfterPointer(): (event: MouseEvent<HTMLAnchorElement>) => void {
+  const router = useRouter();
+  const pending = useRef<() => void>(undefined);
+  useEffect(() => () => pending.current?.(), []);
+  return (event) => {
+    if (event.detail === 0) {
+      return;
+    }
+    const link = event.currentTarget;
+    link.blur();
+    pending.current?.();
+    let frame = 0;
+    let left = HEADING_WAIT_FRAMES;
+    const focusTitle = () => {
+      const title = document.querySelector<HTMLElement>(".settings-column h1");
+      // The focus went somewhere on purpose meanwhile: it stays there.
+      const free = document.activeElement === document.body || document.activeElement === null;
+      if (title !== null && free) {
+        if (!title.hasAttribute("tabindex")) {
+          title.tabIndex = -1;
+        }
+        title.focus({ preventScroll: true });
+      } else if (title === null && free && left > 0) {
+        left -= 1;
+        frame = requestAnimationFrame(focusTitle);
+      }
+    };
+    const stop = router.subscribe("onRendered", () => {
+      stop();
+      frame = requestAnimationFrame(focusTitle);
+    });
+    pending.current = () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
+  };
 }
 
 /** The read page in place of an administration page for Members or Teams, else null. */
