@@ -213,6 +213,8 @@
   "panels.bar.categoryLabels": "Category names",
   "panels.bar.categoryLabels.auto": "As many as fit",
   "panels.bar.categoryLabels.hidden": "Hidden",
+  "panels.bar.valuesLeftOut.one": "1 value has no room at its bar; the tooltip shows it.",
+  "panels.bar.valuesLeftOut.other": "{count} values have no room at their bars; the tooltip shows them.",
   "panels.orientation": "Orientation",
   "panels.orientation.horizontal": "Horizontal",
   "panels.orientation.vertical": "Vertical",

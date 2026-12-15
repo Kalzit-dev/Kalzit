@@ -1409,3 +1409,59 @@ async fn a_test_run_is_held_to_the_same_limits_and_rights_as_any_run() {
     assert_eq!(reason(&r), "reports.disabled", "{}", r.body);
     t.finish().await;
 }
+
+/// The fill colours of a PDF file's drawing commands, as sRGB bytes, and its text without spaces.
+fn pdf_colors_and_text(bytes: &[u8]) -> (Vec<(u8, u8, u8)>, String) {
+    let doc = lopdf::Document::load_mem(bytes).expect("a valid PDF file");
+    let pages: Vec<u32> = doc.get_pages().keys().copied().collect();
+    let mut colors = Vec::new();
+    for page in doc.get_pages().values() {
+        for op in doc.get_and_decode_page_content(*page).expect("the page's content").operations {
+            if !matches!(op.operator.as_str(), "rg" | "sc" | "scn") || op.operands.len() != 3 {
+                continue;
+            }
+            let c: Vec<u8> = op
+                .operands
+                .iter()
+                .filter_map(|o| o.as_float().ok())
+                .map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8)
+                .collect();
+            if let [r, g, b] = c[..] {
+                colors.push((r, g, b));
+            }
+        }
+    }
+    let text = doc.extract_text(&pages).expect("text").chars().filter(|c| !c.is_whitespace()).collect();
+    (colors, text)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_draws_the_bars_of_every_query() {
+    let mut t = TestApp::new().await;
+    let first = t.dashboard(None).await;
+    let board = t.call(&Who::Owner, Method::GET, &format!("/dashboards/{first}"), None).await;
+    let ds = board.body["model"]["panels"][0]["targets"][0]["datasourceId"].as_str().unwrap().to_string();
+    let target = |ref_id: &str, sql: &str| json!({ "refId": ref_id, "datasourceId": ds, "query": { "sql": sql } });
+    let model = json!({ "schemaVersion": 2, "title": "Balken", "timeRange": { "from": "now-6h", "to": "now" },
+        "panels": [{ "id": "b1", "type": "bar", "title": "Regionen", "grid": { "x": 0, "y": 0, "w": 24, "h": 8 },
+            "options": { "stacking": "normal", "showValues": true },
+            "fieldConfig": { "defaults": {}, "overrides": [
+                { "matcher": { "type": "name", "value": "betrag" }, "properties": { "color": "#102030" } },
+                { "matcher": { "type": "name", "value": "kosten" }, "properties": { "color": "#405060", "displayName": "Kosten" } }
+            ] },
+            "targets": [
+                target("A", "SELECT region, betrag FROM umsatz ORDER BY region"),
+                target("B", "SELECT region, betrag / 2 AS kosten FROM umsatz ORDER BY region")
+            ] }] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(t.report_body(&dashboard, json!([])))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", String::from_utf8_lossy(&r.bytes));
+    let (colors, text) = pdf_colors_and_text(&r.bytes);
+    assert!(text.contains("betrag") && text.contains("Kosten") && text.contains("Nord"), "{text}");
+    // Both queries' bars (Nord and Süd) and legend keys, each in its own colour.
+    let count = |c: (u8, u8, u8)| colors.iter().filter(|x| **x == c).count();
+    assert_eq!((count((0x10, 0x20, 0x30)), count((0x40, 0x50, 0x60))), (3, 3), "{colors:?}");
+    t.finish().await;
+}

@@ -1786,8 +1786,10 @@ impl Converter<'_> {
                         "horizontal bars became upright ones; Kalzit's bar chart has no horizontal form yet",
                     ));
                 }
-                if o.get("stacking").and_then(Value::as_str).is_some_and(|s| s != "none") {
-                    notes.push(note("bar_stacking", "stacked bars became bars side by side"));
+                if let Some(stacking) =
+                    o.get("stacking").and_then(Value::as_str).filter(|s| ["none", "normal", "percent"].contains(s))
+                {
+                    out.insert("stacking".into(), json!(stacking));
                 }
             }
             "histogram" => {
@@ -6303,7 +6305,8 @@ mod tests {
                   } }, "overrides": [] } },
                 { "id": 2, "type": "barchart", "title": "Bars", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
                   "datasource": { "type": "prometheus", "uid": "prom-uid" }, "targets": [{ "refId": "A", "expr": "up" }],
-                  "options": { "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["sum"] } },
+                  "options": { "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["sum"] },
+                               "stacking": "percent" },
                   "fieldConfig": { "defaults": { "custom": { "scaleDistribution": { "type": "log", "log": 10 } } } } }
             ]
         });
@@ -6336,6 +6339,9 @@ mod tests {
         assert_eq!(legend_note.params["calcs"], "delta, allValues");
         assert_eq!(panels[1]["options"]["legend"]["values"], json!(["sum"]));
         assert_eq!(panels[1]["fieldConfig"]["defaults"]["axisScale"], "log");
+        // Stacked bars stay stacked.
+        assert_eq!(panels[1]["options"]["stacking"], "percent");
+        assert!(!item(&c.report, "panel 2 \"Bars\"").notes.iter().any(|n| n.code == "bar_stacking"));
         // What was carried passes Kalzit's own checks, so no option fell back to the defaults.
         assert!(!notes.iter().any(|n| n.starts_with("options_default")), "{notes:?}");
     }

@@ -2,7 +2,10 @@
 //! and Linux. It draws close to the UI, not pixel for pixel: A4 landscape, a cover with the
 //! dashboard, time range and variable values, then one card per panel in the dashboard's order.
 //!
-//! Each result is drawn in its own shape: frames as time series, bars, stat values or a table,
+//! Each result is drawn in its own shape: frames as time series, bars, a pie, stat values or
+//! tables, every query of a panel in one chart as the UI draws it (bars of several queries stand
+//! side by side per category, or stacked; series take their names and colours from the panel's
+//! field options, `look`),
 //! documents as an indented tree excerpt, graphs as a static layout of nodes and edges. A panel
 //! whose result the renderer cannot draw in its type, or that failed, gets a placeholder with the
 //! reason; nothing is converted silently. Charts, tables and graphs are vector paths; text is
@@ -11,7 +14,7 @@
 //! Everything is bounded: at most 8 series per chart, 25 table rows, 40 lines of documents and
 //! 150 graph nodes per panel; what is left out is said under the panel.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
 use chrono::{NaiveDateTime, NaiveTime, TimeZone};
@@ -28,8 +31,9 @@ use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
 use super::gather::{Content, Gathered, PanelOut, Results};
+use super::look::{self, PALETTE, Rgb};
 use super::model::ReportLanguage;
-use crate::analysis::steps::number_at;
+use crate::analysis::steps::{NamedFrame, number_at};
 use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet};
 
 static LATIN: &[u8] = include_bytes!("../../assets/fonts/instrument-sans-latin.ttf");
@@ -55,6 +59,16 @@ pub const MAX_GRAPH_EDGES: usize = 2000;
 pub const MAX_DOCUMENTS: usize = 20;
 pub const MAX_POINTS: usize = 2000;
 pub const MAX_BARS: usize = 24;
+/// The key of `Results::totals` that holds a bar panel's categories before the cut.
+pub const BAR_CATEGORIES: &str = "#categories";
+/// Rows of a pie's result of categories that are read; the slices beyond `MAX_SLICES` are summed.
+pub const MAX_PIE_ROWS: usize = 1000;
+/// Slices a pie shows; the smallest of the rest are summed into one "other" slice (as the UI).
+const MAX_SLICES: usize = 20;
+/// Results of one panel drawn as tables, one below the other.
+const MAX_TABLES: usize = 3;
+/// A pie's diameter with its room, in points.
+const PIE_SIZE: f32 = 170.0;
 /// Spans a trace's waterfall shows.
 pub const MAX_SPANS: usize = 40;
 /// Characters of one text the renderer looks at; longer text is cut before it is measured.
@@ -65,7 +79,6 @@ const MAX_PANEL_TEXT_CHARS: usize = 20_000;
 pub const RENDER_DEADLINE: std::time::Duration = std::time::Duration::from_secs(60);
 const MAX_TEXT_LINES: usize = 30;
 
-type Rgb = (u8, u8, u8);
 /// The UI's light theme (`ui/src/styles/tokens.css`), as sRGB.
 const TEXT: Rgb = (23, 23, 26);
 const MUTED: Rgb = (87, 87, 95);
@@ -73,17 +86,6 @@ const BORDER: Rgb = (225, 225, 228);
 const GRID: Rgb = (238, 238, 241);
 const SURFACE: Rgb = (255, 255, 255);
 const BG: Rgb = (248, 248, 249);
-/// `--chart-1` to `--chart-8`.
-const PALETTE: [Rgb; 8] = [
-    (56, 128, 176),
-    (107, 66, 2),
-    (28, 97, 156),
-    (198, 113, 91),
-    (24, 89, 61),
-    (77, 18, 80),
-    (121, 95, 18),
-    (40, 40, 44),
-];
 
 /// A finished file.
 pub struct Rendered {
@@ -115,6 +117,11 @@ struct Words {
     more_edges: &'static str,
     more_spans: &'static str,
     more_bars: &'static str,
+    /// Values left out at their bars: one, several.
+    values_left_out: (&'static str, &'static str),
+    more_results: &'static str,
+    /// The pie slice that sums up the smallest ones.
+    other_slice: &'static str,
     document: &'static str,
     not_drawn: &'static str,
     shape_mismatch: &'static str,
@@ -142,6 +149,9 @@ const DE: Words = Words {
     more_edges: "weitere Beziehungen nicht gezeigt.",
     more_spans: "weitere Spans nicht gezeigt; als Tabelle mit dem Schritt spanTable.",
     more_bars: "weitere Kategorien nicht gezeigt.",
+    values_left_out: ("Wert hat an seinem Balken keinen Platz.", "Werte haben an ihren Balken keinen Platz."),
+    more_results: "weitere Ergebnisse nicht gezeigt (vollständig in der CSV-Datei).",
+    other_slice: "Sonstige",
     document: "Dokument",
     not_drawn: "Dieser Panel-Typ wird im PDF noch nicht gezeichnet; die Werte als Tabelle:",
     shape_mismatch: "Das Panel zeigt eine andere Ergebnisform als die Abfrage liefert",
@@ -168,6 +178,9 @@ const EN: Words = Words {
     more_edges: "more relationships not shown.",
     more_spans: "more spans not shown; as a table with the spanTable step.",
     more_bars: "more categories not shown.",
+    values_left_out: ("value does not fit at its bar.", "values do not fit at their bars."),
+    more_results: "more results not shown (all of them in the CSV file).",
+    other_slice: "Other",
     document: "Document",
     not_drawn: "This panel type is not drawn in PDF files yet; its values as a table:",
     shape_mismatch: "The panel shows another result shape than the query returns",
@@ -547,12 +560,56 @@ fn series_name(frame_name: &str, field: &crate::shapes::Field, frames: usize) ->
 struct Series {
     name: String,
     points: Vec<(i64, Option<f64>)>,
+    color: Rgb,
+}
+
+/// How the bars of one category stand: side by side, on each other, or on each other to 100 %
+/// (the bar panel's `stacking`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stacking {
+    None,
+    Normal,
+    Percent,
+}
+
+struct BarSeries {
+    name: String,
+    /// One value per category.
+    values: Vec<Option<f64>>,
+    color: Rgb,
 }
 
 struct BarData {
     categories: Vec<String>,
-    series: Vec<(String, Vec<Option<f64>>)>,
+    /// Every series; the first `MAX_SERIES` are drawn.
+    series: Vec<BarSeries>,
+    /// Categories not shown.
     more: usize,
+    /// Series not shown.
+    more_series: usize,
+    stacking: Stacking,
+    /// Each bar's value at its end, or inside its part of a stack, where it fits.
+    show_values: bool,
+}
+
+impl BarData {
+    /// The series drawn.
+    fn drawn(&self) -> &[BarSeries] {
+        &self.series[..self.series.len() - self.more_series]
+    }
+}
+
+struct Slice {
+    name: String,
+    value: f64,
+    color: Rgb,
+}
+
+/// One result drawn as a table: its reference id, the frame, and its rows before any cut.
+struct TablePart<'g> {
+    name: &'g str,
+    frame: &'g Frame,
+    total: usize,
 }
 
 struct Stat {
@@ -573,11 +630,15 @@ enum Body<'g> {
         more: usize,
     },
     Bars(BarData),
+    Pie {
+        slices: Vec<Slice>,
+        donut: bool,
+    },
     Stats(Vec<Stat>),
-    /// `total`: the rows before the result was cut to what is drawn.
+    /// Every table result (at most `MAX_TABLES`); `more`: the results left out.
     Table {
-        frame: &'g Frame,
-        total: usize,
+        tables: Vec<TablePart<'g>>,
+        more: usize,
         note: Option<&'static str>,
     },
     Documents {
@@ -681,9 +742,11 @@ fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
 
 fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: Tz, w: &Words) -> Body<'g> {
     let frames = results.frames.len();
+    let config = look::FieldConfig::parse(&panel.field_config);
     match kind {
         "timeseries" => {
             let mut series = Vec::new();
+            let mut options = Vec::new();
             for f in &results.frames {
                 let Some(time) = f.frame.fields().iter().find(|x| is_time(x.field_type)) else { continue };
                 for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
@@ -698,42 +761,35 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
                         let step = points.len().div_ceil(MAX_POINTS);
                         points = points.into_iter().step_by(step).collect();
                     }
-                    series.push(Series { name: series_name(&f.name, field, frames), points });
+                    let o = config.options_for(&field.name, field.labels.as_ref(), None);
+                    let name = o.display_name.clone().unwrap_or_else(|| series_name(&f.name, field, frames));
+                    series.push(Series { name, points, color: PALETTE[0] });
+                    options.push(o);
                 }
             }
             if series.is_empty() {
                 return table(results, None);
             }
-            let more = series.len().saturating_sub(MAX_SERIES);
+            // A lone series without a colour of its own takes the monochrome look, as in the UI.
+            let count = series.len();
+            for (i, (s, o)) in series.iter_mut().zip(&options).enumerate() {
+                s.color = o.series_color(i, count, count == 1);
+            }
+            let more = count.saturating_sub(MAX_SERIES);
             series.truncate(MAX_SERIES);
             Body::Lines { series, more }
         }
-        "bar" => {
-            let f = &results.frames[0].frame;
-            let label = f
-                .fields()
-                .iter()
-                .find(|x| x.field_type == FieldType::String)
-                .or_else(|| f.fields().iter().find(|x| is_time(x.field_type)));
-            let values: Vec<&crate::shapes::Field> =
-                f.fields().iter().filter(|x| is_numeric(x.field_type)).take(4).collect();
-            if values.is_empty() {
-                return table(results, None);
+        "bar" => match bar_data(panel, results, &config, zone) {
+            Some(data) => Body::Bars(data),
+            None => table(results, None),
+        },
+        "piechart" => {
+            let slices = pie_slices(panel, results, &config, zone, w);
+            if slices.is_empty() {
+                return Body::Placeholder { message: w.no_data.into(), code: "reports.no_data".into() };
             }
-            let rows = f.rows();
-            let shown = rows.min(MAX_BARS);
-            let categories = (0..shown)
-                .map(|i| match label {
-                    Some(l) => cell(&l.values[i], l.field_type, zone, ReportLanguage::En),
-                    None => (i + 1).to_string(),
-                })
-                .collect();
-            let series = values
-                .iter()
-                .map(|v| (series_name("", v, 1), v.values.iter().take(shown).map(number_at).collect()))
-                .collect();
-            let total = results.totals.get(&results.frames[0].name).copied().unwrap_or(rows);
-            Body::Bars(BarData { categories, series, more: total.saturating_sub(shown) })
+            let donut = panel.options.get("pieType").and_then(Value::as_str) == Some("donut");
+            Body::Pie { slices, donut }
         }
         "stat" | "gauge" | "bargauge" => {
             // Reduced while gathering already: each field holds the one value.
@@ -760,10 +816,262 @@ fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: T
     }
 }
 
-/// The first table result as a table, with its rows before any cut.
+/// The field a bar panel's result names its categories with: its first text field, else its
+/// time field; none means the row numbers.
+fn bar_label(frame: &Frame) -> Option<&crate::shapes::Field> {
+    let fields = frame.fields();
+    fields.iter().find(|x| x.field_type == FieldType::String).or_else(|| fields.iter().find(|x| is_time(x.field_type)))
+}
+
+/// The categories of a bar panel's results, as the UI's `barData` makes them.
+pub struct BarCategories {
+    /// Per category drawn (at most the `max` asked for), the result and row it was made from.
+    pub origins: Vec<(usize, usize)>,
+    /// Per result, the category of each of its rows (None for a row beyond `max`); None for a
+    /// result without values, which takes no part.
+    pub slots: Vec<Option<Vec<Option<usize>>>>,
+    /// The categories of all results, those beyond `max` included.
+    pub total: usize,
+}
+
+/// Every result with values takes part: results with the same category names share them, so
+/// query A's "Nord" and query B's "Nord" stand in one group (a name a result has twice is matched
+/// in order), and names only a later result has come after the others.
+pub fn bar_categories(frames: &[NamedFrame], max: usize) -> BarCategories {
+    let mut origins = Vec::new();
+    let mut slots = Vec::with_capacity(frames.len());
+    let mut known: HashMap<(String, usize), Option<usize>> = HashMap::new();
+    for (index, f) in frames.iter().enumerate() {
+        if !f.frame.fields().iter().any(|x| is_numeric(x.field_type)) {
+            slots.push(None);
+            continue;
+        }
+        let label = bar_label(&f.frame);
+        let mut seen: HashMap<String, usize> = HashMap::new();
+        let mut rows = Vec::with_capacity(f.frame.rows());
+        for row in 0..f.frame.rows() {
+            let name = match label.and_then(|l| l.values.get(row)) {
+                Some(Value::String(s)) => s.clone(),
+                Some(other) => other.to_string(),
+                None => (row + 1).to_string(),
+            };
+            let nth = seen.entry(name.clone()).or_insert(0);
+            let key = (name, *nth);
+            *nth += 1;
+            let slot = *known.entry(key).or_insert_with(|| {
+                (origins.len() < max).then(|| {
+                    origins.push((index, row));
+                    origins.len() - 1
+                })
+            });
+            rows.push(slot);
+        }
+        slots.push(Some(rows));
+    }
+    BarCategories { origins, slots, total: known.len() }
+}
+
+/// Names of several results' series: a name that repeats is told apart by its result's
+/// reference id ("value (B)"), or its place among them when the ids repeat (`distinctSeriesNames`).
+/// Names a display name fixed stay as they are.
+fn distinct_names(names: &mut [String], fixed: &[bool], refs: &[&str]) {
+    let mut groups: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, name) in names.iter().enumerate() {
+        if !fixed[i] {
+            groups.entry(name.clone()).or_default().push(i);
+        }
+    }
+    for (name, members) in groups {
+        if members.len() < 2 {
+            continue;
+        }
+        let ids: std::collections::BTreeSet<&str> = members.iter().map(|i| refs[*i]).collect();
+        let by_ref = ids.len() == members.len();
+        for (n, i) in members.iter().enumerate() {
+            names[*i] = if by_ref { format!("{name} ({})", refs[*i]) } else { format!("{name} ({})", n + 1) };
+        }
+    }
+}
+
+/// The bars of every result, as the UI draws them (`barData`): each value field of each result is
+/// one series with a bar per category.
+fn bar_data(panel: &PanelOut, results: &Results, config: &look::FieldConfig, zone: Tz) -> Option<BarData> {
+    let cats = bar_categories(&results.frames, MAX_BARS);
+    let mut names = Vec::new();
+    let mut fixed = Vec::new();
+    let mut refs = Vec::new();
+    let mut options = Vec::new();
+    let mut values = Vec::new();
+    for (f, slots) in results.frames.iter().zip(&cats.slots) {
+        let Some(slots) = slots else { continue };
+        for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
+            let o = config.options_for(&field.name, field.labels.as_ref(), None);
+            let mut row_values = vec![None; cats.origins.len()];
+            for (row, slot) in slots.iter().enumerate() {
+                if let Some(slot) = slot {
+                    row_values[*slot] = field.values.get(row).and_then(number_at);
+                }
+            }
+            fixed.push(o.display_name.is_some());
+            names.push(o.display_name.clone().unwrap_or_else(|| series_name("", field, 1)));
+            refs.push(f.name.as_str());
+            options.push(o);
+            values.push(row_values);
+        }
+    }
+    if names.is_empty() {
+        return None;
+    }
+    if cats.slots.iter().flatten().count() > 1 {
+        distinct_names(&mut names, &fixed, &refs);
+    }
+    // One series without a colour of its own is drawn in the monochrome look; several keep the
+    // palette.
+    let count = names.len();
+    let series: Vec<BarSeries> = names
+        .into_iter()
+        .zip(values)
+        .zip(&options)
+        .enumerate()
+        .map(|(i, ((name, values), o))| BarSeries { name, values, color: o.series_color(i, count, count == 1) })
+        .collect();
+    // Every series counts for the stacks (a share to 100 % is of all of them); the first
+    // `MAX_SERIES` are drawn and the rest are named in a note.
+    let more_series = count.saturating_sub(MAX_SERIES);
+    let categories = cats
+        .origins
+        .iter()
+        .map(|(f, row)| {
+            let frame = &results.frames[*f].frame;
+            match bar_label(frame).and_then(|l| l.values.get(*row).map(|v| (l, v))) {
+                Some((l, v)) => cell(v, l.field_type, zone, ReportLanguage::En),
+                None => (row + 1).to_string(),
+            }
+        })
+        .collect::<Vec<_>>();
+    let total = results.totals.get(BAR_CATEGORIES).copied().unwrap_or(cats.total);
+    let stacking = match panel.options.get("stacking").and_then(Value::as_str) {
+        Some("normal") => Stacking::Normal,
+        Some("percent") => Stacking::Percent,
+        _ => Stacking::None,
+    };
+    Some(BarData {
+        more: total.saturating_sub(categories.len()),
+        categories,
+        series,
+        more_series,
+        stacking,
+        show_values: panel.options.get("showValues").and_then(Value::as_bool) == Some(true),
+    })
+}
+
+/// A pie's result of categories: a text field, several rows and a value field; it gives one slice
+/// per row. Every other result gives one slice per value field, reduced.
+pub fn pie_by_rows(frame: &Frame) -> bool {
+    frame.rows() > 1
+        && frame.fields().iter().any(|x| x.field_type == FieldType::String)
+        && frame.fields().iter().any(|x| is_numeric(x.field_type))
+}
+
+/// The slices of every result, as the UI's `pieSlices` makes them: negative and missing values
+/// have no share of a whole and are left out; beyond `MAX_SLICES` the smallest are summed.
+fn pie_slices(panel: &PanelOut, results: &Results, config: &look::FieldConfig, zone: Tz, w: &Words) -> Vec<Slice> {
+    // Each slice: name, value, its options, and the colour its value's mapping or threshold step
+    // gives it, which wins over the options' colours (`pieSlices`).
+    let mut slices: Vec<(String, f64, look::Options, Option<Rgb>)> = Vec::new();
+    let mut refs: Vec<&str> = Vec::new();
+    for f in results.frames.iter().filter(|f| pie_by_rows(&f.frame)) {
+        let fields = f.frame.fields();
+        let (Some(label), Some(field)) = (
+            fields.iter().find(|x| x.field_type == FieldType::String),
+            fields.iter().find(|x| is_numeric(x.field_type)),
+        ) else {
+            continue;
+        };
+        for (raw, cell_value) in label.values.iter().zip(&field.values) {
+            let Some(value) = number_at(cell_value).filter(|v| *v > 0.0) else { continue };
+            let name = cell(raw, label.field_type, zone, ReportLanguage::En);
+            // An override for the field colours all its slices, one for a name that slice.
+            let o = config.options_for(&field.name, field.labels.as_ref(), Some(&name));
+            let shown = o.value_color(cell_value, (0.0, 100.0));
+            slices.push((name, value, o, shown));
+            refs.push(f.name.as_str());
+        }
+    }
+    // The same name from several results is told apart by the result ("Nord (A)").
+    let mut from: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
+    for (i, (name, ..)) in slices.iter().enumerate() {
+        from.entry(name.as_str()).or_default().insert(refs[i]);
+    }
+    let repeated: std::collections::BTreeSet<String> =
+        from.into_iter().filter(|(_, r)| r.len() > 1).map(|(n, _)| n.to_string()).collect();
+    for (i, slice) in slices.iter_mut().enumerate() {
+        if repeated.contains(&slice.0) {
+            slice.0 = format!("{} ({})", slice.0, refs[i]);
+        }
+    }
+    let reducer =
+        if results.reduced { "first" } else { panel.options.get("reducer").and_then(Value::as_str).unwrap_or("last") };
+    for f in results.frames.iter().filter(|f| !pie_by_rows(&f.frame)) {
+        for field in f.frame.fields().iter().filter(|x| is_numeric(x.field_type)) {
+            let values: Vec<f64> = field.values.iter().filter_map(number_at).collect();
+            let Some(value) = reduce(&values, reducer).filter(|v| *v > 0.0) else { continue };
+            let o = config.options_for(&field.name, field.labels.as_ref(), None);
+            let name = o.display_name.clone().unwrap_or_else(|| series_name("", field, 1));
+            // The field's range as a reduced value is shown against (`defaultRange`).
+            let (lo, hi) = values.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(*v), b.max(*v)));
+            let range = (lo.min(0.0), if hi > 0.0 { hi } else { 1.0 });
+            let shown = o.value_color(&Value::from(value), range);
+            slices.push((name, value, o, shown));
+        }
+    }
+    let mut other = None;
+    if slices.len() > MAX_SLICES {
+        slices.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let rest: f64 = slices[MAX_SLICES - 1..].iter().map(|s| s.1).sum();
+        slices.truncate(MAX_SLICES - 1);
+        other = Some(Slice { name: w.other_slice.to_string(), value: rest, color: look::NEUTRAL });
+    }
+    let count = slices.len() + usize::from(other.is_some());
+    slices
+        .into_iter()
+        .enumerate()
+        .map(|(i, (name, value, o, shown))| Slice {
+            name,
+            value,
+            color: shown.unwrap_or_else(|| o.series_color(i, count, false)),
+        })
+        .chain(other)
+        .collect()
+}
+
+/// Every table result as a table (at most `MAX_TABLES`), each with its rows before any cut.
 fn table<'g>(results: &'g Results, note: Option<&'static str>) -> Body<'g> {
-    let f = &results.frames[0];
-    Body::Table { frame: &f.frame, total: results.totals.get(&f.name).copied().unwrap_or(f.frame.rows()), note }
+    let tables = results
+        .frames
+        .iter()
+        .take(MAX_TABLES)
+        .map(|f| TablePart {
+            name: &f.name,
+            frame: &f.frame,
+            total: results.totals.get(&f.name).copied().unwrap_or(f.frame.rows()),
+        })
+        .collect();
+    Body::Table { tables, more: results.frames.len().saturating_sub(MAX_TABLES), note }
+}
+
+/// Rows each table of a card shows: all of one, fewer when several share the card.
+fn table_rows(tables: usize) -> usize {
+    if tables <= 1 { MAX_TABLE_ROWS } else { (MAX_TABLE_ROWS / tables).max(5) }
+}
+
+/// The height of one table of a card: its name when there are several, its header and rows, and
+/// the line under it.
+fn table_height(part: &TablePart<'_>, tables: usize) -> f32 {
+    let rows = part.frame.rows().min(table_rows(tables));
+    let cut = part.total > rows;
+    let head = if tables > 1 { 16.0 } else { 0.0 };
+    head + ROW_H * (rows as f32 + 1.0) + note_h(usize::from(cut))
 }
 
 pub fn reduce(values: &[f64], reducer: &str) -> Option<f64> {
@@ -933,12 +1241,13 @@ fn body_height(body: &Body<'_>, fonts: &Fonts, w: f32) -> f32 {
         Body::Lines { series, more } => {
             170.0 + legend_height(fonts, series.iter().map(|s| s.name.as_str()), w) + note_h(*more)
         }
-        Body::Bars(b) => 190.0 + legend_height(fonts, b.series.iter().map(|s| s.0.as_str()), w) + note_h(b.more),
+        Body::Bars(b) => 190.0 + legend_height(fonts, b.drawn().iter().map(|s| s.name.as_str()), w) + bar_notes_h(b),
+        Body::Pie { slices, .. } => pie_height(slices.len()),
         Body::Stats(stats) => 58.0 * stats.len().div_ceil(4) as f32,
-        Body::Table { frame, total, note } => {
-            let rows = frame.rows().min(MAX_TABLE_ROWS);
-            let cut = *total > rows;
-            ROW_H * (rows as f32 + 1.0) + note_h(usize::from(cut)) + if note.is_some() { 18.0 } else { 0.0 }
+        Body::Table { tables, more, note } => {
+            tables.iter().map(|t| table_height(t, tables.len())).sum::<f32>()
+                + note_h(*more)
+                + if note.is_some() { 18.0 } else { 0.0 }
         }
         Body::Documents { lines, more } => LINE_H * lines.len() as f32 + note_h(*more),
         Body::Trace { rows, more, .. } => 14.0 + ROW_H * rows.len() as f32 + note_h(*more),
@@ -958,6 +1267,16 @@ fn body_height(body: &Body<'_>, fonts: &Fonts, w: f32) -> f32 {
 
 fn note_h(more: usize) -> f32 {
     if more > 0 { 16.0 } else { 0.0 }
+}
+
+/// The notes under bars: categories and series not shown, and room for the values left out.
+fn bar_notes_h(b: &BarData) -> f32 {
+    note_h(b.more) + note_h(b.more_series) + note_h(usize::from(b.show_values))
+}
+
+/// A pie and its legend beside it, a line per slice.
+fn pie_height(slices: usize) -> f32 {
+    PIE_SIZE.max(14.0 * slices as f32 + 8.0)
 }
 
 fn legend_height<'a>(fonts: &Fonts, names: impl Iterator<Item = &'a str>, w: f32) -> f32 {
@@ -1147,9 +1466,10 @@ fn draw_card(
         Body::Lines { series, more } => {
             draw_lines(pen, series, *more, bx, by, bw, bh, zone, lang, words, panel.unit.as_deref())
         }
-        Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, lang, words),
+        Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, lang, words, panel.unit.as_deref()),
+        Body::Pie { slices, donut } => draw_pie(pen, slices, *donut, bx, by, bw, lang, panel.unit.as_deref()),
         Body::Stats(stats) => draw_stats(pen, stats, bx, by, bw, lang, panel.unit.as_deref()),
-        Body::Table { frame, total, note } => draw_table(pen, frame, *total, *note, bx, by, bw, bh, zone, lang, words),
+        Body::Table { tables, more, note } => draw_tables(pen, tables, *more, *note, bx, by, bw, bh, zone, lang, words),
         Body::Documents { lines, more } => draw_documents(pen, lines, *more, bx, by, bw, words),
         Body::Graph { graph, groups: Some(summary), .. } => {
             draw_groups(pen, graph, summary, bx, by, bw, bh, lang, words)
@@ -1295,16 +1615,22 @@ fn tick_label(ms: i64, format: &str, zone: Tz, lang: ReportLanguage) -> String {
     }
 }
 
-fn draw_legend<'a>(pen: &mut Pen<'_, '_>, names: impl Iterator<Item = &'a str>, x: f32, y: f32, w: f32, bars: bool) {
+fn draw_legend<'a>(
+    pen: &mut Pen<'_, '_>,
+    items: impl Iterator<Item = (&'a str, Rgb)>,
+    x: f32,
+    y: f32,
+    w: f32,
+    bars: bool,
+) {
     let (mut lx, mut ly) = (x, y);
-    for (i, name) in names.enumerate() {
+    for (name, color) in items {
         let name = pen.fonts.fit(name, 200.0, 8.0, Weight::Regular);
         let item = 16.0 + pen.fonts.width(&name, 8.0, Weight::Regular) + 12.0;
         if lx > x && lx + item > x + w {
             lx = x;
             ly += 14.0;
         }
-        let color = PALETTE[i % PALETTE.len()];
         if bars {
             pen.rect(lx, ly - 6.0, 10.0, 7.0, color);
         } else {
@@ -1369,7 +1695,7 @@ fn draw_lines(
         pen.text_center(tx, py + ph + 12.0, 7.5, Weight::Regular, MUTED, &tick_label(t, format, zone, lang));
     }
     pen.line(px, py + ph, px + pw, py + ph, BORDER, 0.75);
-    for (i, s) in series.iter().enumerate() {
+    for s in series {
         let mut pb = PathBuilder::new();
         let mut open = false;
         let mut any = false;
@@ -1388,52 +1714,238 @@ fn draw_lines(
             }
         }
         if any {
-            pen.stroke_path(pb.finish(), PALETTE[i % PALETTE.len()], 1.5, false);
+            pen.stroke_path(pb.finish(), s.color, 1.5, false);
         }
     }
-    draw_legend(pen, series.iter().map(|s| s.name.as_str()), x, y + chart_h + 10.0, w, false);
+    draw_legend(pen, series.iter().map(|s| (s.name.as_str(), s.color)), x, y + chart_h + 10.0, w, false);
     note(pen, x, y + chart_h + legend_h + 10.0, more, words.more_series);
 }
 
+/// Where each value's bar runs, per series and category (`barSegments`): side by side every bar
+/// stands on zero; stacked, positive values pile up from zero and negative ones down from it, in
+/// the series' order; to 100 % each value's share of its category's total (of the absolute
+/// values). Missing values have no bar.
+fn bar_segments(series: &[BarSeries], categories: usize, stacking: Stacking) -> Vec<Vec<Option<(f64, f64)>>> {
+    let mut out: Vec<Vec<Option<(f64, f64)>>> = series.iter().map(|_| Vec::with_capacity(categories)).collect();
+    for row in 0..categories {
+        let value = |s: &BarSeries| s.values.get(row).copied().flatten().filter(|v| v.is_finite());
+        let total: f64 =
+            if stacking == Stacking::Percent { series.iter().filter_map(value).map(f64::abs).sum() } else { 0.0 };
+        let (mut up, mut down) = (0.0, 0.0);
+        for (s, segments) in series.iter().zip(out.iter_mut()) {
+            let Some(v) = value(s) else {
+                segments.push(None);
+                continue;
+            };
+            let part = match stacking {
+                Stacking::None => {
+                    segments.push(Some((0.0, v)));
+                    continue;
+                }
+                Stacking::Normal => v,
+                Stacking::Percent if total == 0.0 => 0.0,
+                Stacking::Percent => v / total * 100.0,
+            };
+            if part >= 0.0 {
+                segments.push(Some((up, up + part)));
+                up += part;
+            } else {
+                segments.push(Some((down, down + part)));
+                down += part;
+            }
+        }
+    }
+    out
+}
+
+/// Black or white text, whichever stands out more on a fill of `c` (`freeColorVars`).
+fn text_on(c: Rgb) -> Rgb {
+    let lin = |v: u8| {
+        let v = f64::from(v) / 255.0;
+        if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    let light = 0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2);
+    if 1.05 / (light + 0.05) > (light + 0.05) / 0.05 { SURFACE } else { TEXT }
+}
+
+/// Size of a value's text at its bar.
+const BAR_VALUE_SIZE: f32 = 7.0;
+/// Room above a bar (or below a negative one) for its value.
+const BAR_VALUE_ROOM: f32 = 11.0;
+
 #[expect(clippy::too_many_arguments, reason = "a chart's place and what it needs to draw")]
-fn draw_bars(pen: &mut Pen<'_, '_>, b: &BarData, x: f32, y: f32, w: f32, h: f32, lang: ReportLanguage, words: &Words) {
-    let legend_h = legend_height(pen.fonts, b.series.iter().map(|s| s.0.as_str()), w);
-    let chart_h = (h - legend_h - note_h(b.more)).max(60.0);
-    let values = b.series.iter().flat_map(|s| s.1.iter().filter_map(|v| *v));
-    let (lo, hi) = values.fold((0.0f64, 0.0f64), |(a, c), v| (a.min(v), c.max(v)));
-    let (lo, hi, ticks) = value_axis(lo, hi);
+fn draw_bars(
+    pen: &mut Pen<'_, '_>,
+    b: &BarData,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    lang: ReportLanguage,
+    words: &Words,
+    unit: Option<&str>,
+) {
+    let legend_h = legend_height(pen.fonts, b.drawn().iter().map(|s| s.name.as_str()), w);
+    let chart_h = (h - legend_h - bar_notes_h(b)).max(60.0);
+    let n = b.categories.len();
+    // Stacks and shares from every series; the axis spans the parts drawn.
+    let drawn = b.drawn();
+    let segments = bar_segments(&b.series, n, b.stacking);
+    let ends = segments[..drawn.len()].iter().flatten().flatten().flat_map(|(from, to)| [*from, *to]);
+    let (lo, hi) = ends.fold((0.0f64, 0.0f64), |(a, c), v| (a.min(v), c.max(v)));
+    let (lo, hi, ticks) = if b.stacking == Stacking::Percent && lo >= 0.0 {
+        (0.0, 100.0, vec![0.0, 25.0, 50.0, 75.0, 100.0])
+    } else {
+        value_axis(lo, hi)
+    };
     let decimals = decimals_for(ticks.get(1).map_or(1.0, |t| t - ticks[0]));
-    let label_w = ticks
-        .iter()
-        .map(|t| pen.fonts.width(&number_with(*t, decimals, lang), 7.5, Weight::Regular))
-        .fold(0.0f32, f32::max)
-        + 6.0;
+    let tick_text = |t: f64| {
+        if b.stacking == Stacking::Percent {
+            format!("{} %", number_with(t, decimals, lang))
+        } else {
+            with_unit(number_with(t, decimals, lang), unit)
+        }
+    };
+    let label_w =
+        ticks.iter().map(|t| pen.fonts.width(&tick_text(*t), 7.5, Weight::Regular)).fold(0.0f32, f32::max) + 6.0;
     let (px, pw) = (x + label_w, w - label_w);
-    let (py, ph) = (y, chart_h - 18.0);
+    // Values at the bars' ends keep room above the highest bar and below the lowest.
+    let at_ends = b.show_values && b.stacking == Stacking::None;
+    let top_room = if at_ends && hi > 0.0 { BAR_VALUE_ROOM } else { 0.0 };
+    let bottom_room = if at_ends && lo < 0.0 { BAR_VALUE_ROOM } else { 0.0 };
+    let (py, ph) = (y + top_room, chart_h - 18.0 - top_room - bottom_room);
     let sy = |v: f64| py + ph - ((v - lo) / (hi - lo)) as f32 * ph;
     for t in &ticks {
         pen.line(px, sy(*t), px + pw, sy(*t), GRID, 0.5);
-        pen.text_right(px - 4.0, sy(*t) + 2.5, 7.5, Weight::Regular, MUTED, &number_with(*t, decimals, lang));
+        pen.text_right(px - 4.0, sy(*t) + 2.5, 7.5, Weight::Regular, MUTED, &tick_text(*t));
     }
-    let n = b.categories.len().max(1);
-    let slot = pw / n as f32;
-    let groups = b.series.len().max(1);
-    let bar_w = (slot * 0.7 / groups as f32).min(28.0);
+    let slot = pw / n.max(1) as f32;
+    let groups = if b.stacking == Stacking::None { drawn.len().max(1) } else { 1 };
+    // The group takes most of the category's width; its bars share it.
+    let step = (slot * 0.8 / groups as f32).min(if groups == 1 { 40.0 } else { 28.0 });
+    let bar_w = if groups > 1 && step >= 8.0 { step - 1.5 } else { step * 0.92 };
+    let mut left_out = 0usize;
     for (ci, category) in b.categories.iter().enumerate() {
         let cx = px + slot * (ci as f32 + 0.5);
-        let start = cx - bar_w * groups as f32 / 2.0;
-        for (si, (_, values)) in b.series.iter().enumerate() {
-            if let Some(v) = values.get(ci).copied().flatten() {
-                let (top, bottom) = if v >= 0.0 { (sy(v), sy(0.0)) } else { (sy(0.0), sy(v)) };
-                pen.rect(start + bar_w * si as f32, top, bar_w * 0.92, bottom - top, PALETTE[si % PALETTE.len()]);
+        let start = cx - step * groups as f32 / 2.0;
+        for (si, s) in drawn.iter().enumerate() {
+            let Some((from, to)) = segments[si].get(ci).copied().flatten() else { continue };
+            let bx = start + step * if groups > 1 { si as f32 } else { 0.0 } + (step - bar_w) / 2.0;
+            let (top, bottom) = (sy(from.max(to)), sy(from.min(to)));
+            pen.rect(bx, top, bar_w, bottom - top, s.color);
+            if !b.show_values {
+                continue;
+            }
+            let Some(v) = s.values.get(ci).copied().flatten() else { continue };
+            if b.stacking == Stacking::None {
+                // Straight above the bar (below a negative one) while it fits the bar's slot.
+                let text = with_unit(number(v, lang), unit);
+                if pen.fonts.width(&text, BAR_VALUE_SIZE, Weight::Regular) <= step {
+                    let ty = if v >= 0.0 { top - 3.0 } else { bottom + 8.0 };
+                    pen.text_center(bx + bar_w / 2.0, ty, BAR_VALUE_SIZE, Weight::Regular, TEXT, &text);
+                } else {
+                    left_out += 1;
+                }
+                continue;
+            }
+            // Inside its part of the stack; a part without height carries none.
+            if bottom - top <= 0.0 {
+                continue;
+            }
+            let text = if b.stacking == Stacking::Percent {
+                format!("{} %", number_with((to - from).abs(), 0, lang))
+            } else {
+                with_unit(number(v, lang), unit)
+            };
+            let tw = pen.fonts.width(&text, BAR_VALUE_SIZE, Weight::Regular);
+            if tw + 4.0 <= bar_w && bottom - top >= 10.0 {
+                let ty = (top + bottom) / 2.0 + 2.5;
+                pen.text_center(bx + bar_w / 2.0, ty, BAR_VALUE_SIZE, Weight::Regular, text_on(s.color), &text);
+            } else {
+                left_out += 1;
             }
         }
         let label = pen.fonts.fit(category, slot - 2.0, 7.5, Weight::Regular);
-        pen.text_center(cx, py + ph + 11.0, 7.5, Weight::Regular, MUTED, &label);
+        pen.text_center(cx, py + ph + bottom_room + 11.0, 7.5, Weight::Regular, MUTED, &label);
     }
     pen.line(px, sy(0.0), px + pw, sy(0.0), BORDER, 0.75);
-    draw_legend(pen, b.series.iter().map(|s| s.0.as_str()), x, y + chart_h + 10.0, w, true);
-    note(pen, x, y + chart_h + legend_h + 10.0, b.more, words.more_bars);
+    draw_legend(pen, drawn.iter().map(|s| (s.name.as_str(), s.color)), x, y + chart_h + 10.0, w, true);
+    let mut ny = y + chart_h + legend_h + 10.0;
+    for (more, text) in [
+        (b.more, words.more_bars),
+        (b.more_series, words.more_series),
+        (left_out, if left_out == 1 { words.values_left_out.0 } else { words.values_left_out.1 }),
+    ] {
+        if more > 0 {
+            note(pen, x, ny, more, text);
+            ny += 16.0;
+        }
+    }
+}
+
+/// A slice of a circle (a ring for a donut) from angle `a0` to `a1`, as a path of short lines.
+fn slice_path(cx: f32, cy: f32, r: f32, hole: f32, a0: f32, a1: f32) -> Option<Path> {
+    let steps = (((a1 - a0) / 0.05).ceil() as usize).max(1);
+    let at = |a: f32, radius: f32| (cx + radius * a.cos(), cy + radius * a.sin());
+    let mut pb = PathBuilder::new();
+    if hole > 0.0 {
+        let (sx, sy) = at(a0, hole);
+        pb.move_to(sx, sy);
+    } else {
+        pb.move_to(cx, cy);
+    }
+    for i in 0..=steps {
+        let (px, py) = at(a0 + (a1 - a0) * i as f32 / steps as f32, r);
+        pb.line_to(px, py);
+    }
+    if hole > 0.0 {
+        for i in (0..=steps).rev() {
+            let (px, py) = at(a0 + (a1 - a0) * i as f32 / steps as f32, hole);
+            pb.line_to(px, py);
+        }
+    }
+    pb.close();
+    pb.finish()
+}
+
+/// The pie (or ring) on the left, starting at the top and running clockwise, and beside it a
+/// legend with each slice's value and share.
+#[expect(clippy::too_many_arguments, reason = "a chart's place and what it needs to draw")]
+fn draw_pie(
+    pen: &mut Pen<'_, '_>,
+    slices: &[Slice],
+    donut: bool,
+    x: f32,
+    y: f32,
+    w: f32,
+    lang: ReportLanguage,
+    unit: Option<&str>,
+) {
+    let total: f64 = slices.iter().map(|s| s.value).sum();
+    let r = PIE_SIZE / 2.0 - 6.0;
+    let (cx, cy) = (x + r + 4.0, y + r + 4.0);
+    let hole = if donut { r * 0.6 } else { 0.0 };
+    let mut angle = -std::f32::consts::FRAC_PI_2;
+    for s in slices {
+        let sweep = if total > 0.0 { (s.value / total) as f32 * std::f32::consts::TAU } else { 0.0 };
+        if sweep > 0.0 {
+            pen.fill_path(slice_path(cx, cy, r, hole, angle, angle + sweep), s.color);
+        }
+        angle += sweep;
+    }
+    let lx = x + PIE_SIZE + 20.0;
+    let lw = (x + w - lx).max(80.0);
+    let value_w = 90.0f32.min(lw / 3.0);
+    for (i, s) in slices.iter().enumerate() {
+        let ly = y + 12.0 + 14.0 * i as f32;
+        pen.rect(lx, ly - 6.0, 10.0, 7.0, s.color);
+        let share = if total > 0.0 { s.value / total * 100.0 } else { 0.0 };
+        let value = format!("{} · {} %", with_unit(number(s.value, lang), unit), number_with(share, 1, lang));
+        let value = pen.fonts.fit(&value, value_w, 8.0, Weight::Regular);
+        let name = pen.fonts.fit(&s.name, lw - value_w - 30.0, 8.0, Weight::Regular);
+        pen.text(lx + 15.0, ly, 8.0, Weight::Regular, TEXT, &name);
+        pen.text_right(lx + lw, ly, 8.0, Weight::Regular, MUTED, &value);
+    }
 }
 
 fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, lang: ReportLanguage, unit: Option<&str>) {
@@ -1449,11 +1961,12 @@ fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, lan
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "a table's place and what it needs to draw")]
-fn draw_table(
+/// The card's tables one below the other, each with its result's name when there are several.
+#[expect(clippy::too_many_arguments, reason = "the tables' place and what they need to draw")]
+fn draw_tables(
     pen: &mut Pen<'_, '_>,
-    frame: &Frame,
-    total: usize,
+    tables: &[TablePart<'_>],
+    more: usize,
     lead: Option<&str>,
     x: f32,
     y: f32,
@@ -1463,12 +1976,56 @@ fn draw_table(
     lang: ReportLanguage,
     words: &Words,
 ) {
-    let mut y = y;
+    let (mut y, bottom) = (y, y + h);
     if let Some(lead) = lead {
         let fitted = pen.fonts.fit(lead, w, 8.5, Weight::Regular);
         pen.text(x, y + 9.0, 8.5, Weight::Regular, MUTED, &fitted);
         y += 18.0;
     }
+    let max_rows = table_rows(tables.len());
+    // The tables that fit whole, the first always; those that do not are counted in the note.
+    let all: f32 = tables.iter().map(|t| table_height(t, tables.len())).sum();
+    let reserve = if more > 0 || y + all > bottom + 0.5 { 16.0 } else { 0.0 };
+    let (mut shown, mut need) = (0, 0.0);
+    for part in tables {
+        let h = table_height(part, tables.len());
+        if shown > 0 && y + need + h > bottom - reserve {
+            break;
+        }
+        need += h;
+        shown += 1;
+    }
+    for part in &tables[..shown] {
+        let mut th = table_height(part, tables.len()).min(bottom - reserve - y);
+        if tables.len() > 1 {
+            let name = pen.fonts.fit(part.name, w, 8.5, Weight::Semibold);
+            pen.text(x, y + 10.0, 8.5, Weight::Semibold, TEXT, &name);
+            y += 16.0;
+            th -= 16.0;
+        }
+        draw_table(pen, part.frame, part.total, max_rows, x, y, w, th.max(ROW_H * 2.0), zone, lang, words);
+        y += th;
+    }
+    let more = more + tables.len() - shown;
+    if more > 0 {
+        note(pen, x, y + 11.0, more, words.more_results);
+    }
+}
+
+#[expect(clippy::too_many_arguments, reason = "a table's place and what it needs to draw")]
+fn draw_table(
+    pen: &mut Pen<'_, '_>,
+    frame: &Frame,
+    total: usize,
+    max_rows: usize,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    zone: Tz,
+    lang: ReportLanguage,
+    words: &Words,
+) {
     let fields = frame.fields();
     // As many columns as fit at 70 points each.
     let max_cols = ((w / 70.0).floor() as usize).max(1);
@@ -1478,9 +2035,9 @@ fn draw_table(
         return;
     }
     let col_w = w / cols.len() as f32;
-    let avail = h - if lead.is_some() { 18.0 } else { 0.0 } - 16.0;
+    let avail = h - 16.0;
     let fit_rows = ((avail / ROW_H).floor() as usize).saturating_sub(1);
-    let rows = frame.rows().min(MAX_TABLE_ROWS).min(fit_rows.max(1));
+    let rows = frame.rows().min(max_rows).min(fit_rows.max(1));
     for (c, f) in cols.iter().enumerate() {
         let cx = x + col_w * c as f32 + 4.0;
         let name = pen.fonts.fit(&f.name, col_w - 8.0, 8.0, Weight::Semibold);
@@ -1889,7 +2446,15 @@ mod tests {
     }
 
     fn panel(id: &str, kind: &str, title: &str, content: Content) -> PanelOut {
-        PanelOut { id: id.into(), title: title.into(), kind: kind.into(), options: json!({}), unit: None, content }
+        PanelOut {
+            id: id.into(),
+            title: title.into(),
+            kind: kind.into(),
+            options: json!({}),
+            field_config: Value::Null,
+            unit: None,
+            content,
+        }
     }
 
     fn series() -> Results {
@@ -2207,5 +2772,305 @@ mod tests {
         for expected in ["Checkout-Trace", "frontend·op-a1", "lager·op-c3", "50ms"] {
             assert!(text.contains(expected), "{expected} missing in {text}");
         }
+    }
+
+    /// Results of several queries, by reference id.
+    fn queries(frames: Vec<(&str, Vec<Field>)>) -> Results {
+        Results {
+            frames: frames
+                .into_iter()
+                .map(|(name, fields)| NamedFrame { name: name.into(), frame: Frame::new(fields).unwrap() })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    fn regions(names: &[&str]) -> Field {
+        field("Region", FieldType::String, names.iter().map(|n| json!(n)).collect())
+    }
+
+    fn numbers(name: &str, values: &[f64]) -> Field {
+        field(name, FieldType::Number, values.iter().map(|v| json!(v)).collect())
+    }
+
+    /// The fill colours a page's drawing commands set, as sRGB bytes.
+    fn fill_colors(bytes: &[u8]) -> Vec<Rgb> {
+        let doc = lopdf::Document::load_mem(bytes).expect("a valid PDF file");
+        let mut out = Vec::new();
+        for page in doc.get_pages().values() {
+            let content = doc.get_and_decode_page_content(*page).expect("the page's content");
+            for op in content.operations {
+                if !matches!(op.operator.as_str(), "rg" | "sc" | "scn") || op.operands.len() != 3 {
+                    continue;
+                }
+                let c: Vec<u8> = op
+                    .operands
+                    .iter()
+                    .filter_map(|o| o.as_float().ok())
+                    .map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8)
+                    .collect();
+                if let [r, g, b] = c[..] {
+                    out.push((r, g, b));
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn bars_of_every_query_share_their_categories() {
+        let results = queries(vec![
+            ("A", vec![regions(&["Nord", "Süd"]), numbers("Umsatz", &[10.0, 20.0])]),
+            ("B", vec![regions(&["Süd", "West"]), numbers("Umsatz", &[5.0, 7.0])]),
+            ("C", vec![regions(&["Nord"]), numbers("Kosten", &[3.0])]),
+        ]);
+        let out = panel("p", "bar", "Regionen", Content::Results(results));
+        let Body::Bars(b) = body(&out, chrono_tz::UTC, &EN) else { panic!("bars") };
+        assert_eq!(b.categories, ["Nord", "Süd", "West"]);
+        let names: Vec<&str> = b.series.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["Umsatz (A)", "Umsatz (B)", "Kosten"]);
+        let values: Vec<&[Option<f64>]> = b.series.iter().map(|s| s.values.as_slice()).collect();
+        assert_eq!(
+            values,
+            [&[Some(10.0), Some(20.0), None][..], &[None, Some(5.0), Some(7.0)][..], &[Some(3.0), None, None][..]]
+        );
+        let colors: Vec<Rgb> = b.series.iter().map(|s| s.color).collect();
+        assert_eq!(colors, PALETTE[..3]);
+        assert_eq!((b.more, b.more_series, b.stacking, b.show_values), (0, 0, Stacking::None, false));
+    }
+
+    #[test]
+    fn bar_colours_and_names_follow_the_field_options() {
+        let results = queries(vec![
+            ("A", vec![regions(&["Nord"]), numbers("Umsatz", &[10.0])]),
+            ("B", vec![regions(&["Nord"]), numbers("Kosten", &[4.0])]),
+        ]);
+        let mut out = panel("p", "bar", "Regionen", Content::Results(results));
+        out.options = json!({ "stacking": "percent", "showValues": true });
+        out.field_config = json!({
+            "defaults": { "color": "chart-5" },
+            "overrides": [
+                { "matcher": { "type": "name", "value": "Kosten" }, "properties": { "color": "#ff8000", "displayName": "Ausgaben" } }
+            ]
+        });
+        let Body::Bars(b) = body(&out, chrono_tz::UTC, &EN) else { panic!("bars") };
+        let series: Vec<(&str, Rgb)> = b.series.iter().map(|s| (s.name.as_str(), s.color)).collect();
+        assert_eq!(series, [("Umsatz", PALETTE[4]), ("Ausgaben", (255, 128, 0))]);
+        assert_eq!((b.stacking, b.show_values), (Stacking::Percent, true));
+        // A lone series without a colour of its own is monochrome, as in the UI.
+        let one = panel("p", "bar", "R", Content::Results(queries(vec![("A", vec![numbers("n", &[1.0])])])));
+        let Body::Bars(b) = body(&one, chrono_tz::UTC, &EN) else { panic!("bars") };
+        assert_eq!(b.series[0].color, look::MONO);
+    }
+
+    #[test]
+    fn stacked_bars_pile_up_by_sign_and_to_a_hundred() {
+        let series = |values: &[Option<f64>]| BarSeries { name: String::new(), values: values.to_vec(), color: TEXT };
+        let all = [series(&[Some(2.0), Some(1.0)]), series(&[Some(-1.0), None]), series(&[Some(6.0), Some(3.0)])];
+        let none = bar_segments(&all, 2, Stacking::None);
+        assert_eq!(none[1], [Some((0.0, -1.0)), None]);
+        let normal = bar_segments(&all, 2, Stacking::Normal);
+        assert_eq!(normal[0][0], Some((0.0, 2.0)));
+        assert_eq!(normal[1][0], Some((0.0, -1.0)));
+        assert_eq!(normal[2][0], Some((2.0, 8.0)));
+        let percent = bar_segments(&all, 2, Stacking::Percent);
+        assert_eq!(percent[0][1], Some((0.0, 25.0)));
+        assert_eq!(percent[2][1], Some((25.0, 100.0)));
+        let (from, to) = percent[2][0].unwrap();
+        assert!((from - 200.0 / 9.0).abs() < 1e-9 && (to - 800.0 / 9.0).abs() < 1e-9, "{from} {to}");
+    }
+
+    #[test]
+    fn a_report_draws_the_bars_of_every_query() {
+        let results = queries(vec![
+            ("A", vec![regions(&["Nord", "Süd"]), numbers("Umsatz", &[10.0, 20.0])]),
+            ("B", vec![regions(&["Nord", "Süd"]), numbers("Kosten", &[4.0, 8.0])]),
+            ("C", vec![regions(&["West"]), numbers("Gewinn", &[6.0])]),
+        ]);
+        let mut out = panel("p", "bar", "Regionen", Content::Results(results));
+        out.options = json!({ "showValues": true });
+        out.field_config = json!({ "overrides": [
+            { "matcher": { "type": "name", "value": "Umsatz" }, "properties": { "color": "#102030" } },
+            { "matcher": { "type": "regex", "value": "^Ko" }, "properties": { "color": "#405060" } },
+            { "matcher": { "type": "name", "value": "Gewinn" }, "properties": { "color": "#708090" } }
+        ] });
+        let (rendered, text) = render_all(vec![out], ReportLanguage::De);
+        for expected in ["Umsatz", "Kosten", "Gewinn", "Nord", "West"] {
+            assert!(text.contains(expected), "{expected} missing in {text}");
+        }
+        // Each query's colour is set for its bars and its legend entry: two bars and one key for
+        // Umsatz and Kosten, one bar and one key for Gewinn.
+        let colors = fill_colors(&rendered.bytes);
+        let count = |c: Rgb| colors.iter().filter(|x| **x == c).count();
+        assert_eq!(
+            (count((0x10, 0x20, 0x30)), count((0x40, 0x50, 0x60)), count((0x70, 0x80, 0x90))),
+            (3, 3, 2),
+            "{colors:?}"
+        );
+    }
+
+    #[test]
+    fn cut_bars_keep_the_categories_of_every_query() {
+        let many: Vec<String> = (0..30).map(|i| format!("K{i:02}")).collect();
+        let many: Vec<&str> = many.iter().map(String::as_str).collect();
+        let results = queries(vec![
+            ("A", vec![regions(&many), numbers("a", &[1.0; 30])]),
+            ("B", vec![regions(&["K01", "Neu"]), numbers("b", &[2.0, 3.0])]),
+        ]);
+        let mut out = panel("p", "bar", "Viele", Content::Results(results));
+        crate::reports::gather::trim(&mut out);
+        let Content::Results(r) = &out.content else { unreachable!() };
+        assert_eq!(r.totals[BAR_CATEGORIES], 31);
+        // B keeps its row of a drawn category and drops the one beyond the cut.
+        assert_eq!((r.frames[0].frame.rows(), r.frames[1].frame.rows()), (MAX_BARS, 1));
+        let Body::Bars(b) = body(&out, chrono_tz::UTC, &EN) else { panic!("bars") };
+        assert_eq!((b.categories.len(), b.more), (MAX_BARS, 7));
+        assert_eq!(b.series[1].values[1], Some(2.0));
+    }
+
+    #[test]
+    fn a_pie_takes_slices_from_every_query() {
+        let results = queries(vec![
+            ("A", vec![regions(&["Nord", "Süd"]), numbers("Umsatz", &[30.0, 10.0])]),
+            ("B", vec![regions(&["Nord", "Ost"]), numbers("Umsatz", &[20.0, -5.0])]),
+            ("C", vec![numbers("Lager", &[1.0, 40.0])]),
+        ]);
+        let mut out = panel("p", "piechart", "Anteile", Content::Results(results));
+        out.options = json!({ "reducer": "max" });
+        out.field_config = json!({ "overrides": [
+            { "matcher": { "type": "name", "value": "Süd" }, "properties": { "color": "critical" } }
+        ] });
+        let Body::Pie { slices, donut } = body(&out, chrono_tz::UTC, &EN) else { panic!("a pie") };
+        let got: Vec<(&str, f64)> = slices.iter().map(|s| (s.name.as_str(), s.value)).collect();
+        assert_eq!(got, [("Nord (A)", 30.0), ("Süd", 10.0), ("Nord (B)", 20.0), ("Lager", 40.0)]);
+        assert_eq!(slices[1].color, look::color_of("critical").unwrap());
+        assert_eq!((slices[0].color, slices[2].color, donut), (PALETTE[0], PALETTE[2], false));
+        // Trimmed for the PDF: the value-only result is reduced, the slices stay.
+        crate::reports::gather::trim(&mut out);
+        let Body::Pie { slices, .. } = body(&out, chrono_tz::UTC, &EN) else { panic!("a pie") };
+        assert_eq!(slices.len(), 4);
+        let (_, text) = render_all(vec![out], ReportLanguage::En);
+        assert!(text.contains("Nord(B)") && text.contains("Lager") && text.contains("40%"), "{text}");
+    }
+
+    #[test]
+    fn a_table_panel_shows_every_query() {
+        let results = queries(vec![
+            ("A", vec![regions(&["Nord"]), numbers("Umsatz", &[1.0])]),
+            ("B", vec![regions(&["Süd"]), numbers("Kosten", &[2.0])]),
+        ]);
+        let (_, text) =
+            render_all(vec![panel("p", "table", "Tabellen", Content::Results(results))], ReportLanguage::En);
+        for expected in ["Nord", "Umsatz", "Süd", "Kosten"] {
+            assert!(text.contains(expected), "{expected} missing in {text}");
+        }
+    }
+
+    #[test]
+    fn time_series_take_their_colours_and_names_from_the_field_options() {
+        let mut out = panel("p", "timeseries", "Bestand", Content::Results(series()));
+        out.field_config = json!({ "overrides": [
+            { "matcher": { "type": "name", "value": "Lager Süd" }, "properties": { "color": "#00aa00", "displayName": "Süden" } }
+        ] });
+        let Body::Lines { series, .. } = body(&out, chrono_tz::UTC, &EN) else { panic!("lines") };
+        let got: Vec<(&str, Rgb)> = series.iter().map(|s| (s.name.as_str(), s.color)).collect();
+        assert_eq!(got, [("Lager Nord", PALETTE[0]), ("Süden", (0, 0xaa, 0))]);
+    }
+
+    #[test]
+    fn stacks_count_every_series_and_draw_the_first_eight() {
+        let fields: Vec<Field> = std::iter::once(regions(&["Nord", "Süd"]))
+            .chain((0..10).map(|i| numbers(&format!("s{i}"), &[1.0, f64::from(i)])))
+            .collect();
+        let mut out = panel("p", "bar", "Zehn", Content::Results(queries(vec![("A", fields)])));
+        out.options = json!({ "stacking": "percent" });
+        let Body::Bars(b) = body(&out, chrono_tz::UTC, &EN) else { panic!("bars") };
+        assert_eq!((b.series.len(), b.drawn().len(), b.more_series), (10, MAX_SERIES, 2));
+        // Shares are of all ten series: the first eight of "Nord" make 80 %, not 100 %.
+        let segments = bar_segments(&b.series, 2, Stacking::Percent);
+        assert!((segments[7][0].unwrap().1 - 80.0).abs() < 1e-9, "{:?}", segments[7][0]);
+        assert!((segments[9][0].unwrap().1 - 100.0).abs() < 1e-9);
+        let (_, text) = render_all(vec![out], ReportLanguage::En);
+        assert!(text.contains("2moreseriesnotshown"), "{text}");
+    }
+
+    #[test]
+    fn unusual_bars_render_without_a_panic() {
+        let cases: Vec<(&str, Value, Results)> = vec![
+            (
+                "percent with a negative value",
+                json!({ "stacking": "percent", "showValues": true }),
+                queries(vec![(
+                    "A",
+                    vec![regions(&["Nord", "Süd"]), numbers("a", &[5.0, -2.0]), numbers("b", &[-5.0, 0.0])],
+                )]),
+            ),
+            (
+                "normal with a negative value",
+                json!({ "stacking": "normal", "showValues": true }),
+                queries(vec![("A", vec![regions(&["Nord"]), numbers("a", &[-3.0]), numbers("b", &[4.0])])]),
+            ),
+            ("zero rows", json!({ "showValues": true }), queries(vec![("A", vec![regions(&[]), numbers("a", &[])])])),
+            (
+                "a duplicate category",
+                json!({}),
+                queries(vec![("A", vec![regions(&["Nord", "Nord"]), numbers("a", &[1.0, 2.0])])]),
+            ),
+            (
+                "an all-None series",
+                json!({ "stacking": "percent", "showValues": true }),
+                queries(vec![(
+                    "A",
+                    vec![regions(&["Nord", "Süd"]), field("leer", FieldType::Number, vec![Value::Null, Value::Null])],
+                )]),
+            ),
+        ];
+        for (name, options, results) in cases {
+            let mut out = panel("p", "bar", name, Content::Results(results));
+            out.options = options;
+            let Body::Bars(b) = body(&out, chrono_tz::UTC, &EN) else { panic!("{name}: bars") };
+            if name == "a duplicate category" {
+                assert_eq!(b.categories, ["Nord", "Nord"]);
+                assert_eq!(b.series[0].values, [Some(1.0), Some(2.0)]);
+            }
+            let (_, text) = render_all(vec![out], ReportLanguage::En);
+            assert!(text.contains(&name.replace(' ', "")), "{name}: {text}");
+        }
+    }
+
+    #[test]
+    fn values_that_do_not_fit_are_counted_under_the_bars() {
+        let names: Vec<String> = (0..MAX_BARS).map(|i| format!("K{i}")).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let fields =
+            vec![regions(&names), numbers("a", &[1_234_567.0; MAX_BARS]), numbers("b", &[7_654_321.0; MAX_BARS])];
+        let mut out = panel("p", "bar", "Eng", Content::Results(queries(vec![("A", fields)])));
+        out.options = json!({ "showValues": true });
+        let (_, text) = render_all(vec![out], ReportLanguage::En);
+        assert!(text.contains(&format!("{}valuesdonotfitattheirbars", 2 * MAX_BARS)), "{text}");
+    }
+
+    #[test]
+    fn tables_that_do_not_fit_the_card_are_counted() {
+        fn big(name: &str) -> (&str, Vec<Field>) {
+            (name, vec![numbers("n", &(0..30).map(f64::from).collect::<Vec<_>>())])
+        }
+        let out = panel("p", "heatmap", "Drei", Content::Results(queries(vec![big("A"), big("B"), big("C")])));
+        let (_, text) = render_all(vec![out], ReportLanguage::En);
+        assert!(text.contains("1moreresultsnotshown"), "{text}");
+    }
+
+    #[test]
+    fn pie_slices_take_their_value_colours_first() {
+        let results =
+            queries(vec![("A", vec![regions(&["Nord", "Süd", "Ost"]), numbers("Umsatz", &[10.0, 90.0, 5.0])])]);
+        let mut out = panel("p", "piechart", "Anteile", Content::Results(results));
+        out.field_config = json!({
+            "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "value": null, "tone": "ok" }, { "value": 50, "tone": "critical" }] } },
+            "overrides": [{ "matcher": { "type": "name", "value": "Ost" }, "properties": { "thresholds": null, "color": "#abcdef" } }]
+        });
+        let Body::Pie { slices, .. } = body(&out, chrono_tz::UTC, &EN) else { panic!("a pie") };
+        let colors: Vec<Rgb> = slices.iter().map(|s| s.color).collect();
+        assert_eq!(colors, [look::color_of("ok").unwrap(), look::color_of("critical").unwrap(), (0xab, 0xcd, 0xef)]);
     }
 }

@@ -525,6 +525,7 @@ struct StatOptions {
 struct BarOptions {
     show_values: Option<bool>,
     category_labels: Option<CategoryLabels>,
+    stacking: Option<Stacking>,
     legend: Option<Legend>,
     tooltip: Option<Tooltip>,
     unit: Option<String>,
@@ -1819,6 +1820,7 @@ mod tests {
             ("stat", json!({ "reducer": "last", "unit": "B", "sparkline": true })),
             ("bar", json!({ "showValues": true, "legend": legend, "tooltip": tooltip })),
             ("bar", json!({ "categoryLabels": "hidden" })),
+            ("bar", json!({ "stacking": "percent" })),
             ("table", json!({ "columnFilters": true, "pagination": true, "pageSize": 50 })),
             ("table", json!({})),
             (
@@ -2302,6 +2304,7 @@ mod tests {
             ("text", json!({ "html": "<script>" }), "unknown field"),
             ("gauge", json!({ "reducer": "median" }), "options"),
             ("bar", json!({ "categoryLabels": "rotated" }), "options"),
+            ("bar", json!({ "stacking": "stacked" }), "options"),
             ("bargauge", json!({ "valueDisplay": "glow" }), "options"),
             ("bargauge", json!({ "namePlacement": "right" }), "options"),
             ("piechart", json!({ "labelPlacement": "center" }), "options"),
