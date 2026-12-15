@@ -120,10 +120,14 @@ test("the editor: one form, the report as a sentence, the save bar and the quest
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(bar).toHaveCount(0);
 
-  // A change brings the bar back with what is changed; leaving asks first.
+  // A change brings the bar back with what is changed; leaving the report asks first (the
+  // report's own tabs keep the change, see the preview test below).
   await page.getByLabel(t("reports.description"), { exact: true }).fill("Für die Runde am Montag");
   await expect(bar).toContainText("1 unsaved change: Description.");
-  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  await page
+    .getByRole("link", { name: t("reports.title"), exact: true })
+    .first()
+    .click();
   const question = page.getByRole("dialog", { name: t("dashboards.leave.title") });
   await expect(question).toBeVisible();
   await question.getByRole("button", { name: t("common.dialog.cancel") }).click();
