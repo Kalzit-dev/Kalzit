@@ -283,15 +283,6 @@
     border: 0;
   }
 
-  /*
-   * The title takes the focus after a section is opened with the mouse, as the place to go on
-   * from (SettingsLayout.tsx). It is no control and Tab never reaches it, so it draws no ring,
-   * also not when a key is pressed to scroll afterwards.
-   */
-  .settings-column h1[tabindex="-1"]:focus-visible {
-    outline: none;
-  }
-
   .settings-section__header h1 {
     margin: 0;
     font-size: var(--font-size-xl);

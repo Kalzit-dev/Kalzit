@@ -145,13 +145,10 @@ for (const width of [900, 1280, 1500]) {
         await page.evaluate(() => document.querySelector(".settings-nav :focus-visible") === null),
         `${path}: a click leaves no focus ring in the list`,
       ).toBe(true);
-      expect(
-        await page.evaluate(() => {
-          const title = document.querySelector(".settings-column h1");
-          return title === null ? "" : getComputedStyle(title).outlineStyle;
-        }),
-        `${path}: the title draws no ring after a key press either`,
-      ).toBe("none");
+      // A key press after the click is keyboard use: the title may show the neutral ring, whole.
+      const title = await boxes(page, ".settings-column h1");
+      const column = await boxes(page, "#main");
+      expectInside(title.ring, column.box, `${path}: the title's ring stays whole`);
       // From the keyboard the current entry shows its ring, drawn inside the scrolling list.
       await list.locator('[aria-current="page"]').focus();
       await page.keyboard.press("ArrowDown");
