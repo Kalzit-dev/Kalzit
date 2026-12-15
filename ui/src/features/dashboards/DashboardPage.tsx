@@ -82,6 +82,7 @@ import {
   savePanel,
   storedModel,
 } from "./api";
+import { InspectorSheet } from "./InspectorSheet";
 import { PanelInspector } from "./PanelInspector";
 import type { LeavePanelDialog, PanelConflictDialog } from "./PanelSaveDialogs";
 import { OwnerDialog } from "./TeamDialogs";
@@ -2774,10 +2775,7 @@ function DashboardView({
                   </div>
                 )}
                 {wideCanvas && inspector !== null ? (
-                  // data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts).
-                  <div className="dash-inspector" data-layout="sheet">
-                    {inspector}
-                  </div>
+                  <InspectorSheet userId={userId}>{inspector}</InspectorSheet>
                 ) : null}
               </div>
             )

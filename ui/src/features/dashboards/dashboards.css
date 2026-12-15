@@ -691,7 +691,7 @@
     /*
      * A layer of its own: the sticky parts inside a panel (a table's heading row, the graph's
      * tools, all on --z-sticky) order only against each other, never against what lies over the
-     * canvas, such as the inspector's drawer (issue #637).
+     * canvas, such as the inspector's sheet (issue #637).
      */
     isolation: isolate;
   }
@@ -729,21 +729,32 @@
    * stays above it, so three panels across still show Edit.
    */
   @container panel-header (max-width: 16rem) {
-    .panel-card__mini,
-    .panel-card__size {
+    .panel-card__header .panel-card__mini,
+    .panel-card__header .panel-card__size {
       display: none;
     }
   }
 
   /*
-   * The selected panel's header holds its size, Edit and Duplicate too: where they and the notes
-   * beside the title (alert state, limit, live) do not all fit, as on a phone (issue #637), the
-   * notes give way first, so the title keeps its room and the menu stays inside the card. The
-   * notes are in the inspector while the panel is selected. A literal, as above.
+   * The selected panel's header holds its size, Edit and Duplicate too. Where they and the notes
+   * beside the title (description, alert state, limit, live, badges) do not all fit (issue #637),
+   * one of them gives way, so the title keeps its room and the menu stays inside the card: with
+   * the inspector's sheet (wide screens, WIDE_QUERY in shell/sidebarState.ts) the notes, which
+   * the sheet shows; without it, on phones, the size and the mini toolbar, whose Edit and
+   * Duplicate the panel's menu holds too. Literals, as container conditions cannot read tokens.
    */
   @container panel-header (max-width: 20rem) {
-    .panel-card--selected .panel-card__header > :not(.panel-card__heading, .panel-card__actions) {
-      display: none;
+    @media (width > 48rem) {
+      .panel-card--selected .panel-card__header > :not(.panel-card__heading, .panel-card__actions) {
+        display: none;
+      }
+    }
+
+    @media not (width > 48rem) {
+      .panel-card__header .panel-card__mini,
+      .panel-card__header .panel-card__size {
+        display: none;
+      }
     }
   }
 
@@ -972,14 +983,10 @@
 
   /*
    * The selected panel while editing: its header quietly tinted and its title heavier; the frame
-   * stays the quiet border of every panel, never a stronger or accent-coloured one (a transparent
-   * panel's dashed outline turns solid).
+   * stays the quiet border of every panel (a transparent panel's dashed outline included), never
+   * a stronger or accent-coloured one. The hover tint, so the size badge on it (--bg-active)
+   * stays apart.
    */
-  .panel-card--editing.panel-card--selected {
-    border-style: solid;
-  }
-
-  /* The hover tint, so the size badge on it (--bg-active) stays apart. */
   .panel-card--selected .panel-card__header {
     background: var(--bg-hover);
   }

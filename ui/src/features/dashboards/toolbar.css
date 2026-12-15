@@ -34,7 +34,7 @@
    * From tablet width up it sticks right under the top bar, covering what scrolls beneath it. On
    * phones its two rows would take too much of the screen, so only the top bar sticks there.
    * Its top padding takes over the room below the top bar, so at rest it already touches the bar
-   * where it sticks: nothing moves before it holds, and the inspector's drawer below it (whose
+   * where it sticks: nothing moves before it holds, and the inspector's sheet below it (whose
    * sticky offset counts its height) rests where it sticks too.
    */
   @media (min-width: 48rem) {
@@ -252,7 +252,8 @@
 
   /*
    * The canvas: the panels, and while editing on wide screens the inspector of the selected
-   * panel, which floats over the panels at the canvas' right edge (no column of its own).
+   * panel in a column of its own at the canvas' end (owner decision 15 Dec, as in Grafana 13):
+   * the dashboard's grid takes the width left beside it, so no panel lies under it.
    */
 
   .dash-canvas {
@@ -263,12 +264,17 @@
   }
 
   /*
-   * The inspector's drawer shares the panels' cell, at its end, and sticks under the toolbar
-   * while the page scrolls. It shows only while a panel is selected, so the canvas never
-   * narrows under the pointer; it is as tall as the window below its sticky top allows. A sheet
-   * over the content: on the sheet layer, above every sticky part of the panels (issue #637).
+   * The inspector's sheet: the column after the panels, as wide as its separator sets
+   * (--dash-sheet, InspectorSheet.tsx), at most half the canvas. It sticks under the toolbar
+   * while the page scrolls and is as tall as the window below its sticky top allows. It shows
+   * only while a panel is selected; choosing another panel keeps it open at its width. On the
+   * sheet layer, above every sticky part of the panels (issue #637).
    */
-  .dash-inspector {
+  .dash-canvas:has(> .dash-sheet) {
+    grid-template-columns: minmax(0, 1fr) min(var(--dash-sheet, var(--size-drawer)), 50%);
+  }
+
+  .dash-sheet {
     position: sticky;
     inset-block-start: calc(
       var(--top-bar-height, 0px) +
@@ -277,10 +283,10 @@
     );
     z-index: var(--z-sheet);
     grid-row: 1;
-    grid-column: 1;
-    justify-self: end;
+    grid-column: 2;
     align-self: start;
-    width: min(var(--size-drawer), 100%);
+    display: flex;
+    min-width: 0;
     max-height: max(
       var(--size-sticky-column-min),
       calc(
@@ -291,12 +297,16 @@
         var(--space-sticky-bottom)
       )
     );
+  }
+
+  .dash-inspector {
+    flex: 1;
+    min-width: 0;
     overflow-y: auto;
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
   }
 
   /*
@@ -881,13 +891,13 @@
     overflow-wrap: anywhere;
   }
 
-  /* The panel inspector in its drawer, in sections. */
+  /* The panel inspector in its sheet, in sections. */
   .inspector {
     display: grid;
     gap: var(--space-2);
   }
 
-  /* "Selected" and the drawer's close button in one line. */
+  /* "Selected" and the sheet's close button in one line. */
   .inspector__top {
     display: flex;
     align-items: center;
@@ -1245,15 +1255,15 @@
   }
 
   /*
-   * A sticky grid item stays within its grid area. While the drawer shows, the canvas' row
-   * reaches into the page's bottom padding, down to what sticky columns leave free, so the drawer
+   * A sticky grid item stays within its grid area. While the sheet shows, the canvas' row
+   * reaches into the page's bottom padding, down to what sticky columns leave free, so the sheet
    * is not pushed up at the page's end; the canvas takes that room back from the page.
    */
-  .dash-canvas:has(> .dash-inspector) {
+  .dash-canvas:has(> .dash-sheet) {
     margin-block-end: calc(var(--space-sticky-reach) * -1);
   }
 
-  .dash-canvas:has(> .dash-inspector) > .dash-canvas__main {
+  .dash-canvas:has(> .dash-sheet) > .dash-canvas__main {
     padding-block-end: var(--space-sticky-reach);
   }
 

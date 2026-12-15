@@ -6,8 +6,8 @@ import { expect, signInOwner, test, type World } from "./support/test";
 
 // Edit mode does what the mouse asks: a real click on Edit in a selected panel's header opens
 // the panel editor (the header's drag starts only after the pointer moved), selecting a panel
-// never narrows the canvas (the inspector's drawer floats over the panels), and the panel
-// editor shows the dashboard's variables above its preview.
+// docks the inspector beside the panels and choosing another one moves nothing (owner decision
+// 15 Dec), and the panel editor shows the dashboard's variables above its preview.
 
 /** Three panels `width` columns wide, in reading order, and the region variable they use. */
 async function seedDashboard(world: World, width = 12): Promise<string> {
@@ -90,8 +90,8 @@ test.describe("editing a dashboard with the mouse", () => {
     page,
     world,
   }) => {
-    // 8 of 24 columns at 1600 px, with the inspector's drawer open: the header has room for its
-    // actions.
+    // 8 of 24 columns at 1600 px, with the inspector's sheet docked beside them: the header has
+    // room for its actions.
     const dashboardId = await seedDashboard(world, 8);
     await signInOwner(page, "en");
     await page.goto(`/dashboards/${dashboardId}?edit=true`);
@@ -107,7 +107,10 @@ test.describe("editing a dashboard with the mouse", () => {
     ).toBeVisible();
   });
 
-  test("selecting a panel leaves every panel where it was", async ({ page, world }) => {
+  test("selecting a panel docks the sheet beside the panels; choosing another moves nothing", async ({
+    page,
+    world,
+  }) => {
     const dashboardId = await seedDashboard(world);
     await signInOwner(page, "en");
     await page.goto(`/dashboards/${dashboardId}?edit=true`);
@@ -118,9 +121,16 @@ test.describe("editing a dashboard with the mouse", () => {
     const before = await Promise.all(["p1", "p2", "p3"].map((id) => boxOf(card(page, id))));
     await card(page, "p2").locator(".panel-card__body").click();
     await expect(card(page, "p2")).toHaveAttribute("aria-current", "true");
+    await expect(page.locator(".dash-inspector")).toBeVisible();
     await settle(page);
     const after = await Promise.all(["p1", "p2", "p3"].map((id) => boxOf(card(page, id))));
-    expect(after).toEqual(before);
+    // The grid narrows: the panels keep their left edge in the first column and grow narrower,
+    // and none lies under the sheet.
+    expect(after[0]?.x).toBe(before[0]?.x);
+    const sheetLeft = (await boxOf(page.locator(".dash-inspector"))).x;
+    for (const box of after) {
+      expect(box.x + box.width).toBeLessThanOrEqual(sheetLeft);
+    }
     // The menu of another panel opens on the first click and selects that panel.
     await card(page, "p3")
       .getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Retouren" }) })
@@ -131,9 +141,8 @@ test.describe("editing a dashboard with the mouse", () => {
     await expect(card(page, "p3")).toHaveAttribute("aria-current", "true");
     await page.keyboard.press("Escape");
     await settle(page);
-    expect(await Promise.all(["p1", "p2", "p3"].map((id) => boxOf(card(page, id))))).toEqual(
-      before,
-    );
+    // Another panel selected: the sheet stays at its width, nothing moved.
+    expect(await Promise.all(["p1", "p2", "p3"].map((id) => boxOf(card(page, id))))).toEqual(after);
   });
 
   test("the panel editor's preview runs with a variable value chosen in the editor", async ({
