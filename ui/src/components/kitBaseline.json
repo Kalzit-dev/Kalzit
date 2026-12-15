@@ -99,7 +99,7 @@
   "features/dashboards/PlaylistsPage.tsx": 15,
   "features/dashboards/PrometheusHelpers.tsx": 5,
   "features/dashboards/QueryOptions.tsx": 2,
-  "features/dashboards/RangePopover.tsx": 10,
+  "features/dashboards/RangePopover.tsx": 9,
   "features/dashboards/SaveDialogs.tsx": 11,
   "features/dashboards/SettingsParts.tsx": 13,
   "features/dashboards/TeamDialogs.tsx": 12,

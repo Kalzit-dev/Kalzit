@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type KeyboardEventHandler, type ReactNode, type Ref, useId } from "react";
 import { Icon } from "./Icon";
 import { Select } from "./Select";
 import "./listToolbar.css";
@@ -39,6 +39,10 @@ export function ListSearch({
   onChange,
   placeholder,
   id,
+  ref,
+  onKeyDown,
+  autoComplete,
+  spellCheck,
 }: {
   /** What it searches ("Name oder Art suchen"); also the placeholder unless one is given. */
   label: string;
@@ -46,6 +50,10 @@ export function ListSearch({
   onChange: (value: string) => void;
   placeholder?: string | undefined;
   id?: string | undefined;
+  ref?: Ref<HTMLInputElement>;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
+  autoComplete?: string;
+  spellCheck?: boolean;
 }) {
   const generated = useId();
   const fieldId = id ?? generated;
@@ -56,12 +64,16 @@ export function ListSearch({
         {label}
       </label>
       <input
+        ref={ref}
         id={fieldId}
         type="search"
         className="input list-toolbar__search-input"
         placeholder={placeholder ?? label}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
+        onKeyDown={onKeyDown}
+        autoComplete={autoComplete}
+        spellCheck={spellCheck}
       />
     </div>
   );
