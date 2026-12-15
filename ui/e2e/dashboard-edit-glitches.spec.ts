@@ -542,3 +542,80 @@ test.describe("the layout relation rules catch the glitches of #637", () => {
     }
   });
 });
+
+/**
+ * A phone, the panel selected in edit mode (#637, the 360 px picture of kalzit-visual #67): its
+ * header holds the title, notes beside it (time override, description), the grip, size, Edit,
+ * Duplicate and the menu. The title stays readable and every control stays inside the card.
+ */
+test.describe("a selected panel's header on a phone", () => {
+  test.use({ viewport: { width: 360, height: 780 } });
+
+  test("360 px: the title is visible and every header control lies inside the card", async ({
+    page,
+    world,
+  }) => {
+    const owner = await Api.owner();
+    let id: string;
+    try {
+      id = await owner.createDashboard({
+        schemaVersion: 1,
+        title: unique("Phone header"),
+        timeRange: { from: "now-6h", to: "now" },
+        panels: [
+          {
+            id: "series",
+            type: "timeseries",
+            title: SERIES,
+            description: "Hourly sales of the northern region.",
+            timeFrom: "now-1h",
+            timeShift: "1d",
+            grid: { x: 0, y: 0, w: 24, h: 8 },
+            targets: [
+              {
+                refId: "A",
+                datasourceId: world.sourceId,
+                query: {
+                  sql: "SELECT ts AS time, amount FROM sales WHERE region = 'Nord' AND $__timeFilter(ts) ORDER BY ts",
+                },
+              },
+            ],
+          },
+        ],
+      });
+    } finally {
+      await owner.dispose();
+    }
+    await signInOwner(page, "en");
+    await page.goto(`/dashboards/${id}?edit=true`, { timeout: STEP_MS });
+    const series = card(page, "series");
+    await expect(series.locator(".panel-card__resize")).toBeVisible({ timeout: STEP_MS });
+    await series.locator(".panel-card__title").click();
+    await expect(series).toHaveAttribute("aria-current", "true");
+    await expect(series.locator(".panel-card__mini, .panel-card__size").first()).toBeVisible();
+
+    const frame = await boxOf(series);
+    const title = series.locator(".panel-card__title");
+    await expect(title).toBeVisible();
+    // "Sales" whole, not cut to an ellipsis (on 15 Dec it was 8 px wide, nothing readable).
+    expect(
+      await title.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+      "the title shown whole",
+    ).toBe(true);
+    expect((await boxOf(title)).width, "title width").toBeGreaterThan(0);
+    const controls = series.locator(".panel-card__header :is(button, a, [role='button'])");
+    const count = await controls.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i += 1) {
+      const control = controls.nth(i);
+      if (!(await control.isVisible())) continue;
+      const box = await boxOf(control);
+      const name =
+        (await control.getAttribute("aria-label")) ?? (await control.textContent()) ?? `#${i}`;
+      expect(box.x, `${name}: left edge inside the card`).toBeGreaterThanOrEqual(frame.x);
+      expect(box.x + box.width, `${name}: right edge inside the card`).toBeLessThanOrEqual(
+        frame.x + frame.width,
+      );
+    }
+  });
+});

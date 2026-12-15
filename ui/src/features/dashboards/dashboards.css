@@ -736,6 +736,18 @@
   }
 
   /*
+   * The selected panel's header holds its size, Edit and Duplicate too: where they and the notes
+   * beside the title (alert state, limit, live) do not all fit, as on a phone (issue #637), the
+   * notes give way first, so the title keeps its room and the menu stays inside the card. The
+   * notes are in the inspector while the panel is selected. A literal, as above.
+   */
+  @container panel-header (max-width: 20rem) {
+    .panel-card--selected .panel-card__header > :not(.panel-card__heading, .panel-card__actions) {
+      display: none;
+    }
+  }
+
+  /*
    * The title and its error marker (Panels.dc.html, frame 3) share one group that takes the
    * header's free width; inside it the title gives way first and the marker follows it directly.
    */
@@ -747,14 +759,21 @@
     gap: var(--space-2);
   }
 
+  /* While editing the title gives way, but never to nothing: a few letters and its ellipsis. */
   .panel-card--editing .panel-card__heading {
     flex: 1 1 auto;
+    min-width: calc(var(--font-size-sm) * 4);
   }
 
   .panel-card__title {
     min-width: 0;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
+  }
+
+  /* The selected panel's title, heavier (with the header's tint below, its selection mark). */
+  .panel-card--selected .panel-card__title {
+    font-weight: var(--font-weight-semibold);
   }
 
   /* A refresh keeps the last answer drawn; only the title quiets while the new one is on its way. */
@@ -951,11 +970,18 @@
     border-style: dashed;
   }
 
-  /* The selected panel while editing: a stronger neutral frame, never an accent colour. */
-  .panel-card--selected,
+  /*
+   * The selected panel while editing: its header quietly tinted and its title heavier; the frame
+   * stays the quiet border of every panel, never a stronger or accent-coloured one (a transparent
+   * panel's dashed outline turns solid).
+   */
   .panel-card--editing.panel-card--selected {
-    border-color: var(--border-strong);
     border-style: solid;
+  }
+
+  /* The hover tint, so the size badge on it (--bg-active) stays apart. */
+  .panel-card--selected .panel-card__header {
+    background: var(--bg-hover);
   }
 
   /* The selected panel's size in grid units, quiet in its header, never over its content. */
