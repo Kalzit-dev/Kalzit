@@ -594,12 +594,14 @@ function Feedback() {
         <div className="kit-gallery__fill">
           <SaveBar
             placement="inline"
+            label={g("kitGallery.barChanges")}
             changes={[g("kitGallery.range"), g("kitGallery.recipients")]}
             onSave={() => undefined}
             onDiscard={() => undefined}
           />
           <SaveBar
             placement="inline"
+            label={g("kitGallery.barPhone")}
             changes={[g("kitGallery.threshold")]}
             onSave={() => undefined}
             onDiscard={() => undefined}
@@ -608,6 +610,7 @@ function Feedback() {
           />
           <SaveBar
             placement="inline"
+            label={g("kitGallery.barNew")}
             changes={[]}
             always
             saveLabel={g("kitGallery.createReport")}
