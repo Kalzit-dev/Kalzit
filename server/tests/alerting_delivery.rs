@@ -2136,3 +2136,259 @@ async fn a_jira_contact_point_skips_the_certificate_check_only_when_told() {
     assert_eq!(r.body["error"]["reason"], "alerts.tls_skip_needs_https", "{}", r.body);
     t.finish().await;
 }
+
+/// Redesign089 D14: a test with the form's values before saving is checked as a save is, goes
+/// the same way under the same limits, uses typed secrets once and stored ones for fields left
+/// unchanged, stores nothing and is audited without content.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_contact_point_is_tested_with_the_forms_values_before_saving() {
+    let mut t = TestApp::new().await;
+    let hook = receiver().await;
+    let test = "/alerting/contact-points/test";
+    let form = |url: &str| json!({ "name": "Lager-Webhook", "kind": "webhook", "language": "de", "url": url });
+    // Only those who manage contact points.
+    let editor = t.as_role("editor").await;
+    let r = t.call(&editor, Method::POST, test, Some(json!({ "contactPoint": form(&hook.url()) }))).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    // A new webhook: sent and signed with a one-time secret; nothing is stored.
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": form(&hook.url()) }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!((r.body["ok"].as_bool(), r.body["result"].as_str()), (Some(true), Some("ok")), "{}", r.body);
+    let got = hook.take();
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].0["kalzit-event"], "test");
+    assert!(got[0].0["kalzit-signature"].to_str().unwrap().contains("v1="));
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_contact_points").await, 0);
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_history").await, 0);
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_contact_point_secrets").await, 0);
+    // The same checks as saving, at the same fields, before a test is counted.
+    let r = t
+        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": form("http://169.254.169.254/latest") })))
+        .await;
+    assert_eq!((r.status, r.body["error"]["field"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("url")));
+    let mut plain = form(&hook.url());
+    plain["tlsSkipVerify"] = json!(true);
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": plain }))).await;
+    assert_eq!(r.body["error"]["reason"], "alerts.tls_skip_needs_https", "{}", r.body);
+    assert!(hook.take().is_empty());
+    // Editing a saved webhook: a changed name and the stored secret signs; nothing is written.
+    let (cp, secret) = t.webhook(&hook.url()).await;
+    let mut edited = form(&hook.url());
+    edited["name"] = json!("Lager neu");
+    let r =
+        t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": edited }))).await;
+    assert_eq!(r.body["ok"].as_bool(), Some(true), "{}", r.body);
+    let got = hook.take();
+    verify(&got[0].0, &got[0].2, &secret);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/contact-points/{cp}"), None).await;
+    assert_eq!((r.body["name"].as_str(), r.body["lastDelivery"].clone()), (Some("Lager-Webhook"), Value::Null));
+    // Another kind than the saved one is refused.
+    let slack = json!({ "name": "Kanal", "kind": "slack", "language": "de" });
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": slack }))).await;
+    assert_eq!(r.body["error"]["reason"], "alerts.kind_invalid", "{}", r.body);
+    // Slack: a typed URL is used once and never stored; a saved one is used when the field is
+    // left empty, under the rules of saving.
+    let (url, seen) = tls_receiver().await;
+    let typed = json!({ "name": "Kanal", "kind": "slack", "language": "de", "url": url, "tlsSkipVerify": true });
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": typed.clone() }))).await;
+    assert_eq!(r.body["ok"].as_bool(), Some(true), "{}", r.body);
+    assert_eq!(seen.lock().unwrap().len(), 1);
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_contact_point_secrets WHERE field = 'url'").await, 0);
+    let r = t.call(&Who::Owner, Method::POST, "/alerting/contact-points", Some(typed)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let slack_id = r.body["id"].as_str().unwrap().to_string();
+    let left = json!({ "name": "Kanal", "kind": "slack", "language": "en", "tlsSkipVerify": true });
+    let r = t
+        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": slack_id, "contactPoint": left })))
+        .await;
+    assert_eq!(r.body["ok"].as_bool(), Some(true), "{}", r.body);
+    assert_eq!(seen.lock().unwrap().len(), 2);
+    // The TLS check is the form's: without "don't verify" the stored URL is not sent again.
+    let checked = json!({ "name": "Kanal", "kind": "slack", "language": "de" });
+    let r = t
+        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": slack_id, "contactPoint": checked })))
+        .await;
+    assert_eq!(r.body["error"]["reason"], "alerts.chat_url_resend", "{}", r.body);
+    // At most 5 tests per minute of new forms per person.
+    let mut sent = 0;
+    loop {
+        let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": form(&hook.url()) }))).await;
+        if r.status == StatusCode::TOO_MANY_REQUESTS {
+            break;
+        }
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        sent += 1;
+        assert!(sent <= 5, "no limit");
+    }
+    assert_eq!(sent, 3, "two of the minute's five went to the new webhook and the new Slack form");
+    // None while the organization sent its messages for the hour.
+    t.org_setting("alerting.max_messages_per_org_hour", json!(1)).await;
+    sqlx::query(
+        "INSERT INTO alert_deliveries (id, org_id, rule_id, contact_point_id, event, message, attempts, \
+         next_attempt_at, done_at, result, created_at) VALUES ($1, $2, '', $3, 'firing', '{}', 1, $4, $4, 'ok', $4)",
+    )
+    .bind(uuid::Uuid::now_v7().to_string())
+    .bind(&t.org)
+    .bind(&cp)
+    .bind(t.now())
+    .execute(&t.state.db)
+    .await
+    .unwrap();
+    let r = t
+        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": form(&hook.url()) })))
+        .await;
+    assert_eq!(
+        (r.status, r.body["error"]["reason"].as_str()),
+        (StatusCode::TOO_MANY_REQUESTS, Some("alerts.messages_per_hour")),
+        "{}",
+        r.body
+    );
+    // Audited without a secret, a path or content.
+    let summaries: Vec<(String,)> =
+        sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'alert_contact_point.tested_unsaved'")
+            .fetch_all(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(summaries.len(), 7, "{summaries:?}");
+    assert!(summaries.iter().all(|(s,)| !s.contains(&secret) && !s.contains("/hook")), "{summaries:?}");
+    t.finish().await;
+}
+
+/// Redesign089 D14, every kind of form: a Jira form uses its typed token once, a saved Jira's
+/// token only where saving keeps it; a Teams URL is used once; a changed webhook address signs
+/// with the stored secret; another organization's id, Kalzit itself and an unusable network
+/// profile are refused or fail closed, and nothing goes out directly instead.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_form_test_of_every_kind_keeps_the_rules_of_saving_and_fails_closed() {
+    let mut t = TestApp::new().await;
+    let test = "/alerting/contact-points/test";
+    // Jira, new: the typed token opens one test issue and is never stored or answered.
+    let jira = mock_jira().await;
+    let settings = json!({
+        "deployment": "cloud", "url": jira.url(), "email": "kalzit-alerts@sunstone.example",
+        "project": "ops", "issueType": "10004", "issueTypeName": "Störung",
+        "summary": "[Kalzit] {group}: {count} feuern", "labels": ["kalzit"],
+        "fields": [{ "id": "customfield_10010", "name": "Team", "kind": "option", "value": "Lager" }],
+    });
+    let typed = json!({ "name": "Jira Betrieb", "kind": "jira", "language": "de", "jira": settings,
+                        "token": JIRA_TOKEN });
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": typed }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!((r.body["ok"].as_bool(), r.body["issueKey"].as_str()), (Some(true), Some("OPS-1")), "{}", r.body);
+    assert!(!r.body.to_string().contains(JIRA_TOKEN), "{}", r.body);
+    assert_eq!(jira.issues().len(), 1);
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_contact_point_secrets").await, 0);
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_jira_issues").await, 0, "a test issue is not kept");
+    // A new Jira form without a token has nothing to sign in with.
+    let untyped = json!({ "name": "Jira Betrieb", "kind": "jira", "language": "de", "jira": settings });
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": untyped.clone() }))).await;
+    assert_eq!(r.body["error"]["reason"], "alerts.jira.token_required", "{}", r.body);
+    // Jira, saved: the stored token for the same address, the typed one again for a new address.
+    let cp = t.jira(&jira, json!({ "fields": settings["fields"] })).await;
+    let r = t
+        .call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": untyped.clone() })))
+        .await;
+    assert_eq!((r.body["ok"].as_bool(), r.body["issueKey"].as_str()), (Some(true), Some("OPS-2")), "{}", r.body);
+    let mut moved = untyped.clone();
+    moved["jira"]["url"] = json!("http://localhost:9/");
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPointId": cp, "contactPoint": moved }))).await;
+    assert_eq!(r.body["error"]["reason"], "alerts.jira.token_required", "{}", r.body);
+    assert_eq!(jira.issues().len(), 2);
+    // Teams, new: the typed URL is used once and never stored.
+    t.clock.advance_ms(MINUTE);
+    let (url, seen) = tls_receiver().await;
+    let teams = json!({ "name": "Kanal", "kind": "teams", "language": "de", "url": url, "tlsSkipVerify": true });
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": teams }))).await;
+    assert_eq!(r.body["ok"].as_bool(), Some(true), "{}", r.body);
+    assert_eq!(seen.lock().unwrap().len(), 1);
+    assert_eq!(t.count("SELECT COUNT(*) FROM alert_contact_point_secrets WHERE field = 'url'").await, 0);
+    // A saved webhook with a changed address: sent there, signed with the stored secret.
+    let (old, new) = (receiver().await, receiver().await);
+    let (hook, secret) = t.webhook(&old.url()).await;
+    let form = |url: &str| json!({ "name": "Lager-Webhook", "kind": "webhook", "language": "de", "url": url });
+    let r = t
+        .call(
+            &Who::Owner,
+            Method::POST,
+            test,
+            Some(json!({ "contactPointId": hook, "contactPoint": form(&new.url()) })),
+        )
+        .await;
+    assert_eq!(r.body["ok"].as_bool(), Some(true), "{}", r.body);
+    assert!(old.take().is_empty());
+    let got = new.take();
+    assert_eq!(got.len(), 1);
+    verify(&got[0].0, &got[0].2, &secret);
+    // Another organization's contact point is not found here.
+    let (owner_id,): (String,) =
+        sqlx::query_as("SELECT id FROM users WHERE service_account = 0").fetch_one(&t.state.db).await.unwrap();
+    let r = t
+        .raw(
+            Method::POST,
+            "/api/admin/orgs",
+            Some(json!({ "name": "Andere GmbH", "ownerUserId": owner_id })),
+            Some(&Who::Owner),
+        )
+        .await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let other = r.body["id"].as_str().unwrap().to_string();
+    let r = t
+        .raw(
+            Method::POST,
+            &format!("/api/orgs/{other}/alerting/contact-points"),
+            Some(form(&new.url())),
+            Some(&Who::Owner),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let foreign = r.body["id"].as_str().unwrap().to_string();
+    let r = t
+        .call(
+            &Who::Owner,
+            Method::POST,
+            test,
+            Some(json!({ "contactPointId": foreign, "contactPoint": form(&new.url()) })),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    assert!(new.take().is_empty());
+    // Kalzit itself is refused at the form, before any connection or certificate probe.
+    t.clock.advance_ms(MINUTE);
+    let port = t.state.config.http_addr().unwrap().port();
+    let r = t
+        .call(
+            &Who::Owner,
+            Method::POST,
+            test,
+            Some(json!({ "contactPoint": form(&format!("http://127.0.0.1:{port}/api/setup")) })),
+        )
+        .await;
+    assert_eq!(
+        (r.status, r.body["error"]["field"].as_str(), r.body["error"]["reason"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("url"), Some("alerts.webhook_url_kalzit")),
+        "{}",
+        r.body
+    );
+    assert!(r.body.get("certificate").is_none_or(Value::is_null), "{}", r.body);
+    // A network profile that is not released here is refused like at saving; a released one
+    // whose proxy cannot be reached fails the test, and nothing goes out directly instead.
+    let mut through = form(&new.url());
+    through["networkProfile"] = json!("np-unbekannt");
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": through.clone() }))).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    sqlx::query(
+        "INSERT INTO network_profiles (id, name, mode, proxy_url, shared, created_at, updated_at) \
+         VALUES ('np-tot', 'Toter Proxy', 'manual', 'http://127.0.0.1:9', 'all', $1, $1)",
+    )
+    .bind(t.now())
+    .execute(&t.state.db)
+    .await
+    .unwrap();
+    kalzit::network::changed(&t.state);
+    through["networkProfile"] = json!("np-tot");
+    let r = t.call(&Who::Owner, Method::POST, test, Some(json!({ "contactPoint": through }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["ok"].as_bool(), Some(false), "{}", r.body);
+    assert!(new.take().is_empty(), "nothing went out without the proxy");
+    t.finish().await;
+}
