@@ -127,7 +127,11 @@ for (const width of [900, 1280, 1500]) {
         continue;
       }
       // A click, then a key that scrolls the section: no ring on the entry (the owner's path).
-      const other = list.locator(".settings-nav__link:not([aria-current])").first();
+      const target = await list
+        .locator(".settings-nav__link:not([aria-current])")
+        .first()
+        .getAttribute("data-section");
+      const other = list.locator(`.settings-nav__link[data-section="${target}"]`);
       await other.click();
       await expect(other).toHaveAttribute("aria-current", "page");
       await page.keyboard.press("PageDown");
@@ -147,21 +151,21 @@ for (const width of [900, 1280, 1500]) {
 
     // The selects of a card beside their text start on one edge.
     await page.goto("/admin/org/general");
-    await expect(page.locator("#settings-section-title")).toBeVisible();
-    const edges = await page.locator(".settings-card").evaluateAll((cards) =>
-      cards.map((card) =>
-        [...card.querySelectorAll<HTMLElement>(".settings-row")]
-          .map((row) => ({
-            title: row.querySelector(".settings-row__title")?.getBoundingClientRect(),
-            select: row.querySelector(".settings-select")?.getBoundingClientRect(),
-          }))
-          .filter(
-            ({ title, select }) =>
-              title !== undefined && select !== undefined && select.top < title.bottom,
-          )
-          .map(({ select }) => Math.round(select?.left ?? 0)),
-      ),
-    );
+    await expect(page.locator(".settings-row .settings-select").first()).toBeVisible();
+    // The rows of one card share a parent; per card, the left edges of its selects.
+    const edges = await page.locator(".settings-row").evaluateAll((rows) => {
+      const cards = new Map<Element | null, number[]>();
+      for (const row of rows) {
+        const text = row.querySelector(".settings-row__text")?.getBoundingClientRect();
+        const select = row.querySelector(".settings-select")?.getBoundingClientRect();
+        // Beside the text: the select starts right of it, not under it.
+        if (text === undefined || select === undefined || select.left < text.right) continue;
+        const card = cards.get(row.parentElement) ?? [];
+        card.push(Math.round(select.left));
+        cards.set(row.parentElement, card);
+      }
+      return [...cards.values()];
+    });
     const beside = edges.filter((card) => card.length > 1);
     if (width >= 1280) {
       expect(beside.length, "selects beside their text").toBeGreaterThan(0);
