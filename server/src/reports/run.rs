@@ -614,12 +614,15 @@ pub async fn is_account(db: &sqlx::AnyPool, email: &str) -> ApiResult<bool> {
 /// The one recipient of a test run: the person who started it, while they are an active member
 /// who may read the dashboard (checked like any member among the recipients), never a service
 /// account. `None` when they may not receive it now.
+/// Whether `user_id` is a person with a mailbox: an account that exists and is no service account.
+pub async fn is_person(db: &sqlx::AnyPool, user_id: &str) -> ApiResult<bool> {
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT service_account FROM users WHERE id = $1").bind(user_id).fetch_optional(db).await?;
+    Ok(matches!(row, Some((0,))))
+}
+
 async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
-    let person: Option<(i64,)> = sqlx::query_as("SELECT service_account FROM users WHERE id = $1")
-        .bind(user_id)
-        .fetch_optional(&state.db)
-        .await?;
-    if !matches!(person, Some((0,))) {
+    if !is_person(&state.db, user_id).await? {
         return Ok(None);
     }
     let Some(ctx) = member_ctx(state, &report.org_id, user_id).await? else { return Ok(None) };

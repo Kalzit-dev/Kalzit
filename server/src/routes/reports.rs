@@ -704,11 +704,7 @@ async fn send_test(
     if !crate::mail::settings::effective(&state).await?.configured() {
         return Err(conflict("no mail server is set up").because("reports.mail_not_configured"));
     }
-    let person: Option<(i64,)> = sqlx::query_as("SELECT service_account FROM users WHERE id = $1")
-        .bind(&ctx.user.id)
-        .fetch_optional(&state.db)
-        .await?;
-    if !matches!(person, Some((0,))) {
+    if !run::is_person(&state.db, &ctx.user.id).await? {
         return Err(ApiError::forbidden(
             "a test run goes to the person who starts it; a service account has no mailbox",
         )
@@ -718,9 +714,9 @@ async fn send_test(
     let max = crate::reports::limits(&state).await?.max_runs_per_org_hour;
     let mut tx = crate::db::begin(&state.db).await?;
     crate::authz::lock_org(&mut tx, &ctx.org_id).await?;
-    let (tests,): (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM report_runs WHERE report_id = $1 AND trigger_kind = $2 AND triggered_by = $3 \
-         AND created_at > $4",
+    let (tests, oldest): (i64, Option<i64>) = sqlx::query_as(
+        "SELECT COUNT(*), MIN(created_at) FROM report_runs WHERE report_id = $1 AND trigger_kind = $2 \
+         AND triggered_by = $3 AND created_at > $4",
     )
     .bind(&id)
     .bind(run::TEST_TRIGGER)
@@ -729,9 +725,11 @@ async fn send_test(
     .fetch_one(&mut *tx)
     .await?;
     if tests >= run::TESTS_PER_HOUR {
+        // The next test is possible when the oldest counted one is an hour old.
+        let wait = oldest.map_or(60_000, |at| (at + 3_600_000 - now).max(1_000));
         return Err(ApiError::rate_limited(
             format!("at most {} test runs per report and hour", run::TESTS_PER_HOUR),
-            std::time::Duration::from_secs(60),
+            std::time::Duration::from_millis(u64::try_from(wait).unwrap_or(60_000)),
         )
         .because("reports.test_rate_limited")
         .param("max", run::TESTS_PER_HOUR));

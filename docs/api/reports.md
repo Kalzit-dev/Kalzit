@@ -33,15 +33,27 @@ reason `reports.not_owner`, and may still pause it.
 rights like every run, and mails it only to the person who asked:
 
 - Only those who may send the report (its creator or `org:write`) and who are a person with a
-  mail address (no service account, `reports.test_needs_person`). The caller is checked at the
-  run like any member among the recipients: still an active member who can read the dashboard,
-  CSV files only with `data:export`. Their own address is used; the report's recipients get
-  nothing.
-- At most 5 test runs per report, person and hour (`429`, `reports.test_rate_limited`), and they
-  count towards `reports.max_runs_per_org_hour` like every run.
+  mail address (no service account, `reports.test_needs_person`). Like every route of a report,
+  it answers `404` to a caller who cannot read the report's dashboard, so a test is never queued
+  for someone the run would leave out; `reports.disabled` and `reports.mail_not_configured` as
+  for "send now".
+- The caller follows the recipient rule, checked again at the run like any member among the
+  recipients: still an active member who can read the dashboard, CSV files only with
+  `data:export`. Their own address is used; the report's recipients get nothing. When the caller
+  lost the dashboard or left between the request and the run, the run fails with
+  `reports.no_recipients` and nothing is sent.
+- The run uses the creator's rights, also when an organization admin tests another person's
+  report: the admin gets what the creator's report shows, and needs read rights on the dashboard
+  like any recipient. A creator without the rights the report needs makes the test run
+  `suspended` (`reports.creator_no_permission`), while the report itself stays as it is.
+- At most 5 test runs per report, person and hour (`429`, `reports.test_rate_limited`, with
+  `Retry-After` until the oldest counted test is an hour old); another person's tests count
+  separately. They count towards `reports.max_runs_per_org_hour` like every run.
 - Among the runs with `trigger: "test"` and `triggeredBy`. A failed test run is not tried again
-  after five minutes, the creator gets no failure mail, and it neither suspends the report nor
-  ends a suspension. Each test run is audited (`report.test_sent`), without the address.
+  after five minutes, and one interrupted by a server stop ends as `failed`
+  (`reports.interrupted`) instead of being queued again. The creator gets no failure mail, and a
+  test run neither suspends the report nor ends a suspension: a successful test of a suspended
+  report leaves it suspended. Each test run is audited (`report.test_sent`), without the address.
 
 Run errors (`ReportRun.error.code`) and the reason of a suspension (`Report.suspended.code`) use
 the same reasons as the routes. A failed query keeps only its code and a log id in the run
