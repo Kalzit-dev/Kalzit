@@ -1,8 +1,9 @@
 # Kubernetes as a data source (concept, M9)
 
-Status: proposal for the owner, not approved, nothing built. The board is
-`docs/design/blueprint/Kubernetes.dc.html`; its last frame lists the decisions D1 to D20 with the
-recommended option first, the same list as "Decisions" at the end of this page.
+Status: approved by the owner on 2026-12-15 with all recommendations ("alle Empfehlungen"), D1 to
+D20, including the exception in D15 (the two review requests of the connection test). Nothing is
+built yet. The board is `docs/design/blueprint/Kubernetes.dc.html`; its last frame lists the
+decisions D1 to D20 as taken, the same list as "Decisions" at the end of this page.
 
 The owner decided on 2026-12-15 that Kubernetes becomes a built-in, first-class data source kind
 like Neo4j or Prometheus (Rust in `server/src/datasources`, native query editor in the UI), planned
@@ -164,7 +165,8 @@ lands, so a half-built kind never shows up in the picker.
 
 ## 12. Decisions
 
-Recommended option first; the board's last frame has the same list.
+All taken as recommended (owner, 2026-12-15): the first option of each is decided, the others
+are not chosen. The board's last frame has the same list.
 
 1. **D1 HTTP client:** Kalzit's own HTTP client with small hand-written structs for the fields
    Kalzit reads / `kube-rs` client / Kalzit's client with the `k8s-openapi` types.
