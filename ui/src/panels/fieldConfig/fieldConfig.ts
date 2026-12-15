@@ -60,6 +60,21 @@ export function isHexColor(value: unknown): value is HexColor {
   return typeof value === "string" && HEX_COLOR.test(value);
 }
 
+const SHORT_HEX_COLOR = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i;
+
+/**
+ * A typed colour as it is stored: `#rrggbb` or the short `#rgb` (each digit doubled), in lower
+ * case; null for anything else. The browser's picker has no transparency, so neither has this.
+ */
+export function parseHexColor(text: string): HexColor | null {
+  const trimmed = text.trim();
+  if (isHexColor(trimmed)) return trimmed.toLowerCase() as HexColor;
+  const short = SHORT_HEX_COLOR.exec(trimmed);
+  if (short === null) return null;
+  const [, r, g, b] = short as unknown as [string, string, string, string];
+  return `#${r}${r}${g}${g}${b}${b}`.toLowerCase() as HexColor;
+}
+
 /** A stored colour, or undefined when it is neither a tone nor a free colour. */
 export function colorValueOf(value: unknown): ColorValue | undefined {
   if (isTone(value)) return value;
@@ -101,10 +116,17 @@ export interface Thresholds {
   steps: ThresholdStep[];
 }
 
+/** What a mapping shows: its text, and a theme tone or a free colour (`#rrggbb`), at most one. */
+interface MappingResult {
+  text?: string;
+  tone?: Tone;
+  color?: HexColor;
+}
+
 export type ValueMapping =
-  | { type: "value"; value: string; text?: string; tone?: Tone }
-  | { type: "range"; from: number | null; to: number | null; text?: string; tone?: Tone }
-  | { type: "regex"; pattern: string; text?: string; tone?: Tone };
+  | ({ type: "value"; value: string } & MappingResult)
+  | ({ type: "range"; from: number | null; to: number | null } & MappingResult)
+  | ({ type: "regex"; pattern: string } & MappingResult);
 
 /**
  * Field options; the graph style keys only matter to the time series (`graphStyle.ts`), the axis
@@ -245,10 +267,12 @@ function parseMapping(value: unknown): ValueMapping | null {
   if (!isRecord(value)) {
     return null;
   }
-  const result: { text?: string; tone?: Tone } = {};
+  const result: MappingResult = {};
   const shown = text(value.text, LIMITS.textChars);
   if (shown !== undefined) result.text = shown;
-  if (isTone(value.tone)) result.tone = value.tone;
+  // A free colour wins over a tone stored next to it.
+  if (isHexColor(value.color)) result.color = value.color.toLowerCase() as HexColor;
+  else if (isTone(value.tone)) result.tone = value.tone;
   switch (value.type) {
     case "value":
       return { type: "value", value: text(value.value, LIMITS.textChars) ?? "", ...result };
@@ -491,7 +515,7 @@ export interface DisplayValue {
   suffix: string;
   /** From a mapping, else from the thresholds; undefined when neither applies. */
   tone: Tone | undefined;
-  /** The free colour of the threshold step the value falls in, where the tone comes from it. */
+  /** The free colour of the mapping or the threshold step the value's colour comes from. */
   color?: HexColor;
   /** The value as a number, for drawing; null when it has none. */
   numeric: number | null;
@@ -529,16 +553,18 @@ export function displayValue(
     numeric !== null && options.thresholds !== undefined
       ? thresholdStep(numeric, options.thresholds, rangeOf(options, range))
       : undefined;
-  const tone = step?.tone;
   const mapping = findMapping(raw, options.mappings);
-  // A mapping's tone wins over the step, the step's free colour included.
-  const color = mapping?.tone === undefined ? step?.color : undefined;
+  // A mapping's colour (tone or free colour) wins over the step, the step's free colour included;
+  // a free colour has no tone (it states nothing).
+  const mapped = mapping?.tone !== undefined || mapping?.color !== undefined;
+  const tone = mapped ? mapping?.tone : step?.tone;
+  const color = mapped ? mapping?.color : step?.color;
   const stepColor = color === undefined ? {} : { color };
   if (mapping !== undefined && mapping.text !== undefined && mapping.text !== "") {
     return {
       text: mapping.text,
       suffix: "",
-      tone: mapping.tone ?? tone,
+      tone,
       ...stepColor,
       numeric,
       missing,
@@ -556,7 +582,7 @@ export function displayValue(
           text: formatValue(type, raw, language, zone),
           suffix: unit === undefined || numeric === null ? "" : customSuffix(unit),
         };
-  return { ...formatted, tone: mapping?.tone ?? tone, ...stepColor, numeric, missing };
+  return { ...formatted, tone, ...stepColor, numeric, missing };
 }
 
 /** Min and max for percentages and gauges: the options' own, else the given data range. */

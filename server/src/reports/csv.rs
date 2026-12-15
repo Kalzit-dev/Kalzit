@@ -21,8 +21,56 @@ pub struct File {
 /// A panel left out of the CSV files, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeftOut {
+    pub panel_id: String,
     pub panel: String,
     pub code: &'static str,
+}
+
+/// One CSV file a report holds: which panel's table (by position in `Gathered::panels` and among
+/// the panel's frames) under which name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Planned {
+    pub panel: usize,
+    pub frame: usize,
+    pub name: String,
+}
+
+/// The CSV files of `g` by name, without writing them, and the panels left out. The names and
+/// the panels left out do not depend on the rows, so a preview cut to what a PDF draws plans the
+/// same files as a run.
+pub fn plan(g: &Gathered) -> (Vec<Planned>, Vec<LeftOut>) {
+    let mut out = Vec::new();
+    let mut left_out = Vec::new();
+    let mut names = BTreeSet::new();
+    for (index, panel) in g.panels.iter().enumerate() {
+        let title = if panel.title.trim().is_empty() { panel.id.clone() } else { panel.title.clone() };
+        let Content::Results(results) = &panel.content else {
+            // Text panels hold no table; a panel that could not run fails the whole run first.
+            continue;
+        };
+        if results.frames.is_empty() {
+            if !results.documents.is_empty() || !results.graphs.is_empty() || !results.traces.is_empty() {
+                left_out.push(LeftOut {
+                    panel_id: panel.id.clone(),
+                    panel: title,
+                    code: "reports.csv_needs_projection",
+                });
+            }
+            continue;
+        }
+        let several = results.frames.len() > 1;
+        for (frame, f) in results.frames.iter().enumerate() {
+            let base = if several { format!("{title} {}", f.name) } else { title.clone() };
+            let mut name = export::file_name(&base, "csv");
+            let mut n = 2;
+            while !names.insert(name.clone()) {
+                name = export::file_name(&format!("{base} {n}"), "csv");
+                n += 1;
+            }
+            out.push(Planned { panel: index, frame, name });
+        }
+    }
+    (out, left_out)
 }
 
 /// The CSV files of `g`, and the panels left out.
@@ -31,33 +79,15 @@ pub fn files(g: &Gathered, lang: ReportLanguage) -> (Vec<File>, Vec<LeftOut>) {
         ReportLanguage::De => ExportLanguage::De,
         ReportLanguage::En => ExportLanguage::En,
     };
-    let mut out = Vec::new();
-    let mut left_out = Vec::new();
-    let mut names = BTreeSet::new();
-    for panel in &g.panels {
-        let title = if panel.title.trim().is_empty() { panel.id.clone() } else { panel.title.clone() };
-        let Content::Results(results) = &panel.content else {
-            // Text panels hold no table; a panel that could not run fails the whole run first.
-            continue;
-        };
-        if results.frames.is_empty() {
-            if !results.documents.is_empty() || !results.graphs.is_empty() || !results.traces.is_empty() {
-                left_out.push(LeftOut { panel: title, code: "reports.csv_needs_projection" });
-            }
-            continue;
-        }
-        let several = results.frames.len() > 1;
-        for f in &results.frames {
-            let base = if several { format!("{title} {}", f.name) } else { title.clone() };
-            let mut name = export::file_name(&base, "csv");
-            let mut n = 2;
-            while !names.insert(name.clone()) {
-                name = export::file_name(&format!("{base} {n}"), "csv");
-                n += 1;
-            }
-            out.push(File { name, data: export::csv(&f.frame, language) });
-        }
-    }
+    let (planned, left_out) = plan(g);
+    let out = planned
+        .into_iter()
+        .filter_map(|p| {
+            let Content::Results(results) = &g.panels.get(p.panel)?.content else { return None };
+            let f = results.frames.get(p.frame)?;
+            Some(File { name: p.name, data: export::csv(&f.frame, language) })
+        })
+        .collect();
     (out, left_out)
 }
 
@@ -102,7 +132,15 @@ mod tests {
     }
 
     fn panel(id: &str, title: &str, content: Content) -> PanelOut {
-        PanelOut { id: id.into(), title: title.into(), kind: "table".into(), options: Value::Null, unit: None, content }
+        PanelOut {
+            id: id.into(),
+            title: title.into(),
+            kind: "table".into(),
+            options: Value::Null,
+            field_config: Value::Null,
+            unit: None,
+            content,
+        }
     }
 
     fn gathered(panels: Vec<PanelOut>) -> Gathered {
@@ -163,13 +201,52 @@ mod tests {
         assert_eq!(
             left_out,
             [
-                LeftOut { panel: "Bestellungen".into(), code: "reports.csv_needs_projection" },
-                LeftOut { panel: "Trace".into(), code: "reports.csv_needs_projection" }
+                LeftOut { panel_id: "p3".into(), panel: "Bestellungen".into(), code: "reports.csv_needs_projection" },
+                LeftOut { panel_id: "p5".into(), panel: "Trace".into(), code: "reports.csv_needs_projection" }
             ]
         );
         let de = super::files(&g, ReportLanguage::De).0;
         let text = String::from_utf8(de[0].data.clone()).unwrap();
         assert!(text.starts_with('\u{feff}') && text.contains("Nord;1234,5"), "{text}");
+    }
+
+    #[test]
+    fn every_query_of_a_bar_panel_gets_its_file() {
+        let second = Frame::new(vec![
+            Field {
+                name: "Region".into(),
+                field_type: FieldType::String,
+                unit: None,
+                values: vec![json!("Süd")],
+                labels: None,
+            },
+            Field {
+                name: "Kosten".into(),
+                field_type: FieldType::Number,
+                unit: None,
+                values: vec![json!(7)],
+                labels: None,
+            },
+        ])
+        .unwrap();
+        let mut bars = panel(
+            "p1",
+            "Regionen",
+            Content::Results(Results {
+                frames: vec![
+                    NamedFrame { name: "A".into(), frame: frame() },
+                    NamedFrame { name: "B".into(), frame: second },
+                ],
+                ..Default::default()
+            }),
+        );
+        bars.kind = "bar".into();
+        let (files, left_out) = files(&gathered(vec![bars]), ReportLanguage::En);
+        assert!(left_out.is_empty());
+        let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names.len(), 2, "{names:?}");
+        assert!(names[0].contains('A') && names[1].contains('B'), "{names:?}");
+        assert!(String::from_utf8_lossy(&files[1].data).contains("Kosten"));
     }
 
     #[test]

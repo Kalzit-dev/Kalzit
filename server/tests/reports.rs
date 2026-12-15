@@ -992,6 +992,7 @@ async fn an_organization_may_turn_reports_off() {
     assert_eq!(reason(&r), "reports.disabled");
     let r = t.call(&Who::Owner, Method::GET, "/reports/status", None).await;
     assert_eq!(r.body["enabled"], false);
+    assert_eq!(r.body["panelOutcome"], true);
     let fake = Fake::default();
     t.advance(HOUR);
     assert_eq!(t.run(&fake).await, 0);
@@ -1036,7 +1037,15 @@ async fn a_failed_query_keeps_the_source_error_in_the_server_log() {
     sqlx::raw_sql("DROP TABLE umsatz").execute(&pool).await.unwrap();
     pool.close().await;
     let owner_id = t.owner_id.clone();
-    let r = t.create(&Who::Owner, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    let body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    // The preview still draws the draft, and its outcome says a run would make nothing (D5).
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["outcome"]["made"], json!(false), "{}", r.body);
+    assert_eq!(r.body["outcome"]["panels"][0]["result"], "failed", "{}", r.body);
+    assert!(r.body["pdf"].as_str().is_some_and(|pdf| !pdf.is_empty()), "{}", r.body);
+    assert!(!r.body["outcome"].to_string().contains("no such table"), "{}", r.body);
+    let r = t.create(&Who::Owner, body).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_string();
     let fake = Fake::default();
@@ -1049,12 +1058,88 @@ async fn a_failed_query_keeps_the_source_error_in_the_server_log() {
     assert_eq!(run["error"]["code"].as_str(), Some("datasource_error"), "{run}");
     let message = run["error"]["message"].as_str().unwrap_or_default();
     assert!(message.contains("the query failed; the server log names the cause under "), "{run}");
+    // The outcome names the panels that stopped the run; nothing was made (Redesign089 D5).
+    let outcome = &run["outcome"];
+    assert_eq!(outcome["made"], json!(false), "{run}");
+    let results: Vec<(&str, &str)> = outcome["panels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["panelId"].as_str().unwrap(), p["result"].as_str().unwrap()))
+        .collect();
+    assert_eq!(results, [("p1", "failed"), ("p2", "failed"), ("p3", "included")], "{run}");
+    assert_eq!(outcome["panels"][0]["reason"]["code"], "datasource_error", "{run}");
     for leak in ["umsatz", "no such table"] {
         assert!(!run.to_string().contains(leak), "{leak} in {run}");
     }
     for mail in fake.take() {
         assert!(!mail.text.contains("no such table"), "{}", mail.text);
     }
+    t.finish().await;
+}
+
+/// Redesign089 D5: the preview and every run say per panel whether the PDF draws it, which CSV
+/// files hold its tables and why something is missing; the run keeps it, never a value.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn preview_and_runs_say_what_each_panel_came_to() {
+    use base64::Engine;
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.headers[header::CONTENT_TYPE], "application/json");
+    let pdf = base64::engine::general_purpose::STANDARD.decode(r.body["pdf"].as_str().unwrap()).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    assert!(r.body["pages"].as_i64().unwrap() >= 1 && r.body["attachmentBytes"].as_i64().unwrap() > pdf.len() as i64);
+    let outcome = &r.body["outcome"];
+    assert_eq!(
+        (outcome["made"].clone(), outcome["pdfFile"].clone(), outcome["csvFile"].clone()),
+        (json!(true), json!("Lager-t-glich.pdf"), json!("Lager-t-glich.zip")),
+        "{outcome}"
+    );
+    let expected = json!([
+        { "panelId": "p1", "title": "Umsatz je Region", "result": "included", "pdf": true,
+          "csv": ["Umsatz-je-Region.csv"], "reason": null },
+        { "panelId": "p2", "title": "Summe", "result": "included", "pdf": true, "csv": ["Summe.csv"], "reason": null },
+        { "panelId": "p3", "title": "Hinweis", "result": "included", "pdf": true, "csv": [], "reason": null },
+    ]);
+    assert_eq!(outcome["panels"], expected, "{outcome}");
+    for leak in ["Nord", "1234", "vorläufig"] {
+        assert!(!outcome.to_string().contains(leak), "{leak} in {outcome}");
+    }
+    // Without the parameter the preview stays the PDF file itself.
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(body.clone())).await;
+    assert_eq!(r.headers[header::CONTENT_TYPE], "application/pdf");
+    // Some panels and the PDF only: the outcome names just those, and no CSV file is planned.
+    let mut only = body.clone();
+    only["panelIds"] = json!(["p1"]);
+    only["formats"] = json!(["pdf"]);
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(only)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["outcome"]["csvFile"], Value::Null);
+    assert_eq!(r.body["outcome"]["panels"].as_array().unwrap().len(), 1);
+    assert_eq!(r.body["outcome"]["panels"][0]["csv"], json!([]), "a PDF-only report plans no CSV");
+    // Previews need reports:write, as before.
+    let viewer = t.as_role("viewer").await;
+    let r = t.call(&viewer, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    // A run keeps the same outcome with its files.
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    assert_eq!(fake.take().len(), 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!(run["status"], "ok", "{run}");
+    assert_eq!(run["outcome"]["made"], json!(true), "{run}");
+    assert_eq!(run["outcome"]["csvFile"], "Lager-t-glich.zip", "{run}");
+    assert_eq!(run["outcome"]["panels"], expected, "{run}");
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["lastRun"]["outcome"]["panels"], expected, "{}", r.body);
     t.finish().await;
 }
 
@@ -1193,5 +1278,61 @@ async fn a_report_holds_on_to_the_source_its_values_pick() {
         (Some("suspended"), Some("reports.creator_no_source")),
         "{run}"
     );
+    t.finish().await;
+}
+
+/// The fill colours of a PDF file's drawing commands, as sRGB bytes, and its text without spaces.
+fn pdf_colors_and_text(bytes: &[u8]) -> (Vec<(u8, u8, u8)>, String) {
+    let doc = lopdf::Document::load_mem(bytes).expect("a valid PDF file");
+    let pages: Vec<u32> = doc.get_pages().keys().copied().collect();
+    let mut colors = Vec::new();
+    for page in doc.get_pages().values() {
+        for op in doc.get_and_decode_page_content(*page).expect("the page's content").operations {
+            if !matches!(op.operator.as_str(), "rg" | "sc" | "scn") || op.operands.len() != 3 {
+                continue;
+            }
+            let c: Vec<u8> = op
+                .operands
+                .iter()
+                .filter_map(|o| o.as_float().ok())
+                .map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8)
+                .collect();
+            if let [r, g, b] = c[..] {
+                colors.push((r, g, b));
+            }
+        }
+    }
+    let text = doc.extract_text(&pages).expect("text").chars().filter(|c| !c.is_whitespace()).collect();
+    (colors, text)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_draws_the_bars_of_every_query() {
+    let mut t = TestApp::new().await;
+    let first = t.dashboard(None).await;
+    let board = t.call(&Who::Owner, Method::GET, &format!("/dashboards/{first}"), None).await;
+    let ds = board.body["model"]["panels"][0]["targets"][0]["datasourceId"].as_str().unwrap().to_string();
+    let target = |ref_id: &str, sql: &str| json!({ "refId": ref_id, "datasourceId": ds, "query": { "sql": sql } });
+    let model = json!({ "schemaVersion": 2, "title": "Balken", "timeRange": { "from": "now-6h", "to": "now" },
+        "panels": [{ "id": "b1", "type": "bar", "title": "Regionen", "grid": { "x": 0, "y": 0, "w": 24, "h": 8 },
+            "options": { "stacking": "normal", "showValues": true },
+            "fieldConfig": { "defaults": {}, "overrides": [
+                { "matcher": { "type": "name", "value": "betrag" }, "properties": { "color": "#102030" } },
+                { "matcher": { "type": "name", "value": "kosten" }, "properties": { "color": "#405060", "displayName": "Kosten" } }
+            ] },
+            "targets": [
+                target("A", "SELECT region, betrag FROM umsatz ORDER BY region"),
+                target("B", "SELECT region, betrag / 2 AS kosten FROM umsatz ORDER BY region")
+            ] }] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(t.report_body(&dashboard, json!([])))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", String::from_utf8_lossy(&r.bytes));
+    let (colors, text) = pdf_colors_and_text(&r.bytes);
+    assert!(text.contains("betrag") && text.contains("Kosten") && text.contains("Nord"), "{text}");
+    // Both queries' bars (Nord and Süd) and legend keys, each in its own colour.
+    let count = |c: (u8, u8, u8)| colors.iter().filter(|x| **x == c).count();
+    assert_eq!((count((0x10, 0x20, 0x30)), count((0x40, 0x50, 0x60))), (3, 3), "{colors:?}");
     t.finish().await;
 }
