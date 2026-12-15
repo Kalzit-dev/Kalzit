@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
+import { isComposingKey } from "../../lib/ime";
 import { useOptionShown } from "../optionFilter";
 import { useThemeVersion } from "../useThemeVersion";
 import { contrastRatio, MIN_MARK_CONTRAST } from "./contrast";
@@ -163,7 +164,7 @@ function useSurfaces(): {
 /**
  * The free colour: a hex field and the browser's colour picker, kept in step, and the contrast
  * against the panel surface. A value is only passed on once it is a full `#rrggbb`, or a short
- * `#rgb` when the field is left; it is stored as `#rrggbb`.
+ * `#rgb` when the field is left or Enter is pressed; it is stored as `#rrggbb`.
  */
 export function FreeColorInput({
   value,
@@ -182,6 +183,14 @@ export function FreeColorInput({
     }
   }, [value]);
   const { probes, surfaces } = useSurfaces();
+  // The short `#rgb` applies once the field is left or Enter is pressed, stored in full.
+  const commit = () => {
+    const typed = parseHexColor(text);
+    if (typed !== null && typed !== value) {
+      setText(typed);
+      onChange(typed);
+    }
+  };
   const parsed = parseHexColor(text);
   const valid = parsed !== null;
   const hex = parsed ?? value;
@@ -223,18 +232,18 @@ export function FreeColorInput({
             onChange={(event) => {
               const next = event.currentTarget.value;
               setText(next);
-              // A full `#rrggbb` applies while typing; the short `#rgb` once the field is left,
-              // so typing on to six digits does not pass a colour on halfway.
+              // A full `#rrggbb` applies while typing; the short `#rgb` on leaving or Enter, so
+              // typing on to six digits does not pass a colour on halfway.
               const trimmed = next.trim();
               if (isHexColor(trimmed)) {
                 onChange(trimmed.toLowerCase() as HexColor);
               }
             }}
-            onBlur={() => {
-              const typed = parseHexColor(text);
-              if (typed !== null && typed !== value) {
-                setText(typed);
-                onChange(typed);
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !isComposingKey(event)) {
+                event.preventDefault();
+                commit();
               }
             }}
           />

@@ -105,6 +105,10 @@ describe("colours editor", () => {
     await user.tab();
     expect(last().overrides[0]?.properties.color).toBe("#ff00aa");
     expect(hex).toHaveProperty("value", "#ff00aa");
+    // Enter applies it as well.
+    await user.clear(hex);
+    await user.type(hex, "#0b8{Enter}");
+    expect(last().overrides[0]?.properties.color).toBe("#00bb88");
   });
 
   it("offers a custom colour for the fixed colour, thresholds and mappings of every panel", async () => {
