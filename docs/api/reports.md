@@ -49,6 +49,18 @@ results.
   files (`reports.csv_needs_projection`, `reports.csv_no_table`).
 - `failed`: its query or steps failed. The preview shows the reason in its place; a run fails as a
   whole, its outcome has `made: false` and says for the other panels what they would have been.
+  The preview's outcome says the same: `made` is `false` when a panel failed, as a run of the
+  draft would send nothing, while the preview's PDF and its file names are still there.
+
+The CSV part of the outcome follows the report's formats. At a run, recipients without
+`data:export` get the PDF only, and a run whose recipients may all not export makes no CSV at
+all; the preview cannot know that, so it can plan CSV files such a run leaves out. A run's own
+outcome says what the run made.
+
+The preview with `?outcome=true` carries the PDF as base64 in the JSON answer and is not refused
+above `reports.max_attachment_bytes`: `attachmentBytes` says how large the files would be in a
+mail, so the editor can warn before a run fails with `reports.attachment_too_large`. The panels'
+results are held within the same budget as at a run.
 
 A run keeps its outcome as long as the run itself (`reports.history_retention_days`); the files
 are never kept. Runs that made nothing (skipped, suspended, results too large) and runs before

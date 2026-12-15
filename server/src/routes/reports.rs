@@ -756,7 +756,12 @@ async fn preview(
             _ => Some(file.trim_end_matches(".pdf").to_string() + ".zip"),
         }
     });
-    let outcome = q.outcome.then(|| crate::reports::outcome::made(&g, formats, Some(file.clone()), csv_file.flatten()));
+    let outcome = q.outcome.then(|| {
+        let mut outcome = crate::reports::outcome::made(&g, formats, Some(file.clone()), csv_file.flatten());
+        // A run of this draft fails as a whole when a panel fails; the preview still draws it.
+        outcome.made = !outcome.panels.iter().any(|p| p.result == crate::reports::model::PanelResult::Failed);
+        outcome
+    });
     let rendered = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         crate::reports::pdf::render(&g, &crate::reports::pdf::Cover { title: &name, generated_at: now }, lang)

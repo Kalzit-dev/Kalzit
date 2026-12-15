@@ -1036,7 +1036,15 @@ async fn a_failed_query_keeps_the_source_error_in_the_server_log() {
     sqlx::raw_sql("DROP TABLE umsatz").execute(&pool).await.unwrap();
     pool.close().await;
     let owner_id = t.owner_id.clone();
-    let r = t.create(&Who::Owner, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    let body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    // The preview still draws the draft, and its outcome says a run would make nothing (D5).
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["outcome"]["made"], json!(false), "{}", r.body);
+    assert_eq!(r.body["outcome"]["panels"][0]["result"], "failed", "{}", r.body);
+    assert!(r.body["pdf"].as_str().is_some_and(|pdf| !pdf.is_empty()), "{}", r.body);
+    assert!(!r.body["outcome"].to_string().contains("no such table"), "{}", r.body);
+    let r = t.create(&Who::Owner, body).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_string();
     let fake = Fake::default();
@@ -1103,7 +1111,7 @@ async fn preview_and_runs_say_what_each_panel_came_to() {
     // Without the parameter the preview stays the PDF file itself.
     let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(body.clone())).await;
     assert_eq!(r.headers[header::CONTENT_TYPE], "application/pdf");
-    // A panel the report names that is gone: left out of both, with the reason.
+    // Some panels and the PDF only: the outcome names just those, and no CSV file is planned.
     let mut only = body.clone();
     only["panelIds"] = json!(["p1"]);
     only["formats"] = json!(["pdf"]);
