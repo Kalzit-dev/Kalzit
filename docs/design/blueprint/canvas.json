@@ -433,6 +433,14 @@
       "w": 1440,
       "x": 65360,
       "y": 0
+    },
+    "Start089.dc.html": {
+      "expand": "fill",
+      "h": 21400,
+      "title": "Start, customisable (draft for approval)",
+      "w": 1440,
+      "x": 66880,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -507,7 +515,8 @@
     "SettingsRedesign2.dc.html",
     "Graph088.dc.html",
     "UiSite.dc.html",
-    "Redesign089.dc.html"
+    "Redesign089.dc.html",
+    "Start089.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
