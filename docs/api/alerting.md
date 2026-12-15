@@ -1176,6 +1176,7 @@ sources' own.
 | `alerts.too_many_contact_points` | `max` | more contact points than the organization allows per rule |
 | `alerts.too_many_contact_points_in_org` | `max` | `409 conflict`: the organization has as many contact points as it may |
 | `alerts.too_many_rules` | `max` | `409 conflict`: the organization has as many rules as it may |
+| `alerts.messages_per_hour` | `max` | `429 rate_limited`: a contact point test while the organization sent its `max` messages for the hour |
 | `alerts.version_required` | | `PUT` without `version` |
 | `alerts.version_unexpected` | | `POST` with `version` |
 | `alerts.kind_invalid` | | a contact point kind that is not `mail`, `webhook`, `slack` or `teams`, or a changed kind |
