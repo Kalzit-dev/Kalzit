@@ -201,35 +201,6 @@ export function sliceLook(slice: Slice, index: number, count: number): ColorLook
   return slice.look ?? seriesColor(slice.options, index, count, false);
 }
 
-/** A colour the options set for the slice itself: the fixed colour of the defaults or an override. */
-function ownColor(options: FieldOptions): ColorLook | undefined {
-  return options.color === undefined ? undefined : colorLook(options.color);
-}
-
-/**
- * The options of one row's slice: each row of a result of categories is a slice of its own, so
- * an override applies where it matches the value field or the slice's name (the row's category,
- * such as "Nord"), in the usual order, a later one winning property by property. An override for
- * the field colours all of its slices; one for a name colours that slice.
- */
-function rowOptions(field: Field, name: string, config: FieldConfig): FieldOptions {
-  const slice: Field = { name, type: field.type, values: [] };
-  // The overrides that apply, in their order, each made to match the field itself.
-  const overrides = config.overrides
-    .filter((o) => matches(o.matcher, field) || matches(o.matcher, slice))
-    .map((o) => ({ ...o, matcher: { type: "name" as const, value: field.name } }));
-  return fieldOptionsFor(field, { defaults: config.defaults, overrides });
-}
-
-/**
- * The colour of the slice at `index` of `count`, as every panel decides a series' colour
- * (`seriesColor`): its own (value, fixed colour), else the scheme (one colour, a ramp, the
- * threshold base), else the palette by its place.
- */
-export function sliceLook(slice: Slice, index: number, count: number): ColorLook {
-  return slice.look ?? seriesColor(slice.options, index, count, false);
-}
-
 /** A result of categories: a text field, several rows and a value field. */
 function byRows(frame: Frame): boolean {
   return (
