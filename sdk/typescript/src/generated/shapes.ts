@@ -1101,7 +1101,7 @@ suspended: Suspension | null, lastRun: ReportRun | null, createdBy: string | nul
 
 export type Suspension = { code: string, message: string, since: number, };
 
-export type RunTrigger = "schedule" | "manual";
+export type RunTrigger = "schedule" | "manual" | "test";
 
 export type RunStatus = "queued" | "running" | "ok" | "partial" | "failed" | "suspended" | "skipped";
 
@@ -1135,7 +1135,11 @@ allowExternalRecipients: boolean,
 /**
  * ... in these mail domains only; empty for any.
  */
-externalDomains: Array<string>, limits: ReportLimits, reports: number, };
+externalDomains: Array<string>, limits: ReportLimits, reports: number, 
+/**
+ * This server answers `POST /reports/{id}/test` ("send only to me"); always true.
+ */
+testRun: boolean, };
 
 export type SendNow = { run: ReportRun, };
 
