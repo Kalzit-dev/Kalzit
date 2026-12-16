@@ -80,7 +80,11 @@ async function setServerSetting(api: Api, key: string, value: unknown): Promise<
 
 test("an admin connects a provider and turns AI on; Explore explains a query and summarizes its result", async ({
   pageAs,
+  consoleGuard,
 }) => {
+  // The server refuses "Don't verify certificate" for an http:// address with 422, which the
+  // browser logs.
+  consoleGuard.allow(/status of 422 .*\/ai\/provider-test\)?$/);
   const mock = await mockProvider();
   // A server admin with an organization of their own: only this organization gets a provider,
   // so while AI is on here, the organizations of the other tests still show nothing of it.
