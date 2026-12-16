@@ -63,7 +63,7 @@ test("the guard server is set up and seeded", { tag: "@smoke" }, async () => {
     await owner.dispose();
   }
 
-  const { world } = await seedRoutes(RULE_TIMING);
+  const { world, extras } = await seedRoutes(RULE_TIMING);
 
   const seeded = await Api.owner();
   try {
@@ -113,8 +113,25 @@ test("the guard server is set up and seeded", { tag: "@smoke" }, async () => {
     // The layout rules' team page: a team with a long name and nobody in it yet.
     const layoutTeamId = await seeded.createTeam("Plattform und Betrieb der Regionen", []);
 
+    // A colleague, as on any server in use: with the owner alone the shell shows "First steps"
+    // beside every page.
+    await seeded.createMember("Erika Editor", "editor");
+
     // The test plugin, its trusted key, its source and the graph dashboard, when it was built.
     const graphDashboardId = PLUGIN_BINARY === "" ? null : await graphDashboard();
+
+    // Every dashboard opened once, so Start's "Recently opened" holds all of them from the start
+    // (fewer than its eight cards): the guard specs' own visits only change their order.
+    for (const id of [
+      world.dashboardId,
+      world.managedDashboardId,
+      extras.importedDashboardId,
+      extras.traceDashboardId,
+      ...(graphDashboardId === null ? [] : [graphDashboardId]),
+    ]) {
+      const viewed = await seeded.context.post(org(`/dashboards/${id}/views`));
+      expect(viewed.ok(), await viewed.text()).toBe(true);
+    }
 
     // No contact point at the root: the firing rule's group sends nothing, so the history gets
     // no deliveries (and their retries) while the guard specs run.

@@ -17,6 +17,12 @@ import type { World } from "./test";
  */
 const SWAPPED = ["URL", "SETUP_TOKEN", "FIXTURES", "FILES", "DATA_DIR", "RUN"] as const;
 
+/** Whether this process measures on the guard server, where the guard specs only read. */
+export function onGuardServer(): boolean {
+  const guard = process.env.KALZIT_E2E_GUARD_URL;
+  return guard !== undefined && guard !== "" && process.env.KALZIT_E2E_URL === guard;
+}
+
 /** Points the e2e variables of this process at the guard server (for good). */
 export function pointAtGuardServer(): void {
   for (const name of SWAPPED) {
