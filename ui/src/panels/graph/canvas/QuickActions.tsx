@@ -121,7 +121,16 @@ export function useQuickActions({
   const [directed, setDirectedState] = useState(() => readPreference(DIRECTED_KEY) === "true");
   const run = useRef(0);
   const pendingRequest = useRef<AbortController | null>(null);
+  // What had the focus when the answer opened (its chip, or the drawing for a key), so closing
+  // the answer from inside it gives the focus back there instead of losing it.
+  const opener = useRef<HTMLElement | null>(null);
   if (orgId === undefined) return null;
+
+  const remember = () => {
+    if (state !== null) return;
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+  };
 
   const caption = (id: string) => {
     const at = model.index.get(id);
@@ -173,6 +182,7 @@ export function useQuickActions({
   }
 
   function path(kind: PathKind, from: string, to: string, weight?: string, way = directed) {
+    remember();
     const base = {
       kind: "path" as const,
       pathKind: kind,
@@ -205,6 +215,7 @@ export function useQuickActions({
       return;
     }
     const chosen = [...ids];
+    remember();
     setState({ kind: "connect", ids: chosen, answers: null });
     void ask(connectSteps(chosen)).then((results) => {
       if (results === null) return;
@@ -214,6 +225,7 @@ export function useQuickActions({
   }
 
   function top(measure: TopMeasure) {
+    remember();
     setState({ kind: "top", measure, answer: null });
     void ask([topStep(measure)]).then((results) => {
       const answer = results?.[0];
@@ -292,6 +304,14 @@ export function useQuickActions({
       setPending(false);
       setFailure(null);
       setState(null);
+      // Closed from inside the answer (its X, Escape on one of its controls): the focus goes
+      // back to what opened it. Closed from elsewhere (the drawing, the chip), it stays there.
+      const active = document.activeElement;
+      const inside =
+        active === null || active === document.body || active.closest(".graph-quick__sheet");
+      const back = opener.current;
+      opener.current = null;
+      if (inside && back?.isConnected) back.focus();
     },
   };
 }
@@ -348,7 +368,8 @@ function PathMenu({
     return () => document.removeEventListener("pointerdown", outside);
   }, [onClose]);
   const run = (kind: PathKind, weight?: string) => {
-    onClose(false);
+    // The menu goes: "Pfad finden" takes the focus back and is the answer's opener.
+    onClose(true);
     quick.path(kind, from, to, weight);
   };
   const item = (key: string, label: string, onSelect: () => void, why?: string) => (

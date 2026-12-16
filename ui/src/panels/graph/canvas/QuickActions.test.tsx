@@ -176,6 +176,35 @@ describe("quick actions on the canvas", () => {
     }
     await user.click(close[0] as HTMLElement);
     expect(screen.queryByRole("region", { name: "Most important nodes" })).toBeNull();
+    // The focus goes back to the chip that opened the answer.
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Most important nodes" }),
+    );
+  });
+
+  it("give the focus back to the chip that opened a path or a connection when it closes", async () => {
+    request.mockResolvedValue({
+      results: [{ id: "path", ranIn: "server", paths: [{ nodes: ["a", "c", "b"], edges: [] }] }],
+    });
+    const user = userEvent.setup();
+    const { unmount } = render(<Canvas chosen={["a", "b"]} />);
+    const findPath = screen.getByRole("button", { name: "Find path" });
+    await user.click(findPath);
+    await user.click(screen.getByRole("button", { name: "Shortest path" }));
+    const sheet = await screen.findByRole("region", { name: "Shortest path" });
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(findPath);
+    unmount();
+
+    request.mockResolvedValue({ results: [] });
+    render(<Canvas chosen={["a", "b", "c"]} />);
+    const connect = screen.getByRole("button", { name: "How are these connected?" });
+    await user.click(connect);
+    const answer = await screen.findByRole("region", { name: "How are these connected?" });
+    await user.click(within(answer).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "How are these connected?" })).toBeNull();
+    expect(document.activeElement).toBe(connect);
+    request.mockReset();
   });
 
   it("say why when a pair could not be computed, instead of claiming who is apart", async () => {
@@ -374,11 +403,15 @@ describe("Escape with an answer open", () => {
     });
     const user = userEvent.setup();
     render(<SelectingCanvas />);
-    await user.click(screen.getByRole("button", { name: "Find path" }));
+    const findPath = screen.getByRole("button", { name: "Find path" });
+    await user.click(findPath);
     await user.click(screen.getByRole("button", { name: "Shortest path" }));
     expect(await screen.findByText(/1 paths, the first with 2 edges/)).toBeTruthy();
+    // Escape on a control inside the answer: it closes, and the focus goes back to its chip.
+    screen.getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText(/1 paths, the first with 2 edges/)).toBeNull());
+    expect(document.activeElement).toBe(findPath);
     expect(screen.getByTestId("chosen").textContent).toBe("a,b");
     await user.keyboard("{Escape}");
     expect(screen.getByTestId("chosen").textContent).toBe("");

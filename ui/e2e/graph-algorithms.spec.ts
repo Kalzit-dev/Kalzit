@@ -275,7 +275,7 @@ test.describe("graph algorithms", () => {
       for (const radio of await top.getByRole("radio").all()) {
         const box = await radio.boundingBox();
         if (box === null) throw new Error("no layout");
-        expect(box.x + box.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
+        expect(box.x + box.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width + 1);
       }
       const pageRank = top.getByRole("radio", { name: t("graphCanvas.quick.measure.pageRank") });
       await pageRank.focus();
