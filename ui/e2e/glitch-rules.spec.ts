@@ -321,7 +321,14 @@ for (const state of GLITCH_STATES) {
   const tag = state.smoke === true ? " @smoke" : "";
   test(`${state.name}: no glitches at ${GLITCH_WIDTHS.join(", ")} px, light and dark @glitch${tag}`, async ({
     page,
+    consoleGuard,
   }) => {
+    // Software WebGL's performance note while Sigma reads its picking buffer (graph.spec.ts).
+    if (state.plugin === true) {
+      consoleGuard.allow(
+        /^warning: \[\.WebGL-0x[0-9a-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels/,
+      );
+    }
     test.skip(
       state.plugin === true && PLUGIN_BINARY === "",
       "KALZIT_E2E_PLUGIN_BINARY is not set: the test plugin was not built",

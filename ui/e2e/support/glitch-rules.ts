@@ -523,13 +523,54 @@ export function measureGlitches(options: {
       (style.boxShadow !== "none" && !/\binset\b/.test(style.boxShadow))
     );
   };
+  /** Visually hidden on purpose (a skip link, a table head for screen readers): clipped away. */
+  const hiddenCache = new Map<Element, boolean>();
+  const clippedAway = (element: Element): boolean => {
+    let hidden = hiddenCache.get(element);
+    if (hidden === undefined) {
+      const style = styleOf(element);
+      hidden =
+        /^inset\(50%\)$/.test(style.clipPath) ||
+        /rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(style.clip) ||
+        (element.parentElement !== null && clippedAway(element.parentElement));
+      hiddenCache.set(element, hidden);
+    }
+    return hidden;
+  };
   const visible = (element: Element) => {
     const rect = rectOf(element);
     return (
       rect.width > 1 &&
       rect.height > 1 &&
-      element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+      element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+      !clippedAway(element)
     );
+  };
+  /** The part of an element that shows: its box cut by every ancestor that clips. */
+  const shownPart = (element: Element) => {
+    const rect = rectOf(element);
+    let x1 = rect.x;
+    let y1 = rect.y;
+    let x2 = rect.right;
+    let y2 = rect.bottom;
+    for (
+      let up = element.parentElement;
+      up !== null && up !== document.body;
+      up = up.parentElement
+    ) {
+      const style = styleOf(up);
+      const clip = rectOf(up);
+      if (style.overflowX !== "visible") {
+        x1 = Math.max(x1, clip.x);
+        x2 = Math.min(x2, clip.right);
+      }
+      if (style.overflowY !== "visible") {
+        y1 = Math.max(y1, clip.y);
+        y2 = Math.min(y2, clip.bottom);
+      }
+      if (style.position === "fixed") break;
+    }
+    return { x: x1, y: y1, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) };
   };
   const ownText = (element: Element) =>
     [...element.childNodes].some(
@@ -710,7 +751,17 @@ export function measureGlitches(options: {
         const other = rectOf(kids[b] as Element);
         const width = Math.min(one.right, other.right) - Math.max(one.x, other.x);
         const height = Math.min(one.bottom, other.bottom) - Math.max(one.y, other.y);
-        if (width > 2 && height > 2) {
+        // A framed card behind a sibling it wholly holds is a layer on purpose (a grid area
+        // shared by a link card and its text).
+        const holds = (outer: DOMRect, inner: DOMRect) =>
+          outer.x <= inner.x + 1 &&
+          outer.y <= inner.y + 1 &&
+          outer.right >= inner.right - 1 &&
+          outer.bottom >= inner.bottom - 1;
+        const layered =
+          (holds(one, other) && framed(kids[a] as Element)) ||
+          (holds(other, one) && framed(kids[b] as Element));
+        if (width > 2 && height > 2 && !layered) {
           found.push({
             kind: "overlap",
             element: nameOf(kids[a] as Element),
@@ -825,19 +876,25 @@ export function measureGlitches(options: {
   for (const popup of elements) {
     if (!popup.matches(POPUP)) continue;
     const rect = rectOf(popup);
-    const style = styleOf(popup);
     found.push({
       kind: "outside",
       element: nameOf(popup),
-      box: boxOf(rect),
+      // A list that scrolls inside its popup is cut there, not past the viewport.
+      box: shownPart(popup),
       frame: "the viewport",
       frameBox: viewport,
       how: "past the viewport",
     });
-    if (popup.matches("dialog[open]") || style.position === "fixed") continue;
-    // The clips that apply to it: past its containing block for an absolute one.
-    let escaping = style.position === "absolute";
-    for (let up = popup.parentElement; up !== null && up !== document.body; up = up.parentElement) {
+    // In flow, a list inside a box that scrolls is scrolled, not cut; only a positioned popup
+    // can hang out of the box that clips it: the list itself, or the panel it sits in.
+    let hung: Element | null = popup;
+    for (let level = 0; hung !== null && level < 3; level += 1) {
+      if (styleOf(hung).position === "absolute") break;
+      hung = hung.parentElement;
+    }
+    if (hung === null || styleOf(hung).position !== "absolute") continue;
+    let escaping = true;
+    for (let up = hung.parentElement; up !== null && up !== document.body; up = up.parentElement) {
       const upStyle = styleOf(up);
       if (escaping) {
         if (!containingBlock(upStyle)) continue;

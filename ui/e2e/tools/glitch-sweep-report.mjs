@@ -8,8 +8,8 @@
  *   node e2e/tools/glitch-sweep-report.mjs C:/Users/klein/kz-ci/glitch-sweep \
  *     ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
  *
- * One row per rule, element and state (the pages, widths and themes it shows on listed in the
- * row), ids GS-1.., grouped into fix batches by area (one batch, one fix pull request). Every
+ * One row per rule and element (the pages, opened states, widths and themes it shows on listed
+ * in the row), ids GS-1.., grouped into fix batches by area (one batch, one fix pull request). Every
  * page and width a row covers becomes an entry of the known list with the row's id.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,24 +31,32 @@ const AREAS = [
   [/^graph/, "Graph canvas"],
   [/^trace/, "Traces"],
   [/alert|contact point|notification polic|silence/, "Alerting"],
-  [/^report/, "Reports"],
-  [/^settings: \/account|^account$/, "Konto"],
+  [/^reports?$|^report runs$|^new report$|^settings: \/admin\/(org|server)\/reports$/, "Reports"],
   [
-    /^settings: \/admin\/org|^team$|^role$|^members$|^organization$|^teams$|^roles$/,
+    /^sign in|^local sign in|^register|^password link|^mail confirmation|^invitation link|^setup/,
+    "Sign-in and registration",
+  ],
+  [/^settings: \/account|^account$|^my shares$|^chat history$/, "Konto"],
+  [
+    /^app |^apps$|^plugin|^organization plugins$|^organization apps$|^settings: \/admin\/org\/apps$/,
+    "Plugins and apps",
+  ],
+  [
+    /^settings: \/admin\/org|^team$|^teams$|^role$|^roles$|^members$|^add member$|^organization |^service accounts$|^audit log$|^provisioning$|^shares$/,
     "Verwaltung (organization)",
   ],
   [
-    /^settings: |^general settings$|cors|registration|^administration$|^plugins|^updates|^apps|^ai /,
+    /^settings: |settings$|^users$|^organizations$|^instances$|^usage$|^server audit log$|^updates$|^AI administration$|^backup|^cors|registration|^administration$|^outbound connections$|^settings (search|transfer)$/,
     "Verwaltung (server)",
   ],
   [
-    /data source|^explore$|saved analys|^file|^import report|^grafana import/,
+    /data source|^explore|saved analys|^analyses trash$|^ask$|^import report$|^grafana import$/,
     "Data sources and Explore",
   ],
-  [/dashboard|panel|playlist|snapshot|public|share|library|^new panel/, "Dashboards and panels"],
+  [/dashboard|panel|playlist|snapshot|public|share dialog|library/, "Dashboards and panels"],
+  [/^help: /, "Handbook and help"],
 ];
-const areaOf = (page) =>
-  AREAS.find(([pattern]) => pattern.test(page))?.[1] ?? "Shell, Start and sign-in";
+const areaOf = (page) => AREAS.find(([pattern]) => pattern.test(page))?.[1] ?? "Shell and Start";
 
 const SEVERITY = {
   overlap: "high",
@@ -88,13 +96,14 @@ const FIX = {
 
 const rows = new Map();
 for (const one of findings) {
-  const key = `${one.rule} ${one.element} ${one.state}`;
+  const key = `${one.rule} ${one.element}`;
   let row = rows.get(key);
   if (row === undefined) {
     row = {
       rule: one.rule,
       element: one.element,
-      state: one.state,
+      states: new Set(),
+      plain: false,
       pages: new Map(),
       detail: one.detail,
       shot: one.shot,
@@ -106,6 +115,8 @@ for (const one of findings) {
     at = { widths: new Set(), themes: new Set() };
     row.pages.set(one.page, at);
   }
+  if (one.state === "") row.plain = true;
+  else row.states.add(one.state);
   at.widths.add(one.width);
   at.themes.add(one.theme);
 }
@@ -119,8 +130,7 @@ const sortedRows = [...rows.values()]
     (a, b) =>
       a.area.localeCompare(b.area) ||
       a.rule.localeCompare(b.rule) ||
-      a.element.localeCompare(b.element) ||
-      a.state.localeCompare(b.state),
+      a.element.localeCompare(b.element),
   );
 sortedRows.forEach((row, index) => {
   row.id = `GS-${index + 1}`;
@@ -157,8 +167,9 @@ lines.push(
 );
 lines.push("");
 lines.push(
-  "One row per rule, element and state; it names the pages, widths and themes it shows on.",
+  "One row per rule and element; it names the pages, the opened states, the widths and the themes",
 );
+lines.push("it shows on (a fix of the element fixes the row).");
 lines.push(
   "Severity: high = the owner saw it, or overlap and outside-frame (something cannot be read or",
 );
@@ -172,6 +183,43 @@ for (const rule of Object.keys(SEVERITY)) {
   lines.push(`| ${rule} | ${perRule[rule] ?? 0} | ${rowsPerRule[rule] ?? 0} |`);
 }
 lines.push(`| all | ${findings.length} | ${sortedRows.length} |`);
+lines.push("");
+lines.push("## The owner's cases of 2026-12-15");
+lines.push("");
+const cases = [
+  [
+    "the dashboard Add pane's search: ring on the input only, icon and frame outside",
+    /time-picker__search/,
+  ],
+  ['the graph canvas\' "Most important nodes" chip in an extra box', /graph-quick > button/],
+  [
+    'the "Most important nodes" pane (height, edges, wrapping, Close)',
+    /graph-quick__sheet|graph-quick__actions/,
+  ],
+];
+for (const [what, pattern] of cases) {
+  const ids = sortedRows
+    .filter((row) => pattern.test(row.element))
+    .map((row) => `${row.id} (${row.rule})`);
+  lines.push(`- ${what}: ${ids.length === 0 ? "not caught" : ids.join(", ")}.`);
+}
+lines.push("");
+lines.push("## Reading the rows");
+lines.push("");
+lines.push(
+  '- `scroll-in-scroll` against "the page": the document itself scrolls behind the app\'s own ' +
+    "scrolling main area (or behind an open popup), so a wheel moves two things.",
+);
+lines.push(
+  "- `edge-misaligned` and `controls-wrap` are low: untidy, never broken. The two largest rows " +
+    "(the sidebar's Pin button against the Pinned heading, the settings list's links against " +
+    "their group headings) repeat on every page: one fix each.",
+);
+lines.push(
+  "- Rules with no rows (overlap, clipped text) found nothing on main once visually hidden " +
+    "elements (skip links, table heads for screen readers) and layered cards were left out; " +
+    "they now guard against new cases.",
+);
 lines.push("");
 lines.push("## Fix batches");
 lines.push("");
@@ -203,7 +251,9 @@ for (const [area, areaRows] of byArea) {
     const themes = [...new Set([...row.pages.values()].flatMap((at) => [...at.themes]))]
       .sort()
       .reverse();
-    const where = `${list3(pages)}${row.state === "" ? "" : `; ${row.state}`}`;
+    const states = [...row.states].sort();
+    const opened = states.length === 0 ? "" : `; ${row.plain ? "also " : ""}${list3(states, 3)}`;
+    const where = `${list3(pages)}${opened}`;
     lines.push(
       `| ${row.id} | ${cell(where)} | ${widths.join(", ")}; ${themes.join(", ")} | ${row.rule} | \`${cell(row.element)}\`: ${cell(row.detail)} | ${row.severity} | ${cell(FIX[row.rule])} | \`${cell(row.shot.replaceAll("\\", "/"))}\` | not fixed; ${batchOf.get(area)} |`,
     );
