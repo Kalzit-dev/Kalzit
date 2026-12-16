@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
@@ -17,6 +17,7 @@ import { ConfirmDialog, Dialog, DialogText } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
+import { PagedSelect } from "../components/PagedSelect";
 import { useRowKeys } from "../components/rows";
 import { errorText } from "../errors";
 import {
@@ -36,7 +37,6 @@ import { useAdminAccess } from "../sections";
 import { RoleSelect, useRoles } from "./shared";
 import "../admin.css";
 import "./invitations.css";
-import { Select } from "../../../components/Select";
 import { TableScroll } from "../../../components/Table";
 
 const DAY_MS = 86_400_000;
@@ -371,11 +371,12 @@ export function InviteDialog({
   const access = useAdminAccess();
   const roles = useRoles(access.orgId, access.has("roles:read"));
   const mayTeam = access.has("teams:members") && access.has("teams:read");
-  const teams = useQuery({
-    queryKey: [...adminKeys.teams(orgId), "picker"],
-    queryFn: () => listTeams(orgId, undefined, MAX_PAGE_SIZE),
-    enabled: mayTeam,
-  });
+  // The same paged list as every other team picker: one cache entry, one shape.
+  const teams = usePagedList(
+    [...adminKeys.teams(orgId), "picker"],
+    (cursor) => listTeams(orgId, cursor, MAX_PAGE_SIZE),
+    mayTeam,
+  );
   const [raw, setRaw] = useState(initialEmail);
   const [role, setRole] = useState(initialRole);
   const [team, setTeam] = useState("");
@@ -486,14 +487,13 @@ export function InviteDialog({
             <label className="field__label" htmlFor={ids.team}>
               {t("admin.invitations.team")}
             </label>
-            <Select id={ids.team} value={team} onChange={(next) => setTeam(next)}>
-              <option value="">{t("admin.invitations.noTeam")}</option>
-              {(teams.data?.items ?? []).map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </Select>
+            <PagedSelect
+              id={ids.team}
+              value={team}
+              onChange={setTeam}
+              anyLabel={t("admin.invitations.noTeam")}
+              {...teams.picker((option) => ({ id: option.id, label: option.name }))}
+            />
           </div>
         ) : null}
       </div>

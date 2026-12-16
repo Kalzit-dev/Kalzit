@@ -1421,6 +1421,7 @@ export const alertingKeys = {
   contactPoints: (orgId: string) => [ALERTING_KEY, orgId, "contact-points"] as const,
   silences: (orgId: string, status?: SilenceStatus) =>
     [ALERTING_KEY, orgId, "silences", status ?? "all"] as const,
+  /** An infinite query (pages of entries): never read with a plain `useQuery`. */
   history: (orgId: string, filter: HistoryFilter) =>
     [ALERTING_KEY, orgId, "history", filter] as const,
   sources: (orgId: string) => [ALERTING_KEY, orgId, "sources"] as const,
@@ -1468,14 +1469,6 @@ export function silencesQuery(orgId: string, status?: SilenceStatus) {
   return queryOptions({
     queryKey: alertingKeys.silences(orgId, status),
     queryFn: ({ signal }) => fetchSilences(orgId, status, signal),
-    staleTime: 10_000,
-  });
-}
-
-export function historyQuery(orgId: string, filter: HistoryFilter) {
-  return queryOptions({
-    queryKey: alertingKeys.history(orgId, filter),
-    queryFn: ({ signal }) => fetchHistory(orgId, filter, signal),
     staleTime: 10_000,
   });
 }
