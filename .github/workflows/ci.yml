@@ -932,8 +932,8 @@ jobs:
     # The tests take about 10 (Linux) to 14 minutes (Windows); the build before them up to 25
     # minutes on Windows when the cache is cold, and a green Windows run on main took 38 minutes.
     # Linux adds the visual comparison after the tests. The steps that download have their own,
-    # shorter limits.
-    timeout-minutes: 90
+    # shorter limits. The whole suite can take 75 minutes on Windows after a build of up to 25.
+    timeout-minutes: 120
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit${{ matrix.os == 'windows-latest' && '.exe' || '' }}
       # The test plugin of the server's contract tests, packaged by ui/e2e/plugins.spec.ts.
@@ -1107,8 +1107,11 @@ jobs:
         run: .github/scripts/tcp-watch.ps1 start
       # KALZIT_E2E_ARGS narrows the fast gate to the smoke set (the browsers above stay complete,
       # since their cache is shared with the full suite).
+      # The fast gate runs the smoke set and a hang should fail early (20 minutes). Every other
+      # run is the whole suite (about 670 specs): 37 minutes on Linux, longer on Windows, where a
+      # 20-minute limit killed it after about 510 specs.  60 and 75 minutes leave headroom.
       - run: npm run e2e -- $KALZIT_E2E_ARGS
-        timeout-minutes: 20
+        timeout-minutes: ${{ inputs.suite == 'gate' && 20 || (runner.os == 'Windows' && 75 || 60) }}
         working-directory: ui
         shell: bash
         env:

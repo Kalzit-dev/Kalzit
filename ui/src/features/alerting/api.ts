@@ -1115,7 +1115,24 @@ export interface TestResult {
 
 /** Sends the sample message ("Testsenden"); at most 5 a minute per contact point. */
 export async function testContactPoint(orgId: string, id: string): Promise<TestResult> {
-  const body = await send("POST", path(orgId, "contact-points", id, "test"));
+  return parseTestResult(await send("POST", path(orgId, "contact-points", id, "test")));
+}
+
+/**
+ * Sends the sample message with the form's values before they are saved (Redesign089 D14):
+ * checked as a save would check them, with the same limits. With `contactPointId` (editing a
+ * saved one) secret fields left empty use the stored secrets; nothing is stored.
+ */
+export async function testContactPointForm(
+  orgId: string,
+  input: ContactPointInput,
+  contactPointId?: string,
+): Promise<TestResult> {
+  const body = { contactPointId: contactPointId ?? null, contactPoint: input };
+  return parseTestResult(await send("POST", path(orgId, "contact-points", "test"), body));
+}
+
+function parseTestResult(body: unknown): TestResult {
   const value = isRecord(body) ? body : {};
   return {
     ok: value.ok === true,
