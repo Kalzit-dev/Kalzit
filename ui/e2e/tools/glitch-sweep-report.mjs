@@ -189,6 +189,15 @@ lines.push(`| all | ${findings.length} | ${sortedRows.length} |`);
 lines.push("");
 lines.push("## The owner's cases of 2026-12-15");
 lines.push("");
+/** A case fixed on main after the rule caught it: what it was and where it was fixed. */
+const fixedOnMain = new Map([
+  [
+    "time-picker__search",
+    "caught as ring-partial on `div.time-picker__search > input.input` (Add pane, time picker, " +
+      "18 pages and states, all widths) before #684 (one search field in the Add pane and time " +
+      "picker) reached main; fixed there, its entries are gone from the known list",
+  ],
+]);
 const cases = [
   [
     "the dashboard Add pane's search: ring on the input only, icon and frame outside",
@@ -204,7 +213,9 @@ for (const [what, pattern] of cases) {
   const ids = sortedRows
     .filter((row) => pattern.test(row.element))
     .map((row) => `${row.id} (${row.rule})`);
-  lines.push(`- ${what}: ${ids.length === 0 ? "not caught" : ids.join(", ")}.`);
+  const fixed = [...fixedOnMain].find(([part]) => pattern.test(part))?.[1];
+  const found = ids.length === 0 ? (fixed ?? "not caught") : ids.join(", ");
+  lines.push(`- ${what}: ${found}.`);
 }
 lines.push("");
 lines.push("## Reading the rows");
