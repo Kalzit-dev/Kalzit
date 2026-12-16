@@ -185,3 +185,58 @@ for (const width of [900, 1280, 1500]) {
     }
   });
 }
+
+// The extra Konto row made the navigation taller than the sidebar at 1280 x 800 with Explore open,
+// and "Dashboard anheften" was cut at its foot. The first-steps card gives way instead (owner
+// decision of 2026-12-16): it folds to one line, the navigation stays complete.
+test("a sidebar short of height keeps the whole navigation; first steps fold to one line", async ({
+  page,
+}) => {
+  // A fresh organization, so its owner has first steps to take.
+  const owner = await Api.owner();
+  const name = unique("Fiona Steps");
+  const member = {
+    name,
+    email: `${name.toLowerCase().replace(/[^a-z0-9]+/g, ".")}@kalzit.test`,
+    password: `pw-${Math.random().toString(36).slice(2)}-e2e`,
+  };
+  const user = await owner.context.post("/api/admin/users", { data: member });
+  expect(user.ok(), await user.text()).toBe(true);
+  const userId = ((await user.json()) as { id: string }).id;
+  const org = await owner.context.post("/api/admin/orgs", {
+    data: { name: unique("Erste Schritte"), ownerUserId: userId },
+  });
+  expect(org.ok(), await org.text()).toBe(true);
+  await owner.dispose();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, member.email, member.password);
+  await page.goto("/explore");
+  const steps = page.getByRole("region", { name: t("shell.setup.title") });
+  await expect(steps).toBeVisible();
+  const unfold = steps.getByRole("button", { name: new RegExp(`^${t("shell.setup.title")}`) });
+  await expect(unfold).toHaveAttribute("aria-expanded", "false");
+
+  const nav = page.getByRole("navigation", { name: t("nav.label") });
+  const pin = nav.getByRole("button", { name: t("shell.pins.add") });
+  await expect(pin).toBeVisible();
+  const scrolls = await nav.evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect(scrolls, "the navigation does not scroll").toBeLessThanOrEqual(0);
+  const pinBox = await pin.boundingBox();
+  const navBox = await nav.boundingBox();
+  expect(pinBox).not.toBeNull();
+  expect(navBox).not.toBeNull();
+  if (pinBox !== null && navBox !== null) {
+    expect(pinBox.y + pinBox.height, "Pin dashboard inside the navigation").toBeLessThanOrEqual(
+      navBox.y + navBox.height + 0.5,
+    );
+  }
+
+  // A click opens the card again; its own button folds it back; the close works in both forms.
+  await unfold.click();
+  await expect(steps.getByRole("list")).toBeVisible();
+  await steps.getByRole("button", { name: t("shell.setup.fold") }).click();
+  await expect(unfold).toHaveAttribute("aria-expanded", "false");
+  await steps.getByRole("button", { name: t("shell.setup.dismiss") }).click();
+  await expect(steps).toHaveCount(0);
+});
