@@ -50,10 +50,10 @@ export function ListSearch({
   onChange: (value: string) => void;
   placeholder?: string | undefined;
   id?: string | undefined;
-  ref?: Ref<HTMLInputElement>;
-  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
-  autoComplete?: string;
-  spellCheck?: boolean;
+  ref?: Ref<HTMLInputElement> | undefined;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement> | undefined;
+  autoComplete?: string | undefined;
+  spellCheck?: boolean | undefined;
 }) {
   const generated = useId();
   const fieldId = id ?? generated;
