@@ -56,7 +56,11 @@ async function created(
 }
 
 /** A team, a role, an alert rule with its routing, a saved analysis, a playlist and a report. */
-export async function seedExtras(world: Pick<World, "sourceId" | "dashboardId">): Promise<Extras> {
+export async function seedExtras(
+  world: Pick<World, "sourceId" | "dashboardId">,
+  /** The rule's evaluation interval; the server's default (60 s) when not given. */
+  ruleIntervalSecs?: number,
+): Promise<Extras> {
   const owner = await Api.owner();
   const org = (path: string) => `/api/orgs/${owner.orgId}${path}`;
   try {
@@ -98,6 +102,7 @@ export async function seedExtras(world: Pick<World, "sourceId" | "dashboardId">)
           condition: { op: "gt", value: 1_000_000 },
           dashboardId: world.dashboardId,
           panelId: "p1",
+          ...(ruleIntervalSecs === undefined ? {} : { intervalSecs: ruleIntervalSecs }),
         },
       }),
       "create rule",

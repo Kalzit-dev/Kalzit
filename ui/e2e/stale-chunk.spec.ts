@@ -26,6 +26,9 @@ interface KnownCase {
 const LIST = "stale-chunk.known.json";
 const KNOWN = JSON.parse(readFileSync(join(import.meta.dirname, LIST), "utf8")) as KnownCase[];
 
+// On the guard server (support/guard-server.ts), so the pages it opens hold the same in every run.
+test.use({ guardServer: true });
+
 /** How long the page has to show the new page or the way out. */
 const RECOVER_MS = 10_000;
 

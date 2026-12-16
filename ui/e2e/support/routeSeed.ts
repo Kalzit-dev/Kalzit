@@ -24,10 +24,13 @@ function seedFile(): string {
 }
 
 /**
+ * The guard seed (guard.setup.ts) makes the same records on the guard server, with a short rule
+ * interval so the rule is evaluated before the guard specs start.
+ *
  * Turns public sharing on (the public pages need it; no test needs it off, and those that use it
  * turn it on themselves) and makes the records, for the setup project only.
  */
-export async function seedRoutes(): Promise<void> {
+export async function seedRoutes(ruleIntervalSecs?: number): Promise<RouteSeed> {
   const owner = await Api.owner();
   try {
     const settings = (await (await owner.context.get("/api/admin/settings")).json()) as {
@@ -47,9 +50,10 @@ export async function seedRoutes(): Promise<void> {
   }
   const world = await createWorld();
   // Last of all a SQLite source, so the newest source at the start is one the server can ask.
-  const extras = await seedExtras(world);
+  const extras = await seedExtras(world, ruleIntervalSecs);
   const seed: RouteSeed = { world, extras };
   writeFileSync(seedFile(), JSON.stringify(seed));
+  return seed;
 }
 
 /** The records the setup project made. */

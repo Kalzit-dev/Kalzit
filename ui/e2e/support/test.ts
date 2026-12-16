@@ -22,6 +22,7 @@ import {
   probeScript,
   type Request,
 } from "./glitches";
+import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
 
 interface Observed {
@@ -654,6 +655,13 @@ export async function quietWebAuthn(context: BrowserContext): Promise<void> {
 }
 
 interface WorkerFixtures {
+  /**
+   * Whether this spec measures on the guard server (support/guard-server.ts) instead of the run's
+   * server: `test.use({ guardServer: true })`, in the guard specs and the guard seed only.
+   */
+  guardServer: boolean;
+  /** Points the worker at the guard server when `guardServer` is on; set up before all else. */
+  guardEnv: undefined;
   world: World;
   /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
   quietBrowser: undefined;
@@ -670,6 +678,16 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
+  guardServer: [false, { scope: "worker", option: true }],
+  guardEnv: [
+    async ({ guardServer }, use) => {
+      if (guardServer) {
+        pointAtGuardServer();
+      }
+      await use(undefined);
+    },
+    { scope: "worker", auto: true },
+  ],
   quietBrowser: [
     async ({ browser }, use) => {
       const newContext = browser.newContext.bind(browser);
@@ -694,9 +712,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(page);
   },
   world: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a function takes from this pattern
-    async ({}, use) => {
-      await use(await createWorld());
+    // On the guard server the world is the seed's: one made per worker would add a dashboard
+    // and a source for every worker, so a page's lists would hold as many as workers ran.
+    async ({ guardServer }, use) => {
+      await use(guardServer ? guardSeedWorld() : await createWorld());
     },
     { scope: "worker" },
   ],
