@@ -155,6 +155,29 @@ describe("quick actions on the canvas", () => {
     expect(await screen.findByText(/Too large for this step/)).toBeTruthy();
   });
 
+  it("show the answer as a sheet with one Close, the X in its title row, and kit controls", async () => {
+    request.mockResolvedValueOnce({
+      results: [{ id: "top", ranIn: "server", values: { a: 0.3, b: 0.2, c: 0.4 } }],
+    });
+    const user = userEvent.setup();
+    render(<Canvas chosen={[]} />);
+    await user.click(screen.getByRole("button", { name: "Most important nodes" }));
+    const sheet = await screen.findByRole("region", { name: "Most important nodes" });
+    await within(sheet).findByRole("list");
+    const close = within(sheet).getAllByRole("button", { name: "Close" });
+    expect(close).toHaveLength(1);
+    const head = sheet.querySelector(".graph__details-head");
+    expect(head?.contains(close[0] as HTMLElement)).toBe(true);
+    expect(head?.querySelector("h3")?.textContent).toBe("Most important nodes");
+    // The measures are the kit's segmented choice; the sheet's actions are kit buttons with a frame.
+    expect(within(sheet).getByRole("radiogroup").classList).toContain("segmented-control");
+    for (const name of ["Select all", "Show only these"]) {
+      expect(within(sheet).getByRole("button", { name }).classList).toContain("button--secondary");
+    }
+    await user.click(close[0] as HTMLElement);
+    expect(screen.queryByRole("region", { name: "Most important nodes" })).toBeNull();
+  });
+
   it("say why when a pair could not be computed, instead of claiming who is apart", async () => {
     request.mockResolvedValueOnce({
       results: [

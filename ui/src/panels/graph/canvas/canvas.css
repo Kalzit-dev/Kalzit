@@ -363,12 +363,6 @@
     color: var(--text-muted);
   }
 
-  .graph-quick__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .graph-quick__sentence {
     margin: 0;
   }
@@ -411,7 +405,12 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .graph-quick__measures,
+  /* The measure's segmented choice in a cell of its own, so it sees the room it really has. */
+  .graph-quick__measures {
+    display: grid;
+    min-width: 0;
+  }
+
   .graph-quick__actions {
     display: flex;
     flex-wrap: wrap;

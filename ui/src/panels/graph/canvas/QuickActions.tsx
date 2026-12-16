@@ -4,6 +4,8 @@ import { isApiError, request } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Hint } from "../../../components/Hint";
+import { IconButton } from "../../../components/IconButton";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { errorReason, reasonText } from "../../../features/datasources/reasons";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
@@ -486,46 +488,20 @@ export function QuickBar({
   );
 }
 
-/** The measures of "Wichtigste Knoten": one tab stop, arrow keys move the choice. */
+/**
+ * The measures of "Wichtigste Knoten": the kit's segmented choice (one tab stop, the arrow keys
+ * move the choice), in a cell of its own so it can tell when its row does not fit.
+ */
 function Measures({ quick, measure }: { quick: QuickActions; measure: TopMeasure }) {
   const { t } = useI18n();
-  const group = useRef<HTMLDivElement>(null);
-  const move = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const by =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (by === 0) return;
-    event.preventDefault();
-    const at = (MEASURES.indexOf(measure) + by + MEASURES.length) % MEASURES.length;
-    quick.top(MEASURES[at] as TopMeasure);
-    requestAnimationFrame(() =>
-      group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[at]?.focus(),
-    );
-  };
   return (
-    <div
-      className="graph-quick__measures"
-      role="radiogroup"
-      aria-label={t("graphCanvas.quick.measure")}
-      ref={group}
-    >
-      {MEASURES.map((m) => (
-        <Button
-          key={m}
-          variant="ghost"
-          size="small"
-          role="radio"
-          aria-checked={measure === m}
-          tabIndex={measure === m ? 0 : -1}
-          onClick={() => quick.top(m)}
-          onKeyDown={move}
-        >
-          {t(`graphCanvas.quick.measure.${m}`)}
-        </Button>
-      ))}
+    <div className="graph-quick__measures">
+      <SegmentedControl
+        label={t("graphCanvas.quick.measure")}
+        value={measure}
+        options={MEASURES.map((m) => ({ value: m, label: t(`graphCanvas.quick.measure.${m}`) }))}
+        onChange={(m) => quick.top(m)}
+      />
     </div>
   );
 }
@@ -559,7 +535,7 @@ export function QuickSheet({
     return at === undefined ? id : (model.nodes[at]?.caption ?? id);
   };
   const button = (label: string, onClick: () => void) => (
-    <Button variant="ghost" size="small" onClick={onClick}>
+    <Button variant="secondary" size="small" onClick={onClick}>
       {label}
     </Button>
   );
@@ -756,23 +732,24 @@ export function QuickSheet({
       aria-labelledby={titleId}
       aria-busy={quick.pending}
     >
-      <h3 className="graph-quick__title" id={titleId}>
-        {title}
-      </h3>
+      {/* One Close, the X in the title row (as every sheet beside the drawing). */}
+      <div className="graph__details-head">
+        <h3 className="graph__details-title" id={titleId}>
+          {title}
+        </h3>
+        <IconButton icon="close" label={t("graphCanvas.quick.close")} onClick={quick.close} />
+      </div>
       {quick.pending ? <Hint>{t("graphCanvas.quick.running")}</Hint> : null}
       {quick.failure === null ? null : <p className="steps__error">{quick.failure}</p>}
       {body}
       <Hint>{t("graphCanvas.quick.honest")}</Hint>
-      <div className="graph-quick__actions">
-        {adopt !== null && onAdopt !== undefined ? (
+      {adopt !== null && onAdopt !== undefined ? (
+        <div className="graph-quick__actions">
           <Button size="small" onClick={() => onAdopt(adopt)}>
             {t("graphCanvas.quick.adopt")}
           </Button>
-        ) : null}
-        <Button variant="ghost" size="small" onClick={quick.close}>
-          {t("graphCanvas.quick.close")}
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }
