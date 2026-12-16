@@ -1290,3 +1290,190 @@ async fn the_overview_names_who_switched_ai_and_each_organization() {
     assert_eq!(t.get("/api/admin/ai/overview", &viewer).await.status, StatusCode::FORBIDDEN);
     t.finish().await;
 }
+
+/// One server for both APIs over HTTPS, with a self-signed certificate for `localhost`: its port
+/// and the certificate in PEM.
+#[expect(clippy::disallowed_methods, reason = "a mock AI provider, not an API route")]
+async fn tls_provider() -> (u16, String) {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let ck = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+    let (cert, key) = (ck.cert.pem(), ck.signing_key.serialize_pem());
+    let app = Router::new()
+        .route("/v1/chat/completions", axum::routing::post(|| async { sse(OPENAI_STREAM, false) }))
+        .route("/v1/messages", axum::routing::post(|| async { sse(ANTHROPIC_STREAM, false) }));
+    let tls =
+        axum_server::tls_rustls::RustlsConfig::from_pem(cert.clone().into_bytes(), key.into_bytes()).await.unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(
+        async move { axum_server::from_tcp_rustls(listener, tls).unwrap().serve(app.into_make_service()).await },
+    );
+    (port, cert)
+}
+
+/// A provider behind a self-signed certificate: refused by default, reached with its CA or with
+/// the check turned off, for both clients. Turning the check off or changing the CA needs the key
+/// again, the switch needs https://, and every change is audited without the key or certificate.
+#[tokio::test]
+async fn a_self_signed_provider_works_with_its_ca_or_without_the_check() {
+    let t = test_app().await;
+    let (owner, _org) = t.setup().await;
+    let (port, cert) = tls_provider().await;
+    let providers = "/api/admin/ai/providers";
+    for kind in ["openai", "anthropic"] {
+        let url =
+            if kind == "openai" { format!("https://localhost:{port}/v1") } else { format!("https://localhost:{port}") };
+        let checked = |extra: Value| {
+            let mut body = provider_body(kind, url.clone(), Some(KEY));
+            body.as_object_mut().unwrap().remove("verify");
+            for (k, v) in extra.as_object().unwrap() {
+                body[k] = v.clone();
+            }
+            body
+        };
+
+        // Checked by default: the self-signed certificate is refused, nothing is stored.
+        let r = t.post(providers, checked(json!({})), &owner).await;
+        assert_eq!((r.status, r.reason()), (StatusCode::UNPROCESSABLE_ENTITY, "ai.provider_unreachable"), "{kind}");
+        assert_eq!(r.body["error"]["field"], "baseUrl", "{kind}: {}", r.body);
+
+        // Its CA keeps the check on and trusts the server.
+        let r = t.post(providers, checked(json!({ "name": format!("{kind} CA"), "caCert": cert })), &owner).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{kind}: {}", r.body);
+        assert_eq!((r.body["lastTest"]["ok"].clone(), r.body["tlsSkipVerify"].clone()), (json!(true), json!(false)));
+        assert!(r.body["caCert"].as_str().unwrap().contains("BEGIN CERTIFICATE"), "{}", r.body);
+        let with_ca = r.body["id"].as_str().unwrap().to_string();
+        let r = t.post(&format!("{providers}/{with_ca}/test"), json!({}), &owner).await;
+        assert_eq!(r.body["ok"], true, "{kind}: {}", r.body);
+
+        // Without the check any certificate is taken, also in a test before saving.
+        let draft = json!({ "kind": kind, "baseUrl": url, "model": "modell-1", "apiKey": KEY, "tlsSkipVerify": true });
+        let r = t.post("/api/admin/ai/provider-test", draft, &owner).await;
+        assert_eq!(r.body["ok"], true, "{kind}: {}", r.body);
+        let r =
+            t.post(providers, checked(json!({ "name": format!("{kind} skip"), "tlsSkipVerify": true })), &owner).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{kind}: {}", r.body);
+        assert_eq!(r.body["tlsSkipVerify"], true);
+        assert!(r.body.get("caCert").is_none(), "{}", r.body);
+    }
+
+    // The stored openai provider with its CA: turning the check off needs the key again, in a
+    // test before saving too, and so does another CA; with the key it is stored.
+    let list = t.get(providers, &owner).await.body["items"].as_array().unwrap().clone();
+    let stored = list.iter().find(|p| p["name"] == "openai CA").unwrap().clone();
+    let id = stored["id"].as_str().unwrap().to_string();
+    let path = format!("{providers}/{id}");
+    let r = t.patch(&path, json!({ "tlsSkipVerify": true, "expectedUpdatedAt": stored["updatedAt"] }), &owner).await;
+    assert_eq!((r.status, r.reason()), (StatusCode::UNPROCESSABLE_ENTITY, "ai.key_resend_on_tls_change"));
+    assert_eq!(
+        (r.body["error"]["field"].clone(), r.body["error"]["params"]["field"].clone()),
+        (json!("apiKey"), json!("tlsSkipVerify"))
+    );
+    let r = t.patch(&path, json!({ "caCert": null, "expectedUpdatedAt": stored["updatedAt"] }), &owner).await;
+    assert_eq!(
+        (r.reason(), r.body["error"]["params"]["field"].clone()),
+        ("ai.key_resend_on_tls_change", json!("caCert"))
+    );
+    let moved = json!({ "providerId": id, "baseUrl": stored["baseUrl"], "model": "modell-1", "tlsSkipVerify": true });
+    let r = t.post("/api/admin/ai/provider-test", moved, &owner).await;
+    assert_eq!(r.reason(), "ai.key_resend_on_tls_change", "{}", r.body);
+    let off = json!({ "tlsSkipVerify": true, "caCert": null, "apiKey": KEY, "expectedUpdatedAt": stored["updatedAt"] });
+    let r = t.patch(&path, off, &owner).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!((r.body["tlsSkipVerify"].clone(), r.body["lastTest"]["ok"].clone()), (json!(true), json!(true)));
+    assert!(r.body.get("caCert").is_none(), "{}", r.body);
+    // Turning it on again needs no key: the stored one goes only to a verified server. Untested
+    // here, since without the CA the certificate is refused; the CA then needs the key.
+    let on = json!({ "tlsSkipVerify": false, "verify": false, "expectedUpdatedAt": r.body["updatedAt"] });
+    let r = t.patch(&path, on, &owner).await;
+    assert_eq!((r.status, r.body["tlsSkipVerify"].clone()), (StatusCode::OK, json!(false)), "{}", r.body);
+    assert!(r.body.get("lastTest").is_none(), "a change of the trust needs a new test: {}", r.body);
+    let ca = json!({ "caCert": cert, "apiKey": KEY, "expectedUpdatedAt": r.body["updatedAt"] });
+    let r = t.patch(&path, ca, &owner).await;
+    assert_eq!((r.status, r.body["lastTest"]["ok"].clone()), (StatusCode::OK, json!(true)), "{}", r.body);
+    let same =
+        json!({ "tlsSkipVerify": false, "caCert": cert, "verify": false, "expectedUpdatedAt": r.body["updatedAt"] });
+    let r = t.patch(&path, same, &owner).await;
+    assert_eq!(r.status, StatusCode::OK, "no change, no key: {}", r.body);
+
+    // Only for https://, and only certificates in PEM.
+    let r = t.post(providers, provider_body("openai", "http://localhost:11434/v1".into(), None), &owner).await;
+    assert_eq!(r.status, StatusCode::CREATED, "http:// stays allowed: {}", r.body);
+    let mut plain = provider_body("openai", "http://localhost:11434/v1".into(), None);
+    plain["tlsSkipVerify"] = json!(true);
+    let r = t.post(providers, plain, &owner).await;
+    assert_eq!((r.reason(), r.body["error"]["field"].clone()), ("ai.tls_skip_needs_https", json!("tlsSkipVerify")));
+    for bad in ["kein Zertifikat", "-----BEGIN CERTIFICATE-----\nnicht base64\n-----END CERTIFICATE-----\n"] {
+        let mut body = provider_body("openai", format!("https://localhost:{port}/v1"), None);
+        body["caCert"] = json!(bad);
+        let r = t.post(providers, body, &owner).await;
+        assert_eq!((r.reason(), r.body["error"]["field"].clone()), ("ai.ca_cert_invalid", json!("caCert")), "{bad}");
+    }
+    // The limit counts bytes: 40,000 two-byte characters are within 64 Ki characters, not bytes.
+    let wide = format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", "ä".repeat(40_000));
+    assert!(wide.chars().count() < 64 * 1024 && wide.len() > 64 * 1024);
+    let mut body = provider_body("openai", format!("https://localhost:{port}/v1"), None);
+    body["caCert"] = json!(wide);
+    let r = t.post(providers, body, &owner).await;
+    assert_eq!((r.reason(), r.body["error"]["field"].clone()), ("ai.ca_cert_invalid", json!("caCert")), "{}", r.body);
+    assert_eq!(r.body["error"]["params"]["max"].to_string().trim_matches('"'), "65536", "{}", r.body);
+
+    // Audited: created with the check off, turned off and on again; never the key or the CA.
+    let audit = t.audit().await;
+    let count = |action: &str| audit.iter().filter(|(a, _)| a == action).count();
+    // Two providers created without the check, one turned off and on again.
+    assert_eq!((count("ai.provider_tls_verify_off"), count("ai.provider_tls_verify_on")), (3, 1), "{audit:?}");
+    let updates: Vec<&String> = audit.iter().filter(|(a, _)| a == "ai.provider_updated").map(|(_, s)| s).collect();
+    assert!(updates.iter().any(|s| s.contains("\"caCert\"") && s.contains("\"tlsSkipVerify\"")), "{updates:?}");
+    let body_of_cert = cert.lines().nth(1).unwrap();
+    assert!(audit.iter().all(|(_, s)| !s.contains(KEY) && !s.contains(body_of_cert)), "{audit:?}");
+    t.finish().await;
+}
+
+/// Only those who may edit a provider set its certificate options: server administrators on the
+/// server's, an organization's administrators on its own; nobody else, nowhere else.
+#[tokio::test]
+async fn only_who_edits_a_provider_sets_its_certificate_options() {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let admin = t.member(&owner, &org, "anna@example.de", "admin").await;
+    let viewer = t.member(&owner, &org, "vera@example.de", "viewer").await;
+    let mut body = provider_body("openai", "https://llm.intern.example/v1".into(), None);
+    body["tlsSkipVerify"] = json!(true);
+    let r = t.post("/api/admin/ai/providers", body.clone(), &owner).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let server_id = r.body["id"].as_str().unwrap().to_string();
+    let server_path = format!("/api/admin/ai/providers/{server_id}");
+    let off = json!({ "tlsSkipVerify": false, "expectedUpdatedAt": r.body["updatedAt"] });
+
+    // An organization's administrator: not on the server's provider, by neither route.
+    let r = t.post("/api/admin/ai/providers", body.clone(), &admin).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let r = t.patch(&server_path, off.clone(), &admin).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let r = t.patch(&format!("/api/orgs/{org}/ai/providers/{server_id}"), off.clone(), &admin).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    // A viewer: nowhere.
+    let org_providers = format!("/api/orgs/{org}/ai/providers");
+    for path in ["/api/admin/ai/providers", org_providers.as_str()] {
+        let r = t.post(path, body.clone(), &viewer).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{path}: {}", r.body);
+    }
+    let draft = json!({ "kind": "openai", "baseUrl": "https://llm.intern.example/v1", "model": "m",
+                        "tlsSkipVerify": true });
+    let r = t.post(&format!("/api/orgs/{org}/ai/provider-test"), draft, &viewer).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let r = t.patch(&server_path, off, &viewer).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let stored = t.get("/api/admin/ai/providers", &owner).await.body["items"][0].clone();
+    assert_eq!(stored["tlsSkipVerify"], true, "unchanged: {stored}");
+
+    // The organization's administrator on its own provider.
+    let r = t.post(&org_providers, body, &admin).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    assert_eq!((r.body["scope"].clone(), r.body["tlsSkipVerify"].clone()), (json!("org"), json!(true)));
+    let audit = t.audit().await;
+    assert_eq!(audit.iter().filter(|(a, _)| a == "ai.provider_tls_verify_off").count(), 2, "{audit:?}");
+    t.finish().await;
+}

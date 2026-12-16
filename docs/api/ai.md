@@ -40,10 +40,11 @@ functions (explain or draft a query, summarize a result, the chat "Fragen") buil
 - Usage is shown as token and call counts; Kalzit shows no prices or currencies.
 - Every AI call is audited (`ai.called`: purpose, provider kind and scope, model, tokens, outcome),
   never with the prompt or the answer; every tool call of the chat as `ai.tool_called` (tool,
-  source or dashboard, query, rows, outcome), never with result data. Configuration changes are audited as well
-  (`ai.provider_created`, `ai.provider_updated`, `ai.provider_deleted`, `ai.provider_tested`,
-  `ai.notice_acknowledged`, `datasource.ai_access_changed`), never with a key or field names, and
-  ratings of chat answers as `ai.chat_feedback` without their content.
+  source or dashboard, query, rows, outcome), never with result data. Configuration changes are
+  audited as well (`ai.provider_created`, `ai.provider_updated`, `ai.provider_deleted`,
+  `ai.provider_tested`, `ai.provider_tls_verify_off`, `ai.provider_tls_verify_on`,
+  `ai.notice_acknowledged`, `datasource.ai_access_changed`), never with a key, a certificate or
+  field names, and ratings of chat answers as `ai.chat_feedback` without their content.
 
 ## Status
 
@@ -140,6 +141,7 @@ A provider of one scope is `404 not_found` through the routes of another.
   "tokenLimitField": "auto",
   "leavesNetwork": "auto",
   "apiKeySet": false,
+  "tlsSkipVerify": false,
   "createdAt": 1800000000000,
   "updatedAt": 1800000000000,
   "lastTest": { "ok": true, "at": 1800000000000 }
@@ -169,12 +171,30 @@ A provider of one scope is `404 not_found` through the routes of another.
   the administrators know it: `yes`, `no` or `auto` (default; the status then estimates it from the
   address and says so). A gateway in the own network that forwards to an outside model counts as
   `yes`. A change keeps `lastTest`.
+- `caCert`: CA certificates in PEM trusted next to the platform's, as a data source's `caCert`
+  (for a provider behind an own certificate authority, or its self-signed certificate); absent
+  when none is set. Not a secret: answered as stored. At most 64 KiB (65,536 bytes, after
+  trimming), and it must parse as one or more certificates (`ai.ca_cert_invalid`). On `PATCH`:
+  absent keeps it, `null` or empty removes it.
+- `tlsSkipVerify`: "Don't verify certificate": any certificate is accepted. The connection stays
+  encrypted, but the server is not verified, so whoever takes over the address receives the key
+  and the prompts. Off by default (`false`), only for an `https://` base URL
+  (`ai.tls_skip_needs_https`); `http://` addresses stay allowed as before. It wins over `caCert`.
+  Turning it on, or setting, changing or removing `caCert`, needs `apiKey` in the same request
+  while a key is stored (`ai.key_resend_on_tls_change`, `field` names the option), so a stored
+  key never reaches a server verified another way unasked; turning it off needs no key. Both are
+  set only through the routes that may edit the provider (server administrators on the server's,
+  `settings:write` on an organization's own). `ai.provider_created` and `ai.provider_updated`
+  name the options (`caCertSet`, `tlsSkipVerify`, or `changed`), never the certificate; turning
+  the check off or on again is audited on its own as `ai.provider_tls_verify_off` and
+  `ai.provider_tls_verify_on`.
 - `isDefault`: the provider used within its scope. The first provider of a scope becomes its
   default; making another one default unsets the old one; deleting the default makes the oldest
   remaining one the default.
 - `lastTest`: the outcome of the last connection test (`ok`, `reason` when it failed, `at`). A
-  change of `baseUrl`, `model`, `apiKey` or `tokenLimitField` clears it, and a change of `baseUrl`
-  also clears every acknowledgement of the notice for the provider (the destination changed).
+  change of `baseUrl`, `model`, `apiKey`, `tokenLimitField`, `caCert` or `tlsSkipVerify` clears
+  it, and a change of `baseUrl` also clears every acknowledgement of the notice for the provider
+  (the destination changed).
 - `PATCH` needs `expectedUpdatedAt` (the `updatedAt` last read); a provider saved in the meantime
   answers `409 version_conflict` with the stored one as `current`.
 
@@ -208,13 +228,14 @@ checked before AI is turned on. It is not counted against the limits; it is audi
 
 `POST .../provider-test` tests settings that are not saved yet and stores nothing but the audit
 entry (`ai.provider_tested` with `unsaved: true` for a new provider): `kind`, `baseUrl`, `model`,
-`apiKey` and `tokenLimitField` of a new provider, or `providerId` with the changed settings of a
-stored one, whose stored key is used while `apiKey` is absent (`null`: none). As on a change, the
-stored key is not sent to another base URL unless it is sent again
-(`ai.key_resend_on_target_change`). It answers like the test of a stored provider.
+`apiKey`, `tokenLimitField`, `caCert` and `tlsSkipVerify` of a new provider, or `providerId` with
+the changed settings of a stored one, whose stored key is used while `apiKey` is absent (`null`:
+none) and whose stored `caCert` and `tlsSkipVerify` apply while they are absent. As on a change,
+the stored key is not sent to another base URL or a server verified another way unless it is sent
+again (`ai.key_resend_on_target_change`, `ai.key_resend_on_tls_change`). It answers like the test of a stored provider.
 
-Saving tests first: `POST` of a provider, and a `PATCH` that changes its base URL, model, key or
-`tokenLimitField`, test the settings as they would be stored and store nothing unless the test
+Saving tests first: `POST` of a provider, and a `PATCH` that changes its base URL, model, key,
+`tokenLimitField`, `caCert` or `tlsSkipVerify`, test the settings as they would be stored and store nothing unless the test
 passes (`verify`, on unless sent as `false`; `true` tests a `PATCH` without such a change too): a failed test answers `422 ai_provider_error`
 with the test's reason and, where it is about one field, `field` (`apiKey` for a refused key,
 `baseUrl` for an address that cannot be reached, `model` for a 404). A passed test is kept as
@@ -641,6 +662,9 @@ sources' own.
 | `ai.base_url_invalid` | | `baseUrl` is not an http or https URL, or has credentials, a query or a fragment |
 | `ai.base_url_kalzit` | | `baseUrl` is this Kalzit server |
 | `ai.key_resend_on_target_change` | | `baseUrl` changed while a key is stored and `apiKey` was not sent |
+| `ai.key_resend_on_tls_change` | `field` | `tlsSkipVerify` was turned on, or `caCert` changed, while a key is stored and `apiKey` was not sent |
+| `ai.ca_cert_invalid` | `max` (when too long) | `caCert` is not one or more certificates in PEM, or larger than `max` bytes |
+| `ai.tls_skip_needs_https` | | `tlsSkipVerify` on a provider whose `baseUrl` is not `https://` |
 | `ai.org_providers_not_allowed` | | an organization's own provider while `ai.allow_org_providers` is off (`403 forbidden`) |
 | `ai.excluded_fields_invalid` | `max` | `excludedFields` has more than `max` entries, or an empty, too long or malformed one |
 | `ai.test_rate_limited` | `max` | more than `max` tests per minute |

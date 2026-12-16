@@ -1529,7 +1529,12 @@
     list-style: none;
   }
 
+  /*
+   * Positioned, so the row's visually hidden status text stays inside it: unanchored it sat at
+   * its place in a long list past the scrolling main area and made the page scroll too.
+   */
   .start__source {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);
