@@ -108,6 +108,8 @@
   "shell.setup.title": "Erste Schritte",
   "shell.setup.progress": "{done} von {total} erledigt",
   "shell.setup.dismiss": "Erste Schritte ausblenden",
+  "shell.setup.count": "{done}/{total}",
+  "shell.setup.fold": "Erste Schritte einklappen",
   "shell.setup.datasource": "Datenquelle hinzufügen",
   "shell.setup.datasourceAction": "Datenbank verbinden",
   "shell.setup.dashboard": "Dashboard erstellen",

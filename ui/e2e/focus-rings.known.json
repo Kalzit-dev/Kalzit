@@ -3,36 +3,8 @@
     "page": "AI administration",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "AI administration",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "AI administration",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "AI administration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "AI administration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "AI administration",
@@ -45,20 +17,6 @@
     "page": "account",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "account",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "account",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
   },
@@ -66,36 +24,8 @@
     "page": "account",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "account",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "account",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "add member",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (focus() after a key)"
-  },
-  {
-    "page": "add member",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (focus() after a key)"
   },
   {
     "page": "add member",
@@ -115,20 +45,6 @@
     "page": "add member",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "add member",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "add member",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
   },
@@ -138,20 +54,6 @@
     "rule": "ring-clipped",
     "element": "tbody > tr.admin-table__row",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.admin-members-scroll > section.table-scroll on the left (4 px), right (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "administration",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "administration",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "administration",
@@ -171,20 +73,6 @@
     "page": "administration",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "administration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "administration",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
   },
@@ -269,36 +157,8 @@
     "page": "app plugin page",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "app plugin page",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "app plugin page",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "app plugin page",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "app plugin page",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "app plugin page",
@@ -339,36 +199,8 @@
     "page": "audit log",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "audit log",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "audit log",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "audit log",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "audit log",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "audit log",
@@ -381,36 +213,8 @@
     "page": "backup target form",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backup target form",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backup target form",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backup target form",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backup target form",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "backup target form",
@@ -423,36 +227,8 @@
     "page": "backups in use",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backups in use",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backups in use",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backups in use",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "backups in use",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "backups in use",
@@ -493,36 +269,8 @@
     "page": "cors in use",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "cors in use",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "cors in use",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "cors in use",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "cors in use",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "cors in use",
@@ -801,20 +549,6 @@
     "page": "decline registration",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (focus() after a key)"
-  },
-  {
-    "page": "decline registration",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (focus() after a key)"
-  },
-  {
-    "page": "decline registration",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (focus() after a key)"
   },
@@ -824,20 +558,6 @@
     "rule": "ring-clipped",
     "element": "tbody > tr.admin-table__row",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.admin-members-scroll > section.table-scroll on the left (4 px), right (4 px) (focus() after a key)"
-  },
-  {
-    "page": "decline registration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "decline registration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "decline registration",
@@ -941,36 +661,8 @@
     "page": "general settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "general settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "general settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "general settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "general settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "general settings",
@@ -1025,36 +717,8 @@
     "page": "instances",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "instances",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "instances",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "instances",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "instances",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "instances",
@@ -1160,20 +824,6 @@
     "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "members",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "members",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "members",
@@ -1193,20 +843,6 @@
     "page": "members",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "members",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "members",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
   },
@@ -1221,36 +857,8 @@
     "page": "my shares",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "my shares",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "my shares",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "my shares",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "my shares",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "my shares",
@@ -1263,36 +871,8 @@
     "page": "network settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "network settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "network settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "network settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "network settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "network settings",
@@ -1494,36 +1074,8 @@
     "page": "organization AI",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization AI",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization AI",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization AI",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization AI",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "organization AI",
@@ -1536,36 +1088,8 @@
     "page": "organization apps",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization apps",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization apps",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization apps",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization apps",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "organization apps",
@@ -1578,36 +1102,8 @@
     "page": "organization plugins",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization plugins",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization plugins",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization plugins",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization plugins",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "organization plugins",
@@ -1620,36 +1116,8 @@
     "page": "organization settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "organization settings",
@@ -1662,36 +1130,8 @@
     "page": "organization sharing",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization sharing",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization sharing",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization sharing",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organization sharing",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "organization sharing",
@@ -1704,36 +1144,8 @@
     "page": "organizations",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organizations",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organizations",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organizations",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "organizations",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "organizations",
@@ -1746,36 +1158,8 @@
     "page": "outbound connections",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "outbound connections",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "outbound connections",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "outbound connections",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "outbound connections",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "outbound connections",
@@ -1900,20 +1284,6 @@
     "page": "plugin catalog",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
   },
@@ -1921,36 +1291,8 @@
     "page": "plugin catalog",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin page",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin page",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "plugin page",
@@ -1963,36 +1305,8 @@
     "page": "plugin page",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin page",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin page",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "plugin trust",
@@ -2005,36 +1319,8 @@
     "page": "plugin trust",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugins",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugins",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "plugins",
@@ -2047,36 +1333,8 @@
     "page": "plugins",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugins",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "plugins",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "provisioning",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "provisioning",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "provisioning",
@@ -2089,36 +1347,8 @@
     "page": "provisioning",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "provisioning",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "provisioning",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration in use",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration in use",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "registration in use",
@@ -2131,36 +1361,8 @@
     "page": "registration in use",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration in use",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration in use",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration requests",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration requests",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "registration requests",
@@ -2175,20 +1377,6 @@
     "rule": "ring-clipped",
     "element": "tbody > tr.admin-table__row",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.admin-members-scroll > section.table-scroll on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration requests",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "registration requests",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "registration requests",
@@ -2250,36 +1438,8 @@
     "page": "role",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "role",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "role",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "role",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "role",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "role",
@@ -2292,36 +1452,8 @@
     "page": "roles",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "roles",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "roles",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "roles",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "roles",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "roles",
@@ -2376,36 +1508,8 @@
     "page": "security settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "security settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "security settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "security settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "security settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "security settings",
@@ -2418,36 +1522,8 @@
     "page": "server audit log",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server audit log",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server audit log",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server audit log",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server audit log",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "server audit log",
@@ -2460,36 +1536,8 @@
     "page": "server settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "server settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "server settings",
@@ -2502,36 +1550,8 @@
     "page": "service accounts",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "service accounts",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "service accounts",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "service accounts",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "service accounts",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "service accounts",
@@ -2544,36 +1564,8 @@
     "page": "settings search",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings search",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings search",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings search",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings search",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings search",
@@ -2586,36 +1578,8 @@
     "page": "settings transfer",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings transfer",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings transfer",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings transfer",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings transfer",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings transfer",
@@ -2628,36 +1592,8 @@
     "page": "settings: /account/security",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/security",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/security",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/security",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/security",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /account/security",
@@ -2670,36 +1606,8 @@
     "page": "settings: /account/shortcuts",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/shortcuts",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/shortcuts",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/shortcuts",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px), top (4 px) (tab)"
-  },
-  {
-    "page": "settings: /account/shortcuts",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /account/shortcuts",
@@ -2712,36 +1620,8 @@
     "page": "settings: /admin/org/alerting",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/alerting",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/alerting",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/alerting",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/alerting",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/org/alerting",
@@ -2754,36 +1634,8 @@
     "page": "settings: /admin/org/apps",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/apps",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/apps",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/apps",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/apps",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/org/apps",
@@ -2796,36 +1648,8 @@
     "page": "settings: /admin/org/graph",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/graph",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/graph",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/graph",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/graph",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/org/graph",
@@ -2838,36 +1662,8 @@
     "page": "settings: /admin/org/reports",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/reports",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/reports",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/reports",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/org/reports",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/org/reports",
@@ -2880,36 +1676,8 @@
     "page": "settings: /admin/server/about",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/about",
@@ -2922,36 +1690,8 @@
     "page": "settings: /admin/server/account-rules",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/account-rules",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/account-rules",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/account-rules",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/account-rules",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/account-rules",
@@ -2964,36 +1704,8 @@
     "page": "settings: /admin/server/alerting",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/alerting",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/alerting",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/alerting",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/alerting",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/alerting",
@@ -3006,36 +1718,8 @@
     "page": "settings: /admin/server/backups",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/backups",
@@ -3048,36 +1732,8 @@
     "page": "settings: /admin/server/cors",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/cors",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/cors",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/cors",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/cors",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -3090,36 +1746,8 @@
     "page": "settings: /admin/server/email",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/email",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/email",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/email",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/email",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/email",
@@ -3132,36 +1760,8 @@
     "page": "settings: /admin/server/graph",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/graph",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/graph",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/graph",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/graph",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/graph",
@@ -3174,36 +1774,8 @@
     "page": "settings: /admin/server/map",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/map",
@@ -3216,36 +1788,8 @@
     "page": "settings: /admin/server/quotas",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/quotas",
@@ -3258,36 +1802,8 @@
     "page": "settings: /admin/server/registration",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/registration",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/registration",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/registration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/registration",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -3300,36 +1816,8 @@
     "page": "settings: /admin/server/reports",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "settings: /admin/server/reports",
@@ -3384,36 +1872,8 @@
     "page": "shares",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "shares",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "shares",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "shares",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "shares",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "shares",
@@ -3426,36 +1886,8 @@
     "page": "sharing settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sharing settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sharing settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sharing settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sharing settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "sharing settings",
@@ -3468,36 +1900,8 @@
     "page": "sign-in settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "sign-in settings",
@@ -3538,36 +1942,8 @@
     "page": "storage settings",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "storage settings",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "storage settings",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "storage settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "storage settings",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "storage settings",
@@ -3580,36 +1956,8 @@
     "page": "team",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "team",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "team",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "team",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "team",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "team",
@@ -3622,36 +1970,8 @@
     "page": "teams",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "teams",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "teams",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "teams",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "teams",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "teams",
@@ -3986,36 +2306,8 @@
     "page": "updates",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "updates",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "updates",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "updates",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "updates",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "updates",
@@ -4028,22 +2320,8 @@
     "page": "usage",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "usage",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "usage",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "usage",
@@ -4056,36 +2334,8 @@
     "page": "users",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "users",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "users",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "section.shell__pins > button.shell__pin-add",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.shell__sidebar > nav.shell__nav on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "users",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "users",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "li > a.settings-nav__link.active",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.settings-nav > ul.settings-nav__list on the left (4 px), right (4 px) (tab)"
   },
   {
     "page": "users",

@@ -1,10 +1,17 @@
 @layer features {
   /*
    * The frame of Konto and Verwaltung (board SettingsRedesign2, frames 3, 5 and 14): the section
-   * list (switch, search, groups) a step below the canvas, and the section in one column in the
-   * middle of the space beside it, 44rem for settings and 72rem for lists (D10). Current and
-   * selected states are a quiet tint and weight, never a coloured border.
+   * list (switch, search, groups) a step below the canvas, and the section in one column beside
+   * it. The column grows with the room up to the width of a list page (owner decision of
+   * 2026-12-15, in place of D10's 44rem), and the frame follows its own width, not the
+   * window's: where the list and a column of a useful width do not both fit, the list becomes
+   * the search and a select above the section. Current and selected states are a quiet tint and
+   * weight, never a coloured border.
    */
+  .settings-frame {
+    container: settings-frame / inline-size;
+  }
+
   .settings {
     display: grid;
     grid-template-columns: var(--size-settings-nav) minmax(0, 1fr);
@@ -28,21 +35,31 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-half);
+    min-width: 0;
     height: calc(100dvh - var(--top-bar-height, 0px) - var(--space-4) - var(--space-page-bottom));
-    padding: var(--space-4) var(--space-3);
-    border: var(--border-width) solid var(--border);
+    padding: var(--space-3);
     border-radius: var(--radius-lg);
     background: var(--bg-surface);
   }
 
+  /*
+   * The switch, the search and (narrow) the select: one column as wide as the list, each part
+   * shrinking to it, so the search field never reaches past the list's edge.
+   */
   .settings-nav__top {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+    padding-bottom: var(--space-2);
   }
 
-  /* The level switch in its own cell, so it can stack when the list is narrow. */
+  /* The level switch spans the list, its two parts sharing the width, the search right below. */
   .settings-nav__levels {
     min-width: 0;
+  }
+
+  .settings-nav__levels .segmented-control {
+    width: 100%;
   }
 
   /* Who sees one level only sees its name. */
@@ -52,8 +69,11 @@
     font-weight: var(--font-weight-medium);
   }
 
-  .settings-nav__select {
+  /* Relative: the select's visually hidden name stays in this box, not against the page. */
+  .settings-nav__pick {
+    position: relative;
     display: none;
+    min-width: 0;
   }
 
   .settings-nav__list,
@@ -71,6 +91,11 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* The list scrolls and clips: the ring of a focused entry is drawn inside it, never cut off. */
+  .settings-nav__link:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   .settings-nav__heading {
@@ -120,15 +145,16 @@
   /* Search: the field with its results right below it. */
   .settings-search {
     position: relative;
-    margin-bottom: var(--space-2);
+    min-width: 0;
   }
 
   .settings-search__field {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-width: 0;
     min-height: var(--control-height);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg-raised);
@@ -142,7 +168,9 @@
 
   .settings-search__input {
     flex: 1;
+    width: 100%;
     min-width: 0;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--text);
@@ -208,15 +236,12 @@
     min-width: 0;
   }
 
+  /* Settings and lists alike: as wide as the room, up to the width of a list page. */
   .settings-column {
     width: 100%;
     min-width: 0;
-    max-width: var(--size-settings-column);
-    container: settings-main / inline-size;
-  }
-
-  .settings-column[data-width="list"] {
     max-width: var(--content-max-width);
+    container: settings-main / inline-size;
   }
 
   .settings-section {
@@ -331,9 +356,13 @@
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
+  /*
+   * The text takes the room the control leaves, and gives way down to a readable measure before
+   * the control drops below it: label and description on the left, the control on the right.
+   */
   .settings-row__text {
     display: grid;
-    flex: 1 1 18rem;
+    flex: 1 1 14rem;
     gap: var(--space-1);
     min-width: 0;
     justify-items: start;
@@ -395,15 +424,15 @@
   }
 
   /*
-   * As wide as its longest option between the two tokens, never wider than the row. A longer
-   * value (a time zone, a provider's model) ends in an ellipsis; the select's title names it in
-   * full, and the open list shows every option whole.
+   * One width for every select, the width of a text field, so the controls of a section share
+   * one edge instead of each select standing as wide as its longest option; never wider than the
+   * row. A longer value (a time zone, a provider's model) ends in an ellipsis; the select's
+   * title names it in full, and the open list shows every option whole.
    */
   .settings-select {
-    width: auto;
-    /* A fixed minimum: a percentage of the shrink-to-fit control column would resolve to nothing. */
-    min-width: var(--size-settings-select-min);
-    max-width: min(100%, var(--size-settings-select-max));
+    width: var(--size-settings-control);
+    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -443,7 +472,7 @@
   }
 
   .settings-input {
-    width: 16rem;
+    width: var(--size-settings-control);
     max-width: 100%;
   }
 
@@ -1095,7 +1124,8 @@
       flex-basis: 100%;
     }
 
-    .settings-row__control {
+    .settings-row__control,
+    .settings-logo {
       justify-content: flex-start;
     }
 
@@ -1109,8 +1139,12 @@
     }
   }
 
-  /* Phones and narrow windows: the navigation becomes the search and a select above the section. */
-  @media (max-width: 56rem) {
+  /*
+   * A narrow frame (a phone, a small window, the sidebar wide open): the list gives way to the
+   * switch, the search and a select above the section, without a card around them, and the
+   * section takes the full width. The frame's own width decides, not the window's.
+   */
+  @container settings-frame (width < 48rem) {
     .settings {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-4);
@@ -1120,28 +1154,38 @@
       position: static;
       height: auto;
       overflow: visible;
-      padding: var(--space-3);
+      padding: 0;
+      background: none;
+    }
+
+    /* Side by side where they fit, one under the other on a phone. */
+    .settings-nav__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-2) var(--space-3);
+      padding-bottom: 0;
+    }
+
+    .settings-nav__levels {
+      flex: 0 1 auto;
+    }
+
+    .settings-nav__levels .segmented-control {
+      width: auto;
+    }
+
+    .settings-search,
+    .settings-nav__pick {
+      flex: 1 1 14rem;
     }
 
     .settings-nav__list {
       display: none;
     }
 
-    .settings-nav__select {
+    .settings-nav__pick {
       display: grid;
-    }
-
-    .settings-row__control,
-    .settings-logo {
-      justify-content: flex-start;
-    }
-
-    .settings-field {
-      justify-items: start;
-    }
-
-    .settings-value {
-      text-align: start;
     }
   }
 }

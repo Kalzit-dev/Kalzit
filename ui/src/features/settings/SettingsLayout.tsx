@@ -1,6 +1,14 @@
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -107,8 +115,9 @@ export function AccountFrame() {
 /**
  * The frame of both places (board SettingsRedesign2, frames 3 and 5): the section list with its
  * groups next to the main navigation, the level switch and the search above it, and the section
- * in one column in the middle of the space (44rem for settings, 72rem for lists, D10). Each
- * section has its own address; the list shows only what the person may open.
+ * in one column that grows with the room up to the width of a list page (owner decision of
+ * 2026-12-15, in place of D10's fixed 44rem). Each section has its own address; the list shows
+ * only what the person may open.
  */
 function SettingsFrame({ place }: { place: "admin" | "account" }) {
   const { t } = useI18n();
@@ -185,20 +194,22 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
         orgName={org?.name}
         alone={alone}
       />
-      <div className="settings" data-nav={sections.length === 0 ? "none" : undefined}>
-        {sections.length === 0 || level === undefined ? null : (
-          <SectionList
-            place={place}
-            level={level}
-            levels={levels}
-            sections={sections}
-            current={current}
-            orgName={org?.name}
-          />
-        )}
-        <div className="settings-main">
-          <div className="settings-column" data-width={current?.width ?? "settings"}>
-            {body}
+      <div className="settings-frame">
+        <div className="settings" data-nav={sections.length === 0 ? "none" : undefined}>
+          {sections.length === 0 || level === undefined ? null : (
+            <SectionList
+              place={place}
+              level={level}
+              levels={levels}
+              sections={sections}
+              current={current}
+              orgName={org?.name}
+            />
+          )}
+          <div className="settings-main">
+            <div className="settings-column" data-width={current?.width ?? "settings"}>
+              {body}
+            </div>
           </div>
         </div>
       </div>
@@ -234,6 +245,7 @@ function SectionList({
   const navigate = useNavigate();
   const listRef = useRef<HTMLUListElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const headingAfterPointer = useHeadingAfterPointer();
   const currentPath = current === undefined ? undefined : framePath(current);
   const shown = sections.map((section) => section.slug).join(" ");
 
@@ -313,26 +325,31 @@ function SectionList({
           )
         ) : null}
         <SettingsSearch access={access} orgName={orgName} />
-        <label className="settings-nav__select field">
-          <span className="field__label">{t("settings.sectionSelect")}</span>
-          <Select value={currentPath ?? ""} onChange={(next) => void navigate({ to: next as "/" })}>
-            {currentPath === undefined ? <option value="" /> : null}
-            {groups.map(({ group, sections: inGroup }) => {
-              const options = inGroup.map((section) => (
-                <option key={section.slug} value={framePath(section)}>
-                  {t(section.label)}
-                </option>
-              ));
-              return group === undefined ? (
-                options
-              ) : (
-                <optgroup key={group} label={t(group)}>
-                  {options}
-                </optgroup>
-              );
-            })}
-          </Select>
-        </label>
+        <div className="settings-nav__pick">
+          <label className="settings-nav__select field">
+            <span className="visually-hidden">{t("settings.sectionSelect")}</span>
+            <Select
+              value={currentPath ?? ""}
+              onChange={(next) => void navigate({ to: next as "/" })}
+            >
+              {currentPath === undefined ? <option value="" /> : null}
+              {groups.map(({ group, sections: inGroup }) => {
+                const options = inGroup.map((section) => (
+                  <option key={section.slug} value={framePath(section)}>
+                    {t(section.label)}
+                  </option>
+                ));
+                return group === undefined ? (
+                  options
+                ) : (
+                  <optgroup key={group} label={t(group)}>
+                    {options}
+                  </optgroup>
+                );
+              })}
+            </Select>
+          </label>
+        </div>
       </div>
       <ul className="settings-nav__list" ref={listRef} onKeyDown={onListKey}>
         {groups.map(({ group, sections: inGroup }, index) => {
@@ -346,6 +363,7 @@ function SectionList({
                   className="settings-nav__link"
                   data-section={path}
                   aria-current={path === currentPath ? "page" : undefined}
+                  onClick={headingAfterPointer}
                 >
                   <span className="truncate" title={t(section.label)}>
                     {t(section.label)}
@@ -370,6 +388,55 @@ function SectionList({
       </ul>
     </nav>
   );
+}
+
+/** How long a section opened with the mouse may take to show its title, in frames. */
+const HEADING_WAIT_FRAMES = 120;
+
+/**
+ * A section opened with the mouse or a tap takes the focus to its title: the entry keeps none,
+ * so the browser draws no focus ring around it at the next key press (scrolling with the arrow
+ * keys, say), the arrow keys scroll the section instead of moving through the list, and Tab goes
+ * on from the section's top. A click from the keyboard (Enter) keeps the focus on the entry;
+ * `detail` counts pointer clicks. The title is found once the new page has drawn (a page of its
+ * own, such as Members, loads first).
+ */
+function useHeadingAfterPointer(): (event: MouseEvent<HTMLAnchorElement>) => void {
+  const router = useRouter();
+  const pending = useRef<() => void>(undefined);
+  useEffect(() => () => pending.current?.(), []);
+  return (event) => {
+    if (event.detail === 0) {
+      return;
+    }
+    const link = event.currentTarget;
+    link.blur();
+    pending.current?.();
+    let frame = 0;
+    let left = HEADING_WAIT_FRAMES;
+    const focusTitle = () => {
+      const title = document.querySelector<HTMLElement>(".settings-column h1");
+      // The focus went somewhere on purpose meanwhile: it stays there.
+      const free = document.activeElement === document.body || document.activeElement === null;
+      if (title !== null && free) {
+        if (!title.hasAttribute("tabindex")) {
+          title.tabIndex = -1;
+        }
+        title.focus({ preventScroll: true });
+      } else if (title === null && free && left > 0) {
+        left -= 1;
+        frame = requestAnimationFrame(focusTitle);
+      }
+    };
+    const stop = router.subscribe("onRendered", () => {
+      stop();
+      frame = requestAnimationFrame(focusTitle);
+    });
+    pending.current = () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
+  };
 }
 
 /** The read page in place of an administration page for Members or Teams, else null. */

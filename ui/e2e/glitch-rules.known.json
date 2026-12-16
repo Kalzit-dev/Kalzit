@@ -177,13 +177,6 @@
   {
     "page": "AI administration",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "AI administration",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -203,13 +196,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "AI administration",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "account",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -380,13 +366,6 @@
   {
     "page": "add member",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "add member",
-    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
@@ -488,13 +467,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "administration",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "administration",
@@ -772,6 +744,13 @@
   {
     "page": "alert rules",
     "width": 360,
+    "rule": "edge-misaligned",
+    "element": "ul.alert-instances > li.alert-instance",
+    "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; a.button.button--ghost starts 15 px left of the text span.alert-state (light, opened \"Instances of “Umsatz der Region Nord zu \")"
+  },
+  {
+    "page": "alert rules",
+    "width": 360,
     "rule": "ring-partial",
     "element": "label.alert-search > input.input",
     "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
@@ -1053,22 +1032,8 @@
     "page": "app plugin page",
     "width": 900,
     "rule": "edge-misaligned",
-    "element": "div.plugins > header.plugin-head",
-    "reason": "seed 2026-12-15 (GS-20); button.button.button--secondary starts 11.5 px left of the text span.plugin-mark.plugin-mark--large"
-  },
-  {
-    "page": "app plugin page",
-    "width": 900,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "app plugin page",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "app plugin page",
@@ -1083,13 +1048,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "app plugin page",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "app unavailable",
@@ -1367,13 +1325,6 @@
   {
     "page": "audit log",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "audit log",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -1528,13 +1479,6 @@
   {
     "page": "backup target form",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "backup target form",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -1552,13 +1496,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "backup target form",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backups in use",
@@ -1682,23 +1619,9 @@
   {
     "page": "backups in use",
     "width": 900,
-    "rule": "controls-wrap",
-    "element": "header.settings-section__header > div.settings-section__actions",
-    "reason": "seed 2026-12-15 (GS-57); 3 buttons on 2 lines"
-  },
-  {
-    "page": "backups in use",
-    "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "backups in use",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "backups in use",
@@ -1713,20 +1636,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "backups in use",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
-    "page": "backups in use",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "section.card > div.s75-runs__frame",
-    "reason": "seed 2026-12-15 (GS-64); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "chat history",
@@ -2186,13 +2095,6 @@
   {
     "page": "cors in use",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "cors in use",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -2203,13 +2105,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "cors in use",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "dashboard",
@@ -3642,23 +3537,9 @@
   {
     "page": "decline registration",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "decline registration",
-    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "decline registration",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "section.admin-table-card.invitations > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-63); scrolls sideways (201 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "explore",
@@ -4083,13 +3964,6 @@
   {
     "page": "general settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "general settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -4102,13 +3976,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "general settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "grafana import",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -4762,13 +4629,6 @@
   {
     "page": "instances",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "instances",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -4779,20 +4639,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "instances",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.updates-table-wrap > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-61); scrolls sideways (235 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "instances",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "invitation link",
@@ -5315,13 +5161,6 @@
   {
     "page": "members",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "members",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -5574,13 +5413,6 @@
   {
     "page": "network settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "network settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -5591,13 +5423,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "network settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "new alert rule",
@@ -6435,13 +6260,6 @@
   {
     "page": "organization AI",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "organization AI",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -6561,13 +6379,6 @@
   {
     "page": "organization apps",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "organization apps",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -6676,13 +6487,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "organization plugins",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "organization plugins",
@@ -6806,13 +6610,6 @@
   {
     "page": "organization settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "organization settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -6925,13 +6722,6 @@
   {
     "page": "organization sharing",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "organization sharing",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -7065,13 +6855,6 @@
   {
     "page": "organizations",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "organizations",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -7082,13 +6865,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "organizations",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "outbound connections",
@@ -7212,13 +6988,6 @@
   {
     "page": "outbound connections",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "outbound connections",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -7229,13 +6998,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "outbound connections",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "page not found",
@@ -7520,6 +7282,13 @@
   {
     "page": "playlist playing",
     "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "ul.alert-badge-list > li.alert-badge-list__item",
+    "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; a.button.button--ghost starts 9 px right of the text p.alert-muted (light, opened \"Alert rules: No data (1)\")"
+  },
+  {
+    "page": "playlist playing",
+    "width": 1280,
     "rule": "ring-partial",
     "element": "div.variables__item > button.select",
     "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
@@ -7583,6 +7352,13 @@
   {
     "page": "playlist playing",
     "width": 360,
+    "rule": "edge-misaligned",
+    "element": "ul.alert-badge-list > li.alert-badge-list__item",
+    "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; a.button.button--ghost starts 9 px right of the text p.alert-muted (light, opened \"Alert rules: No data (1)\")"
+  },
+  {
+    "page": "playlist playing",
+    "width": 360,
     "rule": "ring-partial",
     "element": "div.variables__item > button.select",
     "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
@@ -7793,23 +7569,9 @@
   {
     "page": "plugin catalog",
     "width": 900,
-    "rule": "controls-wrap",
-    "element": "div.plugins__bar > div.tabs",
-    "reason": "seed 2026-12-15 (GS-19); 3 buttons on 2 lines"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "plugin catalog",
@@ -7824,13 +7586,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin page",
@@ -7968,13 +7723,6 @@
   {
     "page": "plugin page",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "plugin page",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -7985,13 +7733,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "plugin page",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin trust",
@@ -8115,23 +7856,9 @@
   {
     "page": "plugin trust",
     "width": 900,
-    "rule": "controls-wrap",
-    "element": "div.plugins__bar > div.tabs",
-    "reason": "seed 2026-12-15 (GS-19); 3 buttons on 2 lines"
-  },
-  {
-    "page": "plugin trust",
-    "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "plugin trust",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "plugin trust",
@@ -8144,22 +7871,8 @@
     "page": "plugin trust",
     "width": 900,
     "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-22); scrolls sideways (175 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 900,
-    "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugins",
@@ -8311,23 +8024,9 @@
   {
     "page": "plugins",
     "width": 900,
-    "rule": "controls-wrap",
-    "element": "div.plugins__bar > div.tabs",
-    "reason": "seed 2026-12-15 (GS-19); 3 buttons on 2 lines"
-  },
-  {
-    "page": "plugins",
-    "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "plugins",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "plugins",
@@ -8358,13 +8057,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "plugins",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "provisioning",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -8465,23 +8157,9 @@
   {
     "page": "provisioning",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "provisioning",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "provisioning",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.admin-table-card > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-54); scrolls sideways (152 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "provisioning",
@@ -8745,13 +8423,6 @@
   {
     "page": "registration in use",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "registration in use",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -8771,13 +8442,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "registration in use",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "registration requests",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -8878,13 +8542,6 @@
   {
     "page": "registration requests",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "registration requests",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -8895,13 +8552,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "registration requests",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "section.admin-table-card.invitations > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-63); scrolls sideways (201 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "report",
@@ -9287,13 +8937,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "role",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "role",
@@ -9420,13 +9063,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "roles",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "roles",
@@ -9879,13 +9515,6 @@
   {
     "page": "security settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "security settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -9898,13 +9527,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "security settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "server audit log",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -10026,13 +9648,6 @@
   {
     "page": "server audit log",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "server audit log",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -10043,13 +9658,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "server audit log",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server settings",
@@ -10173,13 +9781,6 @@
   {
     "page": "server settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "server settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -10190,13 +9791,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "server settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "service accounts",
@@ -10316,13 +9910,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "service accounts",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "service accounts",
@@ -10460,30 +10047,9 @@
   {
     "page": "settings search",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings search",
-    "width": 900,
-    "rule": "outside-frame",
-    "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-60); cut by div.shell > main.shell__main on the bottom (60 px)"
-  },
-  {
-    "page": "settings search",
-    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings search",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings transfer",
@@ -10607,13 +10173,6 @@
   {
     "page": "settings transfer",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings transfer",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -10624,13 +10183,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings transfer",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /account/security",
@@ -10943,13 +10495,6 @@
   {
     "page": "settings: /admin/org/alerting",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/org/alerting",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11062,13 +10607,6 @@
   {
     "page": "settings: /admin/org/apps",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/org/apps",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11181,13 +10719,6 @@
   {
     "page": "settings: /admin/org/graph",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/org/graph",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11296,13 +10827,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "settings: /admin/org/reports",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "settings: /admin/org/reports",
@@ -11496,13 +11020,6 @@
   {
     "page": "settings: /admin/server/about",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11522,13 +11039,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "settings: /admin/server/about",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "settings: /admin/server/account-rules",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -11650,13 +11160,6 @@
   {
     "page": "settings: /admin/server/account-rules",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/account-rules",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11667,13 +11170,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings: /admin/server/account-rules",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/alerting",
@@ -11797,13 +11293,6 @@
   {
     "page": "settings: /admin/server/alerting",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/alerting",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11816,13 +11305,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "settings: /admin/server/alerting",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "settings: /admin/server/backups",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -11944,13 +11426,6 @@
   {
     "page": "settings: /admin/server/backups",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -11961,13 +11436,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -12091,13 +11559,6 @@
   {
     "page": "settings: /admin/server/cors",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/cors",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -12110,13 +11571,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "settings: /admin/server/cors",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "settings: /admin/server/email",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -12238,13 +11692,6 @@
   {
     "page": "settings: /admin/server/email",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/email",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -12255,13 +11702,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings: /admin/server/email",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/graph",
@@ -12385,13 +11825,6 @@
   {
     "page": "settings: /admin/server/graph",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/graph",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -12404,13 +11837,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "settings: /admin/server/graph",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "settings: /admin/server/map",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -12532,13 +11958,6 @@
   {
     "page": "settings: /admin/server/map",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -12549,13 +11968,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/quotas",
@@ -12679,13 +12091,6 @@
   {
     "page": "settings: /admin/server/quotas",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -12696,13 +12101,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -12847,13 +12245,6 @@
   {
     "page": "settings: /admin/server/registration",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/registration",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -12873,13 +12264,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "settings: /admin/server/registration",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "settings: /admin/server/reports",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -13001,13 +12385,6 @@
   {
     "page": "settings: /admin/server/reports",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -13018,13 +12395,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "setup, already done",
@@ -13267,13 +12637,6 @@
   {
     "page": "shares",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "shares",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -13414,13 +12777,6 @@
   {
     "page": "sharing settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "sharing settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -13431,13 +12787,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "sharing settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "sign in",
@@ -13596,23 +12945,9 @@
   {
     "page": "sign-in settings",
     "width": 900,
-    "rule": "controls-wrap",
-    "element": "div.sso > div.tabs",
-    "reason": "seed 2026-12-15 (GS-56); 3 buttons on 2 lines"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "sign-in settings",
@@ -13627,13 +12962,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "silences",
@@ -13932,13 +13260,6 @@
   {
     "page": "storage settings",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "storage settings",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -13949,13 +13270,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "storage settings",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "team",
@@ -14054,13 +13368,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "team",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "team",
@@ -14187,13 +13494,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "teams",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
   {
     "page": "teams",
@@ -15164,13 +14464,6 @@
   {
     "page": "updates",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "updates",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -15190,13 +14483,6 @@
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
   {
-    "page": "updates",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
     "page": "usage",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -15318,13 +14604,6 @@
   {
     "page": "usage",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "usage",
-    "width": 900,
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
@@ -15342,13 +14621,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "usage",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.usage-table-wrap > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-62); scrolls sideways (18 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "users",
@@ -15521,13 +14793,6 @@
   {
     "page": "users",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "ul.settings-nav__list > li.settings-nav__group",
-    "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "users",
-    "width": 900,
     "rule": "ring-partial",
     "element": "div.labelled-select > button.select.labelled-select__select",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.list-toolbar.dashboards-toolbar > div.labelled-select: left (39.9 px)"
@@ -15552,12 +14817,5 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "users",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   }
 ]
