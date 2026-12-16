@@ -1410,6 +1410,14 @@ async fn a_self_signed_provider_works_with_its_ca_or_without_the_check() {
         let r = t.post(providers, body, &owner).await;
         assert_eq!((r.reason(), r.body["error"]["field"].clone()), ("ai.ca_cert_invalid", json!("caCert")), "{bad}");
     }
+    // The limit counts bytes: 40,000 two-byte characters are within 64 Ki characters, not bytes.
+    let wide = format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", "ä".repeat(40_000));
+    assert!(wide.chars().count() < 64 * 1024 && wide.len() > 64 * 1024);
+    let mut body = provider_body("openai", format!("https://localhost:{port}/v1"), None);
+    body["caCert"] = json!(wide);
+    let r = t.post(providers, body, &owner).await;
+    assert_eq!((r.reason(), r.body["error"]["field"].clone()), ("ai.ca_cert_invalid", json!("caCert")), "{}", r.body);
+    assert_eq!(r.body["error"]["params"]["max"].to_string().trim_matches('"'), "65536", "{}", r.body);
 
     // Audited: created with the check off, turned off and on again; never the key or the CA.
     let audit = t.audit().await;

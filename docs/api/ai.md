@@ -40,10 +40,11 @@ functions (explain or draft a query, summarize a result, the chat "Fragen") buil
 - Usage is shown as token and call counts; Kalzit shows no prices or currencies.
 - Every AI call is audited (`ai.called`: purpose, provider kind and scope, model, tokens, outcome),
   never with the prompt or the answer; every tool call of the chat as `ai.tool_called` (tool,
-  source or dashboard, query, rows, outcome), never with result data. Configuration changes are audited as well
-  (`ai.provider_created`, `ai.provider_updated`, `ai.provider_deleted`, `ai.provider_tested`,
-  `ai.provider_tls_verify_off`, `ai.provider_tls_verify_on`, `ai.notice_acknowledged`, `datasource.ai_access_changed`), never with a key or field names, and
-  ratings of chat answers as `ai.chat_feedback` without their content.
+  source or dashboard, query, rows, outcome), never with result data. Configuration changes are
+  audited as well (`ai.provider_created`, `ai.provider_updated`, `ai.provider_deleted`,
+  `ai.provider_tested`, `ai.provider_tls_verify_off`, `ai.provider_tls_verify_on`,
+  `ai.notice_acknowledged`, `datasource.ai_access_changed`), never with a key, a certificate or
+  field names, and ratings of chat answers as `ai.chat_feedback` without their content.
 
 ## Status
 
@@ -172,9 +173,9 @@ A provider of one scope is `404 not_found` through the routes of another.
   `yes`. A change keeps `lastTest`.
 - `caCert`: CA certificates in PEM trusted next to the platform's, as a data source's `caCert`
   (for a provider behind an own certificate authority, or its self-signed certificate); absent
-  when none is set. Not a secret: answered as stored. At most 64 KiB, and it must parse as one or
-  more certificates (`ai.ca_cert_invalid`). On `PATCH`: absent keeps it, `null` or empty removes
-  it.
+  when none is set. Not a secret: answered as stored. At most 64 KiB (65,536 bytes, after
+  trimming), and it must parse as one or more certificates (`ai.ca_cert_invalid`). On `PATCH`:
+  absent keeps it, `null` or empty removes it.
 - `tlsSkipVerify`: "Don't verify certificate": any certificate is accepted. The connection stays
   encrypted, but the server is not verified, so whoever takes over the address receives the key
   and the prompts. Off by default (`false`), only for an `https://` base URL
@@ -191,8 +192,9 @@ A provider of one scope is `404 not_found` through the routes of another.
   default; making another one default unsets the old one; deleting the default makes the oldest
   remaining one the default.
 - `lastTest`: the outcome of the last connection test (`ok`, `reason` when it failed, `at`). A
-  change of `baseUrl`, `model`, `apiKey`, `tokenLimitField`, `caCert` or `tlsSkipVerify` clears it, and a change of `baseUrl`
-  also clears every acknowledgement of the notice for the provider (the destination changed).
+  change of `baseUrl`, `model`, `apiKey`, `tokenLimitField`, `caCert` or `tlsSkipVerify` clears
+  it, and a change of `baseUrl` also clears every acknowledgement of the notice for the provider
+  (the destination changed).
 - `PATCH` needs `expectedUpdatedAt` (the `updatedAt` last read); a provider saved in the meantime
   answers `409 version_conflict` with the stored one as `current`.
 
@@ -661,7 +663,7 @@ sources' own.
 | `ai.base_url_kalzit` | | `baseUrl` is this Kalzit server |
 | `ai.key_resend_on_target_change` | | `baseUrl` changed while a key is stored and `apiKey` was not sent |
 | `ai.key_resend_on_tls_change` | `field` | `tlsSkipVerify` was turned on, or `caCert` changed, while a key is stored and `apiKey` was not sent |
-| `ai.ca_cert_invalid` | | `caCert` is not one or more certificates in PEM, or longer than 64 KiB |
+| `ai.ca_cert_invalid` | `max` (when too long) | `caCert` is not one or more certificates in PEM, or larger than `max` bytes |
 | `ai.tls_skip_needs_https` | | `tlsSkipVerify` on a provider whose `baseUrl` is not `https://` |
 | `ai.org_providers_not_allowed` | | an organization's own provider while `ai.allow_org_providers` is off (`403 forbidden`) |
 | `ai.excluded_fields_invalid` | `max` | `excludedFields` has more than `max` entries, or an empty, too long or malformed one |

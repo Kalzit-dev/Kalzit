@@ -254,8 +254,8 @@ struct PatchBody {
 const MAX_URL_CHARS: usize = 2048;
 const MAX_MODEL_CHARS: usize = 200;
 const MAX_KEY_CHARS: usize = 4096;
-/// Room for a CA chain of several certificates.
-const MAX_CA_CHARS: usize = 64 * 1024;
+/// Room for a CA chain of several certificates, in bytes.
+const MAX_CA_BYTES: usize = 64 * 1024;
 
 /// A CA certificate as stored: `None` when empty, else one or more certificates in PEM.
 fn check_ca(raw: Option<&str>) -> ApiResult<Option<String>> {
@@ -265,8 +265,8 @@ fn check_ca(raw: Option<&str>) -> ApiResult<Option<String>> {
             .with_field("caCert")
             .because("ai.ca_cert_invalid")
     };
-    if pem.chars().count() > MAX_CA_CHARS {
-        return Err(invalid().param("max", MAX_CA_CHARS));
+    if pem.len() > MAX_CA_BYTES {
+        return Err(invalid().param("max", MAX_CA_BYTES));
     }
     crate::datasources::check_pem("caCert", Some(pem)).map_err(|_| invalid())?;
     use rustls::pki_types::CertificateDer;
