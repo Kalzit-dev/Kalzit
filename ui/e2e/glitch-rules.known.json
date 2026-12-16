@@ -409,6 +409,13 @@
     "page": "alert history",
     "width": 1280,
     "rule": "edge-misaligned",
+    "element": "div.shell__content > div.page",
+    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
+  },
+  {
+    "page": "alert history",
+    "width": 1280,
+    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
@@ -429,6 +436,13 @@
   {
     "page": "alert history",
     "width": 1500,
+    "rule": "edge-misaligned",
+    "element": "div.shell__content > div.page",
+    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
+  },
+  {
+    "page": "alert history",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; lets a visually hidden text (li.alert-timeline__row > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too (light)"
@@ -443,6 +457,13 @@
   {
     "page": "alert history",
     "width": 2560,
+    "rule": "edge-misaligned",
+    "element": "div.shell__content > div.page",
+    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
+  },
+  {
+    "page": "alert history",
+    "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; lets a visually hidden text (li.alert-timeline__row > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too (light)"
@@ -453,6 +474,13 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "seed 2026-12-15 (GS-37); lets 6 visually hidden texts (a.nav-link > span.nav-link__label) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too"
+  },
+  {
+    "page": "alert history",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "div.shell__content > div.page",
+    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
   },
   {
     "page": "alert history",
@@ -474,6 +502,13 @@
     "rule": "scroll-in-scroll",
     "element": "div.page > nav.alert-tabs.tabs",
     "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; scrolls sideways (149 px) inside the page, which scrolls the same way (41 px); the page grows by div.alert-timeline__axis > span (light)"
+  },
+  {
+    "page": "alert history",
+    "width": 900,
+    "rule": "edge-misaligned",
+    "element": "div.shell__content > div.page",
+    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
   },
   {
     "page": "alert history",

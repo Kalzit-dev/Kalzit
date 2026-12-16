@@ -38,6 +38,10 @@ export function SetupChecklist({
   const { steps } = useSetupSteps(orgId, !dismissed);
   const visible = !dismissed && steps !== undefined && steps.some((step) => !step.done);
   const short = useSetupGivesWay(fitRef, cardRef, placement === "sidebar" && visible);
+  // Opened by hand only for this shortage: once there is room again, the next shortage folds it.
+  useEffect(() => {
+    if (!short) setOpened(false);
+  }, [short]);
   useEffect(() => {
     if (moveFocus) {
       toggleRef.current?.focus();

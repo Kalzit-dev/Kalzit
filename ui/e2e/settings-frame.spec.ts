@@ -232,6 +232,13 @@ test("a sidebar short of height keeps the whole navigation; first steps fold to 
     );
   }
 
+  // A higher window gives the full card its room back; a lower one folds it again.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await expect(steps.getByRole("list")).toBeVisible();
+  await expect(unfold).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(unfold).toHaveAttribute("aria-expanded", "false");
+
   // A click opens the card again; its own button folds it back; the close works in both forms.
   await unfold.click();
   await expect(steps.getByRole("list")).toBeVisible();

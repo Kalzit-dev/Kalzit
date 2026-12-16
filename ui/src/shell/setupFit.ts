@@ -2,7 +2,10 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 /** What decides whether the sidebar's first-steps card fits beside a complete navigation. */
 export interface SetupFitMeasure {
-  /** The navigation's content height (`scrollHeight`). */
+  /**
+   * The height the navigation's content needs, padding included (`navContentHeight`): not its
+   * `scrollHeight`, which is never below the box the flex column gives it.
+   */
   navContent: number;
   /** The navigation's visible height (`clientHeight`). */
   navVisible: number;
@@ -28,6 +31,28 @@ export function setupGivesWay(measure: SetupFitMeasure, short: boolean): boolean
     return true;
   }
   return navContent > navVisible - (cardFull - cardNow);
+}
+
+/**
+ * The height the navigation's content needs: from the top of its content box to the lower margin
+ * edge of its lowest child, plus its padding. It does not depend on the height the sidebar's flex
+ * column gives the navigation (a `scrollHeight` never falls below that), so a folded card can see
+ * that the navigation would fit beside the full card again.
+ */
+export function navContentHeight(nav: HTMLElement): number {
+  const style = getComputedStyle(nav);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  const top = nav.getBoundingClientRect().top + px(style.borderTopWidth) - nav.scrollTop;
+  let bottom = 0;
+  for (const child of Array.from(nav.children)) {
+    const childStyle = getComputedStyle(child);
+    // A flyout or a hidden part takes no room in the column.
+    if (childStyle.position === "absolute" || childStyle.position === "fixed") continue;
+    const box = child.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    bottom = Math.max(bottom, box.bottom + px(childStyle.marginBottom) - top);
+  }
+  return bottom + px(style.paddingBottom);
 }
 
 /**
@@ -61,7 +86,7 @@ export function useSetupGivesWay(
       }
       const next = setupGivesWay(
         {
-          navContent: nav.scrollHeight,
+          navContent: navContentHeight(nav),
           navVisible: nav.clientHeight,
           cardNow: card.offsetHeight,
           cardFull: fullRef.current,
