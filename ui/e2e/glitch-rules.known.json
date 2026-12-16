@@ -3398,13 +3398,6 @@
     "page": "graph canvas",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph canvas",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
@@ -3414,13 +3407,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "graph canvas",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
   },
   {
     "page": "graph canvas",
@@ -3440,22 +3426,8 @@
     "page": "graph canvas",
     "width": 2560,
     "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph canvas",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "graph canvas",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
   },
   {
     "page": "graph canvas",
@@ -3468,22 +3440,8 @@
     "page": "graph canvas",
     "width": 900,
     "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph canvas",
-    "width": 900,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 1280,
-    "rule": "double-frame",
-    "element": "div.graph-quick > button.button.button--ghost",
-    "reason": "seed 2026-12-15 (GS-17); sits alone in the framed box div.graph-canvas__middle > div.graph-quick, only a little larger, with a frame of its own (room left 2 px, right 2 px, top 2 px, bottom 2 px)"
   },
   {
     "page": "graph most important nodes",
@@ -3496,22 +3454,8 @@
     "page": "graph most important nodes",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 1500,
-    "rule": "double-frame",
-    "element": "div.graph-quick > button.button.button--ghost",
-    "reason": "seed 2026-12-15 (GS-17); sits alone in the framed box div.graph-canvas__middle > div.graph-quick, only a little larger, with a frame of its own (room left 2 px, right 2 px, top 2 px, bottom 2 px)"
   },
   {
     "page": "graph most important nodes",
@@ -3524,22 +3468,8 @@
     "page": "graph most important nodes",
     "width": 1500,
     "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 2560,
-    "rule": "double-frame",
-    "element": "div.graph-quick > button.button.button--ghost",
-    "reason": "seed 2026-12-15 (GS-17); sits alone in the framed box div.graph-canvas__middle > div.graph-quick, only a little larger, with a frame of its own (room left 2 px, right 2 px, top 2 px, bottom 2 px)"
   },
   {
     "page": "graph most important nodes",
@@ -3552,29 +3482,8 @@
     "page": "graph most important nodes",
     "width": 2560,
     "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 900,
-    "rule": "double-frame",
-    "element": "div.graph-quick > button.button.button--ghost",
-    "reason": "seed 2026-12-15 (GS-17); sits alone in the framed box div.graph-canvas__middle > div.graph-quick, only a little larger, with a frame of its own (room left 2 px, right 2 px, top 2 px, bottom 2 px)"
   },
   {
     "page": "graph most important nodes",
@@ -3582,13 +3491,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "graph most important nodes",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.panel-content__viz > div.graph",
-    "reason": "seed 2026-12-15 (GS-18); lets 2 visually hidden texts (div.graph > p.visually-hidden) be placed against div.dash-grid > article.panel-card outside it: as its content grows, they make div.dash-grid > article.panel-card scroll too"
   },
   {
     "page": "graph most important nodes",
