@@ -435,17 +435,24 @@ export function useAnswerEscape(focused: boolean, quick: QuickActions | null): v
   useEscapeLayer(focused && quick !== null && quick.state !== null, () => quick?.close());
 }
 
-/** The buttons that start a quick action, by what is chosen (board Graph082, frame 8). */
+/**
+ * The buttons that start a quick action, by what is chosen (board Graph082, frame 8). Floating
+ * over the canvas (fewer than two chosen) each button carries its own frame and the group none, so
+ * a lone chip shows one frame; in the selection bar they are quiet buttons of its row.
+ */
 export function QuickBar({
   quick,
   chosen,
   caption,
+  floating = false,
 }: {
   quick: QuickActions;
   /** The model ids of the chosen nodes, in the order they were chosen. */
   chosen: readonly string[];
   /** A node's caption by its id. */
   caption: (id: string) => string;
+  /** Over the canvas on its own, not inside the selection bar. */
+  floating?: boolean;
 }) {
   const { t } = useI18n();
   const [menu, setMenu] = useState(false);
@@ -454,13 +461,14 @@ export function QuickBar({
   const two = chosen.length === 2;
   const many = chosen.length >= 3;
   const tooMany = chosen.length > MAX_CONNECT_NODES;
+  const variant = floating ? "secondary" : "ghost";
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
     <div className="graph-quick" role="group" aria-label={t("graphCanvas.quick.bar")}>
       {two ? (
         <div className="graph-quick__menu" id={menuId}>
           <Button
-            variant="ghost"
+            variant={variant}
             size="small"
             ref={opener}
             aria-expanded={menu}
@@ -483,7 +491,7 @@ export function QuickBar({
       ) : null}
       {many ? (
         <Button
-          variant="ghost"
+          variant={variant}
           size="small"
           aria-disabled={tooMany ? true : undefined}
           aria-describedby={tooMany ? `${menuId}-many` : undefined}
@@ -498,7 +506,7 @@ export function QuickBar({
         </span>
       ) : null}
       <Button
-        variant="ghost"
+        variant={variant}
         size="small"
         aria-pressed={quick.state?.kind === "top"}
         onClick={() => (quick.state?.kind === "top" ? quick.close() : quick.top("pageRank"))}
