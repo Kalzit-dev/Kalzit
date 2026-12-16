@@ -248,10 +248,24 @@ async function closeTrigger(page: Page, scope: string, url: string): Promise<voi
   }
 }
 
-async function sweepState(page: Page, sweep: Sweep, triggerScope: string | null): Promise<void> {
-  const url = page.url();
+/**
+ * Checks a page at every width and theme. `reopen` opens a named state again at each width (a
+ * popover closes when the window changes); it answers false where the state does not exist at
+ * that width (the Add button lives in the overflow menu on a phone).
+ */
+async function sweepState(
+  page: Page,
+  sweep: Sweep,
+  triggerScope: string | null,
+  reopen?: () => Promise<boolean>,
+): Promise<void> {
   for (const width of GLITCH_WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
+    if (reopen !== undefined && !(await reopen())) {
+      test.info().annotations.push({ type: "not at this width", description: String(width) });
+      continue;
+    }
+    const url = page.url();
     for (const theme of GLITCH_THEMES) {
       await sweep.check(page, width, theme, "");
     }
@@ -311,11 +325,20 @@ for (const state of GLITCH_STATES) {
       "KALZIT_E2E_PLUGIN_BINARY is not set: the test plugin was not built",
     );
     test.setTimeout(10 * 60_000);
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: GLITCH_WIDTHS[0], height: 900 });
     await signInOwner(page, "en");
-    await state.open(page, readRouteSeed().world);
+    const world = readRouteSeed().world;
     const sweep = new Sweep(state.name);
-    await sweepState(page, sweep, null);
+    let reached = 0;
+    await sweepState(page, sweep, null, async () => {
+      const opened = await state.open(page, world).then(
+        () => true,
+        () => false,
+      );
+      if (opened) reached += 1;
+      return opened;
+    });
+    expect(reached, `${state.name} did not open at any width`).toBeGreaterThan(0);
     verdict(sweep);
   });
 }

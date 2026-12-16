@@ -695,6 +695,7 @@ export function measureGlitches(options: {
     return (
       style.position !== "absolute" &&
       style.position !== "fixed" &&
+      style.position !== "sticky" &&
       style.display !== "inline" &&
       style.display !== "contents"
     );
@@ -912,7 +913,9 @@ export function measureGlitches(options: {
     return true;
   };
   const visibleLeft = (control: Element) => {
-    if (framed(control)) return rectOf(control).x;
+    // A border is the edge one sees; a fill only shows on hover or for the current entry, and a
+    // sidebar lines up its labels, not its fills.
+    if (bordered(control)) return rectOf(control).x;
     return contentLeft(control) ?? rectOf(control).x;
   };
   for (const box of elements) {
@@ -1015,7 +1018,17 @@ export function measureGlitches(options: {
     if (!control.matches('button, [role="button"], [role="tab"], [role="radio"]')) continue;
     const label = (control.textContent ?? "").trim();
     if (label === "" || label.length > options.wrapShortLabel) continue;
-    const lines = lineCount(textRects(control));
+    // A label broken over lines: one text node on several lines (parts in rows of their own,
+    // such as a name over an address, are a layout, not a break).
+    let lines = 0;
+    const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      if ((node.textContent ?? "").trim() === "") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const boxes = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+      lines = Math.max(lines, lineCount(boxes));
+    }
     if (lines < 2) continue;
     found.push({
       kind: "wrap",
@@ -1064,9 +1077,10 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
     /^rgba\(.*,\s*0\)$/.test(color) ||
     /\/\s*0\)$/.test(color) ||
     color === "";
-  const bordered = (element: Element) => {
+  /** A field's frame: a visible border on all four sides. */
+  const boxed = (element: Element) => {
     const style = getComputedStyle(element);
-    return (["Left", "Right", "Top", "Bottom"] as const).some(
+    return (["Left", "Right", "Top", "Bottom"] as const).every(
       (side) =>
         num(style[`border${side}Width`]) > 0 &&
         style[`border${side}Style`] !== "none" &&
@@ -1074,6 +1088,8 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
         !transparent(style[`border${side}Color`]),
     );
   };
+  const INTERACTIVE =
+    'a[href], button, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
   const reach = (element: Element) => {
     const style = getComputedStyle(element);
     const sides = { left: 0, right: 0, top: 0, bottom: 0 };
@@ -1155,7 +1171,7 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
         .filter((other) => shown(other))
         .some((other) => other.getBoundingClientRect().width >= border.width * 0.4);
       if (others) break;
-      if (bordered(up)) {
+      if (boxed(up)) {
         result.field = nameOf(up);
         result.fieldBox = boxOf(rect);
         return result;
@@ -1173,6 +1189,8 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
       const icon = [...up.querySelectorAll('svg, img, [class*="icon"]')].find((one) => {
         if (ringed.contains(one) || !shown(one)) return false;
         if (one.parentElement?.closest("svg") != null) return false;
+        // An icon of another control is that control's, not an adornment of this field.
+        if (one.closest(INTERACTIVE) !== null) return false;
         const box = one.getBoundingClientRect();
         const apart = Math.max(border.x - box.right, box.x - border.right);
         return apart <= 16 && box.y < border.bottom && box.bottom > border.y;
@@ -1188,7 +1206,14 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
   };
   const before = document.activeElement as HTMLElement | null;
   const found: MeasuredRingField[] = [];
-  const targets = [...document.querySelectorAll(options.focus)].filter(
+  // With a popup open, only its own elements: focus outside would close it.
+  const popups = [
+    ...document.querySelectorAll(
+      'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [popover]:popover-open',
+    ),
+  ].filter((one) => shown(one));
+  const scope = popups.at(-1) ?? document;
+  const targets = [...scope.querySelectorAll(options.focus)].filter(
     (element) =>
       element instanceof HTMLElement && shown(element) && element.closest("[inert]") === null,
   );
