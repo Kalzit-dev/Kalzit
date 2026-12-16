@@ -275,6 +275,20 @@ test.describe("graph algorithms", () => {
         top.getByRole("radio", { name: t("graphCanvas.quick.measure.degree") }),
       ).toHaveAttribute("aria-checked", "true");
       expect(await seriousViolations(page)).toEqual([]);
+      // The sheet is as tall as its content, not the drawing, and its one Close is the X in it.
+      const [sheetBox, drawingBox] = await Promise.all([top.boundingBox(), drawing.boundingBox()]);
+      if (sheetBox === null || drawingBox === null) throw new Error("no layout");
+      expect(sheetBox.height).toBeLessThan(drawingBox.height);
+      // Every measure is whole inside the sheet: a row that does not fit stacks, never clips.
+      for (const radio of await top.getByRole("radio").all()) {
+        const box = await radio.boundingBox();
+        if (box === null) throw new Error("no layout");
+        expect(box.x + box.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
+      }
+      const close = top.getByRole("button", { name: t("graphCanvas.quick.close") });
+      await expect(close).toHaveCount(1);
+      await close.click();
+      await expect(top).toHaveCount(0);
     });
     // The quick actions computed on the loaded graph: no new query reached the data source.
     expect(queries.length).toBe(before);
