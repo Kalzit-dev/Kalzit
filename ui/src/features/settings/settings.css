@@ -69,7 +69,9 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* Relative: the select's visually hidden name stays in this box, not against the page. */
   .settings-nav__pick {
+    position: relative;
     display: none;
     min-width: 0;
   }
