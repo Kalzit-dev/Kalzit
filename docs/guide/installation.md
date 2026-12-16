@@ -6,7 +6,7 @@ Kalzit is one program, `kalzit`, with the web interface built in. On Linux, inst
 rpm package, which runs it as a systemd service; on Windows, install it as a service with the MSI
 package ([Windows](#windows)); or run it as a container image ([Docker](#docker)); or build the
 binary from source and run it directly or as a service (see the
-[README](../../README.md#quick-start) and "Running as a service" in
+[README](../../README.md#installation) and "Running as a service" in
 [ARCHITECTURE](../ARCHITECTURE.md#running-as-a-service)). After the installation, continue with
 [Getting started](getting-started.md). HTTPS, with your own certificate or one from Let's Encrypt,
 is described in [HTTPS and certificates](https.md).

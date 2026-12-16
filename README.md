@@ -33,11 +33,12 @@ Windows (PowerShell, as administrator):
 
 ```powershell
 curl.exe -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.8.8/kalzit-0.8.8-windows-x64.msi
-Start-Process msiexec -Wait -ArgumentList "/i kalzit-0.8.8-windows-x64.msi"   # installs and starts the service
+Start-Process msiexec -Wait -ArgumentList "/i kalzit-0.8.8-windows-x64.msi"   # wizard: Next, Install, Finish
 & "C:\Program Files\Kalzit\kalzit.exe" setup-code                            # prints the one-time setup code
 ```
 
-Then open `http://localhost:3000`, enter the code, create your account and pick **Explore with
+If `setup-code` prints no code yet, the service is still starting: wait a few seconds and run it
+again. Then open `http://localhost:3000`, enter the code, create your account and pick **Explore with
 sample data** in the last step: Kalzit adds its built-in sample database and shows the first
 result in Explore. Other systems, Docker and building from source are under
 [Installation](#installation).
@@ -61,9 +62,9 @@ models. It is free software under the AGPL-3.0, self-hosted only; there is no cl
 
 ## Contents
 
+- [Quick start](#quick-start)
 - [Features](#features)
 - [Screenshots](#screenshots)
-- [Quick start](#quick-start)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
