@@ -259,6 +259,8 @@ mod tests {
         "ai.provider_created",
         "ai.provider_deleted",
         "ai.provider_tested",
+        "ai.provider_tls_verify_off",
+        "ai.provider_tls_verify_on",
         "ai.provider_updated",
         "ai.request_timeout_secs",
         "ai.tool_called",

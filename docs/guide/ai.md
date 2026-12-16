@@ -51,6 +51,25 @@ serves all functions). Each provider asks for the notice once, at its first call
 Keys are stored encrypted and never shown again. Provider addresses follow the same target rules
 as data sources (private networks and localhost are allowed); Kalzit itself is never a target.
 
+### A provider with its own certificate
+
+For a provider behind your own certificate authority or with a self-signed certificate, the
+dialog has the same two options as a data source:
+
+- **CA certificate (PEM)** (CA-Zertifikat (PEM), recommended): paste the certificate of your CA,
+  or the provider's own self-signed one. Kalzit trusts it next to the system's certificates and
+  keeps checking the server.
+- **Don't verify certificate** (Zertifikat nicht prüfen): Kalzit accepts any certificate. The
+  connection is still encrypted, but whoever takes over the address reads the key, the questions
+  and the answers. It is off by default, only for an `https://` address, and the provider list
+  marks the provider with **Certificate not verified** (Zertifikat nicht geprüft) while it is on.
+
+Turning the check off, or setting, changing or removing the CA certificate, needs the API key
+again, so a stored key never reaches a server checked another way unasked. Only those who may
+edit the provider set these options: server administrators on the server's providers,
+organization admins on their organization's own. Every change is in the audit log, without the
+key or the certificate.
+
 ### Limits
 
 | Setting | Default | What |

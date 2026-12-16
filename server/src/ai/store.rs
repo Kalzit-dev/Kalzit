@@ -35,6 +35,10 @@ pub struct ProviderRow {
     /// `yes` or `no` as the administrators say whether data leaves the own network; absent: judged
     /// from the address.
     pub leaves_network: Option<String>,
+    /// A CA certificate in PEM trusted next to the platform's, as a data source's `caCert`.
+    pub ca_cert: Option<String>,
+    /// 1 when the administrators turned the certificate check off ("Don't verify certificate").
+    pub tls_skip_verify: i64,
 }
 
 impl ProviderRow {
@@ -42,10 +46,16 @@ impl ProviderRow {
     pub fn tested_ok(&self) -> bool {
         self.last_test_ok == Some(1)
     }
+
+    /// The TLS trust its client is built with.
+    pub fn tls(&self) -> super::ProviderTls {
+        super::ProviderTls { ca_cert: self.ca_cert.clone(), skip_verify: self.tls_skip_verify != 0 }
+    }
 }
 
 const COLUMNS: &str = "id, org_id, name, kind, base_url, model, is_default, created_at, updated_at, updated_by, \
-                       token_limit_field, last_test_ok, last_test_reason, last_tested_at, leaves_network";
+                       token_limit_field, last_test_ok, last_test_reason, last_tested_at, leaves_network, ca_cert, \
+                       tls_skip_verify";
 
 /// Forgets the last connection test (its address, model or key changed).
 pub async fn clear_test(conn: &mut sqlx::AnyConnection, id: &str) -> Result<(), sqlx::Error> {
