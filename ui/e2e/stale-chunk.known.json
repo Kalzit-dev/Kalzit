@@ -1,0 +1,10 @@
+[
+  {
+    "case": "main navigation",
+    "reason": "TG-6/G4: the error page shows, and its Retry asks for the same missing part again instead of reloading; the recovery handler comes with ux/settings-frame-width"
+  },
+  {
+    "case": "main navigation, stylesheets only",
+    "reason": "TG-6/G4: Vite's failed CSS preload (vite:preloadError) is handled nowhere; the error page's Retry does not reload; the recovery handler comes with ux/settings-frame-width"
+  }
+]

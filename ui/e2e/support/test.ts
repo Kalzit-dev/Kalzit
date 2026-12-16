@@ -6,6 +6,7 @@ import {
   type ConsoleMessage,
   expect,
   type Page,
+  type Response,
 } from "@playwright/test";
 import { Api, baseUrl, fixturesDir, OWNER, OWNER_DE, regionDashboard, unique } from "./api";
 import { GATING, KNOWN_GLITCHES } from "./glitch-policy";
@@ -454,6 +455,7 @@ export class Sentinel {
     // reload, may send the same request on their own. A new document is a navigation request of
     // the page's main frame; a route change inside the app (history API) sends none and stays in
     // the same document, and so does a frame inside the page.
+    context.on("response", (response) => this.missingFile(response));
     context.on("request", (request) => {
       const method = request.method();
       let page: Page | null = null;
@@ -484,6 +486,33 @@ export class Sentinel {
       });
     });
   }
+
+  /**
+   * A file of the app the server did not find (a 404 under /assets/), as a record of the page
+   * that asked for it: the probe sees a failed import, but not every miss rejects one.
+   */
+  private missingFile(response: Response): void {
+    if (response.status() !== 404 || !new URL(response.url()).pathname.includes("/assets/")) {
+      return;
+    }
+    let pageUrl = response.url();
+    try {
+      pageUrl = response.frame().page()?.url() ?? pageUrl;
+    } catch {
+      // A service worker's response has no frame.
+    }
+    this.runnerRecords += 1;
+    this.keep({
+      doc: "runner",
+      seq: this.runnerRecords,
+      at: Date.now(),
+      url: pageUrl,
+      type: "chunk",
+      text: `404 ${new URL(response.url()).pathname}`,
+    });
+  }
+
+  private runnerRecords = 0;
 
   private keep(record: Probe): void {
     this.probes.set(`${record.doc}:${record.seq}`, record);
@@ -574,8 +603,60 @@ export async function createWorld(): Promise<World> {
   return { sourceId, sourceName, dashboardId, dashboardTitle, managedDashboardId };
 }
 
+/**
+ * Keeps WebAuthn inside the browser. The sign-in page asks for a passkey suggestion
+ * (`navigator.credentials.get` with `mediation: "conditional"`, auth/passkeySignIn.ts) as soon as
+ * it opens; without a virtual authenticator, Chromium on Windows hands that to the system's
+ * WebAuthn API, which opened the "Windows Security" passkey dialog on the desktop of the machine
+ * running the tests. Every page of a Chromium context gets a virtual authenticator, so the request
+ * stays in the browser's virtual environment. It never answers (no simulated presence) and keeps
+ * no discoverable credentials, so a test with an authenticator of its own (passkey-sign-in.spec.ts)
+ * gets every answer from that one. (A launch flag cannot do it: a second `--disable-features`
+ * replaces Playwright's own list instead of adding to it.)
+ */
+const quieted = new WeakMap<Page, Promise<void>>();
+
+function quietPage(page: Page): Promise<void> {
+  let done = quieted.get(page);
+  if (done === undefined) {
+    done = (async () => {
+      try {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("WebAuthn.enable");
+        await cdp.send("WebAuthn.addVirtualAuthenticator", {
+          options: {
+            protocol: "ctap2",
+            // Not "internal": Chromium allows one internal authenticator per tab, and that one
+            // belongs to tests with their own (passkey-sign-in.spec.ts).
+            transport: "usb",
+            hasResidentKey: false,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: false,
+          },
+        });
+      } catch {
+        // A page closed before the authenticator came: nothing to keep quiet.
+      }
+    })();
+    quieted.set(page, done);
+  }
+  return done;
+}
+
+/** Gives every page of a Chromium context, now and later, the quiet authenticator. */
+export async function quietWebAuthn(context: BrowserContext): Promise<void> {
+  if (context.browser()?.browserType().name() !== "chromium") {
+    return;
+  }
+  context.on("page", (page) => void quietPage(page));
+  await Promise.all(context.pages().map(quietPage));
+}
+
 interface WorkerFixtures {
   world: World;
+  /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
+  quietBrowser: undefined;
 }
 
 interface Fixtures {
@@ -589,6 +670,29 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
+  quietBrowser: [
+    async ({ browser }, use) => {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (...args: Parameters<typeof browser.newContext>) => {
+        const context = await newContext(...args);
+        await quietWebAuthn(context);
+        return context;
+      };
+      await use(undefined);
+      browser.newContext = newContext;
+    },
+    { scope: "worker", auto: true },
+  ],
+  context: async ({ context }, use) => {
+    await quietWebAuthn(context);
+    await use(context);
+  },
+  page: async ({ page, browserName }, use) => {
+    if (browserName === "chromium") {
+      await quietPage(page);
+    }
+    await use(page);
+  },
   world: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a function takes from this pattern
     async ({}, use) => {
