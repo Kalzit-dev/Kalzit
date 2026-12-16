@@ -67,7 +67,7 @@ async function graphDashboard(title: string): Promise<string> {
           id: "g",
           type: "network",
           title,
-          grid: { x: 0, y: 0, w: 24, h: 14 },
+          grid: { x: 0, y: 0, w: 24, h: 24 },
           targets: [{ refId: "A", datasourceId: sourceId, query: { do: "graph" } }],
         },
       ],
@@ -102,11 +102,14 @@ export const GLITCH_STATES: readonly GlitchState[] = [
     open: async (page, world) => {
       await page.goto(`/dashboards/${world.dashboardId}`);
       await expect(page.getByRole("heading", { name: world.dashboardTitle })).toBeVisible();
-      await startEditing(page);
+      // Opened again at the next width, the dashboard may still be in edit mode.
+      if (!(await page.getByRole("button", { name: t("dashboards.save") }).isVisible())) {
+        await startEditing(page);
+      }
       await page
         .getByRole("button", { name: t("toolbar.add"), exact: true })
         .first()
-        .click();
+        .click({ timeout: 10_000 });
       await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
     },
   },

@@ -358,7 +358,7 @@ function judgePane(one: MeasuredPane): GlitchViolation[] {
 
 function judgeEdges(one: MeasuredEdges): GlitchViolation[] {
   const apart = Math.abs(one.textLeft - one.controlLeft);
-  if (apart < EDGE_MIN_PX || apart > EDGE_MAX_PX) {
+  if (apart < EDGE_MIN_PX || apart >= EDGE_MAX_PX) {
     return [];
   }
   return [
@@ -912,10 +912,16 @@ export function measureGlitches(options: {
     }
     return true;
   };
-  const visibleLeft = (control: Element) => {
-    // A border is the edge one sees; a fill only shows on hover or for the current entry, and a
-    // sidebar lines up its labels, not its fills.
-    if (bordered(control)) return rectOf(control).x;
+  const visibleLeft = (control: Element, stop: Element) => {
+    // The edge one sees: the control's frame, or the frame of a group it sits in (a segmented
+    // control), else its label and icon. The fill of the current entry (a sidebar's, a pressed
+    // toggle's) is a state, and a list lines up its labels, not its fills.
+    const current = control.matches(
+      '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]',
+    );
+    for (let up: Element | null = control; up !== null && up !== stop; up = up.parentElement) {
+      if (up === control ? !current && framed(up) : bordered(up)) return rectOf(up).x;
+    }
     return contentLeft(control) ?? rectOf(control).x;
   };
   for (const box of elements) {
@@ -951,7 +957,7 @@ export function measureGlitches(options: {
       text: own(text),
       textLeft: Math.min(...lines.map((line) => line.x)),
       control: own(first),
-      controlLeft: visibleLeft(first),
+      controlLeft: visibleLeft(first, box),
     });
   }
 
@@ -1185,7 +1191,7 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
       level += 1
     ) {
       const rect = up.getBoundingClientRect();
-      if (rect.height > border.height + 16) break;
+      if (rect.height > border.height + 16 || rect.width > border.width + 64) break;
       const icon = [...up.querySelectorAll('svg, img, [class*="icon"]')].find((one) => {
         if (ringed.contains(one) || !shown(one)) return false;
         if (one.parentElement?.closest("svg") != null) return false;

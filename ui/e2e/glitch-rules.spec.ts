@@ -60,7 +60,9 @@ const SETTLE_TRIES = 10;
 const TRIGGER =
   'button[aria-haspopup]:not([aria-haspopup="false"]):not([disabled]), button[aria-expanded="false"]:not([disabled])';
 
-test.use({ reducedMotion: "reduce" });
+// A state that does not exist at a width (a button only on wide screens) fails fast, not at the
+// test's timeout.
+test.use({ reducedMotion: "reduce", actionTimeout: 15_000 });
 
 test("every known glitch names a page or state and a width this spec checks @smoke @glitch", () => {
   const names = new Set([
