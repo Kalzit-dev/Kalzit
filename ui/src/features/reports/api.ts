@@ -113,6 +113,18 @@ export async function sendNow(orgId: string, id: string): Promise<ReportRun> {
   return value.run;
 }
 
+/**
+ * "Send only to me" (Redesign089 D6): queues a run of the report as saved that goes only to the
+ * signed-in person; it shows among the runs as a test.
+ */
+export async function sendTestRun(orgId: string, id: string): Promise<ReportRun> {
+  const value = await send("POST", path(orgId, id, "test"));
+  if (!isRecord(value) || !isRun(value.run)) {
+    return expectShape(undefined, isRun, "report run");
+  }
+  return value.run;
+}
+
 export async function fetchRuns(
   orgId: string,
   id: string,
