@@ -11,9 +11,10 @@ import type { World } from "./test";
  * same in the fast gate, in a full run and in a run of the guard specs by themselves.
  *
  * A spec moves to it with `test.use({ guardServer: true })`. That is a worker option, so its
- * tests run in workers of their own, and the worker fixture `guardEnv` (support/test.ts) points
- * the variables every helper reads (`KALZIT_E2E_URL`, `KALZIT_E2E_RUN`, the fixture folders) at
- * the guard server for the worker's whole life.
+ * tests run in workers of their own, and the fixture `guardEnv` (support/test.ts) points the
+ * variables every helper reads (`KALZIT_E2E_URL`, `KALZIT_E2E_RUN`, the fixture folders) at the
+ * guard server for each test and puts them back when it ends: Playwright hands the environment a
+ * setup project's worker leaves to the workers started after it.
  */
 const SWAPPED = ["URL", "SETUP_TOKEN", "FIXTURES", "FILES", "DATA_DIR", "RUN"] as const;
 
@@ -23,8 +24,10 @@ export function onGuardServer(): boolean {
   return guard !== undefined && guard !== "" && process.env.KALZIT_E2E_URL === guard;
 }
 
-/** Points the e2e variables of this process at the guard server (for good). */
-export function pointAtGuardServer(): void {
+/** Points the e2e variables of this process at the guard server; answers how to undo it. */
+export function pointAtGuardServer(): () => void {
+  const names = [...SWAPPED.map((name) => `KALZIT_E2E_${name}`), "KALZIT_E2E_STABLE_NAMES"];
+  const before = new Map(names.map((name) => [name, process.env[name]]));
   for (const name of SWAPPED) {
     const value = process.env[`KALZIT_E2E_GUARD_${name}`];
     if (value === undefined || value === "") {
@@ -37,6 +40,15 @@ export function pointAtGuardServer(): void {
   // Seeded once, the guard server's names need no suffix to stay apart, and without one they
   // are the same in every run (support/api.ts, `unique`).
   process.env.KALZIT_E2E_STABLE_NAMES = "1";
+  return () => {
+    for (const [name, value] of before) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+  };
 }
 
 /** The guard seed's file in the guard server's run folder (guard.setup.ts writes it). */

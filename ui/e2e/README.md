@@ -151,8 +151,10 @@ main of 2026-12-15 with #691).
   state it keeps (firing, no data, OK) before the guard specs start. Names have no random suffix
   (`KALZIT_E2E_STABLE_NAMES`), so they are the same in every run.
 - A guard spec says `test.use({ guardServer: true })`. That worker option gives its tests workers
-  of their own, whose e2e variables (`KALZIT_E2E_URL`, `KALZIT_E2E_RUN`, the fixture folders)
-  point at the guard server (`support/guard-server.ts`), and whose `world` is the seed's. The guard
+  of their own and the seed's `world`; for each of its tests the fixture `guardEnv` points the e2e
+  variables (`KALZIT_E2E_URL`, `KALZIT_E2E_RUN`, the fixture folders) at the guard server
+  (`support/guard-server.ts`) and puts them back when the test ends, since Playwright hands what a
+  setup project's worker leaves in the environment to the workers started after it. The guard
   specs only open and read; anything a new guard spec has to make belongs in `guard.setup.ts`.
 
 When a list changes because the seed changed, reseed it from a run of the guard specs as below;
