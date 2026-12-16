@@ -37,6 +37,12 @@ export interface Extras {
   traceDashboardId: string;
 }
 
+/** How often a seeded rule is evaluated and over which range of the fixture's rows. */
+export interface RuleTiming {
+  intervalSecs: number;
+  rangeSecs: number;
+}
+
 export interface SweepPage extends Omit<MainPage, "path" | "prepare"> {
   path: (world: World, extras: Extras) => string;
   /** Prepares the page before it opens, such as server answers a fresh server cannot give. */
@@ -58,8 +64,8 @@ async function created(
 /** A team, a role, an alert rule with its routing, a saved analysis, a playlist and a report. */
 export async function seedExtras(
   world: Pick<World, "sourceId" | "dashboardId">,
-  /** The rule's evaluation interval; the server's default (60 s) when not given. */
-  ruleIntervalSecs?: number,
+  /** The rule's evaluation interval and range; the server's defaults (60 s, 600 s) when not given. */
+  ruleTiming?: RuleTiming,
 ): Promise<Extras> {
   const owner = await Api.owner();
   const org = (path: string) => `/api/orgs/${owner.orgId}${path}`;
@@ -102,7 +108,7 @@ export async function seedExtras(
           condition: { op: "gt", value: 1_000_000 },
           dashboardId: world.dashboardId,
           panelId: "p1",
-          ...(ruleIntervalSecs === undefined ? {} : { intervalSecs: ruleIntervalSecs }),
+          ...ruleTiming,
         },
       }),
       "create rule",

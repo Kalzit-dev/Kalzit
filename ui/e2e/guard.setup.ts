@@ -14,8 +14,12 @@ import { expect, test } from "./support/test";
 test.use({ guardServer: true });
 test.describe.configure({ mode: "serial" });
 
-/** The rules' interval here: evaluated within seconds, before the guard specs start. */
-const RULE_INTERVAL_SECS = 10;
+/**
+ * The rules' timing here: evaluated within seconds, before the guard specs start, over a day, so
+ * the fixture's rows (the six hours before the run) stay in range and every rule keeps its state
+ * for the whole run.
+ */
+const RULE_TIMING = { intervalSecs: 10, rangeSecs: 86_400 };
 const EVALUATED_MS = 60_000;
 
 interface RuleState {
@@ -52,14 +56,14 @@ test("the guard server is set up and seeded", { tag: "@smoke" }, async () => {
     };
     const interval = settings.items.find((item) => item.key === "alerting.min_interval_secs");
     const pinned = await owner.context.patch("/api/admin/settings/alerting.min_interval_secs", {
-      data: { value: RULE_INTERVAL_SECS, version: interval?.version ?? 0 },
+      data: { value: RULE_TIMING.intervalSecs, version: interval?.version ?? 0 },
     });
     expect(pinned.ok(), await pinned.text()).toBe(true);
   } finally {
     await owner.dispose();
   }
 
-  const { world } = await seedRoutes(RULE_INTERVAL_SECS);
+  const { world } = await seedRoutes(RULE_TIMING);
 
   const seeded = await Api.owner();
   try {
@@ -91,7 +95,7 @@ test("the guard server is set up and seeded", { tag: "@smoke" }, async () => {
           ...rule,
           datasourceId: world.sourceId,
           reduce: { shape: "frame", function: "max" },
-          intervalSecs: RULE_INTERVAL_SECS,
+          ...RULE_TIMING,
         },
       });
       expect(created.status(), await created.text()).toBe(201);
@@ -111,6 +115,13 @@ test("the guard server is set up and seeded", { tag: "@smoke" }, async () => {
 
     // The test plugin, its trusted key, its source and the graph dashboard, when it was built.
     const graphDashboardId = PLUGIN_BINARY === "" ? null : await graphDashboard();
+
+    // No contact point at the root: the firing rule's group sends nothing, so the history gets
+    // no deliveries (and their retries) while the guard specs run.
+    const policies = (await (await seeded.context.get(org("/alerting/policies"))).json()) as {
+      items: { isRoot: boolean; effective: { contactPointIds: string[] } }[];
+    };
+    expect(policies.items.find((one) => one.isRoot)?.effective.contactPointIds).toEqual([]);
 
     // Every rule evaluated, in the state it keeps: the history holds its first changes, and the
     // pages show the same states in every run.

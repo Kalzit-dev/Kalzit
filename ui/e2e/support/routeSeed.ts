@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Extras, seedExtras } from "../sweep/pages";
+import { type Extras, type RuleTiming, seedExtras } from "../sweep/pages";
 import { Api } from "./api";
 import { createWorld, type World } from "./test";
 
@@ -25,12 +25,13 @@ function seedFile(): string {
 
 /**
  * The guard seed (guard.setup.ts) makes the same records on the guard server, with a short rule
- * interval so the rule is evaluated before the guard specs start.
+ * interval so the rule is evaluated before the guard specs start, and a range over all the
+ * fixture's rows so its state holds for the whole run.
  *
  * Turns public sharing on (the public pages need it; no test needs it off, and those that use it
  * turn it on themselves) and makes the records, for the setup project only.
  */
-export async function seedRoutes(ruleIntervalSecs?: number): Promise<RouteSeed> {
+export async function seedRoutes(ruleTiming?: RuleTiming): Promise<RouteSeed> {
   const owner = await Api.owner();
   try {
     const settings = (await (await owner.context.get("/api/admin/settings")).json()) as {
@@ -50,7 +51,7 @@ export async function seedRoutes(ruleIntervalSecs?: number): Promise<RouteSeed> 
   }
   const world = await createWorld();
   // Last of all a SQLite source, so the newest source at the start is one the server can ask.
-  const extras = await seedExtras(world, ruleIntervalSecs);
+  const extras = await seedExtras(world, ruleTiming);
   const seed: RouteSeed = { world, extras };
   writeFileSync(seedFile(), JSON.stringify(seed));
   return seed;
