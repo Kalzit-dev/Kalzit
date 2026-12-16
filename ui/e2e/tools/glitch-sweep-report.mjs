@@ -97,6 +97,12 @@ const FIX = {
     "Keep short labels on one line and give the group room (or stack it as a list on narrow panes)",
 };
 
+/** The fix for a row: a scroller that lets hidden texts out needs to hold them, not to stop scrolling. */
+const fixOf = (row) =>
+  row.rule === "scroll-in-scroll" && row.detail.startsWith("lets ")
+    ? "Make the scroller the hidden texts' containing block (`position: relative` on it, or on the row that holds the text), so they stay inside it"
+    : FIX[row.rule];
+
 const rows = new Map();
 for (const one of findings) {
   const key = `${one.rule} ${one.element}`;
@@ -200,6 +206,18 @@ const fixedOnMain = new Map([
       "18 pages and states, all widths) before #684 (one search field in the Add pane and time " +
       "picker) reached main; fixed there, its entries are gone from the known list",
   ],
+  [
+    "graph-quick > button",
+    "caught as double-frame and ring-partial on `div.graph-quick > button.button.button--ghost` " +
+      "(graph canvas and the open pane, all widths) before #689 (quick action sheet in one pane " +
+      "pattern) reached main; fixed there, its entries are gone from the known list",
+  ],
+  [
+    "graph-quick__sheet graph-quick__actions",
+    "caught as controls-wrap, edge-misaligned, pane-too-tall and stray-close on " +
+      "`section.graph-quick__sheet` and its Close before #689 reached main; fixed there, its " +
+      "entries are gone from the known list",
+  ],
 ]);
 const cases = [
   [
@@ -284,7 +302,7 @@ for (const [area, areaRows] of byArea) {
     const opened = states.length === 0 ? "" : `; ${row.plain ? "also " : ""}${list3(states, 3)}`;
     const where = `${list3(pages)}${opened}`;
     lines.push(
-      `| ${row.id} | ${cell(where)} | ${widths.join(", ")}; ${themes.join(", ")} | ${row.rule} | \`${cell(row.element)}\`: ${cell(row.detail)} | ${row.severity} | ${cell(FIX[row.rule])} | \`${cell(shotPath(row.shot))}\` | not fixed; ${batchOf.get(area)} |`,
+      `| ${row.id} | ${cell(where)} | ${widths.join(", ")}; ${themes.join(", ")} | ${row.rule} | \`${cell(row.element)}\`: ${cell(row.detail)} | ${row.severity} | ${cell(fixOf(row))} | \`${cell(shotPath(row.shot))}\` | not fixed; ${batchOf.get(area)} |`,
     );
   }
   lines.push("");
