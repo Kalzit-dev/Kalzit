@@ -57,6 +57,9 @@ pub fn routes() -> Vec<RouteDef> {
             contacts,
             contact_points::delete,
         ),
+        // A test with the form's values before saving (Redesign089 D14).
+        route(Method::POST, "/orgs/{orgId}/alerting/contact-points/test", contacts, contact_points::test_form)
+            .long_running(),
         route(
             Method::POST,
             "/orgs/{orgId}/alerting/contact-points/{contactPointId}/secret",

@@ -449,6 +449,7 @@
   "alerting.reason.alerts.datasource_not_opted_in": "The data source is not opted in to alerting.",
   "alerting.reason.alerts.datasource_forbidden": "You may not query this rule’s data source, so you cannot change it.",
   "alerting.reason.alerts.too_many_silences": "The organization already has {max} active and planned silences.",
+  "alerting.reason.alerts.messages_per_hour": "The organization already sent its {max} messages for this hour. Try the test again later.",
   "alerting.reason.alerts.query_invalid": "The query is missing, has too many steps or variables, or is larger than 64 KB.",
   "alerting.reason.alerts.reduce_invalid": "The reduce step does not fit the result shape.",
   "alerting.reason.alerts.reduce_path_invalid": "Write the field path like $.queue.depth.",
