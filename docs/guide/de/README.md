@@ -71,7 +71,7 @@ Die HTTP-API hinter jeder Funktion ist in [docs/api](../../api) beschrieben (auf
 [Karte](../../api/map.md) und [Alerting](../../api/alerting.md). Die Begriffe der Oberfläche erklärt das
 [Glossar](../../glossary.md); wie du einen Server installierst und betreibst, steht unter
 [Installation](installation.md), [Linux ohne Paket](linux-binary.md) und in der
-[README](../../../README.md#quick-start).
+[README](../../../README.md#installation).
 
 ## Zurechtfinden
 
