@@ -163,6 +163,14 @@ export function ProvidersCard({
                             {provider.isDefault ? (
                               <span className="ai-chip">{t("ai.admin.providers.default")}</span>
                             ) : null}
+                            {provider.tlsSkipVerify === true ? (
+                              <span
+                                className="ai-chip"
+                                title={t("datasources.tlsTrust.badgeTitle")}
+                              >
+                                {t("datasources.tlsTrust.badge")}
+                              </span>
+                            ) : null}
                           </span>
                           {provider.leavesOwnNetwork === undefined ? null : (
                             <span className="ai-muted ai-small">

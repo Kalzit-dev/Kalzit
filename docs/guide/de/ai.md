@@ -55,6 +55,25 @@ Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt. Adressen 
 denselben Zielregeln wie Datenquellen (private Netze und localhost sind erlaubt); Kalzit selbst ist
 nie ein Ziel.
 
+### Ein Anbieter mit eigenem Zertifikat
+
+Für einen Anbieter hinter deiner eigenen Zertifizierungsstelle oder mit selbst signiertem
+Zertifikat hat der Dialog dieselben zwei Optionen wie eine Datenquelle:
+
+- **CA-Zertifikat (PEM)** (empfohlen): Füge das Zertifikat deiner CA oder das selbst signierte
+  Zertifikat des Anbieters ein. Kalzit vertraut ihm zusätzlich zu den Zertifikaten des Systems und
+  prüft den Server weiter.
+- **Zertifikat nicht prüfen**: Kalzit nimmt jedes Zertifikat an. Die Verbindung bleibt
+  verschlüsselt, aber wer die Adresse übernimmt, liest Schlüssel, Fragen und Antworten mit. Es ist
+  standardmäßig aus, nur für eine `https://`-Adresse möglich, und die Anbieterliste markiert den
+  Anbieter mit **Zertifikat nicht geprüft**, solange es an ist.
+
+Schaltest du die Prüfung aus oder setzt, änderst oder entfernst du das CA-Zertifikat, gibst du den
+API-Schlüssel erneut ein, damit ein gespeicherter Schlüssel nie ungefragt an einen anders
+geprüften Server geht. Nur wer den Anbieter bearbeiten darf, setzt diese Optionen:
+Server-Administratoren bei den Anbietern des Servers, Organisations-Admins beim eigenen Anbieter
+ihrer Organisation. Jede Änderung steht im Audit-Log, ohne Schlüssel und Zertifikat.
+
 ### Grenzen
 
 | Einstellung | Standard | Was |
