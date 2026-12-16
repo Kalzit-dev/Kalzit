@@ -12,12 +12,13 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 |---|---|---|
 | `GET /api/orgs/{orgId}/reports` | `reports:read` | The reports on dashboards the caller can read, newest first (`Page<Report>`) |
 | `POST /api/orgs/{orgId}/reports` | `reports:write` | Create (`ReportInput`); `201` with the report. The caller becomes the creator, whose current rights every run uses |
-| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `panelOutcome: true` when the server answers the outcome per panel |
+| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `panelOutcome: true` when the server answers the outcome per panel; `testRun: true` when the server offers "send only to me" |
 | `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason. With `?outcome=true` the answer is JSON (`ReportPreview`): the same PDF as base64, its pages and size in a mail, and the outcome per panel |
 | `GET /api/orgs/{orgId}/reports/{reportId}` | `reports:read` | One report |
 | `PUT /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Change, with `version` (`409 version_conflict` with the current report otherwise). The report keeps its creator |
 | `DELETE /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Delete, with its runs |
 | `POST /api/orgs/{orgId}/reports/{reportId}/send` | `reports:write`, creator or `org:write` | Queue a run now; `202` with the run |
+| `POST /api/orgs/{orgId}/reports/{reportId}/test` | `reports:write`, creator or `org:write` | "Send only to me": queue a run of the report as saved whose only recipient is the caller; `202` with the run (`trigger: "test"`). See "Test runs" |
 | `POST /api/orgs/{orgId}/reports/{reportId}/pause` | `reports:write` | Pause, with `{ "version" }` (`409 version_conflict` with the current report otherwise). Never checks the report's content, so it works on a report that could not be saved as it is; answers the report. A report already paused is answered as it is: no new version, no audit entry |
 | `POST /api/orgs/{orgId}/reports/{reportId}/resume` | `reports:write`, creator or `org:write` | Resume, with `{ "version" }`. Checks the report as an update would (panels, rights, recipients) and answers with the same reasons when it cannot run; answers the report. Members among the recipients who left the organization are removed from the report instead of refusing it (the audit entry counts them); a report already running is answered as it is |
 | `GET /api/orgs/{orgId}/reports/{reportId}/runs` | `reports:read` | The runs, newest first (`Page<ReportRun>`), each with its outcome per panel |
@@ -26,6 +27,34 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 A report runs and mails with its creator's rights, so only the creator and organization admins
 (`org:write`) change, resume, send or delete it; others with `reports:write` get `403 forbidden`,
 reason `reports.not_owner`, and may still pause it.
+
+## Test runs
+
+"Send only to me" (Redesign089 D6) runs the report exactly as saved, with its creator's current
+rights like every run, and mails it only to the person who asked:
+
+- Only those who may send the report (its creator or `org:write`) and who are a person with a
+  mail address (no service account, `reports.test_needs_person`). Like every route of a report,
+  it answers `404` to a caller who cannot read the report's dashboard, so a test is never queued
+  for someone the run would leave out; `reports.disabled` and `reports.mail_not_configured` as
+  for "send now".
+- The caller follows the recipient rule, checked again at the run like any member among the
+  recipients: still an active member who can read the dashboard, CSV files only with
+  `data:export`. Their own address is used; the report's recipients get nothing. When the caller
+  lost the dashboard or left between the request and the run, the run fails with
+  `reports.no_recipients` and nothing is sent.
+- The run uses the creator's rights, also when an organization admin tests another person's
+  report: the admin gets what the creator's report shows, and needs read rights on the dashboard
+  like any recipient. A creator without the rights the report needs makes the test run
+  `suspended` (`reports.creator_no_permission`), while the report itself stays as it is.
+- At most 5 test runs per report, person and hour (`429`, `reports.test_rate_limited`, with
+  `Retry-After` until the oldest counted test is an hour old); another person's tests count
+  separately. They count towards `reports.max_runs_per_org_hour` like every run.
+- Among the runs with `trigger: "test"` and `triggeredBy`. A failed test run is not tried again
+  after five minutes, and one interrupted by a server stop ends as `failed`
+  (`reports.interrupted`) instead of being queued again. The creator gets no failure mail, and a
+  test run neither suspends the report nor ends a suspension: a successful test of a suspended
+  report leaves it suspended. Each test run is audited (`report.test_sent`), without the address.
 
 Run errors (`ReportRun.error.code`) and the reason of a suspension (`Report.suspended.code`) use
 the same reasons as the routes. A failed query keeps only its code and a log id in the run
@@ -106,7 +135,9 @@ UI, with `message` as the English fallback.
 | `reports.too_many` | `max` | `409 conflict`: the organization has as many reports as it may |
 | `reports.disabled` | | `409 conflict`: reports are off for the server or the organization; also a queued run then |
 | `reports.mail_not_configured` | | `409 conflict`: "send now" without a mail server |
-| `reports.rate_limited` | | `429`: "send now" beyond `reports.max_runs_per_org_hour`; a scheduled run is then skipped |
+| `reports.rate_limited` | | `429`: "send now" or a test run beyond `reports.max_runs_per_org_hour`; a scheduled run is then skipped |
+| `reports.test_rate_limited` | `max` | `429`: more than 5 test runs of one report by one person within an hour |
+| `reports.test_needs_person` | | `403 forbidden`: a test run asked for by a service account, which has no mailbox |
 | `reports.results_too_large` | `max` | `413`: the panels' results exceed what a report may hold |
 | `reports.creator_gone` | | suspended: the creator is no active member any more |
 | `reports.creator_no_permission` | | suspended: the creator lost `reports:write` |

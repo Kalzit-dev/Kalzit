@@ -71,7 +71,7 @@ The HTTP API behind every function is described in [docs/api](../api): [access](
 [alerting](../api/alerting.md). Words used in the interface are explained in the
 [glossary](../glossary.md); how to install and run a server is in
 [Installation](installation.md), [Linux without a package](linux-binary.md) and the
-[README](../../README.md#quick-start).
+[README](../../README.md#installation).
 
 ## Finding your way
 

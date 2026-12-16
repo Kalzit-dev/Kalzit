@@ -42,6 +42,8 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::PUT, "/orgs/{orgId}/reports/{reportId}", write, update),
         route(Method::DELETE, "/orgs/{orgId}/reports/{reportId}", write, delete),
         route(Method::POST, "/orgs/{orgId}/reports/{reportId}/send", write, send_now),
+        // "Send only to me" (Redesign089 D6): a run as saved, mailed only to the caller.
+        route(Method::POST, "/orgs/{orgId}/reports/{reportId}/test", write, send_test),
         // Pausing never looks at the report's content, so it works on a report that could not be
         // saved as it is; resuming checks it in full, since it sends again.
         route(Method::POST, "/orgs/{orgId}/reports/{reportId}/pause", write, pause),
@@ -330,6 +332,7 @@ async fn status(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>
         limits: crate::reports::limits(&state).await?,
         reports,
         panel_outcome: true,
+        test_run: true,
     }))
 }
 
@@ -669,6 +672,95 @@ async fn send_now(
         &actor,
         Some(&ctx.org_id),
         "report.sent_now",
+        ("report", &id),
+        json!({ "reportId": id, "name": report.name, "runId": run_id }),
+    )
+    .await?;
+    let row: RunRow = sqlx::query_as(sqlx::AssertSqlSafe(format!("{RUN_COLUMNS} WHERE id = $1")))
+        .bind(&run_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    crate::db::commit(tx).await?;
+    state.reports.queued.notify_one();
+    Ok((StatusCode::ACCEPTED, Json(SendNow { run: row.view() })))
+}
+
+/// "Send only to me" (Redesign089 D6): queues a run of the report as saved whose only recipient is
+/// the caller, made with the creator's rights like every run. The caller must be allowed to send
+/// the report (its creator or an organization admin), be a person with a mail address (no service
+/// account) and read the dashboard, checked again at the run like any member among the recipients.
+/// At most [`run::TESTS_PER_HOUR`] per report, person and hour, within the organization's runs per
+/// hour. The run shows as `test` among the runs; it is not retried, mails the creator no failure
+/// and leaves the report's suspension as it is. Audited without an address.
+async fn send_test(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Extension(info): Extension<RequestInfo>,
+    Path((_, id)): Path<(String, String)>,
+) -> ApiResult<(StatusCode, Json<SendNow>)> {
+    let report = visible(&state, &ctx, &id).await?;
+    manages(&ctx, &report)?;
+    if !crate::reports::enabled_for(&state, &ctx.org_id).await? {
+        return Err(disabled());
+    }
+    if !crate::mail::settings::effective(&state).await?.configured() {
+        return Err(conflict("no mail server is set up").because("reports.mail_not_configured"));
+    }
+    if !run::is_person(&state.db, &ctx.user.id).await? {
+        return Err(ApiError::forbidden(
+            "a test run goes to the person who starts it; a service account has no mailbox",
+        )
+        .because("reports.test_needs_person"));
+    }
+    let now = state.clock.now_ms();
+    let max = crate::reports::limits(&state).await?.max_runs_per_org_hour;
+    let mut tx = crate::db::begin(&state.db).await?;
+    crate::authz::lock_org(&mut tx, &ctx.org_id).await?;
+    let (tests, oldest): (i64, Option<i64>) = sqlx::query_as(
+        "SELECT COUNT(*), MIN(created_at) FROM report_runs WHERE report_id = $1 AND trigger_kind = $2 \
+         AND triggered_by = $3 AND created_at > $4",
+    )
+    .bind(&id)
+    .bind(run::TEST_TRIGGER)
+    .bind(&ctx.user.id)
+    .bind(now - 3_600_000)
+    .fetch_one(&mut *tx)
+    .await?;
+    if tests >= run::TESTS_PER_HOUR {
+        // The next test is possible when the oldest counted one is an hour old.
+        let wait = oldest.map_or(60_000, |at| (at + 3_600_000 - now).max(1_000));
+        return Err(ApiError::rate_limited(
+            format!("at most {} test runs per report and hour", run::TESTS_PER_HOUR),
+            std::time::Duration::from_millis(u64::try_from(wait).unwrap_or(60_000)),
+        )
+        .because("reports.test_rate_limited")
+        .param("max", run::TESTS_PER_HOUR));
+    }
+    if u64::try_from(crate::reports::worker::runs_last_hour(&mut *tx, &ctx.org_id, now).await?).unwrap_or(0) >= max {
+        return Err(ApiError::rate_limited(
+            format!("this organization started its {max} report runs for this hour"),
+            std::time::Duration::from_secs(60),
+        )
+        .because("reports.rate_limited"));
+    }
+    let run_id = crate::reports::worker::record_run(
+        &mut tx,
+        &ctx.org_id,
+        &id,
+        run::TEST_TRIGGER,
+        Some(&ctx.user.id),
+        None,
+        RunStatus::Queued,
+        None,
+        now,
+    )
+    .await?;
+    let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
+    audit(
+        &mut tx,
+        &actor,
+        Some(&ctx.org_id),
+        "report.test_sent",
         ("report", &id),
         json!({ "reportId": id, "name": report.name, "runId": run_id }),
     )
