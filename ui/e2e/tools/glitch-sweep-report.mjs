@@ -3,9 +3,9 @@
  * Turns a glitch sweep (glitch-rules.spec.ts run with `KALZIT_GLITCH_SWEEP=<folder>`) into the
  * findings file and the seed of `e2e/glitch-rules.known.json`:
  *
- *   KALZIT_GLITCH_SWEEP=C:/Users/klein/kz-ci/glitch-sweep npx playwright test \
+ *   KALZIT_GLITCH_SWEEP=<kz-ci>/glitch-sweep npx playwright test \
  *     -c e2e/playwright.config.ts --project chromium --grep @glitch
- *   node e2e/tools/glitch-sweep-report.mjs C:/Users/klein/kz-ci/glitch-sweep \
+ *   node e2e/tools/glitch-sweep-report.mjs <kz-ci>/glitch-sweep \
  *     ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
  *
  * One row per rule and element (the pages, opened states, widths and themes it shows on listed
@@ -140,6 +140,9 @@ sortedRows.forEach((row, index) => {
   row.severity = OWNER.test(row.element) || OWNER.test(row.detail) ? "high" : SEVERITY[row.rule];
 });
 
+/** A screenshot's place without the machine's own folders (the repository is public). */
+const shotPath = (shot) =>
+  `<kz-ci>/glitch-sweep/shots/${shot.replaceAll("\\", "/").split("/").pop()}`;
 const cell = (text) => String(text).replaceAll("|", "\\|").replaceAll("\n", " ");
 const list3 = (items, more = 4) =>
   items.length <= more
@@ -166,7 +169,7 @@ lines.push(
     "each page's menus, pickers and popovers opened at 360 and 1280 px. Every row below is on " +
     "`ui/e2e/glitch-rules.known.json` (by page and width, reason = the row's id), so the gate " +
     "passes today and fails on any new glitch; a fix removes its entries. Pictures (the found " +
-    "elements outlined in magenta) are in `C:/Users/klein/kz-ci/glitch-sweep/shots/`.",
+    "elements outlined in magenta) are in `<kz-ci>/glitch-sweep/shots/`.",
 );
 lines.push("");
 lines.push(
@@ -281,7 +284,7 @@ for (const [area, areaRows] of byArea) {
     const opened = states.length === 0 ? "" : `; ${row.plain ? "also " : ""}${list3(states, 3)}`;
     const where = `${list3(pages)}${opened}`;
     lines.push(
-      `| ${row.id} | ${cell(where)} | ${widths.join(", ")}; ${themes.join(", ")} | ${row.rule} | \`${cell(row.element)}\`: ${cell(row.detail)} | ${row.severity} | ${cell(FIX[row.rule])} | \`${cell(row.shot.replaceAll("\\", "/"))}\` | not fixed; ${batchOf.get(area)} |`,
+      `| ${row.id} | ${cell(where)} | ${widths.join(", ")}; ${themes.join(", ")} | ${row.rule} | \`${cell(row.element)}\`: ${cell(row.detail)} | ${row.severity} | ${cell(FIX[row.rule])} | \`${cell(shotPath(row.shot))}\` | not fixed; ${batchOf.get(area)} |`,
     );
   }
   lines.push("");

@@ -51,9 +51,13 @@ export async function openSweepPage(
   return { opened, close };
 }
 
-/** Lazy parts and fonts in, two frames drawn. */
+/**
+ * Lazy parts and fonts in, two frames drawn. The wait for a quiet network is short: a page that
+ * polls or streams never goes quiet, and the checks call this many times per page.
+ */
+export const SETTLE_NETWORK_MS = 2_000;
 export async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: SETTLE_NETWORK_MS }).catch(() => {});
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));

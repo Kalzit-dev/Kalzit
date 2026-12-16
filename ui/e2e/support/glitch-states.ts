@@ -37,6 +37,9 @@ async function graphDashboard(title: string): Promise<string> {
     const host = (await (await owner.context.get("/api/admin/plugin-host")).json()) as {
       landlockAvailable?: boolean;
     };
+    // As in graph.spec.ts, plugins.spec.ts and context-menus.spec.ts: the trusted key and the
+    // host switch stay for the run (the plugin's process starts with the first query, later),
+    // on a server that exists only for this run.
     if (process.platform === "linux" && host.landlockAvailable === false) {
       await owner.context.patch("/api/admin/plugin-host", { data: { allowWithoutLandlock: true } });
     }

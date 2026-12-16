@@ -212,14 +212,94 @@ class Sweep {
   }
 }
 
-/** Opens a trigger; returns its label, or null when it did not open (or led elsewhere). */
-async function openTrigger(page: Page, scope: string, index: number): Promise<string | null> {
-  const trigger = page.locator(scope).locator(TRIGGER).filter({ visible: true }).nth(index);
-  if ((await trigger.count()) === 0) return null;
-  const label = ((await trigger.getAttribute("aria-label")) ?? (await trigger.textContent()) ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 40);
+interface TriggerKey {
+  /** Where it sits (parent and own tag and classes) and its name with data parts left out. */
+  key: string;
+  /** Its name as shown, for the state's label. */
+  label: string;
+}
+
+/**
+ * Runs in the page: the visible triggers in `scope` in document order, each with a key that stays
+ * the same while menus open and close and from run to run: rows' own names (quoted parts, words
+ * with digits) are left out, so a list of rows' action menus is one key. With `mark`, the first
+ * trigger with that key gets `data-glitch-trigger` (and no other element keeps it).
+ */
+function readTriggers(args: {
+  scope: string;
+  selector: string;
+  mark: string | null;
+}): TriggerKey[] {
+  const STATE = /--|^is-|active|open|selected|current|pressed|checked|expanded/;
+  const part = (element: Element) => {
+    const classes = Array.from(element.classList)
+      .filter((name) => !STATE.test(name))
+      .slice(0, 2);
+    return [element.tagName.toLowerCase(), ...classes].join(".");
+  };
+  const nameOf = (element: Element) => {
+    const labelledBy = (element.getAttribute("aria-labelledby") ?? "")
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    return (
+      element.getAttribute("aria-label") ??
+      (labelledBy.trim() === "" ? null : labelledBy) ??
+      element.getAttribute("title") ??
+      element.textContent ??
+      ""
+    )
+      .replace(/\s+/g, " ")
+      .trim();
+  };
+  const plain = (name: string) =>
+    name
+      .replace(/[“"„'‚‘][^”"“'’‘]*[”"“'’‘]/g, "…")
+      .split(" ")
+      .map((word) => (/\d/.test(word) ? "#" : word))
+      .join(" ")
+      .slice(0, 40);
+  for (const old of document.querySelectorAll("[data-glitch-trigger]")) {
+    old.removeAttribute("data-glitch-trigger");
+  }
+  const found: TriggerKey[] = [];
+  for (const root of document.querySelectorAll(args.scope)) {
+    for (const element of root.querySelectorAll(args.selector)) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (!element.checkVisibility({ visibilityProperty: true })) continue;
+      const parent = element.parentElement;
+      const key = `${parent === null ? "" : `${part(parent)} > `}${part(element)} ${plain(nameOf(element))}`;
+      if (args.mark !== null && key === args.mark && !found.some((one) => one.key === key)) {
+        element.setAttribute("data-glitch-trigger", "");
+      }
+      found.push({ key, label: nameOf(element).slice(0, 40) });
+    }
+  }
+  return found;
+}
+
+/** The triggers to open on a page: collected once, one per key, at most MAX_TRIGGERS. */
+async function collectTriggers(page: Page, scope: string): Promise<TriggerKey[]> {
+  const all = await page.evaluate(readTriggers, { scope, selector: TRIGGER, mark: null });
+  const keys = new Set<string>();
+  return all
+    .filter((one) => {
+      if (keys.has(one.key)) return false;
+      keys.add(one.key);
+      return true;
+    })
+    .slice(0, MAX_TRIGGERS);
+}
+
+/**
+ * Opens the first trigger with this key; returns the state's label, or null when there is no such
+ * trigger now, it did not open, or it led elsewhere.
+ */
+async function openTrigger(page: Page, scope: string, wanted: TriggerKey): Promise<string | null> {
+  const now = await page.evaluate(readTriggers, { scope, selector: TRIGGER, mark: wanted.key });
+  if (!now.some((one) => one.key === wanted.key)) return null;
+  const trigger = page.locator("[data-glitch-trigger]");
   const url = page.url();
   const clicked = await trigger.click({ timeout: 3_000 }).then(
     () => true,
@@ -232,7 +312,7 @@ async function openTrigger(page: Page, scope: string, index: number): Promise<st
     await settle(page);
     return null;
   }
-  return label === "" ? `trigger ${index + 1}` : label;
+  return wanted.label === "" ? wanted.key : wanted.label;
 }
 
 /** Closes what a trigger opened: Escape, and a click on what is still expanded. */
@@ -279,12 +359,8 @@ async function sweepState(
     }
     if (triggerScope === null || !TRIGGER_WIDTHS.includes(width)) continue;
     await page.emulateMedia({ colorScheme: "light" });
-    const count = Math.min(
-      await page.locator(triggerScope).locator(TRIGGER).filter({ visible: true }).count(),
-      MAX_TRIGGERS,
-    );
-    for (let index = 0; index < count; index += 1) {
-      const label = await openTrigger(page, triggerScope, index);
+    for (const wanted of await collectTriggers(page, triggerScope)) {
+      const label = await openTrigger(page, triggerScope, wanted);
       if (label === null) continue;
       for (const theme of GLITCH_THEMES) {
         await sweep.check(page, width, theme, `opened "${label}"`);

@@ -65,6 +65,34 @@ describe("scroll-in-scroll", () => {
     ).toContain("the page grows by li.start__source > span.visually-hidden");
   });
 
+  it("reports a scroller inside a scroll container that has nothing to scroll now", () => {
+    expect(judgeGlitch(nested({ outer: 0 }))).toEqual([]);
+    expect(judgeGlitch(nested({ outer: 0, container: true }))[0]?.detail).toBe(
+      "scrolls down (120 px) inside main.shell__main, a scrolling box (with nothing to scroll now)",
+    );
+  });
+
+  it("reports a hidden text that escapes its scroller, whatever the amounts", () => {
+    expect(
+      judgeGlitch(
+        nested({
+          element: "li.start__source > span.visually-hidden",
+          inner: 0,
+          outer: 0,
+          around: "the page",
+          escapes: "div.shell > main.shell__main",
+        }),
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        rule: "scroll-in-scroll",
+        element: "li.start__source > span.visually-hidden",
+        detail:
+          "is placed against the page past div.shell > main.shell__main, which scrolls: as that content grows, it makes the page scroll too",
+      }),
+    ]);
+  });
+
   it("does not take an allow mark without a reason", () => {
     expect(judgeGlitch(nested({ allow: " " }))[0]?.detail).toContain("without a reason");
   });

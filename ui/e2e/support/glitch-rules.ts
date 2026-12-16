@@ -94,6 +94,17 @@ export interface MeasuredScroll {
    * never moves the page behind it.
    */
   layered?: boolean;
+  /**
+   * The scrolling ancestor is a scroll container (`overflow: auto` or `scroll`) whether or not it
+   * has something to scroll now: how much it holds depends on the data, the nesting does not.
+   */
+  container?: boolean;
+  /**
+   * Set for a visually hidden text placed against a box past its scrolling ancestor (its
+   * containing block is outside it): the scroller this text escapes. Once that scroller's content
+   * is long, the text sits past it and makes `around` scroll too, whatever the data.
+   */
+  escapes?: string;
 }
 
 export interface MeasuredRingField {
@@ -215,7 +226,17 @@ const bottom = (box: Box) => box.y + box.height;
 const px = (value: number) => `${Math.round(value * 10) / 10} px`;
 
 function judgeScroll(one: MeasuredScroll): GlitchViolation[] {
-  if (one.inner < SCROLL_MIN_PX || one.outer < SCROLL_MIN_PX) {
+  if (one.escapes !== undefined) {
+    return [
+      {
+        rule: "scroll-in-scroll",
+        element: one.element,
+        box: one.box,
+        detail: `is placed against ${one.around} past ${one.escapes}, which scrolls: as that content grows, it makes ${one.around} scroll too`,
+      },
+    ];
+  }
+  if (one.inner < SCROLL_MIN_PX || (one.outer < SCROLL_MIN_PX && one.container !== true)) {
     return [];
   }
   if (one.allow !== null && one.allow.trim() !== "") {
@@ -232,7 +253,7 @@ function judgeScroll(one: MeasuredScroll): GlitchViolation[] {
       rule: "scroll-in-scroll",
       element: one.element,
       box: one.box,
-      detail: `scrolls ${one.axis === "x" ? "sideways" : "down"} (${px(one.inner)}) inside ${one.around}, which scrolls the same way (${px(one.outer)})${why}`,
+      detail: `scrolls ${one.axis === "x" ? "sideways" : "down"} (${px(one.inner)}) inside ${one.around}, ${one.outer < SCROLL_MIN_PX ? "a scrolling box (with nothing to scroll now)" : `which scrolls the same way (${px(one.outer)})`}${why}`,
     },
   ];
 }
@@ -662,9 +683,54 @@ export function measureGlitches(options: {
       : axis === "x"
         ? root.scrollWidth - window.innerWidth
         : root.scrollHeight - window.innerHeight;
+  const scrollsOn = (element: Element, axis: "x" | "y") =>
+    /^(auto|scroll|overlay)$/.test(
+      axis === "x" ? styleOf(element).overflowX : styleOf(element).overflowY,
+    );
+  const layer = (element: Element) =>
+    styleOf(element).position === "fixed" || element.matches("dialog:modal, :popover-open");
+  // Visually hidden texts placed against a box outside their nearest scrolling ancestor.
+  const escaped = new Set<Element>();
+  for (const element of Array.from(document.body.querySelectorAll("*"))) {
+    if (styleOf(element).position !== "absolute" || element.closest(options.volatile) !== null)
+      continue;
+    const style = styleOf(element);
+    if (
+      !/^inset\(50%\)$/.test(style.clipPath) &&
+      !/rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(style.clip)
+    )
+      continue;
+    let scroller: Element | null = null;
+    let holder: Element | null = null;
+    for (
+      let up = element.parentElement;
+      up !== null && up !== document.body;
+      up = up.parentElement
+    ) {
+      const upStyle = styleOf(up);
+      if (upStyle.position !== "static" || upStyle.transform !== "none" || layer(up)) {
+        holder = up;
+        break;
+      }
+      if (scroller === null && (scrollsOn(up, "y") || scrollsOn(up, "x"))) scroller = up;
+    }
+    if (scroller === null) continue;
+    escaped.add(element);
+    found.push({
+      kind: "scroll",
+      element: nameOf(element),
+      box: boxOf(rectOf(element)),
+      axis: scrollsOn(scroller, "y") ? "y" : "x",
+      inner: 0,
+      outer: 0,
+      around: holder === null ? "the page" : nameOf(holder),
+      allow: null,
+      escapes: nameOf(scroller),
+    });
+  }
   // The element that reaches furthest past the window on an axis, outside every clipping box
   // and every fixed layer: what makes the page itself scroll.
-  const grownBy = (axis: "x" | "y"): string | null => {
+  const grownBy = (axis: "x" | "y"): Element | null => {
     let best: Element | null = null;
     let edge = axis === "x" ? window.innerWidth : window.innerHeight;
     for (const element of Array.from(document.body.querySelectorAll("*"))) {
@@ -702,7 +768,7 @@ export function measureGlitches(options: {
         edge = reach;
       }
     }
-    return best === null ? null : nameOf(best);
+    return best;
   };
   const layeredOver = (element: Element, axis: "x" | "y"): boolean => {
     const style = styleOf(element);
@@ -723,6 +789,8 @@ export function measureGlitches(options: {
     for (const axis of ["x", "y"] as const) {
       const inner = scrollAmount(element, axis);
       if (inner < 2) continue;
+      // The nearest scroll container on the way up; a fixed layer or the top layer (a popup, a
+      // modal dialog) hands its scrolling to the page instead.
       let around: Element | null = null;
       let outer = 0;
       for (
@@ -730,17 +798,21 @@ export function measureGlitches(options: {
         up !== null && up !== document.body;
         up = up.parentElement
       ) {
-        const amount = scrollAmount(up, axis);
-        if (amount >= 2) {
+        if (scrollsOn(up, axis)) {
           around = up;
-          outer = amount;
+          outer = scrollAmount(up, axis);
           break;
         }
+        if (layer(up)) break;
       }
       if (around === null) {
         outer = rootAmount(axis);
+        if (outer < 2) continue;
       }
-      if (outer < 2) continue;
+      const cause = around === null ? grownBy(axis) : null;
+      // The page grows by a text that escapes its scroller: that text is the finding (below),
+      // whatever the amount the data gives the page now.
+      if (cause !== null && escaped.has(cause)) continue;
       const marked = element.closest("[data-scroll-nested]");
       const allow =
         marked !== null && (around === null || (around !== marked && around.contains(marked)))
@@ -755,7 +827,8 @@ export function measureGlitches(options: {
         outer,
         around: around === null ? "the page" : nameOf(around),
         allow,
-        grownBy: around === null ? grownBy(axis) : null,
+        grownBy: cause === null ? null : nameOf(cause),
+        container: around !== null,
         layered: around === null && layeredOver(element, axis),
       });
     }
