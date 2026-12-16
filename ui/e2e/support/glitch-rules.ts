@@ -100,9 +100,10 @@ export interface MeasuredScroll {
    */
   container?: boolean;
   /**
-   * Set for a visually hidden text placed against a box past its scrolling ancestor (its
-   * containing block is outside it): the scroller this text escapes. Once that scroller's content
-   * is long, the text sits past it and makes `around` scroll too, whatever the data.
+   * Set when `element` is a scroller whose visually hidden texts are placed against a box outside
+   * it (`around`; their containing block is not inside the scroller): one of those texts, with
+   * `inner` their number. Once the scroller's content is long, they sit past it and make
+   * `around` scroll too, whatever the data.
    */
   escapes?: string;
 }
@@ -232,7 +233,7 @@ function judgeScroll(one: MeasuredScroll): GlitchViolation[] {
         rule: "scroll-in-scroll",
         element: one.element,
         box: one.box,
-        detail: `is placed against ${one.around} past ${one.escapes}, which scrolls: as that content grows, it makes ${one.around} scroll too`,
+        detail: `lets ${one.inner === 1 ? "a visually hidden text" : `${one.inner} visually hidden texts`} (${one.escapes}) be placed against ${one.around} outside it: as its content grows, they make ${one.around} scroll too`,
       },
     ];
   }
@@ -691,6 +692,7 @@ export function measureGlitches(options: {
     styleOf(element).position === "fixed" || element.matches("dialog:modal, :popover-open");
   // Visually hidden texts placed against a box outside their nearest scrolling ancestor.
   const escaped = new Set<Element>();
+  const escapesOf = new Map<Element, { holder: Element | null; example: Element; count: number }>();
   for (const element of Array.from(document.body.querySelectorAll("*"))) {
     if (styleOf(element).position !== "absolute" || element.closest(options.volatile) !== null)
       continue;
@@ -716,16 +718,25 @@ export function measureGlitches(options: {
     }
     if (scroller === null) continue;
     escaped.add(element);
+    const seen = escapesOf.get(scroller);
+    if (seen === undefined) {
+      escapesOf.set(scroller, { holder, example: element, count: 1 });
+    } else {
+      seen.count += 1;
+    }
+  }
+  // One finding per scroller that lets them out (one fix: make it their containing block).
+  for (const [scroller, { holder, example, count }] of escapesOf) {
     found.push({
       kind: "scroll",
-      element: nameOf(element),
-      box: boxOf(rectOf(element)),
+      element: nameOf(scroller),
+      box: boxOf(rectOf(scroller)),
       axis: scrollsOn(scroller, "y") ? "y" : "x",
-      inner: 0,
+      inner: count,
       outer: 0,
       around: holder === null ? "the page" : nameOf(holder),
       allow: null,
-      escapes: nameOf(scroller),
+      escapes: nameOf(example),
     });
   }
   // The element that reaches furthest past the window on an axis, outside every clipping box

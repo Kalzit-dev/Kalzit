@@ -72,23 +72,23 @@ describe("scroll-in-scroll", () => {
     );
   });
 
-  it("reports a hidden text that escapes its scroller, whatever the amounts", () => {
+  it("reports a scroller that lets hidden texts out, whatever the amounts", () => {
     expect(
       judgeGlitch(
         nested({
-          element: "li.start__source > span.visually-hidden",
-          inner: 0,
+          element: "div.shell > main.shell__main",
+          inner: 3,
           outer: 0,
           around: "the page",
-          escapes: "div.shell > main.shell__main",
+          escapes: "li.start__source > span.visually-hidden",
         }),
       ),
     ).toEqual([
       expect.objectContaining({
         rule: "scroll-in-scroll",
-        element: "li.start__source > span.visually-hidden",
+        element: "div.shell > main.shell__main",
         detail:
-          "is placed against the page past div.shell > main.shell__main, which scrolls: as that content grows, it makes the page scroll too",
+          "lets 3 visually hidden texts (li.start__source > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too",
       }),
     ]);
   });
