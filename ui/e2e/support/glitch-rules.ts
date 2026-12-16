@@ -106,6 +106,11 @@ export interface MeasuredScroll {
    * `around` scroll too, whatever the data.
    */
   escapes?: string;
+  /**
+   * For "the page": when what makes the page grow is a hidden text that escapes a scroller, that
+   * scroller. Its own page scroll is the escape finding already; any other scroller is reported.
+   */
+  grownFrom?: string | null;
 }
 
 export interface MeasuredRingField {
@@ -241,6 +246,9 @@ function judgeScroll(one: MeasuredScroll): GlitchViolation[] {
     return [];
   }
   if (one.allow !== null && one.allow.trim() !== "") {
+    return [];
+  }
+  if (one.around === "the page" && one.grownFrom != null && one.grownFrom === one.element) {
     return [];
   }
   if (one.around === "the page" && one.layered === true) {
@@ -691,7 +699,7 @@ export function measureGlitches(options: {
   const layer = (element: Element) =>
     styleOf(element).position === "fixed" || element.matches("dialog:modal, :popover-open");
   // Visually hidden texts placed against a box outside their nearest scrolling ancestor.
-  const escaped = new Set<Element>();
+  const escaped = new Map<Element, Element>();
   const escapesOf = new Map<Element, { holder: Element | null; example: Element; count: number }>();
   for (const element of Array.from(document.body.querySelectorAll("*"))) {
     if (styleOf(element).position !== "absolute" || element.closest(options.volatile) !== null)
@@ -717,7 +725,7 @@ export function measureGlitches(options: {
       if (scroller === null && (scrollsOn(up, "y") || scrollsOn(up, "x"))) scroller = up;
     }
     if (scroller === null) continue;
-    escaped.add(element);
+    escaped.set(element, scroller);
     const seen = escapesOf.get(scroller);
     if (seen === undefined) {
       escapesOf.set(scroller, { holder, example: element, count: 1 });
@@ -821,9 +829,9 @@ export function measureGlitches(options: {
         if (outer < 2) continue;
       }
       const cause = around === null ? grownBy(axis) : null;
-      // The page grows by a text that escapes its scroller: that text is the finding (below),
-      // whatever the amount the data gives the page now.
-      if (cause !== null && escaped.has(cause)) continue;
+      // The page grows by a text that escapes its scroller: that scroller is the escape finding,
+      // whatever the amount the data gives the page now (the judge drops its page scroll).
+      const from = cause === null ? undefined : escaped.get(cause);
       const marked = element.closest("[data-scroll-nested]");
       const allow =
         marked !== null && (around === null || (around !== marked && around.contains(marked)))
@@ -839,6 +847,7 @@ export function measureGlitches(options: {
         around: around === null ? "the page" : nameOf(around),
         allow,
         grownBy: cause === null ? null : nameOf(cause),
+        grownFrom: from === undefined ? null : nameOf(from),
         container: around !== null,
         layered: around === null && layeredOver(element, axis),
       });

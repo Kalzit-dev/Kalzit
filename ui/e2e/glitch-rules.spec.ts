@@ -269,7 +269,15 @@ function readTriggers(args: {
       if (rect.width === 0 || rect.height === 0) continue;
       if (!element.checkVisibility({ visibilityProperty: true })) continue;
       const parent = element.parentElement;
-      const key = `${parent === null ? "" : `${part(parent)} > `}${part(element)} ${plain(nameOf(element))}`;
+      let key = `${parent === null ? "" : `${part(parent)} > `}${part(element)} ${plain(nameOf(element))}`;
+      // Without a name (an icon alone), siblings alike are told apart by their place among them.
+      if (nameOf(element) === "" && parent !== null) {
+        const alike = Array.from(parent.children).filter(
+          (other) =>
+            other.matches(args.selector) && part(other) === part(element) && nameOf(other) === "",
+        );
+        key += `#${alike.indexOf(element) + 1}`;
+      }
       if (args.mark !== null && key === args.mark && !found.some((one) => one.key === key)) {
         element.setAttribute("data-glitch-trigger", "");
       }

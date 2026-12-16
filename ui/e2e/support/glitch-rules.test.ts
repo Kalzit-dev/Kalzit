@@ -93,6 +93,18 @@ describe("scroll-in-scroll", () => {
     ]);
   });
 
+  it("drops only the escape's own scroller from a page scroll the escape causes", () => {
+    const page = {
+      around: "the page",
+      grownBy: "li.start__source > span.visually-hidden",
+      grownFrom: "div.shell > main.shell__main",
+    };
+    expect(judgeGlitch(nested({ ...page, element: "div.shell > main.shell__main" }))).toEqual([]);
+    expect(judgeGlitch(nested({ ...page, element: "div.pane > ul.list" }))).toEqual([
+      expect.objectContaining({ rule: "scroll-in-scroll", element: "div.pane > ul.list" }),
+    ]);
+  });
+
   it("does not take an allow mark without a reason", () => {
     expect(judgeGlitch(nested({ allow: " " }))[0]?.detail).toContain("without a reason");
   });
