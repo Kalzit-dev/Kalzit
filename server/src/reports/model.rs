@@ -170,6 +170,10 @@ pub struct Report {
 pub enum RunTrigger {
     Schedule,
     Manual,
+    /// "Send only to me" (Redesign089 D6): a run as saved, mailed only to the person who started
+    /// it (`triggeredBy`). No retry, no failure mail to the creator, and the report's suspension
+    /// stays as it is.
+    Test,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -355,6 +359,8 @@ pub struct ReportsStatus {
     /// This server answers `POST /reports/preview?outcome=true` and stores the outcome per panel
     /// with each run; always true.
     pub panel_outcome: bool,
+    /// This server answers `POST /reports/{id}/test` ("send only to me"); always true.
+    pub test_run: bool,
 }
 
 /// The answer of `POST /reports/{id}/send`: the run that was queued.

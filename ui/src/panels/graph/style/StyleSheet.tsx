@@ -29,7 +29,7 @@ export function StyleSheet({
   const { t } = useI18n();
   return (
     <section className="graph__details graph-style-sheet" aria-label={t("graphStyle.sheet.label")}>
-      <div className="graph-style-sheet__head">
+      <div className="graph__details-head">
         <h3 className="graph__details-title">{t("graphStyle.title")}</h3>
         <IconButton icon="close" label={t("graphStyle.sheet.close")} onClick={onClose} />
       </div>

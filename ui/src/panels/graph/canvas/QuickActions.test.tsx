@@ -155,6 +155,58 @@ describe("quick actions on the canvas", () => {
     expect(await screen.findByText(/Too large for this step/)).toBeTruthy();
   });
 
+  it("show the answer as a sheet with one Close, the X in its title row, and kit controls", async () => {
+    request.mockResolvedValueOnce({
+      results: [{ id: "top", ranIn: "server", values: { a: 0.3, b: 0.2, c: 0.4 } }],
+    });
+    const user = userEvent.setup();
+    render(<Canvas chosen={[]} />);
+    await user.click(screen.getByRole("button", { name: "Most important nodes" }));
+    const sheet = await screen.findByRole("region", { name: "Most important nodes" });
+    await within(sheet).findByRole("list");
+    const close = within(sheet).getAllByRole("button", { name: "Close" });
+    expect(close).toHaveLength(1);
+    const head = sheet.querySelector(".graph__details-head");
+    expect(head?.contains(close[0] as HTMLElement)).toBe(true);
+    expect(head?.querySelector("h3")?.textContent).toBe("Most important nodes");
+    // The measures are the kit's segmented choice; the sheet's actions are kit buttons with a frame.
+    expect(within(sheet).getByRole("radiogroup").classList).toContain("segmented-control");
+    for (const name of ["Select all", "Show only these"]) {
+      expect(within(sheet).getByRole("button", { name }).classList).toContain("button--secondary");
+    }
+    await user.click(close[0] as HTMLElement);
+    expect(screen.queryByRole("region", { name: "Most important nodes" })).toBeNull();
+    // The focus goes back to the chip that opened the answer.
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Most important nodes" }),
+    );
+  });
+
+  it("give the focus back to the chip that opened a path or a connection when it closes", async () => {
+    request.mockResolvedValue({
+      results: [{ id: "path", ranIn: "server", paths: [{ nodes: ["a", "c", "b"], edges: [] }] }],
+    });
+    const user = userEvent.setup();
+    const { unmount } = render(<Canvas chosen={["a", "b"]} />);
+    const findPath = screen.getByRole("button", { name: "Find path" });
+    await user.click(findPath);
+    await user.click(screen.getByRole("button", { name: "Shortest path" }));
+    const sheet = await screen.findByRole("region", { name: "Shortest path" });
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(findPath);
+    unmount();
+
+    request.mockResolvedValue({ results: [] });
+    render(<Canvas chosen={["a", "b", "c"]} />);
+    const connect = screen.getByRole("button", { name: "How are these connected?" });
+    await user.click(connect);
+    const answer = await screen.findByRole("region", { name: "How are these connected?" });
+    await user.click(within(answer).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "How are these connected?" })).toBeNull();
+    expect(document.activeElement).toBe(connect);
+    request.mockReset();
+  });
+
   it("say why when a pair could not be computed, instead of claiming who is apart", async () => {
     request.mockResolvedValueOnce({
       results: [
@@ -351,11 +403,15 @@ describe("Escape with an answer open", () => {
     });
     const user = userEvent.setup();
     render(<SelectingCanvas />);
-    await user.click(screen.getByRole("button", { name: "Find path" }));
+    const findPath = screen.getByRole("button", { name: "Find path" });
+    await user.click(findPath);
     await user.click(screen.getByRole("button", { name: "Shortest path" }));
     expect(await screen.findByText(/1 paths, the first with 2 edges/)).toBeTruthy();
+    // Escape on a control inside the answer: it closes, and the focus goes back to its chip.
+    screen.getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText(/1 paths, the first with 2 edges/)).toBeNull());
+    expect(document.activeElement).toBe(findPath);
     expect(screen.getByTestId("chosen").textContent).toBe("a,b");
     await user.keyboard("{Escape}");
     expect(screen.getByTestId("chosen").textContent).toBe("");

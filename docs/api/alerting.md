@@ -998,6 +998,41 @@ contact point's `lastDelivery`, a history entry of kind `delivery` with `event: 
 empty `ruleId`, and the audit entry `alert_contact_point.tested` (with `ok` and `result`, the
 recipients shortened, the URL as its host).
 
+### Test before saving
+
+`POST /orgs/{orgId}/alerting/contact-points/test` (`alerts:contacts`, Redesign089 D14) sends the
+same example message with the values of the form, before they are saved:
+
+```json
+{ "contactPointId": null, "contactPoint": { "name": "Lager Webhook", "kind": "webhook", "url": "https://hooks.lager.example/kalzit", "language": "de" } }
+```
+
+`contactPoint` is the body of `POST /contact-points` (a `version` in it is ignored). The values
+are checked exactly as a save checks them, with the same reasons at the same fields (the target
+check, Kalzit itself and metadata addresses, the network profile, "Don't verify certificate" only
+for an `https://` address and only when the form has it, Jira's settings). The message goes the
+same way as every message: through the network profile or alerting's outbound proxy, within the
+largest webhook payload. A form that does not pass these checks is refused before any limit
+counts it. The same limits apply: 5 per minute and contact point (for a new one, per
+person), 20 per minute and organization (`429 rate_limited`), and no test while the organization
+sent its `alerting.max_messages_per_org_hour` messages for the hour (`429`, reason
+`alerts.messages_per_hour`, param `max`); the test itself does not count towards that limit.
+
+Secrets typed into the form (a Slack or Teams URL, a Jira token) are used for this one send and
+never stored, logged or answered. With `contactPointId` (the form edits a saved contact point of
+the same kind) a secret field left empty uses the stored secret under the rules of saving: a
+Slack or Teams URL must be sent again when "Don't verify certificate" changed
+(`alerts.chat_url_resend`), a Jira token when the address, deployment, email or the certificate
+check changed (`alerts.jira.token_required`). A saved webhook signs with its stored secrets; a new
+webhook has no secret before it is saved, so its test is signed with a one-time secret the
+receiver cannot check.
+
+The answer is that of the test send above (`ok`, `result`, `durationMs`, `retryAfterSecs`, a Jira
+test's `issueKey` and `issueUrl`, a `certificate` to trust). Nothing is written to the contact
+point: no `lastDelivery`, no history entry. The audit entry `alert_contact_point.tested_unsaved`
+holds the contact point's id (empty for a new one), `saved`, the name, kind, host or shortened
+recipients, `ok` and `result`, never a secret or content.
+
 ## Silences
 
 `Silence`:
@@ -1141,6 +1176,7 @@ sources' own.
 | `alerts.too_many_contact_points` | `max` | more contact points than the organization allows per rule |
 | `alerts.too_many_contact_points_in_org` | `max` | `409 conflict`: the organization has as many contact points as it may |
 | `alerts.too_many_rules` | `max` | `409 conflict`: the organization has as many rules as it may |
+| `alerts.messages_per_hour` | `max` | `429 rate_limited`: a contact point test while the organization sent its `max` messages for the hour |
 | `alerts.version_required` | | `PUT` without `version` |
 | `alerts.version_unexpected` | | `POST` with `version` |
 | `alerts.kind_invalid` | | a contact point kind that is not `mail`, `webhook`, `slack` or `teams`, or a changed kind |

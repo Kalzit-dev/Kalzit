@@ -19,6 +19,30 @@
   <a href="docs/releases/v0.8.8.md">Release notes</a>
 </p>
 
+## Quick start
+
+Debian or Ubuntu (x64), three commands from download to the first chart:
+
+```sh
+curl -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.8.8/kalzit-0.8.8-linux-x64.deb
+sudo apt install ./kalzit-0.8.8-linux-x64.deb   # installs and starts the kalzit service
+sudo kalzit setup-code                          # prints the one-time setup code
+```
+
+Windows (PowerShell, as administrator):
+
+```powershell
+curl.exe -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.8.8/kalzit-0.8.8-windows-x64.msi
+Start-Process msiexec -Wait -ArgumentList "/i kalzit-0.8.8-windows-x64.msi"   # wizard: Next, Install, Finish
+& "C:\Program Files\Kalzit\kalzit.exe" setup-code                            # prints the one-time setup code
+```
+
+If `setup-code` prints no code yet, the service is still starting: wait a few seconds and run it
+again. Then open `http://localhost:3000`, enter the code, create your account and pick **Explore with
+sample data** in the last step: Kalzit adds its built-in sample database and shows the first
+result in Explore. Other systems, Docker and building from source are under
+[Installation](#installation).
+
 Kalzit is a self-hosted platform for visualizing and analyzing data: dashboards, Explore,
 analysis steps, alerting, reports, data sources, organizations, teams and roles. Document
 databases (MongoDB) and graph databases (Neo4j, Memgraph, TigerGraph) are native data shapes next
@@ -38,9 +62,10 @@ models. It is free software under the AGPL-3.0, self-hosted only; there is no cl
 
 ## Contents
 
+- [Quick start](#quick-start)
 - [Features](#features)
 - [Screenshots](#screenshots)
-- [Quick start](#quick-start)
+- [Installation](#installation)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
 - [Development](#development)
@@ -432,7 +457,7 @@ Your sign-ins, with this session marked and refused attempts with their reason.
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/setup-light.webp"><img src="docs/screenshots/gallery/setup-dark.webp" alt="The first-run setup of Kalzit at the owner account step"></picture> | <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/sign-in-light.webp"><img src="docs/screenshots/gallery/sign-in-dark.webp" alt="The sign-in page of Kalzit"></picture> |
 | The first start: setup code, owner account and organization. | Signing in with email address and password. |
 
-## Quick start
+## Installation
 
 Every [release](https://github.com/Kalzit-dev/Kalzit/releases/latest) carries these downloads:
 

@@ -317,12 +317,16 @@
     pointer-events: auto;
   }
 
+  /*
+   * Alone (fewer than two chosen), the quick actions are one floating strip like the tool strip:
+   * the same even inset on every side, so the button and its frame read as one control.
+   */
   .graph-quick {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-half) var(--space-2);
+    padding: var(--space-half);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--bg-surface);
@@ -361,12 +365,6 @@
   .graph-quick__why {
     margin-inline-start: var(--space-1);
     color: var(--text-muted);
-  }
-
-  .graph-quick__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
   }
 
   .graph-quick__sentence {
@@ -411,7 +409,17 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .graph-quick__measures,
+  /*
+   * The measure's segmented choice in a cell of its own, so it sees the room it really has. It
+   * keeps its own width (not stretched to the cell), so a row that does not fit is noticed and the
+   * parts stack instead of being cut off.
+   */
+  .graph-quick__measures {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+
   .graph-quick__actions {
     display: flex;
     flex-wrap: wrap;

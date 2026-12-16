@@ -433,6 +433,22 @@
       "w": 1440,
       "x": 65360,
       "y": 0
+    },
+    "Start089.dc.html": {
+      "expand": "fill",
+      "h": 21500,
+      "title": "Start, customisable (approved)",
+      "w": 1440,
+      "x": 66880,
+      "y": 0
+    },
+    "Kubernetes.dc.html": {
+      "expand": "fill",
+      "h": 16000,
+      "title": "Kubernetes data source (M9, approved)",
+      "w": 1440,
+      "x": 68400,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -507,7 +523,9 @@
     "SettingsRedesign2.dc.html",
     "Graph088.dc.html",
     "UiSite.dc.html",
-    "Redesign089.dc.html"
+    "Redesign089.dc.html",
+    "Start089.dc.html",
+    "Kubernetes.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"

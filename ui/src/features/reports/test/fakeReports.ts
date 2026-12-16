@@ -48,6 +48,7 @@ export const FAKE_REPORTS_ON: ReportsStatus = {
   },
   reports: 0,
   panelOutcome: true,
+  testRun: true,
 };
 
 /** A run as the server answers it; `patch` sets what a test is about. */
