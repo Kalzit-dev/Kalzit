@@ -56,6 +56,11 @@ const MAX_TRIGGERS = 6;
 const MAX_FIELD_RINGS = 300;
 /** Settled: two measurements, a frame apart, find the same. At most this many tries. */
 const SETTLE_TRIES = 10;
+/**
+ * Left out: the help tips. Whether one shows depends on what the owner account, which every test
+ * shares, has seen and closed before (help/tips.ts), so the same page differs from run to run.
+ */
+const VOLATILE = ".help-tip";
 /** What opens something: a menu, a listbox, a dialog, a disclosure. */
 const TRIGGER =
   'button[aria-haspopup]:not([aria-haspopup="false"]):not([disabled]), button[aria-expanded="false"]:not([disabled])';
@@ -104,6 +109,7 @@ async function measure(page: Page, width: number, rings: boolean): Promise<Glitc
       await page.evaluate(measureGlitches, {
         width,
         closeLabels: CLOSE_LABELS,
+        volatile: VOLATILE,
         wrapMinWidth: WRAP_MIN_WIDTH,
         wrapMaxItems: WRAP_MAX_ITEMS,
         wrapShortLabel: WRAP_SHORT_LABEL,

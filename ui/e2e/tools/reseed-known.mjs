@@ -46,7 +46,8 @@ let added = 0;
 let removed = 0;
 for (const message of messages) {
   for (const raw of message.replace(ansi, "").split("\n")) {
-    const line = raw.trim();
+    // The first line of a failure carries the error's name.
+    const line = raw.trim().replace(/^Error: /, "");
     const fresh = NEW.exec(line);
     if (fresh !== null) {
       const [, page, width, rule, element, where, detail] = fresh;

@@ -94,7 +94,9 @@ tests in `support/glitch-rules.test.ts`):
 nodes" pane, the command palette), at 360, 900, 1280, 1500 and 2560 px, light and dark. On each
 page it also opens the menus, pickers, popovers and disclosures of the main area (on Start those
 of the shell too), up to six, one by one at 360 and 1280 px, and checks each in both themes. The
-focus rings are measured in the light theme.
+focus rings are measured in the light theme. Help tips are left out: whether one shows depends on
+what the owner account, shared by every test, has seen before, so a page would differ from run to
+run.
 
 Every test is tagged `@glitch`. The full suite runs all of them (`--grep @glitch` runs only
 these); the fast gate runs the `@smoke` subset: Start, a dashboard, general settings, account, the

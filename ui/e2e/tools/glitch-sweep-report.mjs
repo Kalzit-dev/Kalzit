@@ -23,9 +23,12 @@ if (dir === undefined || out === undefined || list === undefined || date === und
   process.exit(2);
 }
 
+/** Left out of the spec since the sweep (VOLATILE in glitch-rules.spec.ts): the help tips. */
+const VOLATILE = /help-tip/;
 const findings = readdirSync(join(dir, "findings"))
   .filter((file) => file.endsWith(".json"))
-  .flatMap((file) => JSON.parse(readFileSync(join(dir, "findings", file), "utf8")));
+  .flatMap((file) => JSON.parse(readFileSync(join(dir, "findings", file), "utf8")))
+  .filter((one) => !VOLATILE.test(one.element) && !VOLATILE.test(one.detail));
 
 const AREAS = [
   [/^graph/, "Graph canvas"],
@@ -219,6 +222,11 @@ lines.push(
   "- Rules with no rows (overlap, clipped text) found nothing on main once visually hidden " +
     "elements (skip links, table heads for screen readers) and layered cards were left out; " +
     "they now guard against new cases.",
+);
+lines.push(
+  "- Help tips are left out of the rules (they show by what the shared test account has seen, " +
+    "so they differ from run to run). The sweep saw one there: at 360 px the Explore tip's " +
+    "buttons wrap under its text and start 15 px left of it.",
 );
 lines.push("");
 lines.push("## Fix batches");

@@ -449,6 +449,8 @@ export function judgeGlitches(measured: readonly GlitchMeasured[]): GlitchViolat
 export function measureGlitches(options: {
   width: number;
   closeLabels: readonly string[];
+  /** Parts left out: they show or not by what the shared test account has seen. */
+  volatile: string;
   wrapMinWidth: number;
   wrapMaxItems: number;
   wrapShortLabel: number;
@@ -619,6 +621,7 @@ export function measureGlitches(options: {
     (element) =>
       !SKIP.has(element.tagName.toLowerCase()) &&
       element.parentElement?.closest("svg, canvas") == null &&
+      element.closest(options.volatile) === null &&
       visible(element),
   );
   const shown = new Set(elements);
