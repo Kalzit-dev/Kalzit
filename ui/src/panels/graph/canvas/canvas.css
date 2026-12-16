@@ -334,12 +334,6 @@
     font-size: var(--font-size-sm);
   }
 
-  /* A pressed quick action or selection toggle: the neutral tint of the tool strip. */
-  :is(.graph-quick, .graph-selbar) .button[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-  }
-
   .graph-quick__menu {
     position: relative;
   }
