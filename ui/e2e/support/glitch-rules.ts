@@ -86,6 +86,14 @@ export interface MeasuredScroll {
   around: string;
   /** The reason of a `data-scroll-nested` on the way; null without one. */
   allow: string | null;
+  /** For "the page": the element that reaches furthest past the window (what makes it scroll). */
+  grownBy?: string | null;
+  /**
+   * The element sits in a layer over the page (fixed or in the top layer: a popup, a dialog) and
+   * keeps its scrolling to itself (`overscroll-behavior` contain or none on the axis): a wheel
+   * never moves the page behind it.
+   */
+  layered?: boolean;
 }
 
 export interface MeasuredRingField {
@@ -213,7 +221,12 @@ function judgeScroll(one: MeasuredScroll): GlitchViolation[] {
   if (one.allow !== null && one.allow.trim() !== "") {
     return [];
   }
-  const why = one.allow === null ? "" : " (data-scroll-nested without a reason)";
+  if (one.around === "the page" && one.layered === true) {
+    return [];
+  }
+  const why =
+    (one.allow === null ? "" : " (data-scroll-nested without a reason)") +
+    (one.grownBy ? `; the page grows by ${one.grownBy}` : "");
   return [
     {
       rule: "scroll-in-scroll",
@@ -649,6 +662,62 @@ export function measureGlitches(options: {
       : axis === "x"
         ? root.scrollWidth - window.innerWidth
         : root.scrollHeight - window.innerHeight;
+  // The element that reaches furthest past the window on an axis, outside every clipping box
+  // and every fixed layer: what makes the page itself scroll.
+  const grownBy = (axis: "x" | "y"): string | null => {
+    let best: Element | null = null;
+    let edge = axis === "x" ? window.innerWidth : window.innerHeight;
+    for (const element of Array.from(document.body.querySelectorAll("*"))) {
+      const rect = element.getBoundingClientRect();
+      const reach = axis === "x" ? rect.right + window.scrollX : rect.bottom + window.scrollY;
+      if (reach <= edge + 1 || rect.width === 0 || rect.height === 0) continue;
+      // A box clips only what it contains as a containing block: an absolute element skips
+      // the boxes up to its positioned ancestor (it escapes a scroller that is not positioned).
+      let free = true;
+      let escaping = styleOf(element).position === "absolute";
+      for (
+        let up: Element | null = element.parentElement;
+        up !== null && up !== document.body;
+        up = up.parentElement
+      ) {
+        const style = styleOf(up);
+        if (style.position === "fixed") {
+          free = false;
+          break;
+        }
+        if (escaping) {
+          if (style.position === "static" && style.transform === "none") continue;
+          escaping = false;
+        }
+        const overflow = axis === "x" ? style.overflowX : style.overflowY;
+        if (overflow !== "visible") {
+          free = false;
+          break;
+        }
+        escaping = style.position === "absolute";
+      }
+      if (styleOf(element).position === "fixed") free = false;
+      if (free) {
+        best = element;
+        edge = reach;
+      }
+    }
+    return best === null ? null : nameOf(best);
+  };
+  const layeredOver = (element: Element, axis: "x" | "y"): boolean => {
+    const style = styleOf(element);
+    const overscroll = axis === "x" ? style.overscrollBehaviorX : style.overscrollBehaviorY;
+    if (!/^(contain|none)$/.test(overscroll)) return false;
+    for (
+      let up: Element | null = element;
+      up !== null && up !== document.body;
+      up = up.parentElement
+    ) {
+      if (styleOf(up).position === "fixed" || up.matches("dialog:modal, :popover-open"))
+        return true;
+    }
+    return false;
+  };
   for (const element of elements) {
     if (element.matches("textarea, select")) continue;
     for (const axis of ["x", "y"] as const) {
@@ -686,6 +755,8 @@ export function measureGlitches(options: {
         outer,
         around: around === null ? "the page" : nameOf(around),
         allow,
+        grownBy: around === null ? grownBy(axis) : null,
+        layered: around === null && layeredOver(element, axis),
       });
     }
   }

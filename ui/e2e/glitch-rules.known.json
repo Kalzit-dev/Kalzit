@@ -4,7 +4,7 @@
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-50); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
+    "reason": "seed 2026-12-15 (GS-48); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -32,21 +32,21 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "AI administration",
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "AI administration",
     "width": 1500,
     "rule": "edge-misaligned",
     "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-50); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
+    "reason": "seed 2026-12-15 (GS-48); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -67,21 +67,21 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "AI administration",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "AI administration",
     "width": 2560,
     "rule": "edge-misaligned",
     "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-50); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
+    "reason": "seed 2026-12-15 (GS-48); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -102,21 +102,21 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "AI administration",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "AI administration",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-50); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
+    "reason": "seed 2026-12-15 (GS-48); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -134,17 +134,10 @@
   },
   {
     "page": "AI administration",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "AI administration",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-50); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
+    "reason": "seed 2026-12-15 (GS-48); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -172,14 +165,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "AI administration",
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "account",
@@ -659,13 +652,6 @@
   },
   {
     "page": "app plugin page",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "app plugin page",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "div.plugins > header.plugin-head",
@@ -697,7 +683,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "app unavailable",
@@ -820,13 +806,6 @@
   },
   {
     "page": "audit log",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "audit log",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -872,7 +851,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backup target form",
@@ -893,7 +872,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backup target form",
@@ -914,7 +893,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backup target form",
@@ -929,13 +908,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "backup target form",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "backup target form",
@@ -963,7 +935,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backups in use",
@@ -991,7 +963,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backups in use",
@@ -1012,7 +984,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backups in use",
@@ -1033,7 +1005,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "backups in use",
@@ -1048,20 +1020,13 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "backups in use",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "backups in use",
     "width": 900,
     "rule": "controls-wrap",
     "element": "header.settings-section__header > div.settings-section__actions",
-    "reason": "seed 2026-12-15 (GS-48); 3 buttons on 2 lines"
+    "reason": "seed 2026-12-15 (GS-46); 3 buttons on 2 lines"
   },
   {
     "page": "backups in use",
@@ -1089,7 +1054,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "chat history",
@@ -1167,13 +1132,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-23); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "command palette",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.palette > div.palette__list",
-    "reason": "seed 2026-12-15 (GS-38); scrolls down (938 px) inside the page, which scrolls the same way (834 px)"
   },
   {
     "page": "command palette",
@@ -1264,7 +1222,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "cors in use",
@@ -1285,7 +1243,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "cors in use",
@@ -1306,7 +1264,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "cors in use",
@@ -1321,13 +1279,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "cors in use",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "cors in use",
@@ -1355,7 +1306,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "dashboard",
@@ -1684,7 +1635,7 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "dashboard time picker",
@@ -1831,7 +1782,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "data source kinds",
@@ -2034,28 +1985,28 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
-    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px)"
+    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "explore",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-15 (GS-31); scrolls down (181 px) inside the page, which scrolls the same way (805 px)"
+    "reason": "seed 2026-12-15 (GS-31); scrolls down (181 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "explore",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.step-catalog__columns > div.step-catalog__left",
-    "reason": "seed 2026-12-15 (GS-34); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
+    "reason": "seed 2026-12-15 (GS-33); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
   },
   {
     "page": "explore",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "explore",
@@ -2083,7 +2034,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "explore result",
@@ -2118,35 +2069,28 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
-    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px)"
+    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "explore result",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-15 (GS-31); scrolls down (181 px) inside the page, which scrolls the same way (805 px)"
-  },
-  {
-    "page": "explore result",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
+    "reason": "seed 2026-12-15 (GS-31); scrolls down (181 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "explore result",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.step-catalog__columns > div.step-catalog__left",
-    "reason": "seed 2026-12-15 (GS-34); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
+    "reason": "seed 2026-12-15 (GS-33); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
   },
   {
     "page": "explore result",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "explore result",
@@ -2160,7 +2104,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "general settings",
@@ -2188,7 +2132,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "general settings",
@@ -2209,7 +2153,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "general settings",
@@ -2230,7 +2174,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "general settings",
@@ -2245,13 +2189,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "general settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "general settings",
@@ -2279,7 +2216,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "grafana import",
@@ -2622,7 +2559,7 @@
     "width": 1280,
     "rule": "controls-wrap",
     "element": "div.menu > button.menu__item",
-    "reason": "seed 2026-12-15 (GS-37); a short label on 2 lines"
+    "reason": "seed 2026-12-15 (GS-36); a short label on 2 lines"
   },
   {
     "page": "home",
@@ -2728,13 +2665,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "instances",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "instances",
@@ -3140,7 +3070,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "network settings",
@@ -3161,7 +3091,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "network settings",
@@ -3182,7 +3112,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "network settings",
@@ -3197,13 +3127,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "network settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "network settings",
@@ -3231,7 +3154,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "new alert rule",
@@ -3266,7 +3189,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "new data source form",
@@ -3385,7 +3308,7 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "new panel",
@@ -3419,29 +3342,22 @@
     "page": "new report",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "new report",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "new report",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "new report",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "new report",
@@ -3449,13 +3365,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-23); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "new report",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "new report",
@@ -3469,7 +3378,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "notification policies",
@@ -3574,7 +3483,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "organization AI",
@@ -3595,7 +3504,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "organization AI",
@@ -3616,7 +3525,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "organization AI",
@@ -3658,7 +3567,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "organization apps",
@@ -4106,7 +4015,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "outbound connections",
@@ -4127,7 +4036,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "outbound connections",
@@ -4148,7 +4057,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "outbound connections",
@@ -4163,13 +4072,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "outbound connections",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "outbound connections",
@@ -4197,7 +4099,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "page not found",
@@ -4463,7 +4365,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin catalog",
@@ -4484,7 +4386,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin catalog",
@@ -4505,7 +4407,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin catalog",
@@ -4520,13 +4422,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "plugin catalog",
@@ -4561,7 +4456,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin page",
@@ -4635,13 +4530,6 @@
   },
   {
     "page": "plugin page",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "plugin page",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "div.plugins > header.plugin-head",
@@ -4673,7 +4561,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "plugin trust",
@@ -4737,13 +4625,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "plugin trust",
@@ -4866,13 +4747,6 @@
   },
   {
     "page": "plugins",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "plugins",
     "width": 900,
     "rule": "controls-wrap",
     "element": "div.plugins__bar > div.tabs",
@@ -4911,7 +4785,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "provisioning",
@@ -5128,14 +5002,14 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "registration in use",
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "registration in use",
@@ -5156,14 +5030,14 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "registration in use",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "registration in use",
@@ -5184,14 +5058,14 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "registration in use",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "registration in use",
@@ -5206,13 +5080,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "registration in use",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "registration in use",
@@ -5240,14 +5107,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "registration in use",
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "registration requests",
@@ -5344,29 +5211,22 @@
     "page": "report",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "report",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "report",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "report",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "report",
@@ -5374,13 +5234,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-23); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "report",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "report",
@@ -5394,7 +5247,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "report runs",
@@ -5618,7 +5471,7 @@
     "width": 360,
     "rule": "ring-partial",
     "element": "div.menu.toolbar-menu__list > button.menu__item.toolbar-menu__item--danger",
-    "reason": "seed 2026-12-15 (GS-46); the focus ring leaves out part of the field main.shell__main > div.menu.toolbar-menu__list: left (5 px), right (5 px), top (5 px), bottom (5 px)"
+    "reason": "seed 2026-12-15 (GS-44); the focus ring leaves out part of the field main.shell__main > div.menu.toolbar-menu__list: left (5 px), right (5 px), top (5 px), bottom (5 px)"
   },
   {
     "page": "roles",
@@ -5737,7 +5590,7 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "saved analysis",
@@ -5793,7 +5646,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "security settings",
@@ -5814,7 +5667,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "security settings",
@@ -5835,7 +5688,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "security settings",
@@ -5850,13 +5703,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "security settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "security settings",
@@ -5884,7 +5730,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server audit log",
@@ -5912,7 +5758,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server audit log",
@@ -5933,7 +5779,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server audit log",
@@ -5954,7 +5800,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server audit log",
@@ -5969,13 +5815,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "server audit log",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "server audit log",
@@ -6003,7 +5842,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server settings",
@@ -6031,7 +5870,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server settings",
@@ -6052,7 +5891,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server settings",
@@ -6073,7 +5912,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "server settings",
@@ -6088,13 +5927,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "server settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "server settings",
@@ -6122,7 +5954,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "service accounts",
@@ -6227,14 +6059,14 @@
     "width": 1280,
     "rule": "outside-frame",
     "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-51); cut by div.shell > main.shell__main on the bottom (60 px)"
+    "reason": "seed 2026-12-15 (GS-49); cut by div.shell > main.shell__main on the bottom (60 px)"
   },
   {
     "page": "settings search",
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings search",
@@ -6248,14 +6080,14 @@
     "width": 1500,
     "rule": "outside-frame",
     "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-51); cut by div.shell > main.shell__main on the bottom (60 px)"
+    "reason": "seed 2026-12-15 (GS-49); cut by div.shell > main.shell__main on the bottom (60 px)"
   },
   {
     "page": "settings search",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings search",
@@ -6269,14 +6101,14 @@
     "width": 2560,
     "rule": "outside-frame",
     "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-51); cut by div.shell > main.shell__main on the bottom (60 px)"
+    "reason": "seed 2026-12-15 (GS-49); cut by div.shell > main.shell__main on the bottom (60 px)"
   },
   {
     "page": "settings search",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings search",
@@ -6304,14 +6136,14 @@
     "width": 900,
     "rule": "outside-frame",
     "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-51); cut by div.shell > main.shell__main on the bottom (60 px)"
+    "reason": "seed 2026-12-15 (GS-49); cut by div.shell > main.shell__main on the bottom (60 px)"
   },
   {
     "page": "settings search",
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings transfer",
@@ -6472,7 +6304,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /account/shortcuts",
@@ -6486,7 +6318,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /account/shortcuts",
@@ -6500,7 +6332,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /account/shortcuts",
@@ -6535,7 +6367,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/org/alerting",
@@ -6878,7 +6710,7 @@
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-49); summary starts 13.6 px right of the text h3.about-notes__title"
+    "reason": "seed 2026-12-15 (GS-47); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -6906,21 +6738,21 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 1500,
     "rule": "edge-misaligned",
     "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-49); summary starts 13.6 px right of the text h3.about-notes__title"
+    "reason": "seed 2026-12-15 (GS-47); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -6941,21 +6773,21 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 2560,
     "rule": "edge-misaligned",
     "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-49); summary starts 13.6 px right of the text h3.about-notes__title"
+    "reason": "seed 2026-12-15 (GS-47); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -6976,21 +6808,21 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-49); summary starts 13.6 px right of the text h3.about-notes__title"
+    "reason": "seed 2026-12-15 (GS-47); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -7005,20 +6837,13 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-49); summary starts 13.6 px right of the text h3.about-notes__title"
+    "reason": "seed 2026-12-15 (GS-47); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -7046,14 +6871,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/about",
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/account-rules",
@@ -7165,7 +6990,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/alerting",
@@ -7186,7 +7011,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/alerting",
@@ -7207,7 +7032,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/alerting",
@@ -7222,13 +7047,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/alerting",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/alerting",
@@ -7256,7 +7074,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/backups",
@@ -7284,7 +7102,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/backups",
@@ -7305,7 +7123,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/backups",
@@ -7326,7 +7144,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/backups",
@@ -7341,13 +7159,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/backups",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/backups",
@@ -7375,7 +7186,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -7403,7 +7214,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -7424,7 +7235,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -7445,7 +7256,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -7460,13 +7271,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/cors",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/cors",
@@ -7494,7 +7298,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/email",
@@ -7561,13 +7365,6 @@
   },
   {
     "page": "settings: /admin/server/email",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "settings: /admin/server/email",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -7613,7 +7410,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/graph",
@@ -7634,7 +7431,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/graph",
@@ -7655,7 +7452,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/graph",
@@ -7670,13 +7467,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/graph",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/graph",
@@ -7704,7 +7494,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/map",
@@ -7768,13 +7558,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/map",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/map",
@@ -7862,13 +7645,6 @@
   },
   {
     "page": "settings: /admin/server/quotas",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "settings: /admin/server/quotas",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -7893,7 +7669,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -7921,14 +7697,14 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/registration",
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -7949,14 +7725,14 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/registration",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -7977,14 +7753,14 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/registration",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -7999,13 +7775,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/registration",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/registration",
@@ -8033,14 +7802,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "settings: /admin/server/registration",
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "settings: /admin/server/reports",
@@ -8104,13 +7873,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "settings: /admin/server/reports",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "settings: /admin/server/reports",
@@ -8138,7 +7900,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "setup, already done",
@@ -8338,13 +8100,6 @@
   },
   {
     "page": "sharing settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "sharing settings",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -8369,7 +8124,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "sign in",
@@ -8475,20 +8230,13 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "sign-in settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "sign-in settings",
     "width": 900,
     "rule": "controls-wrap",
     "element": "div.sso > div.tabs",
-    "reason": "seed 2026-12-15 (GS-47); 3 buttons on 2 lines"
+    "reason": "seed 2026-12-15 (GS-45); 3 buttons on 2 lines"
   },
   {
     "page": "sign-in settings",
@@ -8516,7 +8264,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "silences",
@@ -8657,13 +8405,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "storage settings",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "storage settings",
@@ -8691,7 +8432,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "team",
@@ -8755,13 +8496,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "team",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "team",
@@ -8845,7 +8579,7 @@
     "width": 360,
     "rule": "ring-partial",
     "element": "div.menu.toolbar-menu__list > button.menu__item.toolbar-menu__item--danger",
-    "reason": "seed 2026-12-15 (GS-46); the focus ring leaves out part of the field main.shell__main > div.menu.toolbar-menu__list: left (5 px), right (5 px), top (5 px), bottom (5 px)"
+    "reason": "seed 2026-12-15 (GS-44); the focus ring leaves out part of the field main.shell__main > div.menu.toolbar-menu__list: left (5 px), right (5 px), top (5 px), bottom (5 px)"
   },
   {
     "page": "teams",
@@ -8894,7 +8628,7 @@
     "width": 360,
     "rule": "edge-misaligned",
     "element": "div.trace > div.trace__bar",
-    "reason": "seed 2026-12-15 (GS-42); button.button.button--ghost starts 9 px right of the text h3.trace__title"
+    "reason": "seed 2026-12-15 (GS-40); button.button.button--ghost starts 9 px right of the text h3.trace__title"
   },
   {
     "page": "trace dashboard",
@@ -8915,7 +8649,7 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "trace dashboard",
@@ -9006,21 +8740,21 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.trace > div.trace",
-    "reason": "seed 2026-12-15 (GS-43); scrolls down (118 px) inside the page, which scrolls the same way (1618 px)"
+    "reason": "seed 2026-12-15 (GS-41); scrolls down (118 px) inside the page, which scrolls the same way (1618 px); the page grows by body > div"
   },
   {
     "page": "trace panel editor",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.trace-main > div.trace-grid",
-    "reason": "seed 2026-12-15 (GS-45); scrolls down (270 px) inside div.trace > div.trace, which scrolls the same way (118 px)"
+    "reason": "seed 2026-12-15 (GS-43); scrolls down (270 px) inside div.trace > div.trace, which scrolls the same way (118 px)"
   },
   {
     "page": "trace panel editor",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "trace panel editor",
@@ -9062,14 +8796,14 @@
     "width": 360,
     "rule": "edge-misaligned",
     "element": "div.query-editor.trace-query > div.trace-query__ql",
-    "reason": "seed 2026-12-15 (GS-40); button.button.button--ghost starts 9 px right of the text span.trace-query__ql-label"
+    "reason": "seed 2026-12-15 (GS-38); button.button.button--ghost starts 9 px right of the text span.trace-query__ql-label"
   },
   {
     "page": "trace search",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "div.query-editor.trace-query > fieldset.trace-query__tags",
-    "reason": "seed 2026-12-15 (GS-41); button.button.button--ghost starts 9 px right of the text legend.field__label"
+    "reason": "seed 2026-12-15 (GS-39); button.button.button--ghost starts 9 px right of the text legend.field__label"
   },
   {
     "page": "trace search",
@@ -9090,28 +8824,28 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
-    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px)"
+    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "trace search",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-15 (GS-31); scrolls down (181 px) inside the page, which scrolls the same way (805 px)"
+    "reason": "seed 2026-12-15 (GS-31); scrolls down (181 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "trace search",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.step-catalog__columns > div.step-catalog__left",
-    "reason": "seed 2026-12-15 (GS-34); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
+    "reason": "seed 2026-12-15 (GS-33); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
   },
   {
     "page": "trace search",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "trace search",
@@ -9125,14 +8859,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "trace span events",
     "width": 1280,
     "rule": "controls-wrap",
     "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-15 (GS-39); 4 buttons on 2 lines"
+    "reason": "seed 2026-12-15 (GS-37); 4 buttons on 2 lines"
   },
   {
     "page": "trace span events",
@@ -9153,7 +8887,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-44); scrolls down (85 px) inside the page, which scrolls the same way (624 px)"
+    "reason": "seed 2026-12-15 (GS-42); scrolls down (85 px) inside the page, which scrolls the same way (624 px); the page grows by body > div"
   },
   {
     "page": "trace span events",
@@ -9174,28 +8908,21 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
-    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px)"
-  },
-  {
-    "page": "trace span events",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
+    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "trace span events",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-44); scrolls down (85 px) inside the page, which scrolls the same way (624 px)"
+    "reason": "seed 2026-12-15 (GS-42); scrolls down (85 px) inside the page, which scrolls the same way (624 px); the page grows by body > div"
   },
   {
     "page": "trace span events",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "trace span events",
@@ -9209,14 +8936,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "trace waterfall",
     "width": 1280,
     "rule": "controls-wrap",
     "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-15 (GS-39); 4 buttons on 2 lines"
+    "reason": "seed 2026-12-15 (GS-37); 4 buttons on 2 lines"
   },
   {
     "page": "trace waterfall",
@@ -9237,7 +8964,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-44); scrolls down (85 px) inside the page, which scrolls the same way (624 px)"
+    "reason": "seed 2026-12-15 (GS-42); scrolls down (85 px) inside the page, which scrolls the same way (624 px); the page grows by body > div"
   },
   {
     "page": "trace waterfall",
@@ -9258,28 +8985,21 @@
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
-    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px)"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
+    "reason": "seed 2026-12-15 (GS-30); scrolls down (84 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "trace waterfall",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-44); scrolls down (85 px) inside the page, which scrolls the same way (624 px)"
+    "reason": "seed 2026-12-15 (GS-42); scrolls down (85 px) inside the page, which scrolls the same way (624 px); the page grows by body > div"
   },
   {
     "page": "trace waterfall",
     "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-15 (GS-36); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
+    "reason": "seed 2026-12-15 (GS-35); scrolls down (544 px) inside body > div.time-picker, which scrolls the same way (236 px)"
   },
   {
     "page": "trace waterfall",
@@ -9293,7 +9013,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "updates",
@@ -9321,14 +9041,14 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "updates",
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "updates",
@@ -9349,14 +9069,14 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "updates",
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "updates",
@@ -9377,14 +9097,14 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "updates",
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "updates",
@@ -9399,13 +9119,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "updates",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
   },
   {
     "page": "updates",
@@ -9433,14 +9146,14 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "updates",
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
   {
     "page": "usage",
@@ -9468,7 +9181,7 @@
     "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "usage",
@@ -9489,7 +9202,7 @@
     "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "usage",
@@ -9510,7 +9223,7 @@
     "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "usage",
@@ -9552,7 +9265,7 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px)"
+    "reason": "seed 2026-12-15 (GS-32); scrolls down (3018 px) inside the page, which scrolls the same way (1599 px); the page grows by div.ai-card__head > span.visually-hidden"
   },
   {
     "page": "users",
@@ -9647,13 +9360,6 @@
   },
   {
     "page": "users",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.select-popup > div.select-popup__list",
-    "reason": "seed 2026-12-15 (GS-32); scrolls down (438 px) inside the page, which scrolls the same way (3270 px)"
-  },
-  {
-    "page": "users",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -9685,6 +9391,6 @@
     "width": 900,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
-    "reason": "seed 2026-12-15 (GS-35); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
+    "reason": "seed 2026-12-15 (GS-34); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   }
 ]

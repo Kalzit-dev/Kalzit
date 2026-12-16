@@ -228,6 +228,13 @@ lines.push(
     "so they differ from run to run). The sweep saw one there: at 360 px the Explore tip's " +
     "buttons wrap under its text and start 15 px left of it.",
 );
+lines.push(
+  "- Fixed with the rules: with many data sources the Start page's source list made the page " +
+    "scroll behind the main area (a row's hidden status text was not anchored in its row). " +
+    "A list in a popup or dialog over the page that keeps its scrolling to itself " +
+    "(`overscroll-behavior: contain`, as the select and the command palette do) is not a " +
+    "scroll in scroll.",
+);
 lines.push("");
 lines.push("## Fix batches");
 lines.push("");

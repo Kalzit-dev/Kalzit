@@ -51,6 +51,20 @@ describe("scroll-in-scroll", () => {
     expect(judgeGlitch(nested({ allow: "a code editor scrolls its own text" }))).toEqual([]);
   });
 
+  it("leaves a popup's list over the page that keeps its scrolling to itself", () => {
+    expect(judgeGlitch(nested({ around: "the page", layered: true }))).toEqual([]);
+    expect(judgeGlitch(nested({ around: "the page", layered: false }))).toHaveLength(1);
+    expect(judgeGlitch(nested({ layered: true }))).toHaveLength(1);
+  });
+
+  it("names what makes the page itself scroll", () => {
+    expect(
+      judgeGlitch(
+        nested({ around: "the page", grownBy: "li.start__source > span.visually-hidden" }),
+      )[0]?.detail,
+    ).toContain("the page grows by li.start__source > span.visually-hidden");
+  });
+
   it("does not take an allow mark without a reason", () => {
     expect(judgeGlitch(nested({ allow: " " }))[0]?.detail).toContain("without a reason");
   });
