@@ -1596,6 +1596,8 @@ async fn a_suspended_report_is_taken_over_by_someone_with_its_rights() {
         .call(&editor, Method::POST, &format!("/reports/{secret_report}/takeover"), Some(json!({ "version": 1 })))
         .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{secret_report}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
     // An old version: nothing changes.
     let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version - 1 }))).await;
     assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
@@ -1654,7 +1656,8 @@ async fn a_takeover_needs_the_rights_the_report_needs() {
     t.advance(HOUR);
     assert_eq!(t.run(&Fake::default()).await, 1);
     // Someone who may write reports but not export data may not take over a report with CSV files.
-    let permissions = json!(["reports:read", "reports:write", "dashboards:read", "datasources:read", "datasources:query"]);
+    let permissions =
+        json!(["reports:read", "reports:write", "dashboards:read", "datasources:read", "datasources:query"]);
     let body = json!({ "name": "Berichte ohne Export", "description": "", "permissions": permissions });
     let r = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
@@ -1663,7 +1666,12 @@ async fn a_takeover_needs_the_rights_the_report_needs() {
     let r = t.call(&ida, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
     assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.takeover_no_export"), "{}", r.body);
     let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
-    assert_eq!((r.body["ownerId"].as_str(), r.body["version"].as_i64()), (Some(nora_id.as_str()), Some(1)), "{}", r.body);
+    assert_eq!(
+        (r.body["ownerId"].as_str(), r.body["version"].as_i64()),
+        (Some(nora_id.as_str()), Some(1)),
+        "{}",
+        r.body
+    );
     assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
     t.finish().await;
 }
