@@ -2,7 +2,8 @@ import { readPreference, writePreference } from "../../lib/storage";
 
 /**
  * The panel editor's splits as each user left them: the options pane's width, the preview's
- * height and whether the options pane is collapsed. Kept in this browser per account (there is
+ * height and whether the options pane is collapsed; and the width of the dashboard's inspector
+ * sheet. Kept in this browser per account (there is
  * no server preference for it); anything unreadable falls back to the defaults.
  */
 export interface EditorLayout {
@@ -12,6 +13,8 @@ export interface EditorLayout {
   preview?: number;
   /** The options pane is folded away. */
   collapsed?: boolean;
+  /** Width of the dashboard's inspector sheet in edit mode, in px; absent for the default. */
+  inspector?: number;
 }
 
 export const EDITOR_LAYOUT_KEY = "kalzit.editor.layout";
@@ -43,7 +46,9 @@ export function readEditorLayout(userId: string): EditorLayout {
   const layout: EditorLayout = {};
   const options = size(stored.options);
   const preview = size(stored.preview);
+  const inspector = size(stored.inspector);
   if (options !== undefined) layout.options = options;
+  if (inspector !== undefined) layout.inspector = inspector;
   if (preview !== undefined) layout.preview = preview;
   if (stored.collapsed === true) layout.collapsed = true;
   return layout;
