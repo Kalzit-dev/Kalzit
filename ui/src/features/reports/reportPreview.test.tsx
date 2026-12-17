@@ -124,6 +124,18 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     ).toBeTruthy();
   });
 
+  it("keeps other refusals of a test out of that note: they come as an error (D6)", async () => {
+    const { user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true };
+      s.areas.reports.testRefused = true;
+      s.areas.reports.testRefusedReason = "reports.test_needs_person";
+    });
+    await user.click(await screen.findByRole("button", { name: t("reports.previewPage.testRun") }));
+    expect(await screen.findByText(/server message for reports\.test_needs_person/)).toBeTruthy();
+    expect(screen.queryByText(t("reports.previewPage.testRefusedHint"))).toBeNull();
+  });
+
   it("says why the preview failed and offers to try again", async () => {
     open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
@@ -191,6 +203,27 @@ describe("the runs tab (board Redesign089, frame 7)", () => {
     expect(screen.getByRole("heading", { name: t("reports.runsPage.happened") })).toBeTruthy();
     expect(screen.getByText(t("reports.runsPage.secondAttempt"))).toBeTruthy();
     expect(screen.getByText(t("reports.runsPage.todo.attachment_too_large"))).toBeTruthy();
+  });
+
+  it("counts the whole last 30 days, loading the runs on to there, and no older ones", async () => {
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    open("/reports/r1/runs", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runsPageSize = 2;
+      s.areas.reports.runs.r1 = [1, 5, 10, 20, 29, 40].map((ago) =>
+        fakeRun(`y${ago}`, { scheduledFor: now - ago * day, createdAt: now - ago * day }),
+      );
+    });
+    const line = t("reports.runsPage.last30", {
+      summary: [
+        t("reports.runsPage.sumSent", { count: 5 }),
+        t("reports.runsPage.sumPartial", { count: 0 }),
+        t("reports.runsPage.sumFailed", { count: 0 }),
+        t("reports.runsPage.sumSkipped", { count: 0 }),
+      ].join(" · "),
+    });
+    await waitFor(() => expect(screen.getByText(line)).toBeTruthy());
   });
 
   it("names a test run as such", async () => {

@@ -31,6 +31,10 @@ export interface FakeReportsState {
   previews: ReportInput[];
   /** "Nur an mich senden" is refused: the caller may not read the dashboard (Redesign089 D6). */
   testRefused: boolean;
+  /** How many runs one page holds; the rest come with `nextCursor`, as on the server. */
+  runsPageSize: number;
+  /** The reason of that refusal; the caller's missing read access to the dashboard by default. */
+  testRefusedReason: string;
   /** What each panel comes to in a preview with `?outcome=true` (Redesign089 D5). */
   outcome: PanelOutcome[];
   sent: string[];
@@ -125,6 +129,8 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     previews: [],
     outcome: [],
     testRefused: false,
+    runsPageSize: 200,
+    testRefusedReason: "reports.test_no_dashboard",
     sent: [],
     paused: [],
   };
@@ -223,10 +229,16 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       const report = state.reports.find((item) => item.id === id);
       if (report === undefined) return refusal(404, "not_found");
       if (sub === "runs") {
-        return json(200, { items: state.runs[id] ?? [], nextCursor: null });
+        const all = state.runs[id] ?? [];
+        const from = Number(search.get("cursor") ?? "0");
+        const to = from + state.runsPageSize;
+        return json(200, {
+          items: all.slice(from, to),
+          nextCursor: to < all.length ? String(to) : null,
+        });
       }
       if (sub === "test") {
-        if (state.testRefused) return refusal(403, "forbidden", "reports.test_no_dashboard");
+        if (state.testRefused) return refusal(403, "forbidden", state.testRefusedReason);
         const run = fakeRun(`run-${next++}`, {
           trigger: "test" as ReportRun["trigger"],
           status: "queued",

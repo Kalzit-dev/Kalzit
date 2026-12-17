@@ -15,6 +15,7 @@ import { formatBytes } from "../../lib/bytes";
 import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { errorReason } from "../datasources/reasons";
 import {
   type PanelOutcome,
   previewWithOutcome,
@@ -145,15 +146,16 @@ function PreviewBody({
       showToast({ message: t("reports.previewPage.testQueued") });
       await queryClient.invalidateQueries({ queryKey: [REPORTS_KEY, orgId, "runs"] });
     },
-    // A test follows the recipients' rule (board Redesign089, D6): without read access to the
-    // dashboard the server refuses it with 403 and sends nothing; that stays on the page.
+    // A test follows the recipients' rule (board Redesign089, D6): refused for the caller's
+    // missing read access to the dashboard (`reports.test_no_dashboard`), nothing is sent and
+    // that stays on the page. Every other refusal is an error like any other.
     onError: (error) => {
-      if (!isApiError(error, "forbidden")) {
+      if (!noDashboardRead(error)) {
         showToast({ message: reportErrorText(t, error), error: true });
       }
     },
   });
-  const testRefused = test.isError && isApiError(test.error, "forbidden");
+  const testRefused = test.isError && noDashboardRead(test.error);
   const file = preview.data?.file;
   const mailBytes = preview.data?.mailBytes ?? 0;
   const outcome = preview.data?.outcome ?? null;
@@ -321,5 +323,12 @@ export function PanelOutcomes({ panels }: { panels: readonly PanelOutcome[] }) {
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** The test run was refused because the caller cannot read the report's dashboard. */
+function noDashboardRead(error: unknown): boolean {
+  return (
+    isApiError(error, "forbidden") && errorReason(error)?.reason === "reports.test_no_dashboard"
   );
 }

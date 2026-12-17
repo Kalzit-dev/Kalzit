@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { appRoute } from "../../app/baseRoutes";
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
+import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { NavTabs, TAB_CLASS } from "../../components/Tabs";
@@ -460,18 +461,19 @@ export function ReportPageFrame({
         onResume={() => !pause.isPending && pause.mutate(false)}
         onOnlyPdf={onOnlyPdf}
       />
-      {/* Only the description of the disabled "Send now" (aria-describedby reads hidden text):
-          hidden, it takes no box, so it cannot make the page scroll past the main area. */}
+      {/* Why "Send now" is off. A paused or suspended report says so in its notice above, so
+          there the reason is only the button's description (aria-describedby reads hidden text;
+          hidden, it takes no box). Reports switched off or no mail server: said on the page. */}
       {sendDisabled && owns ? (
-        <span hidden id={`${ids}-send-why`}>
-          {paused || stored.suspended !== null
-            ? t("reports.editor.sendNotRunning")
-            : t(
-                status?.enabled === false
-                  ? "reports.reason.disabled"
-                  : "reports.reason.mail_not_configured",
-              )}
-        </span>
+        paused || stored.suspended !== null || status === undefined ? (
+          <span hidden id={`${ids}-send-why`}>
+            {t("reports.editor.sendNotRunning")}
+          </span>
+        ) : (
+          <Hint id={`${ids}-send-why`}>
+            {t(status.enabled ? "reports.reason.mail_not_configured" : "reports.reason.disabled")}
+          </Hint>
+        )
       ) : null}
       {children}
       <SendDialog

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Fragment, useId } from "react";
+import { Fragment, useEffect, useId } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Page } from "../../components/Page";
@@ -136,8 +136,22 @@ function Runs({ stored }: { stored: Report }) {
     unit: "second",
     maximumFractionDigits: 1,
   });
-  // The last 30 days in one line: how many went out, in part, failed or were left out.
+  // The last 30 days in one line: how many went out, in part, failed or were left out. The runs
+  // come newest first; the pages are loaded on until one reaches past the 30 days, so the line
+  // counts all of them, not only the first page.
   const since = Date.now() - 30 * DAY_MS;
+  const last = items.at(-1);
+  const short =
+    runs.hasNextPage &&
+    !runs.isFetchingNextPage &&
+    !runs.isError &&
+    last !== undefined &&
+    (last.scheduledFor ?? last.createdAt) >= since;
+  // Once per page: the oldest run loaded so far names the page that asks for the next one.
+  const oldest = last?.id;
+  useEffect(() => {
+    if (short && oldest !== undefined) void runs.fetchNextPage();
+  }, [short, oldest, runs.fetchNextPage]);
   const recent = items.filter((run) => (run.scheduledFor ?? run.createdAt) >= since);
   const tally = (match: (run: ReportRun) => boolean) => recent.filter(match).length;
   const summary = [
