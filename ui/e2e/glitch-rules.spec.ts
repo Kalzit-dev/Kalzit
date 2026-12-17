@@ -57,7 +57,7 @@ const MAX_FIELD_RINGS = 300;
 /**
  * How long a dialog may take to show after its button (Share loads its code on the first open,
  * about 300 ms). A trigger that tells nothing about being open (`aria-haspopup="dialog"` without
- * `aria-expanded`) is waited on until its dialog shows: measured before, the state was the page
+ * `aria-expanded`) is waited on until its dialog shows, or skipped: measured before, the state was the page
  * without it, and the Escape that closes it came before it, so it stayed open over the next
  * widths and swallowed every click there.
  */
@@ -328,19 +328,24 @@ async function openTrigger(page: Page, scope: string, wanted: TriggerKey): Promi
     () => false,
   );
   if (!clicked) return null;
-  if (opensDialog) {
-    await page
+  // A dialog that never showed is no opened state: skipped, as a click that failed.
+  const shown =
+    !opensDialog ||
+    (await page
       .locator(".dialog-backdrop")
       .nth(dialogsBefore)
       .waitFor({ state: "visible", timeout: DIALOG_OPEN_MS })
-      .catch(() => {});
-  }
+      .then(
+        () => true,
+        () => false,
+      ));
   await settle(page);
   if (page.url() !== url) {
     await page.goBack();
     await settle(page);
     return null;
   }
+  if (!shown) return null;
   return wanted.label === "" ? wanted.key : wanted.label;
 }
 
