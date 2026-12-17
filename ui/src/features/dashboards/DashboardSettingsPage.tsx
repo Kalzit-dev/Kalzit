@@ -3,19 +3,19 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   type ComponentProps,
   type KeyboardEvent,
-  lazy,
   type ReactNode,
-  Suspense,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
+import { ApiError } from "../../api/client";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Icon } from "../../components/Icon";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useOrgPermissions } from "../../org/useOrg";
+import { LoadState } from "../admin/components/Section";
 import { datasourcesQuery, kindsQuery } from "../datasources/api";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
 import { emptyQuery } from "../datasources/queryKinds";
@@ -57,14 +57,17 @@ import type { VariableDependencies } from "./VariableDependencies";
 import { AdhocVariableForm, DatasourceVariableForm, SwitchVariableForm } from "./VariableKindForms";
 import { AllOptionEditor, QueryVariableOptions, VariablePreview } from "./VariableOptionsEditor";
 import { initialVariables } from "./Variables";
+import type { VersionHistory } from "./VersionsPage";
 import "./dashboards.css";
 import "./dashboardTools.css";
 import { Checkbox } from "../../components/Checkbox";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Select } from "../../components/Select";
 
-// The history is its own page as well; it loads only when its section opens.
-const VersionHistory = lazy(() =>
+// The history is its own page as well; it loads only when its section opens. A piece of its own:
+// should its code be gone (a tab older than an update), the section says so in its place and
+// the unsaved settings stay, rather than the whole page giving way to the error page.
+const VERSION_HISTORY = pieceSource<ComponentProps<typeof VersionHistory>>(() =>
   import("./VersionsPage").then((m) => ({ default: m.VersionHistory })),
 );
 
@@ -608,14 +611,17 @@ export function DashboardSettingsPage({
       body = (
         <div className="dash-settings__versions">
           <p className="field__hint">{t("dashboards.settingsPage.versionsText", { version })}</p>
-          <Suspense fallback={<p className="loading">{t("common.loading")}</p>}>
-            <VersionHistory
-              orgId={orgId}
-              dashboardId={dashboardId}
-              embedded
-              unsaved={dirty || unsaved}
-            />
-          </Suspense>
+          <LazyPiece
+            source={VERSION_HISTORY}
+            props={{ orgId, dashboardId, embedded: true, unsaved: dirty || unsaved }}
+            pending={<p className="loading">{t("common.loading")}</p>}
+            failed={(retry) => (
+              <LoadState
+                error={new ApiError("network", 0, "chunk failed to load")}
+                onRetry={retry}
+              />
+            )}
+          />
         </div>
       );
       break;

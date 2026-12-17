@@ -1,0 +1,23 @@
+[
+  {
+    "page": "alert history",
+    "width": 360,
+    "rule": "box-outside-frame",
+    "element": "div.alert-timeline__axis > span",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); runs past the frame of div.page > section.alert-card.alert-pad on the right (3 px) (light)"
+  },
+  {
+    "page": "data sources",
+    "width": 360,
+    "rule": "box-outside-frame",
+    "element": "label.check-target > input.checkbox__box",
+    "reason": "seed 2026-12-15 (TG-2); runs past the frame of tr > th.ds-table__check on the right (2.5 px) (light)"
+  },
+  {
+    "page": "data sources",
+    "width": 360,
+    "rule": "box-outside-frame",
+    "element": "th.ds-table__check > label.check-target",
+    "reason": "seed 2026-12-15 (TG-2); runs past the frame of tr > th.ds-table__check on the right (8 px) (light)"
+  }
+]

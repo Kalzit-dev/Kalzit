@@ -18,7 +18,7 @@ checks of one box at a time (overflow, overlap) cannot see. The kit components m
 | `data-layout="popup"`                                                            | `Menu`, the `Select` popup, `Dialog`                           | `popup-outside-viewport`, `popup-away-from-trigger` (more than 24 px from the control that opened it)                              |
 
 `layout-rules.spec.ts` runs them on every main page (`support/pages.ts`) and on an organization
-and a team page, at 360, 768, 1280 and 2560 px, in the light and the dark theme, and once more with
+and a team page, at 360, 768, 900, 1280, 1500 and 2560 px, in the light and the dark theme, and once more with
 the first menu of the header's actions open. It measures once the page holds still (two
 measurements a frame apart agree), in the page (`measureLayout`), and judges the boxes in Node
 (`judge`), so the rules are plain functions with unit tests (`support/layout-rules.test.ts`, run
@@ -45,6 +45,131 @@ list sorted, unique and pointing at real rules and widths.
 4. Run `layout-rules.spec.ts`; list what main shows in `layout-rules.known.json` with findings in
    `docs/quality/ui/sentinels.md`, or fix it in the same pull request.
 
+## Focus rings and frames
+
+Two geometric rules (`support/frame-rules.ts`, unit tests in `support/frame-rules.test.ts`) run
+on every page of the sweep's list (`sweep/pages.ts`, held against the router), each in a spec of
+its own with a ratchet list beside it (`<spec>.known.json`, same format and rules as
+`layout-rules.known.json`):
+
+| Spec                  | Rule                | What it checks                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `focus-rings.spec.ts` | `ring-clipped`      | The focus ring (outline with its offset, or a box-shadow with a spread) lies inside every ancestor that clips (`overflow` not `visible`, `contain: paint`), at 1280 and 1500 px, in three states: Tab through the page; a click on the entry of the current page, then ArrowDown; `element.focus()` on every focusable element after a key press. An element scrolled half out of its list is not counted. |
+| `frames.spec.ts`      | `box-outside-frame` | Every element lies inside the padding box of its nearest ancestor that draws a frame on that side (a border, a background of its own, a shadow), at 360, 900, 1280, 1500 and 2560 px. Positioned content (popups, badges), the inside of SVG and canvas, and sides that clip are left out.                                                                                                                 |
+
+Four pages of each run in the fast gate (`@smoke`: general settings, account, Start, a
+dashboard); the rest in the full suite.
+
+To seed or update one of these lists after a rule or a fix, run its spec with the JSON reporter
+and let `tools/reseed-known.mjs` take the ratchet's messages over (new entries get the reason
+you give, fixed ones go):
+
+```sh
+PLAYWRIGHT_JSON_OUTPUT_NAME=run.json npx playwright test -c e2e/playwright.config.ts \
+  --project chromium --reporter=list,json e2e/focus-rings.spec.ts
+node e2e/tools/reseed-known.mjs run.json e2e/focus-rings.known.json "seed 2026-12-15 (TG-1)"
+```
+
+## Glitch rules
+
+`support/glitch-rules.ts` holds the geometric checks for the glitches people find by eye (owner
+decision of 2026-12-15), measured in the page and judged in Node like the layout rules (unit
+tests in `support/glitch-rules.test.ts`):
+
+| Rule               | What it reports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scroll-in-scroll` | An element that scrolls on an axis inside a scroll container (`overflow: auto` or `scroll`) on the same axis, whether or not that container has something to scroll now, or inside the page while the page scrolls. Also a visually hidden text placed against a box past its scrolling ancestor: once that content is long, it makes the page scroll. Allowed where an element on the way says why: `data-scroll-nested="<reason>"` (the code editor, a panel's body), and for a list in a layer over the page (a popup, a dialog) that keeps its scrolling to itself (`overscroll-behavior: contain`). |
+| `ring-partial`     | A focused field whose ring does not go round the field: a bordered box a little larger than the ringed element (the ring on the input, the frame on its wrapper), or an icon beside it in the same row.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `double-frame`     | A button or chip alone in a framed box only a little larger than itself (at most 16 px on each side), with uneven room (more than 3 px apart) or a frame of its own.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `overlap`          | Two visible in-flow siblings (controls, texts, pictures) on top of each other by more than 2 px both ways.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `text-clipped`     | Text cut by its own box (`overflow: hidden` or `clip`) without `text-overflow: ellipsis`, or cut at the bottom without a line clamp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `outside-frame`    | An element drawn past (or cut by) its dialog, a popup (menu, listbox, popover, dialog) cut by a box that clips, or a popup past the viewport.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `pane-too-tall`    | A framed pane, popover, dialog or section at least 200 px high whose lowest 40 % (and at least 120 px) are empty, unless it says it fills: `data-layout-fill="<reason>"`.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `edge-misaligned`  | A box's text and the controls above or below it start 2 px or more, but less than 24 px, apart (a ghost button's label indented against the text over it).                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `stray-close`      | A "Close" below a dialog's or pane's title row: the X belongs in the title, footers hold real actions (owner decision of 2026-12-04).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `controls-wrap`    | At 768 px and wider: two to four buttons of a group broken over lines, or a short button label on two lines.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+`glitch-rules.spec.ts` runs them on every page of the sweep's list and on the opened states of
+`support/glitch-states.ts` (the dashboard Add pane, the graph canvas and its "Most important
+nodes" pane, the command palette), at 360, 900, 1280, 1500 and 2560 px, light and dark. On each
+page it also opens the menus, pickers, popovers and disclosures of the main area (on Start those
+of the shell too), up to six, one by one at 360 and 1280 px, and checks each in both themes. The
+focus rings are measured in the light theme. Help tips are left out: whether one shows depends on
+what the owner account, shared by the guard specs' workers, has seen before, so a page would differ
+from run to run.
+
+The pages hold the guard seed and nothing else (see "Guard server" below). Beyond that, the rules
+are written so that the amount of data does not decide a finding: a scroll inside scroll
+counts against its scroll container whether or not the container has something to scroll now, and
+when the page itself scrolls because a hidden text escapes its scroller, the finding is that text
+(the cause), not the scroller that happens to overflow. The triggers of a page are collected once,
+before any opens, and opened by a key (where they sit and their name without the rows' own names),
+one per key, so a list of row menus is one trigger and the same ones open in every run.
+
+What the rules do not see: shadow DOM is not entered, and a box under `transform: scale` is taken
+as drawn (its scaled size). The states that need the test plugin ("graph canvas", "graph most
+important nodes") are skipped without `KALZIT_E2E_PLUGIN_BINARY`.
+
+Every test is tagged `@glitch`. The full suite runs all of them (`--grep @glitch` runs only
+these); the fast gate runs the `@smoke` subset: Start, a dashboard, general settings, account, the
+Add pane and "Most important nodes". The list `glitch-rules.known.json` is the ratchet, as above;
+its reasons name the finding (`GS-<n>`) in `docs/quality/ui/glitch-sweep-2026-12-15.md`.
+
+A full sweep with pictures writes every finding and a screenshot with the found elements outlined
+(`<kz-ci>` is the local CI folder outside the repository; the findings file names screenshots by
+that placeholder):
+
+```sh
+KALZIT_GLITCH_SWEEP=<kz-ci>/glitch-sweep npx playwright test \
+  -c e2e/playwright.config.ts --project chromium --grep @glitch
+node e2e/tools/glitch-sweep-report.mjs <kz-ci>/glitch-sweep \
+  ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
+```
+
+## Guard server
+
+The specs with a known list (`glitch-rules`, `focus-rings`, `frames`, `layout-rules`,
+`stale-chunk`; the guard specs) measure on a server of their own, so their lists hold the same in
+the fast gate, in the full suite and in a run of the guard specs alone. On the run's server every
+other spec adds what it needs as it goes (plugins and trusted keys, alert rules and their
+history, sources, dashboards in the trash, members), and those are shared: a page there holds
+whatever ran before it, so a list seeded in one kind of run failed in another (the full suite on
+main of 2026-12-15 with #691).
+
+- `global-setup-guarded.ts` (the global setup of `playwright.config.ts`) starts the run's server
+  and, beside it, the guard server: the same binary and settings, a folder, data directory and
+  fixtures of its own below the run folder (`global-setup.ts`, `startGuardServer`; its log is
+  `server-guard.log`).
+- `guard.setup.ts`, in the setup project beside the first run, seeds it once and in order: the
+  owner (the same account and organization name as on the run's server), the route seed's world
+  and records (`support/routeSeed.ts`), an alert rule that fires on the dashboard's panel, one
+  without data, a dashboard in the trash, the layout rules' team, and the test plugin with its
+  trusted key, source and graph dashboard when `KALZIT_E2E_PLUGIN_BINARY` names it (CI always
+  builds it; locally build `plugin-api/test-plugin` as well, or the plugin pages show no plugin and
+  their entries count as fixed). Server-wide values are pinned there: public sharing on, and the
+  shortest rule interval at 10 s, so the setup waits until every rule was evaluated and holds the
+  state it keeps (firing, no data, OK) before the guard specs start. Names have no random suffix
+  (`KALZIT_E2E_STABLE_NAMES`), so they are the same in every run.
+- A guard spec says `test.use({ guardServer: true })`. That worker option gives its tests workers
+  of their own and the seed's `world`; for each of its tests the fixture `guardEnv` points the e2e
+  variables (`KALZIT_E2E_URL`, `KALZIT_E2E_RUN`, the fixture folders) at the guard server
+  (`support/guard-server.ts`) and puts them back when the test ends, since Playwright hands what a
+  setup project's worker leaves in the environment to the workers started after it. The guard
+  specs only open and read; anything a new guard spec has to make belongs in `guard.setup.ts`.
+
+When a list changes because the seed changed, reseed it from a run of the guard specs as below;
+a run of the guard specs alone and the full suite give the same list.
+
+## Stale chunks
+
+`stale-chunk.spec.ts` (`@smoke`) opens a page, then answers 404 for every file under `/assets/`
+the page has not loaded (what a release does to a tab opened before it), and follows a link to a
+page in another part. Within 10 s the page shows the new page (a reload loads the new build: from
+the first new document on, every file is there again) or a message with a way out; never an empty
+`main`, never the old page frozen. Each case also has to meet a missing file, or it proves
+nothing. A case that does not hold yet is listed in `stale-chunk.known.json` with its reason; it
+must then still fail, and once it holds the test fails until the entry is removed.
+
 ## Glitch sentinels
 
 `support/glitches.ts` and the `glitches` fixture in `support/test.ts` watch every test, without
@@ -58,6 +183,8 @@ changes to the specs. A probe in every document (an init script) records:
 | `scroll-jump`       | A scroll of 200 px or more with no input and no route change in the second before and no input in the 500 ms after (Playwright scrolls an element into view, then clicks)                                               |
 | `error-toast`       | An error toast                                                                                                                                                                                                          |
 | `duplicate-request` | The same POST, PUT, PATCH or DELETE (address and body) twice within one second in one document of a page (a route change inside the app stays in it); POSTs to `READ_ONLY_POST_ROUTES` are left out                     |
+| `chunk-load-failed` | A file of the app the server did not find (404 under `/assets/`), Vite's `vite:preloadError`, or a rejected import ("dynamically imported module", "Unable to preload"); gates from the start                           |
+| `blank-main`        | `main` (or the body, on pages without one) without visible text or a picture 4 s after a navigation (a new document or a route change); reports only until calibrated                                                   |
 
 The thresholds are fixed (`THRESHOLDS`), far from what a healthy page does, so a busy machine does
 not change the verdict. Records go to the runner as they happen and are read once more from the
@@ -88,7 +215,7 @@ Every run writes `glitches.json` and `glitches.md` into its output folder (`e2e/
 findings the run did not show (fixed, or a page the run did not visit) and the declarations that
 matched nothing. Each test counts once, also when it ran again.
 
-All categories report only. `GATING` in `support/glitch-policy.ts` switches a category to failing
+All categories but `chunk-load-failed` report only (a consistent build never misses one of its own files, so that one gates from the start; `stale-chunk.spec.ts` declares what it provokes). `GATING` in `support/glitch-policy.ts` switches a category to failing
 the test that causes a new finding; a unit test allows that only once the category has no known
 findings left. So: fix the known findings of a category, remove their entries, then switch it on.
 A category in `UNCALIBRATED` may not gate at all: `long-frame` stays there until its threshold is

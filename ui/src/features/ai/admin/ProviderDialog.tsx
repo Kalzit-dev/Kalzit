@@ -3,8 +3,10 @@ import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
+import { Notice } from "../../../components/Notice";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { ConfirmDialog, Dialog } from "../../admin/components/Dialog";
 import { errorText } from "../../admin/errors";
@@ -33,7 +35,15 @@ import "./ai-admin.css";
 import { Select } from "../../../components/Select";
 
 /** The fields of the dialog, in their order on the page (the first bad one gets focus). */
-const FIELDS = ["name", "baseUrl", "apiKey", "model", "tokenLimitField"] as const;
+const FIELDS = [
+  "name",
+  "baseUrl",
+  "apiKey",
+  "model",
+  "tokenLimitField",
+  "caCert",
+  "tlsSkipVerify",
+] as const;
 type Field = (typeof FIELDS)[number];
 type FieldErrors = Partial<Record<Field, string>>;
 
@@ -60,9 +70,16 @@ function testField(
   if (
     reason === "ai.provider_unauthorized" ||
     reason === "ai.key_unreadable" ||
-    reason === "ai.key_required"
+    reason === "ai.key_required" ||
+    reason === "ai.key_resend_on_tls_change"
   ) {
     return "apiKey";
+  }
+  if (reason === "ai.ca_cert_invalid") {
+    return "caCert";
+  }
+  if (reason === "ai.tls_skip_needs_https") {
+    return "tlsSkipVerify";
   }
   if (
     reason === "ai.provider_unreachable" ||
@@ -161,6 +178,8 @@ export function ProviderDialog({
       ? (provider?.tokenLimitField as TokenLimitField)
       : "auto",
   );
+  const [caCert, setCaCert] = useState(provider?.caCert ?? "");
+  const [tlsSkipVerify, setTlsSkipVerify] = useState(provider?.tlsSkipVerify === true);
   const [isDefault, setIsDefault] = useState(provider?.isDefault ?? false);
   // The provider as stored: the one being changed (newer after a version conflict).
   const [saved, setSaved] = useState<AiProvider | null>(provider ?? null);
@@ -170,12 +189,17 @@ export function ProviderDialog({
   const [testResult, setTestResult] = useState<AiProviderTest | null>(null);
   const [busy, setBusy] = useState<"test" | "save" | "delete" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const refs: Record<Field, RefObject<HTMLInputElement | HTMLButtonElement | null>> = {
+  const refs: Record<
+    Field,
+    RefObject<HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement | null>
+  > = {
     name: useRef<HTMLInputElement>(null),
     baseUrl: useRef<HTMLInputElement>(null),
     apiKey: useRef<HTMLInputElement>(null),
     model: useRef<HTMLInputElement>(null),
     tokenLimitField: useRef<HTMLButtonElement>(null),
+    caCert: useRef<HTMLTextAreaElement>(null),
+    tlsSkipVerify: useRef<HTMLInputElement>(null),
   };
   /** Shows the errors at their fields and moves focus to the first bad one. */
   function markFields(errors: FieldErrors) {
@@ -189,6 +213,13 @@ export function ProviderDialog({
   const editing = provider !== undefined;
   const openai = kind === "openai";
   const targetMoved = saved?.apiKeySet === true && baseUrl.trim() !== saved.baseUrl;
+  // The CA as it would be stored: trimmed, none when empty.
+  const caCertValue = caCert.trim() === "" ? null : caCert.trim();
+  const caChanged = caCertValue !== ((saved?.caCert ?? "").trim() || null);
+  const skipChanged = tlsSkipVerify !== (saved?.tlsSkipVerify === true);
+  // The stored key goes to a server verified another way only when it is entered again.
+  const tlsNeedsKey =
+    saved?.apiKeySet === true && (caChanged || (tlsSkipVerify && saved.tlsSkipVerify !== true));
 
   function changes(stored: AiProvider): AiProviderPatch | null {
     const patch: AiProviderPatch = { expectedUpdatedAt: stored.updatedAt };
@@ -214,6 +245,14 @@ export function ProviderDialog({
     }
     if (openai && tokenLimitField !== stored.tokenLimitField) {
       patch.tokenLimitField = tokenLimitField;
+      any = true;
+    }
+    if (caChanged) {
+      patch.caCert = caCertValue;
+      any = true;
+    }
+    if (skipChanged) {
+      patch.tlsSkipVerify = tlsSkipVerify;
       any = true;
     }
     if (leavesNetwork !== (stored.leavesNetwork ?? "auto")) {
@@ -256,6 +295,8 @@ export function ProviderDialog({
         ...(apiKey === "" ? {} : { apiKey }),
         ...(openai ? { tokenLimitField } : {}),
         leavesNetwork,
+        ...(caCertValue === null ? {} : { caCert: caCertValue }),
+        ...(tlsSkipVerify ? { tlsSkipVerify: true } : {}),
         verify: true,
       });
     } else {
@@ -267,7 +308,9 @@ export function ProviderDialog({
         patch.baseUrl !== undefined ||
         patch.model !== undefined ||
         patch.apiKey !== undefined ||
-        patch.tokenLimitField !== undefined;
+        patch.tokenLimitField !== undefined ||
+        patch.caCert !== undefined ||
+        patch.tlsSkipVerify !== undefined;
       stored = await updateAiProvider(
         scope,
         saved.id,
@@ -289,6 +332,9 @@ export function ProviderDialog({
       model: model.trim(),
       ...(removeKey ? { apiKey: null } : apiKey === "" ? {} : { apiKey }),
       ...(openai ? { tokenLimitField } : {}),
+      // Absent: as stored (none and off for a new provider).
+      ...(caChanged ? { caCert: caCertValue } : {}),
+      ...(skipChanged ? { tlsSkipVerify } : {}),
     };
   }
 
@@ -387,11 +433,13 @@ export function ProviderDialog({
     ? t("ai.admin.dialog.keyRemoved")
     : targetMoved && apiKey === ""
       ? t("ai.admin.dialog.keyResend")
-      : saved?.apiKeySet === true
-        ? t("ai.admin.dialog.keyStoredHint")
-        : kind === "anthropic"
-          ? t("ai.admin.dialog.keyRequired")
-          : t("ai.admin.dialog.keyOptional");
+      : tlsNeedsKey && apiKey === ""
+        ? t("ai.admin.dialog.keyResendTls")
+        : saved?.apiKeySet === true
+          ? t("ai.admin.dialog.keyStoredHint")
+          : kind === "anthropic"
+            ? t("ai.admin.dialog.keyRequired")
+            : t("ai.admin.dialog.keyOptional");
 
   return (
     <>
@@ -581,6 +629,50 @@ export function ProviderDialog({
                 </Select>
               </DialogField>
             ) : null}
+          </div>
+          <DialogField
+            id={`${ids}-ca`}
+            label={t("datasources.settings.caCert")}
+            hint={t("ai.admin.dialog.caCertHint")}
+            error={fieldErrors.caCert}
+          >
+            <Textarea
+              ref={refs.caCert as RefObject<HTMLTextAreaElement>}
+              id={`${ids}-ca`}
+              mono
+              rows={3}
+              value={caCert}
+              placeholder="-----BEGIN CERTIFICATE-----"
+              spellCheck={false}
+              autoComplete="off"
+              aria-invalid={fieldErrors.caCert === undefined ? undefined : true}
+              aria-describedby={describedBy(`${ids}-ca`, true, fieldErrors.caCert)}
+              onChange={(event) => setCaCert(event.currentTarget.value)}
+            />
+          </DialogField>
+          <div>
+            <Checkbox
+              ref={refs.tlsSkipVerify as RefObject<HTMLInputElement>}
+              id={`${ids}-tls-skip`}
+              label={t("datasources.settings.tlsSkipVerify")}
+              description={t("datasources.tlsTrust.skipHint")}
+              checked={tlsSkipVerify}
+              aria-invalid={fieldErrors.tlsSkipVerify === undefined ? undefined : true}
+              aria-describedby={
+                fieldErrors.tlsSkipVerify === undefined ? undefined : `${ids}-tls-skip-error`
+              }
+              onChange={(event) => setTlsSkipVerify(event.currentTarget.checked)}
+            />
+            {fieldErrors.tlsSkipVerify === undefined ? null : (
+              <Notice tone="danger" id={`${ids}-tls-skip-error`} role="alert">
+                {fieldErrors.tlsSkipVerify}
+              </Notice>
+            )}
+            <div role="status">
+              {tlsSkipVerify ? (
+                <Notice tone="warning">{t("ai.admin.dialog.tlsSkipWarning")}</Notice>
+              ) : null}
+            </div>
           </div>
           <DialogField
             id={`${ids}-network`}

@@ -6,7 +6,7 @@ Kalzit ist ein einziges Programm, `kalzit`, mit eingebauter Weboberfläche. Unte
 du das deb- oder rpm-Paket, das es als systemd-Dienst ausführt; unter Windows installierst du es mit
 dem MSI-Paket als Dienst ([Windows](#windows)); oder du startest es als Container-Image
 ([Docker](#docker)); oder du baust das Programm aus dem Quellcode und startest es direkt oder als
-Dienst (siehe die [README](../../../README.md#quick-start) und „Running as a service“ in
+Dienst (siehe die [README](../../../README.md#installation) und „Running as a service“ in
 [ARCHITECTURE](../../ARCHITECTURE.md#running-as-a-service)). Nach der Installation geht es mit
 [Erste Schritte](getting-started.md) weiter. HTTPS, mit deinem eigenen Zertifikat oder einem von
 Let's Encrypt, beschreibt [HTTPS und Zertifikate](https.md).
