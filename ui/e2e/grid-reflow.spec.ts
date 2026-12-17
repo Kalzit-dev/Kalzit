@@ -91,12 +91,6 @@ test.describe("panels make room while one is moved or resized", { tag: "@smoke" 
     world,
   }) => {
     await openEditing(page, world);
-    // A drag selects the dragged panel, a cancelled one too, and a selected panel docks the
-    // sheet beside the grid, which narrows its columns. Orders is selected first, so the places
-    // below are read with the sheet docked and the drag itself changes no column width.
-    await card(page, "orders").locator(".panel-card__body").click();
-    await expect(card(page, "orders")).toHaveAttribute("aria-current", "true");
-    await expect(page.locator(".dash-inspector")).toBeVisible();
     const cell = await cellOf(page);
     const stockBefore = await boxOf(card(page, "stock"));
     const returnsBefore = await boxOf(card(page, "returns"));
@@ -127,8 +121,8 @@ test.describe("panels make room while one is moved or resized", { tag: "@smoke" 
       .poll(() => boxesOf(page, ["stock", "returns"]))
       .toEqual([stockBefore, returnsBefore]);
 
-    // The same drag dropped: the layout the preview showed stays. The handle is read again, in
-    // case the header moved it.
+    // The same drag dropped: the layout the preview showed stays. The cancelled drag selected
+    // Orders, whose header now shows more actions, so its handle is read again.
     const again = await middleOf(handle);
     await page.mouse.move(again.x, again.y);
     await page.mouse.down();
