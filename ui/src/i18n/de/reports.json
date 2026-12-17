@@ -189,5 +189,20 @@
   "reports.reason.time_unit_unsupported": "Geschäftsjahre und -quartale gehen in Berichten nicht.",
   "reports.reason.time_range_reversed": "Der Zeitraum endet vor seinem Anfang.",
   "reports.reason.results_too_large": "Die Ergebnisse sind zu groß für einen Bericht.",
-  "reports.reason.panel_link_missing": "Ein Bibliothekspanel oder eine Auswertung fehlt."
+  "reports.reason.panel_link_missing": "Ein Bibliothekspanel oder eine Auswertung fehlt.",
+  "reports.sentence.text": "{when} ({zone}) geht {what} als {format} an {recipients}, mit dem Zeitraum {range}.",
+  "reports.sentence.daily": "Jeden Tag um {time}",
+  "reports.sentence.weekly": "Jeden {days} um {time}",
+  "reports.sentence.monthly": "Am {day}. jedes Monats um {time}",
+  "reports.sentence.cron": "Nach dem Ausdruck {expression}",
+  "reports.sentence.noDashboard": "ein Dashboard",
+  "reports.sentence.whole": "„{dashboard}“",
+  "reports.sentence.panel": "1 Panel aus „{dashboard}“",
+  "reports.sentence.panels": "{count} Panels aus „{dashboard}“",
+  "reports.sentence.format.pdf": "PDF",
+  "reports.sentence.format.csv": "CSV",
+  "reports.sentence.format.both": "PDF und CSV",
+  "reports.sentence.nobody": "noch niemanden",
+  "reports.sentence.recipient": "1 Empfänger",
+  "reports.sentence.recipients": "{count} Empfänger"
 }
