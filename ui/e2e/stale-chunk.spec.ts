@@ -75,13 +75,18 @@ async function outcome(page: Page, target: string, before: string): Promise<stri
       if (alert !== undefined) {
         return "recovery";
       }
+      const main = document.querySelector("main");
+      // A page whose body is still a piece on its way (a settings section) is not shown yet:
+      // its title stands before the body has arrived or failed.
+      if (main !== null && [...main.querySelectorAll(".loading")].some(visible)) {
+        return "loading";
+      }
       const heading =
         document.querySelector("#settings-section-title") ?? document.querySelector("main h1");
       const title = (heading?.textContent ?? "").trim();
       if (location.pathname.endsWith(target) && visible(heading) && title !== before) {
         return "page";
       }
-      const main = document.querySelector("main");
       const scope = main ?? document.body;
       // biome-ignore lint/performance/useDomNodeTextContent: hidden text does not count as shown
       if (scope.innerText.trim() === "") {
@@ -105,6 +110,9 @@ for (const one of CASES) {
     consoleGuard.allow(/status of 404.*\/assets\//);
     consoleGuard.allow(/Failed to load resource.*\/assets\//);
     consoleGuard.allow(/dynamically imported module|Unable to preload|error loading dynamically/);
+    // A piece of the page (a section's body) that cannot be imported falls back in its place;
+    // React reports the error its boundary caught (components/LazyPiece.tsx).
+    consoleGuard.allow(/^error: PieceLoadError: a lazily loaded piece could not be imported\n/);
     glitches.allow("chunk-load-failed", /\/assets\/|preload|dynamically imported/, "provoked");
 
     await page.setViewportSize({ width: 1280, height: 900 });
