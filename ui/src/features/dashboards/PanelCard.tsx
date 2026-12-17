@@ -622,10 +622,12 @@ export function PanelCard({
       }
       swallowClick();
       setDragging(null);
-      // A dragged panel is the selected one. Selected here, with the drop, not by the click the
+      // A dropped panel is the selected one. Selected here, with the drop, not by the click the
       // browser sends after the release: that click came while the drop's transition was still
       // pending, so React drew the whole dashboard for it at once (one long task per drop,
-      // 52 to 68 ms at 4x CPU throttling).
+      // 52 to 68 ms at 4x CPU throttling). A drag cancelled with Escape or dropped back where it
+      // started changes nothing, the selection included: selecting would dock the sheet and
+      // narrow the grid.
       const select = edit.selected ? undefined : edit.onSelect;
       const landing = landingRef.current ?? next;
       landingRef.current = null;
@@ -638,7 +640,6 @@ export function PanelCard({
         card?.style.removeProperty("translate");
         card?.style.removeProperty("width");
         card?.style.removeProperty("height");
-        select?.();
         return;
       }
       // The card stands in its new cell in this frame (the drop's offset goes with it) and the

@@ -13,8 +13,10 @@
  *   row's actions).
  * - `data-layout="one-line"`: a control whose label stays on one line inside it (Button).
  * - `data-layout="popup"`: something drawn over the page (Menu, the Select popup, Dialog).
- * - `data-layout="sheet"`: a side sheet over the page's content (the dashboard inspector's
- *   drawer). Every sticky part of the content it overlaps lies under it.
+ * - `data-layout="sheet"`: a side sheet beside or over the page's content (the dashboard
+ *   inspector, docked as a column beside the panels in edit mode). Docked, it overlaps nothing
+ *   and the rule has nothing to judge; wherever it does overlap the content (a sticky bar
+ *   reaching under it), every sticky part it overlaps lies under it.
  * - `data-layout="panel"`: a dashboard panel. It lies whole inside the window and inside every
  *   box that clips it, sideways: nothing of it is cut off at the left or right.
  * - `data-layout="pane"`: a pane inside a panel below the panel's own toolbar (the graph's style
