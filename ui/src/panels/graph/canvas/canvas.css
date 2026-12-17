@@ -318,19 +318,15 @@
   }
 
   /*
-   * Alone (fewer than two chosen), the quick actions are one floating strip like the tool strip:
-   * the same even inset on every side, so the button and its frame read as one control.
+   * The quick actions draw no box of their own: floating over the canvas (fewer than two chosen)
+   * each button carries its frame (QuickBar), so a lone chip shows one frame, not two; inside the
+   * selection bar they are part of its row.
    */
   .graph-quick {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-menu);
     font-size: var(--font-size-sm);
   }
 
@@ -429,14 +425,6 @@
   .graph-selbar__count {
     padding-inline-end: var(--space-1);
     font-weight: var(--font-weight-medium);
-  }
-
-  /* Inside the selection bar the quick actions are part of its row, not a box of their own. */
-  .graph-selbar > .graph-quick {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
   }
 
   .graph-selbar__divider {

@@ -170,6 +170,11 @@
     --z-sticky: 10;
     /* The first column's heading: above the sticky headings and the sticky column. */
     --z-sticky-corner: 11;
+    /*
+     * A side sheet over the page's content, such as the dashboard inspector's drawer: above every
+     * sticky part of the content (a table's heading row, a sticky column), below the bars.
+     */
+    --z-sheet: 20;
     /* The top bar and the dashboard toolbar: above sticky parts inside panels, below menus. */
     --z-bar: 50;
     /* The sidebar while it peeks over the page: above the page's sticky bars. */

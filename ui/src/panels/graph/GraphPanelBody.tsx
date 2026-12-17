@@ -3011,9 +3011,10 @@ export function GraphPanelBody({
   }
 
   // The quick actions: inside the selection bar while two or more are chosen, alone otherwise.
-  const quickBar =
+  const quickBar = (floating: boolean) =>
     quick === null ? null : (
       <QuickBar
+        floating={floating}
         quick={quick}
         chosen={chosenIds}
         caption={(id) => {
@@ -3528,13 +3529,13 @@ export function GraphPanelBody({
                   <SelectionBar
                     text={selectionText(selected, selectedEdges.size)}
                     only={only}
-                    quick={quickBar}
+                    quick={quickBar(false)}
                     onInvert={invertSelection}
                     onHide={hideSelection}
                     onOnly={toggleOnly}
                   />
                 ) : (
-                  quickBar
+                  quickBar(true)
                 )}
               </div>
               <Minimap
