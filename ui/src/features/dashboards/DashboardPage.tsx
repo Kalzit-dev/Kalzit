@@ -82,6 +82,7 @@ import {
   savePanel,
   storedModel,
 } from "./api";
+import { InspectorSheet } from "./InspectorSheet";
 import { PanelInspector } from "./PanelInspector";
 import type { LeavePanelDialog, PanelConflictDialog } from "./PanelSaveDialogs";
 import { OwnerDialog } from "./TeamDialogs";
@@ -2774,7 +2775,7 @@ function DashboardView({
                   </div>
                 )}
                 {wideCanvas && inspector !== null ? (
-                  <div className="dash-inspector">{inspector}</div>
+                  <InspectorSheet userId={userId}>{inspector}</InspectorSheet>
                 ) : null}
               </div>
             )

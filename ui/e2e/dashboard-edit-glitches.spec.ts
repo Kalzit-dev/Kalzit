@@ -3,14 +3,16 @@ import type { GraphSet, QueryResponse } from "../src/api/generated/shapes";
 import { Api, unique } from "./support/api";
 import { fulfillStream } from "./support/graphStream";
 import { t } from "./support/i18n";
+import { judge, measureLayout, type Rule, type Violation } from "./support/layout-rules";
 import { expect, signInOwner, test, type World } from "./support/test";
 
 /*
  * Glitches of a dashboard in edit mode (issues #635, #636, #637): a panel moved or resized shows
  * only its stand-in until the release and is drawn once at its new size; the folded minimap's
  * button sits where the open minimap's corner is; and with a graph panel selected, the
- * inspector's drawer lies over a table's sticky heading, the graph's style sheet starts below
- * the graph's toolbar and no panel reaches past the window's edge.
+ * inspector's sheet docks beside the panels (owner decision 15 Dec: no panel under it, the grid
+ * takes the width left), the graph's style sheet starts below the graph's toolbar and no panel
+ * reaches past the window's edge.
  *
  * The e2e services have no graph database here, so the graph panel's stored query is answered
  * with a recorded graph (as in graph-tigergraph.spec.ts); the table reads the SQL fixture.
@@ -59,7 +61,7 @@ async function recordGraph(page: Page): Promise<void> {
   );
 }
 
-/** The graph panel left, the table right (under the inspector's drawer), a series below. */
+/** The graph panel left, the table right (beside the inspector's sheet), a series below. */
 async function seedDashboard(world: World, graphHeight: number): Promise<string> {
   const owner = await Api.owner();
   try {
@@ -151,6 +153,47 @@ function boxOf(locator: Locator): Promise<Box> {
   });
 }
 
+/** The layout relation rules of issue #637 (support/layout-rules.ts). */
+const RELATIONS: readonly Rule[] = ["sheet-under-sticky", "panel-cut-off", "pane-top-hidden"];
+
+/**
+ * What the relation rules find on the page as it is now (after two frames). The sheet, the
+ * panels and the style sheet have to be measured, so a missing mark fails instead of passing.
+ */
+async function relations(page: Page): Promise<Violation[]> {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  const measured = await page.evaluate(measureLayout);
+  const kinds = new Set(measured.map((one) => one.kind));
+  for (const kind of ["sheet", "panel", "pane"] as const) {
+    expect(kinds.has(kind), `a "${kind}" mark measured`).toBe(true);
+  }
+  return judge(measured).filter((found) => RELATIONS.includes(found.rule));
+}
+
+/**
+ * The sheet docked beside the panels (owner decision 15 Dec): every panel's right edge left of
+ * the sheet, and the panels' grid as wide as the canvas less the sheet's column and the gap.
+ */
+async function expectDocked(page: Page, panels: readonly string[]): Promise<void> {
+  const sheet = await boxOf(page.locator(".dash-sheet"));
+  for (const id of panels) {
+    const box = await boxOf(card(page, id));
+    expect(box.x + box.width, `${id}: right edge left of the sheet`).toBeLessThanOrEqual(sheet.x);
+  }
+  const widths = await page.locator(".dash-canvas").evaluate((canvas) => {
+    const gap = Number.parseFloat(getComputedStyle(canvas).columnGap) || 0;
+    const grid = canvas.querySelector(".dash-grid")?.getBoundingClientRect().width ?? 0;
+    const column = canvas.querySelector(".dash-sheet")?.getBoundingClientRect().width ?? 0;
+    return { canvas: canvas.clientWidth, grid, rest: canvas.clientWidth - column - gap };
+  });
+  expect(
+    Math.abs(widths.grid - widths.rest),
+    `grid ${widths.grid} px of ${widths.rest} px`,
+  ).toBeLessThanOrEqual(1);
+}
+
 function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
@@ -184,6 +227,16 @@ async function openEditing(page: Page, world: World, graphHeight = 12): Promise<
   await expect(card(page, "table").getByRole("table")).toBeVisible({ timeout: STEP_MS });
 }
 
+/**
+ * Selects a panel and waits for the inspector's sheet: docked, it narrows the grid, so the drag
+ * tests measure with it already open (a drag selects the panel it drops).
+ */
+async function selectPanel(page: Page, id: string): Promise<void> {
+  await card(page, id).locator(".panel-card__title").click();
+  await expect(card(page, id)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".dash-sheet")).toBeVisible();
+}
+
 /** The graph's drawing, or a skip where the browser cannot draw graphs. */
 async function drawing(page: Page): Promise<Locator> {
   const graph = card(page, "graph");
@@ -202,6 +255,7 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
     world,
   }) => {
     await openEditing(page, world);
+    await selectPanel(page, "series");
     const cell = await cellOf(page);
     const series = card(page, "series");
     const before = await boxOf(series);
@@ -244,6 +298,7 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
       world,
     }) => {
       await openEditing(page, world);
+      await selectPanel(page, "series");
       const cell = await cellOf(page);
       const series = card(page, "series");
       const before = await boxOf(series);
@@ -274,6 +329,7 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
     world,
   }) => {
     await openEditing(page, world);
+    await selectPanel(page, "series");
     const cell = await cellOf(page);
     const series = card(page, "series");
     const before = await boxOf(series);
@@ -300,6 +356,7 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
     world,
   }) => {
     await openEditing(page, world);
+    await selectPanel(page, "series");
     const cell = await cellOf(page);
     const series = card(page, "series");
     const before = await boxOf(series);
@@ -360,12 +417,14 @@ for (const viewport of [
 }
 
 for (const [viewport, graphHeight] of [
+  [{ width: 1024, height: 768 }, 12],
   [{ width: 1280, height: 900 }, 12],
+  [{ width: 1920, height: 1080 }, 12],
   [{ width: 2560, height: 1440 }, 12],
   // A short graph panel: the style sheet used to be a window of a few lines there.
   [{ width: 1440, height: 900 }, 6],
 ] as const) {
-  test(`${viewport.width}x${viewport.height}, graph panel ${graphHeight} rows high and selected: the drawer lies over the table's heading, the style sheet starts below the toolbar, no panel leaves the window`, async ({
+  test(`${viewport.width}x${viewport.height}, graph panel ${graphHeight} rows high and selected: the sheet docks beside the panels, the style sheet starts below the toolbar, no panel leaves the window`, async ({
     page,
     world,
   }) => {
@@ -380,20 +439,8 @@ for (const [viewport, graphHeight] of [
     const drawer = page.locator(".dash-inspector");
     await expect(drawer).toBeVisible();
 
-    // The table's sticky heading under the drawer: what is on top where both lie is the drawer.
-    // The whole heading row: its first cells may lie left of the drawer.
-    const heading = card(page, "table").locator("thead tr").first();
-    await expect(heading).toBeVisible();
-    const [head, sheet] = await Promise.all([boxOf(heading), boxOf(drawer)]);
-    expect(overlaps(head, sheet), "drawer covers the table heading").toBe(true);
-    const x = Math.max(head.x, sheet.x) + 2;
-    const y = head.y + head.height / 2;
-    const onTop = await page.evaluate(
-      ([px, py]) =>
-        document.elementFromPoint(px as number, py as number)?.closest(".dash-inspector") != null,
-      [x, y],
-    );
-    expect(onTop, "the drawer is on top of the table's heading").toBe(true);
+    // Docked: the table's sticky heading and every other panel lie left of the sheet.
+    await expectDocked(page, ["graph", "table", "series"]);
 
     // The style sheet of the graph: below the graph's toolbar, from its first line.
     await graph.getByRole("button", { name: /^Style/ }).click();
@@ -410,6 +457,9 @@ for (const [viewport, graphHeight] of [
       pane.y + pane.height,
     );
     expect(await style.evaluate((s) => s.scrollTop)).toBe(0);
+    // The same relations as rules (support/layout-rules.ts): sheet over sticky parts, the pane's
+    // top below the toolbar and in sight, every panel whole sideways.
+    expect(await relations(page), "layout relation rules").toEqual([]);
     // Nothing inside the panel is scrolled away under its frame.
     for (const scrolled of await graph.evaluate((element) =>
       [element, ...element.querySelectorAll("*")]
@@ -424,7 +474,7 @@ for (const [viewport, graphHeight] of [
     expect(shown.y, "the first line inside the panel").toBeGreaterThanOrEqual(frame.y);
     expect(shown.y + shown.height).toBeLessThanOrEqual(frame.y + frame.height);
 
-    // Every panel within the window, the drawer still open, and no sideways scrolling.
+    // Every panel within the window, the sheet still open, and no sideways scrolling.
     await expect(drawer).toBeVisible();
     for (const id of ["graph", "table", "series"]) {
       const box = await boxOf(card(page, id));
@@ -439,3 +489,309 @@ for (const [viewport, graphHeight] of [
     expect(sideways, "nothing scrolls sideways").toEqual([]);
   });
 }
+
+/**
+ * Proof that the relation rules catch the glitches of #637: on the page above, each is brought
+ * back the way it looked on 13 Dec, and the rule has to report it.
+ */
+test.describe("the layout relation rules catch the glitches of #637", () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test("the table's sticky heading over the sheet, the style sheet's top under the toolbar, a panel cut off at the left", async ({
+    page,
+    world,
+  }) => {
+    await openEditing(page, world, 6);
+    const graph = card(page, "graph");
+    await expect(
+      graph.locator(".graph__stage").or(graph.getByText(t("graph.notice.noWebgl"))),
+    ).toBeVisible({ timeout: STEP_MS });
+    await graph.locator(".panel-card__title").click();
+    await expect(page.locator(".dash-inspector")).toBeVisible();
+    await graph.getByRole("button", { name: /^Style/ }).click();
+    const style = graph.getByRole("region", { name: t("graphStyle.sheet.label"), exact: true });
+    await expect(style).toBeVisible();
+    expect(await relations(page)).toEqual([]);
+    // The rules found, each once (the heading row and its cells are each sticky).
+    const rules = async () => [...new Set((await relations(page)).map((found) => found.rule))];
+
+    // The sheet floating over the panels as it did on 13 Dec (the panels moved half the sheet's
+    // width under it, without a stacking context of their own), on the layer it had then (the
+    // sticky column's), and the panels without a layer of their own: the table's heading row
+    // is drawn over the sheet. Written through the CSSOM, which the page's CSP allows.
+    const half = Math.round((await boxOf(page.locator(".dash-sheet"))).width / 2);
+    await page.locator(".dash-canvas__main").evaluate((main: HTMLElement, by) => {
+      main.style.position = "relative";
+      main.style.left = `${by}px`;
+    }, half);
+    await page.locator(".dash-sheet").evaluate((sheet: HTMLElement) => {
+      sheet.style.zIndex = "var(--z-sticky-column)";
+    });
+    await card(page, "table").evaluate((table: HTMLElement) => {
+      table.style.isolation = "auto";
+    });
+    await expect.poll(rules).toEqual(["sheet-under-sticky"]);
+    await page.locator(".dash-sheet").evaluate((sheet: HTMLElement) => {
+      sheet.style.zIndex = "";
+    });
+    await card(page, "table").evaluate((table: HTMLElement) => {
+      table.style.isolation = "";
+    });
+    // The sheet on its own layer again: on top even where panels reach under it.
+    await expect.poll(rules).toEqual([]);
+    await page.locator(".dash-canvas__main").evaluate((main: HTMLElement) => {
+      main.style.position = "";
+      main.style.left = "";
+    });
+
+    // The short panel scrolled so far that the style sheet starts above what it shows.
+    const scroller = graph.locator(".graph");
+    await scroller.evaluate((element) => {
+      const sheet = element.querySelector(".graph-style-sheet");
+      if (sheet === null) throw new Error("no style sheet");
+      element.scrollTop +=
+        sheet.getBoundingClientRect().top - element.getBoundingClientRect().top + 24;
+    });
+    await expect.poll(rules).toEqual(["pane-top-hidden"]);
+    await scroller.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect.poll(rules).toEqual([]);
+
+    // The canvas pushed left until the graph panel starts 40 px left of the window's edge, as
+    // on 13 Dec: it is cut off at the left (and so is the panel below it, in the same column),
+    // by the 40 px and the width of what lies left of the main area that clips it.
+    const left = (await boxOf(graph)).x;
+    await page.locator(".dash-canvas").evaluate((canvas: HTMLElement, by) => {
+      canvas.style.translate = `${-by}px 0`;
+    }, left + 40);
+    const cut = await relations(page);
+    expect(cut.length).toBeGreaterThan(0);
+    for (const found of cut) {
+      expect(found).toEqual(
+        expect.objectContaining({
+          rule: "panel-cut-off",
+          detail: expect.stringMatching(/^cut off \d+ px at the left$/),
+        }),
+      );
+      expect(Number(/\d+/.exec(found.detail)?.[0])).toBeGreaterThanOrEqual(40);
+    }
+  });
+});
+
+/** A dashboard of time series panels with notes beside their titles: description, time override. */
+async function seedNoted(world: World, panels: { id: string; x: number; w: number }[]) {
+  const owner = await Api.owner();
+  try {
+    return await owner.createDashboard({
+      schemaVersion: 1,
+      title: unique("Noted headers"),
+      timeRange: { from: "now-6h", to: "now" },
+      panels: panels.map((panel) => ({
+        id: panel.id,
+        type: "timeseries",
+        title: SERIES,
+        description: "Hourly sales of the northern region.",
+        timeFrom: "now-1h",
+        timeShift: "1d",
+        grid: { x: panel.x, y: 0, w: panel.w, h: 8 },
+        targets: [
+          {
+            refId: "A",
+            datasourceId: world.sourceId,
+            query: {
+              sql: "SELECT ts AS time, amount FROM sales WHERE region = 'Nord' AND $__timeFilter(ts) ORDER BY ts",
+            },
+          },
+        ],
+      })),
+    });
+  } finally {
+    await owner.dispose();
+  }
+}
+
+/** The title shown whole and every visible header control inside the card. */
+async function headerFits(panel: Locator): Promise<void> {
+  const frame = await boxOf(panel);
+  const title = panel.locator(".panel-card__title");
+  await expect(title).toBeVisible();
+  // "Sales" whole, not cut to an ellipsis (on 15 Dec it was 8 px wide, nothing readable).
+  expect(
+    await title.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+    "the title shown whole",
+  ).toBe(true);
+  const controls = panel.locator(".panel-card__header :is(button, a, [role='button'])");
+  const count = await controls.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    const control = controls.nth(i);
+    if (!(await control.isVisible())) continue;
+    const box = await boxOf(control);
+    const name =
+      (await control.getAttribute("aria-label")) ?? (await control.textContent()) ?? `#${i}`;
+    expect(box.x, `${name}: left edge inside the card`).toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width, `${name}: right edge inside the card`).toBeLessThanOrEqual(
+      frame.x + frame.width,
+    );
+  }
+}
+
+async function openNoted(page: Page, id: string, panels: string[]): Promise<void> {
+  await signInOwner(page, "en");
+  await page.goto(`/dashboards/${id}?edit=true`, { timeout: STEP_MS });
+  for (const panel of panels) {
+    await expect(card(page, panel).locator(".panel-card__resize")).toBeVisible({
+      timeout: STEP_MS,
+    });
+  }
+}
+
+const notesOf = (panel: Locator) => panel.locator(".panel-card__note, .panel-card__about");
+
+/**
+ * A selected panel's crowded header (#637, the 360 px picture of kalzit-visual #67): the title,
+ * notes beside it, the grip, size, Edit, Duplicate and the menu. The title stays readable, every
+ * control stays inside the card, and the notes stay where nothing else shows them.
+ */
+test.describe("a selected panel's crowded header", () => {
+  test("360 px, no sheet: the notes stay, size and Edit go to the menu, title and controls fit", async ({
+    page,
+    world,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    const id = await seedNoted(world, [{ id: "series", x: 0, w: 24 }]);
+    await openNoted(page, id, ["series"]);
+    const series = card(page, "series");
+    await expect(notesOf(series)).toHaveCount(2);
+    await expect(notesOf(series).first()).toBeVisible();
+    await series.locator(".panel-card__title").click();
+    await expect(series).toHaveAttribute("aria-current", "true");
+    await expect(page.locator(".dash-inspector")).toHaveCount(0);
+
+    // Without the sheet the notes are the only place of the description and the time note.
+    for (const note of await notesOf(series).all()) {
+      await expect(note).toBeVisible();
+    }
+    await expect(series.locator(".panel-card__mini")).toBeHidden();
+    await expect(series.locator(".panel-card__size")).toBeHidden();
+    await headerFits(series);
+    // Edit and Duplicate are in the panel's menu.
+    await series.locator(".panel-menu__button").click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: /^Edit\b/ }).first()).toBeVisible();
+    await expect(
+      menu.getByRole("menuitem", { name: t("dashboards.panel.duplicateNamed", { title: SERIES }) }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+
+  test("1280 px, three panels across with the sheet: the selected one leaves its notes to the sheet, its neighbours keep theirs", async ({
+    page,
+    world,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const id = await seedNoted(world, [
+      { id: "a", x: 0, w: 8 },
+      { id: "b", x: 8, w: 8 },
+      { id: "c", x: 16, w: 8 },
+    ]);
+    await openNoted(page, id, ["a", "b", "c"]);
+    const selected = card(page, "a");
+    await selected.locator(".panel-card__title").click();
+    await expect(selected).toHaveAttribute("aria-current", "true");
+    await expect(page.locator(".dash-inspector")).toBeVisible();
+    // Narrow enough that not all fit (the case the rule is for).
+    const header = await selected
+      .locator(".panel-card__header")
+      .evaluate((element) => element.clientWidth);
+    test.skip(header > 320, `the header is ${header} px wide here, room for everything`);
+
+    for (const note of await notesOf(selected).all()) {
+      await expect(note).toBeHidden();
+    }
+    await headerFits(selected);
+    for (const neighbour of ["b", "c"]) {
+      await expect(notesOf(card(page, neighbour)).first()).toBeVisible();
+    }
+    // What the header leaves out, the sheet shows: the description.
+    await expect(
+      page.locator(".dash-inspector").getByText("Hourly sales of the northern region."),
+    ).toBeVisible();
+  });
+});
+
+/**
+ * The inspector's sheet docks like Grafana 13's edit pane (owner decision 15 Dec): a column of its
+ * own, the panels' grid takes the width left and reflows its 24 columns, nothing lies under it;
+ * its separator sets its width by keyboard, kept per person, and choosing another panel moves
+ * nothing.
+ */
+test.describe("the inspector's sheet docks beside the panels", () => {
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 1500, height: 900 },
+  ]) {
+    test(`${viewport.width} px: the rightmost panel ends left of the sheet and the grid is the canvas less the sheet`, async ({
+      page,
+      world,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openEditing(page, world);
+      const grid = await boxOf(page.locator(".dash-grid"));
+      const before = await boxOf(card(page, "table"));
+      await card(page, "series").locator(".panel-card__title").click();
+      await expect(page.locator(".dash-sheet")).toBeVisible();
+      await expectDocked(page, ["graph", "table", "series"]);
+      // The grid narrowed: the panels keep their left edge in the first column.
+      expect((await boxOf(card(page, "graph"))).x).toBe(grid.x);
+      expect((await boxOf(card(page, "table"))).width).toBeLessThan(before.width);
+      // Another panel selected: nothing moves, the sheet keeps its width.
+      const sheet = await boxOf(page.locator(".dash-sheet"));
+      const boxes = await Promise.all(
+        ["graph", "table", "series"].map((id) => boxOf(card(page, id))),
+      );
+      await card(page, "table").locator(".panel-card__title").click();
+      await expect(card(page, "table")).toHaveAttribute("aria-current", "true");
+      expect(await boxOf(page.locator(".dash-sheet"))).toEqual(sheet);
+      expect(
+        await Promise.all(["graph", "table", "series"].map((id) => boxOf(card(page, id)))),
+      ).toEqual(boxes);
+    });
+  }
+
+  test("the separator sets the sheet's width with the keyboard, and the width is kept", async ({
+    page,
+    world,
+  }) => {
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await openEditing(page, world);
+    await card(page, "series").locator(".panel-card__title").click();
+    const separator = page.getByRole("separator", { name: t("dashboardTools.inspector.resize") });
+    await expect(separator).toBeVisible();
+    await expect(separator).toHaveAttribute("aria-orientation", "vertical");
+    await expect(separator).toHaveAttribute("aria-valuenow", "352");
+    const width = async () => (await boxOf(page.locator(".dash-sheet"))).width;
+    const start = await width();
+
+    await separator.focus();
+    // The sheet is on the right: moving the separator left widens it.
+    await page.keyboard.press("ArrowLeft");
+    await expect(separator).toHaveAttribute("aria-valuenow", "368");
+    await expect.poll(width).toBe(start + 16);
+    await expectDocked(page, ["graph", "table", "series"]);
+    await page.keyboard.press("Shift+ArrowRight");
+    await expect(separator).toHaveAttribute("aria-valuenow", "304");
+    await page.keyboard.press("Home");
+    await expect(separator).toHaveAttribute("aria-valuenow", "280");
+    await expect.poll(width).toBe(280);
+    await expectDocked(page, ["graph", "table", "series"]);
+
+    // Kept for this person: after a reload the sheet opens at the width it was left at.
+    await page.reload();
+    await expect(card(page, "series")).toBeVisible({ timeout: STEP_MS });
+    await card(page, "series").locator(".panel-card__title").click();
+    await expect(separator).toHaveAttribute("aria-valuenow", "280");
+    await expect.poll(width).toBe(280);
+  });
+});

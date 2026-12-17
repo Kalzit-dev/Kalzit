@@ -120,26 +120,37 @@ test.describe("panels make room while one is moved or resized", { tag: "@smoke" 
     await expect
       .poll(() => boxesOf(page, ["stock", "returns"]))
       .toEqual([stockBefore, returnsBefore]);
+    // The cancel leaves no trace: no panel is selected and no sheet is docked.
+    await expect(page.locator('[data-panel-id][aria-current="true"]')).toHaveCount(0);
+    await expect(page.locator(".dash-inspector")).toHaveCount(0);
 
-    // The same drag dropped: the layout the preview showed stays. The cancelled drag selected
-    // Orders, whose header now shows more actions, so its handle is read again.
+    // A click still selects: the sheet docks and the grid narrows, so the places are read again.
+    await card(page, "orders").locator(".panel-card__body").click();
+    await expect(card(page, "orders")).toHaveAttribute("aria-current", "true");
+    await expect(page.locator(".dash-inspector")).toBeVisible();
+    const docked = await cellOf(page);
+    const [stockDocked, returnsDocked] = await boxesOf(page, ["stock", "returns"]);
+    if (stockDocked === undefined || returnsDocked === undefined) throw new Error("no places");
+
+    // The same drag dropped: the layout the preview showed stays. Orders' header now shows more
+    // actions, so its handle is read again.
     const again = await middleOf(handle);
     await page.mouse.move(again.x, again.y);
     await page.mouse.down();
-    await page.mouse.move(again.x + cell.width * 6, again.y, { steps: 5 });
-    await page.mouse.move(again.x + cell.width * 12, again.y, { steps: 5 });
+    await page.mouse.move(again.x + docked.width * 6, again.y, { steps: 5 });
+    await page.mouse.move(again.x + docked.width * 12, again.y, { steps: 5 });
     await expect
       .poll(async () => (await boxOf(card(page, "stock"))).y)
-      .toBeGreaterThan(stockBefore.y);
+      .toBeGreaterThan(stockDocked.y);
     await expect
       .poll(async () => (await boxOf(card(page, "returns"))).y)
-      .toBeLessThan(returnsBefore.y);
+      .toBeLessThan(returnsDocked.y);
     const previewed = await boxesOf(page, ["stock", "returns"]);
     await page.mouse.up();
     // Once the dashboard has the drop, everything stands where the preview showed it.
     await expect(page.getByRole("button", { name: "Save dashboard" })).toBeEnabled();
     await expect.poll(() => boxesOf(page, ["stock", "returns"])).toEqual(previewed);
-    await expect.poll(async () => (await boxOf(card(page, "orders"))).x).toBe(stockBefore.x);
+    await expect.poll(async () => (await boxOf(card(page, "orders"))).x).toBe(stockDocked.x);
   });
 
   test("a panel growing downwards pushes the panel below before the release", async ({
