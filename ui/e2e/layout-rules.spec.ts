@@ -7,6 +7,7 @@ import {
   judge,
   type Known,
   type Measured,
+  type MeasuredKind,
   measureLayout,
   ratchet,
   ratchetMessage,
@@ -31,6 +32,19 @@ const KNOWN = JSON.parse(
 /** The pages the fast gate checks (@smoke): one of each header and list kind. */
 const SMOKE = new Set(["home", "dashboards", "data sources", "members", "organization"]);
 
+/**
+ * The marks a page has to show at a width, so a mark that went missing fails instead of letting
+ * its rules pass with nothing to judge: the dashboard's panels, and in edit mode with a panel
+ * selected the inspector's drawer, which lies over the canvas on wide screens (above 48rem,
+ * WIDE_QUERY in src/shell/sidebarState.ts).
+ */
+const WIDE_PX = 768;
+const MUST_MEASURE: Readonly<Record<string, (width: number) => readonly MeasuredKind[]>> = {
+  dashboard: () => ["panel"],
+  "dashboard editing, panel selected": (width) =>
+    width > WIDE_PX ? ["panel", "sheet"] : ["panel"],
+};
+
 /** Settled: two measurements, a frame apart, agree. At most this many tries, 100 ms apart. */
 const SETTLE_TRIES = 20;
 
@@ -47,6 +61,18 @@ const DETAIL_PAGES: readonly MainPage[] = [
       await expect(
         page.locator('[data-layout-part="actions"] [aria-haspopup="menu"]'),
       ).toBeVisible();
+    },
+  },
+  {
+    // Edit mode with the panel selected: on wide screens the inspector's drawer lies over the
+    // canvas (issue #637: sticky parts under it, no panel cut off beside it).
+    name: "dashboard editing, panel selected",
+    path: (world) => `/dashboards/${world.dashboardId}?edit=true`,
+    ready: async (page) => {
+      const panel = page.locator('[data-panel-id="p1"]');
+      await expect(panel.locator(".panel-card__resize")).toBeVisible();
+      await panel.locator(".panel-card__title").click();
+      await expect(panel).toHaveAttribute("aria-current", "true");
     },
   },
   {
@@ -93,12 +119,15 @@ async function settledMeasure(page: Page): Promise<Measured[]> {
 
 /** Marks measured per kind over the whole test, shown with it in the report. */
 const measuredCounts = new Map<string, number>();
+/** The kinds the last measurement found. */
+let lastKinds = new Set<MeasuredKind>();
 
 async function violations(page: Page): Promise<Violation[]> {
   const measured = await settledMeasure(page);
   for (const one of measured) {
     measuredCounts.set(one.kind, (measuredCounts.get(one.kind) ?? 0) + 1);
   }
+  lastKinds = new Set(measured.map((one) => one.kind));
   return judge(measured);
 }
 
@@ -129,6 +158,13 @@ for (const main of [...MAIN_PAGES, ...DETAIL_PAGES]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: "light" });
       note(width, "light", await violations(page));
+      for (const kind of MUST_MEASURE[main.name]?.(width) ?? []) {
+        expect(lastKinds.has(kind), `a "${kind}" mark measured at ${width} px`).toBe(true);
+      }
+      if (main.name === "dashboard editing, panel selected" && width > WIDE_PX) {
+        // The drawer is open, so the sheet rule had something to judge.
+        await expect(page.locator('.dash-inspector[data-layout="sheet"]')).toBeVisible();
+      }
       await page.emulateMedia({ colorScheme: "dark" });
       note(width, "dark", await violations(page));
       // An open state: the first menu among the header's actions.
