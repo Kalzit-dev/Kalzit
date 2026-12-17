@@ -7,10 +7,12 @@ import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { browserZone } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -24,6 +26,7 @@ import {
   setLatestPaused,
 } from "./api";
 import { formatsText, hasProblem, reachable, recipientsText, scheduleText } from "./model";
+import { FullNote, hasListProblem, ReportList } from "./ReportList";
 import { codeText, reportErrorText } from "./reasons";
 import { REPORT_FILTERS, type ReportFilter, type ReportsSearch } from "./routes";
 import { ReportsFrame, StateLabel, useReports, useReportTime } from "./shared";
@@ -89,8 +92,11 @@ export function ReportsPage() {
   });
 
   const all = reports.data ?? [];
+  // The rebuilt list also counts runs that went through only in part (board Redesign089, frame 3).
+  const redesign = switchOn("reports");
+  const problem = redesign ? hasListProblem : hasProblem;
   const matches = (report: Report, f: Filter) =>
-    f === "all" || (f === "mine" ? report.ownerId === me.id : hasProblem(report));
+    f === "all" || (f === "mine" ? report.ownerId === me.id : problem(report));
   const needle = text.trim().toLowerCase();
   const onDashboard = all.filter(
     (report) => search.dashboard === undefined || report.dashboardId === search.dashboard,
@@ -144,6 +150,86 @@ export function ReportsPage() {
       ? null
       : { title: report.name, entries: reportEntries(propsOf(report)) };
   });
+
+  const dialogs = (
+    <>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t("reports.delete.title", { name: deleting?.name ?? "" })}
+        confirmLabel={t("admin.common.delete")}
+        busy={remove.isPending}
+        error={remove.isError ? reportErrorText(t, remove.error) : null}
+        onConfirm={() => deleting !== null && remove.mutate(deleting)}
+        onClose={() => {
+          setDeleting(null);
+          remove.reset();
+        }}
+      >
+        <p>{t("reports.delete.text")}</p>
+      </ConfirmDialog>
+      <SendDialog
+        report={sending}
+        busy={send.isPending}
+        error={send.isError ? reportErrorText(t, send.error) : null}
+        onConfirm={() => sending !== null && send.mutate(sending)}
+        onClose={() => {
+          setSending(null);
+          send.reset();
+        }}
+      />
+    </>
+  );
+
+  if (redesign) {
+    return (
+      <ReportsFrame {...frame}>
+        <ReportList
+          load={{
+            pending: reports.isPending && readable,
+            error: reports.isError ? reportErrorText(t, reports.error) : null,
+            retry: () => void reports.refetch(),
+          }}
+          total={onDashboard.length}
+          shown={shown}
+          filters={FILTERS}
+          filter={filter}
+          count={(f) => onDashboard.filter((report) => matches(report, f)).length}
+          onFilter={(f) =>
+            void navigate({
+              to: "/reports",
+              search: { ...search, filter: f === "all" ? undefined : f },
+            })
+          }
+          text={text}
+          onText={setText}
+          zone={timeZone ?? browserZone()}
+          dashboardNote={
+            search.dashboard === undefined ? null : (
+              <Notice>
+                {onDashboard[0] === undefined
+                  ? null
+                  : `${t("reports.onDashboard", { name: onDashboard[0].dashboardTitle })} `}
+                <Link to="/reports" search={{ ...search, dashboard: undefined }}>
+                  {t("reports.allReports")}
+                </Link>
+              </Notice>
+            )
+          }
+          fullNote={
+            full && canWrite ? <FullNote max={status?.limits.maxReportsPerOrg ?? 0} /> : null
+          }
+          add={add}
+          meId={me.id}
+          canWrite={canWrite}
+          full={full}
+          entries={(report) => reportEntries(propsOf(report))}
+          rowMenu={rowMenu}
+          menuLabel={(report) => t("reports.menu.label", { name: report.name })}
+        />
+        {dialogs}
+      </ReportsFrame>
+    );
+  }
 
   if (reports.isSuccess && all.length === 0) {
     return (
@@ -351,30 +437,7 @@ export function ReportsPage() {
           ) : null}
         </p>
       ))}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t("reports.delete.title", { name: deleting?.name ?? "" })}
-        confirmLabel={t("admin.common.delete")}
-        busy={remove.isPending}
-        error={remove.isError ? reportErrorText(t, remove.error) : null}
-        onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
-          setDeleting(null);
-          remove.reset();
-        }}
-      >
-        <p>{t("reports.delete.text")}</p>
-      </ConfirmDialog>
-      <SendDialog
-        report={sending}
-        busy={send.isPending}
-        error={send.isError ? reportErrorText(t, send.error) : null}
-        onConfirm={() => sending !== null && send.mutate(sending)}
-        onClose={() => {
-          setSending(null);
-          send.reset();
-        }}
-      />
+      {dialogs}
     </ReportsFrame>
   );
 }

@@ -204,5 +204,18 @@
   "reports.sentence.format.both": "PDF und CSV",
   "reports.sentence.nobody": "noch niemanden",
   "reports.sentence.recipient": "1 Empfänger",
-  "reports.sentence.recipients": "{count} Empfänger"
+  "reports.sentence.recipients": "{count} Empfänger",
+  "reports.list.col.report": "Bericht",
+  "reports.list.whole": "ganzes Dashboard",
+  "reports.list.panel": "1 Panel",
+  "reports.list.panels": "{count} Panels",
+  "reports.list.byYou": "von dir",
+  "reports.list.by": "von {name}",
+  "reports.list.resumes": "Der Bericht läuft wieder, sobald das Recht zurück ist.",
+  "reports.list.partial": "{sent} von {count} zugestellt, {skipped} übersprungen.",
+  "reports.list.copy": "Mit deinen Rechten duplizieren",
+  "reports.list.viewRun": "Läufe ansehen",
+  "reports.list.loadFailed": "Die Berichte ließen sich nicht laden",
+  "reports.list.keepRunning": "Deine Berichte laufen unabhängig davon weiter.",
+  "reports.list.fullHint": "Lösch einen, den niemand mehr braucht, oder frag einen Server-Admin nach einer höheren Grenze."
 }
