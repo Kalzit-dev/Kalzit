@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { Api, unique } from "./support/api";
+import { readGuardSeed } from "./support/guard-server";
 import { t } from "./support/i18n";
 import {
   judge,
@@ -60,14 +60,16 @@ const DETAIL_PAGES: readonly MainPage[] = [
   },
 ];
 
-test.beforeAll(async () => {
-  const owner = await Api.owner();
-  ownOrgId = owner.orgId;
-  teamId = await owner.createTeam(unique("Plattform und Betrieb der Regionen"), []);
-  await owner.dispose();
+// The organization and the team page come from the guard seed (guard.setup.ts).
+test.beforeAll(() => {
+  const seed = readGuardSeed();
+  ownOrgId = seed.orgId;
+  teamId = seed.layoutTeamId;
 });
 
-test.use({ reducedMotion: "reduce" });
+// On the guard server and its seed alone (support/guard-server.ts): what other specs make on the
+// run's server never reaches the pages measured here.
+test.use({ reducedMotion: "reduce", guardServer: true });
 
 /** Measures the page once it holds still: lazy parts and fonts in, nothing moving. */
 async function settledMeasure(page: Page): Promise<Measured[]> {

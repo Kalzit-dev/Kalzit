@@ -22,6 +22,7 @@ import {
   probeScript,
   type Request,
 } from "./glitches";
+import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
 
 interface Observed {
@@ -654,12 +655,23 @@ export async function quietWebAuthn(context: BrowserContext): Promise<void> {
 }
 
 interface WorkerFixtures {
+  /**
+   * Whether this spec measures on the guard server (support/guard-server.ts) instead of the run's
+   * server: `test.use({ guardServer: true })`, in the guard specs and the guard seed only.
+   */
+  guardServer: boolean;
   world: World;
   /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
   quietBrowser: undefined;
 }
 
 interface Fixtures {
+  /**
+   * Points this test at the guard server when `guardServer` is on, and back when it ends;
+   * answers the server's address. Per test, because Playwright hands the environment a setup
+   * project's worker leaves to the workers started after it.
+   */
+  guardEnv: string;
   consoleGuard: ConsoleGuard;
   /** The glitch sentinels, in every test (glitches.ts; e2e/README.md, "Glitch sentinels"). */
   glitches: Glitches;
@@ -670,6 +682,18 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
+  guardServer: [false, { scope: "worker", option: true }],
+  guardEnv: [
+    async ({ guardServer }, use) => {
+      const restore = guardServer ? pointAtGuardServer() : undefined;
+      try {
+        await use(baseUrl());
+      } finally {
+        restore?.();
+      }
+    },
+    { auto: true },
+  ],
   quietBrowser: [
     async ({ browser }, use) => {
       const newContext = browser.newContext.bind(browser);
@@ -694,16 +718,16 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(page);
   },
   world: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a function takes from this pattern
-    async ({}, use) => {
-      await use(await createWorld());
+    // On the guard server the world is the seed's: one made per worker would add a dashboard
+    // and a source for every worker, so a page's lists would hold as many as workers ran.
+    async ({ guardServer }, use) => {
+      await use(guardServer ? guardSeedWorld() : await createWorld());
     },
     { scope: "worker" },
   ],
   // The server picks a free port at start, so the address is known only after global setup.
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a function takes from this pattern
-  baseURL: async ({}, use) => {
-    await use(baseUrl());
+  baseURL: async ({ guardEnv }, use) => {
+    await use(guardEnv);
   },
   consoleGuard: [
     async ({ context }, use) => {

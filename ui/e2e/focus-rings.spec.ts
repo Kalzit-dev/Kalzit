@@ -40,7 +40,9 @@ const MAX_CURRENT = 4;
 /** How long a click on such an entry may wait for it to take clicks. */
 const CLICK_MS = 3_000;
 
-test.use({ reducedMotion: "reduce" });
+// On the guard server and its seed alone (support/guard-server.ts): what other specs make on the
+// run's server never reaches the pages measured here.
+test.use({ reducedMotion: "reduce", guardServer: true });
 
 test("every known ring violation names a page and a width this spec checks @smoke", () => {
   const pages = new Set(SWEEP_PAGES.map((one) => one.name));

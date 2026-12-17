@@ -95,12 +95,11 @@ nodes" pane, the command palette), at 360, 900, 1280, 1500 and 2560 px, light an
 page it also opens the menus, pickers, popovers and disclosures of the main area (on Start those
 of the shell too), up to six, one by one at 360 and 1280 px, and checks each in both themes. The
 focus rings are measured in the light theme. Help tips are left out: whether one shows depends on
-what the owner account, shared by every test, has seen before, so a page would differ from run to
-run.
+what the owner account, shared by the guard specs' workers, has seen before, so a page would differ
+from run to run.
 
-The tests share one server and one owner account, so a page holds whatever rows the other tests
-have made by then: few in a glitch-only run, many in the fast gate and more in the full suite. The
-rules are written so that the amount of data does not decide a finding: a scroll inside scroll
+The pages hold the guard seed and nothing else (see "Guard server" below). Beyond that, the rules
+are written so that the amount of data does not decide a finding: a scroll inside scroll
 counts against its scroll container whether or not the container has something to scroll now, and
 when the page itself scrolls because a hidden text escapes its scroller, the finding is that text
 (the cause), not the scroller that happens to overflow. The triggers of a page are collected once,
@@ -126,6 +125,40 @@ KALZIT_GLITCH_SWEEP=<kz-ci>/glitch-sweep npx playwright test \
 node e2e/tools/glitch-sweep-report.mjs <kz-ci>/glitch-sweep \
   ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
 ```
+
+## Guard server
+
+The specs with a known list (`glitch-rules`, `focus-rings`, `frames`, `layout-rules`,
+`stale-chunk`; the guard specs) measure on a server of their own, so their lists hold the same in
+the fast gate, in the full suite and in a run of the guard specs alone. On the run's server every
+other spec adds what it needs as it goes (plugins and trusted keys, alert rules and their
+history, sources, dashboards in the trash, members), and those are shared: a page there holds
+whatever ran before it, so a list seeded in one kind of run failed in another (the full suite on
+main of 2026-12-15 with #691).
+
+- `global-setup-guarded.ts` (the global setup of `playwright.config.ts`) starts the run's server
+  and, beside it, the guard server: the same binary and settings, a folder, data directory and
+  fixtures of its own below the run folder (`global-setup.ts`, `startGuardServer`; its log is
+  `server-guard.log`).
+- `guard.setup.ts`, in the setup project beside the first run, seeds it once and in order: the
+  owner (the same account and organization name as on the run's server), the route seed's world
+  and records (`support/routeSeed.ts`), an alert rule that fires on the dashboard's panel, one
+  without data, a dashboard in the trash, the layout rules' team, and the test plugin with its
+  trusted key, source and graph dashboard when `KALZIT_E2E_PLUGIN_BINARY` names it (CI always
+  builds it; locally build `plugin-api/test-plugin` as well, or the plugin pages show no plugin and
+  their entries count as fixed). Server-wide values are pinned there: public sharing on, and the
+  shortest rule interval at 10 s, so the setup waits until every rule was evaluated and holds the
+  state it keeps (firing, no data, OK) before the guard specs start. Names have no random suffix
+  (`KALZIT_E2E_STABLE_NAMES`), so they are the same in every run.
+- A guard spec says `test.use({ guardServer: true })`. That worker option gives its tests workers
+  of their own and the seed's `world`; for each of its tests the fixture `guardEnv` points the e2e
+  variables (`KALZIT_E2E_URL`, `KALZIT_E2E_RUN`, the fixture folders) at the guard server
+  (`support/guard-server.ts`) and puts them back when the test ends, since Playwright hands what a
+  setup project's worker leaves in the environment to the workers started after it. The guard
+  specs only open and read; anything a new guard spec has to make belongs in `guard.setup.ts`.
+
+When a list changes because the seed changed, reseed it from a run of the guard specs as below;
+a run of the guard specs alone and the full suite give the same list.
 
 ## Stale chunks
 
