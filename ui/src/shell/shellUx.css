@@ -975,9 +975,10 @@
     color: var(--text);
   }
 
+  /* The small size: the full one is as large as the circle and ran past its border. */
   .setup__mark .icon {
-    width: var(--icon-size);
-    height: var(--icon-size);
+    width: var(--icon-size-small);
+    height: var(--icon-size-small);
   }
 
   .setup__action {

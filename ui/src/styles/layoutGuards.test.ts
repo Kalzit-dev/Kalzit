@@ -128,6 +128,22 @@ describe("layout guards", () => {
     ).toContain("var(--radius-md-inner) 0 0 var(--radius-md-inner)");
   });
 
+  it("keeps the hidden texts of a sidebar row inside the scrolling navigation", () => {
+    // `.visually-hidden` and the rail's hidden labels are absolute: the row is their frame.
+    expect(value("styles/components.css", ".nav-link", "position")).toContain("relative");
+  });
+
+  it("draws the First steps check inside its circle", () => {
+    const css = "shell/shellUx.css";
+    // A 1rem circle with a border on each side leaves less than 1rem for the icon.
+    expect(value(css, ".setup__mark", "width")).toContain("var(--space-4)");
+    expect(value(css, ".setup__mark", "border")).toContain(
+      "var(--border-width) solid var(--border-strong)",
+    );
+    expect(value(css, ".setup__mark .icon", "width")).toEqual(["var(--icon-size-small)"]);
+    expect(value(css, ".setup__mark .icon", "height")).toEqual(["var(--icon-size-small)"]);
+  });
+
   it("drops the catalog status separators where the line wraps", () => {
     expect(
       value("features/plugins/catalog.css", ".catalog-status__sep", "display", /@container/),
