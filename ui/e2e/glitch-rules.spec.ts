@@ -54,6 +54,14 @@ const TRIGGER_WIDTHS: readonly number[] = [360, 1280];
 const MAX_TRIGGERS = 6;
 /** Elements focused one by one for the rings, per state. */
 const MAX_FIELD_RINGS = 300;
+/**
+ * How long a dialog may take to show after its button (Share loads its code on the first open,
+ * about 300 ms). A trigger that tells nothing about being open (`aria-haspopup="dialog"` without
+ * `aria-expanded`) is waited on until its dialog shows, or skipped: measured before, the state was the page
+ * without it, and the Escape that closes it came before it, so it stayed open over the next
+ * widths and swallowed every click there.
+ */
+const DIALOG_OPEN_MS = 5_000;
 /** Settled: two measurements, a frame apart, find the same. At most this many tries. */
 const SETTLE_TRIES = 10;
 /**
@@ -311,17 +319,33 @@ async function openTrigger(page: Page, scope: string, wanted: TriggerKey): Promi
   if (!now.some((one) => one.key === wanted.key)) return null;
   const trigger = page.locator("[data-glitch-trigger]");
   const url = page.url();
+  const opensDialog =
+    (await trigger.getAttribute("aria-haspopup")) === "dialog" &&
+    (await trigger.getAttribute("aria-expanded")) === null;
+  const dialogsBefore = await page.locator(".dialog-backdrop").count();
   const clicked = await trigger.click({ timeout: 3_000 }).then(
     () => true,
     () => false,
   );
   if (!clicked) return null;
+  // A dialog that never showed is no opened state: skipped, as a click that failed.
+  const shown =
+    !opensDialog ||
+    (await page
+      .locator(".dialog-backdrop")
+      .nth(dialogsBefore)
+      .waitFor({ state: "visible", timeout: DIALOG_OPEN_MS })
+      .then(
+        () => true,
+        () => false,
+      ));
   await settle(page);
   if (page.url() !== url) {
     await page.goBack();
     await settle(page);
     return null;
   }
+  if (!shown) return null;
   return wanted.label === "" ? wanted.key : wanted.label;
 }
 
