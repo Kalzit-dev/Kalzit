@@ -128,7 +128,9 @@
     text-transform: uppercase;
   }
 
+  /* Positioned for its heading, hidden in the rail: it stays inside the scrolling navigation. */
   .shell__pins {
+    position: relative;
     display: grid;
     gap: var(--space-1);
   }
@@ -962,8 +964,8 @@
   .setup__mark {
     display: grid;
     flex: none;
-    width: var(--space-4);
-    height: var(--space-4);
+    width: var(--space-5);
+    height: var(--space-5);
     place-items: center;
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-pill);
@@ -975,6 +977,10 @@
     color: var(--text);
   }
 
+  /*
+   * The full size in a circle a step larger: in a 1rem circle the check was as large as the circle
+   * and ran past its border, and the 12 px size is only for icons with a drawing of their own.
+   */
   .setup__mark .icon {
     width: var(--icon-size);
     height: var(--icon-size);
