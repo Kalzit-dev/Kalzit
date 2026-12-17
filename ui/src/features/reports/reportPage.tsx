@@ -144,6 +144,7 @@ export function ReportPageTabs({ reportId }: { reportId: string }) {
  */
 export function EditorNotices({
   stored,
+  copiedFrom,
   paused,
   canWrite,
   owns,
@@ -154,6 +155,8 @@ export function EditorNotices({
   onOnlyPdf,
 }: {
   stored: Report | undefined;
+  /** A new report that copies this suspended one. */
+  copiedFrom?: Report | undefined;
   paused: boolean;
   canWrite: boolean;
   owns: boolean;
@@ -171,6 +174,25 @@ export function EditorNotices({
     notices.push(
       <Notice key="full" tone="warning">
         {t("reports.reason.too_many", { max })} {t("reports.list.fullHint")}
+      </Notice>,
+    );
+  }
+  if (stored === undefined && copiedFrom !== undefined) {
+    notices.push(
+      <Notice
+        key="copied"
+        tone="warning"
+        actions={
+          <Link
+            to="/reports/$reportId"
+            params={{ reportId: copiedFrom.id }}
+            className={buttonClass({ size: "small" })}
+          >
+            {t("reports.editor.copyOriginal")}
+          </Link>
+        }
+      >
+        {t("reports.editor.copyPaused", { name: copiedFrom.name })}
       </Notice>,
     );
   }

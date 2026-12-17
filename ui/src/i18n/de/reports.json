@@ -286,5 +286,7 @@
   "reports.previewPage.testRefused": "Der Test ging nicht: Du darfst das Dashboard „{dashboard}“ nicht lesen.",
   "reports.previewPage.testRefusedHint": "Ein Test an dich folgt derselben Regel wie jeder Empfänger. Bitte einen Admin der Organisation um Leserechte auf das Dashboard. Es wurde nichts gesendet.",
   "reports.runsPage.trigger.test": "Test",
-  "reports.runsPage.testOnly": "Nur an die Person, die ihn ausgelöst hat, aus „Nur an mich senden“."
+  "reports.runsPage.testOnly": "Nur an die Person, die ihn ausgelöst hat, aus „Nur an mich senden“.",
+  "reports.editor.copyPaused": "Der Bericht „{name}“ bleibt bestehen und läuft wieder, sobald die Rechte seines Erstellers zurück sind. Die Kopie startet deshalb pausiert, damit niemand die Mails doppelt bekommt: setze sie fort, wenn du das Original gelöscht hast.",
+  "reports.editor.copyOriginal": "Original öffnen, um es zu löschen"
 }

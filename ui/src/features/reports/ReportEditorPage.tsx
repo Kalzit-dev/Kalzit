@@ -93,7 +93,9 @@ export function NewReportPage() {
     initial = {
       ...draftFromReport(copy.data),
       name: t("reports.copyName", { name: copy.data.name }),
-      paused: false,
+      // The copy of a suspended report starts paused: the original stays and runs again once its
+      // creator's rights return, and both together would mail every recipient twice.
+      paused: copy.data.suspended !== null,
     };
   } else if (search.dashboard !== undefined) {
     initial = {
@@ -104,7 +106,13 @@ export function NewReportPage() {
       variables: search.vars ?? {},
     };
   }
-  return <ReportEditor key={`${search.dashboard}:${search.copy}`} initial={initial} />;
+  return (
+    <ReportEditor
+      key={`${search.dashboard}:${search.copy}`}
+      initial={initial}
+      copiedFrom={copy.data?.suspended === null ? undefined : copy.data}
+    />
+  );
 }
 
 /** An existing report: its settings, and its runs on the page next to it. */
@@ -173,10 +181,13 @@ const LANGUAGES: readonly Language[] = ["de", "en"];
 function ReportEditor({
   initial,
   stored,
+  copiedFrom,
   onReload,
 }: {
   initial: ReportDraft;
   stored?: Report;
+  /** The suspended report a new one copies; it stays, so the copy starts paused. */
+  copiedFrom?: Report | undefined;
   /** Starts the editor over from the stored report. */
   onReload?: () => void;
 }) {
@@ -892,6 +903,7 @@ function ReportEditor({
         >
           <EditorNotices
             stored={undefined}
+            copiedFrom={copiedFrom}
             paused={false}
             canWrite={canWrite}
             owns

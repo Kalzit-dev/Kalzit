@@ -286,5 +286,7 @@
   "reports.previewPage.testRefused": "The test did not go out: you cannot read the dashboard “{dashboard}”.",
   "reports.previewPage.testRefusedHint": "A test to you follows the same rule as any recipient. Ask an admin of the organization for read access to the dashboard. Nothing was sent.",
   "reports.runsPage.trigger.test": "Test",
-  "reports.runsPage.testOnly": "Only to the person who started it, from “Send only to me”."
+  "reports.runsPage.testOnly": "Only to the person who started it, from “Send only to me”.",
+  "reports.editor.copyPaused": "The report “{name}” stays and runs again once its creator's rights return. So the copy starts paused, and nobody gets the mails twice: resume it once you have deleted the original.",
+  "reports.editor.copyOriginal": "Open the original to delete it"
 }
