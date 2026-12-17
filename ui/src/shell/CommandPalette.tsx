@@ -178,7 +178,7 @@ export function CommandPalette({
     void navigate({ to });
   };
 
-  // Pages the user may open: the navigation and the administration's sections.
+  // Pages the user may open: the navigation (Konto among it) and the administration's sections.
   const pages: PaletteItem[] = [];
   for (const item of NAV_ITEMS) {
     if (item.visible?.(permissions) ?? true) {
@@ -205,14 +205,6 @@ export function CommandPalette({
       });
     }
   }
-  pages.push({
-    key: "page:/account/profile",
-    label: t("admin.account.title"),
-    icon: "home",
-    group: "pages",
-    score: 0,
-    run: goTo("/account/profile"),
-  });
 
   const actions: PaletteItem[] = [];
   if (org !== undefined && permissions.has("dashboards:write")) {

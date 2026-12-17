@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { SQL } from "./api";
+import { onGuardServer } from "./guard-server";
 import { type Language, t } from "./i18n";
 import { aiInUse, installedPlugin, loadedCatalog, MOCK_PLUGIN } from "./mocks";
 import { selectOption } from "./select";
@@ -56,16 +57,24 @@ async function pluginTabs(page: Page, language: Language): Promise<void> {
   await expect(page.getByRole("tablist", { name: t("plugins.tabs", {}, language) })).toBeVisible();
 }
 
+/** The report of the route seed (sweep/pages.ts), named without a suffix on the guard server. */
+const GUARD_REPORT = "Wochenbericht Vertrieb Nord und Süd";
+
 /**
  * A report on the world's dashboard that goes to the signed-in person, made with the page's own
  * session; answers its name. A long name, as people give them.
  */
 async function seedReport(page: Page, world: World): Promise<string> {
+  // The guard server's report comes from its seed (guard.setup.ts): the guard specs only read,
+  // so the list holds the same one report in every run.
+  if (onGuardServer()) {
+    return GUARD_REPORT;
+  }
   const me = (await (await page.request.get("/api/me")).json()) as {
     id: string;
     orgs: { id: string }[];
   };
-  const name = `Wochenbericht Vertrieb Nord und Süd ${Math.random().toString(36).slice(2, 8)}`;
+  const name = `${GUARD_REPORT} ${Math.random().toString(36).slice(2, 8)}`;
   const answer = await page.request.post(`/api/orgs/${me.orgs[0]?.id}/reports`, {
     data: {
       name,

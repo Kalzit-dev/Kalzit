@@ -535,13 +535,6 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  .graph-style-sheet__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
   /* A cell of a table made from a graph. */
   .graph-style-cell {
     display: inline-flex;

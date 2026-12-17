@@ -89,6 +89,18 @@ pub struct ProviderConfig {
     pub local_guard: Option<crate::http::LocalGuard>,
     /// The stored provider, for the log line of each request; `None` for a test before saving.
     pub provider_id: Option<String>,
+    /// Which certificates the provider's server may present.
+    pub tls: ProviderTls,
+}
+
+/// The TLS trust of a provider, with the rules of data sources (`datasources::tls`): the
+/// platform's certificates plus an optional CA in PEM, or, when the administrators turned the
+/// check off, any certificate. Without the check the connection is still encrypted, but the
+/// server is not verified: anyone who can take over its address receives the API key.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ProviderTls {
+    pub ca_cert: Option<String>,
+    pub skip_verify: bool,
 }
 
 /// Which field of an OpenAI-compatible request carries `max_tokens`. OpenAI's own API wants
@@ -298,7 +310,12 @@ pub fn provider(
     proxy: Option<Arc<crate::outbound::OutboundProxy>>,
 ) -> Result<Box<dyn Provider>, AiError> {
     let http = crate::http::client_proxied(
-        HttpOptions { timeout: config.timeout, extra_root_pem: None, skip_tls_verify: false, policy },
+        HttpOptions {
+            timeout: config.timeout,
+            extra_root_pem: config.tls.ca_cert.clone(),
+            skip_tls_verify: config.tls.skip_verify,
+            policy,
+        },
         config.local_guard.clone(),
         proxy,
     )
@@ -649,6 +666,7 @@ mod tests {
             token_limit_field: TokenLimitField::Auto,
             local_guard: None,
             provider_id: None,
+            tls: ProviderTls::default(),
         };
         assert!(!format!("{config:?}").contains("sk-geheim"));
     }
