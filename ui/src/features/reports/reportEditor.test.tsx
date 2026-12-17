@@ -147,6 +147,44 @@ describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () 
     expect(screen.getByRole("button", { name: t("reports.editor.onlyPdf") })).toBeTruthy();
   });
 
+  it("opens the copy of a suspended report paused, and says that the original stays", async () => {
+    const { user, server, location } = open("/reports/new?copy=r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [
+        fakeReport("r1", {
+          ownerId: "u2",
+          ownerName: "Ada Lovelace",
+          suspended: {
+            code: "reports.creator_no_dashboard",
+            message: "",
+            since: Date.UTC(2026, 11, 10),
+          },
+        }),
+      ];
+    });
+    expect(
+      await screen.findByText(t("reports.editor.copyPaused", { name: "Wochenbericht Vertrieb" })),
+    ).toBeTruthy();
+    const original = screen.getByRole("link", { name: t("reports.editor.copyOriginal") });
+    expect(original.getAttribute("href")).toBe("/reports/r1");
+    const bar = screen.getByRole("region", { name: t("common.saveBar.label") });
+    await user.click(within(bar).getByRole("button", { name: t("reports.editor.create") }));
+    await waitFor(() => expect(location().pathname).toBe("/reports/report-1"));
+    expect(server.areas.reports.saved[0]).toMatchObject({ paused: true });
+  });
+
+  it("opens the copy of a running report as it is, without the note", async () => {
+    const { user, server, location } = open("/reports/new?copy=r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
+    expect(screen.queryByText(t("reports.editor.copyOriginal"))).toBeNull();
+    await user.click(within(bar).getByRole("button", { name: t("reports.editor.create") }));
+    await waitFor(() => expect(location().pathname).toBe("/reports/report-1"));
+    expect(server.areas.reports.saved[0]).toMatchObject({ paused: false });
+  });
+
   it("points to the runs after a failed run", async () => {
     open("/reports/r1", "editor", (s) => {
       addSales(s);

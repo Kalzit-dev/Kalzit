@@ -237,5 +237,7 @@
   "reports.editor.suspendedSince": "Ausgesetzt seit {day}: {reason}",
   "reports.editor.suspendedOther": "Ausgesetzt: {reason}",
   "reports.editor.copyRuns": "Eine Kopie läuft mit deinen Rechten.",
+  "reports.editor.copyPaused": "Der Bericht „{name}“ bleibt bestehen und läuft wieder, sobald die Rechte seines Erstellers zurück sind. Die Kopie startet deshalb pausiert, damit niemand die Mails doppelt bekommt: setze sie fort, wenn du das Original gelöscht hast.",
+  "reports.editor.copyOriginal": "Original öffnen, um es zu löschen",
   "reports.editor.lastFailed": "Der letzte Lauf ist fehlgeschlagen: {reason} An die Empfänger ging nichts. Der nächste Lauf versucht es wie geplant."
 }
