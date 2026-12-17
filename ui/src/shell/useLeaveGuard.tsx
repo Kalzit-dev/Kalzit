@@ -49,7 +49,7 @@ export function useLeaveGuard(
   return { dialog, release };
 }
 
-/** What an editor with a SaveBar says it would lose: "Deine 2 Änderungen gehen verloren." */
+/** What an editor with a SaveBar says it would lose: "Deine 2 Änderungen sind noch nicht gespeichert und gehen verloren." */
 export function unsavedText(t: Translate, count: number): string {
   return count === 1 ? t("common.leave.lostOne") : t("common.leave.lostMany", { count });
 }
