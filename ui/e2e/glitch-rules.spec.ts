@@ -67,7 +67,9 @@ const TRIGGER =
 
 // A state that does not exist at a width (a button only on wide screens) fails fast, not at the
 // test's timeout.
-test.use({ reducedMotion: "reduce", actionTimeout: 15_000 });
+// On the guard server and its seed alone (support/guard-server.ts): what other specs make on the
+// run's server never reaches the pages measured here.
+test.use({ reducedMotion: "reduce", actionTimeout: 15_000, guardServer: true });
 
 test("every known glitch names a page or state and a width this spec checks @smoke @glitch", () => {
   const names = new Set([

@@ -31,7 +31,9 @@ const SMOKE = new Set(["general settings", "account", "home", "dashboard"]);
 /** Settled: two measurements, a frame apart, agree. At most this many tries, 100 ms apart. */
 const SETTLE_TRIES = 20;
 
-test.use({ reducedMotion: "reduce" });
+// On the guard server and its seed alone (support/guard-server.ts): what other specs make on the
+// run's server never reaches the pages measured here.
+test.use({ reducedMotion: "reduce", guardServer: true });
 
 test("every known frame violation names a page and a width this spec checks @smoke", () => {
   const pages = new Set(SWEEP_PAGES.map((one) => one.name));

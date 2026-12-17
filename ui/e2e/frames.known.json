@@ -1,5 +1,12 @@
 [
   {
+    "page": "alert history",
+    "width": 360,
+    "rule": "box-outside-frame",
+    "element": "div.alert-timeline__axis > span",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); runs past the frame of div.page > section.alert-card.alert-pad on the right (3 px) (light)"
+  },
+  {
     "page": "data sources",
     "width": 360,
     "rule": "box-outside-frame",

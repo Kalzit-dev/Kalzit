@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Api, unique } from "./api";
+import { readGuardSeed } from "./guard-server";
 import { t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
 import { expect, signInOwner, type World } from "./test";
@@ -23,10 +24,15 @@ export interface GlitchState {
 }
 
 const STEP_MS = 30_000;
+const GRAPH_TITLE = "Network";
 
-/** A dashboard with one graph panel whose graph comes from the test plugin (no database). */
-async function graphDashboard(title: string): Promise<string> {
-  const id = `dev.e2etest.glitch${Math.random().toString(36).slice(2, 8)}`;
+/**
+ * A dashboard with one graph panel whose graph comes from the test plugin (no database), made by
+ * the guard seed (guard.setup.ts) once for the run: the plugin, its trusted key and its source
+ * are server-wide, and the plugin pages the guard specs measure show them.
+ */
+export async function graphDashboard(title: string = GRAPH_TITLE): Promise<string> {
+  const id = "dev.e2etest.glitchgraph";
   const owner = await Api.owner();
   try {
     const key = publisherKey();
@@ -80,13 +86,12 @@ async function graphDashboard(title: string): Promise<string> {
   }
 }
 
-const GRAPH_TITLE = "Network";
-let graphDashboardId: Promise<string> | null = null;
-
-/** Opens the graph dashboard (made once per worker) and waits for the drawing. */
+/** Opens the guard seed's graph dashboard and waits for the drawing. */
 async function openGraph(page: Page): Promise<void> {
-  graphDashboardId ??= graphDashboard(GRAPH_TITLE);
-  const id = await graphDashboardId;
+  const id = readGuardSeed().graphDashboardId;
+  if (id === null) {
+    throw new Error("the guard seed made no graph dashboard: the test plugin was not built");
+  }
   await page.goto(`/dashboards/${id}`, { timeout: STEP_MS });
   const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
   const drawing = panel.getByRole("application", { name: GRAPH_TITLE, exact: true });
