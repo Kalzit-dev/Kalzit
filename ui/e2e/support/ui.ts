@@ -91,3 +91,18 @@ export async function preferExploreSource(page: Page, sourceId: string): Promise
     sourceId,
   ] as const);
 }
+
+/**
+ * Loads pages of the data source list until `row` is there. The list shows its first page by
+ * name, and other specs add sources to the shared organization as they run, so a source made
+ * for this worker may sit on a later page.
+ */
+export async function loadSourceRow(page: Page, row: Locator, language: Language = "en") {
+  const more = page.getByRole("button", { name: t("datasources.loadMore", {}, language) });
+  await expect(row.or(more).first()).toBeVisible();
+  while ((await row.count()) === 0 && (await more.isVisible())) {
+    await more.click();
+    await expect(row.or(more).first()).toBeVisible();
+  }
+  await expect(row).toBeVisible();
+}

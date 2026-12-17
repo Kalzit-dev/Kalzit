@@ -744,13 +744,6 @@
   {
     "page": "alert rules",
     "width": 360,
-    "rule": "edge-misaligned",
-    "element": "ul.alert-instances > li.alert-instance",
-    "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; a.button.button--ghost starts 15 px left of the text span.alert-state (light, opened \"Instances of “Umsatz der Region Nord zu \")"
-  },
-  {
-    "page": "alert rules",
-    "width": 360,
     "rule": "ring-partial",
     "element": "label.alert-search > input.input",
     "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
@@ -6499,13 +6492,6 @@
     "page": "organization plugins",
     "width": 900,
     "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (43 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "organization plugins",
-    "width": 900,
-    "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
   },
@@ -7282,13 +7268,6 @@
   {
     "page": "playlist playing",
     "width": 1280,
-    "rule": "edge-misaligned",
-    "element": "ul.alert-badge-list > li.alert-badge-list__item",
-    "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; a.button.button--ghost starts 9 px right of the text p.alert-muted (light, opened \"Alert rules: No data (1)\")"
-  },
-  {
-    "page": "playlist playing",
-    "width": 1280,
     "rule": "ring-partial",
     "element": "div.variables__item > button.select",
     "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
@@ -7348,13 +7327,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
-  },
-  {
-    "page": "playlist playing",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "ul.alert-badge-list > li.alert-badge-list__item",
-    "reason": "seen on the merged tree of #683 (2026-12-16); #683 does not touch the alert pages, to check on main; a.button.button--ghost starts 9 px right of the text p.alert-muted (light, opened \"Alert rules: No data (1)\")"
   },
   {
     "page": "playlist playing",
@@ -7866,6 +7838,13 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
+  },
+  {
+    "page": "plugin trust",
+    "width": 900,
+    "rule": "scroll-in-scroll",
+    "element": "div.plugins-table-wrap > section.table-scroll",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (142 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
   },
   {
     "page": "plugin trust",
@@ -13893,6 +13872,13 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell__sidebar > nav.shell__nav",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); lets a visually hidden text (span.nav-link__count > span.visually-hidden) be placed against div.shell > div.shell__sidebar outside it: as its content grows, they make div.shell > div.shell__sidebar scroll too (light)"
+  },
+  {
+    "page": "trace panel editor",
+    "width": 900,
+    "rule": "scroll-in-scroll",
+    "element": "div.trace > div.trace",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls down (14 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now) (light)"
   },
   {
     "page": "trace panel editor",

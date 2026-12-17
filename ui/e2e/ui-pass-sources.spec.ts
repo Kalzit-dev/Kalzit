@@ -1,5 +1,6 @@
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
+import { loadSourceRow } from "./support/ui";
 
 /**
  * The data source list of the 0.8.6 UI pass (docs/quality/ui/ui-pass-086.md, batch E): the table
@@ -14,7 +15,7 @@ for (const width of [1280, 1024]) {
       await signInOwner(page, "de");
       await page.goto("/data-sources");
       const table = page.getByRole("table");
-      await expect(table.getByText(world.sourceName, { exact: true })).toBeVisible();
+      await loadSourceRow(page, table.getByText(world.sourceName, { exact: true }), "de");
       const sizes = await table.evaluate((element) => {
         const frame = element.parentElement as HTMLElement;
         return {
