@@ -55,7 +55,8 @@ const others = [
 export default defineConfig<{ sentinels: boolean }>({
   testDir: ".",
   outputDir: join(OUTPUT, "results"),
-  globalSetup: "./global-setup.ts",
+  // The run's server and the guard server of the guard specs (support/guard-server.ts).
+  globalSetup: "./global-setup-guarded.ts",
   fullyParallel: true,
   forbidOnly: CI,
   retries: 0,
@@ -81,7 +82,8 @@ export default defineConfig<{ sentinels: boolean }>({
   projects: [
     {
       name: "setup",
-      testMatch: /first-run\.setup\.ts/,
+      // The first owner and the route records on the run's server; the guard server's seed.
+      testMatch: /(first-run|guard)\.setup\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

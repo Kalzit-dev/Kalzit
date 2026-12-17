@@ -8,8 +8,8 @@ import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
 import {
-  ALERTING_KEY,
   type AlertState,
+  alertingKeys,
   type ContactPoint,
   contactPointsQuery,
   fetchHistory,
@@ -90,7 +90,7 @@ export function HistoryPage() {
     ...(search.label === undefined ? {} : { label: search.label }),
   };
   const history = useInfiniteQuery({
-    queryKey: [ALERTING_KEY, orgId, "history", filter],
+    queryKey: alertingKeys.history(orgId, filter),
     queryFn: ({ pageParam, signal }) =>
       fetchHistory(orgId, pageParam === "" ? filter : { ...filter, cursor: pageParam }, signal),
     initialPageParam: "",

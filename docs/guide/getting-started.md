@@ -4,7 +4,7 @@ English | [Deutsch](de/getting-started.md)
 
 This page takes you from a fresh server to a first query on a dashboard. Installing and starting
 the server is described in [Installation](installation.md) (the container image) and the
-[README](../../README.md#quick-start); backups are in [Backup and restore](backup.md), the
+[README](../../README.md#installation); backups are in [Backup and restore](backup.md), the
 services per installation type in [Installation](installation.md).
 
 ## First setup

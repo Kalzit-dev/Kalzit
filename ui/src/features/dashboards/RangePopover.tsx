@@ -11,8 +11,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
+import { ListSearch } from "../../components/ListToolbar";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { useEscapeLayer } from "../../lib/layers";
@@ -252,31 +252,23 @@ export function RangePopover({
       </h2>
       <div className="time-picker__body">
         <section className="time-picker__quick" aria-label={t("dashboards.time.presets")}>
-          <label className="visually-hidden" htmlFor={searchId}>
-            {t("toolbar.time.search")}
-          </label>
-          <div className="time-picker__search">
-            <Icon name="search" />
-            <input
-              ref={searchRef}
-              id={searchId}
-              type="search"
-              className="input"
-              placeholder={t("toolbar.time.search")}
-              value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                // Enter takes the first match.
-                const first = presets[0];
-                if (event.key === "Enter" && first !== undefined && !isComposingKey(event)) {
-                  event.preventDefault();
-                  onApply({ from: first.from, to: first.to });
-                }
-              }}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
+          <ListSearch
+            ref={searchRef}
+            id={searchId}
+            label={t("toolbar.time.search")}
+            value={query}
+            onChange={setQuery}
+            onKeyDown={(event) => {
+              // Enter takes the first match.
+              const first = presets[0];
+              if (event.key === "Enter" && first !== undefined && !isComposingKey(event)) {
+                event.preventDefault();
+                onApply({ from: first.from, to: first.to });
+              }
+            }}
+            autoComplete="off"
+            spellCheck={false}
+          />
           <div className="live-region" role="status">
             {presets.length === 0 ? (
               <p className="time-picker__empty">{t("toolbar.time.noMatch")}</p>
