@@ -438,8 +438,10 @@ export function ReportPageFrame({
         onResume={() => !pause.isPending && pause.mutate(false)}
         onOnlyPdf={onOnlyPdf}
       />
+      {/* Only the description of the disabled "Send now" (aria-describedby reads hidden text):
+          hidden, it takes no box, so it cannot make the page scroll past the main area. */}
       {sendDisabled && owns ? (
-        <span className="visually-hidden" id={`${ids}-send-why`}>
+        <span hidden id={`${ids}-send-why`}>
           {paused || stored.suspended !== null
             ? t("reports.editor.sendNotRunning")
             : t(
