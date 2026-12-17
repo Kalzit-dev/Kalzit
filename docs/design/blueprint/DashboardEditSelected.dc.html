@@ -20,6 +20,11 @@ details[open]>summary .chev{transform:rotate(90deg)}
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #ececef; background: #141416; min-height: 2240px; display: flex; flex-direction: column; font-size: 13px">
 
+<!-- Owner note, 15 Dec 2026 (part of #668) -->
+<aside aria-label="Owner note" style="margin: 12px 16px 0; padding: 10px 14px; border: 1px solid #2a2a2e; border-radius: 8px; background: #1b1b1e; color: #c9c9cf; font-size: 12px; line-height: 1.5">
+<strong style="color: #ececef; font-weight: 600">Owner decision, 15 Dec 2026 (#668):</strong> the inspector of the selected panel docks like the edit pane of Grafana 13 and no longer floats over the panels. It is a column of its own on the right; the dashboard grid takes the width left beside it and reflows its 24 columns (panels keep their left edge and get narrower, nothing is covered). Its width is set with a separator (pointer or arrow keys, role separator with its value), 280 to 640 px, at most half the canvas, kept per person; choosing another panel keeps the sheet open at its width. Below 48rem there is no docked sheet. The selected panel is marked by a quiet tint of its header and a heavier title, not by a stronger frame. Where this frame shows the inspector over the canvas, the decision applies.
+</aside>
+
 <!-- Top bar -->
 <header style="height: 48px; border-bottom: 1px solid #222226; display: flex; align-items: center; gap: 12px; padding: 0 16px; box-sizing: border-box; flex-wrap: wrap">
 <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; color: #8f8f97">

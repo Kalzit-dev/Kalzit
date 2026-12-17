@@ -36,6 +36,7 @@
   "dashboardTools.tags.hint": "Separate tags with commas. Links and playlists find dashboards by tag.",
   "dashboardTools.inspector.selected": "Selected",
   "dashboardTools.inspector.close": "Close inspector",
+  "dashboardTools.inspector.resize": "Width of the inspector",
   "dashboardTools.inspector.typeInRow": "{type} in {row}",
   "dashboardTools.inspector.noRow": "no row",
   "dashboardTools.inspector.openEditor": "Open in editor",
