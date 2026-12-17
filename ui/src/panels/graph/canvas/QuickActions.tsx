@@ -535,6 +535,7 @@ export function QuickSheet({
   onOnly,
   onSize,
   onAdopt,
+  explainPath,
 }: {
   quick: QuickActions;
   model: GraphModel;
@@ -546,6 +547,10 @@ export function QuickSheet({
   onSize?: ((measure: TopMeasure) => void) | undefined;
   /** Takes the action over as steps of the panel; absent without the right to edit it. */
   onAdopt?: ((steps: readonly ActionStep[]) => void) | undefined;
+  /** "Erklären" for the chosen path, where AI can explain it (board Graph088, D11). */
+  explainPath?:
+    | ((path: { nodes: readonly string[]; edges: readonly string[] }) => ReactNode)
+    | undefined;
 }) {
   const { t, language } = useI18n();
   const titleId = useId();
@@ -667,6 +672,7 @@ export function QuickSheet({
               ? null
               : button(t("graphCanvas.quick.onlyPath"), () => onOnly(chosen.nodes))}
             {button(t("graphCanvas.quick.swap"), quick.swap)}
+            {chosen === undefined || explainPath === undefined ? null : explainPath(chosen)}
           </div>
         </>
       );
