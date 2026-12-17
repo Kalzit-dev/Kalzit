@@ -137,13 +137,14 @@ describe("layout guards", () => {
 
   it("draws the First steps check inside its circle", () => {
     const css = "shell/shellUx.css";
-    // A 1rem circle with a border on each side leaves less than 1rem for the icon.
-    expect(value(css, ".setup__mark", "width")).toContain("var(--space-4)");
+    // A 1rem circle with a border on each side leaves less than 1rem for the icon: the circle is
+    // a step larger, the check keeps the full size (12 px only for icons drawn for it).
+    expect(value(css, ".setup__mark", "width")).toContain("var(--space-5)");
     expect(value(css, ".setup__mark", "border")).toContain(
       "var(--border-width) solid var(--border-strong)",
     );
-    expect(value(css, ".setup__mark .icon", "width")).toEqual(["var(--icon-size-small)"]);
-    expect(value(css, ".setup__mark .icon", "height")).toEqual(["var(--icon-size-small)"]);
+    expect(value(css, ".setup__mark .icon", "width")).toEqual(["var(--icon-size)"]);
+    expect(value(css, ".setup__mark .icon", "height")).toEqual(["var(--icon-size)"]);
   });
 
   it("drops the catalog status separators where the line wraps", () => {
