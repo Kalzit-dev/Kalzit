@@ -34,7 +34,7 @@ import { useChooseTeam, useTeamContext } from "../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { HOME_KEY, setStarred } from "../../shell/homeApi";
 import { relativeTime } from "../../shell/startData";
-import { AccessButton } from "./accessIntegration";
+import { AccessButton, mayManageAccess } from "./accessIntegration";
 import {
   createDashboard,
   createFolder,
@@ -1181,19 +1181,26 @@ function FolderActions({
     },
   });
 
+  // Managing who may use the folder is its own right (`folders:permissions` or an admin grant):
+  // without the right to change the folder, "Access…" shows alone, with no write action beside it.
+  const mayWrite = folder.access?.write ?? permissions.has("folders:write");
+  const mayManage = mayManageAccess("folder", folder.access?.permissions, permissions);
+
   return (
     <div className="folder-actions">
       <FormAlert>{restrict.isError ? errorMessage(t, restrict.error) : null}</FormAlert>
-      {(folder.access?.write ?? permissions.has("folders:write")) ? (
+      {mayWrite || mayManage ? (
         <div className="toolbar">
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setDialog("edit")}
-          >
-            {t("dashboards.folders.edit")}
-          </button>
-          {(folder.access?.permissions ?? permissions.has("folders:permissions")) ? (
+          {mayWrite ? (
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => setDialog("edit")}
+            >
+              {t("dashboards.folders.edit")}
+            </button>
+          ) : null}
+          {mayWrite && mayManage ? (
             <Checkbox
               checked={folder.restricted}
               disabled={restrict.isPending}
@@ -1214,13 +1221,15 @@ function FolderActions({
               {t("dashboards.team.ownerButton")}
             </button>
           ) : null}
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setDialog("delete")}
-          >
-            {t("dashboards.folders.delete")}
-          </button>
+          {mayWrite ? (
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => setDialog("delete")}
+            >
+              {t("dashboards.folders.delete")}
+            </button>
+          ) : null}
         </div>
       ) : null}
       {dialog === "edit" ? (

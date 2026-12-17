@@ -28,6 +28,8 @@ interface OrgWithFolders {
   owner: Person;
   admin: Person;
   folderManager: Person;
+  /** Manages who may use folders, without the right to change them. */
+  accessManager: Person;
   parent: { id: string; name: string };
   child: { id: string; name: string };
   grantedTeam: string;
@@ -56,8 +58,9 @@ async function orgWithFolders(): Promise<OrgWithFolders> {
   const owner = person(unique("Olga Ordner"));
   const admin = person(unique("Adam Admin"));
   const folderManager = person(unique("Frieda Freigabe"));
+  const accessManager = person(unique("Rita Rechte"));
   const accounts: Record<string, string> = {};
-  for (const account of [owner, admin, folderManager]) {
+  for (const account of [owner, admin, folderManager, accessManager]) {
     const user = await ok<{ id: string }>(
       await server.context.post("/api/admin/users", {
         data: { name: account.name, email: account.email, password: account.password },
@@ -84,8 +87,22 @@ async function orgWithFolders(): Promise<OrgWithFolders> {
         },
       }),
     );
+    const accessRole = await ok<{ id: string }>(
+      await api.context.post(org("/roles"), {
+        data: {
+          name: unique("Ordnerrechte"),
+          description: "Manages who may use folders.",
+          permissions: ["dashboards:read", "folders:read", "folders:permissions"],
+        },
+      }),
+    );
     await ok(
       await api.context.post(org("/members"), { data: { email: admin.email, role: "admin" } }),
+    );
+    await ok(
+      await api.context.post(org("/members"), {
+        data: { email: accessManager.email, role: accessRole.id },
+      }),
     );
     await ok(
       await api.context.post(org("/members"), {
@@ -127,7 +144,7 @@ async function orgWithFolders(): Promise<OrgWithFolders> {
         },
       }),
     );
-    return { owner, admin, folderManager, parent, child, grantedTeam };
+    return { owner, admin, folderManager, accessManager, parent, child, grantedTeam };
   } finally {
     await api.dispose();
   }
@@ -222,13 +239,20 @@ test("the folder access dialog opens after the invitation, team and member picke
   await closeDialog(page, dialog);
 });
 
-test("an admin and a custom role with folders:permissions open the folder access dialog", async ({
+test("an admin and custom roles with folders:permissions open the folder access dialog", async ({
   pageAs,
 }) => {
   const world = await orgWithFolders();
-  for (const member of [world.admin, world.folderManager]) {
+  for (const member of [world.admin, world.folderManager, world.accessManager]) {
     const page = await pageAs(member.email, member.password);
     await page.goto(`/dashboards?folder=${world.parent.id}`);
+    if (member === world.accessManager) {
+      // Without folders:write the folder shows "Access…" and no action that changes it.
+      await expect(page.getByRole("button", { name: t("dashboards.access") })).toBeVisible();
+      for (const write of ["dashboards.folders.edit", "dashboards.folders.delete"] as const) {
+        await expect(page.getByRole("button", { name: t(write) })).toHaveCount(0);
+      }
+    }
     const dialog = await openFolderAccess(page, world.parent);
     await expect(dialog.getByRole("list", { name: t("admin.access.listLabel") })).toContainText(
       world.grantedTeam,
@@ -236,7 +260,7 @@ test("an admin and a custom role with folders:permissions open the folder access
     if (member === world.admin) {
       await pickEverySubject(dialog);
     } else {
-      // The custom role may read no users, teams or roles, so there is no one to pick.
+      // The custom roles may read no users, teams or roles, so there is no one to pick.
       await expect(dialog.getByText(t("admin.access.cannotPick"))).toBeVisible();
     }
     await closeDialog(page, dialog);
