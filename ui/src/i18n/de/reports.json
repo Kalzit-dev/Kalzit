@@ -228,6 +228,7 @@
   "reports.takeover.doneRemoved": "Du hast „{name}“ übernommen. Entfernte Empfänger: {count}.",
   "reports.reason.takeover_own": "Der Bericht läuft schon mit deinen Rechten.",
   "reports.reason.takeover_not_suspended": "Der Bericht ist nicht ausgesetzt.",
+  "reports.reason.takeover_schedule_invalid": "Der Zeitplan oder die Zeitzone des Berichts ergibt keinen nächsten Lauf mehr. Der Bericht bleibt ausgesetzt; lege eine Kopie an und wähle dort einen gültigen Zeitplan.",
   "reports.reason.takeover_no_permission": "Zum Übernehmen brauchst du das Recht, Berichte zu bearbeiten.",
   "reports.reason.takeover_no_dashboard": "Du kannst das Dashboard des Berichts nicht lesen.",
   "reports.reason.takeover_no_source": "Du darfst eine Datenquelle nicht abfragen, die die Werte des Berichts wählen, oder sie fehlt.",
@@ -306,6 +307,6 @@
   "reports.previewPage.testRefusedHint": "Ein Test an dich folgt derselben Regel wie jeder Empfänger. Bitte einen Admin der Organisation um Leserechte auf das Dashboard. Es wurde nichts gesendet.",
   "reports.runsPage.trigger.test": "Test",
   "reports.runsPage.testOnly": "Nur an die Person, die ihn ausgelöst hat, aus „Nur an mich senden“.",
-  "reports.editor.copyPaused": "Der Bericht „{name}“ bleibt bestehen und läuft wieder, sobald die Rechte seines Erstellers zurück sind. Die Kopie startet deshalb pausiert, damit niemand die Mails doppelt bekommt: setze sie fort, wenn du das Original gelöscht hast.",
-  "reports.editor.copyOriginal": "Original öffnen, um es zu löschen"
+  "reports.editor.copyPaused": "Der Bericht „{name}“ bleibt bestehen und läuft wieder, sobald die Rechte seines Erstellers zurück sind. Die Kopie startet deshalb pausiert, damit niemand die Mails doppelt bekommt: setze sie fort, wenn du das Original gelöscht hast. Statt einer Kopie kannst du das Original auch übernehmen, dann läuft es mit deinen Rechten.",
+  "reports.editor.copyOriginal": "Original öffnen, um es zu löschen oder zu übernehmen"
 }

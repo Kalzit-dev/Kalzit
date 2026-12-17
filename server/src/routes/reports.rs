@@ -661,9 +661,9 @@ async fn takeover(
     if current.owner_id == ctx.user.id {
         return Err(conflict("this report runs with your rights already").because("reports.takeover_own"));
     }
-    if current.suspended_reason.is_none() {
-        return Err(conflict("only a suspended report can be taken over").because("reports.takeover_not_suspended"));
-    }
+    // Only a suspended report is taken over. That is checked by the write below, not here: the
+    // worker suspends and resumes a report without a new version, so a check on what was read
+    // could pass for a report the worker resumed in the meantime.
     let mut as_caller = current.clone();
     as_caller.owner_id.clone_from(&ctx.user.id);
     if let Err(p) = run::creator_ctx(&state, &as_caller).await? {
@@ -689,18 +689,26 @@ async fn takeover(
     }
     let removed = i64::try_from(stored.len() - kept.len()).unwrap_or(0);
     let now = state.clock.now_ms();
+    // A running report needs its next run; one whose schedule or time zone no longer works out
+    // stays suspended rather than becoming a report that never runs.
     let next = if current.paused != 0 {
         None
     } else {
         let zone = schedule::zone(&current.time_zone).ok();
         let compiled = current.schedule().and_then(|s| s.compile().ok());
-        zone.zip(compiled).and_then(|(zone, compiled)| compiled.next_after(now, zone))
+        match zone.zip(compiled).and_then(|(zone, compiled)| compiled.next_after(now, zone)) {
+            Some(at) => Some(at),
+            None => {
+                return Err(conflict("the report's schedule or time zone gives no next run; fix it first")
+                    .because("reports.takeover_schedule_invalid"));
+            }
+        }
     };
     let mut tx = crate::db::begin(&state.db).await?;
     let changed = sqlx::query(
         "UPDATE reports SET owner_id = $1, created_by = $1, suspended_reason = NULL, suspended_at = NULL, \
          failure_mailed_at = NULL, recipients = $2, next_run_at = $3, version = version + 1, updated_by = $1, \
-         updated_at = $4 WHERE id = $5 AND org_id = $6 AND version = $7",
+         updated_at = $4 WHERE id = $5 AND org_id = $6 AND version = $7 AND suspended_reason IS NOT NULL",
     )
     .bind(&ctx.user.id)
     .bind(serde_json::to_string(&kept).expect("recipients serialize"))
@@ -713,8 +721,14 @@ async fn takeover(
     .await?
     .rows_affected();
     if changed == 0 {
+        // Changed meanwhile: by someone (a new version), or by the worker, which suspends and
+        // resumes a report without a new version.
         drop(tx);
-        let view = run::view(&state, current).await?;
+        let now_stored = run::load(&state.db, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+        if now_stored.version == body.version && now_stored.suspended_reason.is_none() {
+            return Err(conflict("only a suspended report can be taken over").because("reports.takeover_not_suspended"));
+        }
+        let view = run::view(&state, now_stored).await?;
         return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
     }
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
@@ -735,13 +749,16 @@ async fn takeover(
     .await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
     crate::db::commit(tx).await?;
-    tell_previous_owner(&state, &ctx, &current).await;
+    // After the answer, not before it: a slow mail server does not hold the takeover up.
+    tokio::spawn(tell_previous_owner(state.clone(), ctx.user.name.clone(), current));
     Ok(Json(ReportTakeover { report: run::view(&state, stored).await?, recipients_removed: removed }))
 }
 
 /// The short mail to the person a report was taken over from, while they are still a member
 /// with a mailbox. A mail that does not go out is logged; the takeover stands.
-async fn tell_previous_owner(state: &AppState, ctx: &OrgCtx, report: &Stored) {
+async fn tell_previous_owner(state: AppState, by: String, report: Stored) {
+    let state = &state;
+    let report = &report;
     let sent: ApiResult<()> = async {
         let Some(previous) = run::member_ctx(state, &report.org_id, &report.owner_id).await? else {
             return Ok(());
@@ -752,7 +769,7 @@ async fn tell_previous_owner(state: &AppState, ctx: &OrgCtx, report: &Stored) {
         }
         let lang = crate::mail::language(state, Some(&report.owner_id)).await?;
         let brand = crate::mail::brand(state).await?;
-        let content = crate::mail::templates::report_taken_over(lang, &brand, &report.name, &ctx.user.name);
+        let content = crate::mail::templates::report_taken_over(lang, &brand, &report.name, &by);
         if let Err(e) = crate::mail::send(state, &effective, &previous.user.email, &content).await {
             tracing::warn!(report = %report.id, "the takeover notice to the previous owner was not sent: {}", e.message);
         }

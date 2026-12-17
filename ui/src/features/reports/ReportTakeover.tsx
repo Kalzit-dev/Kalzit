@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { isApiError } from "../../api/client";
 import { appRoute } from "../../app/baseRoutes";
 import { ConfirmDialog } from "../../components/Dialog";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
-import { REPORTS_KEY, type Report, takeOverReport } from "./api";
+import { isReport, REPORTS_KEY, type Report, takeOverReport } from "./api";
 import { reportErrorText } from "./reasons";
 import { useReports } from "./shared";
 
@@ -37,12 +38,27 @@ export function useTakeover(): {
       });
       await queryClient.invalidateQueries({ queryKey: [REPORTS_KEY, orgId] });
     },
-    onError: async () => {
+    onError: async (error) => {
+      // Changed meanwhile: the dialog goes on with the report as it is now, so a second
+      // confirmation names that version; one that can no longer be taken over closes it.
+      if (isApiError(error, "version_conflict") && isReport(error.current)) {
+        const current = error.current;
+        if (can(current)) {
+          setReport(current);
+        } else {
+          setReport(null);
+          takeover.reset();
+          showToast({ message: reportErrorText(t, error), error: true });
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: [REPORTS_KEY, orgId] });
     },
   });
-  const can = (target: Report) =>
-    status?.takeover === true && canWrite && target.suspended !== null && target.ownerId !== me.id;
+  function can(target: Report): boolean {
+    return (
+      status?.takeover === true && canWrite && target.suspended !== null && target.ownerId !== me.id
+    );
+  }
   const owner = report?.ownerName ?? t("reports.takeover.someone");
   const dialog =
     report === null ? null : (

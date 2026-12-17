@@ -44,6 +44,8 @@ export interface FakeReportsState {
   takenOver: { id: string; version: number }[];
   /** How many recipients the next takeover drops. */
   takeoverRemoves: number;
+  /** Someone changes the report just before the next takeover arrives (a new version). */
+  changeBeforeTakeover: boolean;
 }
 
 export const FAKE_REPORTS_ON: ReportsStatus = {
@@ -140,6 +142,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     paused: [],
     takenOver: [],
     takeoverRemoves: 0,
+    changeBeforeTakeover: false,
   };
 
   function stored(input: ReportInput, base: Report | undefined): Report {
@@ -272,6 +275,19 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       }
       if (sub === "takeover") {
         state.takenOver.push({ id, version: Number(body.version) });
+        if (state.changeBeforeTakeover) {
+          state.changeBeforeTakeover = false;
+          const changed: Report = {
+            ...report,
+            name: `${report.name} (neu)`,
+            version: report.version + 1,
+          };
+          state.reports = state.reports.map((item) => (item === report ? changed : item));
+          return json(409, {
+            error: { code: "version_conflict", message: "changed meanwhile" },
+            current: changed,
+          });
+        }
         if (body.version !== report.version) {
           return json(409, {
             error: { code: "version_conflict", message: "changed meanwhile" },

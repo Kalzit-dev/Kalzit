@@ -174,6 +174,34 @@ describe("taking over a suspended report (board Redesign089, frame 8)", () => {
     );
   });
 
+  it("goes on with the report as it is now after someone changed it, so a second confirmation sends that version", async () => {
+    const { server, user } = open("/reports", "editor", (s) => {
+      s.areas.reports.reports = [suspendedOf("r2", "u7")];
+      s.areas.reports.changeBeforeTakeover = true;
+    });
+    await user.click(await screen.findByRole("button", { name: t("reports.takeover.action") }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: t("reports.takeover.confirm") }));
+    // The dialog stays, names the report as it is now and says what happened.
+    expect(
+      await screen.findByRole("dialog", {
+        name: t("reports.takeover.title", { name: "Monatsabschluss (neu)" }),
+      }),
+    ).toBeTruthy();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: t("reports.takeover.confirm"),
+      }),
+    );
+    expect(
+      await screen.findByText(t("reports.takeover.done", { name: "Monatsabschluss (neu)" })),
+    ).toBeTruthy();
+    expect(server.areas.reports.takenOver).toEqual([
+      { id: "r2", version: 1 },
+      { id: "r2", version: 2 },
+    ]);
+  });
+
   it("shows a refusal in the dialog and changes nothing", async () => {
     const { server, user } = open("/reports", "editor", (s) => {
       s.areas.reports.reports = [suspendedOf("r2", "u7")];

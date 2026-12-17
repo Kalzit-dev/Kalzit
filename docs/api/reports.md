@@ -36,17 +36,26 @@ may take it over instead (board Redesign089, frame 8), so it runs again with the
 
 - Only a suspended report (`409 conflict`, `reports.takeover_not_suspended` otherwise) that the
   caller did not create (`reports.takeover_own`). Like every route of a report, it answers `404`
-  to a caller who cannot read the report's dashboard.
+  to a caller who cannot read the report's dashboard. The worker suspends and resumes a report
+  without a new version, so whether it is still suspended is checked by the write itself: a
+  report the worker resumed in the meantime answers `reports.takeover_not_suspended`, one
+  someone changed answers `version_conflict`.
 - The caller is checked as a run checks its creator: `reports:write`, read on the dashboard, the
   data sources the report's values pick (`reports.takeover_no_source`) and, for CSV files,
-  `data:export` (`reports.takeover_no_export`); all `403 forbidden`.
+  `data:export` (`reports.takeover_no_export`); all `403 forbidden`. `reports.takeover_no_dashboard`
+  comes only from a race: a caller who cannot read the dashboard gets `404` before this check,
+  so it answers only when the caller lost read on the dashboard between the two.
+- A running report needs a next run: when its schedule or time zone gives none any more, the
+  takeover is refused (`409 conflict`, `reports.takeover_schedule_invalid`) and the report stays
+  suspended.
 - In one transaction on the `version` the caller saw (`409 version_conflict` with the current
   report otherwise): creator and owner become the caller, the suspension ends, members among
   the recipients who left or cannot read the dashboard and outside addresses the organization no
   longer allows are removed (`recipientsRemoved` counts them), and the version goes up. A paused
   report stays paused. The audit entry `report.taken_over` names the previous and the new owner.
-- Afterwards the previous creator, while still a member with a mail address, gets one short
-  mail; when it cannot be sent, the takeover stands and the server logs it.
+- After the answer the previous creator, while still a member with a mail address, gets one
+  short mail; it is sent in the background, and when it cannot be sent the takeover stands and
+  the server logs it.
 
 ## Test runs
 
@@ -142,7 +151,8 @@ UI, with `message` as the English fallback.
 | `reports.takeover_not_suspended` | | `409 conflict`: a takeover of a report that is not suspended |
 | `reports.takeover_own` | | `409 conflict`: a takeover of a report the caller created |
 | `reports.takeover_no_permission` | | `403 forbidden`: the caller may not take over a report (no `reports:write` in the background check) |
-| `reports.takeover_no_dashboard` | | `403 forbidden`: the caller cannot read the report's dashboard |
+| `reports.takeover_no_dashboard` | | `403 forbidden`: the caller cannot read the report's dashboard; only on a race, since such a caller gets `404` first |
+| `reports.takeover_schedule_invalid` | | `409 conflict`: the report's schedule or time zone gives no next run; it stays suspended |
 | `reports.takeover_no_source` | | `403 forbidden`: the caller may not query a data source the report's values pick, or it is gone |
 | `reports.takeover_no_export` | | `403 forbidden`: the report has CSV files and the caller lacks `data:export` |
 | `reports.recipients_required` | | the report has no recipient |
