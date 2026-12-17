@@ -22,6 +22,7 @@ import {
 } from "./api";
 import type { ReportDraft } from "./model";
 import { SendDialog } from "./ReportsPage";
+import { useTakeover } from "./ReportTakeover";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportsFrame, useReports, useReportTime } from "./shared";
 import "./reportEditor.css";
@@ -154,6 +155,7 @@ export function EditorNotices({
   max,
   onResume,
   onOnlyPdf,
+  onTakeover,
 }: {
   stored: Report | undefined;
   /** A new report that copies this suspended one. */
@@ -167,6 +169,8 @@ export function EditorNotices({
   max: number;
   onResume: () => void;
   onOnlyPdf?: (() => void) | undefined;
+  /** "Übernehmen", where the server offers it and the person may take this report over. */
+  onTakeover?: (() => void) | undefined;
 }) {
   const { t } = useI18n();
   const time = useReportTime();
@@ -214,13 +218,20 @@ export function EditorNotices({
               {t("reports.editor.onlyPdf")}
             </Button>
           ) : !mine && canWrite ? (
-            <Link
-              to="/reports/new"
-              search={{ copy: stored.id }}
-              className={buttonClass({ size: "small" })}
-            >
-              {t("reports.list.copy")}
-            </Link>
+            <>
+              {onTakeover === undefined ? null : (
+                <Button size="small" variant="primary" onClick={onTakeover}>
+                  {t("reports.takeover.action")}
+                </Button>
+              )}
+              <Link
+                to="/reports/new"
+                search={{ copy: stored.id }}
+                className={buttonClass({ size: "small" })}
+              >
+                {t("reports.list.copy")}
+              </Link>
+            </>
           ) : undefined
         }
       >
@@ -230,7 +241,9 @@ export function EditorNotices({
               reason,
             })
           : t("reports.editor.suspendedOther", { reason })}{" "}
-        {mine ? t("reports.list.resumes") : t("reports.editor.copyRuns")}
+        {mine
+          ? t("reports.list.resumes")
+          : t(onTakeover === undefined ? "reports.editor.copyRuns" : "reports.editor.takeoverRuns")}
       </Notice>,
     );
   } else if (paused) {
@@ -329,6 +342,7 @@ export function ReportPageFrame({
   const time = useReportTime(stored.timeZone);
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const takeover = useTakeover();
   const paused = pausedOverride ?? stored.paused;
   const owns = manages(stored);
   const refresh = () => queryClient.invalidateQueries({ queryKey: [REPORTS_KEY, orgId] });
@@ -460,6 +474,7 @@ export function ReportPageFrame({
         max={0}
         onResume={() => !pause.isPending && pause.mutate(false)}
         onOnlyPdf={onOnlyPdf}
+        onTakeover={takeover.can(stored) ? () => takeover.start(stored) : undefined}
       />
       {/* Why "Send now" is off. A paused or suspended report says so in its notice above, so
           there the reason is only the button's description (aria-describedby reads hidden text;
@@ -500,6 +515,7 @@ export function ReportPageFrame({
       >
         <p>{t("reports.delete.text")}</p>
       </ConfirmDialog>
+      {takeover.dialog}
     </ReportsFrame>
   );
 }

@@ -147,6 +147,33 @@ describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () 
     expect(screen.getByRole("button", { name: t("reports.editor.onlyPdf") })).toBeTruthy();
   });
 
+  it("offers to take over someone else's suspended report in its notice, next to the copy", async () => {
+    const { server, user } = open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [
+        fakeReport("r1", {
+          ownerId: "u2",
+          ownerName: "Tim Berger",
+          suspended: { code: "reports.creator_no_dashboard", message: "", since: 0 },
+        }),
+      ];
+    });
+    expect(
+      await screen.findByText(t("reports.editor.takeoverRuns"), { exact: false }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("reports.list.copy") })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("reports.takeover.action") }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: t("reports.takeover.confirm") }));
+    expect(
+      await screen.findByText(t("reports.takeover.done", { name: "Wochenbericht Vertrieb" })),
+    ).toBeTruthy();
+    expect(server.areas.reports.takenOver).toEqual([{ id: "r1", version: 1 }]);
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: t("reports.takeover.action") })).toBeNull(),
+    );
+  });
+
   it("opens the copy of a suspended report paused, and says that the original stays", async () => {
     const { user, server, location } = open("/reports/new?copy=r1", "editor", (s) => {
       addSales(s);

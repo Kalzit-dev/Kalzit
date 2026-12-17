@@ -3,7 +3,7 @@
 Scheduled PDF and CSV reports of a dashboard, sent by mail. What a report holds, how runs work and
 the settings are described in the guide ([Reports](../guide/reports.md)); this page lists the
 routes and the reasons they answer with. The types (`ReportInput`, `Report`, `ReportRun`,
-`ReportOutcome`, `ReportPreview`, `ReportsStatus`, `SendNow`) are in
+`ReportOutcome`, `ReportPreview`, `ReportsStatus`, `SendNow`, `ReportTakeover`) are in
 `ui/src/api/generated/shapes.ts`.
 
 ## Routes
@@ -12,7 +12,7 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 |---|---|---|
 | `GET /api/orgs/{orgId}/reports` | `reports:read` | The reports on dashboards the caller can read, newest first (`Page<Report>`) |
 | `POST /api/orgs/{orgId}/reports` | `reports:write` | Create (`ReportInput`); `201` with the report. The caller becomes the creator, whose current rights every run uses |
-| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `panelOutcome: true` when the server answers the outcome per panel; `testRun: true` when the server offers "send only to me" |
+| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `panelOutcome: true` when the server answers the outcome per panel; `testRun: true` when the server offers "send only to me"; `takeover: true` when the server offers "take over" |
 | `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason. With `?outcome=true` the answer is JSON (`ReportPreview`): the same PDF as base64, its pages and size in a mail, and the outcome per panel |
 | `GET /api/orgs/{orgId}/reports/{reportId}` | `reports:read` | One report |
 | `PUT /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Change, with `version` (`409 version_conflict` with the current report otherwise). The report keeps its creator |
@@ -21,12 +21,32 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 | `POST /api/orgs/{orgId}/reports/{reportId}/test` | `reports:write`, creator or `org:write` | "Send only to me": queue a run of the report as saved whose only recipient is the caller; `202` with the run (`trigger: "test"`). See "Test runs" |
 | `POST /api/orgs/{orgId}/reports/{reportId}/pause` | `reports:write` | Pause, with `{ "version" }` (`409 version_conflict` with the current report otherwise). Never checks the report's content, so it works on a report that could not be saved as it is; answers the report. A report already paused is answered as it is: no new version, no audit entry |
 | `POST /api/orgs/{orgId}/reports/{reportId}/resume` | `reports:write`, creator or `org:write` | Resume, with `{ "version" }`. Checks the report as an update would (panels, rights, recipients) and answers with the same reasons when it cannot run; answers the report. Members among the recipients who left the organization are removed from the report instead of refusing it (the audit entry counts them); a report already running is answered as it is |
+| `POST /api/orgs/{orgId}/reports/{reportId}/takeover` | `reports:write` | "Take over" a suspended report someone else created, with `{ "version" }`: the caller becomes its creator, and it runs with their rights from now on. Answers `ReportTakeover` (the report and `recipientsRemoved`). See "Takeover" |
 | `GET /api/orgs/{orgId}/reports/{reportId}/runs` | `reports:read` | The runs, newest first (`Page<ReportRun>`), each with its outcome per panel |
 | `GET`, `POST /api/reports/unsubscribe/{token}` | public | The unsubscribe page and the one-click unsubscribe (RFC 8058) of outside addresses |
 
 A report runs and mails with its creator's rights, so only the creator and organization admins
 (`org:write`) change, resume, send or delete it; others with `reports:write` get `403 forbidden`,
 reason `reports.not_owner`, and may still pause it.
+
+## Takeover
+
+A suspended report stops until its creator's rights return. Someone else with `reports:write`
+may take it over instead (board Redesign089, frame 8), so it runs again with their rights:
+
+- Only a suspended report (`409 conflict`, `reports.takeover_not_suspended` otherwise) that the
+  caller did not create (`reports.takeover_own`). Like every route of a report, it answers `404`
+  to a caller who cannot read the report's dashboard.
+- The caller is checked as a run checks its creator: `reports:write`, read on the dashboard, the
+  data sources the report's values pick (`reports.takeover_no_source`) and, for CSV files,
+  `data:export` (`reports.takeover_no_export`); all `403 forbidden`.
+- In one transaction on the `version` the caller saw (`409 version_conflict` with the current
+  report otherwise): creator and owner become the caller, the suspension ends, members among
+  the recipients who left or cannot read the dashboard and outside addresses the organization no
+  longer allows are removed (`recipientsRemoved` counts them), and the version goes up. A paused
+  report stays paused. The audit entry `report.taken_over` names the previous and the new owner.
+- Afterwards the previous creator, while still a member with a mail address, gets one short
+  mail; when it cannot be sent, the takeover stands and the server logs it.
 
 ## Test runs
 
@@ -119,6 +139,12 @@ UI, with `message` as the English fallback.
 | `reports.formats_invalid` | | no format, or one twice |
 | `reports.csv_needs_export` | | `403 forbidden`: CSV files without `data:export` |
 | `reports.not_owner` | | `403 forbidden`: a change, resume, send or delete of a report by someone who neither created it nor has `org:write` |
+| `reports.takeover_not_suspended` | | `409 conflict`: a takeover of a report that is not suspended |
+| `reports.takeover_own` | | `409 conflict`: a takeover of a report the caller created |
+| `reports.takeover_no_permission` | | `403 forbidden`: the caller may not take over a report (no `reports:write` in the background check) |
+| `reports.takeover_no_dashboard` | | `403 forbidden`: the caller cannot read the report's dashboard |
+| `reports.takeover_no_source` | | `403 forbidden`: the caller may not query a data source the report's values pick, or it is gone |
+| `reports.takeover_no_export` | | `403 forbidden`: the report has CSV files and the caller lacks `data:export` |
 | `reports.recipients_required` | | the report has no recipient |
 | `reports.too_many_recipients` | `max` | more recipients than `reports.max_recipients` |
 | `reports.recipient_invalid` | `index` | a recipient has neither or both of `userId` and `email` |

@@ -22,7 +22,7 @@ use crate::net::RequestInfo;
 use crate::reports::gather::{self, Spec};
 use crate::reports::model::{
     MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportPreview,
-    ReportRun, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
+    ReportRun, ReportTakeover, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
 };
 use crate::reports::run::{self, RUN_COLUMNS, RunRow, Stored};
 use crate::reports::{range, schedule};
@@ -48,6 +48,8 @@ pub fn routes() -> Vec<RouteDef> {
         // saved as it is; resuming checks it in full, since it sends again.
         route(Method::POST, "/orgs/{orgId}/reports/{reportId}/pause", write, pause),
         route(Method::POST, "/orgs/{orgId}/reports/{reportId}/resume", write, resume),
+        // "Übernehmen": the caller becomes the creator, and the report runs with their rights.
+        route(Method::POST, "/orgs/{orgId}/reports/{reportId}/takeover", write, takeover),
         route(Method::GET, "/orgs/{orgId}/reports/{reportId}/runs", read, runs),
         // Report mails to addresses outside the organization: a page to confirm, and the one-click
         // POST mail programs send (RFC 8058). The signed token is the credential.
@@ -333,6 +335,7 @@ async fn status(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>
         reports,
         panel_outcome: true,
         test_run: true,
+        takeover: true,
     }))
 }
 
@@ -625,6 +628,140 @@ async fn resume(
     let next = next_run(&c, false, now);
     let to = Switch { paused: false, next_run_at: next, kept: left.then_some(kept) };
     set_paused(&state, &ctx, &info, current, body.version, to).await
+}
+
+/// Why the caller may not take a report over: what a run would find missing in its creator.
+fn takeover_refused(code: &str) -> ApiError {
+    let (reason, message) = match code {
+        "reports.creator_no_source" => {
+            ("reports.takeover_no_source", "you may not query a data source the report's values pick, or it is gone")
+        }
+        "reports.creator_no_export" => ("reports.takeover_no_export", "the report's CSV files need data:export"),
+        "reports.creator_no_dashboard" => ("reports.takeover_no_dashboard", "you cannot read the report's dashboard"),
+        _ => ("reports.takeover_no_permission", "taking over a report needs reports:write"),
+    };
+    ApiError::forbidden(message).because(reason)
+}
+
+/// "Übernehmen" (board Redesign089, frame 8): the caller becomes the report's creator and owner,
+/// so it runs with their rights from now on; a suspension ends with it. The caller is checked as
+/// a run checks its creator: `reports:write`, read on the dashboard, the data sources its values
+/// pick and, for CSV files, `data:export`. Members among the recipients who left or cannot read
+/// the dashboard, and outside addresses the organization no longer allows, are dropped and
+/// counted. One transaction on the version the caller saw, audited with the previous and the
+/// new owner; afterwards the previous owner, while still a member, gets a short mail.
+async fn takeover(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Extension(info): Extension<RequestInfo>,
+    Path((_, id)): Path<(String, String)>,
+    JsonBody(body): JsonBody<VersionBody>,
+) -> ApiResult<Json<ReportTakeover>> {
+    let current = visible(&state, &ctx, &id).await?;
+    if current.owner_id == ctx.user.id {
+        return Err(conflict("this report runs with your rights already").because("reports.takeover_own"));
+    }
+    if current.suspended_reason.is_none() {
+        return Err(conflict("only a suspended report can be taken over").because("reports.takeover_not_suspended"));
+    }
+    let mut as_caller = current.clone();
+    as_caller.owner_id.clone_from(&ctx.user.id);
+    if let Err(p) = run::creator_ctx(&state, &as_caller).await? {
+        return Err(takeover_refused(&p.code));
+    }
+    let external_ok = crate::reports::external_allowed(&state, &ctx.org_id).await?;
+    let domains = crate::reports::external_domains(&state, &ctx.org_id).await?;
+    let public = crate::mail::public_url(&state).is_some();
+    let stored = current.recipients();
+    let mut kept = Vec::new();
+    for recipient in &stored {
+        let keep = match (&recipient.user_id, &recipient.email) {
+            (Some(user_id), _) => match run::member_ctx(&state, &ctx.org_id, user_id).await? {
+                Some(member) => run::reads_dashboard(&state, &member, &current.dashboard_id).await?,
+                None => false,
+            },
+            (None, Some(email)) => external_ok && public && crate::reports::domain_allowed(email, &domains),
+            (None, None) => false,
+        };
+        if keep {
+            kept.push(recipient.clone());
+        }
+    }
+    let removed = i64::try_from(stored.len() - kept.len()).unwrap_or(0);
+    let now = state.clock.now_ms();
+    let next = if current.paused != 0 {
+        None
+    } else {
+        let zone = schedule::zone(&current.time_zone).ok();
+        let compiled = current.schedule().and_then(|s| s.compile().ok());
+        zone.zip(compiled).and_then(|(zone, compiled)| compiled.next_after(now, zone))
+    };
+    let mut tx = crate::db::begin(&state.db).await?;
+    let changed = sqlx::query(
+        "UPDATE reports SET owner_id = $1, created_by = $1, suspended_reason = NULL, suspended_at = NULL, \
+         failure_mailed_at = NULL, recipients = $2, next_run_at = $3, version = version + 1, updated_by = $1, \
+         updated_at = $4 WHERE id = $5 AND org_id = $6 AND version = $7",
+    )
+    .bind(&ctx.user.id)
+    .bind(serde_json::to_string(&kept).expect("recipients serialize"))
+    .bind(next)
+    .bind(now)
+    .bind(&id)
+    .bind(&ctx.org_id)
+    .bind(body.version)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if changed == 0 {
+        drop(tx);
+        let view = run::view(&state, current).await?;
+        return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
+    }
+    let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
+    audit(
+        &mut tx,
+        &actor,
+        Some(&ctx.org_id),
+        "report.taken_over",
+        ("report", &id),
+        json!({
+            "reportId": id,
+            "name": current.name,
+            "previousOwnerId": current.owner_id,
+            "ownerId": ctx.user.id,
+            "recipientsRemoved": removed,
+        }),
+    )
+    .await?;
+    let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    crate::db::commit(tx).await?;
+    tell_previous_owner(&state, &ctx, &current).await;
+    Ok(Json(ReportTakeover { report: run::view(&state, stored).await?, recipients_removed: removed }))
+}
+
+/// The short mail to the person a report was taken over from, while they are still a member
+/// with a mailbox. A mail that does not go out is logged; the takeover stands.
+async fn tell_previous_owner(state: &AppState, ctx: &OrgCtx, report: &Stored) {
+    let sent: ApiResult<()> = async {
+        let Some(previous) = run::member_ctx(state, &report.org_id, &report.owner_id).await? else {
+            return Ok(());
+        };
+        let effective = crate::mail::settings::effective(state).await?;
+        if !effective.configured() || !run::is_person(&state.db, &report.owner_id).await? {
+            return Ok(());
+        }
+        let lang = crate::mail::language(state, Some(&report.owner_id)).await?;
+        let brand = crate::mail::brand(state).await?;
+        let content = crate::mail::templates::report_taken_over(lang, &brand, &report.name, &ctx.user.name);
+        if let Err(e) = crate::mail::send(state, &effective, &previous.user.email, &content).await {
+            tracing::warn!(report = %report.id, "the takeover notice to the previous owner was not sent: {}", e.message);
+        }
+        Ok(())
+    }
+    .await;
+    if let Err(e) = sent {
+        tracing::warn!(report = %report.id, "the takeover notice to the previous owner was not sent: {}", e.message);
+    }
 }
 
 /// Queues a run now; the worker on the leading server makes and sends it, with the creator's

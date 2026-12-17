@@ -125,3 +125,85 @@ describe("the rebuilt list of reports (board Redesign089, frame 3)", () => {
     expect(await screen.findByRole("link", { name: "Wochenbericht Vertrieb" })).toBeTruthy();
   });
 });
+
+describe("taking over a suspended report (board Redesign089, frame 8)", () => {
+  const suspendedOf = (id: string, ownerId: string) =>
+    fakeReport(id, {
+      name: "Monatsabschluss",
+      ownerId,
+      ownerName: "Tim Berger",
+      nextRunAt: null,
+      recipients: [
+        { userId: "u1", email: "ada@example.com", name: "Ada Lovelace", external: false },
+        { userId: "u9", email: "ole@example.com", name: "Ole Gone", external: false },
+      ],
+      suspended: { code: "reports.creator_no_dashboard", message: "", since: 0 },
+    });
+
+  it("asks with what changes, takes it over on the version seen and says what was dropped", async () => {
+    const { server, user } = open("/reports", "editor", (s) => {
+      s.areas.reports.reports = [suspendedOf("r2", "u7")];
+      s.areas.reports.takeoverRemoves = 1;
+    });
+    const row = (await screen.findByRole("link", { name: "Monatsabschluss" })).closest("tr");
+    if (row === null) throw new Error("no row");
+    // The copy stays as the second way.
+    expect(within(row).getByRole("link", { name: t("reports.list.copy") })).toBeTruthy();
+    await user.click(within(row).getByRole("button", { name: t("reports.takeover.action") }));
+    const dialog = await screen.findByRole("dialog", {
+      name: t("reports.takeover.title", { name: "Monatsabschluss" }),
+    });
+    for (const line of [
+      t("reports.takeover.intro", { owner: "Tim Berger" }),
+      t("reports.takeover.rights"),
+      t("reports.takeover.runs"),
+      t("reports.takeover.recipients"),
+      t("reports.takeover.mail", { owner: "Tim Berger" }),
+    ]) {
+      expect(within(dialog).getByText(line)).toBeTruthy();
+    }
+    await user.click(within(dialog).getByRole("button", { name: t("reports.takeover.confirm") }));
+    expect(
+      await screen.findByText(
+        t("reports.takeover.doneRemoved", { name: "Monatsabschluss", count: 1 }),
+      ),
+    ).toBeTruthy();
+    expect(server.areas.reports.takenOver).toEqual([{ id: "r2", version: 1 }]);
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: t("reports.takeover.action") })).toBeNull(),
+    );
+  });
+
+  it("shows a refusal in the dialog and changes nothing", async () => {
+    const { server, user } = open("/reports", "editor", (s) => {
+      s.areas.reports.reports = [suspendedOf("r2", "u7")];
+      s.areas.reports.refuse = {
+        status: 403,
+        code: "forbidden",
+        reason: "reports.takeover_no_export",
+      };
+    });
+    await user.click(await screen.findByRole("button", { name: t("reports.takeover.action") }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: t("reports.takeover.confirm") }));
+    expect(await within(dialog).findByText(t("reports.reason.takeover_no_export"))).toBeTruthy();
+    expect(server.areas.reports.reports[0]?.ownerId).toBe("u7");
+  });
+
+  it.each([
+    ["for a running report", "editor", "u7", true, false],
+    ["to its creator", "editor", TEST_USER.id, true, true],
+    ["by a server without it", "editor", "u7", false, true],
+  ])("is not offered %s", async (_, role, ownerId, server, suspended) => {
+    open("/reports", role, (s) => {
+      s.areas.reports.reports = [
+        suspended
+          ? suspendedOf("r2", ownerId)
+          : fakeReport("r2", { name: "Monatsabschluss", ownerId }),
+      ];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, takeover: server };
+    });
+    expect(await screen.findByRole("link", { name: "Monatsabschluss" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("reports.takeover.action") })).toBeNull();
+  });
+});

@@ -1550,3 +1550,120 @@ async fn a_preview_draws_the_bars_of_every_query() {
     assert_eq!((count((0x10, 0x20, 0x30)), count((0x40, 0x50, 0x60))), (3, 3), "{colors:?}");
     t.finish().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_suspended_report_is_taken_over_by_someone_with_its_rights() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (max_id, max) = t.person("Max Kühn", "max@example.de", "editor").await;
+    let (ole_id, _) = t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    let recipients = json!([{ "userId": owner_id }, { "userId": ole_id }]);
+    let r = t.create(&nora, t.report_body(&dashboard, recipients)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    // The creator becomes a viewer: the next run suspends the report.
+    t.set_role(&nora_id, "viewer").await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    let version = r.body["version"].as_i64().unwrap();
+    let path = format!("/reports/{id}/takeover");
+    let r = t.call(&Who::Owner, Method::GET, "/reports/status", None).await;
+    assert_eq!(r.body["takeover"], true, "{}", r.body);
+
+    // Without reports:write: refused, for the creator now a viewer too.
+    let viewer = t.as_role("viewer").await;
+    for who in [&viewer, &nora] {
+        let r = t.call(who, Method::POST, &path, Some(json!({ "version": version }))).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    }
+    // An editor who cannot read the dashboard finds no report to take over.
+    let r = t.call(&Who::Owner, Method::POST, "/folders", Some(json!({ "name": "Geheim", "restricted": true }))).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let folder = r.body["id"].as_str().unwrap().to_string();
+    let secret = t.dashboard(Some(&folder)).await;
+    let mut body = t.report_body(&secret, json!([{ "userId": owner_id }]));
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let secret_report = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t
+        .call(&editor, Method::POST, &format!("/reports/{secret_report}/takeover"), Some(json!({ "version": 1 })))
+        .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    // An old version: nothing changes.
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version - 1 }))).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+
+    // A recipient who left is dropped; the report runs with the new owner's rights from now on.
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{ole_id}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["recipientsRemoved"], 1, "{}", r.body);
+    let report = &r.body["report"];
+    assert_eq!(
+        (report["ownerId"].as_str(), report["createdBy"].as_str(), &report["suspended"]),
+        (Some(max_id.as_str()), Some(max_id.as_str()), &Value::Null),
+        "{report}"
+    );
+    assert_eq!(report["version"].as_i64(), Some(version + 1), "{report}");
+    assert_eq!(report["recipients"].as_array().map(Vec::len), Some(1), "{report}");
+    let (summary,): (String,) = sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.taken_over'")
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    let summary: Value = serde_json::from_str(&summary).unwrap();
+    assert_eq!(
+        (summary["previousOwnerId"].as_str(), summary["ownerId"].as_str(), summary["recipientsRemoved"].as_i64()),
+        (Some(nora_id.as_str()), Some(max_id.as_str()), Some(1)),
+        "{summary}"
+    );
+    // The new owner may not take it over again; it is theirs.
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version + 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_own"), "{}", r.body);
+    // The next run goes out with Max's rights.
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let mails = fake.take();
+    assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"]);
+    assert_eq!(t.runs(&id).await[0]["status"], "ok");
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_takeover_needs_the_rights_the_report_needs() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    // A running report is not taken over: it runs with its creator's rights.
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t.call(&editor, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_not_suspended"), "{}", r.body);
+    t.set_role(&nora_id, "viewer").await;
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 1);
+    // Someone who may write reports but not export data may not take over a report with CSV files.
+    let permissions = json!(["reports:read", "reports:write", "dashboards:read", "datasources:read", "datasources:query"]);
+    let body = json!({ "name": "Berichte ohne Export", "description": "", "permissions": permissions });
+    let r = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = r.body["id"].as_str().unwrap().to_string();
+    let ida = t.as_role(&role).await;
+    let r = t.call(&ida, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.takeover_no_export"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!((r.body["ownerId"].as_str(), r.body["version"].as_i64()), (Some(nora_id.as_str()), Some(1)), "{}", r.body);
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    t.finish().await;
+}
