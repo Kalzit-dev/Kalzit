@@ -597,6 +597,8 @@ export function PanelCard({
         press.preventDefault();
         press.stopImmediatePropagation();
         finish(false, press.altKey);
+        // The button is still down: its release would click the card and select the panel.
+        swallowReleaseClick(pointerId);
       }
     };
     /** Ends the press: a drop where the pointer is (`drop`), else back where it started. */
@@ -1327,6 +1329,29 @@ function swallowClick() {
   };
   window.addEventListener("click", swallow, { capture: true, once: true });
   window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
+/**
+ * Swallows the click that the release of `pointerId` makes, for a drag that ended before its
+ * release (Escape): the cancel changes nothing, so the release must not select the panel either.
+ * A new press or a cancelled pointer ends the wait, so no later click is swallowed.
+ */
+function swallowReleaseClick(pointerId: number) {
+  const stop = () => {
+    window.removeEventListener("pointerup", onRelease, { capture: true });
+    window.removeEventListener("pointercancel", stop, { capture: true });
+    window.removeEventListener("pointerdown", stop, { capture: true });
+  };
+  const onRelease = (up: globalThis.PointerEvent) => {
+    if (up.pointerId !== pointerId) {
+      return;
+    }
+    stop();
+    swallowClick();
+  };
+  window.addEventListener("pointerup", onRelease, { capture: true });
+  window.addEventListener("pointercancel", stop, { capture: true });
+  window.addEventListener("pointerdown", stop, { capture: true });
 }
 
 /** Puts the drag placeholder into a grid cell. */
