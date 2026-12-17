@@ -8,8 +8,10 @@ import {
 } from "../../api/client";
 import type {
   Page,
+  PanelOutcome,
   Report,
   ReportInput,
+  ReportOutcome,
   ReportPreview,
   ReportRun,
   ReportsStatus,
@@ -228,63 +230,9 @@ export function reportQuery(orgId: string, id: string) {
   });
 }
 
-/**
- * What each panel comes to in a report (board Redesign089, D5): in the PDF or not, the CSV files
- * with its tables, and why something is missing, as a reason of the reports' list. Never data of
- * the result. The shapes follow the server's `ReportOutcome` and `ReportPreview`
- * (docs/api/reports.md, "Outcome per panel"); servers without the outcome send none, and the UI
- * leaves the list out.
- */
-export type PanelResult = "included" | "leftOut" | "failed";
-
-export interface PanelOutcome {
-  panelId: string;
-  /** The title the report shows; empty for a panel no longer on the dashboard. */
-  title: string;
-  result: PanelResult;
-  /** Drawn in the PDF with its content, not as a placeholder. */
-  pdf: boolean;
-  /** The CSV files with the panel's tables. */
-  csv: string[];
-  /** Why the panel is left out of a file or failed; null when it is in every file it can be in. */
-  reason: { code: string; message: string } | null;
-}
-
-export interface ReportOutcome {
-  /** Whether the files were made; false when a panel failed. */
-  made: boolean;
-  pdfFile: string | null;
-  csvFile: string | null;
-  panels: PanelOutcome[];
-}
-
-/** A preview with its outcome (`POST .../reports/preview?outcome=true`). */
-export interface ReportPreview {
-  /** The PDF, base64 with padding. */
-  pdf: string;
-  pages: number;
-  /** The PDF's size in a mail, to compare with the largest mail. */
-  attachmentBytes: number;
-  outcome: ReportOutcome;
-}
-
-function isOutcome(value: unknown): value is ReportOutcome {
-  return isRecord(value) && typeof value.made === "boolean" && Array.isArray(value.panels);
-}
-
-function isPreview(value: unknown): value is ReportPreview {
-  return (
-    isRecord(value) &&
-    typeof value.pdf === "string" &&
-    typeof value.attachmentBytes === "number" &&
-    isOutcome(value.outcome)
-  );
-}
-
-/** The per-panel outcome a run carries, when the server keeps one. */
+/** The per-panel outcome a run carries (D5); null for a run that made nothing or is older. */
 export function runPanels(run: ReportRun): PanelOutcome[] | null {
-  const outcome = (run as ReportRun & { outcome?: unknown }).outcome;
-  return isOutcome(outcome) ? outcome.panels : null;
+  return run.outcome?.panels ?? null;
 }
 
 /** Whether the server offers the per-panel outcome (D5) and the run only to oneself (D6). */
@@ -292,7 +240,7 @@ export function statusOffers(
   status: ReportsStatus | undefined,
   part: "panelOutcome" | "testRun",
 ): boolean {
-  return status !== undefined && (status as ReportsStatus & Record<string, unknown>)[part] === true;
+  return status?.[part] === true;
 }
 
 /** A preview as the page shows it: the file, its size in a mail and, where offered, the outcome. */
@@ -305,7 +253,7 @@ export interface PreviewResult {
 
 /**
  * The preview of a draft: with the outcome per panel where the server offers it (JSON with the
- * PDF as base64), otherwise the PDF alone. Nothing is stored or sent.
+ * PDF as base64, `previewReportWithOutcome`), otherwise the PDF alone. Nothing is stored or sent.
  */
 export async function previewWithOutcome(
   orgId: string,
@@ -317,8 +265,7 @@ export async function previewWithOutcome(
     const file = await previewReport(orgId, input, signal);
     return { file, mailBytes: file.blob.size, outcome: null };
   }
-  const value = await send("POST", `${path(orgId, "preview")}?outcome=true`, input, signal);
-  const preview = expectShape(value, isPreview, "report preview");
+  const preview = await previewReportWithOutcome(orgId, input, signal);
   const bytes = Uint8Array.from(atob(preview.pdf), (char) => char.charCodeAt(0));
   return {
     file: {
@@ -328,13 +275,4 @@ export async function previewWithOutcome(
     mailBytes: preview.attachmentBytes,
     outcome: preview.outcome,
   };
-}
-
-/** A run of the saved report to the person asking only (D6); listed with the trigger "test". */
-export async function sendTest(orgId: string, id: string): Promise<ReportRun> {
-  const value = await send("POST", path(orgId, id, "test"));
-  if (!isRecord(value) || !isRun(value.run)) {
-    return expectShape(undefined, isRun, "report run");
-  }
-  return value.run;
 }

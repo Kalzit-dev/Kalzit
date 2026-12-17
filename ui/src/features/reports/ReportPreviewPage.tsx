@@ -22,7 +22,7 @@ import {
   type Report,
   type ReportInput,
   reportQuery,
-  sendTest,
+  sendTestRun,
   statusOffers,
 } from "./api";
 import { storedInput } from "./model";
@@ -140,7 +140,7 @@ function PreviewBody({
     enabled: orgId !== "" && status !== undefined,
   });
   const test = useMutation({
-    mutationFn: () => sendTest(orgId, stored?.id ?? ""),
+    mutationFn: () => sendTestRun(orgId, stored?.id ?? ""),
     onSuccess: async () => {
       showToast({ message: t("reports.previewPage.testQueued") });
       await queryClient.invalidateQueries({ queryKey: [REPORTS_KEY, orgId, "runs"] });

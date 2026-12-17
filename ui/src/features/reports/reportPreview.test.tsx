@@ -43,6 +43,8 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
   it("draws the saved report on the page, with its file against the mail limit", async () => {
     const { server } = open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
+      // A server without the per-panel outcome and the test run (before 0.8.9).
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, panelOutcome: false, testRun: false };
     });
     await waitFor(() =>
       expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
@@ -65,7 +67,7 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
   it("names what each panel comes to where the server offers the outcome (D5)", async () => {
     const { server } = open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
-      s.areas.reports.status = { ...FAKE_REPORTS_ON, panelOutcome: true } as typeof FAKE_REPORTS_ON;
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, panelOutcome: true };
       s.areas.reports.outcome = [
         {
           panelId: "p1",
@@ -104,7 +106,7 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
   it("sends a test only to oneself, and says on the page when the dashboard is not readable (D6)", async () => {
     const { user } = open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
-      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true } as typeof FAKE_REPORTS_ON;
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true };
       s.areas.reports.testRefused = true;
     });
     const send = await screen.findByRole("button", { name: t("reports.previewPage.testRun") });
