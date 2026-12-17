@@ -131,6 +131,8 @@ describe("layout guards", () => {
   it("keeps the hidden texts of a sidebar row inside the scrolling navigation", () => {
     // `.visually-hidden` and the rail's hidden labels are absolute: the row is their frame.
     expect(value("styles/components.css", ".nav-link", "position")).toContain("relative");
+    // The Pinned heading is hidden in the rail: its section is its frame.
+    expect(value("shell/shellUx.css", ".shell__pins", "position")).toContain("relative");
   });
 
   it("draws the First steps check inside its circle", () => {

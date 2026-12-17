@@ -128,7 +128,9 @@
     text-transform: uppercase;
   }
 
+  /* Positioned for its heading, hidden in the rail: it stays inside the scrolling navigation. */
   .shell__pins {
+    position: relative;
     display: grid;
     gap: var(--space-1);
   }
