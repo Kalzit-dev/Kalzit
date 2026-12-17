@@ -716,6 +716,20 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await quietPage(page);
     }
     await use(page);
+    // A handler that fetches the server's answer and rewrites it (route.fetch, then json) may
+    // still be under way when the test ends, e.g. for a request the page made after the last
+    // assertion; closing the context under it fails the test with "Response has been disposed".
+    // Waiting lets it finish first; every assertion has already run.
+    // A test that closed its page or context itself (the visual stage does) has nothing left to wait for.
+    if (!page.isClosed()) {
+      try {
+        await page.unrouteAll({ behavior: "wait" });
+      } catch (error) {
+        if (!page.isClosed()) {
+          throw error;
+        }
+      }
+    }
   },
   world: [
     // On the guard server the world is the seed's: one made per worker would add a dashboard
