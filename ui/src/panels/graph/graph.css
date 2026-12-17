@@ -1,9 +1,14 @@
 @layer features {
   /* Graph panels: network, hierarchy and path. */
 
-  /* Named: the canvas is a container of its own (canvas.css), so these queries name this one. */
+  /*
+   * Named: the canvas is a container of its own (canvas.css), so these queries name this one.
+   * Positioned: the panel body scrolls here, so its texts for screen readers (visually hidden)
+   * take it as their containing block and never stretch the panel card around it.
+   */
   .graph {
     container: graph / inline-size;
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
