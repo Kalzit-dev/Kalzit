@@ -26,9 +26,11 @@ import { Pagination } from "../components/Pagination";
 import { Popover } from "../components/Popover";
 import { Progress } from "../components/Progress";
 import { QueryPreview } from "../components/QueryPreview";
+import { SaveBar } from "../components/SaveBar";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Select } from "../components/Select";
 import { Skeleton } from "../components/Skeleton";
+import { StateStrip } from "../components/StateStrip";
 import { Switch } from "../components/Switch";
 import {
   Table,
@@ -364,9 +366,21 @@ const tabsOf = (g: GalleryText) =>
 
 type TabKey = ReturnType<typeof tabsOf>[number]["key"];
 
+const groupedTabsOf = (g: GalleryText) =>
+  [
+    { key: "rules", label: g("kitGallery.rules") },
+    { key: "silences", label: g("kitGallery.silences") },
+    { key: "history", label: g("kitGallery.history") },
+    { key: "contactPoints", label: g("kitGallery.contactPoints"), divider: true },
+    { key: "policies", label: g("kitGallery.policies") },
+  ] as const;
+
+type GroupedTabKey = ReturnType<typeof groupedTabsOf>[number]["key"];
+
 function Navigation() {
   const g = useGalleryText();
   const [tab, setTab] = useState<TabKey>("query");
+  const [grouped, setGrouped] = useState<GroupedTabKey>("rules");
   const [page, setPage] = useState(2);
   return (
     <Group id="kit-navigation" title={g("kitGallery.navigation")}>
@@ -380,6 +394,20 @@ function Navigation() {
             onChange={setTab}
           />
           <TabPanel idBase="kit-tabs" value={tab}>
+            <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
+          </TabPanel>
+        </div>
+      </Case>
+      <Case name="Tabs: two groups with a divider">
+        <div className="kit-gallery__fill">
+          <Tabs
+            label={g("kitGallery.alerting")}
+            idBase="kit-grouped-tabs"
+            tabs={groupedTabsOf(g)}
+            value={grouped}
+            onChange={setGrouped}
+          />
+          <TabPanel idBase="kit-grouped-tabs" value={grouped}>
             <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
           </TabPanel>
         </div>
@@ -560,6 +588,49 @@ function Feedback() {
           <Progress label={g("kitGallery.empty")} value={0} />
           <Progress label={g("kitGallery.full")} value={100} />
           <Progress label={g("kitGallery.unknown")} />
+        </div>
+      </Case>
+      <Case name="SaveBar: changes, one change, a new item, an action for phones">
+        <div className="kit-gallery__fill">
+          <SaveBar
+            placement="inline"
+            label={g("kitGallery.barChanges")}
+            changes={[g("kitGallery.range"), g("kitGallery.recipients")]}
+            onSave={() => undefined}
+            onDiscard={() => undefined}
+          />
+          <SaveBar
+            placement="inline"
+            label={g("kitGallery.barPhone")}
+            changes={[g("kitGallery.threshold")]}
+            onSave={() => undefined}
+            onDiscard={() => undefined}
+            extra={<Button>{g("kitGallery.evaluateNow")}</Button>}
+            extraOnPhone
+          />
+          <SaveBar
+            placement="inline"
+            label={g("kitGallery.barNew")}
+            changes={[]}
+            always
+            saveLabel={g("kitGallery.createReport")}
+            onSave={() => undefined}
+          />
+        </div>
+      </Case>
+      <Case name="StateStrip: states over a day">
+        <div className="kit-gallery__fill">
+          <StateStrip
+            from={0}
+            to={24}
+            segments={[
+              { from: 0, to: 9, tone: "success", text: g("kitGallery.stripOk") },
+              { from: 9, to: 10, tone: "warning", text: g("kitGallery.stripPending") },
+              { from: 10, to: 14, tone: "danger", text: g("kitGallery.stripFiring") },
+              { from: 14, to: 16, tone: "muted", text: g("kitGallery.stripNoData") },
+              { from: 16, to: 24, tone: "none", text: g("kitGallery.stripQuiet") },
+            ]}
+          />
         </div>
       </Case>
       <Case name="Skeleton: lines and panel">

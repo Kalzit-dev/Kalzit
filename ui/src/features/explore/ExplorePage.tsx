@@ -64,6 +64,7 @@ import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { type ExplorationSource, PanelHostContext } from "../../panels/host";
 import { PANELS, panelsForShapes, suggestPanel } from "../../panels/registry";
 import { useCrumbTitle, usePublishCrumbTitle } from "../../shell/crumbTitle";
+import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
 import { AiGate } from "../ai/AiGate";
@@ -110,7 +111,6 @@ import {
 import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorBodyMessage, errorMessage } from "../dashboards/ui/errors";
 import { Inspect } from "../dashboards/ui/Inspect";
-import { useLeaveGuard } from "../dashboards/ui/useLeaveGuard";
 import { writeLiveResult } from "../dashboards/usePanelLive";
 import {
   type DatasourceSummary,
