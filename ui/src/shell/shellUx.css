@@ -887,6 +887,42 @@
       color var(--duration-fast) var(--easing);
   }
 
+  .setup__header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-half);
+  }
+
+  /*
+   * Folded: one line with the title and the progress while the navigation above runs short of
+   * height (setupFit.ts); a click opens the card again, the close stays where it is.
+   */
+  .setup--folded {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+  }
+
+  /* The count's auto margin puts the icon and the title at the start, count and chevron at the end. */
+  .setup__unfold {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .setup__unfold-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .setup__count {
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
   .setup__close:hover {
     background: var(--bg-hover);
     color: var(--text);
@@ -1119,10 +1155,11 @@
   .top-bar__search {
     display: flex;
     align-items: center;
-    /* Its own content's width, as when a tooltip anchor wrapped it; it may shrink to half the
-       token's width, so New and Help keep their room. */
+    /* As wide as a search field (the token), its name on the left and the keys on the right; it
+       may shrink to half the token's width, so New and Help keep their room. */
     flex: 0 1 auto;
     gap: var(--space-2);
+    width: var(--size-top-search);
     min-width: calc(var(--size-top-search) / 2);
     min-height: var(--control-height);
     padding: 0 var(--space-1) 0 var(--space-2);
@@ -1492,7 +1529,12 @@
     list-style: none;
   }
 
+  /*
+   * Positioned, so the row's visually hidden status text stays inside it: unanchored it sat at
+   * its place in a long list past the scrolling main area and made the page scroll too.
+   */
   .start__source {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);

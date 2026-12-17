@@ -1211,7 +1211,10 @@ export function PanelCard({
             <span>{t("dashboards.filters.notApplied")}</span>
           </p>
         ) : null}
-        <div className="panel-card__body">
+        <div
+          className="panel-card__body"
+          data-scroll-nested="a panel keeps the grid's height; what does not fit scrolls inside it"
+        >
           <PanelAlertMarksContext value={alertMarks}>
             <PanelAnnotationsContext.Provider value={annotations}>
               <PanelViewHost

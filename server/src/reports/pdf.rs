@@ -740,6 +740,31 @@ fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
     }
 }
 
+/// Whether the renderer draws `panel` as a placeholder instead of its content, and why: a stable
+/// code and an English text (the outcome of a report, Redesign089 D5). The same decision as the
+/// drawing, so the outcome never says a panel is in the PDF when it is not.
+pub fn placeholder(panel: &PanelOut) -> Option<(String, String)> {
+    let en = words(ReportLanguage::En);
+    match body(panel, chrono_tz::UTC, en) {
+        Body::Placeholder { code, message } => {
+            let message = match (&panel.content, code.as_str()) {
+                (Content::Unavailable { .. }, _) => message,
+                (_, "reports.no_data") => "no data in the time range".to_string(),
+                (Content::Results(r), "reports.shape_mismatch") => {
+                    format!(
+                        "the panel shows another result shape than the query returns ({}: {})",
+                        panel.kind,
+                        shape_names(r)
+                    )
+                }
+                _ => message,
+            };
+            Some((code, message))
+        }
+        _ => None,
+    }
+}
+
 fn frame_body<'g>(kind: &str, panel: &'g PanelOut, results: &'g Results, zone: Tz, w: &Words) -> Body<'g> {
     let frames = results.frames.len();
     let config = look::FieldConfig::parse(&panel.field_config);

@@ -18,7 +18,8 @@ use tokio_util::sync::CancellationToken;
 
 use super::store::{self, ProviderRow};
 use super::{
-    AiError, ChatEvent, ChatRequest, ChatResponse, Provider, ProviderConfig, ProviderKind, TokenLimitField, Usage,
+    AiError, ChatEvent, ChatRequest, ChatResponse, Provider, ProviderConfig, ProviderKind, ProviderTls,
+    TokenLimitField, Usage,
 };
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
@@ -495,19 +496,23 @@ pub async fn build(state: &AppState, row: &ProviderRow) -> ApiResult<Box<dyn Pro
     })?;
     let token_limit_field =
         row.token_limit_field.as_deref().and_then(TokenLimitField::parse).unwrap_or(TokenLimitField::Auto);
-    build_from(state, Some(&row.id), kind, base_url, row.model.clone(), api_key, token_limit_field).await
+    let draft = Draft { kind, base_url, model: row.model.clone(), api_key, token_limit_field, tls: row.tls() };
+    build_from(state, Some(&row.id), draft).await
+}
+
+/// A provider's settings, stored or not yet, as a client is built from them.
+pub struct Draft {
+    pub kind: ProviderKind,
+    pub base_url: url::Url,
+    pub model: String,
+    pub api_key: Option<std::sync::Arc<zeroize::Zeroizing<String>>>,
+    pub token_limit_field: TokenLimitField,
+    pub tls: ProviderTls,
 }
 
 /// The client for a provider's settings, stored or not yet (a connection test before saving).
-pub async fn build_from(
-    state: &AppState,
-    provider_id: Option<&str>,
-    kind: ProviderKind,
-    base_url: url::Url,
-    model: String,
-    api_key: Option<std::sync::Arc<zeroize::Zeroizing<String>>>,
-    token_limit_field: TokenLimitField,
-) -> ApiResult<Box<dyn Provider>> {
+pub async fn build_from(state: &AppState, provider_id: Option<&str>, draft: Draft) -> ApiResult<Box<dyn Provider>> {
+    let Draft { kind, base_url, model, api_key, token_limit_field, tls } = draft;
     let timeout = Duration::from_secs(setting_u64(state, "ai.request_timeout_secs").await?);
     let local_guard = local_guard(state, &base_url);
     let config = ProviderConfig {
@@ -519,6 +524,7 @@ pub async fn build_from(
         token_limit_field,
         local_guard,
         provider_id: provider_id.map(String::from),
+        tls,
     };
     let policy = state.datasources.policy(state).await?;
     // The provider's own route (`ai:<id>`), else the one of AI.

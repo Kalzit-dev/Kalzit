@@ -10,6 +10,7 @@ import type {
   Page,
   Report,
   ReportInput,
+  ReportPreview,
   ReportRun,
   ReportsStatus,
 } from "../../api/generated/shapes";
@@ -22,12 +23,16 @@ import { orgPath, send } from "../datasources/api";
  */
 
 export type {
+  PanelOutcome,
+  PanelResult,
   Recipient,
   RecipientView,
   Report,
   ReportFormat,
   ReportInput,
   ReportLanguage,
+  ReportOutcome,
+  ReportPreview,
   ReportRun,
   ReportsStatus,
   RunStatus,
@@ -108,6 +113,18 @@ export async function sendNow(orgId: string, id: string): Promise<ReportRun> {
   return value.run;
 }
 
+/**
+ * "Send only to me" (Redesign089 D6): queues a run of the report as saved that goes only to the
+ * signed-in person; it shows among the runs as a test.
+ */
+export async function sendTestRun(orgId: string, id: string): Promise<ReportRun> {
+  const value = await send("POST", path(orgId, id, "test"));
+  if (!isRecord(value) || !isRun(value.run)) {
+    return expectShape(undefined, isRun, "report run");
+  }
+  return value.run;
+}
+
 export async function fetchRuns(
   orgId: string,
   id: string,
@@ -126,6 +143,28 @@ export function previewReport(
   signal?: AbortSignal,
 ): Promise<DownloadedFile> {
   return requestFile(path(orgId, "preview"), input, { signal });
+}
+
+function isPreview(value: unknown): value is ReportPreview {
+  return (
+    isRecord(value) &&
+    typeof value.pdf === "string" &&
+    isRecord(value.outcome) &&
+    Array.isArray(value.outcome.panels)
+  );
+}
+
+/**
+ * The PDF of a draft with what each panel comes to (Redesign089 D5): in the PDF or not, its CSV
+ * files, and why something is missing. The file comes as base64; nothing is stored or sent.
+ */
+export async function previewReportWithOutcome(
+  orgId: string,
+  input: ReportInput,
+  signal?: AbortSignal,
+): Promise<ReportPreview> {
+  const value = await send("POST", `${path(orgId, "preview")}?outcome=true`, input, signal);
+  return expectShape(value, isPreview, "report preview");
 }
 
 /**
