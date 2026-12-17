@@ -477,8 +477,13 @@
     list-style: none;
   }
 
+  /*
+   * Positioned, so a visually hidden text in the row (the count's words, a label in the rail) is
+   * placed inside the scrolling navigation, never against the sidebar around it.
+   */
   .nav-link,
   .nav-sublink {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);
