@@ -80,6 +80,12 @@ flowchart TD
    (`ui/src/features/settings/releaseNotes`). The tag follows one full local CI run
    on the release commit (`tools/local-ci/run.sh --ref origin/main --full`). Releases
    are published on GitHub only.
+   Open findings block the release pull request: `tools/quality-open.sh <version>` lists the
+   rows in `docs/quality/**` marked "not fixed" whose target release is this version or an
+   earlier one. The release pull request shows its output empty, or each listed row moved to a
+   later release with a reason (in the findings file, in the same pull request); its review
+   agent runs the script. (It is not part of `tools/local-ci` yet: that needs a local gate and
+   the owner's approval.)
 10. **Security.** After each milestone release, two independent security reviews take place.
     Their fixes are normal pull requests.
 

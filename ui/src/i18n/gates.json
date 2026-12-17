@@ -191,7 +191,7 @@
     "toolbar"
   ],
   "features/dashboards/PlaylistsPage.tsx": ["core", "dashboards", "playlists"],
-  "features/dashboards/RangePopover.tsx": ["dashboards", "toolbar"],
+  "features/dashboards/RangePopover.tsx": ["core", "dashboards", "toolbar"],
   "features/dashboards/TrashPage.tsx": ["core", "dashboards"],
   "features/dashboards/VariableDependencies.tsx": ["dashboards", "dependencies"],
   "features/dashboards/VersionsPage.tsx": ["dashboards", "toolbar"],

@@ -302,5 +302,9 @@ describe("graph panel", () => {
     await user.click(within(sheet).getByRole("checkbox", { name: "Rule 1 on" }));
     expect(within(sheet).getByRole("button", { name: "Reset" })).toBeTruthy();
     expect(within(legend).queryByText("Customer")).toBeNull();
+    // Its X closes it and gives the focus back to the button that opened it.
+    await user.click(within(sheet).getByRole("button", { name: "Close style" }));
+    expect(screen.queryByRole("region", { name: "Panel style" })).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

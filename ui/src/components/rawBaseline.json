@@ -328,7 +328,7 @@
   },
   "features/dashboards/RangePopover.tsx": {
     "button": 3,
-    "input": 3,
+    "input": 2,
     "role=dialog": 1
   },
   "features/dashboards/SaveDialogs.tsx": {

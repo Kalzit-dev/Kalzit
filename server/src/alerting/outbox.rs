@@ -330,6 +330,23 @@ impl SentPerHour {
     }
 }
 
+/// The messages the organization first sent in the last hour, as the database records them: what
+/// `alerting.max_messages_per_org_hour` counts, read on any server (a test of an unsaved form
+/// checks it, D14).
+pub async fn sent_last_hour(state: &AppState, org_id: &str) -> ApiResult<u64> {
+    let (n,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM alert_deliveries WHERE org_id = $1 AND created_at > $2 AND attempts > 0 \
+         AND (result IS NULL OR result NOT IN ($3, $4))",
+    )
+    .bind(org_id)
+    .bind(state.clock.now_ms() - HOUR_MS)
+    .bind(RATE_LIMITED)
+    .bind(QUEUE_FULL)
+    .fetch_one(&state.db)
+    .await?;
+    Ok(u64::try_from(n).unwrap_or(0))
+}
+
 /// Records what `notifications` owe each contact point of the rule as one message per contact
 /// point, inside the evaluation's transaction. `template` is the message without instances and
 /// id. Notifications whose key a contact point has already been sent are left out. While the
@@ -519,6 +536,11 @@ pub struct Outgoing {
     pub sent_to: Vec<String>,
     /// The attempt this is, from 1.
     pub attempt: i64,
+    /// A test of an unsaved form (Redesign089 D14): the webhook's signing secret, the Slack or
+    /// Teams URL or the Jira token as the form has it, used for this one send instead of the
+    /// stored one. Never stored, logged or answered; `None` uses the stored secret of
+    /// `contact_point_id`.
+    pub form_secret: Option<zeroize::Zeroizing<String>>,
 }
 
 /// How one attempt ended.
@@ -584,14 +606,18 @@ async fn send_now(state: &AppState, out: &Outgoing) -> Attempt {
         "webhook" => {
             let Some(url) = out.settings.url.as_deref() else { return failed("failed", &[]) };
             let now = state.clock.now_ms();
-            let secrets =
-                match contact_points::signing_secrets(&state.db, &state.secrets, &out.contact_point_id, now).await {
-                    Ok(secrets) => secrets,
-                    Err(e) => {
-                        tracing::warn!("webhook delivery: the secret cannot be read: {}", e.message);
-                        return failed("failed", &[]);
+            let secrets = match &out.form_secret {
+                Some(secret) => vec![secret.clone()],
+                None => {
+                    match contact_points::signing_secrets(&state.db, &state.secrets, &out.contact_point_id, now).await {
+                        Ok(secrets) => secrets,
+                        Err(e) => {
+                            tracing::warn!("webhook delivery: the secret cannot be read: {}", e.message);
+                            return failed("failed", &[]);
+                        }
                     }
-                };
+                }
+            };
             let max = match super::limits::for_org(state, &out.org_id).await {
                 Ok(limits) => usize::try_from(limits.webhook_max_bytes).unwrap_or(usize::MAX),
                 Err(e) => {
@@ -614,12 +640,15 @@ async fn send_now(state: &AppState, out: &Outgoing) -> Attempt {
             Attempt { ok, result, sent_to: Vec::new(), retry_after_secs: None, jira: None }
         }
         "slack" | "teams" => {
-            let url = match contact_points::chat_url(&state.db, &state.secrets, &out.contact_point_id).await {
-                Ok(url) => url,
-                Err(e) => {
-                    tracing::warn!("{} delivery: the url cannot be read: {}", out.kind, e.message);
-                    return failed("failed", &[]);
-                }
+            let url = match &out.form_secret {
+                Some(url) => url.clone(),
+                None => match contact_points::chat_url(&state.db, &state.secrets, &out.contact_point_id).await {
+                    Ok(url) => url,
+                    Err(e) => {
+                        tracing::warn!("{} delivery: the url cannot be read: {}", out.kind, e.message);
+                        return failed("failed", &[]);
+                    }
+                },
             };
             let zone = crate::mail::time_zone(state, Some(&out.org_id)).await.ok().flatten();
             let digest = out.message.digest(Lang::parse(&out.settings.language), zone.as_deref());
@@ -1194,6 +1223,7 @@ async fn claim_one(state: &AppState, contact_point_id: &str, now: i64, limit: u6
             message,
             sent_to,
             attempt,
+            form_secret: None,
         };
         return Ok(Some(Work { id, attempt, out, rate_limited }));
     }
