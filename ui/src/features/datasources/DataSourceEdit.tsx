@@ -10,13 +10,13 @@ import { zoneOption } from "../../lib/timeSettings";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { AiGate } from "../ai/AiGate";
 import { AiAccessSection } from "../ai/source/AiAccessSection";
 import { AlertingSourceSection } from "../alerting/AlertingSourceSection";
 import { mayManageAccess } from "../dashboards/accessIntegration";
 import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
-import { useLeaveGuard } from "../dashboards/ui/useLeaveGuard";
 import { openWithSource } from "../explore/lastSource";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import {

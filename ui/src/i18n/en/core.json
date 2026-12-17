@@ -31,5 +31,12 @@
   "contextMenu.kind.row": "Row · {count} panels",
   "contextMenu.kind.rowOne": "Row · 1 panel",
   "contextMenu.kind.dashboard": "Dashboard · {folder}",
-  "common.table.scrollLabel": "{title}, table"
+  "common.table.scrollLabel": "{title}, table",
+  "common.saveBar.label": "Save",
+  "common.saveBar.one": "1 unsaved change: {fields}.",
+  "common.saveBar.many": "{count} unsaved changes: {fields}.",
+  "common.saveBar.discard": "Discard",
+  "common.saveBar.save": "Save",
+  "common.leave.lostOne": "Your change is not saved yet and will be lost.",
+  "common.leave.lostMany": "Your {count} changes are not saved yet and will be lost."
 }

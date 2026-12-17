@@ -1,13 +1,16 @@
 import { useBlocker } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
-import { useI18n } from "../../../i18n/i18n";
-import { ConfirmDialog } from "./Dialog";
+import { ConfirmDialog } from "../components/Dialog";
+import { type Translate, useI18n } from "../i18n/i18n";
 
 /**
  * Asks before leaving a page with unsaved changes: a dialog for a move inside the app, the
  * browser's own question for a reload or a closed tab. `text` says what would be lost. Returns
  * the dialog to render (null while nothing is blocked) and `release`, for a move the page makes
- * on purpose right after a change (moving the item to the trash).
+ * on purpose right after a change (moving the item to the trash). A move that is no navigation
+ * of the router yet (signing out) asks the same guard through `mayLeave` (shell/mayLeave.ts).
+ * The editors with a `SaveBar` (components/SaveBar.tsx) pass their changed fields' count as
+ * `dirty` and `unsavedText` as `text`.
  */
 export function useLeaveGuard(
   dirty: boolean,
@@ -44,4 +47,9 @@ export function useLeaveGuard(
     </ConfirmDialog>
   );
   return { dialog, release };
+}
+
+/** What an editor with a SaveBar says it would lose: "Deine 2 Änderungen sind noch nicht gespeichert und gehen verloren." */
+export function unsavedText(t: Translate, count: number): string {
+  return count === 1 ? t("common.leave.lostOne") : t("common.leave.lostMany", { count });
 }

@@ -61,6 +61,8 @@ export const KIT_MODULES = new Set([
   "components/Progress.tsx",
   "components/Table.tsx",
   "components/Tag.tsx",
+  "components/SaveBar.tsx",
+  "components/StateStrip.tsx",
 ]);
 
 /** The helpers that join class names; a literal among their arguments is a class. */
