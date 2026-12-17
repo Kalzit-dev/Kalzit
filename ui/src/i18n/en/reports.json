@@ -237,7 +237,7 @@
   "reports.editor.suspendedSince": "Suspended since {day}: {reason}",
   "reports.editor.suspendedOther": "Suspended: {reason}",
   "reports.editor.copyRuns": "A copy runs with your rights.",
-  "reports.editor.copyPaused": "The report “{name}” stays and runs again once its creator's rights return. So the copy starts paused, and nobody gets the mails twice: resume it once you have deleted the original.",
+  "reports.editor.copyPaused": "The report “{name}” stays and runs again once its creator’s rights return. So the copy starts paused, and nobody gets the mails twice: resume it once you have deleted the original.",
   "reports.editor.copyOriginal": "Open the original to delete it",
   "reports.editor.lastFailed": "The last run failed: {reason} Nothing went to the recipients. The next run tries again as planned."
 }
