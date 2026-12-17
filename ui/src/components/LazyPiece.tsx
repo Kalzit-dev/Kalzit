@@ -5,8 +5,10 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useRef,
   useState,
 } from "react";
+import { isStaleBuildError, reloadForNewBuild } from "../lib/staleBuild";
 
 /**
  * A piece of a page that loads on first use (a dialog, a badge, a section's body) and may fail
@@ -116,6 +118,11 @@ class PieceBoundary extends Component<BoundaryProps, { error: unknown }> {
  * nothing) in its place and never leaves the page; mounting the piece again, or `retry`, imports
  * it anew. Each mounted piece keeps its own import, so one that fails or retries never remounts
  * another that is drawn from the same source.
+ *
+ * A piece whose file is gone after an update (a tab older than the server) never arrives by
+ * importing it again: there `retry` loads the page anew for the new version, once
+ * (lib/staleBuild.ts). The piece does not reload by itself, under the person's pointer; the
+ * person asks for it.
  */
 export function LazyPiece<P extends object>({
   source,
@@ -139,13 +146,23 @@ export function LazyPiece<P extends object>({
     attempt: 0,
   }));
   const { Loaded, attempt } = state;
-  // The source already holds a fresh import after the failure; this piece takes it up.
-  const retry = () => setState({ Loaded: source.current, attempt: attempt + 1 });
+  // What the last import threw, set before `failed` can be clicked (the boundary reports it).
+  const failure = useRef<unknown>(undefined);
+  const retry = () => {
+    if (isStaleBuildError(failure.current) && reloadForNewBuild(failure.current)) {
+      return;
+    }
+    // The source already holds a fresh import after the failure; this piece takes it up.
+    setState({ Loaded: source.current, attempt: attempt + 1 });
+  };
   return (
     <PieceBoundary
       key={attempt}
       fallback={failed === undefined ? null : failed(retry)}
-      onError={(error) => onLoadError?.(error)}
+      onError={(error) => {
+        failure.current = error;
+        onLoadError?.(error);
+      }}
     >
       <Suspense fallback={pending}>
         <Loaded {...props} />
