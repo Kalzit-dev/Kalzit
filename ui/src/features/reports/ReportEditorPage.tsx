@@ -15,7 +15,7 @@ import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
-import { NavTabs, TAB_CLASS } from "../../components/Tabs";
+import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
@@ -1411,24 +1411,23 @@ const PART_LABELS: Readonly<Record<DraftPart, MessageKey>> = {
 export function ReportPageTabs({ reportId }: { reportId: string }) {
   const { t } = useI18n();
   return (
-    <NavTabs label={t("reports.tabs")}>
-      <Link
-        to="/reports/$reportId"
-        params={{ reportId }}
-        className={TAB_CLASS}
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.tab.settings")}
-      </Link>
-      <Link
-        to="/reports/$reportId/runs"
-        params={{ reportId }}
-        className={TAB_CLASS}
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.tab.runs")}
-      </Link>
-    </NavTabs>
+    <TabLinks
+      label={t("reports.tabs")}
+      items={[
+        {
+          key: "settings",
+          label: t("reports.tab.settings"),
+          to: "/reports/$reportId",
+          params: { reportId },
+        },
+        {
+          key: "runs",
+          label: t("reports.tab.runs"),
+          to: "/reports/$reportId/runs",
+          params: { reportId },
+        },
+      ]}
+    />
   );
 }
 
