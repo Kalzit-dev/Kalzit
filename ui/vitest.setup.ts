@@ -1,4 +1,4 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure, getConfig } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 import { DEFERRED_AREAS } from "./src/i18n/deferred";
 import {
@@ -22,6 +22,28 @@ import { setTheme } from "./src/theme/theme";
 // next to the sidebar). Scrolling has no observable effect without layout anyway.
 window.scrollTo = () => undefined;
 Element.prototype.scrollTo ??= () => undefined;
+
+// A query that finds nothing throws an error with a print of the whole page in its message.
+// `findBy*` and `waitFor` run their query again after every change of the page and keep only the
+// last error, printed once more when they time out; every miss before that built a print that
+// was thrown away. On a dashboard that was the larger part of a wait (measured: a third of the
+// 20-panel budget test), and under load it pushed tests past their 5 s. While such a wait polls
+// (Testing Library marks it with `_disableExpensiveErrorDiagnostics`), the error holds the
+// message alone; the print is added when the wait gives up, from the page at that moment, and a
+// query outside a wait still prints the page at once.
+const printingElementError = getConfig().getElementError;
+configure({
+  getElementError: (message, container) => {
+    const polling = (getConfig() as { _disableExpensiveErrorDiagnostics?: boolean })
+      ._disableExpensiveErrorDiagnostics;
+    if (polling === true) {
+      const error = new Error(message ?? "");
+      error.name = "TestingLibraryElementError";
+      return error;
+    }
+    return printingElementError(message, container);
+  },
+});
 
 // The browser's regional format is the UI language's own, as in a browser set to that language;
 // tests of other formats choose one.

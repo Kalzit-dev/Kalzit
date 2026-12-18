@@ -53,7 +53,7 @@ bench() {
   local out report=$LEG
   # The diagnostic rerun keeps the first run's comparison (common.sh sets KALZIT_CI_RERUN_PASS).
   [ "${KALZIT_CI_RERUN_PASS:-0}" = 1 ] && report=$LEG-rerun
-  out="$(mktemp -d)"
+  out="$(scratch -d)"
   # The job runs in a subshell of its own (common.sh, run_attempt): gone when it ends, also on a
   # failure. Expanded now: the trap runs after this function returned, when its locals are gone.
   trap "rm -rf '$out'" EXIT

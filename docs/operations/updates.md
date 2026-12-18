@@ -8,7 +8,7 @@ docs/api/updates.md.
 
 ## What Kalzit trusts
 
-Every release on GitHub (MouseWerk/Kalzit) carries `kalzit-<version>-manifest.json`, its detached
+Every release on GitHub (Kalzit-dev/Kalzit) carries `kalzit-<version>-manifest.json`, its detached
 signature `kalzit-<version>-manifest.json.sig`, one binary per platform and one offline package
 (`.kalzit-update`) per binary. The release's container image archives
 (`kalzit-<version>-image-*.tar.gz`) are not part of the update: the updater ignores them, and
@@ -236,7 +236,7 @@ nobody commits it, and the build does not generate one.
 2. Make a **second** key pair the same way (`kalzit-release-backup.key`) and keep it offline only
    (an encrypted USB stick in a safe). It never goes into GitHub. Listing its public key as well
    lets you revoke the first key with a release signed by the second if the first one leaks.
-3. Create the environment `release` (GitHub, MouseWerk/Kalzit, Settings, Environments, New
+3. Create the environment `release` (GitHub, Kalzit-dev/Kalzit, Settings, Environments, New
    environment, name `release`): add yourself (and anyone else who may approve releases) as
    required reviewers, enable "Prevent self-review" if more than one person releases, and limit
    "Deployment branches and tags" to tags matching `v*`.

@@ -4,7 +4,7 @@
 # published (release.yml, job `image-archive`):
 #
 #   image-archive.sh REPOSITORY DIGEST ARCH VERSION OUT_DIR
-#   image-archive.sh ghcr.io/mousewerk/kalzit sha256:<64 hex> amd64 0.7.3 dist
+#   image-archive.sh ghcr.io/kalzit-dev/kalzit sha256:<64 hex> amd64 0.7.3 dist
 #
 # 1. reads the index at exactly DIGEST and takes its single linux/ARCH image (the attestation
 #    entries of the index have no platform and are skipped), then that image's manifest and its

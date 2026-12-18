@@ -1,6 +1,6 @@
 # UI test kit on every interaction: findings for 0.8.6
 
-Second run of our own UI test kit (`MouseWerk/ui-testkit`, `ui-testkit check`) against Kalzit,
+Second run of our own UI test kit (`Kalzit-dev/ui-testkit`, `ui-testkit check`) against Kalzit,
 run on 2026-12-01 and 2026-12-02. The first run (`ui-testkit-2026-11-30.md`, UT-1 to UT-22)
 checked pages right after load; this one checks every interaction we have: each menu, dialog,
 editor tab, result shape, form with its field errors and each empty, loading, error and no-rights
@@ -383,7 +383,7 @@ Not repeated above; the run confirms them in the interaction states too.
 
 ## Kit false positives and kit bugs
 
-Not Kalzit problems. Kit bugs go to `MouseWerk/ui-testkit` as issues; false positives become
+Not Kalzit problems. Kit bugs go to `Kalzit-dev/ui-testkit` as issues; false positives become
 `ignore` rules (with these reasons) in the next run's config.
 
 ### Kit bugs

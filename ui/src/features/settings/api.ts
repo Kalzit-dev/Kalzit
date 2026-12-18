@@ -144,6 +144,8 @@ export interface About {
   platform?: string;
   arch?: string;
   database?: "sqlite" | "postgres";
+  /** Where the data directory is set; never its path. */
+  dataDir?: "default" | "config" | "env";
   /** Reason codes of configuration a server administrator should change. */
   configWarnings?: string[];
 }
@@ -159,6 +161,10 @@ function isAbout(value: unknown): value is About {
     (value.database === undefined ||
       value.database === "sqlite" ||
       value.database === "postgres") &&
+    (value.dataDir === undefined ||
+      value.dataDir === "default" ||
+      value.dataDir === "config" ||
+      value.dataDir === "env") &&
     (value.configWarnings === undefined ||
       (Array.isArray(value.configWarnings) &&
         value.configWarnings.every((code) => typeof code === "string")))

@@ -40,6 +40,8 @@ export interface XYSizes {
 export interface XYSeries {
   name: string;
   colorClass: string;
+  /** The series' free colour (`#rrggbb`) for the class `series-free`; else null. */
+  freeColor: string | null;
   /** Field options of its Y field, for the value format. */
   options: FieldOptions;
   yField: Field;
@@ -192,6 +194,7 @@ export function buildXY(
           name:
             split !== null && picked.ys.length > 1 ? `${yName} · ${g.name}` : (g.name as string),
           colorClass: "",
+          freeColor: null,
           options,
           yField,
           frame: frameIndex,
@@ -233,10 +236,11 @@ export function buildXY(
   // Colours: a series of its own field keeps its colour; split series take the palette in order,
   // "Others" a neutral one.
   series.forEach((s, i) => {
-    s.colorClass = s.others
-      ? MONO_CLASS
-      : seriesColor(choice.seriesBy === undefined ? s.options : {}, i, series.length, false)
-          .colorClass;
+    const look = s.others
+      ? { colorClass: MONO_CLASS, freeColor: null }
+      : seriesColor(choice.seriesBy === undefined ? s.options : {}, i, series.length, false);
+    s.colorClass = look.colorClass;
+    s.freeColor = look.freeColor;
   });
   const all = series.flatMap((s) => s.xs);
   const x = extentOf(all) ?? { min: 0, max: 1 };

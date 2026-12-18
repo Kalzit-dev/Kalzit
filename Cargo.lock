@@ -3110,7 +3110,7 @@ dependencies = [
 
 [[package]]
 name = "kalzit"
-version = "0.8.6"
+version = "0.8.8"
 dependencies = [
  "aes-gcm",
  "anyhow",

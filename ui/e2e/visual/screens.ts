@@ -17,7 +17,7 @@ export interface Screen {
   name: string;
   path: (seed: Seed) => string;
   signedOut: boolean;
-  prepare?: (page: Page) => Promise<void>;
+  prepare?: (page: Page, seed: Seed) => Promise<void>;
   ready: (page: Page, seed: Seed, language: Language) => Promise<void>;
   /** Parts of the page that change while it is shown (a countdown), masked in the picture. */
   masks?: (page: Page) => Locator[];
@@ -27,7 +27,12 @@ const fromSweep = (page: SweepPage): Screen => ({
   name: page.name,
   path: (seed) => page.path(seed.world, seed.extras),
   signedOut: page.signedOut === true,
-  ...(page.prepare === undefined ? {} : { prepare: page.prepare }),
+  ...(page.prepare === undefined
+    ? {}
+    : {
+        prepare: (opened: Page, seed: Seed) =>
+          page.prepare?.(opened, seed.world) ?? Promise.resolve(),
+      }),
   ready: (opened, seed, language) => page.ready(opened, seed.world, language),
 });
 
@@ -38,6 +43,15 @@ const fromSweep = (page: SweepPage): Screen => ({
  */
 const OVERRIDES: Readonly<Record<string, Partial<Screen>>> = {
   "public dashboard": { path: (seed) => `/public/dashboards/${seed.publicToken}` },
+  // Explore as it opens from the navigation, without a source in the address. The sweep names
+  // the world's source there, as other workers of the e2e run may have just made a newer one;
+  // this server is seeded once and nothing else makes sources, so its newest source (the seed's
+  // graph source, made last) is the same in every run.
+  explore: { path: () => "/explore" },
+  "explore result": { path: () => "/explore" },
+  // The new panel likewise starts with that newest source here, not with the world's source the
+  // sweep marks as the default.
+  "new panel": { prepare: () => Promise.resolve() },
   // "Send again in 59 s" counts down once a second from the moment the link was sent.
   "register: inbox": {
     masks: (page) => [page.getByRole("button", { name: /^Send again in \d+ s$/ })],
@@ -167,6 +181,20 @@ const EXTRA: Screen[] = [
       for (const key of ["datasources.tlsTrust.plainWarning", "datasources.tlsTrust.skipWarning"]) {
         await expect(page.getByText(t(key, {}, language))).toBeVisible();
       }
+    },
+  },
+  // Edit mode with the panel selected: the inspector's drawer over the canvas (issue #637).
+  {
+    name: "dashboard editing with the sheet",
+    path: (seed) => `/dashboards/${seed.world.dashboardId}?edit=true`,
+    signedOut: false,
+    ready: async (page, seed) => {
+      await expect(page.getByRole("heading", { name: seed.world.dashboardTitle })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+      const panel = page.locator('[data-panel-id="p1"]');
+      await expect(panel.locator(".panel-card__resize")).toBeVisible();
+      await panel.locator(".panel-card__title").click();
+      await expect(panel).toHaveAttribute("aria-current", "true");
     },
   },
   // A panel that failed: the marker in its header and its details, the icons at 16 px (D20).

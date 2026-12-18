@@ -477,8 +477,13 @@
     list-style: none;
   }
 
+  /*
+   * Positioned, so a visually hidden text in the row (the count's words, a label in the rail) is
+   * placed inside the scrolling navigation, never against the sidebar around it.
+   */
   .nav-link,
   .nav-sublink {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -827,12 +832,14 @@
    * Text disclosures (macros, a file's columns, where a library panel is used): a quiet chevron
    * that turns when open, instead of the browser's filled triangle. A summary with a class of
    * its own takes `.disclosure` for the same chevron; the class adds no weight, so the area's own
-   * rules for the row still apply.
+   * rules for the row still apply. A text disclosure is a touch target: at least the target
+   * size high, whatever the font's line height on the system.
    */
   summary:not([class]) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-block-size: var(--size-target-min);
     list-style: none;
     cursor: pointer;
   }
@@ -962,10 +969,21 @@
     line-height: var(--line-height-tight);
   }
 
+  /* Says that the row opens a menu, as the organization's card at the top does. */
+  .user-button__chevron {
+    display: flex;
+    flex: none;
+    color: var(--text-muted);
+  }
+
   /* The icon rail shows only the avatar; the hidden name stays the button's accessible name. */
   .shell[data-sidebar="collapsed"] .user-button {
     justify-content: center;
     padding-inline: 0;
+  }
+
+  .shell[data-sidebar="collapsed"] .user-button__chevron {
+    display: none;
   }
 
   .shell[data-sidebar="collapsed"] .user-button__text {
@@ -992,7 +1010,8 @@
    * button beside it (board MobileNav; shellUx.css).
    */
   @media (max-width: 48rem) {
-    .user-button__text {
+    .user-button__text,
+    .user-button__chevron {
       display: none;
     }
 

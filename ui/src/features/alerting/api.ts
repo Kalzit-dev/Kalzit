@@ -21,11 +21,48 @@ export type FieldFunction = (typeof FIELD_FUNCTIONS)[number];
 export const GRAPH_COUNTS = ["nodes", "edges", "paths"] as const;
 export type GraphCount = (typeof GRAPH_COUNTS)[number];
 
+/**
+ * The measures of a graph rule (board Graph088, frame 4), in the order of the "Messgröße" list:
+ * counts, then those that read a step. The measures against a baseline come with it.
+ */
+export const GRAPH_MEASURES = [
+  "count",
+  "countPerLabel",
+  "communities",
+  "largestCommunityNodes",
+  "nodeValue",
+  "nodesBeyond",
+  "cycles",
+  "bridges",
+  "articulationPoints",
+] as const;
+export type GraphMeasure = (typeof GRAPH_MEASURES)[number];
+export const NODE_FUNCTIONS = ["max", "min", "mean", "sum"] as const;
+export type NodeFunction = (typeof NODE_FUNCTIONS)[number];
+export type Beyond = "above" | "below";
+
+/**
+ * A graph rule's reduce step. Without `measure` it counts (`count`, as in 0.7.0); the measures
+ * that read a step name it by its id (`step`). For a caller who may not read the source only the
+ * shape is sent.
+ */
+export interface GraphReduce {
+  shape: "graph";
+  measure?: GraphMeasure;
+  count?: GraphCount;
+  label?: string;
+  step?: string;
+  property?: string;
+  function?: NodeFunction;
+  beyond?: Beyond;
+  threshold?: number;
+}
+
 export type Reduce =
   | { shape: "frame"; function: FrameFunction }
   | { shape: "documents"; mode: "count" }
   | { shape: "documents"; mode: "field"; path: string; function: FieldFunction }
-  | { shape: "graph"; count: GraphCount; label?: string };
+  | GraphReduce;
 
 export const COMPARISONS = ["gt", "gte", "lt", "lte", "eq", "ne"] as const;
 export type Comparison = (typeof COMPARISONS)[number];
@@ -446,8 +483,22 @@ export interface Preview {
   valueFields: string[];
   labelFields: string[];
   skippedDocuments: number;
+  /** The size of a graph the query answered, after its steps; null for other shapes. */
+  graph: { nodes: number; edges: number } | null;
+  /** Where each graph step ran, with what it found (as the query's answer says it). */
+  steps: PreviewStep[];
+  /** The step a graph measure read, its place in the list (from 1) and where it ran. */
+  measureStep: { id: string; position: number; ranIn: "database" | "server" | null } | null;
   instances: PreviewInstance[];
   message: { subject: string; text: string; webhook: unknown } | null;
+}
+
+/** Where a step of the rule's query ran in the preview, and what it found. */
+export interface PreviewStep {
+  id: string;
+  ranIn: "database" | "server";
+  summary?: { key: string; values: Record<string, unknown> };
+  reason?: string;
 }
 
 // ---- parsing ----------------------------------------------------------------------------------
@@ -819,6 +870,31 @@ function parseAlertingSource(value: unknown): AlertingSource | null {
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
+function ranInOf(value: unknown): "database" | "server" | null {
+  return value === "database" || value === "server" ? value : null;
+}
+
+function previewStepOf(value: unknown): PreviewStep[] {
+  if (!isRecord(value) || typeof value.id !== "string") return [];
+  const ranIn = ranInOf(value.ranIn);
+  if (ranIn === null) return [];
+  const summary =
+    isRecord(value.summary) && typeof value.summary.key === "string"
+      ? {
+          key: value.summary.key,
+          values: isRecord(value.summary.values) ? value.summary.values : {},
+        }
+      : undefined;
+  return [
+    {
+      id: value.id,
+      ranIn,
+      ...(summary === undefined ? {} : { summary }),
+      ...(typeof value.reason === "string" ? { reason: value.reason } : {}),
+    },
+  ];
+}
+
 /** The preview as the server answers it; lenient, so a field added later does not break it. */
 export function parsePreview(value: unknown): Preview {
   if (!isRecord(value)) throw new TypeError("not a preview");
@@ -864,6 +940,19 @@ export function parsePreview(value: unknown): Preview {
     valueFields: strings(value.valueFields),
     labelFields: strings(value.labelFields),
     skippedDocuments: num(value.skippedDocuments) ?? 0,
+    graph:
+      isRecord(value.graph) && num(value.graph.nodes) !== null
+        ? { nodes: num(value.graph.nodes) ?? 0, edges: num(value.graph.edges) ?? 0 }
+        : null,
+    steps: Array.isArray(value.steps) ? value.steps.flatMap(previewStepOf) : [],
+    measureStep:
+      isRecord(value.measureStep) && typeof value.measureStep.id === "string"
+        ? {
+            id: value.measureStep.id,
+            position: num(value.measureStep.position) ?? 0,
+            ranIn: ranInOf(value.measureStep.ranIn),
+          }
+        : null,
     instances: Array.isArray(value.instances)
       ? value.instances.flatMap((item) => {
           if (!isRecord(item) || !isAlertState(item.state)) return [];
@@ -1026,7 +1115,24 @@ export interface TestResult {
 
 /** Sends the sample message ("Testsenden"); at most 5 a minute per contact point. */
 export async function testContactPoint(orgId: string, id: string): Promise<TestResult> {
-  const body = await send("POST", path(orgId, "contact-points", id, "test"));
+  return parseTestResult(await send("POST", path(orgId, "contact-points", id, "test")));
+}
+
+/**
+ * Sends the sample message with the form's values before they are saved (Redesign089 D14):
+ * checked as a save would check them, with the same limits. With `contactPointId` (editing a
+ * saved one) secret fields left empty use the stored secrets; nothing is stored.
+ */
+export async function testContactPointForm(
+  orgId: string,
+  input: ContactPointInput,
+  contactPointId?: string,
+): Promise<TestResult> {
+  const body = { contactPointId: contactPointId ?? null, contactPoint: input };
+  return parseTestResult(await send("POST", path(orgId, "contact-points", "test"), body));
+}
+
+function parseTestResult(body: unknown): TestResult {
   const value = isRecord(body) ? body : {};
   return {
     ok: value.ok === true,
@@ -1315,6 +1421,7 @@ export const alertingKeys = {
   contactPoints: (orgId: string) => [ALERTING_KEY, orgId, "contact-points"] as const,
   silences: (orgId: string, status?: SilenceStatus) =>
     [ALERTING_KEY, orgId, "silences", status ?? "all"] as const,
+  /** An infinite query (pages of entries): never read with a plain `useQuery`. */
   history: (orgId: string, filter: HistoryFilter) =>
     [ALERTING_KEY, orgId, "history", filter] as const,
   sources: (orgId: string) => [ALERTING_KEY, orgId, "sources"] as const,
@@ -1362,14 +1469,6 @@ export function silencesQuery(orgId: string, status?: SilenceStatus) {
   return queryOptions({
     queryKey: alertingKeys.silences(orgId, status),
     queryFn: ({ signal }) => fetchSilences(orgId, status, signal),
-    staleTime: 10_000,
-  });
-}
-
-export function historyQuery(orgId: string, filter: HistoryFilter) {
-  return queryOptions({
-    queryKey: alertingKeys.history(orgId, filter),
-    queryFn: ({ signal }) => fetchHistory(orgId, filter, signal),
     staleTime: 10_000,
   });
 }

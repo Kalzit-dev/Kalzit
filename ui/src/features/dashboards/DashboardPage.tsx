@@ -44,6 +44,7 @@ import { hasBackGuard } from "../../lib/useBackGuard";
 import { liveClient } from "../../live/client";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { CrosshairContext, createCrosshair } from "../../panels/crosshair";
+import { addHeldParams } from "../../panels/graph/held/linkState";
 import { PanelHostContext } from "../../panels/host";
 import { InterplayChip } from "../../panels/interplay/InterplayChip";
 import { dashboardKeys } from "../../panels/interplay/model";
@@ -81,6 +82,7 @@ import {
   savePanel,
   storedModel,
 } from "./api";
+import { InspectorSheet } from "./InspectorSheet";
 import { PanelInspector } from "./PanelInspector";
 import type { LeavePanelDialog, PanelConflictDialog } from "./PanelSaveDialogs";
 import { OwnerDialog } from "./TeamDialogs";
@@ -103,6 +105,7 @@ import { DashboardToolbar } from "./DashboardToolbar";
 import { readDraft, writeDraft } from "./draftStore";
 import { buildExport, downloadJson, missingAnalyses } from "./exportImport";
 import { createLibraryPanel, LIBRARY_PANELS_KEY, saveLibraryPanel } from "./featuresApi";
+import { useGridSnap } from "./gridSnap";
 import { arrangeInSection, moveRow, panelsOf, placeInSection, sectionBottom } from "./layout";
 import { fitAddressValues, variablesFromSearch, withoutVariableParams } from "./links";
 import {
@@ -2012,6 +2015,7 @@ function DashboardView({
   // The rail hides the annotations and the filter bar for this view of the dashboard.
   const [annotationsShown, setAnnotationsShown] = useState(true);
   const [filtersShown, setFiltersShown] = useState(true);
+  const [snapOn, setSnapOn] = useGridSnap();
   const marks = annotationsShown ? annotations.marks : NO_MARKS;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the React Compiler keeps this memo only with the setter listed
   const viewActions = useMemo(
@@ -2376,6 +2380,7 @@ function DashboardView({
     const url = new URL(withBase(`/dashboards/${dashboard.id}`), window.location.origin);
     url.searchParams.set("from", textRange.from);
     url.searchParams.set("to", textRange.to);
+    addHeldParams(url, dashboard.id);
     try {
       await navigator.clipboard.writeText(url.toString());
       showToast({ message: t("toolbar.share.linkCopied") });
@@ -2602,6 +2607,7 @@ function DashboardView({
                     }
                   : undefined
               }
+              snap={draft === null ? undefined : { on: snapOn, onToggle: () => setSnapOn(!snapOn) }}
               pin={inTrash ? undefined : pin}
               add={
                 draft === null || !wideCanvas ? undefined : (
@@ -2769,7 +2775,7 @@ function DashboardView({
                   </div>
                 )}
                 {wideCanvas && inspector !== null ? (
-                  <div className="dash-inspector">{inspector}</div>
+                  <InspectorSheet userId={userId}>{inspector}</InspectorSheet>
                 ) : null}
               </div>
             )

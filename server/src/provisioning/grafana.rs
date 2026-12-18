@@ -1769,6 +1769,16 @@ impl Converter<'_> {
                 if !values.is_empty() {
                     out.insert("legendValues".into(), json!(values));
                 }
+                // Grafana sorts the slices by value (`sort`: desc, asc, none = data order).
+                let order = match o.get("sort").and_then(Value::as_str) {
+                    Some("desc") => Some("valueDesc"),
+                    Some("asc") => Some("valueAsc"),
+                    Some("none") => Some("data"),
+                    _ => None,
+                };
+                if let Some(order) = order {
+                    out.insert("sliceOrder".into(), json!(order));
+                }
             }
             "bar" => {
                 match o.get("showValue").and_then(Value::as_str) {
@@ -1786,8 +1796,10 @@ impl Converter<'_> {
                         "horizontal bars became upright ones; Kalzit's bar chart has no horizontal form yet",
                     ));
                 }
-                if o.get("stacking").and_then(Value::as_str).is_some_and(|s| s != "none") {
-                    notes.push(note("bar_stacking", "stacked bars became bars side by side"));
+                if let Some(stacking) =
+                    o.get("stacking").and_then(Value::as_str).filter(|s| ["none", "normal", "percent"].contains(s))
+                {
+                    out.insert("stacking".into(), json!(stacking));
                 }
             }
             "histogram" => {
@@ -6303,7 +6315,8 @@ mod tests {
                   } }, "overrides": [] } },
                 { "id": 2, "type": "barchart", "title": "Bars", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
                   "datasource": { "type": "prometheus", "uid": "prom-uid" }, "targets": [{ "refId": "A", "expr": "up" }],
-                  "options": { "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["sum"] } },
+                  "options": { "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["sum"] },
+                               "stacking": "percent" },
                   "fieldConfig": { "defaults": { "custom": { "scaleDistribution": { "type": "log", "log": 10 } } } } }
             ]
         });
@@ -6336,7 +6349,42 @@ mod tests {
         assert_eq!(legend_note.params["calcs"], "delta, allValues");
         assert_eq!(panels[1]["options"]["legend"]["values"], json!(["sum"]));
         assert_eq!(panels[1]["fieldConfig"]["defaults"]["axisScale"], "log");
+        // Stacked bars stay stacked.
+        assert_eq!(panels[1]["options"]["stacking"], "percent");
+        assert!(!item(&c.report, "panel 2 \"Bars\"").notes.iter().any(|n| n.code == "bar_stacking"));
         // What was carried passes Kalzit's own checks, so no option fell back to the defaults.
+        assert!(!notes.iter().any(|n| n.starts_with("options_default")), "{notes:?}");
+    }
+
+    #[test]
+    fn pie_slice_order_and_free_colours_are_carried() {
+        let pie = |id: u32, sort: Option<&str>| {
+            let mut options = json!({ "pieType": "donut" });
+            if let Some(sort) = sort {
+                options["sort"] = json!(sort);
+            }
+            json!({ "id": id, "type": "piechart", "title": format!("Pie {id}"),
+                    "gridPos": { "x": 0, "y": id * 8, "w": 12, "h": 8 },
+                    "datasource": { "type": "prometheus", "uid": "prom-uid" }, "targets": [{ "refId": "A", "expr": "up" }],
+                    "options": options,
+                    "fieldConfig": { "defaults": {
+                        "color": { "mode": "fixed", "fixedColor": "#2A9D8F" },
+                        "mappings": [{ "type": "value", "options": { "1": { "text": "Up", "color": "#e0115f" } } }]
+                    }, "overrides": [] } })
+        };
+        let input = json!({
+            "schemaVersion": 39, "title": "Pies",
+            "panels": [pie(1, Some("desc")), pie(2, Some("asc")), pie(3, Some("none")), pie(4, None)]
+        });
+        let c = convert(&input, &sources()).unwrap();
+        let panels = c.model["panels"].as_array().unwrap();
+        let orders: Vec<_> = panels.iter().map(|p| p["options"].get("sliceOrder").cloned()).collect();
+        assert_eq!(orders, [Some(json!("valueDesc")), Some(json!("valueAsc")), Some(json!("data")), None]);
+        // A fixed free colour and a mapping's free colour reach a panel other than the time series.
+        assert_eq!(panels[0]["fieldConfig"]["defaults"]["color"], "#2a9d8f");
+        assert_eq!(panels[0]["fieldConfig"]["defaults"]["mappings"][0]["color"], "#e0115f");
+        let notes: Vec<_> = item(&c.report, "panel 1 \"Pie 1\"").notes.iter().map(|n| n.code.clone()).collect();
+        assert!(!notes.iter().any(|n| n == "color_free" || n == "mapping_colors"), "{notes:?}");
         assert!(!notes.iter().any(|n| n.starts_with("options_default")), "{notes:?}");
     }
 

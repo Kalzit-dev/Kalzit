@@ -6,21 +6,21 @@ and TanStack Query. No CSS framework, no component library, no web fonts. The pr
 
 ## Scripts
 
-| Command                 | What it does                                                                                                                                                                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`           | Dev server with hot reload; proxies `/api`, `/healthz` and `/readyz` to the server on `http://127.0.0.1:3000`                                                                                                                                  |
-| `npm run build`         | Typecheck, then production build to `dist/`                                                                                                                                                                                                    |
-| `npm run typecheck`     | TypeScript, strict                                                                                                                                                                                                                             |
-| `npm run lint`          | Biome lint, warnings fail                                                                                                                                                                                                                      |
-| `npm run format`        | Biome format, writes changes                                                                                                                                                                                                                   |
-| `npm run format:check`  | Biome format, checks only                                                                                                                                                                                                                      |
-| `npm run check`         | Biome lint, format and import order together                                                                                                                                                                                                   |
-| `npm test`              | Vitest: unit, component and guard tests                                                                                                                                                                                                        |
-| `npm run e2e`           | Playwright against the release binary; see "Testing contracts" in `docs/ARCHITECTURE.md`                                                                                                                                                       |
-| `npm run e2e:sweep`     | The UI sweep, on demand: every page per theme, language and width; see `docs/quality/ui-pass-2026-11.md`                                                                                                                                       |
-| `npm run screenshots`   | Regenerates the README images in `docs/screenshots/`; rerun it when a change is visible in the UI                                                                                                                                              |
-| `npm run visual`        | Visual comparison against the baselines in `MouseWerk/kalzit-visual` (commit in `e2e/visual/baselines.lock`): every screen, light and dark, at 360, 1280, 2560, 3440 px, 30 of them also at 1280 px 2x. Linux only: elsewhere every test skips |
-| `npm run visual:update` | Writes the baselines of the screens that changed into a checkout of `kalzit-visual` (`KALZIT_VISUAL_BASELINES`), for a pull request there and a lock bump here; see "Visual comparison" in `docs/process.md`                                   |
+| Command                 | What it does                                                                                                                                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Dev server with hot reload; proxies `/api`, `/healthz` and `/readyz` to the server on `http://127.0.0.1:3000`                                                                                                                                   |
+| `npm run build`         | Typecheck, then production build to `dist/`                                                                                                                                                                                                     |
+| `npm run typecheck`     | TypeScript, strict                                                                                                                                                                                                                              |
+| `npm run lint`          | Biome lint, warnings fail                                                                                                                                                                                                                       |
+| `npm run format`        | Biome format, writes changes                                                                                                                                                                                                                    |
+| `npm run format:check`  | Biome format, checks only                                                                                                                                                                                                                       |
+| `npm run check`         | Biome lint, format and import order together                                                                                                                                                                                                    |
+| `npm test`              | Vitest: unit, component and guard tests                                                                                                                                                                                                         |
+| `npm run e2e`           | Playwright against the release binary; see "Testing contracts" in `docs/ARCHITECTURE.md`                                                                                                                                                        |
+| `npm run e2e:sweep`     | The UI sweep, on demand: every page per theme, language and width; see `docs/quality/ui-pass-2026-11.md`                                                                                                                                        |
+| `npm run screenshots`   | Regenerates the README images in `docs/screenshots/`; rerun it when a change is visible in the UI                                                                                                                                               |
+| `npm run visual`        | Visual comparison against the baselines in `Kalzit-dev/kalzit-visual` (commit in `e2e/visual/baselines.lock`): every screen, light and dark, at 360, 1280, 2560, 3440 px, 30 of them also at 1280 px 2x. Linux only: elsewhere every test skips |
+| `npm run visual:update` | Writes the baselines of the screens that changed into a checkout of `kalzit-visual` (`KALZIT_VISUAL_BASELINES`), for a pull request there and a lock bump here; see "Visual comparison" in `docs/process.md`                                    |
 
 Node 26 or newer. Start the server first (it listens on port 3000), then `npm run dev`. On a fresh data folder the UI
 opens the setup page; the setup code is in `setup-token.txt` in the server's data folder.
@@ -54,6 +54,20 @@ src/
   styles/             tokens.css (all colors, weights, radii, layers), layered stylesheets
   test/               Test helpers: fake server, console guard, CSS reader, contrast math
 ```
+
+## Feature switches
+
+A screen rebuilt over several small pull requests stays behind the switch of its area until the
+area is done (board Redesign089, D19); the last step turns the area on and removes the switch
+together with the old screens. `src/lib/switches.ts` holds one switch per area (`reports`,
+`alerting`) and their state on main as a constant in the code, all off. Read one with
+`switchOn("reports")` where a route or page picks between the old and the new screen.
+
+To see the new screens in a browser, override the state there: in the console run
+`localStorage.setItem("kalzit.switches", "reports")` (a comma-separated list; `-reports` turns an
+area off) and reload. The e2e flows of a switched screen call `enableSwitches(page, "reports")`
+(`e2e/support/switches.ts`) before the first page loads. A switch only picks which screens the UI
+draws; it is no right, and the server checks every request the same way either way.
 
 ## Rules the tests enforce
 

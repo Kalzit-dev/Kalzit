@@ -39,9 +39,8 @@ erscheint mit `reports:read`, solange Berichte für den Server und die Organisat
 - **Duplizieren** legt eine Kopie an, die mit deinen Rechten läuft; so übernimmst du einen
   Bericht, dessen Ersteller ein Recht verloren hat oder gegangen ist.
 
-Ohne Mailserver sagen die Seiten das, mit dem Weg zu Einstellungen > E-Mail für Server-Admins. Die
-Einstellungen stehen unter Einstellungen > Berichte (Server) und Einstellungen > Berichte der
-Organisation. Die API (`/api/orgs/{orgId}/reports`) steht weiter unten.
+Ohne Mailserver sagen die Seiten das, mit dem Weg zu Verwaltung > Server > E-Mail für Server-Admins. Die
+Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltung > Organisation > Berichte. Die API (`/api/orgs/{orgId}/reports`) steht weiter unten.
 
 ## Was ein Bericht enthält
 
@@ -72,21 +71,25 @@ Organisation. Die API (`/api/orgs/{orgId}/reports`) steht weiter unten.
 ## So sehen die Dateien aus
 
 Die PDF ist A4 quer: ein Deckblatt mit dem Dashboard, dem Zeitraum, den Werten der Variablen und
-dem Zeitpunkt der Erstellung, danach eine Karte je Panel. Jedes Ergebnis behält seine Datenform:
+dem Zeitpunkt der Erstellung, danach eine Karte je Panel. Jedes Ergebnis behält seine Datenform,
+und ein Panel mit mehreren Abfragen zeichnet alle, wie im Dashboard. Reihen tragen Namen und Farben
+aus den Feldoptionen des Panels (Anzeigenamen, feste und freie Farben, Abweichungen,
+Farbschemata):
 
 | Ergebnis | In der PDF |
 |---|---|
 | Tabellenergebnis (frame) in einem Zeitreihen-Panel | Linien über die Zeit, bis zu 8 Serien, mit Legende |
-| ... in einem Balken-Panel | Balken je Kategorie, bis zu 24 Kategorien |
+| ... in einem Balken-Panel | Balken je Kategorie, bis zu 24 Kategorien und 8 Reihen: die Balken jeder Abfrage nebeneinander oder gestapelt (normal oder auf 100 %), wie das Panel sie stapelt; Werte an ihren Balken, wo sie Platz haben |
+| ... in einem Kreisdiagramm-Panel | Ein Kreis oder Ring mit bis zu 20 Stücken aus jeder Abfrage, mit einer Legende der Werte und Anteile |
 | ... in einem Stat-, Gauge- oder Balken-Gauge-Panel | Der Wert mit dem Reducer und der Einheit des Panels |
-| ... in einem Tabellen-Panel | Die ersten 25 Zeilen, so viele Spalten, wie passen |
+| ... in einem Tabellen-Panel | Die ersten 25 Zeilen, so viele Spalten, wie passen; bei mehreren Abfragen bis zu 3 Tabellen untereinander mit je weniger Zeilen |
 | Dokumente | Die ersten Dokumente als eingerückter Baum, bis zu 40 Zeilen, in der eigenen Feldreihenfolge |
 | Graph | Ein statisches Layout mit bis zu 150 Knoten und 2.000 Beziehungen, nach Label gefärbt |
 | Trace | Ein Wasserfall mit bis zu 40 Spans in Baumreihenfolge: Dienst und Operation, Start und Dauer im Trace, Fehler in Rot |
 | Text-Panel | Sein Text |
 
 Was fehlt (weitere Zeilen, Serien, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
-den die PDF noch nicht zeichnet (Kreisdiagramm, Heatmap, Histogramm, Zustandsverlauf,
+den die PDF noch nicht zeichnet (Heatmap, Histogramm, Zustandsverlauf,
 Statusverlauf, Plugin-Panels), zeigt einen Hinweis und seine Werte als Tabelle. Ein Panel, dessen
 Ergebnis nicht zu seinem Typ passt (ein Dokumentergebnis in einem Zeitreihen-Panel), zeigt einen
 Platzhalter mit dem Grund; Kalzit macht aus Dokumenten oder Graphen nie von selbst eine Tabelle.
@@ -163,7 +166,7 @@ nicht lesen kannst, erscheinen bei dir nicht. Anlegen, Ändern und Löschen eine
 
 Einstellungen der Organisation: `reports.org_enabled` (an; eine Organisation darf Berichte nur
 ausschalten), `reports.allow_external_recipients` (aus) und `reports.external_domains` (leer:
-jede Domain). Ein Mailserver muss eingerichtet sein (Einstellungen > E-Mail).
+jede Domain). Ein Mailserver muss eingerichtet sein (Verwaltung > Server > E-Mail).
 
 ## API
 

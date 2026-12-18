@@ -1210,12 +1210,15 @@ async fn rule_active(state: &AppState, rule_id: &str) -> bool {
 pub async fn deliver(state: &AppState, out: &Outgoing) -> Attempt {
     let failed = |result: &str| Failure::new(result, "internal", "").attempt();
     let Some(settings) = out.settings.jira.as_ref() else { return failed("failed") };
-    let token = match token(state, &out.contact_point_id).await {
-        Ok(token) => token,
-        Err(e) => {
-            tracing::warn!("jira delivery: the token cannot be read: {}", e.message);
-            return failed("failed");
-        }
+    let token = match &out.form_secret {
+        Some(token) => token.clone(),
+        None => match token(state, &out.contact_point_id).await {
+            Ok(token) => token,
+            Err(e) => {
+                tracing::warn!("jira delivery: the token cannot be read: {}", e.message);
+                return failed("failed");
+            }
+        },
     };
     let way = super::webhook::Way::of(&out.org_id, &out.contact_point_id, &out.settings);
     let jira = match Jira::connect(state, settings, &token, way).await {

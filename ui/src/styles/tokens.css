@@ -170,6 +170,11 @@
     --z-sticky: 10;
     /* The first column's heading: above the sticky headings and the sticky column. */
     --z-sticky-corner: 11;
+    /*
+     * A side sheet over the page's content, such as the dashboard inspector's drawer: above every
+     * sticky part of the content (a table's heading row, a sticky column), below the bars.
+     */
+    --z-sheet: 20;
     /* The top bar and the dashboard toolbar: above sticky parts inside panels, below menus. */
     --z-bar: 50;
     /* The sidebar while it peeks over the page: above the page's sticky bars. */
@@ -1009,6 +1014,9 @@
   :root {
     --size-graph-min: 12rem;
     --size-graph-min-panel: 6rem;
+    /* The least a sheet beside the drawing (style, details) gets in a dashboard panel: its opening
+       lines whole; a shorter panel scrolls as a whole. */
+    --size-graph-sheet-min-panel: 16rem;
     /* The graph canvas's minimap (MINIMAP_WIDTH and MINIMAP_HEIGHT in canvas/Minimap.tsx). */
     --size-graph-minimap-width: 8.25rem;
     --size-graph-minimap-height: 5.5rem;
@@ -1271,17 +1279,20 @@
     --font-size-root: 114.286%;
   }
 
-  /* The settings page: navigation column, preview column, accent swatch and logo tile. */
+  /*
+   * The settings frame: section list, a reading column for long text (About's notes; the
+   * section column itself grows to --content-max-width), preview column, accent swatch and logo
+   * tile.
+   */
   :root {
-    --size-settings-nav: 16.25rem;
+    --size-settings-nav: 15rem;
+    --size-settings-column: 44rem;
     --size-settings-preview: 20rem;
     --size-settings-main: 62.5rem;
-    /* A setting's select: wide enough for a short word, capped so a long value is cut with "...". */
-    --size-settings-select-min: 10rem;
-    --size-settings-select-max: 22rem;
-    /* About: the crystal's picture and the scrolling list of third-party licenses. */
-    --size-about-art: 28rem;
-    --size-about-list: 24rem;
+    /* A setting's select and text field: one width, so the controls of a card share one edge. */
+    --size-settings-control: 16rem;
+    /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
+    --size-about-art: 3.5rem;
     --size-swatch: 1.625rem;
     /*
      * The room around a swatch's circle up to the control height, and the gap that is left, so

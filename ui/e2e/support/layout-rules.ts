@@ -13,6 +13,15 @@
  *   row's actions).
  * - `data-layout="one-line"`: a control whose label stays on one line inside it (Button).
  * - `data-layout="popup"`: something drawn over the page (Menu, the Select popup, Dialog).
+ * - `data-layout="sheet"`: a side sheet beside or over the page's content (the dashboard
+ *   inspector, docked as a column beside the panels in edit mode). Docked, it overlaps nothing
+ *   and the rule has nothing to judge; wherever it does overlap the content (a sticky bar
+ *   reaching under it), every sticky part it overlaps lies under it.
+ * - `data-layout="panel"`: a dashboard panel. It lies whole inside the window and inside every
+ *   box that clips it, sideways: nothing of it is cut off at the left or right.
+ * - `data-layout="pane"`: a pane inside a panel below the panel's own toolbar (the graph's style
+ *   and details sheets). The toolbar is the nearest `data-layout-part="toolbar"` around it; the
+ *   pane's top edge is neither under that toolbar nor clipped by a box around it.
  *
  * How to add a rule: measure what it needs in `measureLayout`, judge it in `judge`, give the
  * rule a name in RULES and a unit test with boxes that break it and boxes that keep it.
@@ -26,11 +35,31 @@ export const RULES = [
   "text-overflow",
   "popup-outside-viewport",
   "popup-away-from-trigger",
+  "sheet-under-sticky",
+  "panel-cut-off",
+  "pane-top-hidden",
+  // Judged in frame-rules.ts, by focus-rings.spec.ts and frames.spec.ts with lists of their own.
+  "ring-clipped",
+  "box-outside-frame",
+  // Judged in glitch-rules.ts, by glitch-rules.spec.ts with a list of its own.
+  "scroll-in-scroll",
+  "ring-partial",
+  "double-frame",
+  "overlap",
+  "text-clipped",
+  "outside-frame",
+  "pane-too-tall",
+  "edge-misaligned",
+  "stray-close",
+  "controls-wrap",
 ] as const;
 export type Rule = (typeof RULES)[number];
 
-/** The widths the rules run at: a phone, a tablet, a laptop and a large monitor. */
-export const WIDTHS = [360, 768, 1280, 2560] as const;
+/**
+ * The widths the rules run at: a phone, a tablet, a small window (where settings rows wrap), a
+ * laptop, 1500 (a laptop at 125 %, the owner's own width) and a large monitor.
+ */
+export const WIDTHS = [360, 768, 900, 1280, 1500, 2560] as const;
 
 export interface Box {
   x: number;
@@ -93,7 +122,44 @@ export interface MeasuredPopup {
   trigger: Box | null;
 }
 
-export type Measured = MeasuredHeader | MeasuredRow | MeasuredOneLine | MeasuredPopup;
+export interface MeasuredSheet {
+  kind: "sheet";
+  element: string;
+  box: Box;
+  /**
+   * The sticky elements outside the sheet that it overlaps, and whether the sheet is what is on
+   * top at the middle of the overlap (the browser's own hit test, which follows the stacking).
+   */
+  stickies: { element: string; box: Box; sheetOnTop: boolean }[];
+}
+
+export interface MeasuredPanel {
+  kind: "panel";
+  element: string;
+  box: Box;
+  /** What of the page is visible around it: the window, cut by every box that clips it. */
+  visible: Box;
+}
+
+export interface MeasuredPane {
+  kind: "pane";
+  element: string;
+  box: Box;
+  /** The toolbar above it, the nearest one around it; null without one. */
+  toolbar: Box | null;
+  /** What of the page is visible around it: the window, cut by every box that clips it. */
+  visible: Box;
+}
+
+export type Measured =
+  | MeasuredHeader
+  | MeasuredRow
+  | MeasuredOneLine
+  | MeasuredPopup
+  | MeasuredSheet
+  | MeasuredPanel
+  | MeasuredPane;
+export type MeasuredKind = Measured["kind"];
 
 export interface Violation {
   rule: Rule;
@@ -230,6 +296,60 @@ export function judgePopup(popup: MeasuredPopup): Violation[] {
   return found;
 }
 
+export function judgeSheet(sheet: MeasuredSheet): Violation[] {
+  const found: Violation[] = [];
+  for (const sticky of sheet.stickies) {
+    const shared = overlap(sheet.box, sticky.box);
+    if (shared.width > TOLERANCE_PX && shared.height > TOLERANCE_PX && !sticky.sheetOnTop) {
+      found.push({
+        rule: "sheet-under-sticky",
+        element: sheet.element,
+        detail: `${sticky.element} is drawn over the sheet (${px(shared.width)} x ${px(shared.height)})`,
+      });
+    }
+  }
+  return found;
+}
+
+export function judgePanel(panel: MeasuredPanel): Violation[] {
+  const { box, visible } = panel;
+  const left = visible.x - box.x;
+  const cutRight = right(box) - right(visible);
+  if (left <= TOLERANCE_PX && cutRight <= TOLERANCE_PX) {
+    return [];
+  }
+  const sides = [
+    left > TOLERANCE_PX ? `${px(left)} at the left` : "",
+    cutRight > TOLERANCE_PX ? `${px(cutRight)} at the right` : "",
+  ].filter((side) => side !== "");
+  return [{ rule: "panel-cut-off", element: panel.element, detail: `cut off ${sides.join(", ")}` }];
+}
+
+export function judgePane(pane: MeasuredPane): Violation[] {
+  const { box, toolbar, visible } = pane;
+  // Under the toolbar: the toolbar starts above the pane, shares columns with it and reaches
+  // below the pane's top.
+  const underToolbar =
+    toolbar !== null && toolbar.y <= box.y && overlap(box, toolbar).width > TOLERANCE_PX
+      ? bottom(toolbar) - box.y
+      : 0;
+  const clipped = visible.y - box.y;
+  const hidden = Math.max(underToolbar, clipped);
+  if (hidden <= TOLERANCE_PX) {
+    return [];
+  }
+  return [
+    {
+      rule: "pane-top-hidden",
+      element: pane.element,
+      detail:
+        underToolbar >= clipped
+          ? `its top ${px(underToolbar)} lies under the toolbar`
+          : `its top ${px(clipped)} is clipped by a box around it`,
+    },
+  ];
+}
+
 export function judge(measured: readonly Measured[]): Violation[] {
   const found: Violation[] = [];
   for (const one of measured) {
@@ -245,6 +365,15 @@ export function judge(measured: readonly Measured[]): Violation[] {
         break;
       case "popup":
         found.push(...judgePopup(one));
+        break;
+      case "sheet":
+        found.push(...judgeSheet(one));
+        break;
+      case "panel":
+        found.push(...judgePanel(one));
+        break;
+      case "pane":
+        found.push(...judgePane(one));
         break;
     }
   }
@@ -297,6 +426,37 @@ export function measureLayout(): Measured[] {
       Number.parseFloat(style.paddingBottom) -
       Number.parseFloat(style.borderBottomWidth);
     return { x: box.x + left, y: box.y + top, width, height };
+  };
+
+  /**
+   * What is visible around an element: cut by every box around it that clips what overflows it,
+   * up to `last` (included; to the page without one), and sideways by the window when `window`
+   * is set. Up and down the window is left out: scrolling the page is the reader's choice. No
+   * bound on a side: a billion pixels (finite, so it survives the trip out of the page).
+   */
+  const far = 1e9;
+  const visibleAround = (element: Element, last: Element | null, inWindow: boolean) => {
+    let x0 = inWindow ? 0 : -far;
+    let y0 = -far;
+    let x1 = inWindow ? document.documentElement.clientWidth : far;
+    let y1 = far;
+    for (
+      let around = element.parentElement;
+      around !== null && around !== document.documentElement && around !== document.body;
+      around = around === last ? null : around.parentElement
+    ) {
+      const style = getComputedStyle(around);
+      const rect = around.getBoundingClientRect();
+      if (style.overflowX !== "visible") {
+        x0 = Math.max(x0, rect.left + around.clientLeft);
+        x1 = Math.min(x1, rect.left + around.clientLeft + around.clientWidth);
+      }
+      if (style.overflowY !== "visible" && last !== null) {
+        y0 = Math.max(y0, rect.top + around.clientTop);
+        y1 = Math.min(y1, rect.top + around.clientTop + around.clientHeight);
+      }
+    }
+    return { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
   };
 
   const measured: Measured[] = [];
@@ -399,6 +559,61 @@ export function measureLayout(): Measured[] {
         viewport: { width: document.documentElement.clientWidth, height: window.innerHeight },
         trigger: trigger !== undefined && visible(trigger) ? boxOf(trigger) : null,
       });
+    } else if (kind === "sheet") {
+      const sheet = boxOf(element);
+      const stickies: { element: string; box: Box; sheetOnTop: boolean }[] = [];
+      for (const other of document.querySelectorAll("body *")) {
+        if (element.contains(other) || other.contains(element) || !visible(other)) {
+          continue;
+        }
+        if (getComputedStyle(other).position !== "sticky") {
+          continue;
+        }
+        const box = boxOf(other);
+        const x0 = Math.max(sheet.x, box.x);
+        const y0 = Math.max(sheet.y, box.y);
+        const x1 = Math.min(sheet.x + sheet.width, box.x + box.width);
+        const y1 = Math.min(sheet.y + sheet.height, box.y + box.height);
+        if (x1 - x0 <= 1 || y1 - y0 <= 1) {
+          continue;
+        }
+        const top = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
+        stickies.push({
+          element: nameOf(other),
+          box,
+          sheetOnTop: top !== null && element.contains(top),
+        });
+      }
+      measured.push({ kind: "sheet", element: name, box: sheet, stickies });
+    } else if (kind === "panel") {
+      measured.push({
+        kind: "panel",
+        element: name,
+        box: boxOf(element),
+        visible: visibleAround(element, null, true),
+      });
+    } else if (kind === "pane") {
+      // The nearest toolbar around the pane, within its panel: in the nearest element around it
+      // that holds one.
+      const panel = element.closest('[data-layout="panel"]');
+      let toolbar: Element | null = null;
+      for (
+        let around = element.parentElement;
+        around !== null && toolbar === null;
+        around = around === panel ? null : around.parentElement
+      ) {
+        toolbar =
+          [...around.querySelectorAll('[data-layout-part="toolbar"]')].find(
+            (bar) => !element.contains(bar) && visible(bar),
+          ) ?? null;
+      }
+      measured.push({
+        kind: "pane",
+        element: name,
+        box: boxOf(element),
+        toolbar: toolbar === null ? null : boxOf(toolbar),
+        visible: panel === null ? boxOf(element) : visibleAround(element, panel, false),
+      });
     }
   }
   return measured;
@@ -455,7 +670,10 @@ export function ratchet(
 }
 
 /** The lines a failed ratchet reports, with what to do about each. */
-export function ratchetMessage(result: { unexpected: Seen[]; fixed: Known[] }): string {
+export function ratchetMessage(
+  result: { unexpected: Seen[]; fixed: Known[] },
+  list = "e2e/layout-rules.known.json",
+): string {
   const lines: string[] = [];
   for (const one of result.unexpected) {
     lines.push(
@@ -463,7 +681,7 @@ export function ratchetMessage(result: { unexpected: Seen[]; fixed: Known[] }): 
     );
   }
   for (const entry of result.fixed) {
-    lines.push(`fixed, remove it from e2e/layout-rules.known.json: ${keyOf(entry)}`);
+    lines.push(`fixed, remove it from ${list}: ${keyOf(entry)}`);
   }
   return lines.join("\n");
 }

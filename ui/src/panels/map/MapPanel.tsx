@@ -11,6 +11,7 @@ import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { matchesShortcut, shortcutProps } from "../../shortcuts/registry";
+import { FreeColorGroup } from "../fieldConfig/FreeColor";
 import {
   DEFAULT_THRESHOLDS,
   displayText,
@@ -18,10 +19,12 @@ import {
   EMPTY_FIELD_CONFIG,
   type FieldConfig,
 } from "../fieldConfig/fieldConfig";
+import { freeColorVars } from "../fieldConfig/seriesColor";
 import { HEAT_STEPS } from "../heatmap/index";
 import { usePanelHost } from "../host";
 import { Readout, type ReadoutItem, type ReadoutRow } from "../readout";
 import { EmptyPanel } from "../shared";
+import { useStyleVars } from "../styleVars";
 import type { PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
 import { useThemeVersion } from "../useThemeVersion";
@@ -33,7 +36,7 @@ import {
   type WorldCluster,
 } from "./cluster";
 import { type CountryIndex, countryName, loadCountries } from "./countries";
-import { toneClass } from "./graphStyle";
+import { freeOfClass, toneClass } from "./graphStyle";
 import { MAX_ALIASES, type MapLayer, type MapOptions } from "./options";
 import { OUTLINE_UNITS } from "./outlines";
 import { type PaintStyles, paintLayers, readStyles } from "./paint";
@@ -442,6 +445,13 @@ function legendName(t: Translate, layer: LayerData): string {
 }
 
 /** One entry per layer: its colour, its scale from smallest to largest, or its threshold steps. */
+/** A legend swatch in a tone class, a free colour's included. */
+function MapSwatch({ tone }: { tone: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useStyleVars(ref, freeColorVars(freeOfClass(tone)));
+  return <span ref={ref} className={`map-legend__swatch ${tone}`} aria-hidden="true" />;
+}
+
 function MapLegend({
   layers,
   fieldConfig,
@@ -471,9 +481,10 @@ function MapLegend({
           {steps.map((step, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: steps keep their order
             <span key={i} className="map-legend__step">
-              <span
-                className={`map-legend__swatch ${toneClass({ tone: step.tone })}`}
-                aria-hidden="true"
+              <MapSwatch
+                tone={toneClass(
+                  step.color === undefined ? { tone: step.tone } : { free: step.color },
+                )}
               />
               {step.value === null
                 ? t("map.legend.base")
@@ -727,6 +738,7 @@ function markItem(
                 name: valueName,
                 value: value(mark.area.value),
                 colorClass: toneClass(mark.area.tone),
+                freeColor: freeOfClass(toneClass(mark.area.tone)),
               },
             ];
       }
@@ -735,7 +747,14 @@ function markItem(
       if (points.length === 1 && first !== undefined) {
         return first.value === null
           ? []
-          : [{ name: valueName, value: value(first.value), colorClass: toneClass(first.tone) }];
+          : [
+              {
+                name: valueName,
+                value: value(first.value),
+                colorClass: toneClass(first.tone),
+                freeColor: freeOfClass(toneClass(first.tone)),
+              },
+            ];
       }
       // A bundle: the sum and its largest places.
       const valued = points.filter((p) => p.value !== null);
@@ -766,7 +785,8 @@ function ActiveMark({ mark, number }: { mark: ClusterMark; number: Intl.NumberFo
   const count = cluster.points.length;
   const single = count === 1;
   return (
-    <g
+    <FreeColorGroup
+      freeColor={freeOfClass(cluster.tone)}
       className={["map__mark", cluster.tone, single ? "" : "map__mark--bundle", "map__mark--active"]
         .filter(Boolean)
         .join(" ")}
@@ -783,7 +803,7 @@ function ActiveMark({ mark, number }: { mark: ClusterMark; number: Intl.NumberFo
           {number.format(count)}
         </text>
       )}
-    </g>
+    </FreeColorGroup>
   );
 }
 
@@ -1156,21 +1176,22 @@ function MapCanvas({
                       data-testid="map-areas"
                     >
                       {layer.areas.map((area) => (
-                        <path
-                          key={area.id}
-                          className={[
-                            "map__area",
-                            toneClass(area.tone),
-                            area.value === null ? "map__area--empty" : "",
-                            activeMark?.kind === "area" && activeMark.area === area
-                              ? "map__area--active"
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" ")}
-                          d={area.country.path}
-                          data-mark={indexOf.get(area)}
-                        />
+                        <FreeColorGroup key={area.id} freeColor={freeOfClass(toneClass(area.tone))}>
+                          <path
+                            className={[
+                              "map__area",
+                              toneClass(area.tone),
+                              area.value === null ? "map__area--empty" : "",
+                              activeMark?.kind === "area" && activeMark.area === area
+                                ? "map__area--active"
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                            d={area.country.path}
+                            data-mark={indexOf.get(area)}
+                          />
+                        </FreeColorGroup>
                       ))}
                     </g>
                   ),
@@ -1218,10 +1239,15 @@ function MapCanvas({
               </svg>
               <svg className="map__probe" aria-hidden="true" ref={probeRef}>
                 {tones.map((tone) => (
-                  <g key={tone} className={`map__mark ${tone}`} data-tone={tone}>
+                  <FreeColorGroup
+                    key={tone}
+                    freeColor={freeOfClass(tone)}
+                    className={`map__mark ${tone}`}
+                    data-tone={tone}
+                  >
                     <circle className="map__dot" r={1} />
                     <text className="map__count">0</text>
-                  </g>
+                  </FreeColorGroup>
                 ))}
                 <line className="map__edge" />
               </svg>

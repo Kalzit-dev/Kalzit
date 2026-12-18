@@ -23,8 +23,8 @@ use serde_json::{Value, json};
 
 use super::gather::{Content, Gathered, Spec};
 use super::model::{
-    RecipientView, Report, ReportFormat, ReportLanguage, ReportRun, ReportTimeRange, RunError, RunStatus, RunTrigger,
-    Suspension,
+    RecipientView, Report, ReportFormat, ReportLanguage, ReportOutcome, ReportRun, ReportTimeRange, RunError,
+    RunStatus, RunTrigger, Suspension,
 };
 use super::schedule::Schedule;
 use crate::app::AppState;
@@ -32,6 +32,11 @@ use crate::authz::{OrgCtx, Permission, Resource};
 use crate::error::ApiResult;
 use crate::mail::message::{Attachment, Content as MailContent};
 use crate::mail::templates::{html, text};
+
+/// The `trigger_kind` of a test run ("send only to me", Redesign089 D6).
+pub const TEST_TRIGGER: &str = "test";
+/// Test runs one person may start per report and hour.
+pub const TESTS_PER_HOUR: i64 = 5;
 
 /// The pause before the one retry of a failed run.
 pub const RETRY_AFTER_MS: i64 = 5 * 60_000;
@@ -132,7 +137,7 @@ where
 
 pub(crate) const RUN_COLUMNS: &str = "SELECT id, trigger_kind, triggered_by, scheduled_for, status, attempt, created_at, \
      started_at, finished_at, error_code, error_message, recipients, sent, skipped_recipients, csv_withheld, attachment_bytes, \
-     pages \
+     pages, outcome \
      FROM report_runs";
 
 #[derive(sqlx::FromRow)]
@@ -154,13 +159,18 @@ pub struct RunRow {
     pub csv_withheld: i64,
     pub attachment_bytes: Option<i64>,
     pub pages: Option<i64>,
+    pub outcome: Option<String>,
 }
 
 impl RunRow {
     pub fn view(self) -> ReportRun {
         ReportRun {
             id: self.id,
-            trigger: if self.trigger_kind == "manual" { RunTrigger::Manual } else { RunTrigger::Schedule },
+            trigger: match self.trigger_kind.as_str() {
+                "manual" => RunTrigger::Manual,
+                TEST_TRIGGER => RunTrigger::Test,
+                _ => RunTrigger::Schedule,
+            },
             attempt: self.attempt,
             triggered_by: self.triggered_by,
             scheduled_for: self.scheduled_for,
@@ -175,6 +185,7 @@ impl RunRow {
             csv_withheld: self.csv_withheld,
             attachment_bytes: self.attachment_bytes,
             pages: self.pages,
+            outcome: self.outcome.as_deref().and_then(|o| serde_json::from_str(o).ok()),
         }
     }
 }
@@ -459,6 +470,7 @@ fn range_text(g: &Gathered, lang: ReportLanguage) -> String {
 }
 
 /// The mail with the report.
+#[expect(clippy::too_many_arguments, reason = "the parts of one mail, passed through")]
 fn report_mail(
     report: &Stored,
     g: &Gathered,
@@ -467,6 +479,7 @@ fn report_mail(
     creator: &str,
     host: &str,
     unsubscribe: Option<&str>,
+    test: bool,
 ) -> MailContent {
     let lang = report.language();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
@@ -474,6 +487,11 @@ fn report_mail(
     let mut paragraphs = Vec::new();
     let (subject, footer) = match lang {
         ReportLanguage::De => {
+            if test {
+                paragraphs.push(
+                    "Ein Testlauf, nur an dich gesendet. Die Empfänger des Berichts haben nichts bekommen.".to_string(),
+                );
+            }
             paragraphs.push(format!(
                 "Hier ist der Bericht „{}“ zum Dashboard „{}“, Zeitraum {}.",
                 report.name,
@@ -502,6 +520,9 @@ fn report_mail(
             )
         }
         ReportLanguage::En => {
+            if test {
+                paragraphs.push("A test run, sent only to you. The report's recipients received nothing.".to_string());
+            }
             paragraphs.push(format!(
                 "Here is the report \"{}\" of the dashboard \"{}\", time range {}.",
                 report.name,
@@ -592,8 +613,37 @@ pub async fn is_account(db: &sqlx::AnyPool, email: &str) -> ApiResult<bool> {
     Ok(row.is_some())
 }
 
-/// The recipients that may receive the report now, and how many were left out.
-async fn targets(state: &AppState, report: &Stored) -> ApiResult<(Vec<Target>, i64)> {
+/// Whether `user_id` is a person with a mailbox: an account that exists and is no service account.
+pub async fn is_person(db: &sqlx::AnyPool, user_id: &str) -> ApiResult<bool> {
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT service_account FROM users WHERE id = $1").bind(user_id).fetch_optional(db).await?;
+    Ok(matches!(row, Some((0,))))
+}
+
+/// The one recipient of a test run: the person who started it, while they are an active member
+/// who may read the dashboard (checked like any member among the recipients), never a service
+/// account. `None` when they may not receive it now.
+async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
+    if !is_person(&state.db, user_id).await? {
+        return Ok(None);
+    }
+    let Some(ctx) = member_ctx(state, &report.org_id, user_id).await? else { return Ok(None) };
+    if !reads_dashboard(state, &ctx, &report.dashboard_id).await? {
+        return Ok(None);
+    }
+    let csv = ctx.permissions.contains(&Permission::DataExport);
+    Ok(Some(Target { email: ctx.user.email, external: false, csv }))
+}
+
+/// The recipients that may receive the report now, and how many were left out. A test run goes
+/// to the person who started it (`test_for`) and nobody else.
+async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> ApiResult<(Vec<Target>, i64)> {
+    if let Some(user_id) = test_for {
+        return Ok(match test_target(state, report, user_id).await? {
+            Some(t) => (vec![t], 0),
+            None => (Vec::new(), 1),
+        });
+    }
     let mut out: Vec<Target> = Vec::new();
     let mut skipped = 0;
     let external_ok = super::external_allowed(state, &report.org_id).await?;
@@ -656,6 +706,7 @@ enum Outcome {
         bytes: i64,
         pages: Option<i64>,
         note: Option<Problem>,
+        outcome: ReportOutcome,
     },
     Suspended(Problem),
     /// `retry`: worth another attempt (the mail server, a source that did not answer).
@@ -663,12 +714,15 @@ enum Outcome {
         problem: Problem,
         retry: bool,
         sent_to: Vec<String>,
+        /// What the panels came to, when the run got that far.
+        outcome: Option<ReportOutcome>,
     },
 }
 
-/// The failure codes of panels that do not fail a run: the panel shows a placeholder instead.
-fn placeholder_only(code: &str) -> bool {
-    matches!(code, "reports.panel_removed" | "reports.panel_no_queries")
+/// Why a report cannot go out, with what its panels came to when they ran (a failed panel).
+pub struct NotMade {
+    pub problem: Problem,
+    pub gathered: Option<Gathered>,
 }
 
 /// What a report shows, run as `ctx`, with the reason the whole report cannot go out.
@@ -678,7 +732,7 @@ pub async fn make(
     report: &Stored,
     now: i64,
     budget: &super::gather::Budget,
-) -> ApiResult<Result<Gathered, Problem>> {
+) -> ApiResult<Result<Gathered, NotMade>> {
     let panel_ids = report.panel_ids();
     let range = report.time_range();
     let variables = report.variables();
@@ -693,22 +747,25 @@ pub async fn make(
         Ok(g) => g,
         Err(e) if e.code == "validation" || e.code == "payload_too_large" => {
             let code = e.reason.as_ref().map_or("validation".to_string(), |r| r.code.clone());
-            return Ok(Err(Problem { code, message: e.message }));
+            return Ok(Err(NotMade { problem: Problem { code, message: e.message }, gathered: None }));
         }
         Err(e) if e.code == "not_found" => {
-            return Ok(Err(problem("reports.dashboard_unavailable", "the dashboard is gone")));
+            let problem = problem("reports.dashboard_unavailable", "the dashboard is gone");
+            return Ok(Err(NotMade { problem, gathered: None }));
         }
         Err(e) => return Err(e),
     };
-    for p in &g.panels {
-        if let Content::Unavailable { code, message } = &p.content
-            && !placeholder_only(code)
-        {
+    let failed = g.panels.iter().find_map(|p| match &p.content {
+        Content::Unavailable { code, message } if !super::outcome::placeholder_only(code) => {
             let title = if p.title.is_empty() { p.id.as_str() } else { p.title.as_str() };
-            return Ok(Err(Problem { code: code.clone(), message: format!("panel {title}: {message}") }));
+            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}") })
         }
+        _ => None,
+    });
+    match failed {
+        Some(problem) => Ok(Err(NotMade { problem, gathered: Some(g) })),
+        None => Ok(Ok(g)),
     }
-    Ok(Ok(g))
 }
 
 /// A report's files: the PDF, the CSV files (one file, or a zip of several), the panels left out
@@ -719,6 +776,8 @@ pub struct Made {
     pub left_out: Vec<super::csv::LeftOut>,
     pub pages: Option<usize>,
     pub gathered: Gathered,
+    /// What each panel came to in these files (Redesign089 D5).
+    pub outcome: ReportOutcome,
 }
 
 /// Waits for a place to gather and render (`reports::MAX_RENDERING`).
@@ -746,8 +805,17 @@ pub async fn files(
     let base = crate::analysis::export::file_name(&report.name, "pdf");
     let work = move || -> Result<Made, Problem> {
         let _permit = permit;
-        let mut made = Made { pdf: None, csv: None, left_out: Vec::new(), pages: None, gathered: g };
-        if formats.contains(&ReportFormat::Pdf) {
+        let pdf_wanted = formats.contains(&ReportFormat::Pdf);
+        let csv_made = with_csv && formats.contains(&ReportFormat::Csv);
+        let mut made = Made {
+            pdf: None,
+            csv: None,
+            left_out: Vec::new(),
+            pages: None,
+            gathered: g,
+            outcome: ReportOutcome { made: true, pdf_file: None, csv_file: None, panels: Vec::new() },
+        };
+        if pdf_wanted {
             let cover = super::pdf::Cover { title: &title, generated_at: now };
             let deadline = std::time::Instant::now() + super::pdf::RENDER_DEADLINE;
             let rendered = super::pdf::render_until(&made.gathered, &cover, lang, deadline)
@@ -755,7 +823,7 @@ pub async fn files(
             made.pages = Some(rendered.pages);
             made.pdf = Some(Attachment { name: base.clone(), content_type: "application/pdf", data: rendered.bytes });
         }
-        if with_csv && formats.contains(&ReportFormat::Csv) {
+        if csv_made {
             let (csv, left) = super::csv::files(&made.gathered, lang);
             made.left_out = left;
             made.csv = match csv.len() {
@@ -771,6 +839,12 @@ pub async fn files(
                 }
             };
         }
+        made.outcome = super::outcome::made(
+            &made.gathered,
+            super::outcome::Formats { pdf: pdf_wanted, csv: csv_made },
+            made.pdf.as_ref().map(|f| f.name.clone()),
+            made.csv.as_ref().map(|f| f.name.clone()),
+        );
         Ok(made)
     };
     tokio::task::spawn_blocking(work).await.map_err(|e| problem("reports.internal", e.to_string()))?
@@ -805,6 +879,7 @@ async fn attempt(
     report: &Stored,
     run_id: &str,
     sent_before: &[String],
+    test_for: Option<&str>,
 ) -> ApiResult<Outcome> {
     let now = state.clock.now_ms();
     let ctx = match creator_ctx(state, report).await? {
@@ -813,10 +888,12 @@ async fn attempt(
     };
     // A creator who reaches the organization as server admin: what the run writes is marked so.
     let via = ctx.via_server_admin();
-    crate::audit::as_server_admin_if(via, attempt_as(state, mailer, report, run_id, sent_before, &ctx, now)).await
+    let run = attempt_as(state, mailer, report, run_id, sent_before, &ctx, now, test_for);
+    crate::audit::as_server_admin_if(via, run).await
 }
 
 /// `attempt` once the creator's context `ctx` holds.
+#[expect(clippy::too_many_arguments, reason = "the parts of one run, passed through")]
 async fn attempt_as(
     state: &AppState,
     mailer: &dyn Mailer,
@@ -825,9 +902,15 @@ async fn attempt_as(
     sent_before: &[String],
     ctx: &OrgCtx,
     now: i64,
+    test_for: Option<&str>,
 ) -> ApiResult<Outcome> {
-    let fail = |problem: Problem, retry: bool| Outcome::Failed { problem, retry, sent_to: sent_before.to_vec() };
-    let (targets, mut skipped) = targets(state, report).await?;
+    let fail = |problem: Problem, retry: bool| Outcome::Failed {
+        problem,
+        retry,
+        sent_to: sent_before.to_vec(),
+        outcome: None,
+    };
+    let (targets, mut skipped) = targets(state, report, test_for).await?;
     if targets.is_empty() {
         return Ok(fail(problem("reports.no_recipients", "no recipient may receive this report now"), false));
     }
@@ -840,33 +923,40 @@ async fn attempt_as(
         Err(p) => return Ok(fail(p, true)),
     };
     let budget = super::gather::Budget::new(limits.max_attachment_bytes, !csv_wanted);
+    let formats_made = super::outcome::Formats { pdf: pdf_wanted, csv: csv_wanted };
     let g = match make(state, ctx, report, now, &budget).await? {
         Ok(g) => g,
-        Err(p) => return Ok(fail(p, true)),
+        Err(NotMade { problem, gathered }) => {
+            let outcome = gathered.as_ref().map(|g| super::outcome::not_made(g, formats_made));
+            return Ok(Outcome::Failed { problem, retry: true, sent_to: sent_before.to_vec(), outcome });
+        }
     };
     let made = match files(permit, report, g, now, csv_wanted).await {
         Ok(made) => made,
         Err(p) => return Ok(fail(p, false)),
     };
+    let with_outcome = |p: Problem| Outcome::Failed {
+        problem: p,
+        retry: false,
+        sent_to: sent_before.to_vec(),
+        outcome: Some(made.outcome.clone()),
+    };
     let largest: Vec<&Attachment> = made.pdf.iter().chain(made.csv.iter()).collect();
     if largest.is_empty() || (!pdf_wanted && made.csv.is_none()) {
-        return Ok(fail(
-            problem("reports.nothing_to_send", "the report has no file to send: no PDF and no table for CSV"),
-            false,
-        ));
+        return Ok(with_outcome(problem(
+            "reports.nothing_to_send",
+            "the report has no file to send: no PDF and no table for CSV",
+        )));
     }
     let bytes = encoded_size(&largest);
     if bytes > limits.max_attachment_bytes {
-        return Ok(fail(
-            problem(
-                "reports.attachment_too_large",
-                format!(
-                    "the files take {bytes} bytes in the mail, more than the {} a report mail may carry",
-                    limits.max_attachment_bytes
-                ),
+        return Ok(with_outcome(problem(
+            "reports.attachment_too_large",
+            format!(
+                "the files take {bytes} bytes in the mail, more than the {} a report mail may carry",
+                limits.max_attachment_bytes
             ),
-            false,
-        ));
+        )));
     }
     let host = crate::mail::host(state);
     let mut sent_to = sent_before.to_vec();
@@ -900,8 +990,16 @@ async fn attempt_as(
             None
         };
         let left_out = if t.csv { made.left_out.as_slice() } else { &[] };
-        let content =
-            report_mail(report, &made.gathered, &files, left_out, &ctx.user.name, &host, unsubscribe.as_deref());
+        let content = report_mail(
+            report,
+            &made.gathered,
+            &files,
+            left_out,
+            &ctx.user.name,
+            &host,
+            unsubscribe.as_deref(),
+            test_for.is_some(),
+        );
         match mailer.send(&t.email, &content, &files, unsubscribe.as_deref()).await {
             Ok(()) => {
                 sent_to.push(t.email.clone());
@@ -913,6 +1011,7 @@ async fn attempt_as(
                     problem: problem(&e.reason, "the mail server could not be reached or did not answer"),
                     retry: true,
                     sent_to,
+                    outcome: Some(made.outcome.clone()),
                 });
             }
             Err(e) => {
@@ -927,7 +1026,7 @@ async fn attempt_as(
         } else {
             problem("reports.no_recipients", "no recipient may receive this report now")
         };
-        return Ok(Outcome::Failed { problem: p, retry: false, sent_to });
+        return Ok(Outcome::Failed { problem: p, retry: false, sent_to, outcome: Some(made.outcome) });
     }
     let skipped = skipped + refused;
     let note =
@@ -941,16 +1040,35 @@ async fn attempt_as(
         bytes: i64::try_from(bytes).unwrap_or(i64::MAX),
         pages: made.pages.map(|p| p as i64),
         note,
+        outcome: made.outcome,
     })
 }
+/// What `execute` reads of a claimed run.
+#[derive(sqlx::FromRow)]
+struct Claimed {
+    org_id: String,
+    report_id: String,
+    attempt: i64,
+    sent_to: Option<String>,
+    trigger_kind: String,
+    triggered_by: Option<String>,
+}
+
 /// Runs the claimed run `run_id` to its end and stores how it ended.
 pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> ApiResult<()> {
-    let row: Option<(String, String, i64, Option<String>)> =
-        sqlx::query_as("SELECT org_id, report_id, attempt, sent_to FROM report_runs WHERE id = $1")
-            .bind(run_id)
-            .fetch_optional(&state.db)
-            .await?;
-    let Some((org_id, report_id, attempt_no, sent_to)) = row else { return Ok(()) };
+    let row: Option<Claimed> = sqlx::query_as(
+        "SELECT org_id, report_id, attempt, sent_to, trigger_kind, triggered_by FROM report_runs WHERE id = $1",
+    )
+    .bind(run_id)
+    .fetch_optional(&state.db)
+    .await?;
+    let Some(Claimed { org_id, report_id, attempt: attempt_no, sent_to, trigger_kind: trigger, triggered_by }) = row
+    else {
+        return Ok(());
+    };
+    // A test run without the person who started it reaches nobody.
+    let test = trigger == TEST_TRIGGER;
+    let test_for = test.then(|| triggered_by.unwrap_or_default());
     let Some(report) = load(&state.db, &org_id, &report_id).await? else { return Ok(()) };
     if !super::enabled_for(state, &org_id).await? {
         // Turned off for the server or the organization after the run was queued.
@@ -967,15 +1085,20 @@ pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> Api
         return Ok(());
     }
     let sent_before: Vec<String> = sent_to.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
-    let outcome = match attempt(state, mailer, &report, run_id, &sent_before).await {
+    let outcome = match attempt(state, mailer, &report, run_id, &sent_before, test_for.as_deref()).await {
         Ok(o) => o,
-        Err(e) => {
-            Outcome::Failed { problem: problem("reports.internal", e.message), retry: true, sent_to: sent_before }
-        }
+        Err(e) => Outcome::Failed {
+            problem: problem("reports.internal", e.message),
+            retry: true,
+            sent_to: sent_before,
+            outcome: None,
+        },
     };
-    finish(state, mailer, &report, run_id, attempt_no, outcome).await
+    finish(state, mailer, &report, run_id, attempt_no, outcome, test).await
 }
 
+/// Stores how a run ended. A test run (`test`) only records itself: it is not tried again, the
+/// creator gets no failure mail, and the report's suspension stays as the scheduled runs left it.
 async fn finish(
     state: &AppState,
     mailer: &dyn Mailer,
@@ -983,15 +1106,16 @@ async fn finish(
     run_id: &str,
     attempt_no: i64,
     outcome: Outcome,
+    test: bool,
 ) -> ApiResult<()> {
     let now = state.clock.now_ms();
     match outcome {
-        Outcome::Done { status, recipients, sent, skipped, csv_withheld, bytes, pages, note } => {
+        Outcome::Done { status, recipients, sent, skipped, csv_withheld, bytes, pages, note, outcome } => {
             let mut tx = crate::db::begin(&state.db).await?;
             sqlx::query(
                 "UPDATE report_runs SET status = $1, finished_at = $2, lease_until = NULL, sent_to = NULL, \
                  recipients = $3, sent = $4, skipped_recipients = $5, attachment_bytes = $6, pages = $7, \
-                 error_code = $8, error_message = $9, csv_withheld = $11 WHERE id = $10",
+                 error_code = $8, error_message = $9, csv_withheld = $11, outcome = $12 WHERE id = $10",
             )
             .bind(status.as_str())
             .bind(now)
@@ -1004,13 +1128,16 @@ async fn finish(
             .bind(note.as_ref().map(|n| n.message.clone()))
             .bind(run_id)
             .bind(csv_withheld)
+            .bind(outcome_json(&outcome))
             .execute(&mut *tx)
             .await?;
             // Rights are back: the report is no longer suspended.
-            sqlx::query("UPDATE reports SET suspended_reason = NULL, suspended_at = NULL WHERE id = $1")
-                .bind(&report.id)
-                .execute(&mut *tx)
-                .await?;
+            if !test {
+                sqlx::query("UPDATE reports SET suspended_reason = NULL, suspended_at = NULL WHERE id = $1")
+                    .bind(&report.id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
             crate::db::commit(tx).await?;
         }
         Outcome::Suspended(p) => {
@@ -1026,6 +1153,10 @@ async fn finish(
             .bind(run_id)
             .execute(&mut *tx)
             .await?;
+            if test {
+                crate::db::commit(tx).await?;
+                return Ok(());
+            }
             let reason = json!({ "code": p.code, "message": p.message }).to_string();
             sqlx::query(
                 "UPDATE reports SET suspended_reason = $1, suspended_at = COALESCE(suspended_at, $2) WHERE id = $3",
@@ -1038,12 +1169,13 @@ async fn finish(
             crate::db::commit(tx).await?;
             tracing::info!(report = %report.id, "report suspended: {}", p.code);
         }
-        Outcome::Failed { problem: p, retry, sent_to } => {
+        Outcome::Failed { problem: p, retry, sent_to, outcome } => {
             let sent_json = serde_json::to_string(&sent_to).expect("addresses always serialize");
-            if retry && attempt_no < 2 {
+            let outcome = outcome.as_ref().map(outcome_json);
+            if retry && attempt_no < 2 && !test {
                 sqlx::query(
                     "UPDATE report_runs SET status = $1, attempt = 2, not_before = $2, lease_until = NULL, sent_to = $3, \
-                     error_code = $4, error_message = $5 WHERE id = $6",
+                     error_code = $4, error_message = $5, outcome = $7 WHERE id = $6",
                 )
                 .bind(RunStatus::Queued.as_str())
                 .bind(now + RETRY_AFTER_MS)
@@ -1051,6 +1183,7 @@ async fn finish(
                 .bind(&p.code)
                 .bind(&p.message)
                 .bind(run_id)
+                .bind(&outcome)
                 .execute(&state.db)
                 .await?;
                 tracing::info!(report = %report.id, "report run failed ({}); trying once more in 5 minutes", p.code);
@@ -1058,7 +1191,7 @@ async fn finish(
             }
             sqlx::query(
                 "UPDATE report_runs SET status = $1, finished_at = $2, lease_until = NULL, sent_to = NULL, sent = $3, \
-                 error_code = $4, error_message = $5 WHERE id = $6",
+                 error_code = $4, error_message = $5, outcome = $7 WHERE id = $6",
             )
             .bind(RunStatus::Failed.as_str())
             .bind(now)
@@ -1066,13 +1199,21 @@ async fn finish(
             .bind(&p.code)
             .bind(&p.message)
             .bind(run_id)
+            .bind(&outcome)
             .execute(&state.db)
             .await?;
             tracing::warn!(report = %report.id, "report run failed: {} ({})", p.message, p.code);
-            tell_creator(state, mailer, report, &p, now).await?;
+            if !test {
+                tell_creator(state, mailer, report, &p, now).await?;
+            }
         }
     }
     Ok(())
+}
+
+/// The outcome as the run keeps it: titles, file names and reasons, never data.
+fn outcome_json(outcome: &ReportOutcome) -> String {
+    serde_json::to_string(outcome).expect("an outcome always serializes")
 }
 
 /// The failure mail to the creator, at most one per report and day.

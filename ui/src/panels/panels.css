@@ -502,6 +502,15 @@
     fill: var(--series-color);
   }
 
+  /* A value inside its part of a stacked bar, in the text colour for that fill. */
+  .bar__value--inside {
+    fill: var(--series-on, var(--text));
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+
   /* Stat */
 
   /* The columns come from the code (--stat-columns), which gives each value the largest box. */

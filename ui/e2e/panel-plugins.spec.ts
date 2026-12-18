@@ -15,7 +15,11 @@ import { expect, signInOwner, test } from "./support/test";
 const BUNDLE = readFileSync(
   join(import.meta.dirname, "..", "..", "examples", "plugins", "panel-kpi", "panel.js"),
 );
-const NAME = "E2E KPI tile";
+// Every run on the same server gets its own id and name (the key is new each run), so the
+// picker's cards and the plugin list of an earlier repeat are not this run's.
+const RUN = Date.now().toString(36);
+const ID = `dev.e2etest.kpi${RUN}`;
+const NAME = `E2E KPI tile ${RUN}`;
 const PUBLISHER = "Kalzit E2E";
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -69,8 +73,6 @@ function panelPackage(id: string, key: KeyObject) {
 const keys = generateKeyPairSync("ed25519");
 const PUBLIC = Buffer.from(keys.publicKey.export({ format: "jwk" }).x ?? "", "base64url");
 const KEY_ID = sha256(PUBLIC).slice(0, 16);
-// Every run on the same server gets its own id (the key is new each run).
-const ID = `dev.e2etest.kpi${Date.now().toString(36)}`;
 let dashboardId = "";
 
 test.beforeAll(async ({ world }) => {
@@ -210,8 +212,8 @@ test("a panel plugin draws in its sandboxed frame and is edited with options fro
   });
 
   await test.step("its plugin page shows no restart, process or log, and the dashboard that shows it", async () => {
-    await page.goto(`/settings/plugins/${ID}`);
-    await expect(page.getByRole("heading", { level: 2, name: NAME })).toBeVisible();
+    await page.goto(`/admin/server/plugins/${ID}`);
+    await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
     await expect(page.getByRole("button", { name: t("plugins.details.turnOff") })).toBeVisible();
     await expect(page.getByRole("button", { name: t("plugins.details.restart") })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: t("plugins.details.tab.log") })).toHaveCount(0);

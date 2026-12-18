@@ -37,6 +37,10 @@ export interface AiProvider {
   /** Whether data leaves the own network: the administrators' word, else judged from the address. */
   leavesOwnNetwork?: boolean;
   leavesOwnNetworkEstimated?: boolean;
+  /** A CA certificate in PEM trusted next to the platform's; absent when none is set. */
+  caCert?: string;
+  /** "Don't verify certificate": any certificate is accepted (shown as a warning). */
+  tlsSkipVerify?: boolean;
   createdAt: number;
   updatedAt: number;
   lastTest?: AiProviderLastTest;
@@ -54,6 +58,8 @@ export interface AiProviderInput {
   isDefault: boolean;
   tokenLimitField?: TokenLimitField;
   leavesNetwork?: LeavesNetwork;
+  caCert?: string;
+  tlsSkipVerify?: boolean;
   /** Test the connection first; the server stores nothing when it fails. */
   verify?: boolean;
 }
@@ -67,6 +73,9 @@ export interface AiProviderPatch {
   isDefault?: boolean;
   tokenLimitField?: TokenLimitField;
   leavesNetwork?: LeavesNetwork;
+  /** `null` removes the stored CA certificate. */
+  caCert?: string | null;
+  tlsSkipVerify?: boolean;
   expectedUpdatedAt: number;
   /** Test the connection with the changes first; nothing is stored when it fails. */
   verify?: boolean;
@@ -83,6 +92,10 @@ export interface AiProviderDraft {
   model: string;
   apiKey?: string | null;
   tokenLimitField?: TokenLimitField;
+  /** Absent: the stored CA; `null`: none. */
+  caCert?: string | null;
+  /** Absent: as stored. */
+  tlsSkipVerify?: boolean;
 }
 
 export interface AiProviderTest {
@@ -146,6 +159,8 @@ export function isAiProvider(value: unknown): value is AiProvider {
     typeof value.apiKeySet === "boolean" &&
     typeof value.createdAt === "number" &&
     typeof value.updatedAt === "number" &&
+    (value.caCert === undefined || typeof value.caCert === "string") &&
+    (value.tlsSkipVerify === undefined || typeof value.tlsSkipVerify === "boolean") &&
     (value.lastTest === undefined || isLastTest(value.lastTest))
   );
 }

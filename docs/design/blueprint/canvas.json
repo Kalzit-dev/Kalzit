@@ -409,6 +409,46 @@
       "w": 1440,
       "x": 60800,
       "y": 0
+    },
+    "Graph088.dc.html": {
+      "expand": "fill",
+      "h": 21300,
+      "title": "Graph: alerts and AI (M8, 0.8.8, approved)",
+      "w": 1440,
+      "x": 62320,
+      "y": 0
+    },
+    "UiSite.dc.html": {
+      "expand": "fill",
+      "h": 15900,
+      "title": "ui.kalzit.dev: the kit's documentation site (approved)",
+      "w": 1440,
+      "x": 63840,
+      "y": 0
+    },
+    "Redesign089.dc.html": {
+      "expand": "fill",
+      "h": 27900,
+      "title": "Reports and Alerting, redesigned (0.8.9, approved)",
+      "w": 1440,
+      "x": 65360,
+      "y": 0
+    },
+    "Start089.dc.html": {
+      "expand": "fill",
+      "h": 21500,
+      "title": "Start, customisable (approved)",
+      "w": 1440,
+      "x": 66880,
+      "y": 0
+    },
+    "Kubernetes.dc.html": {
+      "expand": "fill",
+      "h": 16000,
+      "title": "Kubernetes data source (M9, approved)",
+      "w": 1440,
+      "x": 68400,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -480,7 +520,12 @@
     "PluginPlatform.dc.html",
     "KitCss087.dc.html",
     "Graph087.dc.html",
-    "SettingsRedesign2.dc.html"
+    "SettingsRedesign2.dc.html",
+    "Graph088.dc.html",
+    "UiSite.dc.html",
+    "Redesign089.dc.html",
+    "Start089.dc.html",
+    "Kubernetes.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"

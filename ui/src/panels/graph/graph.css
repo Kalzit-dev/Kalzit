@@ -1,9 +1,14 @@
 @layer features {
   /* Graph panels: network, hierarchy and path. */
 
-  /* Named: the canvas is a container of its own (canvas.css), so these queries name this one. */
+  /*
+   * Named: the canvas is a container of its own (canvas.css), so these queries name this one.
+   * Positioned: the panel body scrolls here, so its texts for screen readers (visually hidden)
+   * take it as their containing block and never stretch the panel card around it.
+   */
   .graph {
     container: graph / inline-size;
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -196,6 +201,15 @@
 
   .panel-card .graph__body {
     min-height: var(--size-graph-min-panel);
+  }
+
+  /*
+   * A sheet beside the drawing (style, details) is text: at the drawing's small minimum it became
+   * a window of a few lines that cut its sentences in half. While one is open the body keeps the
+   * full minimum and a short panel scrolls as a whole.
+   */
+  .panel-card .graph__body:has(> .graph__details) {
+    min-height: var(--size-graph-sheet-min-panel);
   }
 
   .graph__stage {
@@ -933,6 +947,22 @@
     border: 0;
   }
 
+  /* "Ebenen" of large results (board Graph087, frame 15): one row per level. */
+  .graph-options__levels {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  .graph-options__level {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .graph-options__label-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -978,11 +1008,18 @@
     margin: 0;
   }
 
+  /*
+   * A sheet beside the drawing (details, style, a quick action's answer): one pattern for all.
+   * As tall as its content, at most the drawing's height, and scrolling inside only beyond it;
+   * its title row carries the one Close, an X, where the sheet has one.
+   */
   .graph__details {
     display: grid;
     align-content: start;
+    align-self: start;
     gap: var(--space-2);
     width: var(--size-column);
+    max-height: 100%;
     padding: var(--space-2) var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-sm);
@@ -990,7 +1027,15 @@
     overflow: auto;
   }
 
+  .graph__details-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
   .graph__details-title {
+    min-width: 0;
     margin: 0;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
@@ -1046,7 +1091,7 @@
 
     .graph__details {
       position: absolute;
-      inset-block: 0;
+      inset-block-start: 0;
       inset-inline-end: 0;
       z-index: var(--z-sticky);
       width: min(var(--size-column), 100%);

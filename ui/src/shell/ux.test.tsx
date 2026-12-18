@@ -264,7 +264,7 @@ describe("organization menu", () => {
     expect(items.slice(0, 2)).toEqual(["Organization settings", "Members"]);
     expect(document.activeElement?.textContent).toBe("Organization settings");
     await user.keyboard("{ArrowDown}{Enter}");
-    await waitFor(() => expect(location().pathname).toBe("/admin/members"));
+    await waitFor(() => expect(location().pathname).toBe("/admin/org/members"));
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
@@ -284,6 +284,11 @@ describe("keyboard shortcuts help", () => {
     await screen.findByRole("navigation", { name: "Main navigation" });
     fireEvent.keyDown(document.body, { key: "?" });
     const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    // One role query for all headings: each query walks the whole list again, and fourteen of
+    // them were a third of this test's time.
+    const headings = within(dialog)
+      .getAllByRole("heading")
+      .map((heading) => heading.textContent ?? "");
     for (const area of [
       "Everywhere",
       "Menus, lists and tabs",
@@ -300,7 +305,10 @@ describe("keyboard shortcuts help", () => {
       "Alerting: policies",
       "Ask",
     ]) {
-      expect(within(dialog).getByRole("heading", { name: new RegExp(`^${area}`) })).toBeTruthy();
+      expect(
+        headings.filter((name) => name.startsWith(area)),
+        area,
+      ).toHaveLength(1);
     }
     expect(within(dialog).getByText("Open or close the command palette")).toBeTruthy();
     // The focus starts in the search; keys are read by their names, never as signs.
@@ -484,7 +492,7 @@ describe("start page", () => {
       within(stats)
         .getByRole("link", { name: /^Members/ })
         .getAttribute("href"),
-    ).toBe("/admin/members");
+    ).toBe("/admin/org/members");
     expect(within(stats).getByRole("link", { name: /^Changes, 7 days/ })).toBeTruthy();
   });
 
