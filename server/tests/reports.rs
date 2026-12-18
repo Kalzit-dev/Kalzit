@@ -109,14 +109,86 @@ impl Fake {
     }
 }
 
+/// A mail server that keeps what it is sent, for the mails that go out straight through SMTP
+/// (the takeover notice), not through the fake mailer of the runs.
+struct FakeSmtp {
+    port: u16,
+    to: Arc<Mutex<Vec<String>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for FakeSmtp {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+impl FakeSmtp {
+    async fn start() -> Self {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let to = Arc::new(Mutex::new(Vec::new()));
+        let log = to.clone();
+        let task = tokio::spawn(async move {
+            while let Ok((socket, _)) = listener.accept().await {
+                let log = log.clone();
+                tokio::spawn(async move {
+                    let mut io = BufReader::new(socket);
+                    let mut rcpt = String::new();
+                    io.write_all(b"220 fake ESMTP\r\n").await?;
+                    loop {
+                        let mut line = String::new();
+                        if io.read_line(&mut line).await? == 0 {
+                            return Ok::<(), std::io::Error>(());
+                        }
+                        let upper = line.trim_end().to_ascii_uppercase();
+                        if upper.starts_with("EHLO") {
+                            io.write_all(b"250-fake\r\n250 SMTPUTF8\r\n").await?;
+                        } else if upper.starts_with("RCPT TO:") {
+                            rcpt = line.trim_end()[8..].trim_matches(['<', '>']).to_string();
+                            io.write_all(b"250 ok\r\n").await?;
+                        } else if upper == "DATA" {
+                            io.write_all(b"354 go\r\n").await?;
+                            loop {
+                                let mut l = String::new();
+                                if io.read_line(&mut l).await? == 0 || l == ".\r\n" {
+                                    break;
+                                }
+                            }
+                            log.lock().unwrap().push(std::mem::take(&mut rcpt));
+                            io.write_all(b"250 queued\r\n").await?;
+                        } else if upper == "QUIT" {
+                            io.write_all(b"221 bye\r\n").await?;
+                            return Ok(());
+                        } else {
+                            io.write_all(b"250 ok\r\n").await?;
+                        }
+                    }
+                });
+            }
+        });
+        Self { port, to, task }
+    }
+
+    /// The mails sent to `address` so far.
+    fn count(&self, address: &str) -> usize {
+        self.to.lock().unwrap().iter().filter(|to| to.eq_ignore_ascii_case(address)).count()
+    }
+}
+
 impl TestApp {
     async fn new() -> TestApp {
+        Self::with_smtp_port(9).await
+    }
+
+    async fn with_smtp_port(port: u16) -> TestApp {
         let dir = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().to_path_buf();
         // A mail server is set up; the fake mailer stands in for it.
         config.smtp.host = "127.0.0.1".into();
-        config.smtp.port = 9;
+        config.smtp.port = port;
         config.smtp.security = "none".into();
         config.smtp.from_name = "Kalzit".into();
         config.smtp.from_address = "kalzit@example.com".into();
@@ -1548,5 +1620,229 @@ async fn a_preview_draws_the_bars_of_every_query() {
     // Both queries' bars (Nord and Süd) and legend keys, each in its own colour.
     let count = |c: (u8, u8, u8)| colors.iter().filter(|x| **x == c).count();
     assert_eq!((count((0x10, 0x20, 0x30)), count((0x40, 0x50, 0x60))), (3, 3), "{colors:?}");
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_suspended_report_is_taken_over_by_someone_with_its_rights() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (max_id, max) = t.person("Max Kühn", "max@example.de", "editor").await;
+    let (ole_id, _) = t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    let recipients = json!([{ "userId": owner_id }, { "userId": ole_id }]);
+    let r = t.create(&nora, t.report_body(&dashboard, recipients)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    // The creator becomes a viewer: the next run suspends the report.
+    t.set_role(&nora_id, "viewer").await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    let version = r.body["version"].as_i64().unwrap();
+    let path = format!("/reports/{id}/takeover");
+    let r = t.call(&Who::Owner, Method::GET, "/reports/status", None).await;
+    assert_eq!(r.body["takeover"], true, "{}", r.body);
+
+    // Without reports:write: refused, for the creator now a viewer too.
+    let viewer = t.as_role("viewer").await;
+    for who in [&viewer, &nora] {
+        let r = t.call(who, Method::POST, &path, Some(json!({ "version": version }))).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    }
+    // An editor who cannot read the dashboard finds no report to take over.
+    let r = t.call(&Who::Owner, Method::POST, "/folders", Some(json!({ "name": "Geheim", "restricted": true }))).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let folder = r.body["id"].as_str().unwrap().to_string();
+    let secret = t.dashboard(Some(&folder)).await;
+    let mut body = t.report_body(&secret, json!([{ "userId": owner_id }]));
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let secret_report = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t
+        .call(&editor, Method::POST, &format!("/reports/{secret_report}/takeover"), Some(json!({ "version": 1 })))
+        .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{secret_report}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    // An old version: nothing changes.
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version - 1 }))).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+
+    // A recipient who left is dropped; the report runs with the new owner's rights from now on.
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{ole_id}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["recipientsRemoved"], 1, "{}", r.body);
+    let report = &r.body["report"];
+    assert_eq!(
+        (report["ownerId"].as_str(), report["createdBy"].as_str(), &report["suspended"]),
+        (Some(max_id.as_str()), Some(max_id.as_str()), &Value::Null),
+        "{report}"
+    );
+    assert_eq!(report["version"].as_i64(), Some(version + 1), "{report}");
+    assert_eq!(report["recipients"].as_array().map(Vec::len), Some(1), "{report}");
+    let (summary,): (String,) = sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.taken_over'")
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    let summary: Value = serde_json::from_str(&summary).unwrap();
+    assert_eq!(
+        (summary["previousOwnerId"].as_str(), summary["ownerId"].as_str(), summary["recipientsRemoved"].as_i64()),
+        (Some(nora_id.as_str()), Some(max_id.as_str()), Some(1)),
+        "{summary}"
+    );
+    // The new owner may not take it over again; it is theirs.
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version + 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_own"), "{}", r.body);
+    // The next run goes out with Max's rights.
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let mails = fake.take();
+    assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"]);
+    assert_eq!(t.runs(&id).await[0]["status"], "ok");
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_takeover_needs_the_rights_the_report_needs() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    // A running report is not taken over: it runs with its creator's rights.
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t.call(&editor, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_not_suspended"), "{}", r.body);
+    t.set_role(&nora_id, "viewer").await;
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 1);
+    // Someone who may write reports but not export data may not take over a report with CSV files.
+    let permissions =
+        json!(["reports:read", "reports:write", "dashboards:read", "datasources:read", "datasources:query"]);
+    let body = json!({ "name": "Berichte ohne Export", "description": "", "permissions": permissions });
+    let r = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = r.body["id"].as_str().unwrap().to_string();
+    let ida = t.as_role(&role).await;
+    let r = t.call(&ida, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.takeover_no_export"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(
+        (r.body["ownerId"].as_str(), r.body["version"].as_i64()),
+        (Some(nora_id.as_str()), Some(1)),
+        "{}",
+        r.body
+    );
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_the_worker_resumed_is_not_taken_over() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.set_role(&nora_id, "viewer").await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert!(!r.body["suspended"].is_null(), "{}", r.body);
+    let seen = r.body["version"].as_i64().unwrap();
+    // The creator's rights come back; the next run ends the suspension without a new version.
+    t.set_role(&nora_id, "editor").await;
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!((&r.body["suspended"], r.body["version"].as_i64()), (&Value::Null, Some(seen)), "{}", r.body);
+    // A takeover on the version seen while it was suspended: refused, nothing changes.
+    let (_, max) = t.person("Max Kühn", "max@example.de", "editor").await;
+    let r = t.call(&max, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": seen }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_not_suspended"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(
+        (r.body["ownerId"].as_str(), r.body["version"].as_i64()),
+        (Some(nora_id.as_str()), Some(seen)),
+        "{}",
+        r.body
+    );
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_without_a_next_run_is_not_taken_over() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.set_role(&nora_id, "viewer").await;
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 1);
+    // A time zone the server no longer knows: the report would run never again.
+    sqlx::query("UPDATE reports SET time_zone = 'Mars/Olympus_Mons' WHERE id = $1")
+        .bind(&id)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    let r = t.call(&Who::Owner, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_schedule_invalid"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["ownerId"].as_str(), Some(nora_id.as_str()), "{}", r.body);
+    assert!(!r.body["suspended"].is_null(), "{}", r.body);
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_previous_creator_gets_a_mail_only_while_still_a_member() {
+    let smtp = FakeSmtp::start().await;
+    let mut t = TestApp::with_smtp_port(smtp.port).await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (ole_id, ole) = t.person("Ole Brandt", "ole@example.de", "editor").await;
+    let mut ids = Vec::new();
+    for who in [&nora, &ole] {
+        let r = t.create(who, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        ids.push(r.body["id"].as_str().unwrap().to_string());
+    }
+    // Nora stays a member without the right to write reports; Ole leaves the organization.
+    t.set_role(&nora_id, "viewer").await;
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{ole_id}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 2);
+    let (before_nora, before_ole) = (smtp.count("nora@example.de"), smtp.count("ole@example.de"));
+    // Ole's report first, then Nora's: once Nora's notice is there, Ole's would be too.
+    for id in [&ids[1], &ids[0]] {
+        let r =
+            t.call(&Who::Owner, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while smtp.count("nora@example.de") == before_nora && std::time::Instant::now() < deadline {
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert_eq!(smtp.count("nora@example.de"), before_nora + 1, "the member who created it is told");
+    assert_eq!(smtp.count("ole@example.de"), before_ole, "who left gets no mail");
     t.finish().await;
 }
