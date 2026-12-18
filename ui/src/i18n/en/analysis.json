@@ -245,6 +245,7 @@
   "analysis.summary.linkPrediction": "{pairs} suggestions. Strongest: {a} and {b} ({best}).",
   "analysis.summary.linkPredictionNone": "No suggestions: no pair without an edge has neighbours in common.",
   "analysis.summary.paths": "{paths} paths, the first with {edges} edges from {from} to {to}.",
+  "analysis.summary.pathsOne": "One path of length {edges} from {from} to {to}.",
   "analysis.summary.pathsWeighted": "Least sum of {weight}: {cost}, over {edges} edges.",
   "analysis.summary.pathsCut": "{paths} of {total} paths. Reason: at most {paths}.",
   "analysis.summary.noPath": "No path found.",

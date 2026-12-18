@@ -639,17 +639,29 @@ export function QuickSheet({
               <thead>
                 <tr>
                   <th scope="col">{t("graphCanvas.quick.edge")}</th>
-                  <th scope="col">{t("graphCanvas.quick.edgeType")}</th>
-                  {state.weight === undefined ? null : <th scope="col">{state.weight}</th>}
+                  <th scope="col" className="graph-quick__nowrap">
+                    {t("graphCanvas.quick.edgeType")}
+                  </th>
+                  {state.weight === undefined ? null : (
+                    <th scope="col" className="graph-quick__nowrap">
+                      {state.weight}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {details.edges.map((e) => (
                   <tr key={e.id}>
-                    <td>{`${e.from} › ${e.to}`}</td>
-                    <td>{e.type}</td>
+                    <td>
+                      <span className="graph-quick__end">{e.from}</span>
+                      {" › "}
+                      <span className="graph-quick__end">{e.to}</span>
+                    </td>
+                    <td className="graph-quick__nowrap">{e.type}</td>
                     {state.weight === undefined ? null : (
-                      <td>{e.weight === null ? "1" : summaryNumber(e.weight, language)}</td>
+                      <td className="graph-quick__nowrap">
+                        {e.weight === null ? "1" : summaryNumber(e.weight, language)}
+                      </td>
                     )}
                   </tr>
                 ))}

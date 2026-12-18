@@ -245,6 +245,7 @@
   "analysis.summary.linkPrediction": "{pairs} Vorschläge. Stärkster: {a} und {b} ({best}).",
   "analysis.summary.linkPredictionNone": "Keine Vorschläge: kein Paar ohne Kante hat gemeinsame Nachbarn.",
   "analysis.summary.paths": "{paths} Pfade, der erste mit {edges} Kanten von {from} nach {to}.",
+  "analysis.summary.pathsOne": "Ein Pfad der Länge {edges} von {from} nach {to}.",
   "analysis.summary.pathsWeighted": "Kleinste Summe {weight}: {cost}, über {edges} Kanten.",
   "analysis.summary.pathsCut": "{paths} von {total} Pfaden. Grund: Höchstzahl {paths}.",
   "analysis.summary.noPath": "Kein Pfad gefunden.",

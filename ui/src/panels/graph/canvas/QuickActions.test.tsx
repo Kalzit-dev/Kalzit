@@ -150,10 +150,14 @@ describe("quick actions on the canvas", () => {
     expect(body.steps[0]).toMatchObject({ type: "paths", from: "a", to: "b", direction: "both" });
     expect(body.graph.nodes).toHaveLength(3);
     expect(
-      await screen.findByText(/1 paths, the first with 2 edges from Anna to Ben/),
+      await screen.findByText(/One path of length 2 from Anna to Ben/),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Path 1: Anna › Abo › Ben · 2 edges" })).toBeTruthy();
     expect(screen.getByTestId("held").textContent).toBe("0,1,2");
+    // A relationship type never breaks inside its word; the edge column gives way.
+    const types = screen.getAllByRole("cell", { name: "KAUFT" });
+    expect(types.length).toBeGreaterThan(0);
+    for (const cell of types) expect(cell.classList).toContain("graph-quick__nowrap");
     await user.click(screen.getByRole("button", { name: "Take over as a step" }));
     expect(adopted[0]).toMatchObject({ type: "paths", mode: "shortest", keepAll: true });
   });
@@ -440,11 +444,11 @@ describe("Escape with an answer open", () => {
     const findPath = screen.getByRole("button", { name: "Find path" });
     await user.click(findPath);
     await user.click(screen.getByRole("button", { name: "Shortest path" }));
-    expect(await screen.findByText(/1 paths, the first with 2 edges/)).toBeTruthy();
+    expect(await screen.findByText(/One path of length 2/)).toBeTruthy();
     // Escape on a control inside the answer: it closes, and the focus goes back to its chip.
     screen.getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByText(/1 paths, the first with 2 edges/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/One path of length 2/)).toBeNull());
     expect(document.activeElement).toBe(findPath);
     expect(screen.getByTestId("chosen").textContent).toBe("a,b");
     await user.keyboard("{Escape}");
@@ -469,12 +473,12 @@ describe("Escape with an answer open", () => {
     render(<SelectingCanvas />);
     await user.click(screen.getByRole("button", { name: "Find path" }));
     await user.click(screen.getByRole("button", { name: "Shortest path" }));
-    expect(await screen.findByText(/1 paths, the first with 2 edges/)).toBeTruthy();
+    expect(await screen.findByText(/One path of length 2/)).toBeTruthy();
     // The selection's layer goes and comes back (as when the search closes): it stays below.
     await user.click(screen.getByRole("button", { name: "Clear" }));
     await user.click(screen.getByRole("button", { name: "Pick again" }));
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByText(/1 paths, the first with 2 edges/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/One path of length 2/)).toBeNull());
     expect(screen.getByTestId("chosen").textContent).toBe("a,b");
   });
 });
