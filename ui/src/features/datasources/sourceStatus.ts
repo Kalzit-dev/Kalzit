@@ -183,6 +183,7 @@ export const KIND_GROUPS = [
   "metrics",
   "documents",
   "graphs",
+  "traces",
   "apis",
   "files",
   "issues",
@@ -190,7 +191,12 @@ export const KIND_GROUPS = [
 ] as const;
 export type KindGroup = (typeof KIND_GROUPS)[number];
 
+/** The kinds whose results are traces (the shape `trace`). */
+const TRACE_KINDS: ReadonlySet<string> = new Set(["tempo", "jaeger"]);
+
 export function kindGroup(kind: string): KindGroup {
+  // Tempo and Jaeger answer in the shape `trace` (0.7.5): their own group, not documents.
+  if (TRACE_KINDS.has(kind)) return "traces";
   switch (kindFamily(kind)) {
     case "sql":
     case "sqlFile":
