@@ -93,3 +93,43 @@ test("without the switch the list stays as it was", async ({ page }) => {
     0,
   );
 });
+
+test("the editor: one form, the report as a sentence, the save bar and the question on leaving", async ({
+  page,
+}) => {
+  const title = unique("Umsatz nach Region");
+  const dashboardId = await salesDashboard(title);
+  const recipient = await owner.createMember(unique("Rita Editor"), "viewer");
+  await enableSwitches(page, "reports");
+  await signInOwner(page);
+  await page.goto(`/reports/new?dashboard=${dashboardId}`);
+
+  const bar = page.getByRole("region", { name: t("common.saveBar.label"), exact: true });
+  const create = bar.getByRole("button", { name: t("reports.editor.create") });
+  await expect(create).toBeVisible();
+  const name = unique("Wochenumsatz");
+  await page.getByLabel(t("reports.name"), { exact: true }).fill(name);
+  const add = page.getByLabel(t("reports.recipients.add"), { exact: true });
+  await add.fill(recipient.name);
+  await add.press("Enter");
+  const side = page.getByRole("complementary", { name: t("reports.editor.arrives") });
+  await expect(side).toContainText(title);
+  await expect(side).toContainText("1 recipient");
+  await create.click();
+  await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+
+  // A change brings the bar back with what is changed; leaving asks first.
+  await page.getByLabel(t("reports.description"), { exact: true }).fill("Für die Runde am Montag");
+  await expect(bar).toContainText("1 unsaved change: Description.");
+  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  const question = page.getByRole("dialog", { name: t("dashboards.leave.title") });
+  await expect(question).toBeVisible();
+  await question.getByRole("button", { name: t("common.dialog.cancel") }).click();
+  await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
+  await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
+  await expect(bar).toHaveCount(0);
+  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  await expect(page).toHaveURL(/\/runs$/);
+});
