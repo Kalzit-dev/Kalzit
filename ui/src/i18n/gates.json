@@ -273,7 +273,8 @@
   "features/provisioning/ManagedBadge.tsx": ["dashboards", "provisioning"],
   "features/provisioning/ProvisioningPage.tsx": ["admin", "core", "dashboards", "provisioning"],
   "features/reports/ReportEditorPage.tsx": ["admin", "core", "dashboards", "reports", "toolbar"],
-  "features/reports/ReportRunsPage.tsx": ["admin", "core", "reports"],
+  "features/reports/ReportPreviewPage.tsx": ["admin", "core", "dashboards", "reports"],
+  "features/reports/ReportRunsPage.tsx": ["admin", "core", "dashboards", "reports"],
   "features/reports/ReportsPage.tsx": ["admin", "core", "reports"],
   "features/security/RecoveryCodesPanel.tsx": ["security"],
   "features/settings/AccountRulesSection.tsx": [

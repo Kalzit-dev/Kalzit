@@ -1,0 +1,253 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { translate } from "../../i18n/i18n";
+import { overrideSwitch } from "../../lib/switches";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { emptyModel } from "../dashboards/model";
+import { addDashboard } from "../dashboards/test/fakeDashboards";
+import { hasRunProblem } from "./ReportRunList";
+import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
+
+const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
+  translate("en", key, params ?? {});
+
+function open(path: string, setup?: (s: ReturnType<typeof installFakeServer>) => void) {
+  const server = installFakeServer({
+    signedIn: true,
+    user: {
+      ...TEST_USER,
+      isServerAdmin: false,
+      orgs: [{ id: "o1", name: "MouseWerk", role: "editor" }],
+    },
+  });
+  server.areas.reports.status = { ...FAKE_REPORTS_ON };
+  addDashboard(server.areas.dashboards, "d1", emptyModel("Verkauf Überblick"));
+  setup?.(server);
+  return { server, ...renderApp(path) };
+}
+
+const urls = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+beforeEach(() => {
+  overrideSwitch("reports", true);
+  URL.createObjectURL = () => "blob:kalzit-preview";
+  URL.revokeObjectURL = () => undefined;
+});
+afterEach(() => {
+  window.localStorage.clear();
+  URL.createObjectURL = urls.create;
+  URL.revokeObjectURL = urls.revoke;
+});
+
+describe("the preview tab (board Redesign089, frame 6)", () => {
+  it("draws the saved report on the page, with its file against the mail limit", async () => {
+    const { server } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      // A server without the per-panel outcome and the test run (before 0.8.9).
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, panelOutcome: false, testRun: false };
+    });
+    await waitFor(() =>
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+    );
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    expect(screen.getByText(/Nothing was sent\./)).toBeTruthy();
+    expect(server.areas.reports.previews[0]).toMatchObject({ dashboardId: "d1" });
+    // The tabs of the report, the preview the current one.
+    const tabs = screen.getByRole("navigation", { name: t("reports.tabs") });
+    expect(
+      within(tabs)
+        .getByRole("link", { name: t("reports.preview") })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    // Without the server's per-panel outcome and test run (D5, D6), neither shows.
+    expect(screen.queryByText(t("reports.previewPage.contains"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("reports.previewPage.testRun") })).toBeNull();
+  });
+
+  it("names what each panel comes to where the server offers the outcome (D5)", async () => {
+    const { server } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, panelOutcome: true };
+      s.areas.reports.outcome = [
+        {
+          panelId: "p1",
+          title: "Umsatz je Region",
+          result: "included",
+          pdf: true,
+          csv: ["umsatz.csv"],
+          reason: null,
+        },
+        {
+          panelId: "p2",
+          title: "Lieferpfade",
+          result: "leftOut",
+          pdf: true,
+          csv: [],
+          reason: { code: "reports.csv_needs_projection", message: "" },
+        },
+      ];
+    });
+    const contains = await screen.findByRole("heading", {
+      name: t("reports.previewPage.contains"),
+    });
+    const card = contains.closest("section") ?? document.body;
+    expect(
+      within(card as HTMLElement).getByText(t("reports.previewPage.shown", { shown: 2, all: 2 })),
+    ).toBeTruthy();
+    expect(within(card as HTMLElement).getByText("Umsatz je Region")).toBeTruthy();
+    expect(screen.getByText(/in the PDF · as CSV/)).toBeTruthy();
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    await waitFor(() =>
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+    );
+    expect(server.areas.reports.previews).toHaveLength(1);
+  });
+
+  it("sends a test only to oneself, and says on the page when the dashboard is not readable (D6)", async () => {
+    const { user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true };
+      s.areas.reports.testRefused = true;
+    });
+    const send = await screen.findByRole("button", { name: t("reports.previewPage.testRun") });
+    expect(screen.getByText(t("reports.previewPage.testHint"))).toBeTruthy();
+    await user.click(send);
+    expect(
+      await screen.findByText(
+        new RegExp(
+          t("reports.previewPage.testRefused", { dashboard: "Verkauf Überblick" }).replace(
+            /[.*+?^${}()|[\]\\]/g,
+            "\\$&",
+          ),
+        ),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("keeps other refusals of a test out of that note: they come as an error (D6)", async () => {
+    const { user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true };
+      s.areas.reports.testRefused = true;
+      s.areas.reports.testRefusedReason = "reports.test_needs_person";
+    });
+    await user.click(await screen.findByRole("button", { name: t("reports.previewPage.testRun") }));
+    expect(await screen.findByText(/server message for reports\.test_needs_person/)).toBeTruthy();
+    expect(screen.queryByText(t("reports.previewPage.testRefusedHint"))).toBeNull();
+  });
+
+  it("says why the preview failed and offers to try again", async () => {
+    open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, enabled: false };
+    });
+    expect(
+      await screen.findByText(
+        t("reports.previewPage.failed", { reason: t("reports.reason.disabled") }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
+  });
+
+  it("leads back to the settings without the switch", async () => {
+    overrideSwitch("reports", false);
+    const { location } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    await waitFor(() => expect(location().pathname).toBe("/reports/r1"));
+  });
+
+  it("draws unsaved changes from the form and says so", async () => {
+    const { user, server } = open("/reports/r1", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    await user.type(await screen.findByLabelText("Name"), " neu");
+    await user.click(screen.getByRole("button", { name: t("reports.preview") }));
+    expect(await screen.findByText(t("reports.previewPage.changed"))).toBeTruthy();
+    await waitFor(() =>
+      expect(server.areas.reports.previews.at(-1)).toMatchObject({
+        name: "Wochenbericht Vertrieb neu",
+      }),
+    );
+    // Back on the settings the change is still there.
+    await user.click(screen.getByRole("link", { name: t("reports.tab.settings") }));
+    expect(((await screen.findByLabelText("Name")) as HTMLInputElement).value).toBe(
+      "Wochenbericht Vertrieb neu",
+    );
+  });
+});
+
+describe("the runs tab (board Redesign089, frame 7)", () => {
+  it("counts problems, filters them and opens a run with what happened and what to do", async () => {
+    const { user, location } = open("/reports/r1/runs", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [
+        fakeRun("x2", {
+          status: "failed",
+          attempt: 2,
+          sent: 0,
+          error: { code: "reports.attachment_too_large", message: "" },
+        }),
+        fakeRun("x1"),
+      ];
+    });
+    const problems = await screen.findByRole("radio", { name: /With problems/ });
+    expect(problems.textContent).toContain("1");
+    expect(screen.getByText(/Last 30 days:/)).toBeTruthy();
+    await user.click(problems);
+    await waitFor(() => expect(location().search).toMatchObject({ filter: "problems" }));
+    const toggles = within(screen.getByRole("table")).getAllByRole("button", { expanded: false });
+    expect(toggles).toHaveLength(1);
+    await user.click(toggles[0] as HTMLElement);
+    await waitFor(() => expect(location().search).toMatchObject({ run: "x2" }));
+    expect(screen.getByRole("heading", { name: t("reports.runsPage.happened") })).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.secondAttempt"))).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.todo.attachment_too_large"))).toBeTruthy();
+  });
+
+  it("counts the whole last 30 days, loading the runs on to there, and no older ones", async () => {
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    open("/reports/r1/runs", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runsPageSize = 2;
+      s.areas.reports.runs.r1 = [1, 5, 10, 20, 29, 40].map((ago) =>
+        fakeRun(`y${ago}`, { scheduledFor: now - ago * day, createdAt: now - ago * day }),
+      );
+    });
+    const line = t("reports.runsPage.last30", {
+      summary: [
+        t("reports.runsPage.sumSent", { count: 5 }),
+        t("reports.runsPage.sumPartial", { count: 0 }),
+        t("reports.runsPage.sumFailed", { count: 0 }),
+        t("reports.runsPage.sumSkipped", { count: 0 }),
+      ].join(" · "),
+    });
+    await waitFor(() => expect(screen.getByText(line)).toBeTruthy());
+  });
+
+  it("names a test run as such", async () => {
+    open("/reports/r1/runs?run=t1", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [fakeRun("t1", { trigger: "test" as "manual" })];
+    });
+    expect(await screen.findByText(t("reports.runsPage.trigger.test"))).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.testOnly"))).toBeTruthy();
+  });
+
+  it("opens the run an address names", async () => {
+    open("/reports/r1/runs?run=x1", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [fakeRun("x1")];
+    });
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("button", { expanded: true })).toBeTruthy();
+    expect(screen.getByText(t("reports.runsPage.allSent", { count: 3 }))).toBeTruthy();
+  });
+
+  it("counts a run that left someone out as a problem", () => {
+    expect(hasRunProblem(fakeRun("a"))).toBe(false);
+    expect(hasRunProblem(fakeRun("b", { skippedRecipients: 1 }))).toBe(true);
+    expect(hasRunProblem(fakeRun("c", { status: "skipped" }))).toBe(true);
+  });
+});

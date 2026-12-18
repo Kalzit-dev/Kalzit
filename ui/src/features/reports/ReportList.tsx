@@ -256,6 +256,7 @@ function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
               <Link
                 to="/reports/$reportId/runs"
                 params={{ reportId: report.id }}
+                search={{ run: report.lastRun?.id }}
                 className={buttonClass({ variant: "link" })}
               >
                 {t("reports.list.viewRun")}
