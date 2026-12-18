@@ -292,6 +292,15 @@
     white-space: nowrap;
   }
 
+  /* A long base URL is cut, so the table keeps to its card and its actions stay visible. */
+  .ai-table td.ai-table__url {
+    max-width: 20rem;
+  }
+
+  .ai-table__url > .ai-mono {
+    display: block;
+  }
+
   .ai-table th.ai-table__label {
     width: var(--size-ai-label);
     color: var(--text);
