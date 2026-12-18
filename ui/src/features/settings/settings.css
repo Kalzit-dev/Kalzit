@@ -1098,7 +1098,7 @@
    * The chevrons of the folded parts (Improved, Fixed, the earlier versions) hang in the card's
    * padding, so the words they fold start on the edge of the headings and the text above.
    */
-  .about-notes .disclosure-block > summary {
+  .about-notes__fold > summary {
     margin-inline-start: calc(-1 * (var(--size-chevron) + var(--space-2)));
   }
 
