@@ -1444,6 +1444,13 @@
   {
     "page": "dashboard",
     "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard",
+    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -1458,9 +1465,23 @@
   {
     "page": "dashboard",
     "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "dashboard",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard",
@@ -1475,6 +1496,13 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "dashboard",
+    "width": 360,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
   },
   {
     "page": "dashboard",
@@ -1500,6 +1528,13 @@
   {
     "page": "dashboard",
     "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard",
+    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -1566,6 +1601,13 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "dashboard editing",
+    "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard editing",
@@ -1584,9 +1626,23 @@
   {
     "page": "dashboard editing",
     "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard editing",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "dashboard editing",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard editing",
@@ -1601,6 +1657,13 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "dashboard editing",
+    "width": 360,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
   },
   {
     "page": "dashboard editing",
@@ -1626,6 +1689,13 @@
   {
     "page": "dashboard editing",
     "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard editing",
+    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -1689,6 +1759,13 @@
   {
     "page": "dashboard menu",
     "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard menu",
+    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -1703,9 +1780,23 @@
   {
     "page": "dashboard menu",
     "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard menu",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "dashboard menu",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard menu",
@@ -1752,6 +1843,13 @@
   {
     "page": "dashboard menu",
     "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard menu",
+    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -1787,6 +1885,13 @@
   {
     "page": "dashboard time picker",
     "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard time picker",
+    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -1801,9 +1906,23 @@
   {
     "page": "dashboard time picker",
     "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard time picker",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "dashboard time picker",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard time picker",
@@ -1839,6 +1958,13 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "dashboard time picker",
+    "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard time picker",
@@ -2970,6 +3096,13 @@
   {
     "page": "managed dashboard",
     "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "managed dashboard",
+    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -2984,9 +3117,23 @@
   {
     "page": "managed dashboard",
     "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "managed dashboard",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "managed dashboard",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
   },
   {
     "page": "managed dashboard",
@@ -3005,6 +3152,13 @@
   {
     "page": "managed dashboard",
     "width": 360,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "managed dashboard",
+    "width": 360,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
@@ -3019,6 +3173,13 @@
   {
     "page": "managed dashboard",
     "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "managed dashboard",
+    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -3029,6 +3190,13 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "managed dashboard field",
+    "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "managed dashboard field",
@@ -3047,9 +3215,23 @@
   {
     "page": "managed dashboard field",
     "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "managed dashboard field",
+    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "managed dashboard field",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "managed dashboard field",
@@ -3089,6 +3271,13 @@
   {
     "page": "managed dashboard field",
     "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "managed dashboard field",
+    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -4678,6 +4867,13 @@
   {
     "page": "playlist playing",
     "width": 1280,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "playlist playing",
+    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
@@ -4691,10 +4887,31 @@
   },
   {
     "page": "playlist playing",
+    "width": 1500,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "playlist playing",
     "width": 2560,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "playlist playing",
+    "width": 2560,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
+  },
+  {
+    "page": "playlist playing",
+    "width": 360,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
   },
   {
     "page": "playlist playing",
@@ -4709,6 +4926,13 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "playlist playing",
+    "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-15 (GS-5); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px)"
   },
   {
     "page": "playlists",

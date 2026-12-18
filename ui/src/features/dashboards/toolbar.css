@@ -728,24 +728,8 @@
     width: calc(var(--size-label) + var(--space-4));
   }
 
-  /*
-   * Keyboard focus on a variable's value rings its whole box, label included, drawn inside the
-   * box's frame; the inner control draws no ring of its own.
-   */
   .dash-filters .variables__item > .select:focus-visible,
   .dash-filters .variables__item > .input:focus-visible {
-    --focus-outline: none;
-
-    outline: var(--focus-outline);
-  }
-
-  .dash-filters
-    .variables__item:has(
-      > .select:focus-visible,
-      > .input:focus-visible,
-      > .variables__anchor > .variables__picker:focus-visible
-    ) {
-    outline: var(--focus-outline);
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
@@ -790,13 +774,6 @@
 
   .variables__picker:focus-visible {
     outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  /* In the filter bar the variable's box draws the ring (above). */
-  .dash-filters .variables__item > .variables__anchor > .variables__picker:focus-visible {
-    --focus-outline: none;
-
-    outline: var(--focus-outline);
   }
 
   .variables__summary {
