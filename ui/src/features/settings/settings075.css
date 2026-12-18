@@ -277,9 +277,12 @@
    * The last runs: the app's list table (`data-table`, stacked on a phone) inside the section's
    * card. Sizes and durations keep one line and stand at the right edge, in tabular figures;
    * everything else wraps where the card is narrow (beside the settings' list at 1024 px), and
-   * the frame scrolls sideways before the page ever does.
+   * the frame scrolls sideways before the page ever does. It is also the containing block of
+   * what is visually hidden inside it (the stacked table's head on a phone), so that stays
+   * inside it instead of widening the page.
    */
   .s75-runs__frame {
+    position: relative;
     overflow-x: auto;
   }
 

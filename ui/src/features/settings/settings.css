@@ -1086,6 +1086,14 @@
     margin-top: var(--space-2);
   }
 
+  /*
+   * The chevrons of the folded parts (Improved, Fixed, the earlier versions) hang in the card's
+   * padding, so the words they fold start on the edge of the headings and the text above.
+   */
+  .about-notes .disclosure-block > summary {
+    margin-inline-start: calc(-1 * (var(--size-chevron) + var(--space-2)));
+  }
+
   /* A narrow column (a phone): a fact's value goes under its name (frame 8). */
   @container (width < 30rem) {
     .about-value {

@@ -254,6 +254,14 @@
     width: 14rem;
   }
 
+  /*
+   * Before the first tag the add button stands right under the legend: pulled back by its inset,
+   * its icon starts on the legend's edge. Beside a tag it keeps the gap.
+   */
+  .trace-query__tags > legend + datalist + .trace-query__add {
+    margin-inline-start: var(--space-ghost-pull);
+  }
+
   .trace-query__tags .field__error {
     flex-basis: 100%;
     margin: 0;
@@ -267,6 +275,14 @@
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
     background: var(--bg-surface);
+  }
+
+  /*
+   * The button goes under the label and the query where the box is narrow: pulled back by its
+   * inset, its text starts on the label's edge; beside the query its text keeps the gap.
+   */
+  .trace-query__ql > .button--ghost {
+    margin-inline-start: var(--space-ghost-pull);
   }
 
   .trace-query__ql-label {

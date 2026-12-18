@@ -170,6 +170,7 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
             <Button
               variant="ghost"
               size="small"
+              className="trace__explore"
               onClick={() => openInExplore(datasourceId, { traceId: view.traceId })}
             >
               <Icon name="external" />
