@@ -1219,6 +1219,30 @@ describe("rights and refusals", () => {
     expect(await screen.findByRole("dialog", { name: title })).toBeTruthy();
   });
 
+  it.each([
+    ["the right to change it", ["folders:write"], true, false],
+    ["the right to manage its access", ["folders:permissions"], false, true],
+    ["both rights", ["folders:write", "folders:permissions"], true, true],
+  ])("shows a folder's actions to a role with %s", async (_, rights, writes, manages) => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: asRole("custom"),
+      rolePermissions: { custom: ["dashboards:read", "folders:read", ...rights] },
+    });
+    addFolder(server.areas.dashboards, "f-ops", "Operations");
+    const { user } = renderApp("/dashboards?folder=f-ops");
+    await screen.findByRole("heading", { level: 2, name: /Operations/ });
+    const shown = (name: string) => screen.queryByRole("button", { name }) !== null;
+    expect(shown("Rename or move…")).toBe(writes);
+    expect(shown("Delete folder…")).toBe(writes);
+    expect(screen.queryByRole("checkbox") !== null).toBe(writes && manages);
+    expect(shown("Access…")).toBe(manages);
+    if (manages) {
+      await user.click(screen.getByRole("button", { name: "Access…" }));
+      expect(await screen.findByRole("dialog", { name: "Access to “Operations”" })).toBeTruthy();
+    }
+  });
+
   it("offers no access dialog to a viewer without the right to share", async () => {
     setup("viewer");
     const { user } = renderApp("/dashboards/d-sales");
