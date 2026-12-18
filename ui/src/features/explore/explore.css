@@ -208,7 +208,12 @@
     min-width: 0;
   }
 
+  /*
+   * The panel scrolls its result, so it is also the containing block of the hidden texts inside
+   * (a table's live region): they stay in it instead of growing the page behind it.
+   */
   .explore__panel {
+    position: relative;
     flex: 1 1 0;
     min-height: var(--size-result);
     padding: var(--space-3);

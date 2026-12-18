@@ -305,7 +305,10 @@
     white-space: normal;
   }
 
-  /* The letters of a plugin in a quiet tile, where a built-in kind has its logo. */
+  /*
+   * The letters of a plugin in a quiet tile, where a built-in kind has its logo: centred, a mark
+   * rather than a line of text that controls line up with.
+   */
   .plugin-mark {
     display: grid;
     flex: none;
@@ -317,6 +320,7 @@
     color: var(--text);
     font-size: var(--font-size-2xs);
     font-weight: var(--font-weight-semibold);
+    text-align: center;
   }
 
   .plugin-mark--large {
@@ -632,33 +636,14 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /* The search of the installed plugins (board frame 1). */
-  .plugins-search {
+  /*
+   * The search of the installed plugins (board frame 1): the kit's ListSearch, in a cell as wide
+   * as the plugins' search asks for.
+   */
+  .plugins-filters__search {
     display: flex;
     flex: 0 1 var(--size-plugins-search);
-    align-items: center;
-    gap: var(--space-2);
     min-width: 0;
-    min-height: var(--control-height);
-    padding: 0 var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text-muted);
-  }
-
-  .plugins-search .icon {
-    flex: none;
-  }
-
-  .plugins-search__input {
-    flex: 1 1 auto;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
   }
 
   .plugin-dialog__footer {
