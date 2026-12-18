@@ -1,0 +1,5 @@
+## Fixed
+
+- Keyboard focus on a dashboard in the list rings the row once, no longer also the name inside it.
+- The headings in a dashboard's Add pane start where their entries do, and a window too low for the pane scrolls only the pane.
+- A long dashboard list no longer makes the page behind it scroll as well.

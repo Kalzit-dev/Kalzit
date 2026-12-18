@@ -1514,23 +1514,9 @@
   {
     "page": "dashboard add pane",
     "width": 1280,
-    "rule": "edge-misaligned",
-    "element": "section.dash-add > div.dash-add__group",
-    "reason": "seed 2026-12-15 (GS-4); button.dash-add__entry starts 8 px right of the text p.dash-add__heading"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "main.shell__main > section.dash-add",
-    "reason": "seed 2026-12-15 (GS-7); scrolls down (5 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "dashboard add pane",
@@ -1542,23 +1528,9 @@
   {
     "page": "dashboard add pane",
     "width": 1500,
-    "rule": "edge-misaligned",
-    "element": "section.dash-add > div.dash-add__group",
-    "reason": "seed 2026-12-15 (GS-4); button.dash-add__entry starts 8 px right of the text p.dash-add__heading"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "main.shell__main > section.dash-add",
-    "reason": "seed 2026-12-15 (GS-7); scrolls down (5 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "dashboard add pane",
@@ -1566,13 +1538,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 2560,
-    "rule": "edge-misaligned",
-    "element": "section.dash-add > div.dash-add__group",
-    "reason": "seed 2026-12-15 (GS-4); button.dash-add__entry starts 8 px right of the text p.dash-add__heading"
   },
   {
     "page": "dashboard add pane",
@@ -1591,23 +1556,9 @@
   {
     "page": "dashboard add pane",
     "width": 900,
-    "rule": "edge-misaligned",
-    "element": "section.dash-add > div.dash-add__group",
-    "reason": "seed 2026-12-15 (GS-4); button.dash-add__entry starts 8 px right of the text p.dash-add__heading"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "dashboard add pane",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "main.shell__main > section.dash-add",
-    "reason": "seed 2026-12-15 (GS-7); scrolls down (5 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "dashboard editing",
@@ -2052,20 +2003,6 @@
   },
   {
     "page": "dashboards",
-    "width": 1280,
-    "rule": "ring-partial",
-    "element": "span.dashboard-row__title > a.dashboard-row__link",
-    "reason": "seed 2026-12-15 (GS-6); the focus ring leaves out svg.icon beside it: left (24 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "section.browser__main > div.dashboard-table-frame",
-    "reason": "seed 2026-12-15 (GS-8); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "dashboards",
     "width": 1500,
     "rule": "ring-partial",
     "element": "div.labelled-select > button.select.labelled-select__select",
@@ -2073,38 +2010,10 @@
   },
   {
     "page": "dashboards",
-    "width": 1500,
-    "rule": "ring-partial",
-    "element": "span.dashboard-row__title > a.dashboard-row__link",
-    "reason": "seed 2026-12-15 (GS-6); the focus ring leaves out svg.icon beside it: left (24 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "section.browser__main > div.dashboard-table-frame",
-    "reason": "seed 2026-12-15 (GS-8); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "dashboards",
     "width": 2560,
     "rule": "ring-partial",
     "element": "div.labelled-select > button.select.labelled-select__select",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.list-toolbar.dashboards-toolbar > div.labelled-select: left (39.9 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 2560,
-    "rule": "ring-partial",
-    "element": "span.dashboard-row__title > a.dashboard-row__link",
-    "reason": "seed 2026-12-15 (GS-6); the focus ring leaves out svg.icon beside it: left (24 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "section.browser__main > div.dashboard-table-frame",
-    "reason": "seed 2026-12-15 (GS-8); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "dashboards",
@@ -2122,20 +2031,6 @@
   },
   {
     "page": "dashboards",
-    "width": 360,
-    "rule": "ring-partial",
-    "element": "span.dashboard-row__title > a.dashboard-row__link",
-    "reason": "seed 2026-12-15 (GS-6); the focus ring leaves out svg.icon beside it: left (24 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "section.browser__main > div.dashboard-table-frame",
-    "reason": "seed 2026-12-15 (GS-8); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "dashboards",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -2147,20 +2042,6 @@
     "rule": "ring-partial",
     "element": "div.labelled-select > button.select.labelled-select__select",
     "reason": "seed 2026-12-15 (GS-29); the focus ring leaves out part of the field div.list-toolbar.dashboards-toolbar > div.labelled-select: left (39.9 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 900,
-    "rule": "ring-partial",
-    "element": "span.dashboard-row__title > a.dashboard-row__link",
-    "reason": "seed 2026-12-15 (GS-6); the focus ring leaves out svg.icon beside it: left (24 px)"
-  },
-  {
-    "page": "dashboards",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "section.browser__main > div.dashboard-table-frame",
-    "reason": "seed 2026-12-15 (GS-8); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "data source",
