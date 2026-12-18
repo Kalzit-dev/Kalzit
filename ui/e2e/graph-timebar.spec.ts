@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { SEQUENCE_MS } from "../src/features/dashboards/timeShortcuts";
 import { Api, type Member, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { boltTarget, GRAPH_FIXTURE, serviceAddress } from "./support/services";
@@ -213,6 +214,9 @@ test.describe("graph time bar", () => {
   test("a playback ends when the bar closes or the canvas is touched; T waits for a second key", async ({
     page,
   }) => {
+    // The page's timers under the test's control: T's wait for a second key is passed by moving
+    // the clock past it, not by waiting on the wall clock.
+    await page.clock.install();
     await signInOwner(page);
     await page.goto(`/dashboards/${dashboardId}`, { timeout: STEP_MS });
     const panel = card(page);
@@ -249,14 +253,14 @@ test.describe("graph time bar", () => {
       await page.keyboard.press("Shift+ArrowRight");
       await expect.poll(() => bar.textContent()).not.toBe(before);
       // Longer than the sequence waits: the bar stayed, with the focus in it.
-      await page.waitForTimeout(2_000);
+      await page.clock.runFor(SEQUENCE_MS + 500);
       await expect(timeBar(panel)).toBeVisible();
       await expect(histogram(panel)).toBeFocused();
       // T and then another key on the drawing: T was not on its own, the bar stays too.
       await drawing(panel).focus();
       await page.keyboard.press("t");
       await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(2_000);
+      await page.clock.runFor(SEQUENCE_MS + 500);
       await expect(timeBar(panel)).toBeVisible();
       await histogram(panel).focus();
       await page.keyboard.press("Escape");
@@ -267,7 +271,7 @@ test.describe("graph time bar", () => {
       await page.keyboard.press("t");
       await page.keyboard.press("z");
       // Longer than the sequence waits: the bar stayed.
-      await page.waitForTimeout(2_000);
+      await page.clock.runFor(SEQUENCE_MS + 500);
       await expect(timeBar(panel)).toBeVisible();
       await drawing(panel).press("t");
       await expect(timeBar(panel)).toHaveCount(0);
