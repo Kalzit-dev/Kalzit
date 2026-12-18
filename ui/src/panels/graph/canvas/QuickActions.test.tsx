@@ -149,9 +149,7 @@ describe("quick actions on the canvas", () => {
     const body = request.mock.calls[0]?.[2] as { steps: unknown[]; graph: GraphSet };
     expect(body.steps[0]).toMatchObject({ type: "paths", from: "a", to: "b", direction: "both" });
     expect(body.graph.nodes).toHaveLength(3);
-    expect(
-      await screen.findByText(/One path of length 2 from Anna to Ben/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/One path of length 2 from Anna to Ben/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Path 1: Anna › Abo › Ben · 2 edges" })).toBeTruthy();
     expect(screen.getByTestId("held").textContent).toBe("0,1,2");
     // A relationship type never breaks inside its word; the edge column gives way.

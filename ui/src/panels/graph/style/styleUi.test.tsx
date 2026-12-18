@@ -292,10 +292,30 @@ describe("graph panel", () => {
     const style = parseGraphStyle({
       version: 1,
       nodes: [
-        { id: "s1", scope: "", when: size, set: { sizeBy: { property: "pagerank", min: 5, max: 17 } } },
-        { id: "g1", scope: "", when: { kind: "values", property: "community", colors: [] }, set: {} },
-        { id: "s2", scope: "", when: size, set: { sizeBy: { property: "pagerank", min: 5, max: 17 } } },
-        { id: "g2", scope: "", when: { kind: "values", property: "community", colors: [] }, set: {} },
+        {
+          id: "s1",
+          scope: "",
+          when: size,
+          set: { sizeBy: { property: "pagerank", min: 5, max: 17 } },
+        },
+        {
+          id: "g1",
+          scope: "",
+          when: { kind: "values", property: "community", colors: [] },
+          set: {},
+        },
+        {
+          id: "s2",
+          scope: "",
+          when: size,
+          set: { sizeBy: { property: "pagerank", min: 5, max: 17 } },
+        },
+        {
+          id: "g2",
+          scope: "",
+          when: { kind: "values", property: "community", colors: [] },
+          set: {},
+        },
       ],
       edges: [],
     });
@@ -315,7 +335,9 @@ describe("graph panel", () => {
     const legend = screen.getByRole("list", { name: "Rules" });
     // One size entry, a plain sentence without when it applies.
     expect(within(legend).getAllByText("Size: pagerank")).toHaveLength(1);
-    const shown = [...legend.querySelectorAll(".graph-style-legend__text")].map((e) => e.textContent);
+    const shown = [...legend.querySelectorAll(".graph-style-legend__text")].map(
+      (e) => e.textContent,
+    );
     expect(shown.filter((text) => /Always|all labels/.test(text ?? ""))).toEqual([]);
     // One color group; a community's number is named, its count says what it counts.
     expect(within(legend).getAllByText("Color: community")).toHaveLength(1);

@@ -2005,7 +2005,11 @@ export function GraphPanelBody({
       // The person went on in the bar meanwhile (the focus is in it): a late T does not pull it
       // away from under them.
       const active = document.activeElement;
-      if (active !== null && rootRef.current?.contains(active) && active.closest(".graph-timebar")) {
+      if (
+        active !== null &&
+        rootRef.current?.contains(active) &&
+        active.closest(".graph-timebar")
+      ) {
         return;
       }
       setTimeBarOpen(false);

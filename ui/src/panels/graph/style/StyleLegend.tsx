@@ -180,7 +180,9 @@ function legendText(t: Translate, rule: NodeRule | EdgeRule): string {
         ? t("graphStyle.legend.colorBy", { property: set.colorBy.property })
         : null;
   if (byValue === null) return rule.scope;
-  return rule.scope === "" ? byValue : t("graphStyle.legend.scoped", { text: byValue, scope: rule.scope });
+  return rule.scope === ""
+    ? byValue
+    : t("graphStyle.legend.scoped", { text: byValue, scope: rule.scope });
 }
 
 /**
