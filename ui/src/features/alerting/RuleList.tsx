@@ -446,11 +446,14 @@ function Instances({
                 : instance.state
             }
           />
-          {hidden ? (
-            <span className="rule-list__sub">{t("alerting.dataHidden.labels")}</span>
-          ) : (
-            <LabelChips labels={instance.labels} />
-          )}
+          {/* Always a cell, also without labels, so the columns stay in place. */}
+          <span>
+            {hidden ? (
+              <span className="rule-list__sub">{t("alerting.dataHidden.labels")}</span>
+            ) : (
+              <LabelChips labels={instance.labels} />
+            )}
+          </span>
           <span className="rule-list__value">
             {instance.lastError !== null
               ? evalErrorText(t, instance.lastError, hidden)

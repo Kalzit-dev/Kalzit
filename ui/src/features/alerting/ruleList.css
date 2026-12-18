@@ -55,10 +55,12 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Inline, so a stacked row on a phone keeps it on the line of its column name. */
   .rule-list__lines {
-    display: flex;
+    display: inline-flex;
     flex-direction: column;
     gap: var(--space-half);
+    vertical-align: top;
     white-space: nowrap;
   }
 
@@ -74,20 +76,38 @@
     rotate: 90deg;
   }
 
+  /*
+   * The instances of an opened rule line up in columns: state, labels, value, since and
+   * "Stummschalten"; each instance is a row of the list's grid. A phone wraps each one instead.
+   */
   .rule-list__instances {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content max-content;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .rule-list__instance {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-1) var(--space-3);
+  }
+
+  @media (max-width: 40rem) {
+    .rule-list__instances {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rule-list__instance {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+    }
   }
 
   .rule-list__instance .rule-list__sub {

@@ -133,7 +133,8 @@ test("without rules the list shows the first steps with their state", async ({ p
   await expect(page.getByRole("heading", { name: t("alerting.empty.title") })).toBeVisible();
   await expect(steps.getByRole("listitem")).toHaveCount(3);
   await expect(steps.getByRole("listitem").first()).toContainText(t("alerting.list.stepDone"));
-  await expect(page.getByText(/\d .* 3/)).toBeVisible();
+  const [before, after] = t("alerting.list.stepsDone", { done: "#" }).split("#");
+  await expect(page.getByText(new RegExp(`^${before}[12]${after}$`))).toBeVisible();
   await expect(steps.getByRole("link", { name: t("alerting.rules.add") })).toBeVisible();
 });
 
