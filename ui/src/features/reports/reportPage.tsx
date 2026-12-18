@@ -7,7 +7,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
-import { NavTabs, TAB_CLASS } from "../../components/Tabs";
+import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -110,32 +110,29 @@ export function useKeptDraftGuard(reportId: string): ReactNode {
 export function ReportPageTabs({ reportId }: { reportId: string }) {
   const { t } = useI18n();
   return (
-    <NavTabs label={t("reports.tabs")}>
-      <Link
-        to="/reports/$reportId"
-        params={{ reportId }}
-        className={TAB_CLASS}
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.tab.settings")}
-      </Link>
-      <Link
-        to="/reports/$reportId/preview"
-        params={{ reportId }}
-        className={TAB_CLASS}
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.preview")}
-      </Link>
-      <Link
-        to="/reports/$reportId/runs"
-        params={{ reportId }}
-        className={TAB_CLASS}
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.tab.runs")}
-      </Link>
-    </NavTabs>
+    <TabLinks
+      label={t("reports.tabs")}
+      items={[
+        {
+          key: "settings",
+          label: t("reports.tab.settings"),
+          to: "/reports/$reportId",
+          params: { reportId },
+        },
+        {
+          key: "preview",
+          label: t("reports.preview"),
+          to: "/reports/$reportId/preview",
+          params: { reportId },
+        },
+        {
+          key: "runs",
+          label: t("reports.tab.runs"),
+          to: "/reports/$reportId/runs",
+          params: { reportId },
+        },
+      ]}
+    />
   );
 }
 
