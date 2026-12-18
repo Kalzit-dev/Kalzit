@@ -562,4 +562,8 @@ function uniqueNames(pages: SweepPage[]): SweepPage[] {
 export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
   "/anmelden/sso-test":
     "the end of a test sign-in through an identity provider, which the e2e server has none of",
+  // Behind the reports switch (board Redesign089, D19) until its step 12, which gives them pages
+  // here; with the switch off, as on main, both addresses lead to the report's settings.
+  "/reports/$reportId/preview": "the report preview page, behind the reports switch until it is on",
+  "/reports/new/preview": "the new report's preview page, behind the reports switch until it is on",
 };
