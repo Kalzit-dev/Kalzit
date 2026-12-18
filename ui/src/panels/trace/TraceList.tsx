@@ -89,7 +89,10 @@ export function TraceList({
   return (
     <>
       {chart && rows.length > 1 ? <DurationChart rows={rows} errorsKnown={known.status} /> : null}
-      <div className="trace-list">
+      <div
+        className="trace-list"
+        data-scroll-nested="the list scrolls its rows; the trace around it scrolls only in a frame lower than the chart and the list's head"
+      >
         <table className="trace-list__table" aria-label={title}>
           <thead>
             <tr>
