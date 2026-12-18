@@ -10,3 +10,4 @@
 - The graph time bar no longer closes by itself after T when a range is set with the keyboard.
 - In Ask, a source's name keeps its room next to the "only source" note, and the endpoint no longer breaks inside the host name.
 - A long base URL no longer pushes the Edit button of the AI providers table out of view.
+- The steps preview names a query's documents and where they become a table, instead of "There is nothing to show yet."
