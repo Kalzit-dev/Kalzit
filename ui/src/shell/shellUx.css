@@ -332,6 +332,8 @@
   }
 
   .palette__list {
+    /* Holds the rows' visually hidden texts, so they never make the palette itself scroll. */
+    position: relative;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

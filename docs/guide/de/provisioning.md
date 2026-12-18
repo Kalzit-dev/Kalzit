@@ -23,13 +23,13 @@ Was ein Satz verwaltet, ist für normale Änderungen in der Oberfläche und der 
 verwalteten Dashboards. Manches gehört nicht zu den Dateien und bleibt frei: ob eine Alert-Regel
 pausiert ist, Stummschaltungen und der KI-Zugriff einer Datenquelle.
 
-Im Notfall kann ein Organisations-Admin eine Ressource **entsperren** (`provisioning:write`,
+Im Notfall kann ein Org-Admin eine Ressource entsperren (**Sperre lösen**, `provisioning:write`,
 protokolliert). Sie lässt sich dann bearbeiten wie jede andere, bis ihr Satz wieder angewendet
 wird: Das nächste Anwenden überschreibt sie mit dem Stand der Datei und sperrt sie wieder.
 
 In der Oberfläche trägt ein verwaltetes Dashboard, eine Datenquelle, Alert-Regel oder Rolle für
 Personen mit `provisioning:read` die Kennzeichnung **Aus Dateien verwaltet**; sie öffnet Satz,
-Datei und letzte Anwendung und enthält das Entsperren. [**Verwaltung > Organisation > Provisioning**](app:/admin/org/provisioning) zeigt die
+Datei und letzte Anwendung und enthält **Sperre lösen**. [**Verwaltung > Organisation > Provisioning**](app:/admin/org/provisioning) zeigt die
 Sätze, die verwalteten Ressourcen, die Anwendungen aus dem Audit-Log und wo der Server von den
 Dateien abweicht.
 
@@ -122,7 +122,7 @@ verbindet (Host, Port, Benutzer, TLS), wird ein gespeichertes Geheimnis nicht do
 Nenne eine Variable dafür, so wie die Oberfläche es neu eingeben lässt. `alerting` ist die
 Freigabe für Alerting; ohne sie ist die Quelle nicht freigegeben.
 
-**Verbindung über** ist `settings.networkProfile`: die Id eines Netzwerkprofils, das ein
+**Verbindung über** ist `settings.networkProfile`: die ID eines Netzwerkprofils, das ein
 Server-Admin für die Organisation freigegeben hat (Verwaltung > Server > Ausgehende Verbindungen); fehlt
 es, verbindet sich die Quelle direkt. Ein Profil, das nicht für die Organisation freigegeben ist,
 lässt Plan und Apply scheitern (`network.profile_not_shared`), und Arten mit eigenem Treiber
@@ -228,7 +228,7 @@ kalzit provision import-grafana <Datei> ...   (siehe Grafana-Dashboards importie
   (**Verwaltung**, **Dienstkonten**), dessen Rolle `provisioning:read` (Plan, Export) und
   `provisioning:write` (Anwenden) hat, dazu die Schreibrechte jeder Art, die der Satz ändert:
   `datasources:write`, `roles:write`, `dashboards:write`, `folders:write`, `alerts:write` und
-  `datasources:query` auf den Quellen seiner Dashboards und Regeln. Organisations-Admins und
+  `datasources:query` auf den Quellen seiner Dashboards und Regeln. Org-Admins und
   Eigentümer haben sie alle. `--server` kann auch aus `KALZIT_API_URL` kommen, `--secret-dir` aus
   `KALZIT_PROVISION_SECRET_DIRS` (Ordner durch Kommas getrennt).
 - Die Adresse muss `https://` sein; einfaches `http://` nur zu diesem Computer, denn Token und
@@ -266,7 +266,7 @@ jede Änderung, die es macht, mit Satz, uid und Datei.
 
 ## API
 
-| Route | Recht | |
+| Route | Recht | Was sie tut |
 |---|---|---|
 | `GET /api/orgs/{orgId}/provisioning/resources` | `provisioning:read` | Die verwalteten Ressourcen aller Sätze mit Abweichung |
 | `POST /api/orgs/{orgId}/provisioning/plan` | `provisioning:read` | `{ set?, files: [{ path, content }], prune?, secretValues? }`, antwortet mit dem Plan |
