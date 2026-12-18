@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { overrideSwitch } from "../../lib/switches";
+import { setTimeZone } from "../../lib/timeSettings";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
@@ -68,7 +69,14 @@ describe("what the save bar counts as a change", () => {
 
 describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () => {
   it("builds a new report as one form, says it as a sentence and creates it from the bar", async () => {
-    const { user, server, location } = open("/reports/new", "editor", addSales);
+    // A new report starts in the person's time zone (the browser's when they chose none); the
+    // test chooses one, already in effect when the page opens and kept by the preferences the
+    // app loads, so the sentence below reads the same on every machine.
+    setTimeZone("Europe/Berlin");
+    const { user, server, location } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      s.state.preferences.timeZone = "Europe/Berlin";
+    });
     // A new report has no tabs; the bar stands from the start with its own word.
     const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
     expect(within(bar).getByRole("button", { name: t("reports.editor.create") })).toBeTruthy();
