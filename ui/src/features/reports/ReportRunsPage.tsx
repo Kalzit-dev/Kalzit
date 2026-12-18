@@ -7,6 +7,7 @@ import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
@@ -18,6 +19,7 @@ import {
   setLatestPaused,
 } from "./api";
 import { runSeconds } from "./model";
+import { ReportRunList } from "./ReportRunList";
 import { SendDialog } from "./ReportsPage";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportsFrame, ReportTabs, StateLabel, useReports, useReportTime } from "./shared";
@@ -36,6 +38,15 @@ const POLL_MS = 5000;
  */
 export function ReportRunsPage() {
   const { reportId } = useParams({ from: "/_app/reports/$reportId/runs" });
+  // The rebuilt runs (board Redesign089, frame 7) behind the reports switch.
+  return switchOn("reports") ? (
+    <ReportRunList reportId={reportId} />
+  ) : (
+    <ClassicRunsPage reportId={reportId} />
+  );
+}
+
+function ClassicRunsPage({ reportId }: { reportId: string }) {
   const { t, language } = useI18n();
   useDocumentTitle("reports.tab.runs");
   const queryClient = useQueryClient();
