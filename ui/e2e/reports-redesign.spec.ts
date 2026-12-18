@@ -120,10 +120,14 @@ test("the editor: one form, the report as a sentence, the save bar and the quest
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(bar).toHaveCount(0);
 
-  // A change brings the bar back with what is changed; leaving asks first.
+  // A change brings the bar back with what is changed; leaving the report asks first (the
+  // report's own tabs keep the change, see the preview test below).
   await page.getByLabel(t("reports.description"), { exact: true }).fill("Für die Runde am Montag");
   await expect(bar).toContainText("1 unsaved change: Description.");
-  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  await page
+    .getByRole("link", { name: t("reports.title"), exact: true })
+    .first()
+    .click();
   const question = page.getByRole("dialog", { name: t("dashboards.leave.title") });
   await expect(question).toBeVisible();
   await question.getByRole("button", { name: t("common.dialog.cancel") }).click();
@@ -132,4 +136,43 @@ test("the editor: one form, the report as a sentence, the save bar and the quest
   await expect(bar).toHaveCount(0);
   await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
   await expect(page).toHaveURL(/\/runs$/);
+});
+
+test("the preview is a tab with the PDF on the page, and the runs keep the form's changes", async ({
+  page,
+}) => {
+  const title = unique("Umsatz Vorschau");
+  const dashboardId = await salesDashboard(title);
+  const recipient = await owner.createMember(unique("Rita Vorschau"), "viewer");
+  const name = unique("Wochenumsatz Vorschau");
+  const reportId = await createReport(name, dashboardId, recipient.id);
+  await enableSwitches(page, "reports");
+  await signInOwner(page);
+  await page.goto(`/reports/${reportId}`);
+
+  // A change in the form, then the preview: it draws the change and says so.
+  await page.getByLabel(t("reports.description"), { exact: true }).fill("Mit Vorschau");
+  await page.getByRole("link", { name: t("reports.preview"), exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/reports/${reportId}/preview$`));
+  await expect(page.getByText(t("reports.previewPage.changed"))).toBeVisible();
+  const frame = page.locator("iframe.report-preview-page__frame");
+  await expect(frame).toHaveAttribute("src", /^blob:/);
+  await expect(page.getByText(/Nothing was sent\./)).toBeVisible();
+  await expect(page.getByRole("link", { name: t("reports.preview.open") })).toBeVisible();
+
+  // The runs: none yet; the change is still in the form when coming back.
+  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/reports/${reportId}/runs$`));
+  await expect(page.getByText(t("reports.runs.none"), { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: t("reports.tab.settings"), exact: true }).click();
+  await expect(page.getByLabel(t("reports.description"), { exact: true })).toHaveValue(
+    "Mit Vorschau",
+  );
+
+  // Leaving the report asks first.
+  await page
+    .getByRole("link", { name: t("reports.title"), exact: true })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog", { name: t("dashboards.leave.title") })).toBeVisible();
 });

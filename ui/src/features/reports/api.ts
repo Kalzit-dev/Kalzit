@@ -8,8 +8,10 @@ import {
 } from "../../api/client";
 import type {
   Page,
+  PanelOutcome,
   Report,
   ReportInput,
+  ReportOutcome,
   ReportPreview,
   ReportRun,
   ReportsStatus,
@@ -226,4 +228,51 @@ export function reportQuery(orgId: string, id: string) {
     queryKey: [REPORTS_KEY, orgId, "one", id],
     queryFn: ({ signal }) => fetchReport(orgId, id, signal),
   });
+}
+
+/** The per-panel outcome a run carries (D5); null for a run that made nothing or is older. */
+export function runPanels(run: ReportRun): PanelOutcome[] | null {
+  return run.outcome?.panels ?? null;
+}
+
+/** Whether the server offers the per-panel outcome (D5) and the run only to oneself (D6). */
+export function statusOffers(
+  status: ReportsStatus | undefined,
+  part: "panelOutcome" | "testRun",
+): boolean {
+  return status?.[part] === true;
+}
+
+/** A preview as the page shows it: the file, its size in a mail and, where offered, the outcome. */
+export interface PreviewResult {
+  file: DownloadedFile;
+  /** The size in a mail when the server says it, else the file's own size. */
+  mailBytes: number;
+  outcome: ReportOutcome | null;
+}
+
+/**
+ * The preview of a draft: with the outcome per panel where the server offers it (JSON with the
+ * PDF as base64, `previewReportWithOutcome`), otherwise the PDF alone. Nothing is stored or sent.
+ */
+export async function previewWithOutcome(
+  orgId: string,
+  input: ReportInput,
+  withOutcome: boolean,
+  signal?: AbortSignal,
+): Promise<PreviewResult> {
+  if (!withOutcome) {
+    const file = await previewReport(orgId, input, signal);
+    return { file, mailBytes: file.blob.size, outcome: null };
+  }
+  const preview = await previewReportWithOutcome(orgId, input, signal);
+  const bytes = Uint8Array.from(atob(preview.pdf), (char) => char.charCodeAt(0));
+  return {
+    file: {
+      blob: new Blob([bytes], { type: "application/pdf" }),
+      filename: preview.outcome.pdfFile ?? "report.pdf",
+    },
+    mailBytes: preview.attachmentBytes,
+    outcome: preview.outcome,
+  };
 }
