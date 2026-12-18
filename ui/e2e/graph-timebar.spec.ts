@@ -238,6 +238,30 @@ test.describe("graph time bar", () => {
       await expect(play()).toHaveAttribute("aria-pressed", "false");
     });
 
+    await test.step("a range set by keyboard after T keeps the bar open", async () => {
+      // T on the drawing while the bar is open, then the range moved in the bar before T's wait
+      // for a second key ends: the late T must not close the bar under the person.
+      await drawing(panel).focus();
+      await page.keyboard.press("t");
+      await histogram(panel).focus();
+      await page.keyboard.press("Shift+ArrowLeft");
+      await expect(bar).toContainText(
+        t("graphCanvas.time.countInRange", { count: ORDERS - 1, total: edges(ORDERS) }),
+      );
+      // Longer than the sequence waits: the bar stayed, with the focus in it.
+      await page.waitForTimeout(2_000);
+      await expect(timeBar(panel)).toBeVisible();
+      await expect(histogram(panel)).toBeFocused();
+      // T and then another key on the drawing: T was not on its own, the bar stays too.
+      await drawing(panel).focus();
+      await page.keyboard.press("t");
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(2_000);
+      await expect(timeBar(panel)).toBeVisible();
+      await histogram(panel).focus();
+      await page.keyboard.press("Escape");
+    });
+
     await test.step("T followed by a second key of the time range leaves the bar open", async () => {
       await drawing(panel).focus();
       await page.keyboard.press("t");

@@ -1711,6 +1711,8 @@ export function GraphPanelBody({
         ? nextBar
         : beforeBar;
     if (barNow === beforeBar && nextSet === beforeSet) return;
+    // A T still waiting to toggle the bar does not close it after the person set a range in it.
+    cancelTimeToggle();
     // Opened by a change, the bar stays open also when the change takes the range away.
     if (open) setTimeBarOpen(true);
     timeBarState.change(barNow);
@@ -1999,8 +2001,15 @@ export function GraphPanelBody({
   const toggleTimeBar = useEffectEvent(() => {
     timeToggle.current = null;
     if (short) return;
-    if (timeBarShown) setTimeBarOpen(false);
-    else openTime();
+    if (timeBarShown) {
+      // The person went on in the bar meanwhile (the focus is in it): a late T does not pull it
+      // away from under them.
+      const active = document.activeElement;
+      if (active !== null && rootRef.current?.contains(active) && active.closest(".graph-timebar")) {
+        return;
+      }
+      setTimeBarOpen(false);
+    } else openTime();
   });
   function cancelTimeToggle() {
     if (timeToggle.current === null) return;
@@ -2020,6 +2029,9 @@ export function GraphPanelBody({
     if (isComposingKey(event)) return;
     // Any key on the canvas ends a playback, so what it does acts on a graph that holds still.
     if (!MODIFIER_KEYS.has(event.key)) endPlayback();
+    // A key after T: T was not pressed on its own, so it does not toggle the bar (a "t" starts
+    // its own wait again below).
+    if (!MODIFIER_KEYS.has(event.key)) cancelTimeToggle();
     // A held result's keys (board Graph087, frame 25): G opens "Gruppen", B goes to the bundles,
     // Backspace closes the open group the focus is in.
     if (held !== null && heldKey(event)) return;
