@@ -540,6 +540,10 @@ for (const device of DEVICES) {
           state.plugin === true && PLUGIN_BINARY === "",
           "KALZIT_E2E_PLUGIN_BINARY is not set: the test plugin was not built",
         );
+        test.skip(
+          device.label === "on a phone" && state.notOnPhone !== undefined,
+          state.notOnPhone ?? "",
+        );
         test.setTimeout(10 * 60_000);
         const first = device.widths[0] ?? 0;
         await page.setViewportSize({ width: first, height: heightAt(first) });
