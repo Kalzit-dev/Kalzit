@@ -276,7 +276,7 @@ Mit einem Unterpfad:
   Weboberfläche, die Anmelde-Callbacks von OIDC und SAML (`/kalzit/auth/oidc/<slug>/callback`,
   `/kalzit/auth/saml/<slug>/acs`), SCIM (`/kalzit/scim/v2/...`) und `/kalzit/metrics` unter dem
   Präfix;
-- beginnen Links in Mails (Einladungen, Passwort zurücksetzen, Bestätigung der E-Mail-Adresse) und
+- beginnen Links in E-Mails (Einladungen, Passwort zurücksetzen, Bestätigung der E-Mail-Adresse) und
   der Einrichtungslink mit `public_url` und dem Präfix;
 - tragen Cookies `Path=/kalzit`. Über HTTPS heißen sie `__Secure-kalzit_*` statt `__Host-kalzit_*`,
   da Browser `__Host-`-Cookies nur mit `Path=/` annehmen;
@@ -294,7 +294,7 @@ den Host und seine übergeordnete Domain teilt; sonst gib Kalzit einen eigenen H
   sie nicht: Eine Seite einer anderen Anwendung unter `https://example.com/other/` kann die API von
   Kalzit mit den Cookies der angemeldeten Person aufrufen und die Antworten lesen. Betreibe Kalzit
   nur auf einem Host unter einem Unterpfad, auf dem jeder Anwendung vertraut wird.
-- **Jeder Subdomain der übergeordneten Domain muss vertraut werden.** Anders als `__Host-`-Cookies
+- **Du musst jeder Subdomain der übergeordneten Domain vertrauen.** Anders als `__Host-`-Cookies
   dürfen `__Secure-`-Cookies für die ganze Domain gesetzt werden, sodass `https://other.example.com`
   ein Cookie unterschieben könnte, das wie eines von Kalzit heißt. Kalzit lehnt einen Cookie-Namen
   ab, der doppelt ankommt (diese Anfrage hat dann keine Sitzung), aber eine Subdomain, die Cookies
