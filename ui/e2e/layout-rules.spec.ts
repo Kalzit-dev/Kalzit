@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { fixGuardClock } from "./support/guard-clock";
 import { readGuardSeed } from "./support/guard-server";
 import { t } from "./support/i18n";
 import {
@@ -101,6 +102,10 @@ test.beforeAll(() => {
 // On the guard server and its seed alone (support/guard-server.ts): what other specs make on the
 // run's server never reaches the pages measured here.
 test.use({ reducedMotion: "reduce", guardServer: true });
+// The same times at every hour of a run (support/guard-clock.ts).
+test.beforeEach(async ({ context }) => {
+  await fixGuardClock(context);
+});
 
 /** Measures the page once it holds still: lazy parts and fonts in, nothing moving. */
 async function settledMeasure(page: Page): Promise<Measured[]> {

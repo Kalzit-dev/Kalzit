@@ -130,14 +130,14 @@ On a phone (360 and 390 px, phone context) the glitch walk also checks the phone
 in the light theme, on every page and every opened state. They need no marks: `measurePhone` looks
 at the whole page.
 
-| Rule              | What it reports                                                                                                                                                                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page-overflow-x` | The document or the main area scrolls sideways (naming what sets the page's width), or an element reaches past the window's side with no box around it that clips it. Meant to block with no known entries (`BLOCKING_RULES`) once M-29 is fixed. |
-| `tabs-cut`        | A row of tabs (`role="tablist"`, `.tabs`) or a segmented control whose content is wider than its box, or with an item cut by its edge or the window's.                                                                                            |
-| `tap-target`      | A visible control under 44 x 44 px but not under 24 px (a check box or radio with its label). Links in running text and controls inside a data grid are left out.                                                                                 |
-| `tap-target-tiny` | The same, under 24 px in either direction: hard to hit at all (WCAG 2.5.8), a rule of its own so a control that shrinks further is a new finding.                                                                                                 |
-| `field-zoom`      | A text field, select or editable box with text under 16 px: iOS Safari zooms in when it gets focus.                                                                                                                                               |
-| `table-sideways`  | A table wider than the box that clips or scrolls it (or the window), unless it is a data grid (`[data-grid]`, `role="grid"`), which keeps its columns and scrolls sideways.                                                                       |
+| Rule              | What it reports                                                                                                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page-overflow-x` | The document or the main area scrolls sideways (naming what sets the page's width), or an element reaches past the window's side with no box around it that clips it. Blocking (`BLOCKING_RULES`): no known entries. |
+| `tabs-cut`        | A row of tabs (`role="tablist"`, `.tabs`) or a segmented control whose content is wider than its box, or with an item cut by its edge or the window's.                                                               |
+| `tap-target`      | A visible control under 44 x 44 px but not under 24 px (a check box or radio with its label). Links in running text and controls inside a data grid are left out.                                                    |
+| `tap-target-tiny` | The same, under 24 px in either direction: hard to hit at all (WCAG 2.5.8), a rule of its own so a control that shrinks further is a new finding.                                                                    |
+| `field-zoom`      | A text field, select or editable box with text under 16 px: iOS Safari zooms in when it gets focus.                                                                                                                  |
+| `table-sideways`  | A table wider than the box that clips or scrolls it (or the window), unless it is a data grid (`[data-grid]`, `role="grid"`), which keeps its columns and scrolls sideways.                                          |
 
 Their list, `phone-rules.known.json`, is keyed by rule and element, not by page: one entry per
 control for the whole UI (an element with a class is named by its own `tag.class`, so one kit

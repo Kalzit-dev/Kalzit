@@ -177,20 +177,6 @@
   {
     "page": "alert history",
     "width": 360,
-    "rule": "page-overflow-x",
-    "element": "div.alert-timeline__axis > span",
-    "reason": "seed 2026-12-18 (M-29); the page scrolls 53 px sideways, as far as div.alert-timeline__axis > span reaches (light)"
-  },
-  {
-    "page": "alert history",
-    "width": 360,
-    "rule": "page-overflow-x",
-    "element": "div.menu-anchor > div.menu",
-    "reason": "seed 2026-12-18 (M-29); 33 px past the window's side, no box around it clips it (light, opened \"OOOlga Ownerowner@kalzit.testAccount\")"
-  },
-  {
-    "page": "alert history",
-    "width": 360,
     "rule": "table-sideways",
     "element": "section.table-scroll > table.alert-table",
     "reason": "seed 2026-12-18 (M-4); 497 px wide in a 326 px frame, not marked as a data grid (light)"
@@ -215,13 +201,6 @@
     "rule": "tap-target",
     "element": "input.input.input--mono",
     "reason": "seed 2026-12-18 (M-19); 256 px x 32 px (\"Label\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "alert history",
-    "width": 390,
-    "rule": "page-overflow-x",
-    "element": "div.alert-timeline__axis > span",
-    "reason": "seed 2026-12-18 (M-29); the page scrolls 23 px sideways, as far as div.alert-timeline__axis > span reaches (light)"
   },
   {
     "page": "alert rule",

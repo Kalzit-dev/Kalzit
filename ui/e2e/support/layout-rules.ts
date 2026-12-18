@@ -93,12 +93,11 @@ export const PHONE_RULES: readonly Rule[] = [
  */
 export const PAGE_KEYED_RULES: readonly Rule[] = ["page-overflow-x"];
 /**
- * Rules that may have no known entry: any finding fails at once. `page-overflow-x` was meant to
- * start here (the audit of 18 Dec 2026 found no page scrolling sideways on a phone), but the
- * first phone run found the alert history at 360 px scrolling about 40 px sideways (M-29, the
- * timeline axis's last label); it moves here with that fix, when its two entries leave the list.
+ * Rules that may have no known entry: any finding fails at once. `page-overflow-x`: no page may
+ * scroll sideways on a phone (the audit of 18 Dec 2026 found none; the alert history's time axis,
+ * M-29, was the one the first phone run found, fixed in the same change).
  */
-export const BLOCKING_RULES: readonly Rule[] = [];
+export const BLOCKING_RULES: readonly Rule[] = ["page-overflow-x"];
 
 /**
  * The widths the rules run at: two phones, a tablet, a small window (where settings rows wrap), a

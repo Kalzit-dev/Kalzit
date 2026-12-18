@@ -16,6 +16,7 @@ import {
   WRAP_SHORT_LABEL,
 } from "./support/glitch-rules";
 import { GLITCH_STATES, PLUGIN_BINARY } from "./support/glitch-states";
+import { fixGuardClock } from "./support/guard-clock";
 import { openSweepPage, readKnown, settle } from "./support/guard-pages";
 import {
   DATA_GRID,
@@ -105,6 +106,10 @@ const TRIGGER =
 // On the guard server and its seed alone (support/guard-server.ts): what other specs make on the
 // run's server never reaches the pages measured here.
 test.use({ reducedMotion: "reduce", actionTimeout: 15_000, guardServer: true });
+// The same times at every hour of a run (support/guard-clock.ts).
+test.beforeEach(async ({ context }) => {
+  await fixGuardClock(context);
+});
 
 test("every known glitch names a page or state and a width this spec checks @smoke @glitch", () => {
   const names = new Set([

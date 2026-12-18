@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import type { SweepPage } from "../sweep/pages";
 import { baseUrl } from "./api";
+import { fixGuardClock } from "./guard-clock";
 import type { Known } from "./layout-rules";
 import { readRouteSeed } from "./routeSeed";
 import { signInOwner } from "./test";
@@ -43,6 +44,7 @@ export async function openSweepPage(
       reducedMotion: "reduce",
       viewport: { width, height },
     });
+    await fixGuardClock(context);
     opened = await context.newPage();
     close = () => context.close();
   } else {
