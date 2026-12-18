@@ -3,7 +3,7 @@
 # Explore
 
 Explore führt freie Abfragen ohne Dashboard aus, zeigt das Ergebnis in einer passenden
-Visualisierung, lässt dich es untersuchen und zu einem Dashboard hinzufügen. API:
+Visualisierung, lässt es dich untersuchen und zu einem Dashboard hinzufügen. API:
 [Datenquellen und Abfragen](../../api/datasources.md).
 
 ![Explore mit einer SQL-Abfrage und einer Zeitreihe](../../screenshots/explore.png)
@@ -21,8 +21,7 @@ Seine Einstiegsaktionen setzen eine sichere, lesende Abfrage ein, und **Abfrage 
 ein Einstieg oder Schritt geschrieben wird. In der Schemaliste tun **Zeilen zeigen**, **Zählen**
 und **Aufbau zeigen** neben einer Tabelle, Collection oder einem Label dasselbe für diesen
 Eintrag. **Spickzettel** (Umschalt+F1, oder Strg+/ bzw. Cmd+/ außerhalb des Editors) listet die
-gängigen Klauseln, Makros und Variablen der aktuellen Sprache, und eine fehlgeschlagene Abfrage
-kommt mit einem Hinweis, was zu ändern ist. Kleine Tipps erscheinen einmal und lassen sich
+gängigen Klauseln, Makros und Variablen der aktuellen Sprache, und zu einer fehlgeschlagenen Abfrage zeigt Kalzit einen Hinweis, was zu ändern ist. Kleine Tipps erscheinen einmal und lassen sich
 wegklicken; schalte sie unter **Konto** > **Profil und Sprache** > **Einstellungen für dich** > **Tipps** mit **Keine
 Tipps anzeigen** aus.
 Beispiele je Art der Quelle: [Abfragesprachen für Einsteiger](query-languages.md).
@@ -32,7 +31,7 @@ Beispiele je Art der Quelle: [Abfragesprachen für Einsteiger](query-languages.m
 ## Eine Abfrage ausführen
 
 1. Wähle eine **Datenquelle**. Die zuletzt benutzte wird gemerkt.
-2. Schreib die Abfrage in den Editor (CodeMirror). Strg+Eingabe führt sie aus, Strg+Leertaste
+2. Schreibe die Abfrage in den Editor (CodeMirror). Strg+Eingabe führt sie aus, Strg+Leertaste
    zeigt Vorschläge aus dem Schema der Quelle (Tabellen, Spalten, Metriken, Labels, Felder).
 3. Drücke **Abfrage ausführen**. Der Reiter **Ergebnis** zeigt die Visualisierung; **Untersuchen**
    zeigt die Größe des Ergebnisses, die ausgeführte Abfrage und Hinweise des Servers. Neben den
@@ -83,14 +82,14 @@ Mit **Weitere Dokumente laden** geladene Seiten fallen weg, wenn ein neues Ergeb
 | Graphite | Ein Target | `frame` |
 | Redis | Ein lesender Befehl | `frame` oder `documents` |
 | Tempo, Jaeger | Suchfelder oder TraceQL (Tempo) oder eine Trace-ID | `frame` (Suche), `trace` (ein Trace) |
-| Elasticsearch, OpenSearch | **Lucene**-Abfragetext oder **JSON-DSL**; Index oder Muster, Anzahl der Treffer, Zeitfeld | `documents` (Treffer), `frame` (Aggregationen) |
+| Elasticsearch, OpenSearch | **Lucene**-Abfragetext oder **Query-DSL**; Index oder Muster, Anzahl der Treffer, Zeitfeld | `documents` (Treffer), `frame` (Aggregationen) |
 | MongoDB | **Aggregations-Pipeline** (Stufen) oder **Find** (Filter, Projektion, Sortierung, Limit, Überspringen) auf einer Collection | `documents` |
 | CSV-, JSON-, NDJSON-Dateien | Keine eigene Abfrage; die Datenquelle nennt die Datei und wie sie gelesen wird | `frame` (CSV), `documents` (JSON, NDJSON) |
 | HTTP JSON | Ein **Pfad** unter der URL der Quelle, **Abfrageparameter** und der **Pfad zu den Dokumenten** | `documents` |
 | Neo4j, Memgraph | Cypher (nur lesend) | `graph` |
 | TigerGraph | **GSQL schreiben** (`INTERPRET QUERY ...`) oder **Installierte Abfrage ausführen** | `graph` |
 | ArangoDB | AQL | `documents` oder `graph` |
-| Gremlin | Eine Traversal | `graph` oder `documents` |
+| Gremlin | Ein Traversal | `graph` oder `documents` |
 | Couchbase | SQL++ | `documents` |
 
 ### Makros
@@ -105,8 +104,8 @@ Makros übernehmen den Zeitraum des Dashboards oder von Explore:
   Variablen nur in Zeichenketten in Anführungszeichen, etwa `job="$job"`.
 - **Cypher**: `$__timeFrom`, `$__timeTo` (UTC-DateTime-Werte), `$__timeFromMs`, `$__timeToMs`,
   `$__interval_ms`.
-- **Lucene und JSON-DSL**: `$__timeFrom`, `$__timeTo` (Unix-ms), `$__interval`, `$__interval_ms`;
-  in Lucene werden Variablen zu Phrasen in Anführungszeichen, in der JSON-DSL steht ein Makro oder
+- **Lucene und Query-DSL**: `$__timeFrom`, `$__timeTo` (Unix-ms), `$__interval`, `$__interval_ms`;
+  in Lucene werden Variablen zu Phrasen in Anführungszeichen, in der Query-DSL steht ein Makro oder
   eine Variable als ganze Zeichenkette, etwa `"$__interval"`.
 - **MongoDB**: In einem `$match` oder Filter behält `{"$__timeFilter": "ts"}` den Zeitraum, und
   `"${name}"` steht für eine Variable.
@@ -116,7 +115,7 @@ Makros: [Abfragesprachen für Einsteiger](query-languages.md).
 
 ### Suchquellen
 
-Wähle einen **Index oder Muster** (etwa `logs-*,-logs-old`; leer nimmt den Index der Datenquelle),
+Wähle unter **Index oder Muster** einen Index oder ein Muster (etwa `logs-*,-logs-old`; leer nimmt den Index der Datenquelle),
 die **Abfragesprache**, die **Anzahl Treffer** (500, wenn leer) und ob **Nach dem Zeitraum
 filtern** mit einem **Zeitfeld** gelten soll. **Mit einer Vorlage beginnen**: neueste Dokumente,
 Anzahl je Wert (Terms), Anzahl über die Zeit (Datumshistogramm), Anzahl je Wert über die Zeit.
@@ -144,7 +143,7 @@ Abfrage (`INTERPRET QUERY (STRING name) FOR GRAPH Shop { ... }`) oder **Installi
 ausführen** und wählst eine der installierten Abfragen des Graphen; der Editor listet ihre
 Parameter mit ihren Typen, und ein leer gelassener Parameter nimmt die Dashboard-Variable mit
 demselben Namen. GSQL nimmt Variablen nur als deklarierte Parameter: `$name` in GSQL-Code wird mit
-einem Hinweis abgelehnt. Siehe [Datenquellen](data-sources.md#nur-lesend) für das lesende Login und
+einem Hinweis abgelehnt. Siehe [Datenquellen](data-sources.md#nur-lesend) für den lesenden Datenbankbenutzer und
 die Warnung zu REST++.
 
 ## Formen von Ergebnissen
@@ -156,7 +155,7 @@ hinzufügst.
 
 Tabellen und Zeitreihen. Ein Zeitreihen-Panel braucht ein Zeitfeld und mindestens ein Zahlenfeld.
 Wähle eine Tabelle, Zeitreihe, Kennzahl, ein Balkendiagramm oder ein anderes
-[Frame-Panel](panels.md).
+[Tabelle](panels.md).
 
 ### Dokumente
 
@@ -179,9 +178,8 @@ OpenSearch, JSON- und NDJSON-Dateien).
 ### Logs
 
 Logzeilen sind auch Dokumente: **Logs** ist eine Ansicht auf dieselben Dokumente, keine eigene
-Datenform und keine Umwandlung. Sie liest aus jedem Dokument eine Zeit, einen Text und einen Level
-und zeigt sie als Zeilen, die neuesten zuerst, mit dem **Volumen je Level** darüber. Ergebnisse von
-Loki öffnen in **Logs**, ebenso Treffer aus Elasticsearch und OpenSearch mit Zeit- und Textfeld.
+Form und keine Umwandlung. Sie liest aus jedem Dokument eine Zeit, einen Text und einen Level
+und zeigt sie als Zeilen, die neuesten zuerst, mit dem **Volumen je Level** darüber. Ergebnisse von Loki öffnen sich in **Logs**, ebenso Treffer aus Elasticsearch und OpenSearch mit Zeit- und Textfeld.
 Andere Dokument-Quellen bieten den Reiter an, wenn sie ein Zeitfeld haben, und fragen einmal, welches
 Feld der Text ist. Unter **Felder** siehst und änderst du, welche Felder die Ansicht liest
 (**Zeitfeld**, **Textfeld**, **Level-Feld**; „Automatisch“ sagt, was gefunden wurde). Level sind ein
@@ -281,7 +279,7 @@ Explore ausgeführt hast.
 - Einträge bleiben 30 Tage, höchstens 500 je Organisation. Nur erfolgreiche Läufe werden
   behalten, und dieselbe Abfrage erneut auszuführen schiebt nur den neuesten Eintrag nach oben.
 - Der getippte Text wird so gespeichert, wie du ihn getippt hast, mit allen Werten darin (einer
-  ID, einer E-Mail-Adresse). Schreib keine Geheimnisse in Abfragen. Ergebnisse werden nie
+  ID, einer E-Mail-Adresse). Schreibe keine Geheimnisse in Abfragen. Ergebnisse werden nie
   gespeichert.
 - **Im Verlauf suchen** findet Einträge über ihren Abfragetext, **Nach Datenquelle filtern**
   behält eine Quelle. Einträge einer Datenquelle, die du nicht mehr abfragen darfst, werden nicht
