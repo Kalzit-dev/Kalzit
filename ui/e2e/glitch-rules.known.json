@@ -3,13 +3,6 @@
     "page": "AI administration",
     "width": 1280,
     "rule": "edge-misaligned",
-    "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-59); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
-  },
-  {
-    "page": "AI administration",
-    "width": 1280,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
@@ -45,13 +38,6 @@
     "page": "AI administration",
     "width": 1500,
     "rule": "edge-misaligned",
-    "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-59); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
-  },
-  {
-    "page": "AI administration",
-    "width": 1500,
-    "rule": "edge-misaligned",
     "element": "ul.settings-nav__list > li.settings-nav__group",
     "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
@@ -80,13 +66,6 @@
     "page": "AI administration",
     "width": 2560,
     "rule": "edge-misaligned",
-    "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-59); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
-  },
-  {
-    "page": "AI administration",
-    "width": 2560,
-    "rule": "edge-misaligned",
     "element": "ul.settings-nav__list > li.settings-nav__group",
     "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
@@ -110,13 +89,6 @@
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
     "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
-    "page": "AI administration",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-59); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -145,13 +117,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (29 px), right (5 px), top (1.5 px), bottom (1.5 px) (light)"
-  },
-  {
-    "page": "AI administration",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "div.ai-admin > section.card",
-    "reason": "seed 2026-12-15 (GS-59); a.button.button--ghost starts 16 px left of the text p.ai-card__body.settings-hint"
   },
   {
     "page": "AI administration",
@@ -689,13 +654,6 @@
     "page": "app plugin page",
     "width": 360,
     "rule": "edge-misaligned",
-    "element": "div.plugins > header.plugin-head",
-    "reason": "seed 2026-12-15 (GS-20); button.button.button--secondary starts 11.5 px left of the text span.plugin-mark.plugin-mark--large"
-  },
-  {
-    "page": "app plugin page",
-    "width": 360,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
@@ -771,48 +729,6 @@
   },
   {
     "page": "ask",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.ask > aside.ask-context",
-    "reason": "seed 2026-12-15 (GS-13); scrolls down (60 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "ask",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.ask > section.ask__main",
-    "reason": "seed 2026-12-15 (GS-14); lets a visually hidden text (label.ask-composer__field > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "ask",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.ask > aside.ask-context",
-    "reason": "seed 2026-12-15 (GS-13); scrolls down (60 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "ask",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.ask > section.ask__main",
-    "reason": "seed 2026-12-15 (GS-14); lets a visually hidden text (label.ask-composer__field > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "ask",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "div.ask > aside.ask-context",
-    "reason": "seed 2026-12-15 (GS-13); scrolls down (60 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "ask",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "div.ask > section.ask__main",
-    "reason": "seed 2026-12-15 (GS-14); lets a visually hidden text (label.ask-composer__field > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "ask",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -833,13 +749,6 @@
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "ask",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
     "page": "audit log",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -1139,13 +1048,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "backups in use",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "section.card > div.s75-runs__frame",
-    "reason": "seed 2026-12-15 (GS-64); lets a visually hidden text (table.data-table.data-table--stack > thead) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "backups in use",
@@ -2271,13 +2173,6 @@
     "page": "data sources",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.ds-layout__main > div.ds-table-frame",
-    "reason": "seed 2026-12-15 (GS-15); scrolls sideways (66 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "data sources",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
@@ -2403,20 +2298,6 @@
   {
     "page": "explore",
     "width": 1280,
-    "rule": "controls-wrap",
-    "element": "section.help-start > div.help-start__footer",
-    "reason": "seed 2026-12-15 (GS-10); 3 buttons on 2 lines"
-  },
-  {
-    "page": "explore",
-    "width": 1280,
-    "rule": "edge-misaligned",
-    "element": "div.explore__main > section.help-start",
-    "reason": "seed 2026-12-15 (GS-12); button.button.button--ghost starts 9 px right of the text h2.help-start__title"
-  },
-  {
-    "page": "explore",
-    "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
@@ -2445,13 +2326,6 @@
   {
     "page": "explore",
     "width": 1500,
-    "rule": "edge-misaligned",
-    "element": "div.explore__main > section.help-start",
-    "reason": "seed 2026-12-15 (GS-12); button.button.button--ghost starts 9 px right of the text h2.help-start__title"
-  },
-  {
-    "page": "explore",
-    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -2459,23 +2333,9 @@
   {
     "page": "explore",
     "width": 2560,
-    "rule": "edge-misaligned",
-    "element": "div.explore__main > section.help-start",
-    "reason": "seed 2026-12-15 (GS-12); button.button.button--ghost starts 9 px right of the text h2.help-start__title"
-  },
-  {
-    "page": "explore",
-    "width": 2560,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "explore",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.explore__main > section.help-start",
-    "reason": "seed 2026-12-15 (GS-12); button.button.button--ghost starts 9 px right of the text h2.help-start__title"
   },
   {
     "page": "explore",
@@ -2518,20 +2378,6 @@
     "rule": "edge-misaligned",
     "element": "div.explore__main > section.help-start",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); button.button.button--ghost starts 9 px right of the text h2.help-start__title (light)"
-  },
-  {
-    "page": "explore",
-    "width": 900,
-    "rule": "controls-wrap",
-    "element": "section.help-start > div.help-start__footer",
-    "reason": "seed 2026-12-15 (GS-10); 3 buttons on 2 lines"
-  },
-  {
-    "page": "explore",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "div.explore__main > section.help-start",
-    "reason": "seed 2026-12-15 (GS-12); button.button.button--ghost starts 9 px right of the text h2.help-start__title"
   },
   {
     "page": "explore",
@@ -5379,13 +5225,6 @@
     "page": "plugin page",
     "width": 360,
     "rule": "edge-misaligned",
-    "element": "div.plugins > header.plugin-head",
-    "reason": "seed 2026-12-15 (GS-20); button.button.button--secondary starts 11.5 px left of the text span.plugin-mark.plugin-mark--large"
-  },
-  {
-    "page": "plugin page",
-    "width": 360,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
@@ -5409,13 +5248,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (29 px), right (5 px), top (1.5 px), bottom (1.5 px) (light)"
-  },
-  {
-    "page": "plugin page",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "div.plugins > header.plugin-head",
-    "reason": "seed 2026-12-15 (GS-20); button.button.button--secondary starts 11.5 px left of the text span.plugin-mark.plugin-mark--large"
   },
   {
     "page": "plugin page",
@@ -5568,13 +5400,6 @@
     "page": "plugins",
     "width": 1280,
     "rule": "ring-partial",
-    "element": "label.plugins-search > input.plugins-search__input",
-    "reason": "seed 2026-12-15 (GS-21); the focus ring leaves out part of the field div.plugins-filters > label.plugins-search: left (33 px), right (9 px), top (1.3 px), bottom (1.3 px)"
-  },
-  {
-    "page": "plugins",
-    "width": 1280,
-    "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
   },
@@ -5603,13 +5428,6 @@
     "page": "plugins",
     "width": 1500,
     "rule": "ring-partial",
-    "element": "label.plugins-search > input.plugins-search__input",
-    "reason": "seed 2026-12-15 (GS-21); the focus ring leaves out part of the field div.plugins-filters > label.plugins-search: left (33 px), right (9 px), top (1.3 px), bottom (1.3 px)"
-  },
-  {
-    "page": "plugins",
-    "width": 1500,
-    "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
   },
@@ -5631,13 +5449,6 @@
     "page": "plugins",
     "width": 2560,
     "rule": "ring-partial",
-    "element": "label.plugins-search > input.plugins-search__input",
-    "reason": "seed 2026-12-15 (GS-21); the focus ring leaves out part of the field div.plugins-filters > label.plugins-search: left (33 px), right (9 px), top (1.3 px), bottom (1.3 px)"
-  },
-  {
-    "page": "plugins",
-    "width": 2560,
-    "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
   },
@@ -5654,13 +5465,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "plugins",
-    "width": 360,
-    "rule": "ring-partial",
-    "element": "label.plugins-search > input.plugins-search__input",
-    "reason": "seed 2026-12-15 (GS-21); the focus ring leaves out part of the field div.plugins-filters > label.plugins-search: left (33 px), right (9 px), top (1.3 px), bottom (1.3 px)"
   },
   {
     "page": "plugins",
@@ -5689,13 +5493,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "plugins",
-    "width": 900,
-    "rule": "ring-partial",
-    "element": "label.plugins-search > input.plugins-search__input",
-    "reason": "seed 2026-12-15 (GS-21); the focus ring leaves out part of the field div.plugins-filters > label.plugins-search: left (33 px), right (9 px), top (1.3 px), bottom (1.3 px)"
   },
   {
     "page": "plugins",
@@ -5794,13 +5591,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "provisioning",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.admin-table-card.prov-resources-card > section.table-scroll",
-    "reason": "seed 2026-12-15 (GS-55); scrolls sideways (335 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "register",
@@ -6597,29 +6387,8 @@
     "page": "saved analysis",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.explore__panels > div.explore__panel",
-    "reason": "seed 2026-12-15 (GS-16); lets a visually hidden text (div.table-panel__body > div.live-region) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "saved analysis",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "saved analysis",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.explore__panels > div.explore__panel",
-    "reason": "seed 2026-12-15 (GS-16); lets a visually hidden text (div.table-panel__body > div.live-region) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "saved analysis",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "div.explore__panels > div.explore__panel",
-    "reason": "seed 2026-12-15 (GS-16); lets a visually hidden text (div.table-panel__body > div.live-region) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "saved analysis",
@@ -6634,13 +6403,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "saved analysis",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.explore__panels > div.explore__panel",
-    "reason": "seed 2026-12-15 (GS-16); lets a visually hidden text (div.table-panel__body > div.live-region) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "saved analysis",
@@ -6664,13 +6426,6 @@
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "saved analysis",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.explore__panels > div.explore__panel",
-    "reason": "seed 2026-12-15 (GS-16); lets a visually hidden text (div.table-panel__body > div.live-region) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
     "page": "saved analysis history",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -7163,13 +6918,6 @@
   {
     "page": "settings search",
     "width": 1280,
-    "rule": "outside-frame",
-    "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-60); cut by div.shell > main.shell__main on the bottom (60 px)"
-  },
-  {
-    "page": "settings search",
-    "width": 1280,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
     "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
@@ -7184,13 +6932,6 @@
   {
     "page": "settings search",
     "width": 1500,
-    "rule": "outside-frame",
-    "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-60); cut by div.shell > main.shell__main on the bottom (60 px)"
-  },
-  {
-    "page": "settings search",
-    "width": 1500,
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
     "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
@@ -7201,13 +6942,6 @@
     "rule": "edge-misaligned",
     "element": "ul.settings-nav__list > li.settings-nav__group",
     "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
-  },
-  {
-    "page": "settings search",
-    "width": 2560,
-    "rule": "outside-frame",
-    "element": "div.settings-search__popup > div.settings-search__results",
-    "reason": "seed 2026-12-15 (GS-60); cut by div.shell > main.shell__main on the bottom (60 px)"
   },
   {
     "page": "settings search",
@@ -7836,13 +7570,6 @@
     "page": "settings: /admin/server/about",
     "width": 1280,
     "rule": "edge-misaligned",
-    "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-58); summary starts 13.6 px right of the text h3.about-notes__title"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 1280,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
@@ -7878,13 +7605,6 @@
     "page": "settings: /admin/server/about",
     "width": 1500,
     "rule": "edge-misaligned",
-    "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-58); summary starts 13.6 px right of the text h3.about-notes__title"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 1500,
-    "rule": "edge-misaligned",
     "element": "ul.settings-nav__list > li.settings-nav__group",
     "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
@@ -7913,13 +7633,6 @@
     "page": "settings: /admin/server/about",
     "width": 2560,
     "rule": "edge-misaligned",
-    "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-58); summary starts 13.6 px right of the text h3.about-notes__title"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 2560,
-    "rule": "edge-misaligned",
     "element": "ul.settings-nav__list > li.settings-nav__group",
     "reason": "seed 2026-12-15 (GS-27); a.settings-nav__link.active starts 4 px right of the text span.settings-nav__heading"
   },
@@ -7943,13 +7656,6 @@
     "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
     "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-58); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -7978,13 +7684,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (29 px), right (5 px), top (1.5 px), bottom (1.5 px) (light)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "div.about-notes > section.about-notes__earlier",
-    "reason": "seed 2026-12-15 (GS-58); summary starts 13.6 px right of the text h3.about-notes__title"
   },
   {
     "page": "settings: /admin/server/about",
@@ -9957,13 +9656,6 @@
     "page": "trace dashboard",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace-list",
-    "reason": "seed 2026-12-15 (GS-49); scrolls down (10 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.trace-main > div.trace-grid.trace-grid--narrow",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (184 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now) (light)"
   },
@@ -9992,13 +9684,6 @@
     "page": "trace dashboard",
     "width": 360,
     "rule": "edge-misaligned",
-    "element": "div.trace > div.trace__bar",
-    "reason": "seed 2026-12-15 (GS-46); button.button.button--ghost starts 9 px right of the text h3.trace__title"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 360,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
@@ -10015,20 +9700,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.share > div.tabs.share__tabs",
     "reason": "seed 2026-12-15 (GS-35); scrolls sideways (104 px) inside div.dialog.dialog--small > div.dialog__body, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace-list",
-    "reason": "seed 2026-12-15 (GS-49); scrolls down (10 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-main > div.trace-grid.trace-grid--narrow",
-    "reason": "seed 2026-12-15 (GS-52); scrolls down (249 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "trace dashboard",
@@ -10069,13 +9740,6 @@
     "page": "trace dashboard",
     "width": 900,
     "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace-list",
-    "reason": "seed 2026-12-15 (GS-49); scrolls down (10 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 900,
-    "rule": "scroll-in-scroll",
     "element": "div.trace-main > div.trace-grid.trace-grid--narrow",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (249 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now) (light)"
   },
@@ -10099,13 +9763,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.lower-pane > div.lower-pane__panel",
     "reason": "seed 2026-12-15 (GS-34); lets 3 visually hidden texts (fieldset.panel-start > legend.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "trace panel editor",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-main > div.trace-grid",
-    "reason": "seed 2026-12-15 (GS-51); scrolls down (270 px) inside div.trace > div.trace, which scrolls the same way (118 px)"
   },
   {
     "page": "trace panel editor",
@@ -10209,20 +9866,6 @@
     "page": "trace panel editor",
     "width": 360,
     "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace",
-    "reason": "seed 2026-12-15 (GS-48); scrolls down (118 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace panel editor",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-main > div.trace-grid",
-    "reason": "seed 2026-12-15 (GS-51); scrolls down (270 px) inside div.trace > div.trace, which scrolls the same way (118 px)"
-  },
-  {
-    "page": "trace panel editor",
-    "width": 360,
-    "rule": "scroll-in-scroll",
     "element": "section.editor-splits__options > div.options-pane__body",
     "reason": "seed 2026-12-15 (GS-40); lets 3 visually hidden texts (fieldset.picker > legend.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
@@ -10293,13 +9936,6 @@
     "page": "trace panel editor",
     "width": 900,
     "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls down (14 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "trace panel editor",
-    "width": 900,
-    "rule": "scroll-in-scroll",
     "element": "div.trace-main > div.trace-grid",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (270 px) inside div.trace > div.trace, which scrolls the same way (118 px) (light)"
   },
@@ -10335,13 +9971,6 @@
     "page": "trace search",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace-list",
-    "reason": "seed 2026-12-15 (GS-49); scrolls down (10 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace search",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
   },
@@ -10358,20 +9987,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "trace search",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.query-editor.trace-query > div.trace-query__ql",
-    "reason": "seed 2026-12-15 (GS-44); button.button.button--ghost starts 9 px right of the text span.trace-query__ql-label"
-  },
-  {
-    "page": "trace search",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.query-editor.trace-query > fieldset.trace-query__tags",
-    "reason": "seed 2026-12-15 (GS-45); button.button.button--ghost starts 9 px right of the text legend.field__label"
   },
   {
     "page": "trace search",
@@ -10437,20 +10052,6 @@
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
-    "page": "trace search",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace > div.trace-list",
-    "reason": "seed 2026-12-15 (GS-49); scrolls down (10 px) inside div.panel-content__viz > div.trace, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace span events",
-    "width": 1280,
-    "rule": "controls-wrap",
-    "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-15 (GS-43); 4 buttons on 2 lines"
-  },
-  {
     "page": "trace span events",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -10463,13 +10064,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "trace span events",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-50); scrolls down (85 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "trace span events",
@@ -10519,13 +10113,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.dialog.dialog--large > div.dialog__body",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (115 px) inside the page, which scrolls the same way (744 px); the page grows by body > div (light, opened \"Add step\")"
-  },
-  {
-    "page": "trace span events",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-50); scrolls down (85 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "trace span events",
@@ -10565,13 +10152,6 @@
   {
     "page": "trace waterfall",
     "width": 1280,
-    "rule": "controls-wrap",
-    "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-15 (GS-43); 4 buttons on 2 lines"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
@@ -10582,13 +10162,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-50); scrolls down (85 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "trace waterfall",
@@ -10638,13 +10211,6 @@
     "rule": "scroll-in-scroll",
     "element": "div.dialog.dialog--large > div.dialog__body",
     "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (115 px) inside the page, which scrolls the same way (744 px); the page grows by body > div (light, opened \"Add step\")"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.trace-body > aside.span-detail",
-    "reason": "seed 2026-12-15 (GS-50); scrolls down (85 px) inside div.trace > div.trace, a scrolling box (with nothing to scroll now)"
   },
   {
     "page": "trace waterfall",
