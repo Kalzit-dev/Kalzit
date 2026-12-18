@@ -142,6 +142,8 @@ describe("settings shell", () => {
     expect(within(results).getAllByRole("option")).toHaveLength(8);
     const hint = screen.getByText(/^Showing the best 8 of \d+\. Type more to narrow it\.$/);
     expect(Number(/of (\d+)/.exec(hint.textContent ?? "")?.[1])).toBeGreaterThan(8);
+    // Announced: the line stands in the search's status region.
+    expect(hint.closest('[role="status"]')).not.toBeNull();
   });
 
   it("says nothing more when every match is shown", async () => {

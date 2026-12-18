@@ -683,12 +683,12 @@ function SettingsSearch({
             </div>
           ))}
         </div>
-        {found.length > results.length ? (
-          <p className="settings-search__more">
-            {t("settings.search.more", { shown: results.length, count: found.length })}
-          </p>
-        ) : null}
         <div className="live-region" role="status">
+          {found.length > results.length ? (
+            <p className="settings-search__more">
+              {t("settings.search.more", { shown: results.length, count: found.length })}
+            </p>
+          ) : null}
           {open && results.length === 0 ? (
             <p className="settings-search__none">
               {t("settings.search.none", { query: query.trim() })}
