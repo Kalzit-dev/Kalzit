@@ -637,37 +637,13 @@
   }
 
   /*
-   * The search of the installed plugins (board frame 1): the input is the field (frame, fill
-   * and focus ring), the magnifier sits inside its start padding, so the ring goes round icon
-   * and text alike.
+   * The search of the installed plugins (board frame 1): the kit's ListSearch, in a cell as wide
+   * as the plugins' search asks for.
    */
-  .plugins-search {
-    position: relative;
+  .plugins-filters__search {
     display: flex;
     flex: 0 1 var(--size-plugins-search);
-    align-items: center;
     min-width: 0;
-    color: var(--text-muted);
-  }
-
-  .plugins-search__mark {
-    position: absolute;
-    display: flex;
-    inset-inline-start: var(--space-3);
-    pointer-events: none;
-  }
-
-  .plugins-search__input {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: var(--control-height);
-    padding: 0 var(--space-3) 0 var(--space-8);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
   }
 
   .plugin-dialog__footer {

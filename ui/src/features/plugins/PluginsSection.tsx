@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useId, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
@@ -335,19 +336,14 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
         </div>
       </section>
       <div className="plugins-filters">
-        <label className="plugins-search">
-          <span className="plugins-search__mark">
-            <Icon name="search" />
-          </span>
-          <input
-            type="search"
-            className="plugins-search__input"
+        <div className="plugins-filters__search">
+          <ListSearch
+            label={t("plugins.search.label")}
             placeholder={t("plugins.search.placeholder")}
-            aria-label={t("plugins.search.label")}
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onChange={setSearch}
           />
-        </label>
+        </div>
         <div className="plugins-filters__group">
           <SegmentedControl
             label={t("plugins.filter.kind")}

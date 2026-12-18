@@ -455,8 +455,7 @@
     "button": 1
   },
   "features/plugins/PluginsSection.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "features/plugins/TrustTab.tsx": {
     "input": 2,
