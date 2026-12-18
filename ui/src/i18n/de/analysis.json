@@ -194,6 +194,8 @@
   "analysis.chain.off": "{step} ist aus",
   "analysis.chain.unknown": "noch nicht gelaufen",
   "analysis.preview.graph": "Graph {name}: {size}",
+  "analysis.preview.documents": "Dokumente {name}: {count} Dokumente. „{step}“ im Editor der Abfrage zeigt sie hier als Tabelle.",
+  "analysis.preview.documentsOne": "Dokumente {name}: ein Dokument. „{step}“ im Editor der Abfrage zeigt es hier als Tabelle.",
   "analysis.kind.degree": "Grad",
   "analysis.kind.filterGraph": "Teilgraph filtern",
   "analysis.about.degree": "Kanten je Knoten als neue Property, nach Richtung, Kantentyp und Gewicht.",

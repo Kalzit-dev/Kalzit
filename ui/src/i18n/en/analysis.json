@@ -194,6 +194,8 @@
   "analysis.chain.off": "{step} is off",
   "analysis.chain.unknown": "not run yet",
   "analysis.preview.graph": "Graph {name}: {size}",
+  "analysis.preview.documents": "Documents {name}: {count} documents. “{step}” in the query’s editor shows them here as a table.",
+  "analysis.preview.documentsOne": "Documents {name}: one document. “{step}” in the query’s editor shows it here as a table.",
   "analysis.kind.degree": "Degree",
   "analysis.kind.filterGraph": "Filter subgraph",
   "analysis.about.degree": "Edges per node as a new property, by direction, edge type and weight.",
