@@ -490,6 +490,7 @@
   "admin.settings.reports.external_domains.description": "If not empty, outside addresses must be in one of these domains, such as example.com.",
   "admin.auditAction.report.created": "Created a report",
   "admin.auditAction.report.updated": "Changed a report",
+  "admin.auditAction.report.taken_over": "Took over a report",
   "admin.auditAction.report.deleted": "Deleted a report",
   "admin.auditAction.report.sent_now": "Sent a report now",
   "admin.auditAction.report.unsubscribed": "Unsubscribed from a report",

@@ -106,6 +106,14 @@ describe("layout guards", () => {
         /not \(max-width: 64rem\)/,
       ),
     ).toContain("auto");
+    // The main area does not scroll behind the panes where the page fits (GS-13), and the page
+    // keeps a least height, below which a short window scrolls it again.
+    expect(
+      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height: 32rem/),
+    ).toContain("hidden");
+    expect(
+      value("features/ai/chat/chat.css", ".ask", "min-height", /not \(max-width: 64rem\)/),
+    ).toContain("var(--size-result)");
   });
 
   it("keeps ids and keys in the plugin table on one line instead of crushing the name column", () => {

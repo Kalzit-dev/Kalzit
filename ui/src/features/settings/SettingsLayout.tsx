@@ -559,6 +559,13 @@ export function LegacySettingsStart() {
 }
 
 /**
+ * The most results the search shows. The list does not scroll inside the scrolling page: as many
+ * as fit under the field in a window of laptop height, the best first; a line under them says
+ * how many matched in all, and more words narrow it.
+ */
+const SEARCH_SHOWN = 8;
+
+/**
  * The search field with its results as a list box: arrows move, Enter opens the setting (its
  * section, scrolled to the row, which is marked for a moment), Escape clears. It finds settings
  * of the account, the organization and the server, as far as the person may open them.
@@ -584,7 +591,10 @@ function SettingsSearch({
   const open = query.trim() !== "";
   // Built only while something is typed: the list sits next to every section, also the long
   // lists, and a render of the frame should not pay for the index of all settings.
-  const results = open ? search(buildIndex(SECTIONS, access, texts), query) : [];
+  const found = open
+    ? search(buildIndex(SECTIONS, access, texts), query, Number.POSITIVE_INFINITY)
+    : [];
+  const results = found.slice(0, SEARCH_SHOWN);
 
   function go(entry: SearchEntry) {
     const path = entry.page ?? settingsSectionPath(entry.sectionId, access);
@@ -674,6 +684,11 @@ function SettingsSearch({
           ))}
         </div>
         <div className="live-region" role="status">
+          {found.length > results.length ? (
+            <p className="settings-search__more">
+              {t("settings.search.more", { shown: results.length, count: found.length })}
+            </p>
+          ) : null}
           {open && results.length === 0 ? (
             <p className="settings-search__none">
               {t("settings.search.none", { query: query.trim() })}

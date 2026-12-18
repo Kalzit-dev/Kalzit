@@ -109,6 +109,7 @@ function EarlierVersion({ release }: { release: Release }) {
   const [opened, setOpened] = useState(false);
   return (
     <Disclosure
+      className="about-notes__fold"
       summary={t("handbook.releaseNotes.version", { version: release.version })}
       onToggle={(open) => {
         if (open) setOpened(true);
@@ -161,6 +162,7 @@ function NotesBody({ release }: { release: Release }) {
         return (
           <Disclosure
             key={section.kind}
+            className="about-notes__fold"
             summary={
               <>
                 {t(SECTION_TITLE[section.kind])}{" "}

@@ -1292,6 +1292,54 @@ pub fn email_change_notice(lang: Lang, brand: &Brand, actor: &str, new_email: &s
     .render(brand)
 }
 
+/// To the person a report was taken over from (`routes::reports`, "Übernehmen"): it now runs
+/// with the rights of the person who took it over, and they changed nothing else of the person's.
+pub fn report_taken_over(lang: Lang, brand: &Brand, report: &str, by: &str) -> Content {
+    let product = &brand.product;
+    let heading = de_en(lang, "Dein Bericht wurde übernommen", "Your report was taken over");
+    Mail {
+        lang,
+        subject: de_en(lang, format!("Bericht übernommen: {report}"), format!("Report taken over: {report}")),
+        kind: de_en(lang, "Berichte", "Reports"),
+        heading,
+        paragraphs: vec![de_en(
+            lang,
+            format!(
+                "{by} hat deinen Bericht „{report}“ bei {product} übernommen. Er läuft ab jetzt mit den Rechten \
+                 von {by}, und {by} kann ihn ändern, senden und löschen."
+            ),
+            format!(
+                "{by} took over your report \"{report}\" at {product}. From now on it runs with the rights of \
+                 {by}, who can change, send and delete it."
+            ),
+        )],
+        facts: vec![
+            (de_en(lang, "Bericht", "Report"), report.to_string()),
+            (de_en(lang, "Übernommen von", "Taken over by"), by.to_string()),
+        ],
+        button: None,
+        note: Some((
+            de_en(
+                lang,
+                "War das abgesprochen? Dann ist nichts zu tun.",
+                "Was that agreed on? Then there is nothing to do.",
+            ),
+            de_en(
+                lang,
+                "Wenn nicht: sprich mit der Person oder mit den Admins deiner Organisation.",
+                "If not: talk to the person or to your organization's admins.",
+            ),
+        )),
+        why: de_en(
+            lang,
+            "Du bekommst diese Mail, weil du diesen Bericht angelegt hattest.",
+            "You get this mail because you had created this report.",
+        ),
+        org: None,
+    }
+    .render(brand)
+}
+
 /// The link that confirms the address of a self-registration (`routes::registration`).
 pub fn registration_confirm(
     lang: Lang,
@@ -1702,6 +1750,7 @@ mod tests {
             let open = format!("{PUBLIC}/");
             out.push(("added", added_to_org(lang, brand, "Jonas <A>", "Müller & Söhne", "Ops <Team>", Some(&open))));
             out.push(("added-plain", added_to_org(lang, brand, "Jonas <A>", "Müller & Söhne", "Bearbeiter", None)));
+            out.push(("report-taken-over", report_taken_over(lang, brand, "Lager & <Co>", "Jonas <A>")));
             out.push((
                 "scim-creator",
                 scim_creator_lost_admin(lang, brand, "Müller & Söhne", "Jonas <A>", Some(&open)),

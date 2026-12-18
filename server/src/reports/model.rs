@@ -361,6 +361,18 @@ pub struct ReportsStatus {
     pub panel_outcome: bool,
     /// This server answers `POST /reports/{id}/test` ("send only to me"); always true.
     pub test_run: bool,
+    /// This server answers `POST /reports/{id}/takeover` ("take over"); always true.
+    pub takeover: bool,
+}
+
+/// The answer of `POST /reports/{id}/takeover`: the report as it is now, with the caller as its
+/// creator, and how many recipients were dropped because they may no longer receive it.
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ReportTakeover {
+    pub report: Report,
+    pub recipients_removed: i64,
 }
 
 /// The answer of `POST /reports/{id}/send`: the run that was queued.
