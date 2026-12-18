@@ -170,6 +170,10 @@ pub struct Report {
 pub enum RunTrigger {
     Schedule,
     Manual,
+    /// "Send only to me" (Redesign089 D6): a run as saved, mailed only to the person who started
+    /// it (`triggeredBy`). No retry, no failure mail to the creator, and the report's suspension
+    /// stays as it is.
+    Test,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -226,7 +230,7 @@ pub struct Suspension {
 }
 
 /// Why a run failed or left recipients out: a stable code the UI translates and an English text.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RunError {
     pub code: String,
@@ -255,6 +259,74 @@ pub struct ReportRun {
     pub csv_withheld: i64,
     pub attachment_bytes: Option<i64>,
     pub pages: Option<i64>,
+    /// What each panel came to (Redesign089 D5); `null` for a run that made nothing (skipped,
+    /// suspended, still queued, or its results were too large) and for runs before 0.8.9.
+    pub outcome: Option<ReportOutcome>,
+}
+
+/// What became of one panel of a report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum PanelResult {
+    /// In every file the report made (a text panel in the PDF counts, as it holds no table).
+    Included,
+    /// Drawn as a placeholder in the PDF or missing from the CSV files, with the reason.
+    LeftOut,
+    /// Its query or steps failed: the PDF shows the reason in its place, and a run fails as a
+    /// whole (nothing goes to the recipients).
+    Failed,
+}
+
+/// One panel of a report: where it is and why it is missing (Redesign089 D5). Worked out by the
+/// renderers from what they draw and write; no value of the panel's results.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct PanelOutcome {
+    pub panel_id: String,
+    /// The title the report shows; empty for a panel no longer on the dashboard.
+    pub title: String,
+    pub result: PanelResult,
+    /// Drawn in the PDF file with its content (not as a placeholder).
+    pub pdf: bool,
+    /// The CSV files with the panel's tables, inside `ReportOutcome.csvFile` when that is a zip.
+    pub csv: Vec<String>,
+    /// Why the panel is left out of a file or failed: a reason of docs/api/reports.md and an
+    /// English text; `null` when it is in every file it can be in.
+    pub reason: Option<RunError>,
+}
+
+/// What a report's files hold, panel by panel (Redesign089 D5), for a preview and stored with
+/// each run (kept as long as the run, `reports.history_retention_days`; the files themselves
+/// are never kept).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ReportOutcome {
+    /// Whether the files were made. `false` when a panel failed: the panels then say what each
+    /// would have been, and the failed one why the run stopped.
+    pub made: bool,
+    /// The PDF file's name, when one was made.
+    pub pdf_file: Option<String>,
+    /// The CSV attachment's name (one `.csv`, or a `.zip` of several), when one was made.
+    pub csv_file: Option<String>,
+    pub panels: Vec<PanelOutcome>,
+}
+
+/// `POST /reports/preview?outcome=true`: the PDF file of the draft with its outcome. Nothing is
+/// stored or sent.
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ReportPreview {
+    /// The PDF file, base64 (standard alphabet, with padding).
+    pub pdf: String,
+    pub pages: i64,
+    /// The PDF's size in a mail (base64 with line breaks), to compare with
+    /// `ReportLimits.maxAttachmentBytes`.
+    pub attachment_bytes: i64,
+    pub outcome: ReportOutcome,
 }
 
 /// The limits in force for an organization's reports.
@@ -284,6 +356,11 @@ pub struct ReportsStatus {
     pub external_domains: Vec<String>,
     pub limits: ReportLimits,
     pub reports: i64,
+    /// This server answers `POST /reports/preview?outcome=true` and stores the outcome per panel
+    /// with each run; always true.
+    pub panel_outcome: bool,
+    /// This server answers `POST /reports/{id}/test` ("send only to me"); always true.
+    pub test_run: bool,
 }
 
 /// The answer of `POST /reports/{id}/send`: the run that was queued.

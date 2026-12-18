@@ -121,7 +121,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
   Tab close, focus returns to the button after a choice.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over
   disabled tabs.
-- **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose.
+- **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose. A part with a `name` shows it as the kit tooltip on hover and keyboard focus.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,
@@ -143,6 +143,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
 5. Test it with Vitest next to it (`Name.test.tsx`): roles and names, every state, the keyboard,
    focus in and out.
 6. Show it in the kit gallery in every state (hover and focus are taken by the visual
-   comparison), and add it to the tables above.
+   comparison), and add it to the tables above. Every exported component must appear in the
+   gallery: `src/kitGallery/gallery.test.tsx` names any that is missing. The only exceptions are
+   on its `INTERNAL` list, each with a reason. New cases go into a new group, so the pictures of
+   the existing groups stay as they are.
 7. Run `npm run typecheck`, `npm run check`, `npx vitest run --maxWorkers=2 src/components
    src/styles`, and the kit gallery's e2e and visual specs.

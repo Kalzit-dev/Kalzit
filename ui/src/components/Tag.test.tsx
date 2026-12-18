@@ -64,4 +64,26 @@ describe("Tag", () => {
     await user.click(tag);
     expect(onToggle).not.toHaveBeenCalled();
   });
+
+  it("passes title, id, data and aria attributes to its button, keeping its own pressed state", () => {
+    render(
+      <Tag
+        selected
+        onToggle={() => undefined}
+        id="only-errors"
+        title="Nur Fehler zeigen"
+        data-filter="errors"
+        aria-describedby="filter-hint"
+        aria-pressed={false}
+      >
+        Nur Fehler
+      </Tag>,
+    );
+    const tag = screen.getByRole("button", { name: "Nur Fehler" });
+    expect(tag.id).toBe("only-errors");
+    expect(tag.getAttribute("title")).toBe("Nur Fehler zeigen");
+    expect(tag.getAttribute("data-filter")).toBe("errors");
+    expect(tag.getAttribute("aria-describedby")).toBe("filter-hint");
+    expect(tag.getAttribute("aria-pressed")).toBe("true");
+  });
 });

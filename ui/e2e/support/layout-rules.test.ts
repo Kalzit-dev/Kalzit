@@ -6,12 +6,18 @@ import {
   judge,
   judgeHeader,
   judgeOneLine,
+  judgePane,
+  judgePanel,
   judgePopup,
   judgeRow,
+  judgeSheet,
   type Known,
   keyOf,
   type MeasuredHeader,
   type MeasuredOneLine,
+  type MeasuredPane,
+  type MeasuredPanel,
+  type MeasuredSheet,
   RULES,
   ratchet,
   ratchetMessage,
@@ -195,6 +201,109 @@ describe("popup rules", () => {
   });
 });
 
+/**
+ * The dashboard of issue #637 at 1280 px in edit mode: the inspector's drawer at the canvas' right
+ * edge (x 900 to 1260), a table's sticky heading row reaching under it, and a graph panel with its
+ * toolbar and its style sheet.
+ */
+describe("sheet rule", () => {
+  const sheet = (sheetOnTop: boolean, at = box(700, 140, 300, 32)): MeasuredSheet => ({
+    kind: "sheet",
+    element: "div.dash-canvas > div.dash-inspector",
+    box: box(900, 120, 360, 640),
+    stickies: [{ element: "table.vt > thead.vt__head", box: at, sheetOnTop }],
+  });
+
+  it("reports a sticky table heading drawn over the sheet: the bug of #637", () => {
+    expect(judgeSheet(sheet(false))).toEqual([
+      {
+        rule: "sheet-under-sticky",
+        element: "div.dash-canvas > div.dash-inspector",
+        detail: "table.vt > thead.vt__head is drawn over the sheet (100 px x 32 px)",
+      },
+    ]);
+  });
+
+  it("passes a sticky heading under the sheet", () => {
+    expect(judgeSheet(sheet(true))).toEqual([]);
+  });
+
+  it("passes a sticky part that only touches the sheet", () => {
+    expect(judgeSheet(sheet(false, box(600, 140, 300, 32)))).toEqual([]);
+  });
+});
+
+describe("panel rule", () => {
+  const panel = (at: Box, visible = box(240, 0, 1040, 800)): MeasuredPanel => ({
+    kind: "panel",
+    element: "div.dash-grid > article.panel-card",
+    box: at,
+    visible,
+  });
+
+  it("passes a panel inside what is visible", () => {
+    expect(judgePanel(panel(box(264, 160, 600, 400)))).toEqual([]);
+    // Below the window: the page scrolls down to it, nothing is cut sideways.
+    expect(judgePanel(panel(box(264, 1600, 600, 400)))).toEqual([]);
+  });
+
+  it("reports a panel cut off at the left: the bug of #637", () => {
+    expect(judgePanel(panel(box(180, 160, 600, 400)))).toEqual([
+      {
+        rule: "panel-cut-off",
+        element: "div.dash-grid > article.panel-card",
+        detail: "cut off 60 px at the left",
+      },
+    ]);
+  });
+
+  it("reports a panel cut off at the right", () => {
+    expect(judgePanel(panel(box(700, 160, 600, 400)))[0]?.detail).toBe(
+      "cut off 20 px at the right",
+    );
+  });
+});
+
+describe("pane rule", () => {
+  const pane = (at: Box, visible = box(-1e9, 150, 2e9, 450)): MeasuredPane => ({
+    kind: "pane",
+    element: "div.graph__body > section.graph__details",
+    box: at,
+    toolbar: box(280, 160, 560, 32),
+    visible,
+  });
+
+  it("passes a pane below the toolbar, its top visible", () => {
+    expect(judgePane(pane(box(600, 200, 240, 360)))).toEqual([]);
+  });
+
+  it("reports a pane whose top lies under the toolbar: the bug of #637", () => {
+    expect(judgePane(pane(box(600, 176, 240, 360)))).toEqual([
+      {
+        rule: "pane-top-hidden",
+        element: "div.graph__body > section.graph__details",
+        detail: "its top 16 px lies under the toolbar",
+      },
+    ]);
+  });
+
+  it("reports a pane whose top is scrolled away inside its panel", () => {
+    expect(judgePane(pane(box(600, 120, 240, 360), box(-1e9, 200, 2e9, 400)))[0]?.detail).toBe(
+      "its top 80 px is clipped by a box around it",
+    );
+  });
+
+  it("passes a pane beside the toolbar, not under it", () => {
+    expect(
+      judgePane({ ...pane(box(900, 150, 240, 360)), visible: box(-1e9, -1e9, 2e9, 2e9) }),
+    ).toEqual([]);
+  });
+
+  it("passes a pane without a toolbar", () => {
+    expect(judgePane({ ...pane(box(600, 200, 240, 360)), toolbar: null })).toEqual([]);
+  });
+});
+
 describe("judge", () => {
   it("judges every kind it measured", () => {
     const found = judge([
@@ -209,6 +318,32 @@ describe("judge", () => {
       },
     ]);
     expect(found.map((one) => one.rule)).toEqual(["header-actions-wrapped", "one-line-wraps"]);
+    const more = judge([
+      {
+        kind: "sheet",
+        element: "div.s",
+        box: box(0, 0, 100, 100),
+        stickies: [{ element: "thead.t", box: box(50, 0, 100, 20), sheetOnTop: false }],
+      },
+      {
+        kind: "panel",
+        element: "article.p",
+        box: box(-10, 0, 100, 100),
+        visible: box(0, 0, 500, 500),
+      },
+      {
+        kind: "pane",
+        element: "section.q",
+        box: box(0, 10, 100, 100),
+        toolbar: box(0, 0, 100, 20),
+        visible: box(0, 0, 500, 500),
+      },
+    ]);
+    expect(more.map((one) => one.rule)).toEqual([
+      "sheet-under-sticky",
+      "panel-cut-off",
+      "pane-top-hidden",
+    ]);
   });
 });
 

@@ -182,7 +182,7 @@ describe("SegmentedControl", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("has a small size, and names a part whose label is only an icon", () => {
+  it("has a small size, and names a part whose label is only an icon, with the kit tooltip", async () => {
     render(
       <div>
         <SegmentedControl
@@ -202,7 +202,10 @@ describe("SegmentedControl", () => {
     );
     const graph = screen.getByRole("radio", { name: "Graph" });
     expect(graph.getAttribute("aria-checked")).toBe("true");
-    expect(graph.getAttribute("title")).toBe("Graph");
+    expect(graph.getAttribute("title")).toBeNull();
+    expect(document.querySelector(".tip")).toBeNull();
+    await userEvent.hover(graph);
+    expect(document.querySelector(".tip")?.textContent).toBe("Graph");
     expect(screen.getByRole("radio", { name: "Tabelle" }).getAttribute("aria-label")).toBeNull();
   });
 });

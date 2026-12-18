@@ -133,6 +133,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   SegmentedControl: ["segmented-control"],
   Select: ["select"],
   Skeleton: ["skeleton", "skeleton-group"],
+  StateStrip: ["state-strip"],
   Switch: ["settings-switch"],
   Table: ["table"],
   Tag: ["tag"],

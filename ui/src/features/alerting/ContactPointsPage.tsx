@@ -14,6 +14,7 @@ import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { TableScroll } from "../../components/Table";
 import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
@@ -209,93 +210,98 @@ export function ContactPointsPage() {
       ) : null}
       {list.length === 0 ? null : (
         <div className="alert-card alert-table-wrap">
-          <ContextMenu {...rowMenu.props} />
-          <table
-            className="alert-table alert-table--stack"
-            {...STACK_ROLES.table}
-            {...rowMenu.trigger}
-          >
-            <thead {...STACK_ROLES.rowgroup}>
-              <tr {...STACK_ROLES.row}>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.contact.column.name")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.contact.column.kind")}
-                </th>
-                {canContacts ? (
+          <TableScroll title={t("alerting.tab.contactPoints")}>
+            <ContextMenu {...rowMenu.props} />
+            <table
+              className="alert-table alert-table--stack"
+              {...STACK_ROLES.table}
+              {...rowMenu.trigger}
+            >
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
                   <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("alerting.contact.column.delivery")}
+                    {t("alerting.contact.column.name")}
                   </th>
-                ) : null}
-                <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
-                  {t("alerting.contact.column.rules")}
-                </th>
-                {canContacts ? (
                   <th scope="col" {...STACK_ROLES.columnheader}>
-                    <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
+                    {t("alerting.contact.column.kind")}
                   </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody {...STACK_ROLES.rowgroup}>
-              {list.map((point) => {
-                const entries = entriesOf(point);
-                return (
-                  <tr key={point.id} {...STACK_ROLES.row} {...rowMenu.row(point.id)}>
-                    <td className="alert-table__lead alert-contact__name" {...STACK_ROLES.cell}>
-                      <span className="alert-rule-name">{point.name}</span>
-                      <span className="alert-sub">{contactSummary(t, point)}</span>
-                    </td>
-                    <td {...STACK_ROLES.cell} data-label={t("alerting.contact.column.kind")}>
-                      <Tag>{t(`alerting.contact.kind.${point.kind}`)}</Tag>
-                      {point.tlsSkipVerify === true ? (
-                        <Tag title={t("alerting.contact.tlsSkipBadgeTitle")}>
-                          {t("alerting.contact.tlsSkipBadge")}
-                        </Tag>
+                  {canContacts ? (
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("alerting.contact.column.delivery")}
+                    </th>
+                  ) : null}
+                  <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
+                    {t("alerting.contact.column.rules")}
+                  </th>
+                  {canContacts ? (
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody {...STACK_ROLES.rowgroup}>
+                {list.map((point) => {
+                  const entries = entriesOf(point);
+                  return (
+                    <tr key={point.id} {...STACK_ROLES.row} {...rowMenu.row(point.id)}>
+                      <td className="alert-table__lead alert-contact__name" {...STACK_ROLES.cell}>
+                        <span className="alert-rule-name">{point.name}</span>
+                        <span className="alert-sub">{contactSummary(t, point)}</span>
+                      </td>
+                      <td {...STACK_ROLES.cell} data-label={t("alerting.contact.column.kind")}>
+                        <Tag>{t(`alerting.contact.kind.${point.kind}`)}</Tag>
+                        {point.tlsSkipVerify === true ? (
+                          <Tag title={t("alerting.contact.tlsSkipBadgeTitle")}>
+                            {t("alerting.contact.tlsSkipBadge")}
+                          </Tag>
+                        ) : null}
+                      </td>
+                      {/* The last delivery is answered with `alerts:contacts` only. */}
+                      {canContacts ? (
+                        <td
+                          {...STACK_ROLES.cell}
+                          data-label={t("alerting.contact.column.delivery")}
+                        >
+                          {point.lastDelivery === null ? (
+                            <span className="alert-muted">{t("alerting.contact.never")}</span>
+                          ) : point.lastDelivery.ok ? (
+                            t("alerting.contact.delivered", { at: time(point.lastDelivery.at) })
+                          ) : (
+                            <span className="alert-warn-text">
+                              {t("alerting.contact.deliveryFailed", {
+                                at: time(point.lastDelivery.at),
+                                error: deliveryResultText(t, point.lastDelivery.error ?? "failed"),
+                              })}
+                            </span>
+                          )}
+                        </td>
                       ) : null}
-                    </td>
-                    {/* The last delivery is answered with `alerts:contacts` only. */}
-                    {canContacts ? (
-                      <td {...STACK_ROLES.cell} data-label={t("alerting.contact.column.delivery")}>
-                        {point.lastDelivery === null ? (
-                          <span className="alert-muted">{t("alerting.contact.never")}</span>
-                        ) : point.lastDelivery.ok ? (
-                          t("alerting.contact.delivered", { at: time(point.lastDelivery.at) })
-                        ) : (
-                          <span className="alert-warn-text">
-                            {t("alerting.contact.deliveryFailed", {
-                              at: time(point.lastDelivery.at),
-                              error: deliveryResultText(t, point.lastDelivery.error ?? "failed"),
-                            })}
-                          </span>
-                        )}
-                      </td>
-                    ) : null}
-                    <td
-                      className="alert-num"
-                      {...STACK_ROLES.cell}
-                      data-label={t("alerting.contact.column.rules")}
-                    >
-                      {point.rules}
-                    </td>
-                    {canContacts ? (
                       <td
-                        className="alert-table__tool alert-table__tool--end"
+                        className="alert-num"
                         {...STACK_ROLES.cell}
+                        data-label={t("alerting.contact.column.rules")}
                       >
-                        <ToolbarMenu
-                          label={t("alerting.contact.menu.label", { name: point.name })}
-                          icon="more"
-                          entries={entries}
-                        />
+                        {point.rules}
                       </td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      {canContacts ? (
+                        <td
+                          className="alert-table__tool alert-table__tool--end"
+                          {...STACK_ROLES.cell}
+                        >
+                          <ToolbarMenu
+                            label={t("alerting.contact.menu.label", { name: point.name })}
+                            icon="more"
+                            entries={entries}
+                          />
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
       <p className="alert-hint">
@@ -710,7 +716,7 @@ function ContactPointDialog({
           <p className="alert-note">
             <span>
               {t("alerting.contact.noMail")}{" "}
-              <Link to="/settings/$section" params={{ section: "email" }}>
+              <Link to="/admin/server/$section" params={{ section: "email" }}>
                 {t("alerting.contact.toMail")}
               </Link>
             </span>

@@ -69,6 +69,7 @@ import {
   useOptionScope,
 } from "../../panels/optionFilter";
 import { PanelPicker } from "../../panels/picker/PanelPicker";
+import { pieChartPanel, sliceNamesOf } from "../../panels/piechart";
 import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
 import { type StyleSources, StyleSourcesContext } from "../../panels/styleSources";
 import { useStyleVars } from "../../panels/styleVars";
@@ -344,7 +345,7 @@ export function PanelEditor({
   dashboardTeam,
   onLinkAnalysis,
 }: PanelEditorProps) {
-  const { t } = useI18n();
+  const { t, dateLocale } = useI18n();
   const titleId = useId();
   const permissions = useOrgPermissions();
   // Panels saved before the field options existed move their old options to the new place.
@@ -582,6 +583,16 @@ export function PanelEditor({
     }
     return [...seen.values()];
   }, [stepsRun.frames, look.fieldConfig]);
+  // The slices a pie chart shows now, in data order, for its own slice order.
+  const sliceNames = useMemo(() => {
+    if (look.type !== "piechart") return [];
+    return sliceNamesOf(
+      stepsRun.frames.map(({ frame }) => frame),
+      parseFieldConfig(look.fieldConfig),
+      pieChartPanel.options(look.options),
+      dateLocale,
+    );
+  }, [stepsRun.frames, look.type, look.fieldConfig, look.options, dateLocale]);
   // The number series the panel shows now, for the colours editor's rows, each name once.
   const seriesNames = useMemo(
     () => [
@@ -1164,6 +1175,7 @@ export function PanelEditor({
         interplayKeys={interplayKeys}
         fields={fieldChoices}
         tableColumns={tableColumns}
+        sliceNames={sliceNames}
         onLook={setLook}
         onType={changeType}
         onMakeLibrary={makeLibrary}
@@ -1706,6 +1718,7 @@ function OptionsPane({
   interplayKeys,
   fields,
   tableColumns,
+  sliceNames,
   onLook,
   onType,
   onMakeLibrary,
@@ -1725,6 +1738,7 @@ function OptionsPane({
   interplayKeys: ReadonlySet<string>;
   fields: readonly PanelField[];
   tableColumns: readonly TableColumn[];
+  sliceNames: readonly string[];
   onLook: (change: (panel: PanelModel) => PanelModel) => void;
   onType: (type: string) => void;
   onMakeLibrary: (() => void) | undefined;
@@ -1798,6 +1812,7 @@ function OptionsPane({
                 interplayKeys={interplayKeys}
                 fields={fields}
                 tableColumns={tableColumns}
+                sliceNames={sliceNames}
                 onLook={ignoreChange}
                 onMakeLibrary={onMakeLibrary}
               />
@@ -1863,6 +1878,7 @@ function OptionsPane({
             interplayKeys={interplayKeys}
             fields={fields}
             tableColumns={tableColumns}
+            sliceNames={sliceNames}
             onLook={onLook}
             onMakeLibrary={onMakeLibrary}
           />
@@ -1892,6 +1908,7 @@ function OptionGroups({
   interplayKeys,
   fields,
   tableColumns,
+  sliceNames,
   onLook,
   onMakeLibrary,
 }: {
@@ -1906,6 +1923,7 @@ function OptionGroups({
   interplayKeys: ReadonlySet<string>;
   fields: readonly PanelField[];
   tableColumns: readonly TableColumn[];
+  sliceNames: readonly string[];
   onLook: (change: (panel: PanelModel) => PanelModel) => void;
   onMakeLibrary: (() => void) | undefined;
 }) {
@@ -1993,6 +2011,7 @@ function OptionGroups({
             graphLabels={graphLabels}
             fields={fields}
             tableColumns={tableColumns}
+            sliceNames={sliceNames}
           />
         </OptionGroup>
       )}

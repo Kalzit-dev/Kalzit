@@ -41,21 +41,21 @@ Jedes davon ist aus oder wird erst genutzt, nachdem ein Admin es eingerichtet ha
 | Automatische Zertifikate (ACME, Let's Encrypt) | Die Zertifizierungsstelle, die du einträgst | Aus; nutze eigene Zertifikatsdateien |
 | Plugin-Katalog | Die Katalogadresse, die du einträgst | Aus, keine Adresse voreingestellt; Installation aus einer Datei geht immer |
 | Update-Prüfung und Download | `api.github.com` und GitHubs Dateiserver | Prüfung nur auf Anforderung; „Automatisch suchen“ ist aus |
-| Kartenbilder | Die Kartenbild-Quelle, die du unter Einstellungen > Karte einträgst; der Kalzit-Server holt die Bilder, nie der Browser | Aus; Karten zeichnen ihre Orte auf Umrissen, die Kalzit mitbringt |
+| Kartenbilder | Die Kartenbild-Quelle, die du unter Verwaltung > Server > Karte einträgst; der Kalzit-Server holt die Bilder, nie der Browser | Aus; Karten zeichnen ihre Orte auf Umrissen, die Kalzit mitbringt |
 
-Einen Proxy für diese ausgehenden Anfragen stellst du unter **Einstellungen** > **Ausgehende
+Einen Proxy für diese ausgehenden Anfragen stellst du unter **Verwaltung** > **Server** > **Ausgehende
 Verbindungen** ein ([Verwaltung](administration.md#ausgehende-verbindungen)). Hosts in deinem
 eigenen Netz kannst du dort als Ausnahmen eintragen, damit sie direkt erreicht werden.
 
 Zwei Dinge führen nach außen. Hilfelinks öffnen das eingebaute Handbuch, das in Kalzit enthalten
-ist; nur wenn ein Admin das Handbuch abschaltet (Einstellungen > Darstellung und Marke), öffnen sie
+ist; nur wenn ein Admin das Handbuch abschaltet (Verwaltung > Server > Darstellung und Marke), öffnen sie
 die Anleitung auf GitHub, die Internet braucht. Die Seite „Über Kalzit“ verlinkt Repository, Website und Sicherheitsrichtlinie als externe
 Links; der Lizenztext öffnet sich aus Kalzit selbst.
 
 ## Offline aktualisieren
 
 1. Lade auf einem Rechner mit Internet `kalzit-<version>-<platform>-<arch>.kalzit-update` vom
-   [GitHub-Release](https://github.com/MouseWerk/Kalzit/releases) herunter (`windows-x64`,
+   [GitHub-Release](https://github.com/Kalzit-dev/Kalzit/releases) herunter (`windows-x64`,
    `linux-x64` oder `linux-arm64`).
 2. Bring die Datei in dein Netz und melde dich als Server-Admin an.
 3. Öffne Verwaltung, Updates, **Offline-Update**, ziehe das Paket dorthin oder wähle die Datei.

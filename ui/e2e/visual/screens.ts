@@ -183,6 +183,20 @@ const EXTRA: Screen[] = [
       }
     },
   },
+  // Edit mode with the panel selected: the inspector's drawer over the canvas (issue #637).
+  {
+    name: "dashboard editing with the sheet",
+    path: (seed) => `/dashboards/${seed.world.dashboardId}?edit=true`,
+    signedOut: false,
+    ready: async (page, seed) => {
+      await expect(page.getByRole("heading", { name: seed.world.dashboardTitle })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+      const panel = page.locator('[data-panel-id="p1"]');
+      await expect(panel.locator(".panel-card__resize")).toBeVisible();
+      await panel.locator(".panel-card__title").click();
+      await expect(panel).toHaveAttribute("aria-current", "true");
+    },
+  },
   // A panel that failed: the marker in its header and its details, the icons at 16 px (D20).
   {
     name: "dashboard failed panels",

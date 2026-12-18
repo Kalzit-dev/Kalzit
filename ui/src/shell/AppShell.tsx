@@ -467,6 +467,7 @@ export function AppShell() {
             userId={me.id}
             orgId={currentOrg.id}
             placement="sidebar"
+            fitRef={navRef}
           />
         )}
         {/* On a narrow screen the account sits in the top bar, the handbook at the drawer's foot. */}

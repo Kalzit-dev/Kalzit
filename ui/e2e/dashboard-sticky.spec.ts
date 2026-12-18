@@ -113,14 +113,14 @@ for (const viewport of [
   });
 }
 
-// While editing, a selected panel's inspector floats over the panels in a drawer: the panels keep
-// the canvas' width, the drawer sticks under the toolbar while the page scrolls, and Escape
-// closes it with focus back on the panel.
+// While editing, a selected panel's inspector docks beside the panels in a column of its own
+// (owner decision 15 Dec): the panels' grid narrows by that column, the sheet sticks under the
+// toolbar while the page scrolls, and Escape closes it with focus back on the panel.
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 900, height: 720 },
 ]) {
-  test(`${viewport.width}x${viewport.height}, editing: the inspector's drawer floats over the panels and sticks under the toolbar`, async ({
+  test(`${viewport.width}x${viewport.height}, editing: the inspector docks beside the panels and sticks under the toolbar`, async ({
     page,
     world,
   }) => {
@@ -137,8 +137,15 @@ for (const viewport of [
     await expect(card).toHaveAttribute("aria-current", "true");
     const drawer = page.locator(".dash-inspector");
     await expect(drawer).toBeVisible();
+    // The grid gives the sheet's column and the gap before it, nothing more.
     const open = await grid.evaluate((element) => element.getBoundingClientRect().width);
-    expect(Math.abs(open - closed)).toBeLessThanOrEqual(0.5);
+    const taken = await page.locator(".dash-canvas").evaluate((canvas) => {
+      const sheet = canvas.querySelector(".dash-sheet");
+      const gap = Number.parseFloat(getComputedStyle(canvas).columnGap) || 0;
+      return (sheet?.getBoundingClientRect().width ?? 0) + gap;
+    });
+    expect(taken).toBeGreaterThan(0);
+    expect(Math.abs(closed - taken - open)).toBeLessThanOrEqual(1);
 
     const samples = await scrollInSteps(page);
     expectNoMovement(samples);

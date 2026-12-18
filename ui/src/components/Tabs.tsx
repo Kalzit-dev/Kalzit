@@ -8,6 +8,11 @@ export interface TabItem<K extends string> {
   count?: number | string | undefined;
   /** Shown, but it cannot be chosen now; the arrow keys pass over it. */
   disabled?: boolean | undefined;
+  /**
+   * A divider before this tab: it starts a second group (Alerting: what is used daily, then after
+   * the divider the setup of the delivery). Drawn for the eye only; the tabs stay one set.
+   */
+  divider?: boolean | undefined;
 }
 
 /**
@@ -85,7 +90,8 @@ export function Tabs<K extends string>({
       aria-label={label}
       onKeyDown={move}
     >
-      {tabs.map((tab) => (
+      {tabs.map((tab) => [
+        tab.divider === true ? <TabsDivider key={`${tab.key}-divider`} /> : null,
         <button
           key={tab.key}
           type="button"
@@ -106,8 +112,8 @@ export function Tabs<K extends string>({
               <span className="tabs__count">{tab.count}</span>
             </>
           )}
-        </button>
-      ))}
+        </button>,
+      ])}
     </div>
   );
 }
@@ -120,6 +126,8 @@ export interface TabLinkItem {
   params?: Record<string, string> | undefined;
   /** A count after the label: muted digits, never a colored badge. */
   count?: number | string | undefined;
+  /** A divider before this tab: it starts a second group (see `TabItem.divider`). */
+  divider?: boolean | undefined;
 }
 
 /**
@@ -149,7 +157,8 @@ export function TabLinks({
     .join(" ");
   return (
     <nav className={classes} aria-label={label}>
-      {items.map((item) => (
+      {items.map((item) => [
+        item.divider === true ? <TabsDivider key={`${item.key}-divider`} /> : null,
         <Link
           key={item.key}
           to={item.to}
@@ -164,10 +173,15 @@ export function TabLinks({
               <span className="tabs__count">{item.count}</span>
             </>
           )}
-        </Link>
-      ))}
+        </Link>,
+      ])}
     </nav>
   );
+}
+
+/** A thin neutral line between two groups of tabs, for the eye only. */
+function TabsDivider() {
+  return <span className="tabs__divider" aria-hidden="true" />;
 }
 
 /** The panel of the chosen tab of a `Tabs` with the same `idBase`. */

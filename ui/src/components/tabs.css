@@ -25,7 +25,7 @@
     background: var(--bg-hover);
   }
 
-  /* A tab that is a link (TabLinks): no underline. */
+  /* A tab that is a link (TabLinks, NavTabs): no underline. */
   a.tabs__tab {
     text-decoration: none;
   }
@@ -83,6 +83,16 @@
     .tabs__tab:focus-visible {
       outline-offset: calc(var(--focus-ring-width) * -1);
     }
+  }
+
+  /* Between two groups of tabs: a thin neutral line as tall as a tab's text, never a color. */
+  .tabs__divider {
+    flex: none;
+    align-self: center;
+    width: var(--border-width);
+    height: var(--font-size-md);
+    margin-inline: var(--space-2);
+    background: var(--border-strong);
   }
 
   /* A count in a tab: muted digits, no colored badge. */

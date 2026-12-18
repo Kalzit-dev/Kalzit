@@ -71,7 +71,7 @@ describe("layout guards", () => {
   });
 
   it("stacks only fields in a narrow settings section; switches stay beside their text", () => {
-    expect(value("features/settings/settings.css", ".settings-main", "container")).toContain(
+    expect(value("features/settings/settings.css", ".settings-column", "container")).toContain(
       "settings-main / inline-size",
     );
     const narrow = rules("features/settings/settings.css").filter((rule) =>
@@ -126,6 +126,25 @@ describe("layout guards", () => {
         "border-radius",
       ),
     ).toContain("var(--radius-md-inner) 0 0 var(--radius-md-inner)");
+  });
+
+  it("keeps the hidden texts of a sidebar row inside the scrolling navigation", () => {
+    // `.visually-hidden` and the rail's hidden labels are absolute: the row is their frame.
+    expect(value("styles/components.css", ".nav-link", "position")).toContain("relative");
+    // The Pinned heading is hidden in the rail: its section is its frame.
+    expect(value("shell/shellUx.css", ".shell__pins", "position")).toContain("relative");
+  });
+
+  it("draws the First steps check inside its circle", () => {
+    const css = "shell/shellUx.css";
+    // A 1rem circle with a border on each side leaves less than 1rem for the icon: the circle is
+    // a step larger, the check keeps the full size (12 px only for icons drawn for it).
+    expect(value(css, ".setup__mark", "width")).toContain("var(--space-5)");
+    expect(value(css, ".setup__mark", "border")).toContain(
+      "var(--border-width) solid var(--border-strong)",
+    );
+    expect(value(css, ".setup__mark .icon", "width")).toEqual(["var(--icon-size)"]);
+    expect(value(css, ".setup__mark .icon", "height")).toEqual(["var(--icon-size)"]);
   });
 
   it("drops the catalog status separators where the line wraps", () => {

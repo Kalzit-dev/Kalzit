@@ -9,8 +9,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
 import { Icon, type IconName } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { getPanel } from "../../panels/registry";
@@ -315,21 +315,14 @@ function AddPopover({
       aria-label={t("toolbar.add")}
       onKeyDown={onKeyDown}
     >
-      <label className="visually-hidden" htmlFor={searchId}>
-        {t("toolbar.add.search")}
-      </label>
-      <div className="time-picker__search">
-        <Icon name="search" />
-        <Input
-          ref={searchRef}
-          id={searchId}
-          type="search"
-          placeholder={t("toolbar.add.search")}
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-          autoComplete="off"
-        />
-      </div>
+      <ListSearch
+        ref={searchRef}
+        id={searchId}
+        label={t("toolbar.add.search")}
+        value={query}
+        onChange={setQuery}
+        autoComplete="off"
+      />
       {tiles.length === 0 ? null : (
         <>
           <p className="dash-add__heading">{t("toolbar.add.visualization")}</p>

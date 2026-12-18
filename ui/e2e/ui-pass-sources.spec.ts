@@ -1,5 +1,6 @@
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
+import { loadSourceRow } from "./support/ui";
 
 /**
  * The data source list of the 0.8.6 UI pass (docs/quality/ui/ui-pass-086.md, batch E): the table
@@ -14,7 +15,7 @@ for (const width of [1280, 1024]) {
       await signInOwner(page, "de");
       await page.goto("/data-sources");
       const table = page.getByRole("table");
-      await expect(table.getByText(world.sourceName, { exact: true })).toBeVisible();
+      await loadSourceRow(page, table.getByText(world.sourceName, { exact: true }), "de");
       const sizes = await table.evaluate((element) => {
         const frame = element.parentElement as HTMLElement;
         return {
@@ -46,8 +47,12 @@ test.describe("the data source list on a phone", () => {
     for (const gap of widths) {
       expect(Math.abs(gap)).toBeLessThanOrEqual(1);
     }
-    const add = page.getByRole("link", { name: t("datasources.add", {}, "de") });
-    const trash = page.getByRole("link", { name: t("datasources.trash.link", {}, "de") });
+    // Exact names: other specs make sources named after the trash ("Papierkorb ...").
+    const add = page.getByRole("link", { name: t("datasources.add", {}, "de"), exact: true });
+    const trash = page.getByRole("link", {
+      name: t("datasources.trash.link", {}, "de"),
+      exact: true,
+    });
     const [a, b] = [await add.boundingBox(), await trash.boundingBox()];
     expect(a).not.toBeNull();
     expect(b).not.toBeNull();

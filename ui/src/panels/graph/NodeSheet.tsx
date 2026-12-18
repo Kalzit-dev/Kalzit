@@ -107,6 +107,7 @@ export function NodeSheet({
   return (
     <section
       className="graph__details"
+      data-layout="pane"
       aria-label={
         node === undefined ? t("graph.sheet.label") : t("graph.details", { name: node.caption })
       }
