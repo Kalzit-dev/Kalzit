@@ -7,7 +7,7 @@ Kalzit has two sets of pictures, both taken by Playwright against the real binar
 | Guide screenshots | `ui/e2e/screenshots/readme.shots.ts` (`npm run screenshots`) | committed here, in `docs/screenshots/` |
 | Gallery renders for the README and the website | `ui/e2e/gallery/gallery.shots.ts` (`npm run gallery`) | the artifact `kalzit-gallery` of the gallery workflow; the WebP files are committed in `docs/screenshots/gallery/` |
 
-All pictures are taken at desktop size; there are no phone captures.
+Guide screenshots are taken at desktop size; the gallery adds two phone captures (390 px wide).
 
 ## Guide screenshots
 
@@ -66,25 +66,109 @@ WebP (quality 90), mostly in dark and light:
 | `plugins-trust-*` | "Signature and trust" with the publisher key |
 | `plugins-catalog-*` | the catalog tab, from a stubbed catalog answer (see below) |
 | `dashboard-plugin-panel-*` | four panels of the example panel plugin "KPI tile" and a time series |
+| `graph-algorithms-*` | the panel editor on the Steps tab: PageRank and Louvain as steps, "Show as size" and "Color per community" set |
+| `graph-communities-*` | the same panel on its dashboard, sized by PageRank and colored per community |
+| `graph-pattern-*` | an analysis with the pattern builder (server, leaf, spine) and its result graph |
+| `graph-timebar-*` | the time bar on a graph: links by the day they were patched, a range picked |
+| `graph-path-*` | a shortest path between two servers, with the path sheet |
+| `trace-waterfall-*` | a 22-span trace as a waterfall next to the service map step |
+| `documents-projection-*` | MongoDB documents next to their projection to a table |
+| `explore-projection-*` | Explore on MongoDB with the projection step |
+| `explore-table-*` | Explore with a SQL result in the table view |
+| `alerting-rules-*` | the alert rule list with one firing rule expanded |
+| `alerting-rule-*` | the firing rule's page with its preview |
+| `reports-list-*` | three scheduled reports |
+| `reports-editor-*` | the editor of a daily report with its summary |
+| `dashboard-edit-*` | a dashboard in edit mode with the panel side sheet |
+| `data-sources-*` | the data source list, every source connected |
+| `sharing-*` | the share dialog of a dashboard |
+| `roles-*` | Organization > Roles |
+| `server-settings-*` | Server settings |
+| `phone-dashboard-*` | the site overview at 390 x 844 (three times the device scale, 1170 x 2532 pixels) |
+| `phone-graph-*` | the topology graph at 390 x 844 |
+
+Alerting and reports are shown as they are on `main`: the redesigned screens of 0.8.9 sit behind
+the area switches `alerting` and `reports` (`ui/src/lib/switches.ts`), which are off, so the
+gallery shows the current list and editor pages. When a switch turns on, the scenes pick up the new
+screens; check their crops then.
 
 The AI scenes talk to a stand-in for a local model server (`ui/e2e/gallery/assistant.ts`, an
 OpenAI-compatible endpoint on Ollama's port when it is free) that answers the connection test,
 explanations, summaries and the tool calls of Ask; every figure in its answers is computed from
 the gallery's SQLite file. The plugin scenes install the test plugin (`KALZIT_E2E_PLUGIN_BINARY`)
 as two fictional data source plugins and the example panel plugin `examples/plugins/panel-kpi`,
-all signed with a publisher key the run makes and trusts (publisher `basalt.example`). The catalog
-scene is stubbed: Kalzit loads a catalog only over HTTPS with a certificate the system trusts,
-which the run cannot give its own server, so the browser gets a made-up answer of
+all signed with a publisher key the run makes and trusts (publisher `basalt.example`). The
+catalog scene is stubbed: Kalzit loads a catalog only over HTTPS with a certificate the system
+trusts, which the run cannot give its own server, so the browser gets a made-up answer of
 `GET /api/admin/plugin-catalog` for a list signed by that key; the server never loads a list.
+
+The trace scene reads from a stand-in for the Jaeger query API (`ui/e2e/gallery/traces.ts`, on
+Jaeger's port 16686 when it is free) with five invented traces of an operations portal; the
+alerting and reports scenes use a plain SMTP and webhook receiver (`ui/e2e/gallery/inbox.ts`) so
+the mail server and the contact point are set up and nothing leaves the machine. The scenes
+added in 0.8.9 are seeded in `ui/e2e/gallery/more.ts`.
+
+The browser sees run addresses and moments the way a real site would show them: answers of the
+data source list and of the AI settings replace the run's local addresses and paths with
+`*.basalt.example` names (the model server shows as `ollama.basalt.example:11434`, the gateway
+as `llm-gateway.basalt.example:4000`), and times of runs, rules, reports and chats are shifted to
+the gallery's fixed moment (20 Oct 2026, 14:00 UTC). The server itself is not changed.
+
+Every shot waits until the page stopped changing instead of a fixed pause: requests done, fonts
+loaded, nothing busy, no running finite animation, no graph layout settling, and two captures two
+frames apart that are equal.
 
 The README and the gallery page of the website show the same files: the WebP renders live in
 `gallery/` here, and the website keeps copies of them in `src/assets/gallery/`. After a rerun, copy
-the WebP files of the artifact into both places (the PNG files are not committed):
+the WebP files and `crops.json` of the artifact into both places (the PNG files are not
+committed):
 
 ```sh
 gh run download <run-id> --name kalzit-gallery --dir <folder>
-cp <folder>/*.webp docs/screenshots/gallery/
+cp <folder>/*.webp <folder>/crops.json docs/screenshots/gallery/
 ```
+
+### Crops for the website
+
+Next to the images the run writes `crops.json`: close-ups of single parts of a shot, as
+coordinates, so the website cuts them from the same picture instead of keeping its own captures.
+
+```json
+{
+  "version": 1,
+  "shots": { "graph-inspector-dark": { "width": 3200, "height": 2000, "scheme": "dark" } },
+  "crops": [
+    {
+      "id": "node-details-dark",
+      "shot": "graph-inspector-dark",
+      "scheme": "dark",
+      "x": 2310, "y": 412, "w": 860, "h": 1180,
+      "alt": { "en": "...", "de": "..." }
+    }
+  ]
+}
+```
+
+`x`, `y`, `w` and `h` are pixels of the full-resolution shot (the same for its PNG and WebP). Each
+crop is measured from the element on the page when the shot is taken, so it moves with the
+layout; a run fails when a crop's element is missing or the crop gets smaller than 200 x 120
+pixels. Crops: `node-details`, `path-panel`, `stage-preview`, `result-steps`, `algorithm-steps`,
+`pattern-builder`, `time-bar`, `path-sheet`, `waterfall`, `service-map`, `document-types`,
+`projection-table`, `projection-step`, `explore-table`, `alert-rules`, `alert-rule-sentence`,
+`report-sentence`, `edit-sheet`, `source-list`, each in dark and light.
+
+### Each release
+
+The website shows the published release only, so the set is taken from the release tag:
+
+1. After the tag, run the gallery workflow on it and download the artifact (commands below).
+2. Commit the WebP files and `crops.json` into `docs/screenshots/gallery/` here (a docs PR).
+3. In `kalzit-website`, copy the same WebP files and `crops.json` into `src/assets/gallery/`. The
+   site builds its close-ups from `crops.json`; it should refuse to build when a crop lies outside
+   its picture or names a shot it does not have.
+
+`KALZIT_GALLERY_DEBUG=1` also writes an accessibility snapshot of every shot to `debug/` and only
+warns about a missing crop instead of failing, for working on scenes.
 
 ### Run it
 
