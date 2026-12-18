@@ -175,6 +175,20 @@ async function openPage(
     const body: unknown = JSON.parse(siteAddresses(await response.text()));
     await route.fulfill({ response, json: atGalleryTime(body, Date.now()) });
   });
+  // The model server stand-in listens on the loopback name; the pictures show it as a machine of
+  // the site, the way an administrator would enter it there. Only the text and times change.
+  await context.route(/\/api\/(admin|orgs\/[^/]+)\/ai(\/|\?|$)/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    if (!(response.headers()["content-type"] ?? "").includes("application/json")) {
+      return route.fulfill({ response });
+    }
+    const text = (await response.text())
+      .replace(/localhost:\d+/g, "ollama.basalt.example:11434")
+      .replace(/127\.0\.0\.1:\d+/g, "llm-gateway.basalt.example:4000");
+    // Registered after the time routes above, so this one also moves the times (chats, checks).
+    await route.fulfill({ response, json: atGalleryTime(JSON.parse(text), Date.now()) });
+  });
   // AI usage is counted per calendar day: the days of the run become the gallery's days.
   await context.route(/\/api\/(admin|orgs\/[^/]+)\/ai\/usage(\?|$)/, async (route) => {
     const response = await route.fetch();
@@ -323,15 +337,44 @@ function writeManifest(
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-/** Settles the page (requests, fonts, charts), hides focus and pointer, and saves the PNG. */
-async function shoot(page: Page, name: string, crops: Crop[] = []): Promise<void> {
+/**
+ * Waits until the page stopped changing: requests done, fonts loaded, nothing busy, no running
+ * finite animation, no graph layout settling, and two captures two frames apart that are equal
+ * (charts and the graph renderer draw on canvases the DOM does not report on).
+ */
+async function settled(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await expect(page.getByText(t("graphCanvas.layout.settling"))).toHaveCount(0);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => {
+      const end = animation.effect?.getComputedTiming().endTime;
+      return animation.playState !== "running" || end === Number.POSITIVE_INFINITY;
+    }),
+  );
+  const frames = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  let previous = await page.screenshot({ scale: "css" });
+  for (let attempt = 0; attempt < 40; attempt++) {
+    await frames();
+    const next = await page.screenshot({ scale: "css" });
+    if (next.equals(previous)) return;
+    previous = next;
+  }
+  throw new Error("the page kept changing for 40 captures");
+}
+
+/** Settles the page, hides focus and pointer, and saves the PNG. */
+async function shoot(page: Page, name: string, crops: Crop[] = []): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.mouse.move(0, 0);
-  // Charts and the graph renderer draw on the next frames after the last data arrived.
-  await page.waitForTimeout(600);
+  await settled(page);
   const viewport = page.viewportSize() ?? { width: 1600, height: 1000 };
   const scale = await page.evaluate(() => window.devicePixelRatio);
   const width = Math.round(viewport.width * scale);
@@ -1098,18 +1141,29 @@ async function ensureAssistant(): Promise<void> {
   const owner = await Api.signIn(OWNER.email, OWNER.password);
   try {
     const list = (await (await owner.context.get("/api/admin/ai/providers")).json()) as {
-      items: { id: string; baseUrl: string; updatedAt: number }[];
+      items: { id: string; name: string; baseUrl: string; updatedAt: number }[];
     };
     for (const provider of list.items) {
-      if (provider.baseUrl === assistant.baseUrl) continue;
+      const baseUrl = provider.name === GATEWAY ? gatewayUrl(assistant) : assistant.baseUrl;
+      if (provider.baseUrl === baseUrl) continue;
       const moved = await owner.context.patch(`/api/admin/ai/providers/${provider.id}`, {
-        data: { baseUrl: assistant.baseUrl, expectedUpdatedAt: provider.updatedAt },
+        data: { baseUrl, expectedUpdatedAt: provider.updatedAt },
       });
       expect(moved.ok(), await moved.text()).toBe(true);
     }
   } finally {
     await owner.dispose();
   }
+}
+
+const GATEWAY = "LiteLLM gateway";
+
+/**
+ * The gateway reaches the same stand-in by the loopback address instead of its name, so the
+ * pictures can tell the two apart (see the AI route in openPage).
+ */
+function gatewayUrl(stand: Assistant): string {
+  return stand.baseUrl.replace("//localhost:", "//127.0.0.1:");
 }
 
 /**
@@ -1129,8 +1183,8 @@ async function seedAi(owner: Api, sql: string, dbFile: string): Promise<string[]
       leavesNetwork: "no",
     },
     {
-      name: "LiteLLM gateway",
-      baseUrl: assistant.baseUrl,
+      name: GATEWAY,
+      baseUrl: gatewayUrl(assistant),
       model: "gpt-4.1-mini",
       isDefault: false,
       leavesNetwork: "yes",
@@ -2009,12 +2063,21 @@ for (const scheme of SCHEMES) {
     const steps = page.getByRole("region", { name: t("analysis.steps.title"), exact: true });
     const pageRank = steps.getByRole("listitem", { name: t("analysis.steps.number", { n: 1 }) });
     const louvain = steps.getByRole("listitem", { name: t("analysis.steps.number", { n: 2 }) });
-    await pageRank
-      .getByRole("button", { name: t("graphSteps.algo.useSize"), exact: true })
-      .click({ timeout: 60_000 });
-    await louvain
-      .getByRole("button", { name: t("graphSteps.algo.useGroups"), exact: true })
-      .click({ timeout: 60_000 });
+    // The first scheme saves the panel with both rules; each click adds a rule, so the second
+    // scheme only clicks what is not there yet.
+    await expect(
+      louvain.getByRole("button", { name: t("graphSteps.algo.useGroups"), exact: true }),
+    ).toBeVisible({ timeout: 60_000 });
+    if ((await page.getByText(/Size by pagerank/).count()) === 0) {
+      await pageRank
+        .getByRole("button", { name: t("graphSteps.algo.useSize"), exact: true })
+        .click({ timeout: 60_000 });
+    }
+    if ((await page.getByText(/^Color: community/).count()) === 0) {
+      await louvain
+        .getByRole("button", { name: t("graphSteps.algo.useGroups"), exact: true })
+        .click({ timeout: 60_000 });
+    }
     await expect(page.getByText(t("graphCanvas.layout.settling"))).toHaveCount(0);
     // The list from its first step.
     await steps.evaluate((element) => {
@@ -2022,7 +2085,6 @@ for (const scheme of SCHEMES) {
         node.scrollTop = 0;
       }
     });
-    await page.waitForTimeout(1_500);
     await shoot(page, `graph-algorithms-${scheme}`, [
       {
         id: "algorithm-steps",
@@ -2035,10 +2097,14 @@ for (const scheme of SCHEMES) {
     ]);
     // Kept: the panel on the dashboard, sized by PageRank and colored per community.
     await page.getByRole("button", { name: t("dashboards.editor.apply"), exact: true }).click();
-    await page.getByRole("button", { name: t("dashboards.save"), exact: true }).click();
-    const save = page.getByRole("dialog", { name: t("dashboards.save.title") });
-    if (await save.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await save.getByRole("button", { name: /^Save/ }).last().click();
+    const saveButton = page.getByRole("button", { name: t("dashboards.save"), exact: true });
+    if (await saveButton.isEnabled()) {
+      await saveButton.click();
+      const save = page.getByRole("dialog", { name: t("dashboards.save.title") });
+      await expect(save.or(saveButton.and(page.locator(":disabled")))).toBeVisible();
+      if (await save.isVisible()) {
+        await save.getByRole("button", { name: /^Save/ }).last().click();
+      }
     }
     await expect(
       page.getByRole("button", { name: t("dashboards.save"), exact: true }),
@@ -2049,7 +2115,6 @@ for (const scheme of SCHEMES) {
     );
     const ranked = card(page, ANALYSIS_PANEL);
     await graphDrawn(ranked, ANALYSIS_PANEL);
-    await page.waitForTimeout(1_500);
     await noEmptyPanels(page);
     await shoot(page, `graph-communities-${scheme}`);
     await page.context().close();
@@ -2080,7 +2145,6 @@ for (const scheme of SCHEMES) {
       .locator(".pattern")
       .first()
       .evaluate((element) => element.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(800);
     await shoot(page, `graph-pattern-${scheme}`, [
       {
         id: "pattern-builder",
@@ -2111,13 +2175,12 @@ for (const scheme of SCHEMES) {
     for (let i = 0; i < 14; i++) await page.keyboard.press("Shift+ArrowLeft");
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(1_500);
+    await settled(page);
     // The range stays as a filter; reopen the bar when it closed with the focus.
     if (!(await bar.isVisible())) {
       await panel.getByRole("button", { name: t("graphCanvas.time.button"), exact: true }).click();
     }
     await expect(bar).toBeVisible();
-    await page.waitForTimeout(1_000);
     await shoot(page, `graph-timebar-${scheme}`, [
       {
         id: "time-bar",
@@ -2160,7 +2223,6 @@ for (const scheme of SCHEMES) {
       exact: true,
     });
     await expect(sheet.getByRole("button", { name: /^Path 1: / })).toBeVisible();
-    await page.waitForTimeout(1_000);
     await shoot(page, `graph-path-${scheme}`, [
       {
         id: "path-sheet",
@@ -2312,7 +2374,7 @@ for (const scheme of SCHEMES) {
       .getByRole("button")
       .first()
       .click();
-    await page.waitForTimeout(800);
+    await expect(page.getByText(/since \d{1,2}:\d{2}/).first()).toBeVisible();
     await shoot(page, `alerting-rules-${scheme}`, [
       {
         id: "alert-rules",
@@ -2330,7 +2392,6 @@ for (const scheme of SCHEMES) {
     const preview = page.getByRole("complementary", { name: "Preview" });
     await preview.getByRole("button").first().click();
     await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(800);
     await shoot(page, `alerting-rule-${scheme}`, [
       {
         id: "alert-rule-sentence",
@@ -2379,7 +2440,6 @@ for (const scheme of SCHEMES) {
     await expect(power).toHaveAttribute("aria-current", "true");
     const sheet = page.locator(".dash-inspector");
     await expect(sheet).toBeVisible();
-    await page.waitForTimeout(800);
     await shoot(page, `dashboard-edit-${scheme}`, [
       {
         id: "edit-sheet",
@@ -2456,7 +2516,6 @@ for (const scheme of SCHEMES) {
       await page.keyboard.press("Escape");
       await expect(selection).toBeHidden();
     }
-    await page.waitForTimeout(1_000);
     await shoot(page, `phone-graph-${scheme}`);
     await page.context().close();
   });

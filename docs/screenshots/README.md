@@ -97,7 +97,11 @@ OpenAI-compatible endpoint on Ollama's port when it is free) that answers the co
 explanations, summaries and the tool calls of Ask; every figure in its answers is computed from
 the gallery's SQLite file. The plugin scenes install the test plugin (`KALZIT_E2E_PLUGIN_BINARY`)
 as two fictional data source plugins and the example panel plugin `examples/plugins/panel-kpi`,
-all signed with a publisher key the run makes and trusts (publisher `basalt.example`).
+all signed with a publisher key the run makes and trusts (publisher `basalt.example`). The
+catalog scene is stubbed: Kalzit loads a catalog only over HTTPS with a certificate the system
+trusts, which the run cannot give its own server, so the browser gets a made-up answer of
+`GET /api/admin/plugin-catalog` for a list signed by that key; the server never loads a list.
+
 The trace scene reads from a stand-in for the Jaeger query API (`ui/e2e/gallery/traces.ts`, on
 Jaeger's port 16686 when it is free) with five invented traces of an operations portal; the
 alerting and reports scenes use a plain SMTP and webhook receiver (`ui/e2e/gallery/inbox.ts`) so
@@ -105,12 +109,14 @@ the mail server and the contact point are set up and nothing leaves the machine.
 added in 0.8.9 are seeded in `ui/e2e/gallery/more.ts`.
 
 The browser sees run addresses and moments the way a real site would show them: answers of the
-data source list replace the run's local addresses and paths with `*.basalt.example` names, and
-times of runs, rules and reports are shifted to the gallery's fixed moment (20 Oct 2026, 14:00
-UTC). The server itself is not changed. The catalog
-scene is stubbed: Kalzit loads a catalog only over HTTPS with a certificate the system trusts,
-which the run cannot give its own server, so the browser gets a made-up answer of
-`GET /api/admin/plugin-catalog` for a list signed by that key; the server never loads a list.
+data source list and of the AI settings replace the run's local addresses and paths with
+`*.basalt.example` names (the model server shows as `ollama.basalt.example:11434`, the gateway
+as `llm-gateway.basalt.example:4000`), and times of runs, rules, reports and chats are shifted to
+the gallery's fixed moment (20 Oct 2026, 14:00 UTC). The server itself is not changed.
+
+Every shot waits until the page stopped changing instead of a fixed pause: requests done, fonts
+loaded, nothing busy, no running finite animation, no graph layout settling, and two captures two
+frames apart that are equal.
 
 The README and the gallery page of the website show the same files: the WebP renders live in
 `gallery/` here, and the website keeps copies of them in `src/assets/gallery/`. After a rerun, copy
