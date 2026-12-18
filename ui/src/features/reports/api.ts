@@ -15,6 +15,7 @@ import type {
   ReportPreview,
   ReportRun,
   ReportsStatus,
+  ReportTakeover,
 } from "../../api/generated/shapes";
 import { orgPath, send } from "../datasources/api";
 
@@ -37,6 +38,7 @@ export type {
   ReportPreview,
   ReportRun,
   ReportsStatus,
+  ReportTakeover,
   RunStatus,
   Schedule,
   Weekday,
@@ -181,6 +183,24 @@ export async function setReportPaused(
 ): Promise<Report> {
   const value = await send("POST", path(orgId, id, paused ? "pause" : "resume"), { version });
   return expectShape(value, isReport, "report");
+}
+
+/**
+ * Takes over a suspended report on the version the caller saw (`409 version_conflict`
+ * otherwise): the caller becomes its creator, and recipients who may no longer get it are
+ * dropped and counted.
+ */
+export async function takeOverReport(
+  orgId: string,
+  id: string,
+  version: number,
+): Promise<ReportTakeover> {
+  const value = await send("POST", path(orgId, id, "takeover"), { version });
+  return expectShape(value, isTakeover, "report takeover");
+}
+
+function isTakeover(value: unknown): value is ReportTakeover {
+  return isRecord(value) && isReport(value.report) && typeof value.recipientsRemoved === "number";
 }
 
 /**

@@ -218,7 +218,7 @@ export function Waterfall({
   const parents = rows.filter((row) => row.children > 0);
   const errors = trace.errors;
   return (
-    <div className="trace">
+    <div className="trace-waterfall">
       {compact ? null : (
         <dl className="trace-facts">
           <div>
@@ -309,6 +309,7 @@ export function Waterfall({
             ref={gridRef}
             className={compact ? "trace-grid trace-grid--narrow" : "trace-grid"}
             data-errors={errors > 0 ? "" : undefined}
+            data-scroll-nested="the waterfall scrolls its rows and draws only those in view; the trace around it scrolls only in a frame lower than the waterfall's least height"
             role="treegrid"
             aria-label={title}
             aria-rowcount={visible.length + 1}

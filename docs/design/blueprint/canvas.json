@@ -449,6 +449,14 @@
       "w": 1440,
       "x": 68400,
       "y": 0
+    },
+    "GraphTouch.dc.html": {
+      "expand": "fill",
+      "h": 17400,
+      "title": "Graph canvas on touch (phone audit D8, draft for approval)",
+      "w": 1440,
+      "x": 69920,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -525,7 +533,8 @@
     "UiSite.dc.html",
     "Redesign089.dc.html",
     "Start089.dc.html",
-    "Kubernetes.dc.html"
+    "Kubernetes.dc.html",
+    "GraphTouch.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"

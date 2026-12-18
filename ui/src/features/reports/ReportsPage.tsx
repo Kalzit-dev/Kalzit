@@ -27,6 +27,7 @@ import {
 } from "./api";
 import { formatsText, hasProblem, reachable, recipientsText, scheduleText } from "./model";
 import { FullNote, hasListProblem, ReportList } from "./ReportList";
+import { useTakeover } from "./ReportTakeover";
 import { codeText, reportErrorText } from "./reasons";
 import { REPORT_FILTERS, type ReportFilter, type ReportsSearch } from "./routes";
 import { ReportsFrame, StateLabel, useReports, useReportTime } from "./shared";
@@ -133,6 +134,7 @@ export function ReportsPage() {
   };
 
   const reportEntries = useReportMenuEntries();
+  const takeover = useTakeover();
   const propsOf = (report: Report): ReportMenuProps => ({
     report,
     canWrite,
@@ -225,8 +227,10 @@ export function ReportsPage() {
           entries={(report) => reportEntries(propsOf(report))}
           rowMenu={rowMenu}
           menuLabel={(report) => t("reports.menu.label", { name: report.name })}
+          takeover={(report) => (takeover.can(report) ? () => takeover.start(report) : undefined)}
         />
         {dialogs}
+        {takeover.dialog}
       </ReportsFrame>
     );
   }
