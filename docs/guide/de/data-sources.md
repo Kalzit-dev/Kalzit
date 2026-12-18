@@ -173,10 +173,10 @@ ClickHouse wird mit SQL über seine HTTP-Schnittstelle abgefragt (Port 8123 oder
 als Art **ClickHouse (natives Protokoll)** über sein natives Protokoll (Port 9000 oder 9440 mit TLS).
 Schreibe die Abfrage wie bei den anderen SQL-Quellen, mit der
 eigenen Syntax von ClickHouse (`FINAL`, `PREWHERE`, `ARRAY JOIN`); die Makros (`$__timeFilter(t)`,
-`$__interval`, ...) und Variablen erreichen ClickHouse als Abfrageparameter, nie als Text. Kalzit
+`$__interval`, …) und Variablen erreichen ClickHouse als Abfrageparameter, nie als Text. Kalzit
 schickt jede Abfrage mit `readonly=1`, fügt das Ergebnisformat selbst hinzu und lehnt
 `SETTINGS`- und `FORMAT`-Klauseln sowie Tabellenfunktionen ab, die Dateien lesen oder andere Server
-erreichen (`file`, `url`, `s3`, `remote`, `mysql`, ...). Nutze `--` für Kommentare. Kalzit schickt
+erreichen (`file`, `url`, `s3`, `remote`, `mysql`, …). Nutze `--` für Kommentare. Kalzit schickt
 das Zeitlimit für Abfragen als `max_execution_time` und bittet den Server, eine Abfrage zu stoppen,
 wenn Kalzit die Verbindung trennt. Ein Benutzer, dessen Profil schon `readonly = 1` ist, muss erlauben, dass sich
 diese beiden Einstellungen ändern (`changeable_in_readonly`), oder `readonly = 2` verwenden.
@@ -216,7 +216,7 @@ Oracle Database wird mit SQL abgefragt und braucht keinen Oracle Client: Kalzit 
 Netzwerkprotokoll von Oracle selbst, unter Windows und Linux. Gib den **Dienstnamen** ein (etwa
 `FREEPDB1`). Jede Abfrage läuft in einer schreibgeschützten Transaktion, die danach zurückgerollt
 wird; Datenbank-Links (`table@link`), Texte in `q'...'` und Pakete, die das Netzwerk oder Dateien
-erreichen (`UTL_HTTP`, `UTL_FILE`, `DBMS_XMLGEN`, ...), werden abgelehnt. Schreibe die
+erreichen (`UTL_HTTP`, `UTL_FILE`, `DBMS_XMLGEN`, …), werden abgelehnt. Schreibe die
 Zeilengrenze als `FETCH FIRST 100 ROWS ONLY`. Zeiten werden als UTC gelesen. Kalzit folgt keiner
 Umleitung eines Listeners an eine andere Adresse und spricht keine native Netzwerkverschlüsselung
 von Oracle; schalte **TLS verwenden** (TCPS) ein, was empfohlen ist: über einfaches TCP lässt sich
@@ -251,7 +251,7 @@ Im Abfrage-Editor wählst du die **Sprache** je Abfrage. In Flux übernehmen `v.
 eigenen Werkzeugen von InfluxDB; InfluxQL hat `$__timeFilter` und `GROUP BY time($__interval)`; SQL
 hat die SQL-Makros. Variablen stehen innerhalb von Strings (`r.host == "$host"`, `host = '$host'`).
 Kalzit lehnt Flux ab, das schreibt (`to`, `wideTo`, in jeder Schreibweise), Pakete importiert, die
-andere Systeme erreichen (`http`, `sql`, `csv`, ...), oder mit einem Alias importiert, und Flux, das
+andere Systeme erreichen (`http`, `sql`, `csv`, …), oder mit einem Alias importiert, und Flux, das
 `host` oder `token` nennt (lies so eine Spalte als `r.host`), und InfluxQL, das etwas anderes ist als
 ein `SELECT` ohne `INTO` oder ein `SHOW`. Reihen werden zu einer Zeitreihe mit einer Linie je Reihe,
 beschriftet mit ihren Tags.

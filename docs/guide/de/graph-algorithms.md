@@ -71,7 +71,7 @@ Speicher, Schritte gleichzeitig, Pfade und Zyklen, Top-k, Vorschläge); eine Org
 ## Ergebnisse auf der Zeichenfläche
 
 Was ein Schritt findet, wird eine Property der Knoten (`pagerank`, `community`, `core`,
-`distance`, ...) oder Kanten (`bridge`); Stilregeln, Variablen, Filter-Schritte, Tabellen und
+`distance`, …) oder Kanten (`bridge`); Stilregeln, Variablen, Filter-Schritte, Tabellen und
 Alert-Regeln lesen sie wie jede andere Property. Im Panel-Editor bietet die Karte eines Schritts:
 
 - **Als Größe zeigen**: legt die Stilregel „Größe nach Wert“ an, von 5 bis 17 px über die Werte im

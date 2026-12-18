@@ -38,7 +38,7 @@ Eigentümer haben es; eigene Rollen können es bekommen.
 - **Link in der Organisation** kopiert die Adresse, auf Wunsch mit dem Zeitraum (**Relativ** oder
   **Fest**), den Variablen oder **Nur dieses Panel**. Wer ihn öffnet, meldet sich an und sieht das
   Dashboard mit den eigenen Rechten; der Link gibt niemandem mehr Rechte.
-- **Öffentlicher Link** legt das **Größte Zeitfenster** fest, womit der Link **Startet mit**, die
+- **Öffentlicher Link** legt **Größtes Zeitfenster** fest, womit der Link **Startet mit**, die
   **Variablen, fest** und den Ablauf, dann **Öffentlichen Link erstellen**. Die Adresse steht nur
   in diesem Moment da: Kalzit speichert sie nicht lesbar; geht sie verloren, erstelle einen neuen
   Link.
@@ -60,7 +60,7 @@ Anmerkungen oder Links zu anderen Dashboards und Seiten.
 - Ein Link läuft immer ab (Standard nach 30 Tagen, höchstens nach der längsten Laufzeit des
   Servers). Den Ablauf kannst du später ändern (**Ablauf ändern**).
 - Die Abfragen der Panels laufen mit **deinen** Rechten in dem Moment, in dem jemand den Link
-  öffnet. `Verlierst du das Recht `dashboards:public`, das Leserecht am Dashboard` oder das Abfragerecht an einer seiner
+  öffnet. Verlierst du das Recht `dashboards:public`, das Leserecht am Dashboard oder das Abfragerecht an einer seiner
   Datenquellen, oder verlässt du die Organisation, ist der Link **ausgesetzt**; er geht wieder,
   sobald sich das ändert, bis er abläuft. Ausgesetzt ist er auch, solange das Dashboard im
   Papierkorb liegt oder öffentliches Teilen aus ist.
@@ -79,7 +79,7 @@ Variablen in Kalzits Datenbank, in ihrer eigenen Form (Tabelle, Dokumente oder G
 - Einen **internen** Snapshot sehen Mitglieder deiner Organisation, die das Dashboard lesen
   dürfen. Anlegen braucht das Recht, das Dashboard zu teilen (`dashboards:share`).
 - Ein **öffentlicher** Snapshot hat einen Link wie ein öffentlicher Link, braucht
-  `dashboards:public` und ist in denselben Fällen ausgesetzt.`
+  `dashboards:public` und ist in denselben Fällen ausgesetzt.
 - Ein Snapshot darf höchstens so groß sein, wie der Server erlaubt (Standard 10 MB), und läuft
   immer ab: ein interner standardmäßig nach 7 Tagen, ein öffentlicher nach 30 Tagen.
 - Eine Organisation hält höchstens 500 Snapshots mit zusammen 1 GB (beides legen die

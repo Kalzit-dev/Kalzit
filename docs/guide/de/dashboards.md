@@ -68,7 +68,7 @@ Markierung **Bearbeiten**, und die Werkzeugzeile zeigt **Einstellungen**, **Bear
   Verschiebung für das Panel ein.
 - **Dashboard speichern** zeigt, was du geändert hast: in Worten unter **Änderungen** (jeweils
   neu, geändert oder entfernt, bei einem Panel auch welche Teile: Abfragen, Abfrage-Optionen,
-  Schritte, Optionen, ...) oder Zeile für Zeile unter **Als JSON** (hinzugefügte Zeilen mit `+`,
+  Schritte, Optionen, …) oder Zeile für Zeile unter **Als JSON** (hinzugefügte Zeilen mit `+`,
   entfernte mit `-`). Es fragt nach einer optionalen Nachricht (bis zu 500 Zeichen), die im
   Verlauf erscheint. Jedes Speichern ist eine neue Version, und du bleibst im Bearbeitungsmodus.
   Änderst du im Bearbeitungsmodus den Zeitraum oder den Wert einer Variablen, ändert das nur deine Ansicht; weichen

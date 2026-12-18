@@ -75,6 +75,6 @@ Anfragen `item.get` und `history.get`, die Kalzit gesendet hat (nie das Token).
 |---|---|
 | Die Datenquelle hat die Anmeldung abgelehnt | Das Token ist falsch, abgelaufen oder deaktiviert; lege in Zabbix ein neues an |
 | Der Server hat geantwortet, aber nicht wie die API von Zabbix | Prüfe die URL: die Adresse des Frontends oder seine `api_jsonrpc.php` |
-| Zabbix hat ... umgeleitet. Kalzit folgt dem nicht | Trage die Adresse ein, auf die Zabbix umleitet, oft `https://` statt `http://` |
+| Zabbix hat … umgeleitet. Kalzit folgt dem nicht | Trage die Adresse ein, auf die Zabbix umleitet, oft `https://` statt `http://` |
 | Ein Zertifikatsfehler bei HTTPS | Füge die CA, die das Zertifikat von Zabbix ausgestellt hat, unter **CA-Zertifikat** ein, oder schalte, wo du sie nicht bekommst, **Zertifikat nicht prüfen** ein |
 | Kein Item passt zur Abfrage | Prüfe den Key (genau wie in Zabbix) und den Hostnamen und ob der Benutzer des Tokens den Host lesen darf |

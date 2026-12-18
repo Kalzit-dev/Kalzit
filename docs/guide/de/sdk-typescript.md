@@ -98,7 +98,7 @@ Clients.
 ## Fehler
 
 Jede Fehlerantwort ist ein `KalzitError` mit `status`, dem stabilen `code` (`not_found`,
-`forbidden`, `rate_limited`, ...), dem genaueren `reason` und seinen `params`, `field` bei
+`forbidden`, `rate_limited`, …), dem genaueren `reason` und seinen `params`, `field` bei
 Prüffehlern und `retryAfterSecs` bei `rate_limited`. Ein Server, der nicht erreichbar ist, ist
 `code: "network"` mit Status 0. Anfragen laufen nach 60 Sekunden ab (`timeoutMs`).
 

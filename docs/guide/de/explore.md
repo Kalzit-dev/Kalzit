@@ -155,7 +155,7 @@ hinzufügst.
 
 Tabellen und Zeitreihen. Ein Zeitreihen-Panel braucht ein Zeitfeld und mindestens ein Zahlenfeld.
 Wähle eine Tabelle, Zeitreihe, Kennzahl, ein Balkendiagramm oder ein anderes
-[Panel für Tabellen](panels.md).
+[Tabelle](panels.md).
 
 ### Dokumente
 
