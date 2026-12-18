@@ -1,9 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
-import { SEQUENCE_MS } from "../src/features/dashboards/timeShortcuts";
 import { Api, type Member, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { boltTarget, GRAPH_FIXTURE, serviceAddress } from "./support/services";
 import { expect, signIn, signInOwner, test } from "./support/test";
+
+/**
+ * Past T's wait for a second key (SEQUENCE_MS, 1.5 s, in src/features/dashboards/timeShortcuts.ts,
+ * which the specs cannot import: it brings React and the shortcut registry along).
+ */
+const PAST_SECOND_KEY_MS = 2_000;
 
 /**
  * The time bar of graph panels (board Graph084, frames 2 to 7, 25 to 27), against the shop graph
@@ -253,14 +258,14 @@ test.describe("graph time bar", () => {
       await page.keyboard.press("Shift+ArrowRight");
       await expect.poll(() => bar.textContent()).not.toBe(before);
       // Longer than the sequence waits: the bar stayed, with the focus in it.
-      await page.clock.runFor(SEQUENCE_MS + 500);
+      await page.clock.runFor(PAST_SECOND_KEY_MS);
       await expect(timeBar(panel)).toBeVisible();
       await expect(histogram(panel)).toBeFocused();
       // T and then another key on the drawing: T was not on its own, the bar stays too.
       await drawing(panel).focus();
       await page.keyboard.press("t");
       await page.keyboard.press("ArrowDown");
-      await page.clock.runFor(SEQUENCE_MS + 500);
+      await page.clock.runFor(PAST_SECOND_KEY_MS);
       await expect(timeBar(panel)).toBeVisible();
       await histogram(panel).focus();
       await page.keyboard.press("Escape");
@@ -271,7 +276,7 @@ test.describe("graph time bar", () => {
       await page.keyboard.press("t");
       await page.keyboard.press("z");
       // Longer than the sequence waits: the bar stayed.
-      await page.clock.runFor(SEQUENCE_MS + 500);
+      await page.clock.runFor(PAST_SECOND_KEY_MS);
       await expect(timeBar(panel)).toBeVisible();
       await drawing(panel).press("t");
       await expect(timeBar(panel)).toHaveCount(0);
