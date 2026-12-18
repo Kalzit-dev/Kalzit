@@ -4,7 +4,7 @@ import { readGuardSeed } from "./guard-server";
 import { t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
 import { expect, signInOwner, type World } from "./test";
-import { startEditing } from "./ui";
+import { openTopNodes, startEditing } from "./ui";
 
 /**
  * The opened states the glitch rules check beyond the pages of the sweep (glitch-rules.spec.ts):
@@ -136,9 +136,7 @@ export const GLITCH_STATES: readonly GlitchState[] = [
       await openGraph(page);
       const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
       // In the toolbar row (board Graph082, frame 8), never floating over the drawing.
-      await panel
-        .getByRole("button", { name: t("graphCanvas.quick.top"), exact: true })
-        .click({ timeout: STEP_MS });
+      await openTopNodes(panel);
       await expect(
         panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true }),
       ).toBeVisible({ timeout: STEP_MS });

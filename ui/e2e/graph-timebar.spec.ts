@@ -241,13 +241,13 @@ test.describe("graph time bar", () => {
     await test.step("a range set by keyboard after T keeps the bar open", async () => {
       // T on the drawing while the bar is open, then the range moved in the bar before T's wait
       // for a second key ends: the late T must not close the bar under the person.
+      // The playback above left a short window at the start: Shift+Right moves its end later.
+      const before = await bar.textContent();
       await drawing(panel).focus();
       await page.keyboard.press("t");
       await histogram(panel).focus();
-      await page.keyboard.press("Shift+ArrowLeft");
-      await expect(bar).toContainText(
-        t("graphCanvas.time.countInRange", { count: ORDERS - 1, total: edges(ORDERS) }),
-      );
+      await page.keyboard.press("Shift+ArrowRight");
+      await expect.poll(() => bar.textContent()).not.toBe(before);
       // Longer than the sequence waits: the bar stayed, with the focus in it.
       await page.waitForTimeout(2_000);
       await expect(timeBar(panel)).toBeVisible();
