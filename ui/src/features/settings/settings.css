@@ -219,9 +219,17 @@
   }
 
   .settings-search__section,
-  .settings-search__none {
+  .settings-search__none,
+  .settings-search__more {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
+  }
+
+  /* Under the best results: how many matched in all, on the results' text edge. */
+  .settings-search__more {
+    margin: 0;
+    padding: var(--space-1) var(--space-2) var(--space-half);
+    border-block-start: var(--border-width) solid var(--border);
   }
 
   .settings-search__none {

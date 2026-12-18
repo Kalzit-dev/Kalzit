@@ -560,7 +560,8 @@ export function LegacySettingsStart() {
 
 /**
  * The most results the search shows. The list does not scroll inside the scrolling page: as many
- * as fit under the field in a window of laptop height, the best first; more words narrow it.
+ * as fit under the field in a window of laptop height, the best first; a line under them says
+ * how many matched in all, and more words narrow it.
  */
 const SEARCH_SHOWN = 8;
 
@@ -590,7 +591,10 @@ function SettingsSearch({
   const open = query.trim() !== "";
   // Built only while something is typed: the list sits next to every section, also the long
   // lists, and a render of the frame should not pay for the index of all settings.
-  const results = open ? search(buildIndex(SECTIONS, access, texts), query, SEARCH_SHOWN) : [];
+  const found = open
+    ? search(buildIndex(SECTIONS, access, texts), query, Number.POSITIVE_INFINITY)
+    : [];
+  const results = found.slice(0, SEARCH_SHOWN);
 
   function go(entry: SearchEntry) {
     const path = entry.page ?? settingsSectionPath(entry.sectionId, access);
@@ -679,6 +683,11 @@ function SettingsSearch({
             </div>
           ))}
         </div>
+        {found.length > results.length ? (
+          <p className="settings-search__more">
+            {t("settings.search.more", { shown: results.length, count: found.length })}
+          </p>
+        ) : null}
         <div className="live-region" role="status">
           {open && results.length === 0 ? (
             <p className="settings-search__none">

@@ -1,3 +1,7 @@
+## Improved
+
+- The settings search says how many settings match in all when it shows only the best eight, so you know to type more.
+
 ## Fixed
 
 - The settings search keeps its results inside the window: it shows the eight best matches instead of a list that ran past the bottom of the page.
