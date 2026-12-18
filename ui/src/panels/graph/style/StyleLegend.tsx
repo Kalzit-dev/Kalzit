@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { useI18n } from "../../../i18n/i18n";
+import { type Translate, useI18n } from "../../../i18n/i18n";
+import { countText } from "../plural";
 import { type GraphEvaluation, SHIFTED_DASH, shiftedShape } from "./apply";
 import { colorText, scopeText, thenText, whenText } from "./describe";
 import type { RuleReport } from "./evaluate";
@@ -28,7 +29,8 @@ export function StyleLegend({
   onSelectValue?: ((rule: number, value: string | null) => void) | undefined;
 }) {
   const { t, language } = useI18n();
-  const number = new Intl.NumberFormat(language);
+  const counted = (kind: "nodes" | "edges", count: number) =>
+    countText(t, language, kind === "nodes" ? "node" : "edge", count);
   const entries = [
     ...style.nodes.map((rule, i) => ({
       kind: "nodes" as const,
@@ -42,7 +44,12 @@ export function StyleLegend({
       index: i,
       report: evaluation.edges.rules[i],
     })),
-  ].filter((entry) => entry.rule.on && entry.report?.state === "active");
+  ].filter((entry, i, all) => {
+    if (!entry.rule.on || entry.report?.state !== "active") return false;
+    // A rule twice in the list (saved before it was added only once) is listed once.
+    const key = sameKey(entry.kind, entry.rule);
+    return all.findIndex((other) => other.rule.on && sameKey(other.kind, other.rule) === key) === i;
+  });
   if (entries.length === 0) return null;
   return (
     <ul className="graph-style-legend" aria-label={t("graphStyle.legend.title")}>
@@ -52,6 +59,7 @@ export function StyleLegend({
         const values = (report as RuleReport).values;
         if (values !== null && rule.when.kind === "values") {
           const shown = values.shown.filter((slot) => slot.count > 0);
+          const property = rule.when.property;
           return (
             <li key={key} className="graph-style-legend__group">
               <span className="graph-style-legend__heading">
@@ -74,9 +82,9 @@ export function StyleLegend({
                           />
                         )
                       }
-                      text={slot.value}
-                      title={`${slot.value}: ${colorText(t, slot.color)}`}
-                      count={number.format(slot.count)}
+                      text={valueText(t, property, slot.value)}
+                      title={`${valueText(t, property, slot.value)}: ${colorText(t, slot.color)}`}
+                      count={counted(kind, slot.count)}
                       onClick={
                         kind === "nodes" && onSelectValue !== undefined
                           ? () => onSelectValue(index, slot.value)
@@ -97,10 +105,10 @@ export function StyleLegend({
                         )
                       }
                       text={t("graphStyle.values.other", {
-                        count: number.format(values.other.values),
+                        count: new Intl.NumberFormat(language).format(values.other.values),
                       })}
                       title={colorText(t, "neutral")}
-                      count={number.format(values.other.count)}
+                      count={counted(kind, values.other.count)}
                       onClick={
                         kind === "nodes" && onSelectValue !== undefined
                           ? () => onSelectValue(index, null)
@@ -131,9 +139,9 @@ export function StyleLegend({
           <li key={key}>
             <LegendEntry
               swatch={swatch}
-              text={legendText(rule)}
+              text={legendText(t, rule)}
               title={words}
-              count={number.format((report as RuleReport).matched)}
+              count={counted(kind, (report as RuleReport).matched)}
               onClick={
                 kind === "nodes" && onSelectRule !== undefined
                   ? () => onSelectRule(index)
@@ -148,13 +156,41 @@ export function StyleLegend({
   );
 }
 
-/** The short text of an entry: the condition's value, else the label or type it is for. */
-function legendText(rule: NodeRule | EdgeRule): string {
+/** What makes two rules the same entry: what they apply to, when, and what they set. */
+function sameKey(kind: "nodes" | "edges", rule: NodeRule | EdgeRule): string {
+  return JSON.stringify([kind, rule.scope, rule.when, rule.set]);
+}
+
+/**
+ * The short text of an entry: a size or color by a property as a plain sentence ("Size:
+ * pagerank"), with the label or type it is for when it is not all of them; else the condition's
+ * value, else the label or type. When it applies stays in the entry's title, not in the legend.
+ */
+function legendText(t: Translate, rule: NodeRule | EdgeRule): string {
   const when = rule.when;
   if (when.kind === "condition") {
     return `${when.property} ${when.value}${when.op === "between" ? ` – ${when.to}` : ""}`.trim();
   }
-  return rule.scope;
+  const set = rule.set as NodeRule["set"];
+  const only = Object.values(set).filter((value) => value !== undefined).length === 1;
+  const byValue =
+    only && set.sizeBy !== undefined
+      ? t("graphStyle.legend.size", { property: set.sizeBy.property })
+      : only && set.colorBy !== undefined
+        ? t("graphStyle.legend.colorBy", { property: set.colorBy.property })
+        : null;
+  if (byValue === null) return rule.scope;
+  return rule.scope === "" ? byValue : t("graphStyle.legend.scoped", { text: byValue, scope: rule.scope });
+}
+
+/**
+ * A value of a rule "per unique value": a community's number reads "Community 3", so an id does
+ * not look like a count; other values stay as they are.
+ */
+function valueText(t: Translate, property: string, value: string): string {
+  return /communit/i.test(property) && /^\d+$/.test(value)
+    ? t("graphStyle.legend.community", { value })
+    : value;
 }
 
 function LegendEntry({
@@ -176,7 +212,11 @@ function LegendEntry({
     <>
       <span className="graph-style-legend__swatch">{swatch}</span>
       <span className="graph-style-legend__text">{text === "" ? title : text}</span>{" "}
-      <span className="graph-legend__count">{count}</span>
+      {/* The count is secondary: "Community 3 · 22 nodes", never a bare number by an id. */}
+      <span className="graph-legend__count">
+        <span aria-hidden="true">· </span>
+        {count}
+      </span>
       <span className="visually-hidden">{` (${title})`}</span>
     </>
   );

@@ -3010,7 +3010,8 @@ export function GraphPanelBody({
     };
   }
 
-  // The quick actions: inside the selection bar while two or more are chosen, alone otherwise.
+  // The quick actions for two or more chosen nodes: inside the selection bar while two or more
+  // are chosen, alone otherwise. "Most important nodes" is in the toolbar (RowTools).
   const quickBar = (floating: boolean) =>
     quick === null ? null : (
       <QuickBar
@@ -3095,6 +3096,14 @@ export function GraphPanelBody({
             onTool={chooseTool}
             searching={search !== null}
             onSearch={() => (search === null ? openSearch() : setSearch(null))}
+            // "Most important nodes" stands in the toolbar (board Graph082, frame 8), never over
+            // the drawing.
+            top={quick === null ? undefined : quick.state?.kind === "top"}
+            onTop={() => {
+              if (quick === null) return;
+              if (quick.state?.kind === "top") quick.close();
+              else quick.top("pageRank");
+            }}
             history={history.history}
             onUndo={() => undo()}
             onRedo={() => redo()}

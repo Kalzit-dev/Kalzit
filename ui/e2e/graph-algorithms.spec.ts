@@ -263,9 +263,8 @@ test.describe("graph algorithms", () => {
     });
 
     await test.step("the most important nodes by another measure", async () => {
-      await bar(panel)
-        .getByRole("button", { name: t("graphCanvas.quick.top") })
-        .click();
+      // In the toolbar row (board Graph082, frame 8), never floating over the drawing.
+      await panel.getByRole("button", { name: t("graphCanvas.quick.top"), exact: true }).click();
       const top = panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true });
       await expect(top.getByRole("listitem").first()).toBeVisible({ timeout: STEP_MS });
       // Every measure is whole inside the sheet: a row that does not fit stacks, never clips.

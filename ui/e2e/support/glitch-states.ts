@@ -135,9 +135,9 @@ export const GLITCH_STATES: readonly GlitchState[] = [
     open: async (page) => {
       await openGraph(page);
       const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
+      // In the toolbar row (board Graph082, frame 8), never floating over the drawing.
       await panel
-        .getByRole("group", { name: t("graphCanvas.quick.bar"), exact: true })
-        .getByRole("button", { name: t("graphCanvas.quick.top") })
+        .getByRole("button", { name: t("graphCanvas.quick.top"), exact: true })
         .click({ timeout: STEP_MS });
       await expect(
         panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true }),

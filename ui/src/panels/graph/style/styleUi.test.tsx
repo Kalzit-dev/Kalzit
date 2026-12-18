@@ -273,6 +273,57 @@ describe("graph panel", () => {
     await loadAreas("graphStyle", "graphCanvas");
   });
 
+  it("lists each size and color rule once, as plain words, with communities named and counted", async () => {
+    const graph = {
+      nodes: [
+        { id: "1", labels: ["Switch"], properties: { name: "a", pagerank: 0.5, community: 3 } },
+        { id: "2", labels: ["Switch"], properties: { name: "b", pagerank: 0.2, community: 3 } },
+        { id: "3", labels: ["Server"], properties: { name: "c", pagerank: 0.3, community: 4 } },
+      ],
+      edges: [{ id: "e", type: "LINK", from: "1", to: "2", properties: {} }],
+      schema: {
+        labels: ["Switch", "Server"],
+        edgeTypes: ["LINK"],
+        propertyKeys: {},
+      },
+    };
+    const size = { kind: "always" as const };
+    // The same two rules twice, as a step's result used twice saved them before.
+    const style = parseGraphStyle({
+      version: 1,
+      nodes: [
+        { id: "s1", scope: "", when: size, set: { sizeBy: { property: "pagerank", min: 5, max: 17 } } },
+        { id: "g1", scope: "", when: { kind: "values", property: "community", colors: [] }, set: {} },
+        { id: "s2", scope: "", when: size, set: { sizeBy: { property: "pagerank", min: 5, max: 17 } } },
+        { id: "g2", scope: "", when: { kind: "values", property: "community", colors: [] }, set: {} },
+      ],
+      edges: [],
+    });
+    render(
+      <PanelHostContext value={{}}>
+        <StyleSourcesContext value={null}>
+          <NetworkPanel
+            frames={[]}
+            graphs={[{ refId: "A", datasourceId: "ds", graph }]}
+            options={parseGraphOptions({ style })}
+            timeRange={{ from: 0, to: 1 }}
+            title="Topology"
+          />
+        </StyleSourcesContext>
+      </PanelHostContext>,
+    );
+    const legend = screen.getByRole("list", { name: "Rules" });
+    // One size entry, a plain sentence without when it applies.
+    expect(within(legend).getAllByText("Size: pagerank")).toHaveLength(1);
+    const shown = [...legend.querySelectorAll(".graph-style-legend__text")].map((e) => e.textContent);
+    expect(shown.filter((text) => /Always|all labels/.test(text ?? ""))).toEqual([]);
+    // One color group; a community's number is named, its count says what it counts.
+    expect(within(legend).getAllByText("Color: community")).toHaveLength(1);
+    expect(within(legend).getAllByText("Community 3")).toHaveLength(1);
+    expect(within(legend).getByRole("button", { name: /^Community 3 2 nodes/ })).toBeTruthy();
+    expect(within(legend).getByRole("button", { name: /^Community 4 1 node\b/ })).toBeTruthy();
+  });
+
   it("opens the sheet Stil from the head and shows the rules in the legend", async () => {
     const user = userEvent.setup();
     const host: PanelHost = {};
@@ -292,7 +343,7 @@ describe("graph panel", () => {
     const button = screen.getByRole("button", { name: "Style (3 rules)" });
     const legend = screen.getByRole("list", { name: "Rules" });
     expect(within(legend).getByText("Customer")).toBeTruthy();
-    await user.click(within(legend).getByRole("button", { name: /^Customer 2/ }));
+    await user.click(within(legend).getByRole("button", { name: /^Customer 2 nodes/ }));
     expect(screen.getAllByText(/2 selected|2 nodes selected|Selection: 2/).length).toBeGreaterThan(
       0,
     );

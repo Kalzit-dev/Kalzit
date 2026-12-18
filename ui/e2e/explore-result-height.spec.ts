@@ -289,7 +289,11 @@ test.describe("Explore result height and the graph's floating parts", () => {
       await expect(
         quick.getByRole("button", { name: t("graphCanvas.quick.findPath") }),
       ).toBeVisible();
-      await quick.getByRole("button", { name: t("graphCanvas.quick.top"), exact: true }).click();
+      // "Most important nodes" is in the toolbar row, not in the selection bar.
+      await expect(
+        quick.getByRole("button", { name: t("graphCanvas.quick.top"), exact: true }),
+      ).toHaveCount(0);
+      await result.getByRole("button", { name: t("graphCanvas.quick.top"), exact: true }).click();
       const answer = result.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true });
       await expect(answer).toBeVisible({ timeout: STEP_MS });
 

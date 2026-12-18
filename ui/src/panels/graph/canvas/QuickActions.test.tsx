@@ -8,7 +8,9 @@ import { loadAreas } from "../../../i18n/i18n";
 import { useEscapeLayer } from "../../../lib/layers";
 import { buildGraphModel } from "../model";
 import { allVisible, buildView } from "../view";
+import { EMPTY_HISTORY } from "./history";
 import { QuickBar, QuickSheet, useAnswerEscape, useQuickActions } from "./QuickActions";
+import { ToolStrip } from "./ToolStrip";
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock("../../../api/client", async (original) => ({
@@ -67,6 +69,24 @@ function Canvas({
   if (quick === null) return <p>none</p>;
   return (
     <>
+      {/* "Most important nodes" stands in the toolbar, wired as in GraphPanelBody. */}
+      <ToolStrip
+        title="Kunden"
+        tool="pointer"
+        locked={false}
+        onTool={() => undefined}
+        searching={false}
+        onSearch={() => undefined}
+        top={quick.state?.kind === "top"}
+        onTop={() => (quick.state?.kind === "top" ? quick.close() : quick.top("pageRank"))}
+        history={EMPTY_HISTORY}
+        onUndo={() => undefined}
+        onRedo={() => undefined}
+        onGoTo={() => undefined}
+        onZoom={() => undefined}
+        onFit={() => undefined}
+        narrow={false}
+      />
       <QuickBar quick={quick} chosen={chosen} caption={(id) => id} />
       <QuickSheet
         quick={quick}
@@ -83,6 +103,20 @@ function Canvas({
 }
 
 describe("quick actions on the canvas", () => {
+  it("float nothing over the drawing with fewer than two chosen: the toolbar has Most important nodes", () => {
+    render(<Canvas chosen={["a"]} />);
+    expect(screen.queryByRole("group", { name: "Analyse" })).toBeNull();
+    const tools = screen.getByRole("group", { name: /Canvas tools/ });
+    expect(within(tools).getByRole("button", { name: "Most important nodes" })).toBeTruthy();
+  });
+
+  it("offer only the questions about the chosen nodes in the bar, not Most important nodes", () => {
+    render(<Canvas chosen={["a", "b"]} />);
+    const bar = screen.getByRole("group", { name: "Analyse" });
+    expect(within(bar).getByRole("button", { name: "Find path" })).toBeTruthy();
+    expect(within(bar).queryByRole("button", { name: "Most important nodes" })).toBeNull();
+  });
+
   it("find a path between two chosen nodes on the server and hold it up", async () => {
     request.mockResolvedValueOnce({
       results: [
