@@ -1196,9 +1196,15 @@ panelOutcome: boolean,
 /**
  * This server answers `POST /reports/{id}/test` ("send only to me"); always true.
  */
-testRun: boolean, };
+testRun: boolean, 
+/**
+ * This server answers `POST /reports/{id}/takeover` ("take over"); always true.
+ */
+takeover: boolean, };
 
 export type SendNow = { run: ReportRun, };
+
+export type ReportTakeover = { report: Report, recipientsRemoved: number, };
 
 export type Direction = "out" | "in" | "both";
 

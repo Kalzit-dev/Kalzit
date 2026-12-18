@@ -1732,6 +1732,7 @@ mod tests {
             crate::reports::model::ReportLimits::decl(&cfg),
             crate::reports::model::ReportsStatus::decl(&cfg),
             crate::reports::model::SendNow::decl(&cfg),
+            crate::reports::model::ReportTakeover::decl(&cfg),
             crate::datasources::pattern::Direction::decl(&cfg),
             crate::datasources::pattern::Match::decl(&cfg),
             crate::datasources::pattern::Choices::decl(&cfg),

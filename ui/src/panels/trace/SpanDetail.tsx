@@ -106,6 +106,7 @@ export function SpanDetail({
       tabIndex={-1}
       className={overlay ? "span-detail span-detail--overlay" : "span-detail"}
       aria-label={t("traces.span")}
+      data-scroll-nested="the span's detail scrolls beside the waterfall; the trace around it scrolls only in a frame lower than the waterfall's least height"
       onKeyDown={(event) => {
         if (event.key === "Escape" && !isComposingKey(event)) {
           event.stopPropagation();
