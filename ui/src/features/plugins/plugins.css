@@ -635,41 +635,37 @@
   }
 
   /* The search of the installed plugins (board frame 1). */
+  /*
+   * The search: the input is the field (frame, fill and focus ring), the magnifier sits inside
+   * its start padding, so the ring goes round icon and text alike.
+   */
   .plugins-search {
+    position: relative;
     display: flex;
     flex: 0 1 var(--size-plugins-search);
     align-items: center;
-    gap: var(--space-2);
     min-width: 0;
-    min-height: var(--control-height);
-    padding: 0 var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--bg-surface);
     color: var(--text-muted);
   }
 
-  .plugins-search .icon {
-    flex: none;
-  }
-
-  /* One ring round the whole field, icon included. */
-  .plugins-search:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
+  .plugins-search__mark {
+    position: absolute;
+    display: flex;
+    inset-inline-start: var(--space-3);
+    pointer-events: none;
   }
 
   .plugins-search__input {
     flex: 1 1 auto;
     min-width: 0;
-    border: 0;
-    background: transparent;
+    min-height: var(--control-height);
+    padding: 0 var(--space-3) 0 var(--space-8);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
     color: var(--text);
     font: inherit;
     font-size: var(--font-size-sm);
-    /* The base ring is pushed out and clipped; the field around it shows the focus instead. */
-    outline-offset: var(--space-16);
   }
 
   .plugin-dialog__footer {

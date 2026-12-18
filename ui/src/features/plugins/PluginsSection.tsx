@@ -336,7 +336,9 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
       </section>
       <div className="plugins-filters">
         <label className="plugins-search">
-          <Icon name="search" />
+          <span className="plugins-search__mark">
+            <Icon name="search" />
+          </span>
           <input
             type="search"
             className="plugins-search__input"
