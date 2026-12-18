@@ -10,12 +10,14 @@ import { type Translate, useI18n } from "../i18n/i18n";
  * on purpose right after a change (moving the item to the trash). A move that is no navigation
  * of the router yet (signing out) asks the same guard through `mayLeave` (shell/mayLeave.ts).
  * The editors with a `SaveBar` (components/SaveBar.tsx) pass their changed fields' count as
- * `dirty` and `unsavedText` as `text`.
+ * `dirty` and `unsavedText` as `text`. `stays` widens what counts as staying: the tabs of one
+ * report share its unsaved changes, so moving between them asks nothing.
  */
 export function useLeaveGuard(
   dirty: boolean,
   text: string,
   labels?: { title: string; confirm: string; cancel: string },
+  stays?: (current: string, next: string) => boolean,
 ) {
   const { t } = useI18n();
   // Read when a navigation starts, so a save that just cleared it lets the move through.
@@ -25,7 +27,10 @@ export function useLeaveGuard(
   }, [dirty]);
   const blocker = useBlocker({
     // Moving within the page (another section of it) keeps what was typed.
-    shouldBlockFn: ({ current, next }) => dirtyRef.current && current.pathname !== next.pathname,
+    shouldBlockFn: ({ current, next }) =>
+      dirtyRef.current &&
+      current.pathname !== next.pathname &&
+      stays?.(current.pathname, next.pathname) !== true,
     enableBeforeUnload: () => dirtyRef.current,
     withResolver: true,
   });
