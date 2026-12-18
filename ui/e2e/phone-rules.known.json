@@ -339,6 +339,13 @@
     "page": "ask",
     "width": 360,
     "rule": "tap-target",
+    "element": "button.ask-suggestion.ask-suggestion--name",
+    "reason": "seed 2026-12-18 (M-19, screens changed by #710 and #711); 171 px x 36 px (\"Anfragen im Checkout\"), under 44 x 44 px (light, opened \"Dashboard as context\")"
+  },
+  {
+    "page": "ask",
+    "width": 360,
+    "rule": "tap-target",
     "element": "input.ask-history-page__input",
     "reason": "seed 2026-12-18 (M-19); 202 px x 32 px, under 44 x 44 px (light, opened \"Dashboard as context\")"
   },
@@ -877,23 +884,9 @@
   {
     "page": "plugins",
     "width": 360,
-    "rule": "field-zoom",
-    "element": "input.plugins-search__input",
-    "reason": "seed 2026-12-18 (M-21); text of 13 px, under 16 px: iOS zooms in on focus (light)"
-  },
-  {
-    "page": "plugins",
-    "width": 360,
     "rule": "tap-target",
     "element": "a.plugins-name__link",
     "reason": "seed 2026-12-18 (M-19); 79 px x 39 px (\"E2E glitch graph\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "plugins",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "input.plugins-search__input",
-    "reason": "seed 2026-12-18 (M-20); 250 px x 22 px (\"Search the plugins\"), under 24 x 24 px (light)"
   },
   {
     "page": "provisioning",
@@ -964,6 +957,13 @@
     "rule": "tap-target",
     "element": "details.disclosure-block > summary",
     "reason": "seed 2026-12-18 (M-19); 144 px x 24 px (\"Improved 14 items\"), under 44 x 44 px (light)"
+  },
+  {
+    "page": "settings: /admin/server/about",
+    "width": 360,
+    "rule": "tap-target",
+    "element": "details.disclosure-block.about-notes__fold > summary",
+    "reason": "seed 2026-12-18 (M-19, screens changed by #710 and #711); 144 px x 24 px (\"Improved 14 items\"), under 44 x 44 px (light)"
   },
   {
     "page": "settings: /admin/server/about",

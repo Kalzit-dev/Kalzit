@@ -24,7 +24,6 @@
   "features/datasources/datasources.css (max-width: 47.99rem)": 1,
   "features/explore/explore.css (width <= 48rem)": 1,
   "features/explore/explore.css (width > 48rem)": 3,
-  "features/provisioning/provisioning.css (max-width: 48rem)": 1,
   "handbook/handbook.css (max-width: 48rem)": 1,
   "panels/graph/filters/filters.css (max-width: 48rem)": 1,
   "panels/graph/held/HeldGraphPanel.tsx (width <= 48rem)": 1,
