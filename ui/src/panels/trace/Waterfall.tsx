@@ -307,7 +307,13 @@ export function Waterfall({
           <Overview trace={trace} rows={rows} zoom={zoom} onZoom={setZoom} />
           <div
             ref={gridRef}
-            className={compact ? "trace-grid trace-grid--narrow" : "trace-grid"}
+            className={[
+              "trace-grid",
+              compact ? "trace-grid--narrow" : "",
+              errors > 0 ? "trace-grid--errors" : "",
+            ]
+              .filter((name) => name !== "")
+              .join(" ")}
             role="treegrid"
             aria-label={title}
             aria-rowcount={visible.length + 1}
