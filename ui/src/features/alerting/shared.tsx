@@ -7,6 +7,7 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -175,6 +176,23 @@ const TABS: readonly { id: Tab; to: string; label: MessageKey }[] = [
   { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
 ];
 
+/**
+ * The tabs with the alerting switch on (board Redesign089, frame 10, D8): first what is used
+ * daily, then after a divider the setup of the delivery.
+ */
+const GROUPED_TABS: readonly { id: Tab; to: string; label: MessageKey; divider?: boolean }[] = [
+  { id: "rules", to: "/alerting", label: "alerting.tab.rules" },
+  { id: "silences", to: "/alerting/silences", label: "alerting.tab.silences" },
+  { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
+  {
+    id: "contactPoints",
+    to: "/alerting/contact-points",
+    label: "alerting.tab.contactPoints",
+    divider: true,
+  },
+  { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
+];
+
 const CRUMBS: Record<Tab, MessageKey> = {
   rules: "alerting.tab.rules",
   policies: "alerting.tab.policies",
@@ -240,12 +258,15 @@ export function AlertingLayout({
       <TabLinks
         label={t("alerting.tabs")}
         className="alert-tabs"
-        items={TABS.filter((item) => item.id !== "policies" || routing).map((item) => ({
-          key: item.id,
-          label: t(item.label),
-          to: item.to,
-          count: counts[item.id],
-        }))}
+        items={(switchOn("alerting") ? GROUPED_TABS : TABS)
+          .filter((item) => item.id !== "policies" || routing)
+          .map((item) => ({
+            key: item.id,
+            label: t(item.label),
+            to: item.to,
+            count: counts[item.id],
+            divider: "divider" in item && item.divider === true,
+          }))}
       />
       {status !== undefined && !status.enabled ? (
         <p className="alert-note" role="status">
