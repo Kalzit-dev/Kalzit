@@ -81,7 +81,8 @@ export function ContextPicker({
           <li key={dashboard.id}>
             <button
               type="button"
-              className="ask-suggestion"
+              className="ask-suggestion ask-suggestion--name"
+              title={dashboard.title}
               onClick={() => onPick({ id: dashboard.id, title: dashboard.title })}
             >
               {dashboard.title}

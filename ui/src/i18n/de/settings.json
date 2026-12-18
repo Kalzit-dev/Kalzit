@@ -10,6 +10,7 @@
   "settings.search.placeholder": "Einstellung suchen",
   "settings.search.results": "Passende Einstellungen",
   "settings.search.none": "Keine Einstellung passt zu „{query}“.",
+  "settings.search.more": "Die besten {shown} von {count}. Tippe weiter, um einzugrenzen.",
   "settings.section.appearance.label": "Darstellung und Marke",
   "settings.section.appearance.lead": "Änderungen gelten sofort für alle, mit Rückgängig. Werte aus Datei oder Umgebung sind gesperrt.",
   "settings.section.appearance.keywords": "aussehen design farbe thema logo name marke branding dunkel hell schrift handbuch hilfe anleitung",

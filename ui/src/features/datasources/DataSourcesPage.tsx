@@ -734,7 +734,10 @@ function SourceOverview({
               {partial ? t("datasources.filter.noneLoading") : t("datasources.filter.noneText")}
             </EmptyState>
           ) : (
-            <div className="ds-table-frame">
+            <div
+              className="ds-table-frame"
+              data-scroll-nested="with the side panel open the columns keep their least width and the table scrolls sideways in its frame"
+            >
               <ContextMenu {...rowMenu.props} />
               <table
                 className="data-table data-table--stack ds-table"

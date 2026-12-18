@@ -40,6 +40,12 @@ export interface FakeReportsState {
   sent: string[];
   /** The pause and resume requests, with the version each named. */
   paused: { id: string; paused: boolean; version: number }[];
+  /** The takeover requests, with the version each named. */
+  takenOver: { id: string; version: number }[];
+  /** How many recipients the next takeover drops. */
+  takeoverRemoves: number;
+  /** Someone changes the report just before the next takeover arrives (a new version). */
+  changeBeforeTakeover: boolean;
 }
 
 export const FAKE_REPORTS_ON: ReportsStatus = {
@@ -57,6 +63,7 @@ export const FAKE_REPORTS_ON: ReportsStatus = {
   reports: 0,
   panelOutcome: true,
   testRun: true,
+  takeover: true,
 };
 
 /** A run as the server answers it; `patch` sets what a test is about. */
@@ -133,6 +140,9 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     testRefusedReason: "reports.test_no_dashboard",
     sent: [],
     paused: [],
+    takenOver: [],
+    takeoverRemoves: 0,
+    changeBeforeTakeover: false,
   };
 
   function stored(input: ReportInput, base: Report | undefined): Report {
@@ -262,6 +272,47 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
         });
         state.runs[id] = [run, ...(state.runs[id] ?? [])];
         return json(202, { run });
+      }
+      if (sub === "takeover") {
+        state.takenOver.push({ id, version: Number(body.version) });
+        if (state.changeBeforeTakeover) {
+          state.changeBeforeTakeover = false;
+          const changed: Report = {
+            ...report,
+            name: `${report.name} (neu)`,
+            version: report.version + 1,
+          };
+          state.reports = state.reports.map((item) => (item === report ? changed : item));
+          return json(409, {
+            error: { code: "version_conflict", message: "changed meanwhile" },
+            current: changed,
+          });
+        }
+        if (body.version !== report.version) {
+          return json(409, {
+            error: { code: "version_conflict", message: "changed meanwhile" },
+            current: report,
+          });
+        }
+        if (state.refuse !== null) {
+          const { status, ...error } = state.refuse;
+          state.refuse = null;
+          return json(status, {
+            error: { message: `server message for ${error.reason}`, ...error },
+          });
+        }
+        const kept = report.recipients.slice(0, report.recipients.length - state.takeoverRemoves);
+        const changed: Report = {
+          ...report,
+          ownerId: "u1",
+          ownerName: "Ada Lovelace",
+          createdBy: "u1",
+          suspended: null,
+          recipients: kept,
+          version: report.version + 1,
+        };
+        state.reports = state.reports.map((item) => (item === report ? changed : item));
+        return json(200, { report: changed, recipientsRemoved: state.takeoverRemoves });
       }
       if (sub === "pause" || sub === "resume") {
         // Already in that state: answered as it is, whatever version was named.

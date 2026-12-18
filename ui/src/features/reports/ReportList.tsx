@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { buttonClass } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, type useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
@@ -53,6 +53,8 @@ export interface ReportListProps {
   entries: (report: Report) => ToolbarMenuEntry[];
   rowMenu: ReturnType<typeof useRowContextMenu>;
   menuLabel: (report: Report) => string;
+  /** "Übernehmen" for a suspended report, where the person may take it over. */
+  takeover?: ((report: Report) => (() => void) | undefined) | undefined;
 }
 
 /** Suspended, or the last run did not go through in full: what "Mit Problemen" lists here. */
@@ -225,6 +227,7 @@ function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
   const time = useReportTime();
   const quiet = report.paused || report.suspended !== null;
   const problem = problemText(t, report);
+  const takeover = props.takeover?.(report);
   const run = report.lastRun;
   const failed = run !== null && (run.status === "failed" || run.status === "suspended");
   return (
@@ -244,6 +247,14 @@ function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
         {problem === null ? null : (
           <span className="report-list__problem">
             {problem}{" "}
+            {report.suspended !== null && takeover !== undefined ? (
+              <Button variant="link" onClick={takeover}>
+                {t("reports.takeover.action")}
+              </Button>
+            ) : null}
+            {report.suspended !== null && takeover !== undefined && props.canWrite && !props.full
+              ? " "
+              : null}
             {report.suspended !== null && props.canWrite && !props.full ? (
               <Link
                 to="/reports/new"
