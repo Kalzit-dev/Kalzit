@@ -1,0 +1,135 @@
+@layer features {
+  /*
+   * The preview of a report as a page (board Redesign089, frame 6): the PDF in the browser's own
+   * viewer on the left, at the shape of an A4 page, and the files and panels on the right. Below
+   * 64rem the side goes under the document. Tokens only.
+   */
+  .report-preview-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .report-preview-page__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .report-preview-page__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-settings-preview));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .report-preview-page__document {
+    min-width: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .report-preview-page__frame,
+  .report-preview-page__pending {
+    display: block;
+    inline-size: 100%;
+    /* An A4 page standing upright: 210 by 297. */
+    aspect-ratio: 210 / 297;
+    border: 0;
+  }
+
+  .report-preview-page__pending {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-6);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .report-preview-page__pending p {
+    margin: 0;
+    max-inline-size: var(--size-panel-message);
+  }
+
+  .report-preview-page__pending-title {
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .report-preview-page__side {
+    position: sticky;
+    inset-block-start: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .report-preview-page__files,
+  .report-preview-page__panels {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .report-preview-page__files li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .report-preview-page__file,
+  .report-preview-page__panels li {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .report-preview-page__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .report-preview-page__muted {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .report-preview-page__test {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .report-preview-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  @media (max-width: 64rem) {
+    .report-preview-page__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .report-preview-page__side {
+      position: static;
+    }
+  }
+}

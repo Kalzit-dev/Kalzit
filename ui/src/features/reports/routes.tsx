@@ -22,6 +22,15 @@ export interface NewReportSearch {
   copy?: string | undefined;
 }
 
+export const RUN_FILTERS = ["problems"] as const;
+
+export interface RunsSearch {
+  /** The run whose row is open ("Lauf ansehen" from the list, a notice or the failure mail). */
+  run?: string | undefined;
+  /** Only runs that failed, were cut short or left someone out. */
+  filter?: (typeof RUN_FILTERS)[number] | undefined;
+}
+
 function variables(value: unknown): Record<string, string> | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
   const entries = Object.entries(value).flatMap(([name, item]): [string, string][] =>
@@ -62,7 +71,32 @@ const editReportRoute = createRoute({
 const runsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/reports/$reportId/runs",
+  validateSearch: (search: Record<string, unknown>): RunsSearch => ({
+    run: text(search.run),
+    filter: RUN_FILTERS.find((filter) => filter === search.filter),
+  }),
   component: lazyRouteComponent(() => import("./ReportRunsPage"), "ReportRunsPage"),
 });
 
-export const reportsRoutes = [reportsRoute, newReportRoute, editReportRoute, runsRoute] as const;
+// The preview as a page of its own (board Redesign089, frame 6, D4). Behind the reports switch;
+// without it the address leads to the report's settings.
+const previewRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/reports/$reportId/preview",
+  component: lazyRouteComponent(() => import("./ReportPreviewPage"), "ReportPreviewPage"),
+});
+
+const newPreviewRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/reports/new/preview",
+  component: lazyRouteComponent(() => import("./ReportPreviewPage"), "NewReportPreviewPage"),
+});
+
+export const reportsRoutes = [
+  reportsRoute,
+  newReportRoute,
+  newPreviewRoute,
+  editReportRoute,
+  previewRoute,
+  runsRoute,
+] as const;
