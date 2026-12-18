@@ -11,32 +11,32 @@ etwas an und ändert nichts.
 
 ## Verbinden
 
-Leg unter **Datenquellen** > **Datenquelle hinzufügen** eine Quelle der Art **Jira** an (Gruppe
+Lege unter **Datenquellen** > **Datenquelle hinzufügen** eine Quelle der Art **Jira** an (Gruppe
 **Vorgänge und Betrieb**).
 
 | Einstellung | Bedeutung |
 |---|---|
-| Wo läuft euer Jira? | **Jira Cloud** (Adressen auf `.atlassian.net`) oder **Data Center / Server** |
-| Adresse | Die Adresse, unter der du Jira öffnest, mit Kontextpfad, falls es einen hat (`https://intern.example/jira`); einfaches `http` geht auch, mit dem Hinweis, dass das Token unverschlüsselt übertragen wird |
+| Wo läuft dein Jira? | **Jira Cloud** (Adressen auf `.atlassian.net`) oder **Data Center / Server** |
+| Adresse | Die Adresse, unter der du Jira öffnest, mit Kontextpfad, falls es einen hat (`https://intern.example/jira`); einfaches `http` funktioniert auch, mit dem Hinweis, dass das Token unverschlüsselt übertragen wird |
 | E-Mail des Jira-Kontos, API-Token | Cloud: die E-Mail des Kontos und ein API-Token aus deinem Atlassian-Konto (**Sicherheit** > **API-Token**); das Passwort funktioniert nicht |
-| API-Token mit Bereichen | Cloud: an für ein Token mit Bereichen. Es braucht `read:jira-work` und `read:jira-user`, für Sprints dazu `read:board-scope:jira-software` und `read:sprint:jira-software`. Solche Token gehen nur über die API-Adresse von Atlassian; Kalzit schickt seine Anfragen dann an `api.atlassian.com` mit der Cloud-Id eurer Seite |
+| API-Token mit Bereichen | Cloud: an für ein Token mit Bereichen. Es braucht `read:jira-work` und `read:jira-user`, für Sprints dazu `read:board-scope:jira-software` und `read:sprint:jira-software`. Solche Tokens funktionieren nur über die API-Adresse von Atlassian; Kalzit schickt seine Anfragen dann an `api.atlassian.com` mit der Cloud-ID deiner Jira-Instanz |
 | Persönliches Zugriffstoken | Data Center: in Jira unter **Profil** > **Persönliche Zugriffstoken** (Jira 8.14 und neuer) |
 | CA-Zertifikat | Data Center mit interner Zertifizierungsstelle: ihr Zertifikat als PEM |
 | Zertifikat nicht prüfen | Data Center: nimmt jedes Zertifikat an (standardmäßig aus); siehe unten |
 | Vorgänge je Abfrage | Standard 1.000; eine Abfrage kann bis 10.000 anheben |
 | Personen in Arbeitsprotokollen ausblenden | Arbeitsprotokolle zeigen dann Zeiten je Vorgang und Tag, ohne Namen |
 
-Token werden verschlüsselt gespeichert und nie wieder angezeigt. Für ein Zertifikat deiner
+Tokens werden verschlüsselt gespeichert und nie wieder angezeigt. Für ein Zertifikat deiner
 eigenen CA fügst du diese CA unter **CA-Zertifikat** ein: die Prüfung bleibt an. Wo du sie nicht
 bekommst, nimmt **Zertifikat nicht prüfen** das Zertifikat des Servers ungeprüft an; die
 Verbindung bleibt verschlüsselt, aber das Token geht an den, der unter der Adresse antwortet.
 Siehe [Zertifikate und http ohne TLS](data-sources.md#zertifikate-und-http-ohne-tls).
 
 **Verbindung testen** liest die Angaben des Servers, das Konto und seine Projekte. Der Test nennt
-Bereitstellung und Version, das Konto und wie viele Projekte es sieht, und warnt, wenn das Konto
+die Variante (Cloud oder Data Center) und die Version, das Konto und wie viele Projekte es sieht, und warnt, wenn das Konto
 auch schreiben darf (ein Konto nur mit Leserechten ist besser), wenn Jira Software (Boards und
 Sprints) fehlt und wenn ein Data Center älter ist als die Versionen, mit denen Kalzit getestet ist
-(10.3 LTS und neuer). Findet der Test die andere Bereitstellung als gewählt, sagt er es am Feld.
+(10.3 LTS und neuer). Findet der Test eine andere Variante als gewählt, sagt er es am Feld.
 
 **Wer was sieht.** Wer die Quelle abfragen darf, sieht, was ihr Jira-Konto sieht. Kalzit prüft
 seine eigenen Rechte an der Quelle; Jiras Rechte je Person kennt es nicht. Gib dem Konto nur die
@@ -45,7 +45,7 @@ Dashboards aus; eigene JQL braucht das Recht, Datenquellen abzufragen.
 
 ## Abfragen
 
-Wähl das Ergebnis und schreib dann JQL:
+Wähle das Ergebnis und schreibe dann JQL:
 
 ```
 project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created DESC
@@ -54,7 +54,7 @@ project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created D
 - **Vorgänge**: eine Zeile je Vorgang. Vorn steht der Schlüssel; **Felder** wählt die Spalten
   (Standard: Zusammenfassung, Status, Priorität, Zugewiesen und Erstellt; eigene Felder auch).
   Zeiten sind Zeiten, Zahlen Zahlen, Listenfelder wie Labels Listen in der Zelle, Personen stehen
-  mit Namen da. **Höchstens** begrenzt die Vorgänge; leer gilt die Grenze der Quelle.
+  mit Namen da. **Höchstens** begrenzt die Vorgänge; ist es leer, gilt die Grenze der Quelle.
 - **Zeitreihe**: erstellt, erledigt und offener Bestand je Stunde, Tag oder Woche. Jira kennt keine
   Zeitreihen; Kalzit holt deshalb nur die beiden Zeitfelder der Treffer und zählt auf dem Server,
   in der Zeitzone des Jira-Kontos. Trifft die JQL mehr als 10.000 Vorgänge, bricht die Abfrage mit
@@ -65,10 +65,10 @@ project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created D
   Dauer in Sekunden und Kommentar.
 
 - **Verknüpfungen**: ein Graph. Vorgänge sind Knoten mit dem Vorgangstyp als Label und den
-  gewählten Feldern als Eigenschaften; Verknüpfungen sind gerichtete Kanten mit ihrem Namen aus
+  gewählten Feldern als Properties; Verknüpfungen sind gerichtete Kanten mit ihrem Namen aus
   Jira (`blocks`), Eltern und Unteraufgaben eigene Kanten (`parent of`). Verknüpfte Vorgänge, die
   die JQL nicht trifft, zeigen, was Jira in der Verknüpfung mitliefert (Schlüssel,
-  Zusammenfassung, Status, Priorität, Typ), ohne weitere Anfrage; bei ihnen ist die Eigenschaft
+  Zusammenfassung, Status, Priorität, Typ), ohne weitere Anfrage; bei ihnen ist die Property
   `outside` gleich `true`, und sie erscheinen mit gestricheltem Rand, solange keine Stilregel einen
   Rand setzt. Jede Art von Kante und die Nachbarn lassen sich abschalten. Höchstens 500 Vorgänge aus der JQL und 2.000 Knoten. Der
   Graph bekommt alles, was die Zeichenfläche kann: Layouts, Stilregeln, Algorithmen und Pfade,
@@ -81,11 +81,11 @@ Variable mit zwei Werten zu `labels in ("web", "shop")`. In Anführungszeichen n
 einen Wert. `currentUser()` ist immer das Jira-Konto der Quelle, nie die Person vor dem
 Bildschirm.
 
-**Grenzen.** Kalzit liest in Seiten zu 100 Vorgängen. Bremst Jira, wartet Kalzit so lange, wie
+**Grenzen.** Kalzit liest in Seiten zu 100 Vorgängen. Drosselt Jira die Anfragen, wartet Kalzit so lange, wie
 Jira es vorgibt, und sagt es unter dem Ergebnis. Wird ein Ergebnis an der Grenze gekürzt, steht
 darüber ein Hinweis, wie viele Vorgänge es etwa sind.
 
-**Anfrage zeigen** im Inspektor zeigt die Anfragen, die Kalzit an Jira geschickt hat, mit
+**Ausgeführte Abfrage** unter **Untersuchen** zeigt die Anfragen, die Kalzit an Jira geschickt hat, mit
 eingesetztem Zeitraum und eingesetzten Variablen; das Token steht nie dort, nicht in Fehlern und
 nicht im Audit-Log.
 
@@ -122,30 +122,30 @@ Ein Kontaktpunkt der Art **Jira** (Alerting > Kontaktpunkte) legt einen Vorgang 
 Alert feuert. Er hat einen eigenen Zugang zum Schreiben: ein Konto, das im Zielprojekt Vorgänge
 anlegen, kommentieren und weiterschalten darf, sonst nichts. Auf Jira Cloud sind das die E-Mail
 des Kontos und ein API-Token, auf Data Center ein persönliches Zugriffstoken. Vorerst braucht der
-Kontaktpunkt ein klassisches API-Token der Seite; API-Token mit Bereichen gehen für die
-Datenquelle, hier noch nicht. Die Adresse beginnt mit `https://` (`http://` nur für localhost). **Zertifikat nicht prüfen** gilt
+Kontaktpunkt ein klassisches API-Token der Jira-Instanz; API-Token mit Bereichen funktionieren für
+die Datenquelle, hier noch nicht. Die Adresse beginnt mit `https://` (`http://` nur für localhost). **Zertifikat nicht prüfen** gilt
 wie bei Webhooks; zum Ändern gibst du das Token erneut ein. Das Token wird
 verschlüsselt gespeichert und nie wieder angezeigt. **Aus Datenquelle** übernimmt von einer
 Jira-Quelle nur Adresse, Bereitstellung und CA-Zertifikat, nie ihr Token.
 
 1. Gib Adresse und Zugang ein, dann **Aus Jira laden**: Projekte, Vorgangstypen, Prioritäten und
    Status. Ohne Verbindung bleiben gespeicherte Werte stehen und sind als Text änderbar.
-2. Wähl Projekt und Vorgangstyp, die Zusammenfassung (mit Platzhaltern wie `{group}`, `{count}`
-   und `{label.severity}`), eine freiwillige Einleitung und die Labels.
+2. Wähle Projekt und Vorgangstyp, die Zusammenfassung (mit Platzhaltern wie `{group}`, `{count}`
+   und `{label.severity}`), eine optionale Einleitung und die Labels.
 3. Ordne bei Bedarf die Werte eines Labels (etwa `severity`) Jira-Prioritäten zu, die höchste
    zuerst.
-4. Wähl, was beim Beheben passiert: Kommentar schreiben (Standard), Übergang in einen Status
+4. Wähle, was beim Beheben passiert: Kommentar schreiben (Standard), Übergang in einen Status
    ausführen und kommentieren, oder nichts.
-5. Verlangt der Vorgangstyp Felder, die Kalzit nicht füllt, leg für sie feste Werte fest.
+5. Verlangt der Vorgangstyp Felder, die Kalzit nicht füllt, lege für sie feste Werte fest.
 6. **Prüfen** liest Jira und schreibt nichts: Projekt, Vorgangstyp, die Rechte des Kontos, den
    Status und die Pflichtfelder. **Testvorgang anlegen** legt einen echten Vorgang mit dem Label
    `kalzit-test` an; Kalzit schließt ihn nicht.
 
 Ein Alert, ein Vorgang: Kalzit setzt ein Label `kalzit-<Fingerabdruck>` an den Vorgang und
 erkennt ihn daran wieder. Solange der Vorgang offen ist, kommen neue oder behobene Instanzen und
-Eskalationen als Kommentar dazu, eine Wiederholung ohne Änderung bringt nichts. Ist er
+Eskalationen als Kommentar dazu, eine Wiederholung ohne Änderung fügt nichts hinzu. Ist er
 geschlossen, legt das nächste Feuern einen neuen Vorgang an, der den alten nennt. Der Vorgang
-enthält, was auch Slack und Mail enthalten: Labels, reduzierte Werte und Bedingungen, nie
+enthält, was auch Slack und E-Mail enthalten: Labels, reduzierte Werte und Bedingungen, nie
 Rohdaten.
 
 Der Verlauf zeigt den Vorgangsschlüssel mit einem Link nach Jira, aber nur Personen, die die

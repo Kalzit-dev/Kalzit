@@ -11,7 +11,7 @@ API: [Graph-Muster](../../api/datasources.md#graph-patterns).
 
 ## Ein Muster zeichnen
 
-Wähl **Muster** über der Abfrage. Ein leeres Muster bietet die Labels der Quelle mit ihrer Anzahl
+Wähle **Muster** über der Abfrage. Ein leeres Muster bietet die Labels der Quelle mit ihrer Anzahl
 an; ein Klick fügt einen Knoten hinzu. Dann:
 
 - **Kanten**: in der Zeichnung von einem Knoten zu einem anderen ziehen, oder **Kante von hier** in
@@ -19,14 +19,14 @@ an; ein Klick fügt einen Knoten hinzu. Dann:
 - **Richtung**: hin, zurück oder egal. **Länge**: genau eine Kante oder von–bis (eine Obergrenze ist
   Pflicht; den Höchstwert setzt der Server, 6, wenn ein Admin nichts ändert).
 - **Optional**: ein gestrichelter Teil; Treffer kommen auch ohne ihn. GSQL kennt keine optionalen
-  Teile: der Baukasten sagt es an der Kante und bietet an, den Teil fest zu machen.
+  Teile: Der Baukasten sagt es an der Kante und bietet an, den Teil fest zu machen.
 - **Bedingungen**: Property, Vergleich und Wert. Die Vergleiche richten sich nach dem Datentyp aus
   dem Schema; ein Wert, der nicht passt, ist markiert, bevor etwas läuft. Mehrere Bedingungen an
   einem Element gelten alle oder eine davon; zwischen Elementen gilt immer „und“. Ein Zeitpunkt
   (Datum und Uhrzeit mit Zeitzone) kann **im Zeitraum des Dashboards** liegen: die Suche nimmt dann
   den Zeitraum, mit dem sie läuft (im Dashboard den des Dashboards, in Explore den gewählten). Das
   geht in Cypher, nicht in GSQL.
-- **Nur diese Knoten**: die eigenen Ids der Datenbank als Liste einfügen.
+- **Nur diese Knoten**: die eigenen IDs der Datenbank als Liste einfügen.
 - **Name im Muster**: so heißt das Element in der Abfrage.
 
 Die Zeichnung ist für den Zeiger. Die **Liste** zeigt dasselbe Muster für Tastatur und
@@ -46,7 +46,7 @@ lehnt Kalzit ab: zieh eine Kante zwischen ihnen oder entferne einen Teil.
 
 ## Variablen und eingefügte Werte
 
-Tipp `$name` in ein Wertfeld oder wähl **Als Variable**, und der Wert wird zur Variable. In Explore
+Gib `$name` in ein Wertfeld ein oder wähle **Als Variable**, und der Wert wird zur Variable. In Explore
 gibst du ihr einen Probewert; im Dashboard nimmt sie die Dashboard-Variable gleichen Namens. Werte
 gehen immer als typisierte Parameter an die Datenbank, nie als Text in die Abfrage. **Werte
 einfügen** macht aus einer Spalte einer Tabelle eine Liste: ein Wert je Zeile, Komma, Semikolon

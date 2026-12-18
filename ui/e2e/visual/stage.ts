@@ -2,7 +2,7 @@ import { appendFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { BrowserContext, Page, Route } from "@playwright/test";
+import type { BrowserContext, Page, Request, Route } from "@playwright/test";
 
 /**
  * What makes a page look the same in every run: a fixed moment, server times moved to it, no
@@ -154,6 +154,10 @@ export async function stageContext(context: BrowserContext, frozen: Frozen): Pro
       : route.fulfill({ path: join(NODE_MODULES, file), contentType: "font/woff2" });
   });
   const realNow = Date.now();
+  let contextClosed = false;
+  context.once("close", () => {
+    contextClosed = true;
+  });
   await context.route(/\/api\//, async (route: Route) => {
     const request = route.request();
     // A stream (the AI chat) never ends, so it cannot be read whole first.
@@ -183,12 +187,31 @@ export async function stageContext(context: BrowserContext, frozen: Frozen): Pro
     if (!type.includes("application/json")) {
       return route.fulfill({ response });
     }
-    const text = await response.text();
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      // As above: the body went with the page or context that closed while it was read (the
+      // stage closes its contexts itself). Any other error is real.
+      if (contextClosed || pageClosed(request)) {
+        return route.abort().catch(() => {});
+      }
+      throw error;
+    }
     if (text === "") {
       return route.fulfill({ response });
     }
     return route.fulfill({ response, json: shiftTimes(JSON.parse(text), realNow, hold) });
   });
+}
+
+/** Whether the page that made a request has closed; a worker's request has no page. */
+function pageClosed(request: Request): boolean {
+  try {
+    return request.frame().page().isClosed();
+  } catch {
+    return false;
+  }
 }
 
 /** Stops the page's clock at the fixed moment; timers keep running, so the app works as usual. */

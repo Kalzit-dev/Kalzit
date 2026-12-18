@@ -324,6 +324,7 @@
     width: min(var(--size-add-pane), 100% - 2 * var(--space-4));
     max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -338,6 +339,11 @@
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     text-transform: uppercase;
+  }
+
+  /* A group's heading starts where its entries' icons do, inside the entries' padding. */
+  .dash-add__group > .dash-add__heading {
+    padding-inline: var(--space-2);
   }
 
   .dash-add__list {
