@@ -1646,6 +1646,20 @@
   },
   {
     "page": "dashboard add pane",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "main.shell__main > div.menu.toolbar-menu__list",
+    "reason": "seed 2026-12-18 (M-30, the phone Add pane in the toolbar overflow menu); button.menu__item starts 8 px left of the text div.menu__label (dark)"
+  },
+  {
+    "page": "dashboard add pane",
+    "width": 390,
+    "rule": "edge-misaligned",
+    "element": "main.shell__main > div.menu.toolbar-menu__list",
+    "reason": "seed 2026-12-18 (M-30, the phone Add pane in the toolbar overflow menu); button.menu__item starts 8 px left of the text div.menu__label (dark)"
+  },
+  {
+    "page": "dashboard add pane",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -1920,6 +1934,13 @@
   {
     "page": "dashboard menu",
     "width": 900,
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-18 (review of #715: desktop tests open at 360 px again, as before the phone split); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
+  },
+  {
+    "page": "dashboard menu",
+    "width": 900,
     "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
@@ -2039,16 +2060,16 @@
   {
     "page": "dashboard time picker",
     "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+    "rule": "ring-partial",
+    "element": "div.variables__item > button.select",
+    "reason": "seed 2026-12-18 (review of #715: desktop tests open at 360 px again, as before the phone split); the focus ring leaves out part of the field section.variables > div.variables__item: left (62.8 px) (light)"
   },
   {
     "page": "dashboard time picker",
     "width": 900,
     "rule": "scroll-in-scroll",
-    "element": "section.time-picker__quick > ul.time-picker__presets",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now) (light)"
+    "element": "div.shell > main.shell__main",
+    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "dashboard trash",

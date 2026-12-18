@@ -178,15 +178,15 @@
     "page": "alert history",
     "width": 360,
     "rule": "page-overflow-x",
-    "element": "div.menu-anchor > div.menu",
-    "reason": "seed 2026-12-18 (M-29); 33 px past the window's side, no box around it clips it (light, opened \"OOOlga Ownerowner@kalzit.testAccount\")"
+    "element": "div.alert-timeline__axis > span",
+    "reason": "seed 2026-12-18 (M-29); the page scrolls 53 px sideways, as far as div.alert-timeline__axis > span reaches (light)"
   },
   {
     "page": "alert history",
     "width": 360,
     "rule": "page-overflow-x",
-    "element": "html",
-    "reason": "seed 2026-12-18 (M-29); the page scrolls 41 px sideways (light)"
+    "element": "div.menu-anchor > div.menu",
+    "reason": "seed 2026-12-18 (M-29); 33 px past the window's side, no box around it clips it (light, opened \"OOOlga Ownerowner@kalzit.testAccount\")"
   },
   {
     "page": "alert history",
@@ -215,6 +215,13 @@
     "rule": "tap-target",
     "element": "input.input.input--mono",
     "reason": "seed 2026-12-18 (M-19); 256 px x 32 px (\"Label\"), under 44 x 44 px (light)"
+  },
+  {
+    "page": "alert history",
+    "width": 390,
+    "rule": "page-overflow-x",
+    "element": "div.alert-timeline__axis > span",
+    "reason": "seed 2026-12-18 (M-29); the page scrolls 23 px sideways, as far as div.alert-timeline__axis > span reaches (light)"
   },
   {
     "page": "alert rule",
@@ -604,16 +611,16 @@
   {
     "page": "explore",
     "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "div.help-start__footer > a",
-    "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 24 x 24 px (light)"
+    "rule": "tap-target",
+    "element": "input.step-catalog__input",
+    "reason": "seed 2026-12-18 (M-19); 244 px x 23 px (\"Find a step\"), under 44 x 44 px (light, opened \"Add step\")"
   },
   {
     "page": "explore",
     "width": 360,
     "rule": "tap-target-tiny",
-    "element": "input.step-catalog__input",
-    "reason": "seed 2026-12-18 (M-20); 244 px x 23 px (\"Find a step\"), under 24 x 24 px (light, opened \"Add step\")"
+    "element": "div.help-start__footer > a",
+    "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 24 x 24 px (light)"
   },
   {
     "page": "general settings",
@@ -964,6 +971,13 @@
     "rule": "tap-target-tiny",
     "element": "a.about-link",
     "reason": "seed 2026-12-18 (M-20); 68 px x 21 px (\"Handbook\"), under 24 x 24 px (light)"
+  },
+  {
+    "page": "shares",
+    "width": 360,
+    "rule": "tap-target",
+    "element": "a.share-table__title",
+    "reason": "seed 2026-12-18 (M-19); 184 px x 39 px (\"Stand für die Filialen im Nord\"), under 44 x 44 px (light)"
   },
   {
     "page": "sign-in settings",
