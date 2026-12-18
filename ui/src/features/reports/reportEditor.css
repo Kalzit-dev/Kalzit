@@ -1,0 +1,98 @@
+@layer features {
+  /*
+   * The report editor of board Redesign089 (frames 4 and 5): one column of sections at most
+   * 44rem wide (--size-settings-column, as the settings forms), without numbers, and next to it
+   * the report as a sentence, which stays in view while the form scrolls. Below 64rem the
+   * sentence goes above the form. Tokens only.
+   */
+  .report-editor {
+    display: grid;
+    grid-template-columns:
+      minmax(0, var(--size-settings-column))
+      minmax(0, var(--size-settings-preview));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .report-editor__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .report-editor__fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .report-editor__side {
+    position: sticky;
+    inset-block-start: var(--space-4);
+    min-width: 0;
+  }
+
+  .report-editor__summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .report-editor__sentence {
+    margin: 0;
+    line-height: var(--line-height-relaxed);
+  }
+
+  .report-editor__subtitle {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .report-editor__runs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .report-editor__note,
+  .report-editor__count {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .report-editor__notices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .report-editor__missing-title {
+    margin: 0;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .report-editor__missing-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 64rem) {
+    .report-editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .report-editor__side {
+      position: static;
+      order: -1;
+    }
+  }
+}

@@ -146,7 +146,7 @@ const DE: Words = Words {
     groups_for: ("Gruppe", "Gruppen", "für", "Knoten"),
     other_groups: "weitere",
     without: "ohne",
-    more_edges: "weitere Beziehungen nicht gezeigt.",
+    more_edges: "weitere Kanten nicht gezeigt.",
     more_spans: "weitere Spans nicht gezeigt; als Tabelle mit dem Schritt spanTable.",
     more_bars: "weitere Kategorien nicht gezeigt.",
     values_left_out: ("Wert hat an seinem Balken keinen Platz.", "Werte haben an ihren Balken keinen Platz."),
@@ -154,8 +154,8 @@ const DE: Words = Words {
     other_slice: "Sonstige",
     document: "Dokument",
     not_drawn: "Dieser Panel-Typ wird im PDF noch nicht gezeichnet; die Werte als Tabelle:",
-    shape_mismatch: "Das Panel zeigt eine andere Ergebnisform als die Abfrage liefert",
-    filters_not_applied: "Die Freien Filter gelten für eine andere Datenquelle und engen dieses Panel nicht ein.",
+    shape_mismatch: "Das Panel zeigt eine andere Form, als die Abfrage liefert",
+    filters_not_applied: "Die Ad-hoc-Filter gelten für eine andere Datenquelle und schränken dieses Panel nicht ein.",
 };
 
 const EN: Words = Words {

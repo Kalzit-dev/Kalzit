@@ -25,7 +25,7 @@
     background: var(--bg-hover);
   }
 
-  /* A tab that is a link (TabLinks, NavTabs): no underline. */
+  /* A tab that is a link (TabLinks): no underline. */
   a.tabs__tab {
     text-decoration: none;
   }

@@ -15,14 +15,15 @@ Alerts, Benutzer, Datenquellen und anderer Inhalt aus Grafana werden nicht impor
   Export, der das Dashboard einpackt (`{ "dashboard": ..., "meta": ... }`), geht auch, ebenso die
   Ressourcen aus „Export as code“ von Grafana 12 und 13: die v1-Ressource (das klassische JSON in
   `spec`) und die v2-Ressource (`elements` und `layout`, Grafana 13s Standard). Aus v2 werden
-  Raster- und Zeilen-Layouts übernommen, Tabs werden zu Zeilen nacheinander, und das automatische
+  Raster- und Zeilen-Layouts übernommen, Reiter werden zu Zeilen nacheinander, und das automatische
   Raster wird in festen Spalten angeordnet; der Bericht sagt es.
-- **Panels** mit Gegenstück in Kalzit: Zeitreihe (auch das alte Graph-Panel), Stat (auch das alte
-  Singlestat), Gauge, Balken-Gauge, Tabelle (auch die alte Tabelle), Tortendiagramm,
-  Balkendiagramm, Heatmap, Histogramm, XY-Diagramm (seine erste Serien-Zuordnung: X-, Y-, Größen-
-  und Farbfeld, Punkte oder Linien), Trend (mit seinem X-Feld), Zustands-Zeitleiste,
-  Statusverlauf, Text, Node Graph (als Netzwerk-Panel), Geomap (als Karte), Logs (als
-  Dokumente-Panel) und Traces (als Trace-Panel). Ein Panel, von dessen Abfragen keine umgewandelt
+- **Panels** mit Gegenstück in Kalzit: Zeitreihe (`timeseries`, auch das alte Graph-Panel),
+  Kennzahl (`stat`, auch das alte Singlestat), Messuhr (`gauge`), Balkenanzeige (`bargauge`),
+  Tabelle (`table`, auch die alte Tabelle), Kreisdiagramm (`piechart`), Balkendiagramm
+  (`barchart`), Heatmap, Histogramm, XY-Diagramm (`xychart`, seine erste Reihenzuordnung: X-, Y-,
+  Größen- und Farbfeld, Punkte oder Linien), Trend (mit seinem X-Feld), Zustandsverlauf
+  (`state-timeline`), Statusraster (`status-history`), Text, Node Graph (als Netzwerk), Geomap
+  (als Karte), Logs (als Dokument-Explorer) und Traces (als Trace-Panel). Ein Panel, von dessen Abfragen keine umgewandelt
   werden konnte, wird ausgelassen; eins, das einen Teil seiner Abfragen verloren hat, ist
   angenähert. Die alten Graph- und Singlestat-Panels bringen Einheit, Grenzen, Nachkommastellen,
   Legende, Schwellenwerte und Wertzuordnungen mit; Optionen, die die neuen Panels nicht haben,
@@ -45,7 +46,7 @@ Alerts, Benutzer, Datenquellen und anderer Inhalt aus Grafana werden nicht impor
   funktionieren in Kalzit, andere Makros werden gemeldet), Elasticsearch und OpenSearch (die
   Lucene-Abfrage; ein Datums-Histogramm mit einem Terms-, Histogramm- oder Filter-Bucket und
   Mittelwert, Summe, Minimum, Maximum, Anzahl verschiedener Werte, Anzahl, erweiterten
-  Statistiken, Perzentilen, Ableitung, kumulierter Summe oder serieller Differenz wird dieselbe
+  Statistiken, Perzentile, Ableitung, kumulierter Summe oder serieller Differenz wird dieselbe
   Aggregation, andere werden gemeldet), InfluxDB (InfluxQL- oder Flux-Text), Tempo (TraceQL oder eine Trace-ID) und Jaeger
   (Dienst und Operation oder eine Trace-ID). Abfragen aus Grafanas Abfrage-Baukasten ohne Text
   werden ausgelassen. `[[name]]` wird zu `$name`. Kalzit bindet Werte von Variablen als
@@ -53,7 +54,7 @@ Alerts, Benutzer, Datenquellen und anderer Inhalt aus Grafana werden nicht impor
   `:singlequote`, `:csv` in `IN (...)`, `:regex` und `:pipe` in einem Regex-Vergleich von PromQL
   oder LogQL), werden zur einfachen Variable, `:raw` und `:doublequote` als Name werden zu
   `${name:identifier}`, andere Formate stehen im Bericht. Schritt-Optionen von Prometheus und
-  Loki werden zum kleinsten Schritt der Abfrage, sofortige Loki-Abfragen bleiben sofortig, andere
+  Loki werden zum kleinsten Schritt der Abfrage, Sofortabfragen von Loki bleiben Sofortabfragen, andere
   Abfrage-Optionen stehen im Bericht. Eine SQL-Variable, die Grafana in
   Anführungszeichen braucht (`host = '$host'`), verliert sie, denn ein gebundener Wert braucht
   keine; ein Text in Anführungszeichen um eine Variable (`'%$host%'`) wird zu einer Verkettung,
@@ -92,20 +93,21 @@ Alerts, Benutzer, Datenquellen und anderer Inhalt aus Grafana werden nicht impor
   Mehrfachauswahl, „Alle“ oder getippte Werte, wird zu einem **Schalter**, und der Bericht sagt
   es.
 - **Zeilen** mit Titel, eingeklapptem Zustand und Wiederholung, **Wiederholungen** von Panels,
-  **Annotations-Abfragen** (nicht Grafanas eingebaute), **Links**, **Tags** und die
-  **Zeiteinstellungen**: Zeitraum, Aktualisierung, Zeitzone, Wochenbeginn, Geschäftsjahr,
-  Verzögerung von „jetzt“, Aktualisierungs-Intervalle und das gemeinsame Fadenkreuz oder Tooltip.
+  **Anmerkungsabfragen** (nicht Grafanas eingebaute), **Links**, **Schlagwörter** und die
+  **Zeiteinstellungen**: Zeitraum, Aktualisierung, Zeitzone, erster Wochentag, Geschäftsjahr,
+  Verzögerung von „jetzt“, Aktualisierungsintervalle und das gemeinsame Fadenkreuz oder Tooltip.
 - **Optionen**: siehe den nächsten Abschnitt. Jede Option landet nur dort, wo der Editor des
   Kalzit-Panels sie zeigt; ein importiertes Panel enthält nichts, was seine Optionen nicht zeigen.
-- **Transformationen** mit einem Kalzit-Schritt: organize (Felder ordnen und umbenennen), filter
-  fields by name, filter data by values (Zeilen filtern), limit, convert field type, reduce, merge
-  (als „Untereinander stellen“: Zeilen mit gleichen Werten werden nicht zusammengefasst), series
-  to rows, add field from calculation (Rechnungen mit zwei Werten und Zeilensumme, -mittelwert,
-  -minimum und -maximum, als Berechnen-Schritt), join by field (als Verbinden-Schritte), group by
-  (als Gruppieren-Schritt) und sort by (als Sortieren-Schritt). Ein Schritt, den eine Variable
+- **Transformationen** mit einem Kalzit-Schritt: `organize` (**Felder ordnen und umbenennen**),
+  `filterFieldsByName` (**Felder nach Name filtern**), `filterByValue` (**Zeilen filtern**),
+  `limit` (**Begrenzen**), `convertFieldType` (**Typ umwandeln**), `reduce` (**Reduzieren**),
+  `merge` (**Untereinander stellen**: Zeilen mit gleichen Werten werden nicht zusammengefasst),
+  `seriesToRows` (**Serien zu Zeilen**), `calculateField` (Rechnungen mit zwei Werten und
+  Zeilensumme, -mittelwert, -minimum und -maximum, als **Berechnetes Feld**), `joinByField` (als
+  **Abfragen verknüpfen**), `groupBy` (**Gruppieren**) und `sortBy` (**Sortieren**). Ein Schritt, den eine Variable
   steuert, wird weggelassen und gemeldet, denn Schritte in Kalzit nehmen feste Namen und Zahlen.
-  Schritte für eine Tabelle wirken auf die erste Abfrage, bis ein merge oder series to
-  rows die Abfragen zusammenführt; der Bericht sagt das. Andere Transformationen sowie
+  Schritte für eine Tabelle wirken auf die erste Abfrage, bis ein `merge` oder `seriesToRows`
+  die Abfragen zusammenführt; der Bericht sagt das. Andere Transformationen sowie
   Berechnungen und Bedingungen ohne Gegenstück werden weggelassen und gemeldet. Ein Namensmuster
   ohne Schrägstriche muss wie in Grafana auf den ganzen Namen passen. Ein regulärer Ausdruck, den
   Kalzit nicht lesen kann, kostet nur seine Bedingung oder den Namensfilter, mit einem Hinweis, der
@@ -115,17 +117,17 @@ Alerts, Benutzer, Datenquellen und anderer Inhalt aus Grafana werden nicht impor
 
 | Grafana | In Kalzit |
 | --- | --- |
-| Einheiten (`currencyEUR`, `percent`, `percentunit`, `ms`, `s`, `bytes`, `decbytes`, `bps`, `binBps`, `short`, `none`, `reqps`, ...) | Dieselbe Einheit aus dem Katalog (Euro, Prozent, Bytes, ...). Die Datumsformate ISO und US werden zu Datum und Uhrzeit von Kalzit in Ortszeit und als nächstliegende Einheit gemeldet. Einheiten ohne eine solche, auch solche, die in anderen Stufen skalieren (`kbytes`, `Bps` als SI-Bytes pro Sekunde, `bits` und `binbps` als binäre Bits, `pps`, `rpm` als Lesevorgänge pro Minute, andere Währungen, `prefix:`), werden zum **eigenen Suffix** mit ihrem Zeichen und gemeldet; eine unbekannte Kennung fällt weg und wird gemeldet. |
+| Einheiten (`currencyEUR`, `percent`, `percentunit`, `ms`, `s`, `bytes`, `decbytes`, `bps`, `binBps`, `short`, `none`, `reqps`, …) | Dieselbe Einheit aus dem Katalog (Euro, Prozent, Bytes, …). Die Datumsformate ISO und US werden zu Kalzits Einheit „Datum und Uhrzeit“ in Ortszeit; der Bericht meldet das als nächstliegende Einheit. Einheiten ohne eine solche, auch solche, die in anderen Stufen skalieren (`kbytes`, `Bps` als SI-Bytes pro Sekunde, `bits` und `binbps` als binäre Bits, `pps`, `rpm` als Lesevorgänge pro Minute, andere Währungen, `prefix:`), werden zum **eigenen Suffix** mit ihrem Zeichen und gemeldet; eine unbekannte Kennung fällt weg und wird gemeldet. |
 | Nachkommastellen, Minimum und Maximum, Anzeigename, Text für „kein Wert“ | Übernommen. |
 | Schwellenwerte | Farben werden zum nächsten Ton (Grün, Gelb und Orange, Rot, Blau, Lila) oder bleiben eine freie Farbe; `transparent` wird neutral und wird gemeldet. |
-| Wertzuordnungen: Wert, Bereich, Regex | Mit Text und Farbe (Ton oder freie Farbe) übernommen, auf jedem Panel mit Wertzuordnungen (Stat, Gauge, Balken-Gauge, Balkendiagramm, Tortendiagramm, Tabelle, Zeitreihe, Zustands-Zeitleiste, Statusverlauf). Besondere Treffer (null, NaN, true, false, leer) werden gemeldet. |
+| Wertzuordnungen: Wert, Bereich, Regex | Mit Text und Farbe (Ton oder freie Farbe) übernommen, auf jedem Panel mit Wertzuordnungen (Kennzahl, Messuhr, Balkenanzeige, Balkendiagramm, Kreisdiagramm, Tabelle, Zeitreihe, Zustandsverlauf, Statusraster). Besondere Treffer (null, NaN, true, false, leer) werden gemeldet. |
 | Feld-Überschreibungen nach Name, nach einer Liste von Namen, nach regulärem Ausdruck | Überschreibungen **Mit dem Namen** oder **Passend zu einem regulären Ausdruck**, mit Farbe, Einheit, Minimum und Maximum, Nachkommastellen, Anzeigename, Wertzuordnungen, Schwellenwerten, Linienbreite und den anderen Optionen des Diagrammstils, Zellanzeige, Spaltenbreite und dem ersten Datenlink. Andere Auswahlarten (nach Typ, nach Abfrage, nach Wert) und andere Eigenschaften werden gemeldet. |
 | `legendFormat` von Prometheus und Loki | Die Vorlage **Namen der Reihen** der Zeitreihe (`{{label}}` und Text). Abfragen mit verschiedenen Formaten teilen sich das erste; andere Panel-Arten melden es. |
 | Zeitreihe: Zeichenstil, Linieninterpolation, Linienbreite, Deckkraft der Füllung, Stapeln (normal, Prozent), Punkte, Linienstil, Lücken, Balkenausrichtung, Anzeige der Schwellenwerte (`line`, `area`, `line+area`; gestrichelt wird durchgezogen) | Die gleichnamigen Optionen des Diagrammstils. Ausgeblendete Reihen und Transformationen von Reihen werden gemeldet. |
 | Farbschemata | Eine feste Farbe auf jedem Panel, als Ton oder freie Farbe. Bei Zeitreihen: Palette, feste Farbe, Schwellenwerte, `shades` (eine Farbe) und die stufenlosen Schemata (Grün-Gelb-Rot, Blautöne; andere werden zum nächstliegenden und gemeldet). Bei Balkendiagrammen werden die Grün-nach-Rot-Schemata zu Schwellenfarben; andere Schemata werden gemeldet. |
-| Legenden (Art, Platz, Breite, Werte) und Tooltips (Art) | Übernommen bei Zeitreihe, XY-Diagramm, Trend, Balkendiagramm, Tortendiagramm, Histogramm, Zustands-Zeitleiste und Statusverlauf. Legendenwerte bei Zeitreihen und Balkendiagrammen: letzter, erster, Summe, Perzentile und die übrigen Rechnungen, die Kalzit kennt (Standardabweichung und Varianz über eine Stichprobe); die anderen werden gemeldet. Sortierung, ausgeblendete Nullen und Größe des Tooltips bei Zeitreihen; sonst wird seine Sortierung gemeldet. |
+| Legenden (Art, Platz, Breite, Werte) und Tooltips (Art) | Übernommen bei Zeitreihe, XY-Diagramm, Trend, Balkendiagramm, Kreisdiagramm, Histogramm, Zustandsverlauf und Statusraster. Legendenwerte bei Zeitreihen und Balkendiagrammen: letzter, erster, Summe, Perzentile und die übrigen Rechnungen, die Kalzit kennt (Standardabweichung und Varianz über eine Stichprobe); die anderen werden gemeldet. Sortierung, ausgeblendete Nullen und Größe des Tooltips bei Zeitreihen; sonst wird seine Sortierung gemeldet. |
 | Werteachse (Platzierung, Beschriftung, Breite, Gitterlinien, Farbe, Achsenlinie, lineare, logarithmische oder Log-um-null-Skala, Null in der Mitte, weiche Grenzen) | Übernommen bei Zeitreihe, Balkendiagramm und Histogramm. Der lineare Bereich von „Log um null“ wird gemeldet: In Kalzit ist er fest. |
-| Stat, Gauge, Balken-Gauge, Tortendiagramm | Berechnung (letzter, Mittelwert, Minimum, Maximum, Summe; andere werden gemeldet), Farb-, Graph- und Textmodus, Schwellenmarken, LCD-Anzeige, Ausrichtung, Anzeige von Wert und Name, Tortenart und Legendenwerte. Die Sortierung der Segmente im Tortendiagramm (`sort`: absteigend, aufsteigend, keine) wird zur **Reihenfolge der Segmente** nach Wert oder wie in den Daten. |
+| Kennzahl (`stat`), Messuhr (`gauge`), Balkenanzeige (`bargauge`), Kreisdiagramm (`piechart`) | Berechnung (letzter, Mittelwert, Minimum, Maximum, Summe; andere werden gemeldet), Farb-, Graph- und Textmodus, Schwellenmarken, LCD-Anzeige, Ausrichtung, Anzeige von Wert und Name, Form des Kreisdiagramms (Kreis oder Ring) und Legendenwerte. Die Sortierung der Segmente im Kreisdiagramm (`sort`: absteigend, aufsteigend, keine) wird zur **Reihenfolge der Segmente** nach Wert oder wie in den Daten. |
 | Balkendiagramm | Werte gezeigt oder nicht; Stapeln (aus, normal, Prozent). Waagrechte Balken werden gemeldet: Das Balkendiagramm von Kalzit steht aufrecht. |
 | Heatmap | Zählen in Buckets oder fertige Buckets lesen, Anzahl der Buckets, die Quadratwurzel-Farbskala und die Einheit der Achse. Bucket-Größen, logarithmische Buckets und Farbschemata werden gemeldet. |
 | Tabelle | Die Zellarten Gauge, farbiger Hintergrund und farbiger Text werden zur Zellanzeige, dazu Spaltenfilter und -breiten. Der Organize-Schritt wird zu einem Schritt, der Spalten ausblendet, ordnet und umbenennt (siehe Transformationen oben); Überschreibungen treffen dann wie in Grafana die neuen Namen. Die Fußzeile und die Start-Sortierung werden gemeldet. |
@@ -146,7 +148,7 @@ Namen aus Grafanas Antwort, `meta.folderTitle`, ist vorgeschlagen, wenn du dort 
 anlegen darfst). Konstanten, nach denen ein Export für eine andere Instanz fragt, bekommen je
 ein Feld, wie beim Import in Grafana. Dann die Datenquellen:
 Jede Quelle der Datei bekommt eine von Kalzit, vorgeschlagen nach Name und Art (Grafanas
-Standardquelle: die Standard-Datenquelle der Organisation), oder wird weggelassen; ihre Panels entfallen dann. Zuletzt der Bericht, bevor etwas angelegt ist;
+Standardquelle: die Standard-Datenquelle der Organisation), oder wird weggelassen; ihre Panels entfallen dann. Zuletzt der Bericht, bevor etwas angelegt wird;
 **Importieren** legt das Dashboard an und öffnet es mit einer Zeile, die zurück zum Bericht
 führt (die Adresse des Dashboards mit `/import-report`). Kann der Import die Datei nicht lesen,
 sagt der erste Schritt, warum: eine andere Art von Grafana-Ressource, ein zu altes Schema oder ein
