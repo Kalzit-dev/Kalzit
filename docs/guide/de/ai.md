@@ -5,7 +5,7 @@
 Kalzit kann eine Abfrage erklären, eine aus einer Beschreibung entwerfen, ein Ergebnis zusammenfassen
 und Fragen zu deinen Daten beantworten (**Fragen**), mit einem Sprachmodell deiner Wahl: einem Modell
 in deinem eigenen Netz (Ollama, LiteLLM, vLLM, LM Studio oder ein anderer OpenAI-kompatibler Server)
-oder einem Cloud-Anbieter (OpenAI, Anthropic). KI ist aus, bis ein Server-Administrator einen
+oder einem Cloud-Anbieter (OpenAI, Anthropic). KI ist aus, bis ein Server-Admin einen
 Anbieter verbindet und sie einschaltet; bis dahin erscheint nirgends ein KI-Knopf, ein Menüeintrag
 oder ein Hinweis. API: [KI](../../api/ai.md).
 
@@ -15,7 +15,7 @@ Audit-Log, ohne die Frage, die Antwort oder irgendein Ergebnis.
 
 ## KI einschalten
 
-**Verwaltung > Server > KI**, für Server-Administratoren:
+**Verwaltung > Server > KI**, für Server-Admins:
 
 1. **Anbieter hinzufügen**: die Art, **OpenAI-kompatibel** oder **Anthropic**, ein Name, die
    **Basis-URL** (mit dem Versionspfad bei OpenAI-kompatiblen Servern, etwa
@@ -45,7 +45,7 @@ Die Seite zeigt außerdem die Anbieter mit dem Ziel ihrer Daten, die Nutzung je 
 
 Mit mehreren Anbietern wählt **Welcher Anbieter wofür** den **Anbieter für Erklären und
 Entwerfen**, den **Anbieter für Zusammenfassen** und den **Anbieter für Fragen (Chat mit
-Werkzeugen)**; leer nimmt den Standard-Anbieter. Das gilt für jede
+Werkzeugen)**; leer nimmt den Standardanbieter. Das gilt für jede
 Organisation ohne eigenen Anbieter (der eigene Anbieter einer Organisation bedient alle Funktionen).
 Jeder Anbieter fragt einmal nach dem Hinweis, bei seinem ersten Aufruf.
 
@@ -57,10 +57,10 @@ nie ein Ziel.
 
 ### Ein Anbieter mit eigenem Zertifikat
 
-Für einen Anbieter hinter deiner eigenen Zertifizierungsstelle oder mit selbst signiertem
+Für einen Anbieter hinter deiner eigenen Zertifizierungsstelle oder mit selbstsigniertem
 Zertifikat hat der Dialog dieselben zwei Optionen wie eine Datenquelle:
 
-- **CA-Zertifikat (PEM)** (empfohlen): Füge das Zertifikat deiner CA oder das selbst signierte
+- **CA-Zertifikat (PEM)** (empfohlen): Füge das Zertifikat deiner CA oder das selbstsignierte
   Zertifikat des Anbieters ein. Kalzit vertraut ihm zusätzlich zu den Zertifikaten des Systems und
   prüft den Server weiter.
 - **Zertifikat nicht prüfen**: Kalzit nimmt jedes Zertifikat an. Die Verbindung bleibt
@@ -71,7 +71,7 @@ Zertifikat hat der Dialog dieselben zwei Optionen wie eine Datenquelle:
 Schaltest du die Prüfung aus oder setzt, änderst oder entfernst du das CA-Zertifikat, gibst du den
 API-Schlüssel erneut ein, damit ein gespeicherter Schlüssel nie ungefragt an einen anders
 geprüften Server geht. Nur wer den Anbieter bearbeiten darf, setzt diese Optionen:
-Server-Administratoren bei den Anbietern des Servers, Organisations-Admins beim eigenen Anbieter
+Server-Admins bei den Anbietern des Servers, Org-Admins beim eigenen Anbieter
 ihrer Organisation. Jede Änderung steht im Audit-Log, ohne Schlüssel und Zertifikat.
 
 ### Grenzen
@@ -82,7 +82,7 @@ ihrer Organisation. Jede Änderung steht im Audit-Log, ohne Schlüssel und Zerti
 | KI-Tokens je Person und Tag | 200.000 | Eingabe und Antwort zusammen |
 | KI-Tokens pro Organisation und Monat | 20.000.000 | danach wird KI dort bis zum Monatsende abgelehnt |
 | Zeilen an das Modell | 200 | Zeilen, Dokumente oder Knoten eines Ergebnisses; mehr werden mit einem Hinweis abgeschnitten |
-| Gleichzeitige KI-Aufrufe | 8 / 4 pro Organisation / 2 je Person | weitere Aufrufe werden abgelehnt, bis einer endet |
+| Gleichzeitige KI-Aufrufe | 8 / 4 je Organisation / 2 je Person | weitere Aufrufe werden abgelehnt, bis einer endet |
 | Zeitlimit eines KI-Aufrufs (Sekunden) | 120 s | ein Aufruf, einschließlich Wiederholungen und der gestreamten Antwort |
 | Werkzeugaufrufe je Antwort | 10 | Werkzeugaufrufe einer Antwort in Fragen; danach antwortet der Assistent mit dem, was er hat |
 | Aufbewahrung von KI-Chats (Tage) | 30 | Tage nach der letzten Nachricht eines Chats; Organisationen können sie nur verkürzen |
@@ -92,12 +92,12 @@ bleiben die KI-Knöpfe sichtbar, sind aber abgeschaltet und sagen warum.
 
 ## KI der Organisation
 
-**Verwaltung > Organisation > KI**, für Admins der Organisation:
+**Verwaltung > Organisation > KI**, für Org-Admins:
 
 - **KI in dieser Organisation** schaltet KI für die Mitglieder aus, auch während der Server sie
   eingeschaltet hat.
 - Ein **eigener Anbieter** mit dem eigenen Schlüssel der Organisation, wenn der Server es erlaubt
-  (**Eigenen KI-Anbieter erlauben**). Er wird für die Mitglieder statt dem des Servers verwendet.
+  (**Eigenen KI-Anbieter erlauben**). Er gilt für die Mitglieder statt des Anbieters des Servers.
 - **Niedrigere Grenzen** als die des Servers (eine Organisation kann sie nur senken) und eine
   kürzere Aufbewahrung der Chats.
 - **Nutzung** je Mitglied und **Was die KI lesen darf**: jede Datenquelle damit, ob KI sie lesen
@@ -105,7 +105,7 @@ bleiben die KI-Knöpfe sichtbar, sind aber abgeschaltet und sagen warum.
 
 ## Was KI von einer Datenquelle lesen darf
 
-Auf der Seite einer Datenquelle erscheint der Teil **KI**, solange KI eingeschaltet ist:
+Auf der Seite einer Datenquelle erscheint der Abschnitt **KI**, solange KI eingeschaltet ist:
 
 - **KI darf lesen**, standardmäßig aus. Ist es aus, sieht KI die Quelle nie: Erklären und Entwerfen
   schicken nur den Abfragetext, den du getippt hast, und Zusammenfassungen ihrer Ergebnisse werden
@@ -119,7 +119,7 @@ Auf der Seite einer Datenquelle erscheint der Teil **KI**, solange KI eingeschal
   dessen Schritte eines lesen. Werte, die als ID eines Knotens oder einer Kante im Graphen oder als
   `_id` eines Dokuments dienen, werden nicht ersetzt. Daten, die nie einen Anbieter erreichen
   dürfen, gehören in eine Quelle, die geschlossen bleibt.
-- Bei Quellen der Art **HTTP JSON** und **Plugin** warnt der Teil, dass die Quelle Anfragen nach
+- Bei Quellen der Art **HTTP JSON** und **Plugin** warnt der Abschnitt, dass die Quelle Anfragen nach
   außen schickt: Dort entscheidet die Abfrage, wohin eine Anfrage geht und was sie trägt, also
   könnte eine von der KI geschriebene Abfrage Daten aus dem Chat nach außen tragen. **Fragen** führt
   auf so einer Quelle darum nur die gespeicherten Abfragen von Panels aus, nie eine eigene Abfrage.
@@ -135,7 +135,7 @@ Liste der Datenquellen markiert geöffnete Quellen mit **KI darf lesen**.
 Wenn du KI zum ersten Mal mit einem Anbieter nutzt, zeigt Kalzit **Bevor du KI nutzt**: was die
 Funktion sendet und an welchen Host, dass Antworten falsch sein können, was den Server nie verlässt
 (Passwörter, Verbindungseinstellungen, Schlüssel, ausgenommene Werte, geschlossene Quellen, Daten,
-die du nicht sehen darfst) und den eigenen Absatz der Administratoren. **Verstanden** wird einmal je
+die du nicht sehen darfst) und den eigenen Absatz der Admins. **Verstanden** wird einmal je
 Person und Anbieter abgefragt; ein neuer Anbieter fragt erneut.
 
 ## Erklären und Entwerfen in Explore
@@ -164,7 +164,7 @@ unverändert.
   Panel zeigt, mit seinem Titel, seinen Abfragen und den Variablen des Dashboards. Betrachter können
   die Panels zusammenfassen, die sie sehen.
 
-Beides braucht, dass jede beteiligte Datenquelle für KI geöffnet ist; sonst ist der Knopf
+Für beides muss jede beteiligte Datenquelle für KI geöffnet sein; sonst ist der Knopf
 abgeschaltet (Explore) oder die Zusammenfassung sagt, welche Quelle KI nicht lesen darf. Der Hinweis
 unter einer Zusammenfassung sagt, was gesendet wurde: die Abfragen, wie viele Zeilen, ob das
 Ergebnis auf das Zeilenlimit gekürzt wurde und wie viele ausgenommene Werte weggelassen wurden.
@@ -174,10 +174,10 @@ Ergebnis auf das Zeilenlimit gekürzt wurde und wie viele ausgenommene Werte weg
 ## Fragen
 
 **Fragen** (mit Beta markiert) in der Navigation ist ein Chat über deine Daten. Es erscheint nur,
-solange KI eingeschaltet und ein Anbieter verbunden ist. Stell eine Frage in einfachen Worten; der
+solange KI eingeschaltet und ein Anbieter verbunden ist. Stelle eine Frage in einfachen Worten; der
 Assistent erarbeitet die Antwort mit Werkzeugen, jedes mit deinen Rechten und nur lesend:
 
-- Er schlägt die Datenquellen nach, die du lesen darfst, und liest das Schema derer, die für KI
+- er schlägt die Datenquellen nach, die du lesen darfst, und liest das Schema derer, die für KI
   geöffnet sind,
 - er führt nur lesende Abfragen auf ihnen aus (freie Abfragen brauchen das Recht, die Quelle
   abzufragen, wie in Explore; eine schreibende Abfrage lehnt der Server ab; auf Quellen der Art HTTP
@@ -209,12 +209,12 @@ ausführen, Schritte eingeschlossen. Nach einer Zusammenfassung startet **In Fra
 einen Chat darüber. Unter einer Antwort öffnet **Als Panel speichern** ihre Abfrage in Explore mit
 dem Speichern-Dialog, **Zum Dashboard hinzufügen** setzt sie auf ein Dashboard (beide Dialoge zeigen
 die ganze Abfrage noch einmal, nur lesbar, bevor du speicherst), und **Abfrage anpassen** öffnet sie
-in Explore; ein Ergebnis über die Zeit wechselt zwischen **Tabelle** und **Zeitreihe**. Das
+in Explore; ein Ergebnis über die Zeit lässt sich zwischen **Tabelle** und **Zeitreihe** umschalten. Das
 Seitenpanel nennt den Anbieter, der in Fragen antwortet ([ein Anbieter je
 Funktion](#ein-anbieter-je-funktion)), seinen Endpunkt, ob er seinen letzten Test bestanden hat und
 ob Daten dein Netz verlassen (wie beim Anbieter eingestellt oder anhand seiner Adresse beurteilt).
 
-Chats gehören nur dir; niemand sonst kann sie lesen, auch Administratoren nicht. **Fragen >
+Chats gehören nur dir; niemand sonst kann sie lesen, auch Admins nicht. **Fragen >
 Verlauf** listet sie mit den Tagen, bis sie gelöscht werden: standardmäßig 30 Tage nach ihrer
 letzten Nachricht, kürzer, wenn deine Organisation das so gewählt hat. Lösche jederzeit einen Chat,
 die gewählten oder alle. Ein Ergebnis einer Quelle, die du nicht mehr lesen darfst oder die seitdem

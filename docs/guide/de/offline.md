@@ -12,7 +12,7 @@ einen eigenen Fehler, mehr nicht.
 - **Start und die ganze Oberfläche.** Die Seite, ihre Schriften, Symbole und Lizenztexte sind im
   Kalzit-Programm enthalten. Die Seite lädt nichts von anderen Websites, und die Content Security
   Policy des Servers erlaubt nur die eigene Adresse (dazu `data:` und `blob:` für Bilder und
-  Worker). Tests im Repository halten das ein.
+  Worker). Tests im Repository sichern das ab.
 - **Anmeldung mit lokalen Konten**, Organisationen, Teams, Rollen, Audit-Log und Einstellungen.
 - **Dashboards, Explore, Auswertungen, Export und die mitgelieferte Hilfe**, auf
   Datenquellen in deinem Netz, auch auf demselben Rechner.
@@ -35,7 +35,7 @@ Jedes davon ist aus oder wird erst genutzt, nachdem ein Admin es eingerichtet ha
 |---|---|---|
 | Datenquellen | Die Datenbank oder der Dienst, den du einträgst, wo auch immer er läuft | Nur die Quellen, die du anlegst |
 | KI | Der Anbieter, den du verbindest (OpenAI-kompatibel, Anthropic oder ein lokales Modell wie Ollama in deinem Netz) | Aus; ein lokaler Anbieter braucht kein Internet |
-| Mail (Einladungen, Passwort-Links, Berichte) | Der SMTP-Server, den du einträgst | Aus bis zur Einrichtung |
+| E-Mail (Einladungen, Passwort-Links, Berichte) | Der SMTP-Server, den du einträgst | Aus bis zur Einrichtung |
 | Kontaktpunkte für Alerts: Webhooks, Slack, Microsoft Teams | Die Adressen, die du im Kontaktpunkt einträgst | Keine, bis du einen anlegst |
 | Anmeldeanbieter: OpenID Connect, SAML, LDAP | Der Identitätsanbieter oder das Verzeichnis, das du einträgst | Aus; lokale Konten funktionieren |
 | Automatische Zertifikate (ACME, Let's Encrypt) | Die Zertifizierungsstelle, die du einträgst | Aus; nutze eigene Zertifikatsdateien |
@@ -49,7 +49,7 @@ eigenen Netz kannst du dort als Ausnahmen eintragen, damit sie direkt erreicht w
 
 Zwei Dinge führen nach außen. Hilfelinks öffnen das eingebaute Handbuch, das in Kalzit enthalten
 ist; nur wenn ein Admin das Handbuch abschaltet (Verwaltung > Server > Darstellung und Marke), öffnen sie
-die Anleitung auf GitHub, die Internet braucht. Die Seite „Über Kalzit“ verlinkt Repository, Website und Sicherheitsrichtlinie als externe
+das Handbuch auf GitHub, das Internet braucht. Die Seite „Über Kalzit“ verlinkt Repository, Website und Sicherheitsrichtlinie als externe
 Links; der Lizenztext öffnet sich aus Kalzit selbst.
 
 ## Offline aktualisieren
@@ -58,7 +58,7 @@ Links; der Lizenztext öffnet sich aus Kalzit selbst.
    [GitHub-Release](https://github.com/Kalzit-dev/Kalzit/releases) herunter (`windows-x64`,
    `linux-x64` oder `linux-arm64`).
 2. Bring die Datei in dein Netz und melde dich als Server-Admin an.
-3. Öffne Verwaltung, Updates, **Offline-Update**, ziehe das Paket dorthin oder wähle die Datei.
+3. Öffne **Verwaltung** > **Updates** > **Offline-Update** und ziehe das Paket dorthin oder wähle die Datei.
 4. Kalzit prüft die Signatur gegen die eingebauten öffentlichen Schlüssel, dass das Paket zu dieser
    Plattform passt und seine Version neuer ist. Danach zeigt es, dass das Paket geprüft ist.
 5. Wo Kalzit selbst installiert (ein Linux-Binary, das dem Konto des Dienstes gehört, der

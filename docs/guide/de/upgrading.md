@@ -10,10 +10,10 @@ Server auf einer Datenbank werden nacheinander aktualisiert
 
 ## Vor jedem Update
 
-1. **Lies die Release Notes** jeder Version zwischen deiner und der neuen
-   ([docs/releases](../../releases)). Ein Release, dessen Notes „stop every server“ sagen, darf
+1. **Lies die Versionshinweise** jeder Version zwischen deiner und der neuen
+   ([docs/releases](../../releases)). Ein Release, dessen Versionshinweise „stop every server“ verlangen, darf
    nicht neben einer älteren Version auf derselben Datenbank laufen. **Verwaltung** > **Server** > **Über
-   Kalzit** zeigt die Release Notes der laufenden Version und der früheren auch ohne Internet; die
+   Kalzit** zeigt die Versionshinweise der laufenden Version und der früheren auch ohne Internet; die
    einer neueren Version stehen auf GitHub.
 2. **Sichere** die Datenbank, den Secrets-Schlüssel und den Datenordner
    ([Sichern und wiederherstellen](backup.md)). Der eingebaute Updater sichert eine
@@ -34,9 +34,9 @@ des Updaters (unten).
 |---|---|
 | deb- oder rpm-Paket | Dem neuen Paket für denselben Prozessor: `sudo apt install ./kalzit-<version>-linux-x64.deb` oder `sudo dnf install ./kalzit-<version>-linux-x64.rpm` (`arm64` auf ARM). Das Paket startet den Dienst neu. Verwaltung > Server > Updates zeigt den Befehl, installiert aber nie selbst ([Installation](installation.md#updates)) |
 | MSI unter Windows | Dem neuen MSI über dem installierten; Einstellungen und Daten bleiben, und der Dienst startet wieder. Mit `SELFUPDATE=1` kann Verwaltung > Server > Updates selbst installieren ([Installation](installation.md#updates-2)) |
-| Container-Image | Den neuen Tag ziehen und den Container neu erstellen (`docker compose pull && docker compose up -d`, nach `docker login ghcr.io` mit Zugriff auf das Paket), oder das Image-Archiv des neuen Release laden, geprüft mit seiner signierten Prüfsummendatei, und den Container mit dieser Version neu erstellen ([Installation](installation.md#das-image-aus-dem-release-laden)); der Updater ersetzt nie das Programm eines Containers ([Installation](installation.md#updates-1)) |
+| Container-Image | Das neue Tag ziehen und den Container neu erstellen (`docker compose pull && docker compose up -d`, nach `docker login ghcr.io` mit Zugriff auf das Paket), oder das Image-Archiv des neuen Release laden, geprüft mit seiner signierten Prüfsummendatei, und den Container mit dieser Version neu erstellen ([Installation](installation.md#das-image-aus-dem-release-laden)); der Updater ersetzt nie das Programm eines Containers ([Installation](installation.md#updates-1)) |
 | Einfaches Binary unter Linux | Stoppen, Binary ersetzen, starten; oder Verwaltung > Server > Updates installieren lassen, wenn das Binary dem Konto gehört, unter dem der Dienst läuft ([Linux ohne Paket](linux-binary.md#updates)) |
-| Aus dem Quellcode gebaut | Den neuen Tag bauen und das Binary bei gestopptem Dienst ersetzen |
+| Aus dem Quellcode gebaut | Das neue Tag bauen und das Binary bei gestopptem Dienst ersetzen |
 
 ## Mit dem eingebauten Updater
 
@@ -45,7 +45,7 @@ dem der Dienst läuft, oder der Windows-Dienst mit `SELFUPDATE=1`), unter **Verw
 
 1. **Jetzt suchen**, dann **Herunterladen**: Das Release wird gegen den Release-Schlüssel von
    Kalzit geprüft, bevor irgendetwas anderes passiert.
-2. **Jetzt installieren**, oder für das Wartungsfenster planen.
+2. **Jetzt installieren** oder für das Wartungsfenster planen.
 3. Kalzit sichert eine SQLite-Datenbank, behält die laufende Version, startet die neue und wartet,
    bis sie sich als gesund meldet (standardmäßig 60 Sekunden). Tut sie das nicht, kehrt Kalzit von
    selbst zur vorherigen Version und zur Sicherung zurück; der Verlauf sagt, warum.
@@ -60,4 +60,4 @@ Server ohne Internetzugang bekommen dasselbe signierte Release als Offline-Paket
 - Verwaltung > Server > Updates (und bei mehreren Servern Verwaltung > Server > Instanzen) zeigt die neue Version.
 - Öffne ein Dashboard und führe in Explore eine Abfrage aus; prüfe, ob Plugins noch laufen
   (Verwaltung > Server > Plugins).
-- Arbeite die „Checklist for Windows (manual)“ der Release Notes durch, soweit sie dich betrifft.
+- Arbeite die „Checklist for Windows (manual)“ der Versionshinweise durch, soweit sie dich betrifft.

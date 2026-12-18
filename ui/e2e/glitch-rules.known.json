@@ -1158,13 +1158,6 @@
     "page": "command palette",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.palette > div.palette__list",
-    "reason": "seed 2026-12-15 (GS-42); lets 2 visually hidden texts (span.palette__meta > span.visually-hidden) be placed against div.palette__backdrop > div.palette outside it: as its content grows, they make div.palette__backdrop > div.palette scroll too"
-  },
-  {
-    "page": "command palette",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
@@ -1174,13 +1167,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "command palette",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.palette > div.palette__list",
-    "reason": "seed 2026-12-15 (GS-42); lets 2 visually hidden texts (span.palette__meta > span.visually-hidden) be placed against div.palette__backdrop > div.palette outside it: as its content grows, they make div.palette__backdrop > div.palette scroll too"
   },
   {
     "page": "command palette",
@@ -1200,22 +1186,8 @@
     "page": "command palette",
     "width": 2560,
     "rule": "scroll-in-scroll",
-    "element": "div.palette > div.palette__list",
-    "reason": "seed 2026-12-15 (GS-42); lets 2 visually hidden texts (span.palette__meta > span.visually-hidden) be placed against div.palette__backdrop > div.palette outside it: as its content grows, they make div.palette__backdrop > div.palette scroll too"
-  },
-  {
-    "page": "command palette",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
     "element": "div.shell > main.shell__main",
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "command palette",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.palette > div.palette__list",
-    "reason": "seed 2026-12-15 (GS-42); lets 2 visually hidden texts (span.palette__meta > span.visually-hidden) be placed against div.palette__backdrop > div.palette outside it: as its content grows, they make div.palette__backdrop > div.palette scroll too"
   },
   {
     "page": "command palette",
@@ -1223,13 +1195,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "command palette",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.palette > div.palette__list",
-    "reason": "seed 2026-12-15 (GS-42); lets 2 visually hidden texts (span.palette__meta > span.visually-hidden) be placed against div.palette__backdrop > div.palette outside it: as its content grows, they make div.palette__backdrop > div.palette scroll too"
   },
   {
     "page": "command palette",

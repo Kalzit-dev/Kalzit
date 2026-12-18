@@ -3,7 +3,7 @@
 # Datenquellen
 
 Eine Datenquelle ist eine Verbindung zu einer Datenbank oder einem Dienst, den Kalzit abfragt.
-Datenquellen gehören zu einer Organisation. API: [data sources and queries](../../api/datasources.md).
+Datenquellen gehören zu einer Organisation. API: [Datenquellen und Abfragen](../../api/datasources.md).
 
 ## Die Liste
 
@@ -19,9 +19,9 @@ Tabellen, Metriken, Dokumente, Graphen, APIs und Dateien.
 oder mehr), **Nicht erreichbar**, **Test fehlgeschlagen**, **Nicht getestet**, **Nur in Dashboards**
 (du darfst sie nicht abfragen) oder **Kein Zugriff**.
 
-**Details** öffnet ein Seitenpanel mit vier Tabs:
+**Details** öffnet ein Seitenpanel mit vier Reitern:
 
-- **Übersicht**: Art, Datenformen (**Tabelle**, **Dokumente**, **Graph**), wann sie getestet
+- **Übersicht**: Art, Formen (**Tabelle**, **Dokumente**, **Graph**), wann sie getestet
   wurde, und die Aktionen **In Explore öffnen**, **Testen** und **Bearbeiten**.
 - **Zugriff**: dein eigener Zugriff (**Abfragen**, **Abfragen und bearbeiten**, **Abfragen,
   bearbeiten und Zugriff verwalten** oder **Gespeicherte Abfragen in Dashboards**) und wer über
@@ -30,7 +30,7 @@ oder mehr), **Nicht erreichbar**, **Test fehlgeschlagen**, **Nicht getestet**, *
   letzten Tages.
 - **Verlauf**: was mit der Quelle geschehen ist und wer es getan hat.
 
-![Das Seitenpanel einer SQLite-Quelle neben der Liste: In Explore öffnen, Testen und Bearbeiten, die Tabs Übersicht, Zugriff, Nutzung und Verlauf und die Übersicht mit Art, Adresse, Datenform, Datum des Hinzufügens, deinem Zugriff und dem letzten Verbindungstest](../../screenshots/data-source-details-light.png)
+![Das Seitenpanel einer SQLite-Quelle neben der Liste: In Explore öffnen, Testen und Bearbeiten, die Reiter Übersicht, Zugriff, Nutzung und Verlauf und die Übersicht mit Art, Adresse, Form, Datum des Hinzufügens, deinem Zugriff und dem letzten Verbindungstest](../../screenshots/data-source-details-light.png)
 
 Bearbeiter und höher sehen und fragen jede Datenquelle ab; Betrachter sehen nur die Quellen, die
 ihnen gegeben sind. Der Server prüft den Zugriff bei jeder Anfrage.
@@ -56,7 +56,7 @@ hinzufügen** in der Liste oder im Menü **Neu**.
 
 PostgreSQL, MySQL und MariaDB sowie MongoDB lassen sich **Als Verbindungs-String** eingeben
 (`postgres://user@host:5432/database?sslmode=require`, `mysql://...`, `mongodb://...` oder
-`mongodb+srv://...`) statt in Feldern. Felder und String bleiben im Gleichschritt. Ein Passwort, das
+`mongodb+srv://...`) statt in Feldern. Felder und String gleichen sich laufend ab. Ein Passwort, das
 du einfügst, wandert ins Passwortfeld und erscheint nur als Punkte. Alles, was der String angibt und
 wofür es hier keine Einstellung gibt, wird abgelehnt statt verworfen.
 
@@ -107,7 +107,7 @@ es anbietet.
 
 ### Grenzen für jede Quelle
 
-**Zeitlimit für Abfragen in Sekunden** (1 bis 3600) und **Zeilenlimit** für diese Quelle; die
+**Zeitlimit für Abfragen in Sekunden** (1 bis 3.600) und **Zeilenlimit** für diese Quelle; die
 serverweiten Grenzen (standardmäßig 30 s und 100.000 Zeilen) sind das Maximum. Ein Ergebnis, das am
 Zeilenlimit abgeschnitten wurde, sagt das.
 
@@ -153,11 +153,10 @@ und Databricks für eine API- oder Workspace-Adresse hinter einem Intranet-Gatew
 | [ArangoDB](arangodb.md) 3.11+ (AQL) | URL, Datenbank (`_system`), Benutzername, Passwort, CA-Zertifikat, Benutzer mit Schreibrechten erlauben, Knoten- und Kantenlimits | graph (Kanten, Pfade), documents |
 | [Gremlin](gremlin.md) (Apache TinkerPop Gremlin Server 3.7+) | WebSocket-URL, Traversal-Quelle (`g`), Benutzername, Passwort, CA-Zertifikat, Knoten- und Kantenlimits | graph (Knoten, Kanten, Pfade), documents |
 | [Couchbase](couchbase.md) 7.x (SQL++) | URL des Query-Dienstes, Benutzername, Passwort, CA-Zertifikat, Benutzer mit Schreibrechten erlauben, Bucket (für das Schema) | documents |
-| [Jira](jira.md) Cloud, Data Center 10.3+ (JQL) | Bereitstellung, Adresse, E-Mail und API-Token (Cloud) oder persönliches Zugriffstoken (Data Center), CA-Zertifikat (Data Center), Vorgänge je Abfrage, Personen in Arbeitsprotokollen ausblenden | frame, graph |
+| [Jira](jira.md) Cloud, Data Center 10.3+ (JQL) | Variante (Cloud oder Data Center), Adresse, E-Mail und API-Token (Cloud) oder persönliches Zugriffstoken (Data Center), CA-Zertifikat (Data Center), Vorgänge je Abfrage, Personen in Arbeitsprotokollen ausblenden | frame, graph |
 | [Zabbix](zabbix.md) 6.4+ (Item-Verlauf) | Zabbix-URL, API-Token, CA-Zertifikat | frame |
 
-Jede Art endet mit dem Zeitlimit für Abfragen und dem Zeilenlimit. Dezimalkomma und Trennzeichen
-einer Datei lassen sich setzen oder auf automatisch lassen; eine `.csv`-, `.tsv`- oder `.txt`-Datei
+Jede Art endet mit dem Zeitlimit für Abfragen und dem Zeilenlimit. Dezimalzeichen und Trennzeichen einer Datei lassen sich setzen oder auf automatisch lassen; eine `.csv`-, `.tsv`- oder `.txt`-Datei
 wird als CSV gelesen, `.json` als JSON und `.ndjson` oder `.jsonl` als NDJSON.
 
 MongoDB kann mehr, als Dokumente zu liefern. Das Panel **Feldverteilung** zählt die Datenbank über
@@ -172,14 +171,14 @@ stattdessen im Intervall des Dashboards erneut aus, wie jede andere Art. Siehe
 
 ClickHouse wird mit SQL über seine HTTP-Schnittstelle abgefragt (Port 8123 oder 8443 mit TLS) oder
 als Art **ClickHouse (natives Protokoll)** über sein natives Protokoll (Port 9000 oder 9440 mit TLS).
-Schreib die Abfrage wie bei den anderen SQL-Quellen, mit der
+Schreibe die Abfrage wie bei den anderen SQL-Quellen, mit der
 eigenen Syntax von ClickHouse (`FINAL`, `PREWHERE`, `ARRAY JOIN`); die Makros (`$__timeFilter(t)`,
-`$__interval`, ...) und Variablen erreichen ClickHouse als Abfrageparameter, nie als Text. Kalzit
+`$__interval`, …) und Variablen erreichen ClickHouse als Abfrageparameter, nie als Text. Kalzit
 schickt jede Abfrage mit `readonly=1`, fügt das Ergebnisformat selbst hinzu und lehnt
 `SETTINGS`- und `FORMAT`-Klauseln sowie Tabellenfunktionen ab, die Dateien lesen oder andere Server
-erreichen (`file`, `url`, `s3`, `remote`, `mysql`, ...). Nutze `--` für Kommentare. Kalzit schickt
+erreichen (`file`, `url`, `s3`, `remote`, `mysql`, …). Nutze `--` für Kommentare. Kalzit schickt
 das Zeitlimit für Abfragen als `max_execution_time` und bittet den Server, eine Abfrage zu stoppen,
-wenn Kalzit auflegt. Ein Benutzer, dessen Profil schon `readonly = 1` ist, muss erlauben, dass sich
+wenn Kalzit die Verbindung trennt. Ein Benutzer, dessen Profil schon `readonly = 1` ist, muss erlauben, dass sich
 diese beiden Einstellungen ändern (`changeable_in_readonly`), oder `readonly = 2` verwenden.
 
 Das native Protokoll arbeitet genauso: dieselbe Prüfung, `readonly=1` und Parameter bei jeder
@@ -189,7 +188,7 @@ abgebrochen. Sein Client ändert beim Verbinden eine Einstellung, deshalb brauch
 
 ### Graphite
 
-Graphite (graphite-web, carbonapi) wird über seine Render-API gelesen. Schreib ein Ziel wie in
+Graphite (graphite-web, carbonapi) wird über seine Render-API gelesen. Schreibe ein Ziel wie in
 Graphite, mit Funktionen (`sumSeries(app.*.requests)`, `summarize(app.cpu, '$__interval', 'avg')`);
 jede Reihe wird eine Linie, und Reihen mit Tags behalten ihre Tags als Labels. Der Editor schlägt
 die Metriknamen der Datenquelle vor. Variablen können ein Teil eines Pfads sein
@@ -206,7 +205,7 @@ schreibende, administrative, Skripte, blockierende Lesebefehle und `KEYS` werden
 sie Redis erreichen (Schlüssel findest du mit `SCAN`). Werte, Listen, Hashes, sortierte Mengen mit
 Werten, `INFO` und Zeitreihen werden Tabellen; Stream-Einträge, JSON-Dokumente (`JSON.GET`) und
 Suchtreffer (`FT.SEARCH`) werden Dokumente. Die Makros sind in Millisekunden, wie Redis Zeiten
-speichert. Eine Variable füllt ein Argument, nie den Befehl; schreib ein Argument in einfache
+speichert. Eine Variable füllt ein Argument, nie den Befehl; schreibe ein Argument in einfache
 Anführungszeichen, damit ein `$` Text bleibt. Das Schema listet bis zu 1.000 mit `SCAN` gefundene
 Schlüssel mit ihren Typen. Gib Kalzit einen ACL-Benutzer, der nur lesen darf
 (`ACL SETUSER kalzit on >... ~* -@all +@read -@dangerous +ping +info +select`).
@@ -217,7 +216,7 @@ Oracle Database wird mit SQL abgefragt und braucht keinen Oracle Client: Kalzit 
 Netzwerkprotokoll von Oracle selbst, unter Windows und Linux. Gib den **Dienstnamen** ein (etwa
 `FREEPDB1`). Jede Abfrage läuft in einer schreibgeschützten Transaktion, die danach zurückgerollt
 wird; Datenbank-Links (`table@link`), Texte in `q'...'` und Pakete, die das Netzwerk oder Dateien
-erreichen (`UTL_HTTP`, `UTL_FILE`, `DBMS_XMLGEN`, ...), werden abgelehnt. Schreib die
+erreichen (`UTL_HTTP`, `UTL_FILE`, `DBMS_XMLGEN`, …), werden abgelehnt. Schreibe die
 Zeilengrenze als `FETCH FIRST 100 ROWS ONLY`. Zeiten werden als UTC gelesen. Kalzit folgt keiner
 Umleitung eines Listeners an eine andere Adresse und spricht keine native Netzwerkverschlüsselung
 von Oracle; schalte **TLS verwenden** (TCPS) ein, was empfohlen ist: über einfaches TCP lässt sich
@@ -225,7 +224,7 @@ der Anmeldeablauf auf eine ältere, schwächere Form herabstufen. Mit TLS vertra
 eingegebenen **CA-Zertifikat** oder sonst den in Kalzit eingebauten öffentlichen
 Zertifizierungsstellen (nicht dem Zertifikatsspeicher des Systems). Die schreibgeschützte
 Transaktion hält keine Funktion auf, die in einer autonomen Transaktion schreibt, deshalb sind die
-Rechte der Anmeldung die echte Grenze: gib ihr `CREATE SESSION`, `SELECT` auf das, was sie lesen
+Rechte der Anmeldung die echte Grenze: Gib ihr `CREATE SESSION`, `SELECT` auf das, was sie lesen
 soll, und kein `EXECUTE` über das hinaus, was die Abfragen brauchen. Sequenzen (`NEXTVAL`,
 `CURRVAL`) werden abgelehnt.
 
@@ -252,9 +251,9 @@ Im Abfrage-Editor wählst du die **Sprache** je Abfrage. In Flux übernehmen `v.
 eigenen Werkzeugen von InfluxDB; InfluxQL hat `$__timeFilter` und `GROUP BY time($__interval)`; SQL
 hat die SQL-Makros. Variablen stehen innerhalb von Strings (`r.host == "$host"`, `host = '$host'`).
 Kalzit lehnt Flux ab, das schreibt (`to`, `wideTo`, in jeder Schreibweise), Pakete importiert, die
-andere Systeme erreichen (`http`, `sql`, `csv`, ...), oder mit einem Alias importiert, und Flux, das
+andere Systeme erreichen (`http`, `sql`, `csv`, …), oder mit einem Alias importiert, und Flux, das
 `host` oder `token` nennt (lies so eine Spalte als `r.host`), und InfluxQL, das etwas anderes ist als
-ein `SELECT` ohne `INTO` oder ein `SHOW`. Serien werden zu einer Zeitreihe mit einer Linie je Serie,
+ein `SELECT` ohne `INTO` oder ein `SHOW`. Reihen werden zu einer Zeitreihe mit einer Linie je Reihe,
 beschriftet mit ihren Tags.
 
 ### Loki
@@ -455,7 +454,7 @@ aber nur die, die lesen, aus einer geprüften Liste; der Server prüft jede Abfr
   `betweenness_centrality.get`, `degree_centrality.get` und `weakly_connected_components.get`.
   Abgelehnt: die Online-Module (`set`, `update`, `reset`), Loader, Exporter und `periodic` sowie
   `cycles.get` und `node_similarity.*`, deren Aufwand mit dem Graphen zu schnell wächst. Memgraph
-  erzwingt keine lesenden Transaktionen und stoppt keinen laufenden Algorithmus, starte Memgraph
+  erzwingt keine lesenden Transaktionen und stoppt keinen laufenden Algorithmus; starte Memgraph
   also mit einem Abfrage-Timeout (`--query-execution-timeout-sec`, standardmäßig 600; senke ihn für
   geteilte Server): Dort ist die Liste die einzige Grenze.
 - APOC-Prozeduren bleiben abgelehnt, ebenso jede Prozedur, die nicht auf der Liste steht.
@@ -488,7 +487,7 @@ diese Quelle abfragen darf (`datasources:query`), fragt es die Datenbank: Memgra
 `community_detection.get_subgraph` von MAGE über die gezeigten Knoten aus; Neo4j führt GDS Louvain
 auf einem Graphen aus, den Kalzit aus den gezeigten Knoten unter einem für diese Anfrage erzeugten
 Namen projiziert und gleich danach entfernt, auch wenn die Anfrage auf halbem Weg aufgegeben wird;
-pro Quelle läuft immer nur eine solche Anfrage, und einen zurückgebliebenen Graphen (eine
+je Quelle läuft immer nur eine solche Anfrage, und einen zurückgebliebenen Graphen (eine
 abgebrochene Verbindung) entfernt eine spätere Anfrage, sobald er älter ist als das Zeitlimit der
 Anfrage plus 10 Minuten, sodass Kalzit-Server, die sich eine Datenbank teilen, die Graphen der
 anderen behalten. Diese Abfragen sind im Server festgelegt, nicht von jemandem getippt. Ohne GDS
@@ -499,9 +498,9 @@ auszuführen.
 ## Ziele
 
 Quellen dürfen auf private Netze und localhost zeigen. Immer abgelehnt werden Kalzits eigener
-Datenordner und seine Datenbank, Link-Local- und Cloud-Metadaten-Adressen sowie SQLite- oder andere
-Dateien außerhalb der Ordner, die ein Administrator erlaubt hat (die Server-Einstellungen
-**datasources.sqlite_dirs** und **datasources.file_dirs**). Administratoren können Quellen weiter auf
+Datenordner und seine Datenbank, Link-Local- und Cloud-Metadatenadressen sowie SQLite- oder andere
+Dateien außerhalb der Ordner, die ein Server-Admin erlaubt hat (die Server-Einstellungen
+**datasources.sqlite_dirs** und **datasources.file_dirs**). Server-Admins können Quellen weiter auf
 eine Liste von Hosts und Netzen beschränken (**datasources.allowed_targets**). Eine abgelehnte
 Adresse zeigt „Der Server erlaubt keine Verbindungen zu dieser Adresse“. Nur ein Admin der
 Datenquelle kann ändern, wohin eine Quelle sich verbindet.
@@ -551,8 +550,8 @@ Dashboards, die sie nutzen, zeigen einen Fehler, bis du sie wiederherstellst (**
 Mitglieder, die Datenquellen ändern dürfen, sehen den Papierkorb. Eine Quelle bleibt mit ihren
 gespeicherten Passwörtern 30 Tage im Papierkorb, dann wird sie endgültig gelöscht; ein Server-Admin
 stellt die Zahl der Tage unter **Verwaltung > Server > Speicher und Aufbewahrung** ein („Papierkorb der
-Datenquellen (Tage)“, 1 bis 3650). Jede Zeile des Papierkorbs zeigt den Tag, an dem ihre Quelle
-geht.
+Datenquellen (Tage)“, 1 bis 3.650). Jede Zeile des Papierkorbs zeigt den Tag, an dem ihre Quelle
+endgültig gelöscht wird.
 
 **Endgültig löschen…** im Papierkorb entfernt eine Datenquelle samt ihren gespeicherten Passwörtern
 und Schlüsseln endgültig, nachdem du bestätigt hast. Das geht nicht, solange ein Dashboard (auch
