@@ -917,16 +917,22 @@
    * the side pane scroll on their own, so the composer always stays in view at the bottom.
    */
   @media not (max-width: 64rem) {
-    /*
-     * The page fits the window, so the main area has nothing to scroll: it does not scroll at
-     * all, and a wheel over the side pane moves only the side pane.
-     */
     .shell__main:has(.ask) {
       display: flex;
       flex-direction: column;
       height: 100dvh;
       padding-block-end: var(--space-4);
-      overflow: hidden;
+    }
+
+    /*
+     * Where the window holds the page at its least height, the page fits it and the main area
+     * has nothing to scroll: it does not scroll at all, and a wheel over the side pane moves only
+     * the side pane. In a shorter window the main area scrolls the page again.
+     */
+    @media (min-height: 32rem) {
+      .shell__main:has(.ask) {
+        overflow: hidden;
+      }
     }
 
     .shell__content:has(.ask) {
@@ -936,9 +942,10 @@
       min-height: 0;
     }
 
+    /* At least as tall as a result, so the conversation and the composer keep their room. */
     .ask {
       flex: 1;
-      min-height: 0;
+      min-height: var(--size-result);
     }
 
     .ask__main,

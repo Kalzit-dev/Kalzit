@@ -305,8 +305,10 @@
     white-space: normal;
   }
 
-  /* The letters of a plugin in a quiet tile, where a built-in kind has its logo. */
-  /* A drawn initial, centred in its tile: a mark, not a line of text controls line up with. */
+  /*
+   * The letters of a plugin in a quiet tile, where a built-in kind has its logo: centred, a mark
+   * rather than a line of text that controls line up with.
+   */
   .plugin-mark {
     display: grid;
     flex: none;
@@ -634,10 +636,10 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /* The search of the installed plugins (board frame 1). */
   /*
-   * The search: the input is the field (frame, fill and focus ring), the magnifier sits inside
-   * its start padding, so the ring goes round icon and text alike.
+   * The search of the installed plugins (board frame 1): the input is the field (frame, fill
+   * and focus ring), the magnifier sits inside its start padding, so the ring goes round icon
+   * and text alike.
    */
   .plugins-search {
     position: relative;

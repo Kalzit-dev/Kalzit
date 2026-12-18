@@ -240,7 +240,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    margin-inline-start: calc((var(--space-2) + var(--border-width)) * -1);
+    margin-inline-start: var(--space-ghost-pull);
   }
 
   .help-start__footer a {
@@ -251,12 +251,35 @@
   }
 
   .help-start__footer a:not(.button) {
-    padding-inline: calc(var(--space-2) + var(--border-width));
+    padding-inline: var(--space-ghost-inset);
   }
 
-  /* Where the row has no room for all of them, they stand as a list, one below the other. */
-  @container help-start (width < 48rem) {
+  /*
+   * Where the row has no room for all of them, they stand as a list, one below the other. The
+   * room a row needs grows with the number of ways in (English, the longest labels): two take
+   * about 27rem, three about 41rem, four (with Ask) about 53rem; each threshold sits a little
+   * above that, so they stack only where the row would really break.
+   */
+  @container help-start (width < 30rem) {
     .help-start__footer {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+  }
+
+  @container help-start (width < 44rem) {
+    .help-start__footer:has(> :nth-child(3)) {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+  }
+
+  @container help-start (width < 56rem) {
+    .help-start__footer:has(> :nth-child(4)) {
       flex-direction: column;
       flex-wrap: nowrap;
       align-items: flex-start;
