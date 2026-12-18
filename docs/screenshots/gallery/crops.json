@@ -1,0 +1,952 @@
+{
+  "version": 1,
+  "note": "Written by ui/e2e/gallery/gallery.shots.ts. Rectangles are in the pixels of the picture named by `shot` (x, y from its top left). See docs/screenshots/README.md.",
+  "shots": {
+    "ai-functions-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "ai-functions-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "ai-settings-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "ai-settings-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "alerting-rule-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "alerting-rule-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "alerting-rules-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "alerting-rules-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "ask-answer-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "ask-answer-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "dashboard-all-sources-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "dashboard-all-sources-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "dashboard-edit-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "dashboard-edit-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "dashboard-live-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "dashboard-live-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "dashboard-overview-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "dashboard-overview-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "dashboard-plugin-panel-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "dashboard-plugin-panel-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "data-sources-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "data-sources-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "documents-dashboard-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "documents-dashboard-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "documents-pipeline-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "documents-pipeline-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "documents-projection-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "documents-projection-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-cheat-sheet-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-cheat-sheet-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-explain-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-explain-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-projection-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-projection-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-start-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-start-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-steps-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-steps-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-summarize-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-summarize-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "explore-table-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "explore-table-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-algorithms-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-algorithms-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-communities-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-communities-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-explorer-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-explorer-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-hierarchy-paths-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-hierarchy-paths-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-inspector-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-inspector-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-network-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-network-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-path-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-path-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-pattern-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-pattern-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "graph-timebar-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "graph-timebar-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "phone-dashboard-dark": {
+      "width": 1170,
+      "height": 2532,
+      "scheme": "dark"
+    },
+    "phone-dashboard-light": {
+      "width": 1170,
+      "height": 2532,
+      "scheme": "light"
+    },
+    "phone-graph-dark": {
+      "width": 1170,
+      "height": 2532,
+      "scheme": "dark"
+    },
+    "phone-graph-light": {
+      "width": 1170,
+      "height": 2532,
+      "scheme": "light"
+    },
+    "plugin-install-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "plugin-install-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "plugin-page-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "plugin-page-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "plugins-catalog-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "plugins-catalog-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "plugins-installed-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "plugins-installed-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "plugins-trust-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "plugins-trust-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "reports-editor-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "reports-editor-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "reports-list-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "reports-list-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "roles-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "roles-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "server-settings-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "server-settings-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "setup-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "setup-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "sharing-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "sharing-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "sign-in-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "sign-in-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    },
+    "trace-waterfall-dark": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "dark"
+    },
+    "trace-waterfall-light": {
+      "width": 3200,
+      "height": 2000,
+      "scheme": "light"
+    }
+  },
+  "crops": [
+    {
+      "id": "alert-rule-sentence-dark",
+      "shot": "alerting-rule-dark",
+      "scheme": "dark",
+      "x": 2340,
+      "y": 242,
+      "w": 816,
+      "h": 1758,
+      "alt": {
+        "en": "An alert rule as one sentence: the query, how it is reduced and when it fires",
+        "de": "Eine Alarmregel als ein Satz: die Abfrage, wie sie verdichtet wird und wann sie auslöst"
+      }
+    },
+    {
+      "id": "alert-rule-sentence-light",
+      "shot": "alerting-rule-light",
+      "scheme": "light",
+      "x": 2340,
+      "y": 242,
+      "w": 816,
+      "h": 1758,
+      "alt": {
+        "en": "An alert rule as one sentence: the query, how it is reduced and when it fires",
+        "de": "Eine Alarmregel als ein Satz: die Abfrage, wie sie verdichtet wird und wann sie auslöst"
+      }
+    },
+    {
+      "id": "alert-rules-dark",
+      "shot": "alerting-rules-dark",
+      "scheme": "dark",
+      "x": 514,
+      "y": 490,
+      "w": 2632,
+      "h": 855,
+      "alt": {
+        "en": "The alert rules of an organization with their states",
+        "de": "Die Alarmregeln einer Organisation mit ihren Zuständen"
+      }
+    },
+    {
+      "id": "alert-rules-light",
+      "shot": "alerting-rules-light",
+      "scheme": "light",
+      "x": 514,
+      "y": 490,
+      "w": 2632,
+      "h": 855,
+      "alt": {
+        "en": "The alert rules of an organization with their states",
+        "de": "Die Alarmregeln einer Organisation mit ihren Zuständen"
+      }
+    },
+    {
+      "id": "algorithm-steps-dark",
+      "shot": "graph-algorithms-dark",
+      "scheme": "dark",
+      "x": 530,
+      "y": 1227,
+      "w": 1916,
+      "h": 773,
+      "alt": {
+        "en": "PageRank and Louvain as steps on a Neo4j result, each saying where it ran and what it found",
+        "de": "PageRank und Louvain als Schritte auf einem Neo4j-Ergebnis, jeder sagt, wo er lief und was er fand"
+      }
+    },
+    {
+      "id": "algorithm-steps-light",
+      "shot": "graph-algorithms-light",
+      "scheme": "light",
+      "x": 530,
+      "y": 1227,
+      "w": 1916,
+      "h": 773,
+      "alt": {
+        "en": "PageRank and Louvain as steps on a Neo4j result, each saying where it ran and what it found",
+        "de": "PageRank und Louvain als Schritte auf einem Neo4j-Ergebnis, jeder sagt, wo er lief und was er fand"
+      }
+    },
+    {
+      "id": "document-types-dark",
+      "shot": "documents-projection-dark",
+      "scheme": "dark",
+      "x": 504,
+      "y": 238,
+      "w": 1124,
+      "h": 1632,
+      "alt": {
+        "en": "A MongoDB document as a tree, nested fields and arrays with their types",
+        "de": "Ein MongoDB-Dokument als Baum, verschachtelte Felder und Arrays mit ihren Typen"
+      }
+    },
+    {
+      "id": "document-types-light",
+      "shot": "documents-projection-light",
+      "scheme": "light",
+      "x": 504,
+      "y": 238,
+      "w": 1124,
+      "h": 1632,
+      "alt": {
+        "en": "A MongoDB document as a tree, nested fields and arrays with their types",
+        "de": "Ein MongoDB-Dokument als Baum, verschachtelte Felder und Arrays mit ihren Typen"
+      }
+    },
+    {
+      "id": "edit-sheet-dark",
+      "shot": "dashboard-edit-dark",
+      "scheme": "dark",
+      "x": 2428,
+      "y": 238,
+      "w": 728,
+      "h": 1754,
+      "alt": {
+        "en": "The side sheet of the edit mode: the selected panel's settings beside the dashboard",
+        "de": "Die Seitenleiste im Bearbeitungsmodus: die Einstellungen des gewählten Panels neben dem Dashboard"
+      }
+    },
+    {
+      "id": "edit-sheet-light",
+      "shot": "dashboard-edit-light",
+      "scheme": "light",
+      "x": 2428,
+      "y": 238,
+      "w": 728,
+      "h": 1754,
+      "alt": {
+        "en": "The side sheet of the edit mode: the selected panel's settings beside the dashboard",
+        "de": "Die Seitenleiste im Bearbeitungsmodus: die Einstellungen des gewählten Panels neben dem Dashboard"
+      }
+    },
+    {
+      "id": "explore-table-dark",
+      "shot": "explore-table-dark",
+      "scheme": "dark",
+      "x": 504,
+      "y": 861,
+      "w": 1980,
+      "h": 1083,
+      "alt": {
+        "en": "A SQL result in Explore as a table, sorted by average power",
+        "de": "Ein SQL-Ergebnis in Explore als Tabelle, sortiert nach mittlerer Leistung"
+      }
+    },
+    {
+      "id": "explore-table-light",
+      "shot": "explore-table-light",
+      "scheme": "light",
+      "x": 504,
+      "y": 861,
+      "w": 1980,
+      "h": 1083,
+      "alt": {
+        "en": "A SQL result in Explore as a table, sorted by average power",
+        "de": "Ein SQL-Ergebnis in Explore als Tabelle, sortiert nach mittlerer Leistung"
+      }
+    },
+    {
+      "id": "node-details-dark",
+      "shot": "graph-inspector-dark",
+      "scheme": "dark",
+      "x": 2570,
+      "y": 460,
+      "w": 560,
+      "h": 1328,
+      "alt": {
+        "en": "A selected server with every property, read from Neo4j",
+        "de": "Ein gewählter Server mit allen Eigenschaften, aus Neo4j gelesen"
+      }
+    },
+    {
+      "id": "node-details-light",
+      "shot": "graph-inspector-light",
+      "scheme": "light",
+      "x": 2570,
+      "y": 460,
+      "w": 560,
+      "h": 1328,
+      "alt": {
+        "en": "A selected server with every property, read from Neo4j",
+        "de": "Ein gewählter Server mit allen Eigenschaften, aus Neo4j gelesen"
+      }
+    },
+    {
+      "id": "path-panel-dark",
+      "shot": "graph-hierarchy-paths-dark",
+      "scheme": "dark",
+      "x": 504,
+      "y": 1278,
+      "w": 1342,
+      "h": 592,
+      "alt": {
+        "en": "The paths from a server to a core switch, edge by edge, straight from Neo4j",
+        "de": "Die Pfade von einem Server zu einem Core-Switch, Kante für Kante, direkt aus Neo4j"
+      }
+    },
+    {
+      "id": "path-panel-light",
+      "shot": "graph-hierarchy-paths-light",
+      "scheme": "light",
+      "x": 504,
+      "y": 1278,
+      "w": 1342,
+      "h": 592,
+      "alt": {
+        "en": "The paths from a server to a core switch, edge by edge, straight from Neo4j",
+        "de": "Die Pfade von einem Server zu einem Core-Switch, Kante für Kante, direkt aus Neo4j"
+      }
+    },
+    {
+      "id": "path-sheet-dark",
+      "shot": "graph-path-dark",
+      "scheme": "dark",
+      "x": 2570,
+      "y": 460,
+      "w": 560,
+      "h": 1328,
+      "alt": {
+        "en": "The shortest path between two servers in different halls, edge by edge",
+        "de": "Der kürzeste Pfad zwischen zwei Servern in verschiedenen Hallen, Kante für Kante"
+      }
+    },
+    {
+      "id": "path-sheet-light",
+      "shot": "graph-path-light",
+      "scheme": "light",
+      "x": 2570,
+      "y": 460,
+      "w": 560,
+      "h": 1328,
+      "alt": {
+        "en": "The shortest path between two servers in different halls, edge by edge",
+        "de": "Der kürzeste Pfad zwischen zwei Servern in verschiedenen Hallen, Kante für Kante"
+      }
+    },
+    {
+      "id": "pattern-builder-dark",
+      "shot": "graph-pattern-dark",
+      "scheme": "dark",
+      "x": 504,
+      "y": 121,
+      "w": 1980,
+      "h": 1879,
+      "alt": {
+        "en": "A pattern drawn in the builder, with the Cypher it writes",
+        "de": "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht"
+      }
+    },
+    {
+      "id": "pattern-builder-light",
+      "shot": "graph-pattern-light",
+      "scheme": "light",
+      "x": 504,
+      "y": 121,
+      "w": 1980,
+      "h": 1879,
+      "alt": {
+        "en": "A pattern drawn in the builder, with the Cypher it writes",
+        "de": "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht"
+      }
+    },
+    {
+      "id": "projection-step-dark",
+      "shot": "explore-projection-dark",
+      "scheme": "dark",
+      "x": 2502,
+      "y": 996,
+      "w": 620,
+      "h": 579,
+      "alt": {
+        "en": "The projection step: which document paths become which columns",
+        "de": "Der Projektionsschritt: welche Dokumentpfade zu welchen Spalten werden"
+      }
+    },
+    {
+      "id": "projection-step-light",
+      "shot": "explore-projection-light",
+      "scheme": "light",
+      "x": 2502,
+      "y": 996,
+      "w": 620,
+      "h": 579,
+      "alt": {
+        "en": "The projection step: which document paths become which columns",
+        "de": "Der Projektionsschritt: welche Dokumentpfade zu welchen Spalten werden"
+      }
+    },
+    {
+      "id": "projection-table-dark",
+      "shot": "documents-projection-dark",
+      "scheme": "dark",
+      "x": 1595,
+      "y": 238,
+      "w": 1561,
+      "h": 1632,
+      "alt": {
+        "en": "The same documents projected to a table, one column per chosen path",
+        "de": "Dieselben Dokumente als Tabelle projiziert, eine Spalte je gewähltem Pfad"
+      }
+    },
+    {
+      "id": "projection-table-light",
+      "shot": "documents-projection-light",
+      "scheme": "light",
+      "x": 1595,
+      "y": 238,
+      "w": 1561,
+      "h": 1632,
+      "alt": {
+        "en": "The same documents projected to a table, one column per chosen path",
+        "de": "Dieselben Dokumente als Tabelle projiziert, eine Spalte je gewähltem Pfad"
+      }
+    },
+    {
+      "id": "report-sentence-dark",
+      "shot": "reports-editor-dark",
+      "scheme": "dark",
+      "x": 2340,
+      "y": 340,
+      "w": 816,
+      "h": 719,
+      "alt": {
+        "en": "A report as one sentence: which dashboard, when, to whom and in which format",
+        "de": "Ein Bericht als ein Satz: welches Dashboard, wann, an wen und in welchem Format"
+      }
+    },
+    {
+      "id": "report-sentence-light",
+      "shot": "reports-editor-light",
+      "scheme": "light",
+      "x": 2340,
+      "y": 340,
+      "w": 816,
+      "h": 719,
+      "alt": {
+        "en": "A report as one sentence: which dashboard, when, to whom and in which format",
+        "de": "Ein Bericht als ein Satz: welches Dashboard, wann, an wen und in welchem Format"
+      }
+    },
+    {
+      "id": "result-steps-dark",
+      "shot": "explore-steps-dark",
+      "scheme": "dark",
+      "x": 2502,
+      "y": 1139,
+      "w": 620,
+      "h": 861,
+      "alt": {
+        "en": "Steps on a result: a moving average and a trend, each one can be turned off",
+        "de": "Schritte auf einem Ergebnis: ein gleitender Mittelwert und ein Trend, jeder abschaltbar"
+      }
+    },
+    {
+      "id": "result-steps-light",
+      "shot": "explore-steps-light",
+      "scheme": "light",
+      "x": 2502,
+      "y": 1139,
+      "w": 620,
+      "h": 861,
+      "alt": {
+        "en": "Steps on a result: a moving average and a trend, each one can be turned off",
+        "de": "Schritte auf einem Ergebnis: ein gleitender Mittelwert und ein Trend, jeder abschaltbar"
+      }
+    },
+    {
+      "id": "service-map-dark",
+      "shot": "trace-waterfall-dark",
+      "scheme": "dark",
+      "x": 2250,
+      "y": 238,
+      "w": 906,
+      "h": 1632,
+      "alt": {
+        "en": "The same trace as a service map, made by an explicit step",
+        "de": "Derselbe Trace als Dienstkarte, erzeugt durch einen sichtbaren Schritt"
+      }
+    },
+    {
+      "id": "service-map-light",
+      "shot": "trace-waterfall-light",
+      "scheme": "light",
+      "x": 2250,
+      "y": 238,
+      "w": 906,
+      "h": 1632,
+      "alt": {
+        "en": "The same trace as a service map, made by an explicit step",
+        "de": "Derselbe Trace als Dienstkarte, erzeugt durch einen sichtbaren Schritt"
+      }
+    },
+    {
+      "id": "source-list-dark",
+      "shot": "data-sources-dark",
+      "scheme": "dark",
+      "x": 480,
+      "y": 0,
+      "w": 2720,
+      "h": 2000,
+      "alt": {
+        "en": "Data sources of every shape, each with its connection status",
+        "de": "Datenquellen jeder Form, jede mit ihrem Verbindungsstatus"
+      }
+    },
+    {
+      "id": "source-list-light",
+      "shot": "data-sources-light",
+      "scheme": "light",
+      "x": 480,
+      "y": 0,
+      "w": 2720,
+      "h": 2000,
+      "alt": {
+        "en": "Data sources of every shape, each with its connection status",
+        "de": "Datenquellen jeder Form, jede mit ihrem Verbindungsstatus"
+      }
+    },
+    {
+      "id": "stage-preview-dark",
+      "shot": "documents-pipeline-dark",
+      "scheme": "dark",
+      "x": 530,
+      "y": 1246,
+      "w": 1928,
+      "h": 559,
+      "alt": {
+        "en": "A MongoDB document after the first stage of a pipeline, with its types",
+        "de": "Ein MongoDB-Dokument nach der ersten Stufe einer Pipeline, mit seinen Typen"
+      }
+    },
+    {
+      "id": "stage-preview-light",
+      "shot": "documents-pipeline-light",
+      "scheme": "light",
+      "x": 530,
+      "y": 1246,
+      "w": 1928,
+      "h": 559,
+      "alt": {
+        "en": "A MongoDB document after the first stage of a pipeline, with its types",
+        "de": "Ein MongoDB-Dokument nach der ersten Stufe einer Pipeline, mit seinen Typen"
+      }
+    },
+    {
+      "id": "time-bar-dark",
+      "shot": "graph-timebar-dark",
+      "scheme": "dark",
+      "x": 538,
+      "y": 1457,
+      "w": 2584,
+      "h": 323,
+      "alt": {
+        "en": "The time bar of a graph: server links by the day they were patched, a range picked",
+        "de": "Die Zeitleiste eines Graphen: Serververbindungen nach dem Tag ihres Anschlusses, ein Zeitraum gewählt"
+      }
+    },
+    {
+      "id": "time-bar-light",
+      "shot": "graph-timebar-light",
+      "scheme": "light",
+      "x": 538,
+      "y": 1457,
+      "w": 2584,
+      "h": 323,
+      "alt": {
+        "en": "The time bar of a graph: server links by the day they were patched, a range picked",
+        "de": "Die Zeitleiste eines Graphen: Serververbindungen nach dem Tag ihres Anschlusses, ein Zeitraum gewählt"
+      }
+    },
+    {
+      "id": "waterfall-dark",
+      "shot": "trace-waterfall-dark",
+      "scheme": "dark",
+      "x": 504,
+      "y": 238,
+      "w": 1779,
+      "h": 1632,
+      "alt": {
+        "en": "A trace from Jaeger as a waterfall: one request across eight services, the failed read in red",
+        "de": "Ein Trace aus Jaeger als Wasserfall: eine Anfrage über acht Dienste, der fehlgeschlagene Lesevorgang in Rot"
+      }
+    },
+    {
+      "id": "waterfall-light",
+      "shot": "trace-waterfall-light",
+      "scheme": "light",
+      "x": 504,
+      "y": 238,
+      "w": 1779,
+      "h": 1632,
+      "alt": {
+        "en": "A trace from Jaeger as a waterfall: one request across eight services, the failed read in red",
+        "de": "Ein Trace aus Jaeger als Wasserfall: eine Anfrage über acht Dienste, der fehlgeschlagene Lesevorgang in Rot"
+      }
+    }
+  ]
+}

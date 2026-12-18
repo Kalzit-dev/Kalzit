@@ -1,17 +1,19 @@
 // The graph of the gallery renders (ui/e2e/gallery/gallery.shots.ts), seeded into Neo4j by
 // `.github/scripts/e2e-services.sh seed-gallery` in the gallery workflow only: it replaces the
 // shop graph of the graph spec, so it never runs before the e2e tests. A fictional data center,
-// "Site Basalt": three halls of two rows with two racks each and two servers per rack; a leaf
+// "Site Basalt": three halls of three rows with two racks each and two servers per rack; a leaf
 // switch on top of every rack, two spines per hall and two core switches; two UPS per hall feed
-// an A and a B PDU per row, and two cooling units per hall cool its rows. Names, vendors and
-// figures are invented. Plain Cypher, one statement per `;`; it starts by deleting everything,
-// so a retry seeds the same graph.
+// an A and a B PDU per row, and two cooling units per hall cool its rows: 125 nodes, whose halls
+// form clear communities. Each server link carries the day it was patched (`patchedAt`): hall A
+// went live in the first quarter of 2026, hall B in the second and hall C in the summer, so the
+// time bar shows the site growing. Names, vendors and figures are invented. Plain Cypher, one
+// statement per `;`; it starts by deleting everything, so a retry seeds the same graph.
 MATCH (n) DETACH DELETE n;
 CREATE (:Site {name: 'Site Basalt', operator: 'Sunstone Hosting', tier: 'III'});
 UNWIND ['A', 'B', 'C'] AS code
 MATCH (site:Site)
 CREATE (site)-[:CONTAINS]->(:Hall {name: 'Hall ' + code, code: code, areaM2: 640});
-UNWIND [1, 2] AS number
+UNWIND [1, 2, 3] AS number
 MATCH (hall:Hall)
 CREATE (hall)-[:CONTAINS]->(:Row {name: 'Row ' + hall.code + number, code: hall.code + number, hall: hall.code});
 UNWIND [1, 2] AS number
@@ -43,7 +45,15 @@ MATCH (leaf:Switch {tier: 'leaf'}), (spine:Switch {tier: 'spine'})
 WHERE leaf.hall = spine.hall
 CREATE (leaf)-[:UPLINK {speedGbps: 100}]->(spine);
 MATCH (rack:Rack)-[:CONTAINS]->(server:Server), (leaf:Switch {tier: 'leaf'})-[:MOUNTED_IN]->(rack)
-CREATE (server)-[:LINK {speedGbps: 25}]->(leaf);
+CREATE (server)-[:LINK {
+  speedGbps: 25,
+  patchedAt: date({
+    year: 2026,
+    month: CASE rack.hall WHEN 'A' THEN 1 WHEN 'B' THEN 4 ELSE 7 END
+      + toInteger(substring(rack.code, 1, 1)) - 1,
+    day: 2 + 6 * toInteger(substring(rack.code, 4, 1)) + server.unit / 3
+  })
+}]->(leaf);
 CREATE (:Utility {name: 'Grid feed 20 kV', supplier: 'Basalt Grid'}),
   (:Generator {name: 'Generator G1', fuel: 'diesel', capacityKw: 2000});
 UNWIND [1, 2] AS number

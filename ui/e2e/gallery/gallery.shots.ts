@@ -14,8 +14,31 @@ import {
 } from "../support/plugin";
 import { selectOption } from "../support/select";
 import { boltTarget, GRAPH_FIXTURE } from "../support/services";
+import { panelAction, startEditing } from "../support/ui";
 import { ASK_QUESTION, type Assistant, PUE_QUERY, startAssistant } from "./assistant";
 import { GALLERY_MONGO, GALLERY_NOW, HALLS, seedLogs, writeDatacenterDatabase } from "./datacenter";
+import { startInbox } from "./inbox";
+import {
+  ANALYSIS,
+  ANALYSIS_PANEL,
+  GROWTH,
+  GROWTH_PANEL,
+  type MoreSeeded,
+  PATTERN,
+  PROJECTED,
+  PROJECTION,
+  PROJECTION_DOCS,
+  PROJECTION_TABLE,
+  REPORTS,
+  RULES,
+  SERVICE_MAP_PANEL,
+  seedMore,
+  TABLE,
+  TRACE_PANEL,
+  TRACES,
+  testSources,
+} from "./more";
+import { startTraceServer, type TraceServer } from "./traces";
 
 /**
  * The gallery renders of the website: curated scenes of Kalzit on the fictional data center
@@ -28,6 +51,9 @@ import { GALLERY_MONGO, GALLERY_NOW, HALLS, seedLogs, writeDatacenterDatabase } 
 const OUT = resolve(
   process.env.KALZIT_GALLERY_OUT ?? join(import.meta.dirname, "..", ".output", "gallery"),
 );
+
+/** Also writes the accessibility tree of every scene and skips missing crops (to write scenes). */
+const DEBUG = (process.env.KALZIT_GALLERY_DEBUG ?? "") !== "";
 
 const OWNER = {
   name: "Maria Keller",
@@ -64,6 +90,8 @@ interface Seeded {
   providers: string[];
   /** The dashboard with the panels of the KPI tile plugin. */
   pluginPanels: string;
+  /** The scenes added for the website: graph analysis, traces, alerting, reports. */
+  more: MoreSeeded;
 }
 
 /**
@@ -96,11 +124,13 @@ async function openPage(
   browser: Browser,
   scheme: Scheme,
   viewport = { width: 1600, height: 1000 },
+  phone = false,
 ): Promise<Page> {
   const context = await browser.newContext({
     baseURL: baseUrl(),
     viewport,
-    deviceScaleFactor: 2,
+    deviceScaleFactor: phone ? 3 : 2,
+    ...(phone ? { isMobile: true, hasTouch: true } : {}),
     locale: "en-US",
     timezoneId: "Europe/Berlin",
     colorScheme: scheme,
@@ -118,6 +148,9 @@ async function openPage(
     /\/api\/(admin|orgs\/[^/]+)\/ai\/providers(\?|$)/,
     /\/api\/admin\/plugins(\/[^?]+)?(\?|$)/,
     /\/api\/admin\/plugin-(keys|catalog)(\?|$)/,
+    // Rules, reports and their runs, stamped with the run's time.
+    /\/api\/orgs\/[^/]+\/alerting\/rules(\/[^/?]+)?(\?|$)/,
+    /\/api\/orgs\/[^/]+\/reports(\/[^/?]+)?(\?|$)/,
   ]) {
     await context.route(pattern, async (route) => {
       // Only the answers that are JSON documents; a stream or a change passes untouched.
@@ -130,6 +163,18 @@ async function openPage(
       await route.fulfill({ response, json: atGalleryTime(body, Date.now()) });
     });
   }
+  // The data sources: the run's own addresses (ports on the loopback address, the temporary
+  // folder of the SQLite file) become the addresses the sources would have at Site Basalt, and
+  // their times move to the gallery moment, as above. Only the text changes, never a status.
+  await context.route(/\/api\/orgs\/[^/]+\/datasources(\/[^/?]+)?(\?|$)/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    if (!(response.headers()["content-type"] ?? "").includes("application/json")) {
+      return route.fulfill({ response });
+    }
+    const body: unknown = JSON.parse(siteAddresses(await response.text()));
+    await route.fulfill({ response, json: atGalleryTime(body, Date.now()) });
+  });
   // AI usage is counted per calendar day: the days of the run become the gallery's days.
   await context.route(/\/api\/(admin|orgs\/[^/]+)\/ai\/usage(\?|$)/, async (route) => {
     const response = await route.fetch();
@@ -137,6 +182,30 @@ async function openPage(
     await route.fulfill({ response, json: atGalleryDay(body, Date.now()) });
   });
   return page;
+}
+
+/** The run's addresses of the sources, as Site Basalt's own (see the data sources route). */
+function siteAddresses(text: string): string {
+  const pairs: [string, string][] = [
+    [
+      JSON.stringify(join(fixturesDir(), "datacenter.db")).slice(1, -1),
+      "/srv/metrics/site-basalt.db",
+    ],
+    [process.env.KALZIT_E2E_MONGODB ?? "", "mongodb.basalt.example:27017"],
+    [
+      (process.env.KALZIT_E2E_OPENSEARCH ?? "").replace(/\/$/, ""),
+      "https://search.basalt.example:9200",
+    ],
+    [process.env.KALZIT_E2E_NEO4J ?? "", "neo4j.basalt.example:7687"],
+  ];
+  if (traceServer !== undefined)
+    pairs.push([traceServer.baseUrl, "http://jaeger.basalt.example:16686"]);
+  let out = text;
+  for (const [from, to] of pairs) {
+    if (from !== "") out = out.split(from).join(to);
+  }
+  // The test plugin standing in for the BACnet reader runs against the loopback name.
+  return out.split('"host":"localhost"').join('"host":"bms.basalt.example"');
 }
 
 /** Moves every `day` (YYYY-MM-DD) from the run's calendar to the gallery's, keeping the gaps. */
@@ -177,7 +246,9 @@ async function signIn(page: Page): Promise<void> {
   await page.getByLabel(t("access.login.email")).fill(OWNER.email);
   await page.getByLabel(t("access.login.password"), { exact: true }).fill(OWNER.password);
   await page.getByRole("button", { name: t("access.login.submit") }).click();
-  await expect(page.getByRole("navigation", { name: t("nav.label") })).toBeVisible();
+  // On a phone the navigation is a drawer behind a button: only the page leaving sign-in counts.
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.waitForLoadState("networkidle");
   // Tips show once and at their own moment; only the scene of the cheat sheet shows one.
   await tipsShown(page, false);
 }
@@ -189,8 +260,71 @@ async function tipsShown(page: Page, shown: boolean): Promise<void> {
   expect(answer.ok(), await answer.text()).toBe(true);
 }
 
+/**
+ * A close-up of a scene for the website (board redesign-2026-12, D7 and D14): a whole piece of
+ * the interface, measured on the page when the scene is taken, so the crop follows the layout of
+ * every release. `id` is given without the color scheme; the manifest adds it.
+ */
+interface Crop {
+  id: string;
+  target: Locator;
+  alt: { en: string; de: string };
+  /** Room around the piece, in CSS pixels. */
+  pad?: number;
+}
+
+interface CropEntry {
+  id: string;
+  shot: string;
+  scheme: Scheme;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  alt: { en: string; de: string };
+}
+
+interface Manifest {
+  version: 1;
+  note: string;
+  shots: Record<string, { width: number; height: number; scheme: Scheme }>;
+  crops: CropEntry[];
+}
+
+/**
+ * The crops manifest (`crops.json` beside the pictures): every picture with its size in pixels
+ * and every close-up as a rectangle in the pixels of its picture. A scene replaces its own
+ * entries, so a scene taken again (a new worker after a failure) leaves no stale ones.
+ */
+function writeManifest(
+  shot: string,
+  size: { width: number; height: number },
+  scheme: Scheme,
+  crops: CropEntry[],
+): void {
+  const file = join(OUT, "crops.json");
+  let manifest: Manifest = {
+    version: 1,
+    note: "Written by ui/e2e/gallery/gallery.shots.ts. Rectangles are in the pixels of the picture named by `shot` (x, y from its top left). See docs/screenshots/README.md.",
+    shots: {},
+    crops: [],
+  };
+  try {
+    manifest = JSON.parse(readFileSync(file, "utf8")) as Manifest;
+  } catch {
+    // The first scene of the run writes it.
+  }
+  manifest.shots[shot] = { ...size, scheme };
+  manifest.crops = [...manifest.crops.filter((crop) => crop.shot !== shot), ...crops];
+  manifest.shots = Object.fromEntries(
+    Object.entries(manifest.shots).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  manifest.crops.sort((a, b) => a.id.localeCompare(b.id));
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
 /** Settles the page (requests, fonts, charts), hides focus and pointer, and saves the PNG. */
-async function shoot(page: Page, name: string): Promise<void> {
+async function shoot(page: Page, name: string, crops: Crop[] = []): Promise<void> {
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
@@ -198,12 +332,54 @@ async function shoot(page: Page, name: string): Promise<void> {
   await page.mouse.move(0, 0);
   // Charts and the graph renderer draw on the next frames after the last data arrived.
   await page.waitForTimeout(600);
+  const viewport = page.viewportSize() ?? { width: 1600, height: 1000 };
+  const scale = await page.evaluate(() => window.devicePixelRatio);
+  const width = Math.round(viewport.width * scale);
+  const height = Math.round(viewport.height * scale);
+  const scheme: Scheme = name.endsWith("-light") ? "light" : "dark";
+  const entries: CropEntry[] = [];
+  for (const crop of crops) {
+    const box = await crop.target
+      .first()
+      .boundingBox({ timeout: 5_000 })
+      .catch(() => null);
+    if (box === null) {
+      if (DEBUG) {
+        process.stderr.write(`crop ${crop.id} of ${name}: the piece is not on the page\n`);
+        continue;
+      }
+      throw new Error(`crop ${crop.id} of ${name}: the piece is not on the page`);
+    }
+    const pad = crop.pad ?? 12;
+    const x = Math.max(0, Math.floor((box.x - pad) * scale));
+    const y = Math.max(0, Math.floor((box.y - pad) * scale));
+    const right = Math.min(width, Math.ceil((box.x + box.width + pad) * scale));
+    const bottom = Math.min(height, Math.ceil((box.y + box.height + pad) * scale));
+    if (right - x < 200 || bottom - y < 120) {
+      throw new Error(`crop ${crop.id} of ${name} is too small: ${right - x} x ${bottom - y}`);
+    }
+    entries.push({
+      id: `${crop.id}-${scheme}`,
+      shot: name,
+      scheme,
+      x,
+      y,
+      w: right - x,
+      h: bottom - y,
+      alt: crop.alt,
+    });
+  }
+  if (DEBUG) {
+    mkdirSync(join(OUT, "debug"), { recursive: true });
+    writeFileSync(join(OUT, "debug", `${name}.yml`), await page.locator("body").ariaSnapshot());
+  }
   const png = await page.screenshot({
     path: join(OUT, `${name}.png`),
     animations: "disabled",
     caret: "hide",
   });
   writeFileSync(join(OUT, `${name}.webp`), await toWebp(page, png));
+  writeManifest(name, { width, height }, scheme, entries);
 }
 
 /**
@@ -495,9 +671,12 @@ async function seed(): Promise<Seeded> {
     const jonas = await owner.createMember("Jonas Becker", "admin");
     const lea = await owner.createMember("Lea Hoffmann", "editor");
     const tim = await owner.createMember("Tim Schulz", "editor");
-    await owner.createMember("Sofia Wagner", "viewer");
-    await owner.createTeam("Facility", [jonas.id, tim.id]);
-    await owner.createTeam("Network", [lea.id]);
+    const sofia = await owner.createMember("Sofia Wagner", "viewer");
+    const amir = await owner.createMember("Amir Rahimi", "editor");
+    const nora = await owner.createMember("Nora Lindqvist", "viewer");
+    await owner.createTeam("Facility", [jonas.id, tim.id, nora.id]);
+    await owner.createTeam("Network", [lea.id, amir.id]);
+    await owner.createTeam("On-call", [jonas.id, lea.id, sofia.id]);
 
     const sql = await owner.createSqliteSource("Site metrics (SQLite)", dbFile);
     const mongo = await owner.createSource(
@@ -818,6 +997,23 @@ async function seed(): Promise<Seeded> {
     });
     const providers = await seedAi(owner, sql, dbFile);
     const pluginPanels = await seedPlugins(owner, sql);
+    traceServer = await startTraceServer();
+    const inbox = await startInbox();
+    const more = await seedMore(
+      owner,
+      {
+        sql,
+        mongo,
+        graph,
+        overview,
+        tracesUrl: traceServer.baseUrl,
+        smtpPort: inbox.smtpPort,
+        webhookUrl: inbox.webhookUrl,
+      },
+      [jonas.id, lea.id, tim.id, sofia.id],
+    );
+    // Every source tested once, so the list shows each one connected.
+    await testSources(owner);
 
     return {
       sql,
@@ -837,7 +1033,37 @@ async function seed(): Promise<Seeded> {
       pue,
       providers,
       pluginPanels,
+      more,
     };
+  } finally {
+    await owner.dispose();
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Traces: the stand-in of Jaeger's query API (gallery/traces.ts).
+
+/** The stand-in of this worker; a failed scene starts a new worker, which starts it again. */
+let traceServer: TraceServer | undefined;
+
+/** The stand-in running in this worker, with the trace source pointing at it. */
+async function ensureTraces(): Promise<void> {
+  if (traceServer !== undefined) return;
+  traceServer = await startTraceServer();
+  const owner = await Api.signIn(OWNER.email, OWNER.password);
+  try {
+    const id = seeded().more.traces;
+    const source = (await (
+      await owner.context.get(`/api/orgs/${owner.orgId}/datasources/${id}`)
+    ).json()) as { settings: Record<string, unknown>; updatedAt: number };
+    if (source.settings.url === traceServer.baseUrl) return;
+    const moved = await owner.context.patch(`/api/orgs/${owner.orgId}/datasources/${id}`, {
+      data: {
+        settings: { ...source.settings, url: traceServer.baseUrl },
+        expectedUpdatedAt: source.updatedAt,
+      },
+    });
+    expect(moved.ok(), await moved.text()).toBe(true);
   } finally {
     await owner.dispose();
   }
@@ -1056,8 +1282,10 @@ async function seedPlugins(owner: Api, sql: string): Promise<string> {
     ),
   );
   await installSigned(owner, KPI, kpiPackage());
+  // The test plugin stands in for the BACnet reader; its host must resolve for the connection
+  // test the data sources list shows, so it is the loopback name instead of an invented one.
   const bacnet = await owner.createSource("Chiller plant (BACnet)", BACNET.id, {
-    host: "bms.basalt.example",
+    host: "localhost",
   });
   // One query starts the process, so the pages show it running in its sandbox.
   await owner.context.post(`/api/orgs/${owner.orgId}/query`, {
@@ -1196,7 +1424,16 @@ for (const scheme of SCHEMES) {
       panel.getByRole("region", { name: t("graph.details", { name: "srv-b1-01-1" }) }),
     ).toBeVisible();
     await noEmptyPanels(page);
-    await shoot(page, `graph-inspector-${scheme}`);
+    await shoot(page, `graph-inspector-${scheme}`, [
+      {
+        id: "node-details",
+        target: panel.getByRole("region", { name: t("graph.details", { name: "srv-b1-01-1" }) }),
+        alt: alt(
+          "A selected server with every property, read from Neo4j",
+          "Ein gewählter Server mit allen Eigenschaften, aus Neo4j gelesen",
+        ),
+      },
+    ]);
     await page.context().close();
   });
 }
@@ -1218,7 +1455,16 @@ for (const scheme of SCHEMES) {
       }),
     ).toBeVisible();
     await noEmptyPanels(page);
-    await shoot(page, `graph-hierarchy-paths-${scheme}`);
+    await shoot(page, `graph-hierarchy-paths-${scheme}`, [
+      {
+        id: "path-panel",
+        target: card(page, PANEL.network),
+        alt: alt(
+          "The paths from a server to a core switch, edge by edge, straight from Neo4j",
+          "Die Pfade von einem Server zu einem Core-Switch, Kante für Kante, direkt aus Neo4j",
+        ),
+      },
+    ]);
     await page.context().close();
   });
 }
@@ -1298,7 +1544,16 @@ for (const scheme of SCHEMES) {
     await expect(preview).toBeVisible();
     await expect(preview.locator('[aria-busy="true"]')).toHaveCount(0);
     await openDocument(preview.getByRole("tree").first(), ["location"]);
-    await shoot(page, `documents-pipeline-${scheme}`);
+    await shoot(page, `documents-pipeline-${scheme}`, [
+      {
+        id: "stage-preview",
+        target: preview,
+        alt: alt(
+          "A MongoDB document after the first stage of a pipeline, with its types",
+          "Ein MongoDB-Dokument nach der ersten Stufe einer Pipeline, mit seinen Typen",
+        ),
+      },
+    ]);
     await page.context().close();
   });
 }
@@ -1327,7 +1582,16 @@ for (const scheme of SCHEMES) {
     const result = page.getByRole("region", { name: t("explore.result") }).first();
     await expect(result.locator(".uplot")).toBeVisible();
     await expect(result).toHaveAttribute("aria-busy", "false");
-    await shoot(page, `explore-steps-${scheme}`);
+    await shoot(page, `explore-steps-${scheme}`, [
+      {
+        id: "result-steps",
+        target: page.getByRole("region", { name: t("analysis.steps.title"), exact: true }),
+        alt: alt(
+          "Steps on a result: a moving average and a trend, each one can be turned off",
+          "Schritte auf einem Ergebnis: ein gleitender Mittelwert und ein Trend, jeder abschaltbar",
+        ),
+      },
+    ]);
     await page.context().close();
   });
 }
@@ -1368,7 +1632,6 @@ for (const scheme of SCHEMES) {
   test(`explore, cheat sheet and a tip, ${scheme}`, async ({ browser }) => {
     const page = await openPage(browser, scheme);
     await signIn(page);
-    await tipsShown(page, true);
     const start = await exploreStart(page);
     await start.getByRole("button", { name: t("help.starter.sql.latest") }).click();
     const result = page.getByRole("region", { name: t("explore.result") }).first();
@@ -1377,15 +1640,13 @@ for (const scheme of SCHEMES) {
     // The newest rows of all racks share a few moments: a table reads them better than a chart.
     await selectOption(result.getByLabel(t("explore.visualization"), { exact: true }), "table");
     await expect(result.getByRole("table")).toBeVisible();
-    // The tip after the first result, and the cheat sheet from the keyboard.
-    await expect(page.getByRole("note", { name: t("help.tip.label") })).toBeVisible();
+    // The cheat sheet from the keyboard; tips stay off, as in every scene.
     await page.keyboard.press("Shift+F1");
     const sheet = page.getByRole("region", {
       name: t("explore.guide.cheatTitle", { language: "SQL" }),
     });
     await expect(sheet).toBeVisible();
     await shoot(page, `explore-cheat-sheet-${scheme}`);
-    await tipsShown(page, false);
     await page.context().close();
   });
 }
@@ -1724,6 +1985,479 @@ for (const scheme of SCHEMES) {
     await expect(page.locator(".uplot")).toHaveCount(1);
     await noEmptyPanels(page);
     await shoot(page, `dashboard-plugin-panel-${scheme}`);
+    await page.context().close();
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The scenes added for the website (board redesign-2026-12 of the website repository, D14):
+// graph algorithms, the pattern builder, the time bar, a path, traces, documents and their
+// table, the Explore table, alerting, reports, the edit mode, the data sources, the product
+// areas and two phone pictures. Each records its close-ups in crops.json.
+
+const alt = (en: string, de: string) => ({ en, de });
+
+for (const scheme of SCHEMES) {
+  test(`graph algorithms as steps, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await openDashboard(page, seeded().more.analysis, ANALYSIS);
+    await graphDrawn(card(page, ANALYSIS_PANEL), ANALYSIS_PANEL);
+    await startEditing(page);
+    await panelAction(page, ANALYSIS_PANEL, "dashboards.panel.editNamed");
+    await page.getByRole("tab", { name: /^Steps/ }).click();
+    const steps = page.getByRole("region", { name: t("analysis.steps.title"), exact: true });
+    const pageRank = steps.getByRole("listitem", { name: t("analysis.steps.number", { n: 1 }) });
+    const louvain = steps.getByRole("listitem", { name: t("analysis.steps.number", { n: 2 }) });
+    await pageRank
+      .getByRole("button", { name: t("graphSteps.algo.useSize"), exact: true })
+      .click({ timeout: 60_000 });
+    await louvain
+      .getByRole("button", { name: t("graphSteps.algo.useGroups"), exact: true })
+      .click({ timeout: 60_000 });
+    await expect(page.getByText(t("graphCanvas.layout.settling"))).toHaveCount(0);
+    // The list from its first step.
+    await steps.evaluate((element) => {
+      for (let node: Element | null = element; node !== null; node = node.parentElement) {
+        node.scrollTop = 0;
+      }
+    });
+    await page.waitForTimeout(1_500);
+    await shoot(page, `graph-algorithms-${scheme}`, [
+      {
+        id: "algorithm-steps",
+        target: steps,
+        alt: alt(
+          "PageRank and Louvain as steps on a Neo4j result, each saying where it ran and what it found",
+          "PageRank und Louvain als Schritte auf einem Neo4j-Ergebnis, jeder sagt, wo er lief und was er fand",
+        ),
+      },
+    ]);
+    // Kept: the panel on the dashboard, sized by PageRank and colored per community.
+    await page.getByRole("button", { name: t("dashboards.editor.apply"), exact: true }).click();
+    await page.getByRole("button", { name: t("dashboards.save"), exact: true }).click();
+    const save = page.getByRole("dialog", { name: t("dashboards.save.title") });
+    if (await save.isVisible({ timeout: 3_000 }).catch(() => false)) {
+      await save.getByRole("button", { name: /^Save/ }).last().click();
+    }
+    await expect(
+      page.getByRole("button", { name: t("dashboards.save"), exact: true }),
+    ).toBeDisabled();
+    await page.getByRole("button", { name: t("dashboards.doneEditing"), exact: true }).click();
+    await expect(page.getByRole("button", { name: t("dashboards.save"), exact: true })).toHaveCount(
+      0,
+    );
+    const ranked = card(page, ANALYSIS_PANEL);
+    await graphDrawn(ranked, ANALYSIS_PANEL);
+    await page.waitForTimeout(1_500);
+    await noEmptyPanels(page);
+    await shoot(page, `graph-communities-${scheme}`);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`graph pattern builder, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await page.goto(`/explore?analysis=${seeded().more.pattern}`);
+    await expect(page.getByRole("heading", { name: PATTERN })).toBeVisible();
+    const text = page.locator(".pattern__text");
+    if (!(await text.isVisible({ timeout: 5_000 }).catch(() => false))) {
+      await page
+        .getByRole("button", { name: t("datasources.editor.pattern.pattern"), exact: true })
+        .click();
+    }
+    await expect(text).toContainText("UPLINK");
+    const result = page.getByRole("region", { name: t("explore.result") }).first();
+    if ((await result.getByRole("application").count()) === 0) {
+      await page.getByRole("button", { name: t("explore.run") }).click();
+    }
+    await expect(result.getByRole("application").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(t("graphCanvas.layout.settling"))).toHaveCount(0);
+    // The drawing of the pattern at the top, the graph it found below it.
+    await page
+      .locator(".pattern")
+      .first()
+      .evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await page.waitForTimeout(800);
+    await shoot(page, `graph-pattern-${scheme}`, [
+      {
+        id: "pattern-builder",
+        target: page.locator(".pattern").first(),
+        alt: alt(
+          "A pattern drawn in the builder, with the Cypher it writes",
+          "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`graph time bar, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await openDashboard(page, seeded().more.growth, GROWTH);
+    const panel = card(page, GROWTH_PANEL);
+    await graphDrawn(panel, GROWTH_PANEL);
+    const stage = panel.locator(".graph__stage");
+    await stage.focus();
+    await stage.press("t");
+    const bar = panel.getByRole("group", { name: t("graphCanvas.time.bar"), exact: true });
+    await expect(bar).toBeVisible();
+    // The range ends before the summer: hall C is not patched yet.
+    for (let i = 0; i < 14; i++) await page.keyboard.press("Shift+ArrowLeft");
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1_500);
+    // The range stays as a filter; reopen the bar when it closed with the focus.
+    if (!(await bar.isVisible())) {
+      await panel.getByRole("button", { name: t("graphCanvas.time.button"), exact: true }).click();
+    }
+    await expect(bar).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await shoot(page, `graph-timebar-${scheme}`, [
+      {
+        id: "time-bar",
+        target: bar,
+        pad: 8,
+        alt: alt(
+          "The time bar of a graph: server links by the day they were patched, a range picked",
+          "Die Zeitleiste eines Graphen: Serververbindungen nach dem Tag ihres Anschlusses, ein Zeitraum gewählt",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`graph path between two nodes, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await openDashboard(page, seeded().topology, TOPOLOGY);
+    const panel = card(page, TOPOLOGY_PANEL);
+    await graphDrawn(panel, TOPOLOGY_PANEL);
+    const view = panel.getByRole("group", { name: t("graph.view.label"), exact: true });
+    await view.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    for (const [i, name] of ["srv-a1-01-1", "srv-c3-02-2"].entries()) {
+      await panel
+        .getByRole("button", { name: new RegExp(`^${name}\\b`) })
+        .first()
+        .click({ modifiers: i === 0 ? [] : ["ControlOrMeta"] });
+    }
+    await view.getByRole("button", { name: t("graph.view.graph"), exact: true }).click();
+    await graphDrawn(panel, TOPOLOGY_PANEL);
+    const quick = panel.getByRole("group", { name: t("graphCanvas.quick.bar"), exact: true });
+    await quick.getByRole("button", { name: t("graphCanvas.quick.findPath") }).click();
+    await quick
+      .getByRole("button", { name: t("graphCanvas.quick.path.shortest"), exact: true })
+      .click();
+    const sheet = panel.getByRole("region", {
+      name: t("graphCanvas.quick.path.shortest"),
+      exact: true,
+    });
+    await expect(sheet.getByRole("button", { name: /^Path 1: / })).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await shoot(page, `graph-path-${scheme}`, [
+      {
+        id: "path-sheet",
+        target: sheet,
+        alt: alt(
+          "The shortest path between two servers in different halls, edge by edge",
+          "Der kürzeste Pfad zwischen zwei Servern in verschiedenen Hallen, Kante für Kante",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`trace waterfall and service map, ${scheme}`, async ({ browser }) => {
+    await ensureTraces();
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await openDashboard(page, seeded().more.traceBoard, TRACES);
+    const waterfall = card(page, TRACE_PANEL);
+    await expect(waterfall.getByRole("treegrid").first()).toBeVisible();
+    await graphDrawn(card(page, SERVICE_MAP_PANEL), SERVICE_MAP_PANEL);
+    await noEmptyPanels(page);
+    await shoot(page, `trace-waterfall-${scheme}`, [
+      {
+        id: "waterfall",
+        target: waterfall,
+        alt: alt(
+          "A trace from Jaeger as a waterfall: one request across eight services, the failed read in red",
+          "Ein Trace aus Jaeger als Wasserfall: eine Anfrage über acht Dienste, der fehlgeschlagene Lesevorgang in Rot",
+        ),
+      },
+      {
+        id: "service-map",
+        target: card(page, SERVICE_MAP_PANEL),
+        alt: alt(
+          "The same trace as a service map, made by an explicit step",
+          "Derselbe Trace als Dienstkarte, erzeugt durch einen sichtbaren Schritt",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`documents and their table, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await openDashboard(page, seeded().more.projection, PROJECTION);
+    const docs = card(page, PROJECTION_DOCS);
+    const tree = docs.getByRole("tree").first();
+    await expect(tree).toBeVisible();
+    await openDocument(tree, ["location", "hardware", "firmware"]);
+    await expect(card(page, PROJECTION_TABLE).getByRole("table")).toBeVisible();
+    await noEmptyPanels(page);
+    await shoot(page, `documents-projection-${scheme}`, [
+      {
+        id: "document-types",
+        target: docs,
+        alt: alt(
+          "A MongoDB document as a tree, nested fields and arrays with their types",
+          "Ein MongoDB-Dokument als Baum, verschachtelte Felder und Arrays mit ihren Typen",
+        ),
+      },
+      {
+        id: "projection-table",
+        target: card(page, PROJECTION_TABLE),
+        alt: alt(
+          "The same documents projected to a table, one column per chosen path",
+          "Dieselben Dokumente als Tabelle projiziert, eine Spalte je gewähltem Pfad",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`explore, documents projected to a table, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await page.goto(`/explore?analysis=${seeded().more.projected}`);
+    await expect(page.getByRole("heading", { name: PROJECTED })).toBeVisible();
+    const result = page.getByRole("region", { name: t("explore.result") }).first();
+    await expect(result.getByRole("table").first()).toBeVisible();
+    await expect(result).toHaveAttribute("aria-busy", "false");
+    const steps = page.getByRole("region", { name: t("analysis.steps.title"), exact: true });
+    await shoot(page, `explore-projection-${scheme}`, [
+      {
+        id: "projection-step",
+        target: steps,
+        alt: alt(
+          "The projection step: which document paths become which columns",
+          "Der Projektionsschritt: welche Dokumentpfade zu welchen Spalten werden",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`explore, a table, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await page.goto(`/explore?analysis=${seeded().more.table}`);
+    await expect(page.getByRole("heading", { name: TABLE })).toBeVisible();
+    const result = page.getByRole("region", { name: t("explore.result") }).first();
+    await expect(result.getByRole("table").first()).toBeVisible();
+    await expect(result).toHaveAttribute("aria-busy", "false");
+    await shoot(page, `explore-table-${scheme}`, [
+      {
+        id: "explore-table",
+        target: result,
+        alt: alt(
+          "A SQL result in Explore as a table, sorted by average power",
+          "Ein SQL-Ergebnis in Explore als Tabelle, sortiert nach mittlerer Leistung",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`alerting, rules and a firing rule, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await page.goto("/alerting");
+    const firing = page.getByRole("link", { name: RULES.inlet });
+    await expect(firing).toBeVisible();
+    // Every rule has been evaluated: no rule waits for its first run.
+    await expect
+      .poll(
+        async () => {
+          await page.reload();
+          await page.waitForLoadState("networkidle");
+          return page.getByText(t("alerting.state.firing"), { exact: true }).count();
+        },
+        { timeout: 90_000, intervals: [5_000] },
+      )
+      .toBeGreaterThan(0);
+    // The firing rule opened: its instance and value.
+    await page
+      .getByRole("row")
+      .filter({ hasText: RULES.inlet })
+      .getByRole("button")
+      .first()
+      .click();
+    await page.waitForTimeout(800);
+    await shoot(page, `alerting-rules-${scheme}`, [
+      {
+        id: "alert-rules",
+        target: page.getByRole("table").first(),
+        pad: 8,
+        alt: alt(
+          "The alert rules of an organization with their states",
+          "Die Alarmregeln einer Organisation mit ihren Zuständen",
+        ),
+      },
+    ]);
+    await page.goto(`/alerting/rules/${seeded().more.firingRule}`);
+    await expect(page.getByRole("heading", { name: RULES.inlet }).first()).toBeVisible();
+    // The rule as it stands, evaluated: its value and the message it sends.
+    const preview = page.getByRole("complementary", { name: "Preview" });
+    await preview.getByRole("button").first().click();
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(800);
+    await shoot(page, `alerting-rule-${scheme}`, [
+      {
+        id: "alert-rule-sentence",
+        target: preview,
+        alt: alt(
+          "An alert rule as one sentence: the query, how it is reduced and when it fires",
+          "Eine Alarmregel als ein Satz: die Abfrage, wie sie verdichtet wird und wann sie auslöst",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`reports, list and editor, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await page.goto("/reports");
+    await expect(page.getByText(REPORTS.daily).first()).toBeVisible();
+    await shoot(page, `reports-list-${scheme}`);
+    await page.goto(`/reports/${seeded().more.dailyReport}`);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await shoot(page, `reports-editor-${scheme}`, [
+      {
+        id: "report-sentence",
+        target: page.getByRole("complementary", { name: "Summary" }),
+        alt: alt(
+          "A report as one sentence: which dashboard, when, to whom and in which format",
+          "Ein Bericht als ein Satz: welches Dashboard, wann, an wen und in welchem Format",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`dashboard edit mode with the side sheet, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await overviewReady(page);
+    await startEditing(page);
+    const power = card(page, "IT power per hall");
+    await power.locator(".panel-card__body").click();
+    await expect(power).toHaveAttribute("aria-current", "true");
+    const sheet = page.locator(".dash-inspector");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(800);
+    await shoot(page, `dashboard-edit-${scheme}`, [
+      {
+        id: "edit-sheet",
+        target: sheet,
+        alt: alt(
+          "The side sheet of the edit mode: the selected panel's settings beside the dashboard",
+          "Die Seitenleiste im Bearbeitungsmodus: die Einstellungen des gewählten Panels neben dem Dashboard",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`data sources, all connected, ${scheme}`, async ({ browser }) => {
+    await ensureTraces();
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await page.goto("/data-sources");
+    await expect(page.getByText("Topology (Neo4j)").first()).toBeVisible();
+    await shoot(page, `data-sources-${scheme}`, [
+      {
+        id: "source-list",
+        target: page.getByRole("main"),
+        pad: 0,
+        alt: alt(
+          "Data sources of every shape, each with its connection status",
+          "Datenquellen jeder Form, jede mit ihrem Verbindungsstatus",
+        ),
+      },
+    ]);
+    await page.context().close();
+  });
+}
+
+for (const scheme of SCHEMES) {
+  test(`product areas: sharing, roles and operations, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme);
+    await signIn(page);
+    await overviewReady(page);
+    await page.getByRole("button", { name: "Share", exact: true }).first().click();
+    const dialog = page.getByRole("dialog").first();
+    await expect(dialog).toBeVisible();
+    await shoot(page, `sharing-${scheme}`);
+    await page.keyboard.press("Escape");
+    await page.goto("/org/roles");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await shoot(page, `roles-${scheme}`);
+    await page.goto("/server/settings");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await shoot(page, `server-settings-${scheme}`);
+    await page.context().close();
+  });
+}
+
+const PHONE = { width: 390, height: 844 };
+
+for (const scheme of SCHEMES) {
+  test(`phone, dashboard and graph, ${scheme}`, async ({ browser }) => {
+    const page = await openPage(browser, scheme, PHONE, true);
+    await signIn(page);
+    await openDashboard(page, seeded().overview, OVERVIEW);
+    await expect(page.locator(".stat").first()).toBeVisible();
+    await noEmptyPanels(page);
+    await shoot(page, `phone-dashboard-${scheme}`);
+    await openDashboard(page, seeded().topology, TOPOLOGY);
+    const graph = card(page, TOPOLOGY_PANEL);
+    await graphDrawn(graph, TOPOLOGY_PANEL);
+    // A selection kept from an earlier scene opens node details over the whole graph.
+    const selection = graph.getByText(/Selection: \d+ nodes?/).last();
+    if (await selection.isVisible()) {
+      await graph.locator(".graph__stage").focus();
+      await page.keyboard.press("Escape");
+      await expect(selection).toBeHidden();
+    }
+    await page.waitForTimeout(1_000);
+    await shoot(page, `phone-graph-${scheme}`);
     await page.context().close();
   });
 }
