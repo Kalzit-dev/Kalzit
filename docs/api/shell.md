@@ -202,13 +202,17 @@ interface About {
   platform?: string;   // "windows", "linux", "macos"
   arch?: string;       // "x64", "arm64"
   database?: "sqlite" | "postgres";
+  // Where the data directory is set: "default" (the default location), "config" (kalzit.toml)
+  // or "env" (KALZIT_PATHS_DATA_DIR). Only where, never the path.
+  dataDir?: "default" | "config" | "env";
   // Server administrators only, when there is one: what to change in the configuration.
   // "config.database_password_in_file": database.url in kalzit.toml holds the password.
   configWarnings?: string[];
 }
 ```
 
-Never paths, host names, settings or secrets. The commit and date are embedded by
+Never paths, host names, settings or secrets: `dataDir` says only where the data directory is set,
+not where it is. The commit and date are embedded by
 `server/build.rs`. Commit: `KALZIT_BUILD_COMMIT`, else the checkout, else "unknown". Date:
 `KALZIT_BUILD_DATE` (`YYYY-MM-DD`), else `SOURCE_DATE_EPOCH`, else the date of the commit, and only
 without a checkout the day of the build. An invalid value is reported as a build warning and

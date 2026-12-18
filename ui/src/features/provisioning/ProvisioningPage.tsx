@@ -19,6 +19,7 @@ import { PROVISIONING_KEY, provisionedQuery } from "./api";
 import { UnlockDialog } from "./ManagedBadge";
 import "../admin/admin.css";
 import "./provisioning.css";
+import { TableScroll } from "../../components/Table";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
 const KINDS: readonly ResourceKind[] = ["dashboard", "datasource", "role", "alertRule"];
@@ -49,7 +50,7 @@ function resourceLink(record: Provisioned): LinkProps {
     case "datasource":
       return { to: "/data-sources/$datasourceId", params: { datasourceId: record.resourceId } };
     case "role":
-      return { to: "/admin/roles/$roleId", params: { roleId: record.resourceId } };
+      return { to: "/admin/org/roles/$roleId", params: { roleId: record.resourceId } };
     case "alertRule":
       return { to: "/alerting/rules/$ruleId", params: { ruleId: record.resourceId } };
   }
@@ -292,51 +293,53 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                 <p className="prov-block__empty">{t("provisioning.applies.none")}</p>
               ) : (
                 <div className="admin-table-card">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{t("provisioning.applies.time")}</th>
-                        <th scope="col">{t("provisioning.applies.by")}</th>
-                        <th scope="col">{t("provisioning.fact.set")}</th>
-                        <th scope="col">{t("provisioning.applies.changes")}</th>
-                        <th scope="col">{t("provisioning.applies.result")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {applies.data.items.map((event: AuditEvent) => {
-                        const s = event.summary;
-                        const adds = count(s, "create") + count(s, "adopt");
-                        return (
-                          <tr key={event.id}>
-                            <td className="prov-nowrap">{clock.format(event.createdAt)}</td>
-                            <td>{event.actorName ?? "–"}</td>
-                            <td>{typeof s.set === "string" ? s.set : "–"}</td>
-                            <td className="prov-changes">
-                              <span
-                                title={t("provisioning.applies.changesTitle", {
-                                  added: adds,
-                                  changed: count(s, "update"),
-                                  removed: count(s, "delete"),
-                                })}
-                              >
-                                +{adds} ~{count(s, "update")} −{count(s, "delete")}
-                              </span>
-                            </td>
-                            <td>
-                              {t(
-                                s.prune === true
-                                  ? "provisioning.applies.appliedPrune"
-                                  : "provisioning.applies.applied",
-                              )}
-                              {count(s, "drifted") > 0
-                                ? ` · ${t("provisioning.applies.overwrote", { count: count(s, "drifted") })}`
-                                : ""}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                  <TableScroll title={t("provisioning.applies.title")}>
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t("provisioning.applies.time")}</th>
+                          <th scope="col">{t("provisioning.applies.by")}</th>
+                          <th scope="col">{t("provisioning.fact.set")}</th>
+                          <th scope="col">{t("provisioning.applies.changes")}</th>
+                          <th scope="col">{t("provisioning.applies.result")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {applies.data.items.map((event: AuditEvent) => {
+                          const s = event.summary;
+                          const adds = count(s, "create") + count(s, "adopt");
+                          return (
+                            <tr key={event.id}>
+                              <td className="prov-nowrap">{clock.format(event.createdAt)}</td>
+                              <td>{event.actorName ?? "–"}</td>
+                              <td>{typeof s.set === "string" ? s.set : "–"}</td>
+                              <td className="prov-changes">
+                                <span
+                                  title={t("provisioning.applies.changesTitle", {
+                                    added: adds,
+                                    changed: count(s, "update"),
+                                    removed: count(s, "delete"),
+                                  })}
+                                >
+                                  +{adds} ~{count(s, "update")} −{count(s, "delete")}
+                                </span>
+                              </td>
+                              <td>
+                                {t(
+                                  s.prune === true
+                                    ? "provisioning.applies.appliedPrune"
+                                    : "provisioning.applies.applied",
+                                )}
+                                {count(s, "drifted") > 0
+                                  ? ` · ${t("provisioning.applies.overwrote", { count: count(s, "drifted") })}`
+                                  : ""}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </TableScroll>
                 </div>
               )}
             </section>
@@ -357,91 +360,93 @@ kalzit provision plan ./kalzit-config --server ${server}`}
               ) : null}
             </div>
             <div className="admin-table-card prov-resources-card">
-              <table className="admin-table prov-resources" {...STACK_ROLES.table}>
-                <thead {...STACK_ROLES.rowgroup}>
-                  <tr {...STACK_ROLES.row}>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      {t("provisioning.list.resource")}
-                    </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      {t("provisioning.list.kind")}
-                    </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      {t("provisioning.list.file")}
-                    </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      {t("provisioning.fact.applied")}
-                    </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      {t("provisioning.list.state")}
-                    </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      <span className="visually-hidden">{t("provisioning.list.actions")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody {...STACK_ROLES.rowgroup}>
-                  {shown.map((record) => {
-                    const state = driftOf(record);
-                    return (
-                      <tr key={`${record.kind}:${record.uid}`} {...STACK_ROLES.row}>
-                        <th scope="row" className="prov-name" {...ROW_HEADER}>
-                          {record.missing ? (
-                            named(record)
-                          ) : (
-                            <Link {...resourceLink(record)}>{named(record)}</Link>
-                          )}
-                          {sets.length > 1 ? (
-                            <span className="prov-name__set">{record.set}</span>
-                          ) : null}
-                        </th>
-                        <td data-label={t("provisioning.list.kind")} {...STACK_ROLES.cell}>
-                          {t(KIND_NAME[record.kind])}
-                        </td>
-                        <td
-                          className="prov-file"
-                          data-label={t("provisioning.list.file")}
-                          {...STACK_ROLES.cell}
-                        >
-                          <FilePath path={record.path} />
-                        </td>
-                        <td
-                          className="prov-nowrap prov-applied"
-                          data-label={t("provisioning.fact.applied")}
-                          {...STACK_ROLES.cell}
-                        >
-                          {clock.format(record.appliedAt)}
-                        </td>
-                        <td
-                          className="prov-state"
-                          data-label={t("provisioning.list.state")}
-                          {...STACK_ROLES.cell}
-                        >
-                          {state === null ? (
-                            t("provisioning.list.inSync")
-                          ) : (
-                            <Badge>{t(DRIFT_LABEL[state])}</Badge>
-                          )}
-                        </td>
-                        <td className="prov-actions" {...STACK_ROLES.cell}>
-                          {state === null && access.has("provisioning:write") ? (
-                            <Button
-                              variant="ghost"
-                              size="small"
-                              aria-label={t("provisioning.unlock.buttonNamed", {
-                                name: named(record),
-                              })}
-                              onClick={() => setUnlocking(record)}
-                            >
-                              {t("provisioning.unlock.button")}
-                            </Button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <TableScroll title={t("provisioning.list.title")}>
+                <table className="admin-table prov-resources" {...STACK_ROLES.table}>
+                  <thead {...STACK_ROLES.rowgroup}>
+                    <tr {...STACK_ROLES.row}>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("provisioning.list.resource")}
+                      </th>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("provisioning.list.kind")}
+                      </th>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("provisioning.list.file")}
+                      </th>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("provisioning.fact.applied")}
+                      </th>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("provisioning.list.state")}
+                      </th>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        <span className="visually-hidden">{t("provisioning.list.actions")}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody {...STACK_ROLES.rowgroup}>
+                    {shown.map((record) => {
+                      const state = driftOf(record);
+                      return (
+                        <tr key={`${record.kind}:${record.uid}`} {...STACK_ROLES.row}>
+                          <th scope="row" className="prov-name" {...ROW_HEADER}>
+                            {record.missing ? (
+                              named(record)
+                            ) : (
+                              <Link {...resourceLink(record)}>{named(record)}</Link>
+                            )}
+                            {sets.length > 1 ? (
+                              <span className="prov-name__set">{record.set}</span>
+                            ) : null}
+                          </th>
+                          <td data-label={t("provisioning.list.kind")} {...STACK_ROLES.cell}>
+                            {t(KIND_NAME[record.kind])}
+                          </td>
+                          <td
+                            className="prov-file"
+                            data-label={t("provisioning.list.file")}
+                            {...STACK_ROLES.cell}
+                          >
+                            <FilePath path={record.path} />
+                          </td>
+                          <td
+                            className="prov-nowrap prov-applied"
+                            data-label={t("provisioning.fact.applied")}
+                            {...STACK_ROLES.cell}
+                          >
+                            {clock.format(record.appliedAt)}
+                          </td>
+                          <td
+                            className="prov-state"
+                            data-label={t("provisioning.list.state")}
+                            {...STACK_ROLES.cell}
+                          >
+                            {state === null ? (
+                              t("provisioning.list.inSync")
+                            ) : (
+                              <Badge>{t(DRIFT_LABEL[state])}</Badge>
+                            )}
+                          </td>
+                          <td className="prov-actions" {...STACK_ROLES.cell}>
+                            {state === null && access.has("provisioning:write") ? (
+                              <Button
+                                variant="ghost"
+                                size="small"
+                                aria-label={t("provisioning.unlock.buttonNamed", {
+                                  name: named(record),
+                                })}
+                                onClick={() => setUnlocking(record)}
+                              >
+                                {t("provisioning.unlock.button")}
+                              </Button>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableScroll>
             </div>
             <p className="prov-footnote">{t("provisioning.list.footnote")}</p>
           </section>

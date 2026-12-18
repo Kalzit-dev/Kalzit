@@ -368,7 +368,7 @@ const DURATIONS = ".explore__size, .target__stats";
 /** Free space in the data folder and the size of the database: the update checks. */
 const DISK = ".updates-checks__item .updates-muted";
 /** The instance id, commit and build date: the instances table and About. */
-const BUILD = ".updates-mono, .about-facts dd";
+const BUILD = ".updates-mono, .about-id__version, .about-preview__text";
 
 /** Text that differs by machine or run, in the places of the UI that show it. */
 interface SteadyRule {

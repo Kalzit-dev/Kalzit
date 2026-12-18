@@ -6,7 +6,7 @@ Kalzit ist ein einziges Programm, `kalzit`, mit eingebauter Weboberfläche. Unte
 du das deb- oder rpm-Paket, das es als systemd-Dienst ausführt; unter Windows installierst du es mit
 dem MSI-Paket als Dienst ([Windows](#windows)); oder du startest es als Container-Image
 ([Docker](#docker)); oder du baust das Programm aus dem Quellcode und startest es direkt oder als
-Dienst (siehe die [README](../../../README.md#quick-start) und „Running as a service“ in
+Dienst (siehe die [README](../../../README.md#installation) und „Running as a service“ in
 [ARCHITECTURE](../../ARCHITECTURE.md#running-as-a-service)). Nach der Installation geht es mit
 [Erste Schritte](getting-started.md) weiter. HTTPS, mit deinem eigenen Zertifikat oder einem von
 Let's Encrypt, beschreibt [HTTPS und Zertifikate](https.md).
@@ -32,9 +32,9 @@ Lade das Paket für deinen Prozessor von den
 
 ```sh
 # Debian, Ubuntu
-sudo apt install ./kalzit-0.8.7-linux-x64.deb
+sudo apt install ./kalzit-0.8.8-linux-x64.deb
 # Fedora, RHEL, Rocky, Alma
-sudo dnf install ./kalzit-0.8.7-linux-x64.rpm
+sudo dnf install ./kalzit-0.8.8-linux-x64.rpm
 sudo systemctl enable --now kalzit
 ```
 
@@ -46,9 +46,9 @@ Lesen braucht also root: `sudo cat /var/lib/kalzit/setup-token.txt` geht ebenso;
 [Erste Schritte](getting-started.md)).
 
 Um einen Download mit dem signierten Manifest abzugleichen, vergleiche seine SHA-256 mit dem
-Eintrag unter `installers` im Manifest (`sha256sum kalzit-0.8.7-linux-x64.deb`);
-`kalzit-sign verify --public-key <key> --manifest kalzit-0.8.7-manifest.json --signature
-kalzit-0.8.7-manifest.json.sig --installer kalzit-0.8.7-linux-x64.deb` prüft auch die Signatur
+Eintrag unter `installers` im Manifest (`sha256sum kalzit-0.8.8-linux-x64.deb`);
+`kalzit-sign verify --public-key <key> --manifest kalzit-0.8.8-manifest.json --signature
+kalzit-0.8.8-manifest.json.sig --installer kalzit-0.8.8-linux-x64.deb` prüft auch die Signatur
 des Manifests ([Updates](../../operations/de/updates.md)).
 
 ### Was das Paket installiert
@@ -134,7 +134,7 @@ PostgreSQL kann Kalzit nicht für dich sichern: Verwende `pg_dump`.
 
 ### Updates
 
-Bei einer Installation aus einem Paket gehört `/usr/bin/kalzit` dem Paketmanager: **Verwaltung** >
+Bei einer Installation aus einem Paket gehört `/usr/bin/kalzit` dem Paketmanager: **Verwaltung** > **Server** >
 **Updates** zeigt ein neues Release mit seinen Hinweisen und dem Befehl, der es installiert, und
 weder die Weboberfläche noch `kalzit update apply` ersetzt das Programm. Lade das neue Paket für
 denselben Prozessor herunter und installiere es wie das erste:
@@ -179,11 +179,11 @@ darin (und als `KALZIT_VERSION` für Compose).
 
 | Tag | Was es ist |
 |---|---|
-| `0.8.7` | Genau dieses Release |
+| `0.8.8` | Genau dieses Release |
 | `0.8` | Das neueste Release von 0.8 |
 | `latest` | Das neueste stabile Release (Vorabversionen wie `0.3.0-rc.1` haben nur ihr eigenes Tag) |
 
-Lege für Server, auf die du dich verlässt, eine Version fest (`0.8.7` oder `0.8`), damit ein Update
+Lege für Server, auf die du dich verlässt, eine Version fest (`0.8.8` oder `0.8`), damit ein Update
 dann passiert, wenn du es entscheidest.
 
 ### Starten
@@ -192,7 +192,7 @@ dann passiert, wenn du es entscheidest.
 docker run -d --name kalzit --restart unless-stopped \
   -p 3000:3000 \
   -v kalzit-data:/var/lib/kalzit \
-  ghcr.io/kalzit-dev/kalzit:0.8.7
+  ghcr.io/kalzit-dev/kalzit:0.8.8
 ```
 
 Kalzit lauscht im Container auf Port 3000; veröffentliche ihn auf einem beliebigen Port des Hosts
@@ -253,7 +253,7 @@ docker run -d --name kalzit -p 3000:3000 \
   -v "$PWD/kalzit.toml:/etc/kalzit/kalzit.toml:ro" \
   -e KALZIT_SERVER_PUBLIC_URL=https://kalzit.example.com \
   -e KALZIT_LOG_FORMAT=json \
-  ghcr.io/kalzit-dev/kalzit:0.8.7
+  ghcr.io/kalzit-dev/kalzit:0.8.8
 ```
 
 Das Image setzt keine eigene Konfiguration: Es gelten die Standardwerte (`server.http_addr`
@@ -363,7 +363,7 @@ dasselbe.
 
 ### Updates
 
-Der eingebaute Updater ersetzt das Programm in einem Container nicht: **Verwaltung** >
+Der eingebaute Updater ersetzt das Programm in einem Container nicht: **Verwaltung** > **Server** >
 **Updates** zeigt, dass ein Release verfügbar ist, und sagt, dass du stattdessen das Image
 aktualisieren sollst. Sichere das Volume (und die PostgreSQL-Datenbank), hole dann die neue
 Version (mit Zugriff auf ghcr.io: `docker pull`; sonst lade das Archiv des neuen Release wie in
@@ -371,7 +371,7 @@ Version (mit Zugriff auf ghcr.io: `docker pull`; sonst lade das Archiv des neuen
 Container neu:
 
 ```sh
-docker pull ghcr.io/kalzit-dev/kalzit:0.8.7   # needs docker login ghcr.io
+docker pull ghcr.io/kalzit-dev/kalzit:0.8.8   # needs docker login ghcr.io
 docker rm -f kalzit
 docker run -d --name kalzit ...   # the same command as before
 ```
@@ -485,7 +485,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t kalzit .
 Der Build kompiliert die Weboberfläche und den Server; der Server wird für die andere Architektur
 cross-kompiliert, daher braucht ein Multi-Architektur-Build keine Emulation. Build-Argumente:
 `CARGO_BUILD_JOBS` begrenzt die parallelen Kompilierjobs, `KALZIT_BUILD_COMMIT` und
-`KALZIT_BUILD_DATE` setzen, was **Einstellungen** > **Über Kalzit** anzeigt (der Build hat keinen
+`KALZIT_BUILD_DATE` setzen, was **Verwaltung** > **Server** > **Über Kalzit** anzeigt (der Build hat keinen
 Git-Verlauf).
 
 ## Windows
@@ -610,8 +610,8 @@ Installation (unten). Ein neues Release kann ein paar Tage brauchen, bis es in w
 Jede Einstellung ist eine MSI-Eigenschaft:
 
 ```powershell
-msiexec /i kalzit-0.8.7-windows-x64.msi /qn /l*v kalzit-install.log PORT=8080 FIREWALL=1
-msiexec /i kalzit-0.8.7-windows-x64.msi /qn HTTPS=certificate HTTPSPORT=443 `
+msiexec /i kalzit-0.8.8-windows-x64.msi /qn /l*v kalzit-install.log PORT=8080 FIREWALL=1
+msiexec /i kalzit-0.8.8-windows-x64.msi /qn HTTPS=certificate HTTPSPORT=443 `
   CERTFILE="C:\certs\kalzit.pem" KEYFILE="C:\certs\kalzit.key" DATADIR="D:\Kalzit"
 ```
 
@@ -700,7 +700,7 @@ ein `kalzit service install` mit `kalzit service uninstall`.
   [README](../../../README.md#configuration). Alle am Computer dürfen die Datei lesen, schreibe also
   keine Geheimnisse hinein: Gib eine PostgreSQL-URL mit Passwort in einer Datei an, die
   `KALZIT_DATABASE_URL_FILE` nennt und die nur Administratoren und der Dienst lesen dürfen. Kalzit
-  warnt in seinem Log und unter **Einstellungen** > **Über Kalzit** (für Server-Admins), wenn
+  warnt in seinem Log und unter **Verwaltung** > **Server** > **Über Kalzit** (für Server-Admins), wenn
   `database.url` in der Datei ein Passwort enthält.
 - Der Schlüssel für gespeicherte Passwörter ist `secrets.key.dpapi` im Datenordner, den nur dieser
   Computer entschlüsseln kann: Sichere den Datenordner als Ganzes
@@ -714,7 +714,7 @@ ein `kalzit service install` mit `kalzit service uninstall`.
   neue Version migriert die Datenbank bei ihrem ersten Start, ohne das Backup und die automatische
   Rückkehr des Updaters, sichere also vorher den Datenordner
   ([Sichern und wiederherstellen](backup.md)). Ein älteres Paket als das installierte wird
-  abgelehnt. Die Seite Updates (Verwaltung > Updates) sagt dir, wenn ein Release erschienen ist;
+  abgelehnt. Die Seite Updates (Verwaltung > Server > Updates) sagt dir, wenn ein Release erschienen ist;
   sie kann es auch für `kalzit update apply` aus einer Eingabeaufforderung mit Administratorrechten
   herunterladen und prüfen (`Stop-Service Kalzit`,
   `& "C:\Program Files\Kalzit\kalzit.exe" update apply`, `Start-Service Kalzit`).

@@ -189,5 +189,22 @@
   "kitGallery.light": "Hell",
   "kitGallery.dark": "Dunkel",
   "kitGallery.profile": "Profil",
-  "kitGallery.signOut": "Abmelden"
+  "kitGallery.signOut": "Abmelden",
+  "kitGallery.rules": "Regeln",
+  "kitGallery.silences": "Stummschaltungen",
+  "kitGallery.contactPoints": "Kontaktpunkte",
+  "kitGallery.policies": "Richtlinien",
+  "kitGallery.alerting": "Alerting",
+  "kitGallery.recipients": "Empfänger",
+  "kitGallery.threshold": "Grenze",
+  "kitGallery.evaluateNow": "Jetzt auswerten",
+  "kitGallery.createReport": "Bericht anlegen",
+  "kitGallery.stripOk": "OK von 00:00 bis 09:00",
+  "kitGallery.stripPending": "Ausstehend von 09:00 bis 10:00",
+  "kitGallery.stripFiring": "Feuert von 10:00 bis 14:00",
+  "kitGallery.stripNoData": "Keine Daten von 14:00 bis 16:00",
+  "kitGallery.stripQuiet": "Nichts aufgezeichnet von 16:00 bis 24:00",
+  "kitGallery.barChanges": "Speichern, zwei Änderungen",
+  "kitGallery.barPhone": "Speichern, mit Aktion fürs Telefon",
+  "kitGallery.barNew": "Speichern, neuer Eintrag"
 }

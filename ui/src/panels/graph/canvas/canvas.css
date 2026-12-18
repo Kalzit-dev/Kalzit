@@ -317,16 +317,16 @@
     pointer-events: auto;
   }
 
+  /*
+   * The quick actions draw no box of their own: floating over the canvas (fewer than two chosen)
+   * each button carries its frame (QuickBar), so a lone chip shows one frame, not two; inside the
+   * selection bar they are part of its row.
+   */
   .graph-quick {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-half) var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-menu);
     font-size: var(--font-size-sm);
   }
 
@@ -361,12 +361,6 @@
   .graph-quick__why {
     margin-inline-start: var(--space-1);
     color: var(--text-muted);
-  }
-
-  .graph-quick__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
   }
 
   .graph-quick__sentence {
@@ -411,7 +405,17 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .graph-quick__measures,
+  /*
+   * The measure's segmented choice in a cell of its own, so it sees the room it really has. It
+   * keeps its own width (not stretched to the cell), so a row that does not fit is noticed and the
+   * parts stack instead of being cut off.
+   */
+  .graph-quick__measures {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+
   .graph-quick__actions {
     display: flex;
     flex-wrap: wrap;
@@ -421,14 +425,6 @@
   .graph-selbar__count {
     padding-inline-end: var(--space-1);
     font-weight: var(--font-weight-medium);
-  }
-
-  /* Inside the selection bar the quick actions are part of its row, not a box of their own. */
-  .graph-selbar > .graph-quick {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
   }
 
   .graph-selbar__divider {

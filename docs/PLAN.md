@@ -675,8 +675,9 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      Stufen 0.8.1 bis 0.8.4, dann 0.8.5 als TigerGraph-Patch (Entscheidung des Inhabers vom
      06.12.2026), 0.8.6 als Feinschliff der ganzen Oberfläche (Entscheidung des Inhabers vom
      30.11.2026; veröffentlicht), 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe Größe und
-     Tempo (veröffentlicht) und danach 0.8.8 mit Graph-Alerts und KI; die übrigen Punkte von M8 folgen ab
-     0.8.9 oder laufen nebenher.
+     Tempo (veröffentlicht), 0.8.8 mit den Messgrößen für Graph-Alerts, Konto und Verwaltung, der
+     Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht) und danach 0.8.9 mit der KI
+     für Graphen; die übrigen Punkte von M8 folgen ab 0.8.9 oder laufen nebenher.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
    - Performance und Tempo: gemessene Beschleunigung über die Performance-Prüfung in M6 hinaus:
@@ -1491,6 +1492,12 @@ korrigiert, je Bedeutung ein Icon, 84 neue Icons je Bereich, Graph-Knoten-Icons 
 Strich 1,5, eingeführt in eigenen Icon-PRs vor dem Umzug des jeweiligen Bereichs. Gebaut nach dem Tag von 0.8.6.
 
 ### 0.8.8 Graph-Alerts und KI
+
+Veröffentlicht: Graph-Alert-Regeln mit Schritten und Messgrößen (Anzahl je Label oder Typ,
+Communities, Zyklen, Brücken, Artikulationspunkte, Werte der Schritte), die zweite
+Einstellungs-Stufe mit Konto und Verwaltung, die neu gestaltete Seite „Über Kalzit“, schnellere
+Jira-Panels und die deutschen Begriffe. Die KI für Graphen kommt mit 0.8.9, der Umzug auf
+CSS-Layer und den Baukasten ebenfalls.
 
 - Alert-Regeln auf Graph-Ergebnissen über den bestehenden Reduzier-Schritt (Abschnitt 13) und die
   neuen Algorithmus- und Pfad-Schritte: Pfad vorhanden oder Anzahl Pfade, Anzahl Communities,

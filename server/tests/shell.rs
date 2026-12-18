@@ -843,18 +843,31 @@ async fn about_names_the_build_to_signed_in_users(t: TestApp) {
     let anonymous = t.send(Method::GET, "/api/about", None, None).await;
     assert_eq!(anonymous.status, StatusCode::UNAUTHORIZED);
 
-    // A member without server rights sees the version and the build date, nothing else.
-    let viewer = t.member("Vera", "viewer").await;
-    let r = t.send(Method::GET, "/api/about", None, Some(&viewer)).await;
-    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
-    assert_eq!(r.body["version"], env!("CARGO_PKG_VERSION"));
-    let date = r.body["buildDate"].as_str().unwrap();
-    assert!(date.len() == 10 && date.as_bytes()[4] == b'-', "{date}");
-    let mut keys: Vec<&String> = r.body.as_object().unwrap().keys().collect();
-    keys.sort();
-    assert_eq!(keys, ["buildDate", "version"]);
+    // The data directory as the server knows it: no answer may carry it, nor any part of it.
+    let data_dir = t.state.config.paths.data_dir.to_string_lossy().to_string();
+    let no_path = |body: &Value| {
+        let text = body.to_string();
+        assert!(data_dir.is_empty() || !text.contains(&data_dir), "a path in {text}");
+        assert!(!text.contains('/') && !text.contains("\\\\"), "a path in {text}");
+    };
 
-    // A server administrator also gets the commit, platform, architecture and database kind.
+    // A member without server rights sees the version and the build date, nothing else; an
+    // organization admin sees the same (board About088, frame 6).
+    for role in ["viewer", "admin"] {
+        let member = t.member(if role == "viewer" { "Vera" } else { "Anton" }, role).await;
+        let r = t.send(Method::GET, "/api/about", None, Some(&member)).await;
+        assert_eq!(r.status, StatusCode::OK, "{role}: {}", r.body);
+        assert_eq!(r.body["version"], env!("CARGO_PKG_VERSION"));
+        let date = r.body["buildDate"].as_str().unwrap();
+        assert!(date.len() == 10 && date.as_bytes()[4] == b'-', "{date}");
+        let mut keys: Vec<&String> = r.body.as_object().unwrap().keys().collect();
+        keys.sort();
+        assert_eq!(keys, ["buildDate", "version"], "{role}");
+        no_path(&r.body);
+    }
+
+    // A server administrator also gets the commit, platform, architecture, database kind and
+    // where the data directory is set.
     let r = t.send(Method::GET, "/api/about", None, Some(&t.owner)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["version"], env!("CARGO_PKG_VERSION"));
@@ -863,9 +876,11 @@ async fn about_names_the_build_to_signed_in_users(t: TestApp) {
     assert!(r.body["arch"].as_str().is_some_and(|p| !p.is_empty()));
     let database = if t.state.config.database_url().starts_with("postgres") { "postgres" } else { "sqlite" };
     assert_eq!(r.body["database"], database);
+    assert!(["default", "config", "env"].contains(&r.body["dataDir"].as_str().unwrap_or("")), "{}", r.body);
+    no_path(&r.body);
 
-    // Only the six fields, even for an administrator: no paths, host names or settings.
+    // Only the seven fields, even for an administrator: no paths, host names or settings.
     let mut keys: Vec<&String> = r.body.as_object().unwrap().keys().collect();
     keys.sort();
-    assert_eq!(keys, ["arch", "buildDate", "commit", "database", "platform", "version"]);
+    assert_eq!(keys, ["arch", "buildDate", "commit", "dataDir", "database", "platform", "version"]);
 }

@@ -37,6 +37,12 @@ export interface Extras {
   traceDashboardId: string;
 }
 
+/** How often a seeded rule is evaluated and over which range of the fixture's rows. */
+export interface RuleTiming {
+  intervalSecs: number;
+  rangeSecs: number;
+}
+
 export interface SweepPage extends Omit<MainPage, "path" | "prepare"> {
   path: (world: World, extras: Extras) => string;
   /** Prepares the page before it opens, such as server answers a fresh server cannot give. */
@@ -56,7 +62,11 @@ async function created(
 }
 
 /** A team, a role, an alert rule with its routing, a saved analysis, a playlist and a report. */
-export async function seedExtras(world: Pick<World, "sourceId" | "dashboardId">): Promise<Extras> {
+export async function seedExtras(
+  world: Pick<World, "sourceId" | "dashboardId">,
+  /** The rule's evaluation interval and range; the server's defaults (60 s, 600 s) when not given. */
+  ruleTiming?: RuleTiming,
+): Promise<Extras> {
   const owner = await Api.owner();
   const org = (path: string) => `/api/orgs/${owner.orgId}${path}`;
   try {
@@ -98,6 +108,7 @@ export async function seedExtras(world: Pick<World, "sourceId" | "dashboardId">)
           condition: { op: "gt", value: 1_000_000 },
           dashboardId: world.dashboardId,
           panelId: "p1",
+          ...ruleTiming,
         },
       }),
       "create rule",
@@ -305,7 +316,10 @@ async function sectionReady(page: Page): Promise<void> {
   await expect(page.locator("#settings-section-title")).toBeVisible();
 }
 
-/** The settings sections, read from the list the settings page itself is built from. */
+/**
+ * The addresses of the settings sections in Konto and Verwaltung, read from the table their
+ * earlier addresses lead by (src/features/settings/legacy.ts), so a new section shows up here.
+ */
 function settingsSections(): string[] {
   const file = resolve(
     dirname(fileURLToPath(import.meta.url)),
@@ -314,9 +328,9 @@ function settingsSections(): string[] {
     "src",
     "features",
     "settings",
-    "sections.ts",
+    "legacy.ts",
   );
-  return [...readFileSync(file, "utf8").matchAll(/^ {4}id: "([\w-]+)",$/gm)].map(
+  return [...readFileSync(file, "utf8").matchAll(/^ {2}"?[\w-]+"?: "(\/[\w/-]+)",$/gm)].map(
     (match) => match[1] ?? "",
   );
 }
@@ -338,14 +352,18 @@ const mainPaths = new Set(
 );
 
 const sections: SweepPage[] = settingsSections()
-  .filter((id) => !mainPaths.has(`/settings/${id}`))
-  .map((id) => ({ name: `settings: ${id}`, path: () => `/settings/${id}`, ready: sectionReady }));
+  .filter((path) => !mainPaths.has(path))
+  .map((path) => ({
+    name: `settings: ${path}`,
+    path: () => path,
+    // Updates is a page of its own with its settings below it.
+    ready: path === "/admin/server/updates" ? anyHeading : sectionReady,
+  }));
 
 const app: SweepPage[] = [
   { name: "administration", path: () => "/admin", ready: anyHeading },
-  { name: "settings", path: () => "/settings", ready: sectionReady },
-  { name: "team", path: (_w, x) => `/admin/teams/${x.teamId}`, ready: anyHeading },
-  { name: "role", path: (_w, x) => `/admin/roles/${x.roleId}`, ready: anyHeading },
+  { name: "team", path: (_w, x) => `/admin/org/teams/${x.teamId}`, ready: anyHeading },
+  { name: "role", path: (_w, x) => `/admin/org/roles/${x.roleId}`, ready: anyHeading },
   {
     name: "dashboard editing",
     path: (w) => `/dashboards/${w.dashboardId}`,
@@ -513,14 +531,29 @@ const signedOut: SweepPage[] = [
   },
 ];
 
-export const SWEEP_PAGES: readonly SweepPage[] = [
+export const SWEEP_PAGES: readonly SweepPage[] = uniqueNames([
   ...main,
   ...sections,
   ...app,
   ...SERVER_ADMIN_PAGES,
   ...signedOut,
   ...SERVER_ADMIN_VISITOR_PAGES,
-];
+]);
+
+/**
+ * The pages' names are the titles of the visual suite's tests and the names of its pictures, so
+ * a name twice is an error here, with its name, instead of a runner that stops before any screen.
+ */
+function uniqueNames(pages: SweepPage[]): SweepPage[] {
+  const seen = new Set<string>();
+  for (const { name } of pages) {
+    if (seen.has(name)) {
+      throw new Error(`the sweep pages name "${name}" twice; give each page a name of its own`);
+    }
+    seen.add(name);
+  }
+  return pages;
+}
 
 /**
  * Routes no page above reaches, each with its reason. Routes that only send people on to another
