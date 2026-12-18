@@ -58,6 +58,7 @@ export const RULES = [
   "page-overflow-x",
   "tabs-cut",
   "tap-target",
+  "tap-target-tiny",
   "field-zoom",
   "table-sideways",
   // Judged in frame-rules.ts, by focus-rings.spec.ts and frames.spec.ts with lists of their own.
@@ -82,9 +83,15 @@ export const PHONE_RULES: readonly Rule[] = [
   "page-overflow-x",
   "tabs-cut",
   "tap-target",
+  "tap-target-tiny",
   "field-zoom",
   "table-sideways",
 ];
+/**
+ * Phone rules whose entries stay keyed by page and width as in `ratchet`, not by element: what
+ * widens a page is a page's own matter, and one entry must not let every other page overflow.
+ */
+export const PAGE_KEYED_RULES: readonly Rule[] = ["page-overflow-x"];
 /**
  * Rules that may have no known entry: any finding fails at once. `page-overflow-x` was meant to
  * start here (the audit of 18 Dec 2026 found no page scrolling sideways on a phone), but the
@@ -122,6 +129,11 @@ export function phoneHeight(width: number): number {
 
 /** The smallest tap target on touch, both ways (boards Redesign089 frame 9, Start089 frame 13). */
 export const TAP_TARGET_PX = 44;
+/**
+ * Below this a target is hard to hit at all (WCAG 2.5.8's minimum): `tap-target-tiny`, a rule of
+ * its own, so a 32 px control that shrinks to 20 px is a new finding, not the same entry.
+ */
+export const TAP_TARGET_TINY_PX = 24;
 /** The smallest text in a form field on touch: below it iOS Safari zooms in on focus. */
 export const FIELD_TEXT_PX = 16;
 /**
@@ -522,15 +534,18 @@ export function judgeTabs(tabs: MeasuredTabs): Violation[] {
 }
 
 export function judgeTarget(target: MeasuredTarget): Violation[] {
-  if (Math.min(target.width, target.height) >= TAP_TARGET_PX - TOLERANCE_PX) {
+  const size = Math.min(target.width, target.height);
+  if (size >= TAP_TARGET_PX - TOLERANCE_PX) {
     return [];
   }
+  const tiny = size < TAP_TARGET_TINY_PX - TOLERANCE_PX;
+  const limit = tiny ? TAP_TARGET_TINY_PX : TAP_TARGET_PX;
   const label = target.label === "" ? "" : ` ("${target.label}")`;
   return [
     {
-      rule: "tap-target",
+      rule: tiny ? "tap-target-tiny" : "tap-target",
       element: target.element,
-      detail: `${px(target.width)} x ${px(target.height)}${label}, under ${TAP_TARGET_PX} x ${TAP_TARGET_PX} px`,
+      detail: `${px(target.width)} x ${px(target.height)}${label}, under ${limit} x ${limit} px`,
     },
   ];
 }
@@ -961,7 +976,8 @@ export function measurePhone(options: {
     );
     measured.push({
       kind: "overflow",
-      element: "html",
+      // Keyed by what widens the page, so a known cause does not hide a new one.
+      element: cause === undefined ? "html" : nameOf(cause),
       overflow: documentOverflow,
       what: "document",
       ...(cause === undefined ? {} : { cause: nameOf(cause) }),
@@ -1178,6 +1194,32 @@ export function ratchet(
  * from their "new:" lines, tools/reseed-known.mjs --by-element).
  */
 export function ratchetByElement(
+  page: string,
+  widths: readonly number[],
+  seen: readonly Seen[],
+  known: readonly Known[],
+): { unexpected: Seen[]; fixed: Known[] } {
+  // The page-keyed rules go through the ratchet by page and width.
+  const pageKeyed = (rule: string) => (PAGE_KEYED_RULES as readonly string[]).includes(rule);
+  const byPage = ratchet(
+    page,
+    widths,
+    seen.filter((one) => pageKeyed(one.violation.rule)),
+    known.filter((entry) => pageKeyed(entry.rule)),
+  );
+  const byElement = ratchetElements(
+    page,
+    widths,
+    seen.filter((one) => !pageKeyed(one.violation.rule)),
+    known.filter((entry) => !pageKeyed(entry.rule)),
+  );
+  return {
+    unexpected: [...byPage.unexpected, ...byElement.unexpected],
+    fixed: [...byPage.fixed, ...byElement.fixed],
+  };
+}
+
+function ratchetElements(
   page: string,
   widths: readonly number[],
   seen: readonly Seen[],

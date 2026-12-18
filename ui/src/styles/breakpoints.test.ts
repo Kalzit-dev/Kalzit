@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { grownAgainst, MAIN_BASE, onMain } from "../test/mainBase";
 import baseline from "./breakpointBaseline.json";
 import { BREAKPOINT_SPELLINGS, scanBreakpoints, wrongSpellings } from "./breakpointScan";
 
@@ -68,5 +70,28 @@ describe("the phone breakpoint's spelling", () => {
       .filter(([key, count]) => (counts[key] ?? 0) < count)
       .map(([key, count]) => `${key}: ${counts[key] ?? 0} (baseline ${count})`);
     expect(shrunk, "Run `npm run breakpoints:baseline` to lower these counts").toEqual([]);
+  });
+
+  it("cannot be raised against main's baseline", (context) => {
+    const main = onMain("ui/src/styles/breakpointBaseline.json");
+    const scan = onMain("ui/src/styles/breakpointScan.ts");
+    for (const one of [main, scan]) {
+      if (typeof one !== "string") {
+        if (one.fail) {
+          expect.fail(one.reason);
+        }
+        context.skip(one.reason);
+        return;
+      }
+    }
+    // A changed scan counts differently; its own review sets the new baseline.
+    if (scan !== readFileSync(resolve(import.meta.dirname, "breakpointScan.ts"), "utf8")) {
+      context.skip(`Not checked: the scan differs from ${MAIN_BASE}'s.`);
+      return;
+    }
+    expect(
+      grownAgainst(recorded, JSON.parse(main as string) as Record<string, number>),
+      `The baseline may only shrink against ${MAIN_BASE}`,
+    ).toEqual([]);
   });
 });

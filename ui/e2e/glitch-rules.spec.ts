@@ -490,8 +490,16 @@ function verdict(sweep: Sweep, widths: readonly number[]): void {
 
 /** The two runs of every page and state: on a phone, then on a desktop. */
 const DEVICES = [
-  { label: "on a phone", widths: PHONE_WIDTHS, context: PHONE_CONTEXT },
-  { label: "on a desktop", widths: DESKTOP_WIDTHS, context: { isMobile: false, hasTouch: false } },
+  { label: "on a phone", widths: PHONE_WIDTHS, context: PHONE_CONTEXT, openAt: 360 },
+  {
+    label: "on a desktop",
+    widths: DESKTOP_WIDTHS,
+    context: { isMobile: false, hasTouch: false },
+    // A desktop window narrowed to 360 px, then widened, as the walk did before the phone tests:
+    // some pages keep what they were opened at (an editor's collapsed split, a narrow trace
+    // grid), and the list holds what they show then.
+    openAt: 360,
+  },
 ] as const;
 
 for (const device of DEVICES) {
@@ -509,9 +517,11 @@ for (const device of DEVICES) {
         browser,
       }) => {
         test.setTimeout(10 * 60_000);
-        const first = device.widths[0] ?? 0;
-        const { opened, close } = await openSweepPage(page, browser, one, first, {
-          height: heightAt(first),
+        const { opened, close } = await openSweepPage(page, browser, one, device.openAt, {
+          height:
+            PHONE_WIDTHS.includes(device.openAt) && device.context.isMobile
+              ? phoneHeight(device.openAt)
+              : 900,
           context: device.context,
         });
         const sweep = new Sweep(one.name);
@@ -540,10 +550,7 @@ for (const device of DEVICES) {
           state.plugin === true && PLUGIN_BINARY === "",
           "KALZIT_E2E_PLUGIN_BINARY is not set: the test plugin was not built",
         );
-        test.skip(
-          device.label === "on a phone" && state.notOnPhone !== undefined,
-          state.notOnPhone ?? "",
-        );
+
         test.setTimeout(10 * 60_000);
         const first = device.widths[0] ?? 0;
         await page.setViewportSize({ width: first, height: heightAt(first) });

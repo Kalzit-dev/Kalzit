@@ -35,6 +35,8 @@ if (report === undefined || list === undefined || prefix === undefined) {
   process.exit(2);
 }
 const byElement = flags.includes("--by-element");
+// Rules of the phone list keyed by page and width even there (PAGE_KEYED_RULES, layout-rules.ts).
+const PAGE_KEYED = new Set(["page-overflow-x"]);
 const ruleList = (name) => {
   const flag = flags.find((one) => one.startsWith(`--${name}=`));
   return flag === undefined ? null : new Set(flag.slice(name.length + 3).split(","));
@@ -101,7 +103,8 @@ for (const entry of gone) {
 const listed = new Set([...byKey.values()].map(elementOf));
 fresh.sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0));
 for (const entry of fresh) {
-  if (byKey.has(keyOf(entry)) || (byElement && listed.has(elementOf(entry)))) continue;
+  const perElement = byElement && !PAGE_KEYED.has(entry.rule);
+  if (byKey.has(keyOf(entry)) || (perElement && listed.has(elementOf(entry)))) continue;
   byKey.set(keyOf(entry), entry);
   listed.add(elementOf(entry));
   added += 1;

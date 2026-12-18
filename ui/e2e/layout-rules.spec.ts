@@ -180,7 +180,12 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
     };
     // Opened once and then resized, as a window is: some pages are states that a second visit
     // would not reach again the same way (an editor with a draft).
-    await page.setViewportSize({ width: widths[0] ?? 0, height: heightAt(widths[0] ?? 0) });
+    // Opened at 360 px on either device, as before the phone tests, and then resized: a desktop
+    // window narrowed to a phone's width and widened again.
+    await page.setViewportSize({
+      width: WIDTHS[0],
+      height: widths.includes(WIDTHS[0]) ? heightAt(WIDTHS[0]) : 900,
+    });
     await openMainPage(page, main, world, "en");
     for (const width of widths) {
       await page.setViewportSize({ width, height: heightAt(width) });

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { grownAgainst, listCounts, MAIN_BASE, onMain } from "../../src/test/mainBase";
 import {
   BLOCKING_RULES,
   type Box,
@@ -24,6 +25,7 @@ import {
   type MeasuredPane,
   type MeasuredPanel,
   type MeasuredSheet,
+  PAGE_KEYED_RULES,
   PHONE_RULES,
   PHONE_VIEWPORTS,
   PHONE_WIDTHS,
@@ -450,6 +452,19 @@ describe("phone rules", () => {
     expect(judgeTarget(target(32, 120))).toHaveLength(1);
   });
 
+  it("tap-target-tiny: a control under 24 px is a rule of its own", () => {
+    expect(judgeTarget(target(20, 20))).toEqual([
+      {
+        rule: "tap-target-tiny",
+        element: "button.dash-star",
+        detail: '20 px x 20 px ("Star"), under 24 x 24 px',
+      },
+    ]);
+    expect(judgeTarget(target(120, 16))[0]?.rule).toBe("tap-target-tiny");
+    expect(judgeTarget(target(23.5, 40))[0]?.rule).toBe("tap-target");
+    expect(judgeTarget(target(24, 24))[0]?.rule).toBe("tap-target");
+  });
+
   it("tap-target: passes 44 px and more, subpixel rounding included", () => {
     expect(judgeTarget(target(44, 44))).toEqual([]);
     expect(judgeTarget(target(200, 43.5))).toEqual([]);
@@ -639,6 +654,42 @@ describe("ratchet by element", () => {
     );
   });
 
+  it("keys page-overflow-x by page, width and cause: one listed page does not cover another", () => {
+    const overflow = {
+      rule: "page-overflow-x" as const,
+      element: "div.alert-timeline__axis > span",
+      detail: "the page scrolls 40 px sideways",
+    };
+    const listed: Known = {
+      page: "alert history",
+      width: 360,
+      rule: "page-overflow-x",
+      element: overflow.element,
+      reason: "M-29",
+    };
+    const on = (page: string, element = overflow.element): Seen => ({
+      page,
+      width: 360,
+      where: "light",
+      violation: { ...overflow, element },
+    });
+    expect(ratchetByElement("alert history", [360], [on("alert history")], [listed])).toEqual({
+      unexpected: [],
+      fixed: [],
+    });
+    // The same cause on another page is new there.
+    expect(
+      ratchetByElement("alerts", [360], [on("alerts")], [listed]).unexpected.map((one) => one.page),
+    ).toEqual(["alerts"]);
+    // A page widened by the html element itself, with no cause found, is new as well.
+    const html = ratchetByElement("members", [360], [on("members", "html")], [listed]);
+    expect(ratchetMessage(html, "e2e/phone-rules.known.json")).toBe(
+      "new: members @360 page-overflow-x html (light): the page scrolls 40 px sideways",
+    );
+    // And gone on its page is fixed there.
+    expect(ratchetByElement("alert history", [360], [], [listed]).fixed).toEqual([listed]);
+  });
+
   it("leaves entries witnessed by other pages or widths alone", () => {
     expect(ratchetByElement("members", [360, 390], [], [known])).toEqual({
       unexpected: [],
@@ -662,7 +713,9 @@ describe("the phone list (phone-rules.known.json)", () => {
       expect(PHONE_WIDTHS).toContain(entry.width);
       expect(entry.reason.trim()).not.toBe("");
     }
-    const elements = list.map((entry) => `${entry.rule} ${entry.element}`);
+    const elements = list
+      .filter((entry) => !PAGE_KEYED_RULES.includes(entry.rule))
+      .map((entry) => `${entry.rule} ${entry.element}`);
     expect(new Set(elements).size).toBe(elements.length);
     const keys = list.map(keyOf);
     expect(keys).toEqual([...keys].sort());
@@ -670,6 +723,21 @@ describe("the phone list (phone-rules.known.json)", () => {
 
   it("has no entry of a blocking rule: those fail at once", () => {
     expect(list.filter((entry) => BLOCKING_RULES.includes(entry.rule))).toEqual([]);
+  });
+
+  it("only shrinks against main: no more entries in all and per rule", (context) => {
+    const main = onMain("ui/e2e/phone-rules.known.json");
+    if (typeof main !== "string") {
+      if (main.fail) {
+        expect.fail(main.reason);
+      }
+      context.skip(main.reason);
+      return;
+    }
+    expect(
+      grownAgainst(listCounts(list), listCounts(JSON.parse(main) as Known[])),
+      `The list may only shrink against ${MAIN_BASE}: fix a new finding instead of listing it`,
+    ).toEqual([]);
   });
 });
 

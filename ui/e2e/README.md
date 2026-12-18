@@ -23,7 +23,8 @@ such as search results); a popup taller than the viewport says so.
 
 `layout-rules.spec.ts` runs them on every main page (`support/pages.ts`) and on an organization
 and a team page, at 360, 390, 768, 900, 1280, 1500 and 2560 px, in the light and the dark theme, and once more with
-the first menu of the header's actions open. 360 and 390 px are phones: each page has a test of
+the first menu of the header's actions open. Pages open at 360 px and are widened from there, on
+both devices. 360 and 390 px are phones: each page has a test of
 its own for them, in a phone context (`isMobile`, `hasTouch`, so `pointer: coarse` styles apply)
 at 360 x 780 and 390 x 844 (`PHONE_VIEWPORTS`); the other widths run on a desktop at 900 px high. It measures once the page holds still (two
 measurements a frame apart agree), in the page (`measureLayout`), and judges the boxes in Node
@@ -133,7 +134,8 @@ at the whole page.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `page-overflow-x` | The document or the main area scrolls sideways (naming what sets the page's width), or an element reaches past the window's side with no box around it that clips it. Meant to block with no known entries (`BLOCKING_RULES`) once M-29 is fixed. |
 | `tabs-cut`        | A row of tabs (`role="tablist"`, `.tabs`) or a segmented control whose content is wider than its box, or with an item cut by its edge or the window's.                                                                                            |
-| `tap-target`      | A visible control under 44 x 44 px (a check box or radio with its label). Links in running text and controls inside a data grid are left out.                                                                                                     |
+| `tap-target`      | A visible control under 44 x 44 px but not under 24 px (a check box or radio with its label). Links in running text and controls inside a data grid are left out.                                                                                |
+| `tap-target-tiny` | The same, under 24 px in either direction: hard to hit at all (WCAG 2.5.8), a rule of its own so a control that shrinks further is a new finding.                                                                                                 |
 | `field-zoom`      | A text field, select or editable box with text under 16 px: iOS Safari zooms in when it gets focus.                                                                                                                                               |
 | `table-sideways`  | A table wider than the box that clips or scrolls it (or the window), unless it is a data grid (`[data-grid]`, `role="grid"`), which keeps its columns and scrolls sideways.                                                                       |
 
@@ -142,16 +144,24 @@ control for the whole UI (an element with a class is named by its own `tag.class
 control on a hundred pages is one entry and a fix in the kit clears it everywhere). A violation
 whose rule and element are not listed fails the test of any page that shows it. Each entry names
 the page and width where it was seen when it was listed, its witness; that page's test fails once
-the entry is no longer seen there, so the list only shrinks (`ratchetByElement`). The reasons name
+the entry is no longer seen there, so the list only shrinks (`ratchetByElement`). `page-overflow-x`
+is the exception (`PAGE_KEYED_RULES`): its entries stay keyed by page and width, named by what
+widens the page, so one listed page lets no other page overflow. The reasons name
 the audit's finding (`M-<n>`). The glitch walk's message holds both lists' lines; the reseed takes
 each list's rules:
 
 ```sh
 node e2e/tools/reseed-known.mjs run.json e2e/glitch-rules.known.json "seed ..." \
-  --skip-rules=page-overflow-x,tabs-cut,tap-target,field-zoom,table-sideways
+  --skip-rules=page-overflow-x,tabs-cut,tap-target,tap-target-tiny,field-zoom,table-sideways
 node e2e/tools/reseed-known.mjs run.json e2e/phone-rules.known.json "seed ..." --by-element \
-  --rules=page-overflow-x,tabs-cut,tap-target,field-zoom,table-sideways
+  --rules=page-overflow-x,tabs-cut,tap-target,tap-target-tiny,field-zoom,table-sideways
 ```
+
+Both lists, and the breakpoint baseline below, may only shrink against main as well: a unit test
+reads main's copy (`git show`, `origin/main` or the commit CI pins in `KALZIT_KIT_BASE`, as the kit
+baseline does) and fails when the total or a rule's count is higher here. Removing entries is
+always allowed. The glitch list is compared from main's first phone list on (before it the walk
+ran at other widths).
 
 The phone breakpoint has one spelling, `(width < 48rem)` (and `(width >= 48rem)` for the rest,
 decision D9); `src/styles/breakpoints.test.ts` holds the other spellings that stood in the source

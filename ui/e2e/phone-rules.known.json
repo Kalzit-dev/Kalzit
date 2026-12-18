@@ -24,13 +24,6 @@
     "page": "AI administration",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.breadcrumbs__link.truncate",
-    "reason": "seed 2026-12-18 (M-20); 36 px x 15 px (\"Server\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "AI administration",
-    "width": 360,
-    "rule": "tap-target",
     "element": "a.button.button--ghost",
     "reason": "seed 2026-12-18 (M-19); 146 px x 26 px (\"AI in the audit log\"), under 44 x 44 px (light)"
   },
@@ -115,15 +108,22 @@
     "page": "AI administration",
     "width": 360,
     "rule": "tap-target",
-    "element": "input.settings-search__input",
-    "reason": "seed 2026-12-18 (M-20); 286 px x 21 px, under 44 x 44 px (light)"
+    "element": "input.settings-switch",
+    "reason": "seed 2026-12-18 (M-19); 38 px x 24 px, under 44 x 44 px (light)"
   },
   {
     "page": "AI administration",
     "width": 360,
-    "rule": "tap-target",
-    "element": "input.settings-switch",
-    "reason": "seed 2026-12-18 (M-19); 38 px x 24 px, under 44 x 44 px (light)"
+    "rule": "tap-target-tiny",
+    "element": "a.breadcrumbs__link.truncate",
+    "reason": "seed 2026-12-18 (M-20); 36 px x 15 px (\"Server\"), under 24 x 24 px (light)"
+  },
+  {
+    "page": "AI administration",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "input.settings-search__input",
+    "reason": "seed 2026-12-18 (M-20); 286 px x 21 px, under 24 x 24 px (light)"
   },
   {
     "page": "account",
@@ -269,15 +269,15 @@
     "page": "analyses trash",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.back-link.active",
-    "reason": "seed 2026-12-18 (M-20); 178 px x 20 px (\"Back to the saved analyses\"), under 44 x 44 px (light)"
+    "element": "a.nav-sublink.active",
+    "reason": "seed 2026-12-18 (M-19); 239 px x 32 px (\"Saved\"), under 44 x 44 px (light, opened \"Open navigation\")"
   },
   {
     "page": "analyses trash",
     "width": 360,
-    "rule": "tap-target",
-    "element": "a.nav-sublink.active",
-    "reason": "seed 2026-12-18 (M-19); 239 px x 32 px (\"Saved\"), under 44 x 44 px (light, opened \"Open navigation\")"
+    "rule": "tap-target-tiny",
+    "element": "a.back-link.active",
+    "reason": "seed 2026-12-18 (M-20); 178 px x 20 px (\"Back to the saved analyses\"), under 24 x 24 px (light)"
   },
   {
     "page": "app page",
@@ -318,13 +318,6 @@
     "page": "ask",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.ask-context__link",
-    "reason": "seed 2026-12-18 (M-20); 17 px x 21 px (\"All\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "ask",
-    "width": 360,
-    "rule": "tap-target",
     "element": "button.ask-chip.ask-chip--add",
     "reason": "seed 2026-12-18 (M-19); 66 px x 24 px (\"+ Source\"), under 44 x 44 px (light)"
   },
@@ -348,6 +341,13 @@
     "rule": "tap-target",
     "element": "input.checkbox__box",
     "reason": "seed 2026-12-18 (M-19); 296 px x 32 px, under 44 x 44 px (light)"
+  },
+  {
+    "page": "ask",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "a.ask-context__link",
+    "reason": "seed 2026-12-18 (M-20); 17 px x 21 px (\"All\"), under 24 x 24 px (light)"
   },
   {
     "page": "audit log",
@@ -395,13 +395,6 @@
     "page": "command palette",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.start__more",
-    "reason": "seed 2026-12-18 (M-20); 88 px x 20 px (\"All dashboards\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "command palette",
-    "width": 360,
-    "rule": "tap-target",
     "element": "div.palette__option",
     "reason": "seed 2026-12-18 (M-19); 344 px x 32 px (\"Glitch rules graphDashboard\"), under 44 x 44 px (light)"
   },
@@ -411,6 +404,13 @@
     "rule": "tap-target",
     "element": "input.palette__input",
     "reason": "seed 2026-12-18 (M-19); 300 px x 36 px (\"Search or run a command\"), under 44 x 44 px (light)"
+  },
+  {
+    "page": "command palette",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "a.start__more",
+    "reason": "seed 2026-12-18 (M-20); 88 px x 20 px (\"All dashboards\"), under 24 x 24 px (light)"
   },
   {
     "page": "dashboard",
@@ -472,13 +472,6 @@
     "page": "dashboards",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.dashboard-row__link",
-    "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Glitch rules graph\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "dashboards",
-    "width": 360,
-    "rule": "tap-target",
     "element": "a.dashboards-side__entry",
     "reason": "seed 2026-12-18 (M-19); 328 px x 32 px (\"Favorites 0\"), under 44 x 44 px (light)"
   },
@@ -516,6 +509,13 @@
     "rule": "tap-target",
     "element": "button.select.labelled-select__select",
     "reason": "seed 2026-12-18 (M-19); 92 px x 32 px (\"All tags\"), under 44 x 44 px (light)"
+  },
+  {
+    "page": "dashboards",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "a.dashboard-row__link",
+    "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Glitch rules graph\"), under 24 x 24 px (light)"
   },
   {
     "page": "data source",
@@ -576,9 +576,9 @@
   {
     "page": "data sources",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.ds-table__link",
-    "reason": "seed 2026-12-18 (M-20); 270 px x 20 px (\"Graph (plugin, glitch rules)\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 270 px x 20 px (\"Graph (plugin, glitch rules)\"), under 24 x 24 px (light)"
   },
   {
     "page": "explore",
@@ -604,16 +604,16 @@
   {
     "page": "explore",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "div.help-start__footer > a",
-    "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 24 x 24 px (light)"
   },
   {
     "page": "explore",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "input.step-catalog__input",
-    "reason": "seed 2026-12-18 (M-20); 244 px x 23 px (\"Find a step\"), under 44 x 44 px (light, opened \"Add step\")"
+    "reason": "seed 2026-12-18 (M-20); 244 px x 23 px (\"Find a step\"), under 24 x 24 px (light, opened \"Add step\")"
   },
   {
     "page": "general settings",
@@ -633,15 +633,15 @@
     "page": "graph canvas",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.graph-legend__item",
-    "reason": "seed 2026-12-18 (M-20); 81 px x 18 px (\"Person2\"), under 44 x 44 px (light)"
+    "element": "button.graph__segment",
+    "reason": "seed 2026-12-18 (M-19); 62 px x 24 px (\"Graph\"), under 44 x 44 px (light)"
   },
   {
     "page": "graph canvas",
     "width": 360,
-    "rule": "tap-target",
-    "element": "button.graph__segment",
-    "reason": "seed 2026-12-18 (M-19); 62 px x 24 px (\"Graph\"), under 44 x 44 px (light)"
+    "rule": "tap-target-tiny",
+    "element": "button.graph-legend__item",
+    "reason": "seed 2026-12-18 (M-20); 81 px x 18 px (\"Person2\"), under 24 x 24 px (light)"
   },
   {
     "page": "help: getting started",
@@ -649,13 +649,6 @@
     "rule": "tap-target",
     "element": "a.access__brand",
     "reason": "seed 2026-12-18 (M-19); 28 px x 28 px (\"Kalzit\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "help: getting started",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.help__full",
-    "reason": "seed 2026-12-18 (M-20); 182 px x 20 px (\"The whole guide on GitHub\"), under 44 x 44 px (light)"
   },
   {
     "page": "help: getting started",
@@ -674,9 +667,16 @@
   {
     "page": "help: getting started",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
+    "element": "a.help__full",
+    "reason": "seed 2026-12-18 (M-20); 182 px x 20 px (\"The whole guide on GitHub\"), under 24 x 24 px (light)"
+  },
+  {
+    "page": "help: getting started",
+    "width": 360,
+    "rule": "tap-target-tiny",
     "element": "button.access__skip",
-    "reason": "seed 2026-12-18 (M-20); 2 px x 2 px (\"Skip to content\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 2 px x 2 px (\"Skip to content\"), under 24 x 24 px (light)"
   },
   {
     "page": "help: installation",
@@ -696,13 +696,6 @@
     "page": "local sign in",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.access__quiet-link",
-    "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Forgot password?\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "local sign in",
-    "width": 360,
-    "rule": "tap-target",
     "element": "button.password__toggle",
     "reason": "seed 2026-12-18 (M-19); 28 px x 40 px (\"Show password\"), under 44 x 44 px (light)"
   },
@@ -714,6 +707,13 @@
     "reason": "seed 2026-12-18 (M-19); 328 px x 42 px, under 44 x 44 px (light)"
   },
   {
+    "page": "local sign in",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "a.access__quiet-link",
+    "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Forgot password?\"), under 24 x 24 px (light)"
+  },
+  {
     "page": "managed dashboard",
     "width": 360,
     "rule": "tap-target",
@@ -723,9 +723,9 @@
   {
     "page": "my shares",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.share-table__title",
-    "reason": "seed 2026-12-18 (M-20); 192 px x 20 px (\"Stand für die Filialen im Nord\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 192 px x 20 px (\"Stand für die Filialen im Nord\"), under 24 x 24 px (light)"
   },
   {
     "page": "network settings",
@@ -738,22 +738,22 @@
     "page": "network settings",
     "width": 360,
     "rule": "tap-target",
-    "element": "a.settings-planned__link",
-    "reason": "seed 2026-12-18 (M-20); 184 px x 21 px (\"Open outbound connections\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "network settings",
-    "width": 360,
-    "rule": "tap-target",
     "element": "input.input.acme-field",
     "reason": "seed 2026-12-18 (M-19); 294 px x 32 px, under 44 x 44 px (light)"
   },
   {
+    "page": "network settings",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "a.settings-planned__link",
+    "reason": "seed 2026-12-18 (M-20); 184 px x 21 px (\"Open outbound connections\"), under 24 x 24 px (light)"
+  },
+  {
     "page": "new data source form",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.back-link.ds-new__change",
-    "reason": "seed 2026-12-18 (M-20); 96 px x 20 px (\"Change kind\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 96 px x 20 px (\"Change kind\"), under 24 x 24 px (light)"
   },
   {
     "page": "new panel",
@@ -793,9 +793,9 @@
   {
     "page": "notification policies",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.alert-rule-name",
-    "reason": "seed 2026-12-18 (M-20); 60 px x 21 px (\"Standard\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 60 px x 21 px (\"Standard\"), under 24 x 24 px (light)"
   },
   {
     "page": "organization plugins",
@@ -821,9 +821,9 @@
   {
     "page": "organizations",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "span.list__title > a",
-    "reason": "seed 2026-12-18 (M-20); 126 px x 21 px (\"Sunstone Analytics\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 126 px x 21 px (\"Sunstone Analytics\"), under 24 x 24 px (light)"
   },
   {
     "page": "plugin catalog",
@@ -849,16 +849,16 @@
   {
     "page": "plugin catalog",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "div.catalog-setting__control > a",
-    "reason": "seed 2026-12-18 (M-20); 294 px x 21 px (\"Open routing\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 294 px x 21 px (\"Open routing\"), under 24 x 24 px (light)"
   },
   {
     "page": "plugin catalog",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "input.catalog-search__input",
-    "reason": "seed 2026-12-18 (M-20); 217 px x 22 px (\"Search the catalog\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 217 px x 22 px (\"Search the catalog\"), under 24 x 24 px (light)"
   },
   {
     "page": "plugin page",
@@ -884,9 +884,9 @@
   {
     "page": "plugins",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "input.plugins-search__input",
-    "reason": "seed 2026-12-18 (M-20); 250 px x 22 px (\"Search the plugins\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 250 px x 22 px (\"Search the plugins\"), under 24 x 24 px (light)"
   },
   {
     "page": "provisioning",
@@ -898,9 +898,9 @@
   {
     "page": "provisioning",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "th.prov-name > a",
-    "reason": "seed 2026-12-18 (M-20); 73 px x 16 px (\"Aus Dateien\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 73 px x 16 px (\"Aus Dateien\"), under 24 x 24 px (light)"
   },
   {
     "page": "report",
@@ -919,16 +919,16 @@
   {
     "page": "roles",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.admin-title-link",
-    "reason": "seed 2026-12-18 (M-20); 44 px x 21 px (\"Owner\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 44 px x 21 px (\"Owner\"), under 24 x 24 px (light)"
   },
   {
     "page": "saved analyses",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.analysis-row__name",
-    "reason": "seed 2026-12-18 (M-20); 302 px x 20 px (\"Umsatz je Region\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 302 px x 20 px (\"Umsatz je Region\"), under 24 x 24 px (light)"
   },
   {
     "page": "saved analysis",
@@ -940,23 +940,16 @@
   {
     "page": "saved analysis history",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.back-link",
-    "reason": "seed 2026-12-18 (M-20); 170 px x 20 px (\"Back to Umsatz je Region\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 170 px x 20 px (\"Back to Umsatz je Region\"), under 24 x 24 px (light)"
   },
   {
     "page": "settings: /account/security",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "a.sign-ins-card__link",
-    "reason": "seed 2026-12-18 (M-20); 92 px x 20 px (\"See all sessions\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "settings: /admin/server/about",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.about-link",
-    "reason": "seed 2026-12-18 (M-20); 68 px x 21 px (\"Handbook\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 92 px x 20 px (\"See all sessions\"), under 24 x 24 px (light)"
   },
   {
     "page": "settings: /admin/server/about",
@@ -964,6 +957,13 @@
     "rule": "tap-target",
     "element": "details.disclosure-block > summary",
     "reason": "seed 2026-12-18 (M-19); 144 px x 24 px (\"Improved 14 items\"), under 44 x 44 px (light)"
+  },
+  {
+    "page": "settings: /admin/server/about",
+    "width": 360,
+    "rule": "tap-target-tiny",
+    "element": "a.about-link",
+    "reason": "seed 2026-12-18 (M-20); 68 px x 21 px (\"Handbook\"), under 24 x 24 px (light)"
   },
   {
     "page": "sign-in settings",
@@ -1052,8 +1052,8 @@
   {
     "page": "usage",
     "width": 360,
-    "rule": "tap-target",
+    "rule": "tap-target-tiny",
     "element": "th.usage-table__name > a",
-    "reason": "seed 2026-12-18 (M-20); 59 px x 16 px (\"Übersicht\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-20); 59 px x 16 px (\"Übersicht\"), under 24 x 24 px (light)"
   }
 ]

@@ -19,11 +19,6 @@ export interface GlitchState {
   smoke?: boolean;
   /** Needs the test plugin (KALZIT_E2E_PLUGIN_BINARY): the graph comes from it. */
   plugin?: boolean;
-  /**
-   * Why the state does not exist on a phone (360 and 390 px), when it does not: its phone test
-   * is skipped with this reason instead of failing for a state it cannot open.
-   */
-  notOnPhone?: string;
   /** Opens the state on a signed-in page (owner, English). */
   open: (page: Page, world: World) => Promise<void>;
 }
@@ -112,8 +107,6 @@ export const GLITCH_STATES: readonly GlitchState[] = [
   {
     name: "dashboard add pane",
     smoke: true,
-    notOnPhone:
-      "on a phone the Add button sits in the toolbar's overflow menu, which this state does not open (as at 360 px before the phone tests)",
     open: async (page, world) => {
       await page.goto(`/dashboards/${world.dashboardId}`);
       await expect(page.getByRole("heading", { name: world.dashboardTitle })).toBeVisible();
@@ -121,11 +114,21 @@ export const GLITCH_STATES: readonly GlitchState[] = [
       if (!(await page.getByRole("button", { name: t("dashboards.save") }).isVisible())) {
         await startEditing(page);
       }
+      const add = page.getByRole("button", { name: t("toolbar.add"), exact: true }).first();
+      if (await add.isVisible()) {
+        await add.click({ timeout: 10_000 });
+        await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
+        return;
+      }
+      // On a phone Add is a group of the toolbar's overflow menu (DashboardToolbar, decision D7
+      // of the phone audit): the menu open on it is the phone's Add pane.
       await page
-        .getByRole("button", { name: t("toolbar.add"), exact: true })
+        .getByRole("button", { name: t("toolbar.more"), exact: true })
         .first()
         .click({ timeout: 10_000 });
-      await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: t("dashboards.addPanel"), exact: true }),
+      ).toBeVisible();
     },
   },
   {
