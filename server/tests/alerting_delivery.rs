@@ -1267,7 +1267,6 @@ async fn the_rule_list_says_since_when_a_rule_is_in_its_state() {
     let (cp, _) = t.webhook("http://127.0.0.1:9/hook").await;
     let firing = t.rule(&ds, &cp, json!({})).await;
     let pending = t.rule(&ds, &cp, json!({ "name": "Lager-API wartet", "forSecs": 600 })).await;
-    let first = t.now();
     scheduler::run_due(&t.state).await.unwrap();
     // A second series starts firing a minute later: the rule stays in its state since the first.
     t.write("INSERT INTO m VALUES ('b', 3.0)").await;
@@ -1280,7 +1279,9 @@ async fn the_rule_list_says_since_when_a_rule_is_in_its_state() {
     let earliest = instances.iter().map(|i| i["stateSince"].as_i64().unwrap()).min().unwrap();
     assert_eq!((r.body["state"].as_str(), r.body["stateSince"].as_i64()), (Some("firing"), Some(earliest)));
     assert_eq!(r.body["pendingSince"], Value::Null, "{}", r.body);
-    assert!(earliest >= first && earliest < t.now(), "{}", r.body);
+    // The two series came a minute apart: the rule's time is the older one.
+    let latest = instances.iter().map(|i| i["stateSince"].as_i64().unwrap()).max().unwrap();
+    assert!(earliest < latest && latest <= t.now(), "{}", r.body);
 
     let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{pending}"), None).await;
     assert_eq!(r.body["state"], "pending", "{}", r.body);

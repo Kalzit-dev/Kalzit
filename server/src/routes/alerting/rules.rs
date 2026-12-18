@@ -506,6 +506,9 @@ impl Tally {
     }
 }
 
+/// Rule, state, count, earliest `state_since`, earliest `pending_since`.
+type TallyRow = (String, String, i64, Option<i64>, Option<i64>);
+
 /// Grouped by rule and state, so the list needs one query for every rule's state and its time.
 const TALLY_COLUMNS: &str =
     "SELECT rule_id, state, COUNT(*), MIN(state_since), MIN(pending_since) FROM alert_instances";
@@ -631,7 +634,7 @@ async fn contact_points_of(db: &sqlx::AnyPool, rule_id: &str) -> ApiResult<Vec<S
 }
 
 async fn tally_of(db: &sqlx::AnyPool, rule_id: &str) -> ApiResult<Tally> {
-    let rows: Vec<(String, String, i64, Option<i64>, Option<i64>)> =
+    let rows: Vec<TallyRow> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!("{TALLY_COLUMNS} WHERE rule_id = $1 GROUP BY rule_id, state")))
             .bind(rule_id)
             .fetch_all(db)
@@ -801,7 +804,7 @@ pub async fn list(
     .bind(&ctx.org_id)
     .fetch_all(&state.db)
     .await?;
-    let counts: Vec<(String, String, i64, Option<i64>, Option<i64>)> =
+    let counts: Vec<TallyRow> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!("{TALLY_COLUMNS} WHERE org_id = $1 GROUP BY rule_id, state")))
             .bind(&ctx.org_id)
             .fetch_all(&state.db)
