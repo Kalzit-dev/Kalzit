@@ -8,3 +8,5 @@
 - After a click opens an object's fields in the documents tree, "Copy path" waits for a field.
 - "Direct 1 contact point" stays on one line in the alert rules list.
 - The graph time bar no longer closes by itself after T when a range is set with the keyboard.
+- In Ask, a source's name keeps its room next to the "only source" note, and the endpoint no longer breaks inside the host name.
+- A long base URL no longer pushes the Edit button of the AI providers table out of view.
