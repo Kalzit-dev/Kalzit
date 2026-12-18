@@ -31,6 +31,8 @@ export const GROUPS = [
   "feedback",
   "data",
   "misc",
+  "parts",
+  "layout",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
