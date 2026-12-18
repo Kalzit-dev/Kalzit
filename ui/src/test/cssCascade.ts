@@ -126,7 +126,6 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   ListToolbar: ["list-toolbar"],
   Menu: ["menu"],
   NativeSelect: ["select"],
-  NavTabs: ["tabs"],
   Notice: ["notice"],
   Pagination: ["pagination"],
   Progress: ["progress"],

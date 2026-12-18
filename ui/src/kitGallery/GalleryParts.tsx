@@ -129,12 +129,18 @@ export function Parts() {
           </TabPanel>
         </div>
       </Case>
-      <Case name="TabLinks: page tabs with counts">
+      <Case name="TabLinks: page tabs with counts and a divider">
         <TabLinks
           label={g("kitGallery.pageTabs")}
           items={[
             { key: "overview", label: g("kitGallery.overview"), to: "/", count: 4 },
             { key: "history", label: g("kitGallery.history"), to: "/alerting/history", count: 18 },
+            {
+              key: "policies",
+              label: g("kitGallery.policies"),
+              to: "/alerting/policies",
+              divider: true,
+            },
           ]}
         />
       </Case>

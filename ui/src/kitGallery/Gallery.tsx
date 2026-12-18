@@ -39,6 +39,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableScroll,
   type TableSort,
 } from "../components/Table";
 import { TabPanel, Tabs } from "../components/Tabs";
@@ -696,36 +697,38 @@ function Data() {
   const [kind, setKind] = useState("all");
   return (
     <Group id="kit-data" title={g("kitGallery.dataAndLists")}>
-      <Case name="Table: sortable, stacks on a phone">
+      <Case name="Table: sortable, stacks on a phone, in its scroll box">
         <div className="kit-gallery__fill">
-          <Table stack>
-            <TableHead>
-              <TableRow>
-                <TableHeader sort={sort} onSort={() => setSort(nextSort(sort))}>
-                  {g("kitGallery.name")}
-                </TableHeader>
-                <TableHeader>{g("kitGallery.kind")}</TableHeader>
-                <TableHeader>{g("kitGallery.panels")}</TableHeader>
-                <TableHeader actions>
-                  <span className="visually-hidden">{g("kitGallery.actions")}</span>
-                </TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.name}>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell label={g("kitGallery.kind")} muted>
-                    {row.kind}
-                  </TableCell>
-                  <TableCell label={g("kitGallery.panels")}>{row.count}</TableCell>
-                  <TableCell actions>
-                    <IconButton icon="more" label={`More for ${row.name}`} />
-                  </TableCell>
+          <TableScroll title={g("kitGallery.dashboards")}>
+            <Table stack>
+              <TableHead>
+                <TableRow>
+                  <TableHeader sort={sort} onSort={() => setSort(nextSort(sort))}>
+                    {g("kitGallery.name")}
+                  </TableHeader>
+                  <TableHeader>{g("kitGallery.kind")}</TableHeader>
+                  <TableHeader>{g("kitGallery.panels")}</TableHeader>
+                  <TableHeader actions>
+                    <span className="visually-hidden">{g("kitGallery.actions")}</span>
+                  </TableHeader>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.name}>
+                    <TableCell>{row.name}</TableCell>
+                    <TableCell label={g("kitGallery.kind")} muted>
+                      {row.kind}
+                    </TableCell>
+                    <TableCell label={g("kitGallery.panels")}>{row.count}</TableCell>
+                    <TableCell actions>
+                      <IconButton icon="more" label={`More for ${row.name}`} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableScroll>
         </div>
       </Case>
       <Case name="Table, compact">

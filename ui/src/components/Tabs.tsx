@@ -126,6 +126,8 @@ export interface TabLinkItem {
   params?: Record<string, string> | undefined;
   /** A count after the label: muted digits, never a colored badge. */
   count?: number | string | undefined;
+  /** A divider before this tab: it starts a second group (see `TabItem.divider`). */
+  divider?: boolean | undefined;
 }
 
 /**
@@ -155,7 +157,8 @@ export function TabLinks({
     .join(" ");
   return (
     <nav className={classes} aria-label={label}>
-      {items.map((item) => (
+      {items.map((item) => [
+        item.divider === true ? <TabsDivider key={`${item.key}-divider`} /> : null,
         <Link
           key={item.key}
           to={item.to}
@@ -170,40 +173,14 @@ export function TabLinks({
               <span className="tabs__count">{item.count}</span>
             </>
           )}
-        </Link>
-      ))}
+        </Link>,
+      ])}
     </nav>
   );
 }
-
-/**
- * Tabs that are pages: one link per page in a navigation, the current one marked by the router
- * (`aria-current="page"`) with the same neutral tint as a chosen tab. The links are router
- * `<Link>`s with the class `TAB_CLASS`; `TabsDivider` between two of them starts a second group.
- */
-export function NavTabs({
-  label,
-  className,
-  children,
-}: {
-  /** The navigation's name for screen readers. */
-  label: string;
-  /** Further classes for the place it sits in (layout only). */
-  className?: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <nav className={className === undefined ? "tabs" : `tabs ${className}`} aria-label={label}>
-      {children}
-    </nav>
-  );
-}
-
-/** The class of a link in `NavTabs`. */
-export const TAB_CLASS = "tabs__tab";
 
 /** A thin neutral line between two groups of tabs, for the eye only. */
-export function TabsDivider() {
+function TabsDivider() {
   return <span className="tabs__divider" aria-hidden="true" />;
 }
 
