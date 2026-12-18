@@ -716,20 +716,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await quietPage(page);
     }
     await use(page);
-    // A handler that fetches the server's answer and rewrites it (route.fetch, then json) may
-    // still be under way when the test ends, e.g. for a request the page made after the last
-    // assertion; closing the context under it fails the test with "Response has been disposed".
-    // Waiting lets it finish first; every assertion has already run.
-    // A test that closed its page or context itself (the visual stage does) has nothing left to wait for.
-    if (!page.isClosed()) {
-      try {
-        await page.unrouteAll({ behavior: "wait" });
-      } catch (error) {
-        if (!page.isClosed()) {
-          throw error;
-        }
-      }
-    }
+    await settleRoutes(page, () => page.isClosed());
   },
   world: [
     // On the guard server the world is the seed's: one made per worker would add a dashboard
@@ -794,10 +781,12 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   ],
   pageAs: async ({ browser, consoleGuard, glitches }, use) => {
     const contexts: BrowserContext[] = [];
+    const closed = new Set<BrowserContext>();
     const guard = new Guard(consoleGuard.allowed);
     await use(async (email, password, options = {}) => {
       const context = await browser.newContext({ baseURL: baseUrl(), locale: "en-US", ...options });
       contexts.push(context);
+      context.once("close", () => closed.add(context));
       await guard.watch(context);
       await glitches.watch(context);
       const page = await context.newPage();
@@ -806,6 +795,12 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     });
     // Checked while the pages are open, so pending style checks can still look at them.
     try {
+      for (const context of contexts) {
+        for (const page of context.pages()) {
+          await settleRoutes(page, () => page.isClosed() || closed.has(context));
+        }
+        await settleRoutes(context, () => closed.has(context));
+      }
       await guard.finish();
     } finally {
       for (const context of contexts) {
@@ -816,6 +811,30 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 });
 
 export { expect };
+
+/**
+ * Waits for the route handlers still under way on a page or context before it closes. A handler
+ * that fetches the server's answer and rewrites it (route.fetch, then json) may still run when
+ * the test ends, e.g. for a request the page made after the last assertion; closing the context
+ * under it fails the test with "Response has been disposed". Waiting lets it finish first; every
+ * assertion has already run. A page or context the test closed itself (the visual stage does)
+ * has nothing left to wait for, so an error counts only while it is still open.
+ */
+async function settleRoutes(
+  target: Pick<Page, "unrouteAll">,
+  closed: () => boolean,
+): Promise<void> {
+  if (closed()) {
+    return;
+  }
+  try {
+    await target.unrouteAll({ behavior: "wait" });
+  } catch (error) {
+    if (!closed()) {
+      throw error;
+    }
+  }
+}
 
 /**
  * Signs in through the sign-in page and waits for the app: its account button, which shows in the
