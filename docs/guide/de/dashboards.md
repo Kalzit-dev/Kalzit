@@ -56,7 +56,7 @@ Markierung **Bearbeiten**, und die Werkzeugzeile zeigt **Einstellungen**, **Bear
   Ziehen oder mit den Pfeiltasten nach oben und unten.
 - **Hinzufügen** in der Werkzeugzeile öffnet, was du hinzufügen kannst; siehe unten. **Panel oder
   Zeile hinzufügen** am Ende der Fläche öffnet es ebenfalls.
-- Klick auf ein Panel, um es auszuwählen: Sein Inspektor öffnet sich über der rechten Seite der
+- Klicke auf ein Panel, um es auszuwählen: Sein Inspektor öffnet sich über der rechten Seite der
   Fläche (Titel, Layout, Daten, Anzeige, Verhalten, Bibliothek). **Esc** oder seine Schaltfläche
   zum Schließen schließt ihn.
 - Tastenkürzel für das ausgewählte Panel (oder das, dessen Karte den Fokus hat): **E** öffnet es
@@ -141,9 +141,9 @@ Variablen wie `${name}`.
 **Abfrage-Optionen**, eine Zeile über den Abfragen, sagen eingeklappt in einem Satz, was gesetzt
 ist:
 
-- **Höchstzahl Datenpunkte** je Serie (leer: automatisch, 1.000). Weniger Punkte sind schneller und
+- **Höchstzahl Datenpunkte** je Reihe (leer: automatisch, 1.000). Weniger Punkte sind schneller und
   gröber.
-- **Kleinstes Intervall**, etwa `30s`: `$__interval` wird nie feiner. Stell es auf den Abstand,
+- **Kleinstes Intervall**, etwa `30s`: `$__interval` wird nie feiner. Stelle es auf den Abstand,
   in dem deine Quelle misst. Unter den Feldern zeigt der Editor, welches Intervall sich ergibt,
   etwa „6h ÷ 1.000 Punkte = 22s, angehoben auf das kleinste Intervall“.
 - Ein eigener **Zeitraum** wie `now-24h` und ein **Zeitversatz** wie `1d` oder `1w`, um mit
@@ -191,7 +191,7 @@ Mit Variablen ändern Betrachter Werte in allen Abfragen, etwa eine Region. Du l
   Bei einer Prometheus-Quelle bietet **Was abfragen** Hilfen statt einer getippten Abfrage:
   **Label-Werte** (ein Label, wahlweise nur von einer Metrik und mit einem Label-Filter wie
   `env="$env"`), **Label-Namen**, **Metriken** (wahlweise nur Namen, die zu einer Regex passen)
-  und **Abfrageergebnis** (eine Zeile je Serie einer PromQL-Abfrage). **Abfrage dahinter** zeigt
+  und **Abfrageergebnis** (eine Zeile je Reihe einer PromQL-Abfrage). **Abfrage dahinter** zeigt
   die Hilfe so, wie andere Werkzeuge sie schreiben, etwa `label_values(up{env="$env"}, job)`.
   **Eigene Abfrage** geht zurück zu getipptem PromQL.
 - **Datenquelle**: wechselt die Quelle jeder Panel-Abfrage, deren Datenquelle `$name` ist. Wähl
@@ -221,10 +221,10 @@ nimmt dann auch einen Wert außerhalb der Liste) und ein **Wert beim Öffnen des
 der Variablenleiste** zeigt **Name und Wert**, **Nur der Wert** oder blendet die Variable aus
 (**Ausgeblendet (der Wert gilt weiter)**). Feste Werte und Werte aus einer Abfrage können **„Alle“
 anbieten**: Es steht zuerst in der Liste, und das Dashboard öffnet damit, außer du nimmst den Haken
-bei **Mit „Alle“ öffnen** weg. „Alle“ schickt jeden Wert als Liste, schreib also `IN ($region)` in
+bei **Mit „Alle“ öffnen** weg. „Alle“ schickt jeden Wert als Liste, schreibe also `IN ($region)` in
 SQL und `=~"$region"` in PromQL; ist **Eigener Wert für „Alle“** gesetzt (etwa `.*` oder `%`),
-geht stattdessen genau dieser eine Wert an die Quelle, ebenfalls als Parameter. Über 1.000 Werten
-funktioniert nur der eigene Wert. Panels und Links, die eine Variable aus einer Abfrage mit „Alle“
+geht stattdessen genau dieser eine Wert an die Quelle, ebenfalls als Parameter. Bei mehr als 1.000
+Werten funktioniert nur der eigene Wert. Panels und Links, die eine Variable aus einer Abfrage mit „Alle“
 nutzen, warten, bis ihre Werte da sind, und zeigen den Fehler ihrer Abfrage, wenn sie
 fehlschlägt. Geteilte Links und Berichte behalten „Alle“, wie es ist, und lesen die Werte bei jedem
 Lauf. Auswahlen in der Filterleiste behalten eine Mindestbreite, damit ein kürzerer Wert die
@@ -491,7 +491,7 @@ Abfragen brauchen `datasources:query` (ab Bearbeiter).
 - Ein einzelnes Panel lässt sich allein zeigen (**Ansehen** in seinem Menü) oder im **Vollbild**.
   Esc verlässt zuerst ein allein gezeigtes Panel, dann den Kiosk- oder TV-Modus.
 - **Playlists** (**Dashboards** > **Playlists**) zeigen Dashboards nacheinander: ein Name, die
-  Zeit pro Dashboard und Einträge, die Dashboards oder Schlagwörter sind. Spiel eine für einen
+  Zeit pro Dashboard und Einträge, die Dashboards oder Schlagwörter sind. Spiele eine für einen
   Wandbildschirm ab; alle sehen nur die Dashboards, die sie öffnen dürfen. Bearbeiter legen
   Playlists an und ändern sie.
 

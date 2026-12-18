@@ -32,7 +32,7 @@ Bezeichnungen sind so geschrieben, wie die deutsche Oberfläche sie zeigt.
 | [Berechnete Felder und Statistik](calculated-fields.md) | Auswertungsschritte, die Ausdruckssprache, Statistik, Graph-Schritte, mit Beispielen |
 | [Export](export.md) | CSV-, JSON- und Excel-Dateien und ihre Grenzen |
 | [Alerting](alerting.md) | Regeln (gespeicherte Abfrage, Reduzieren, Bedingung), die Zustände, Kontaktpunkte (Mail, Webhook, Slack, Teams), Richtlinien mit Gruppieren, Zeiten und Eskalation, Stummschaltungen, Verlauf, die Rechte und was Personen ohne Zugriff auf eine Quelle sehen |
-| [Berichte](reports.md) | Dashboards per Mail nach Zeitplan als PDF und CSV: Zeitpläne und Zeitzonen, wie die Dateien aussehen, die Rechte des Erstellers, Aussetzen und Fehler, Adressen außerhalb der Organisation, Einstellungen und API |
+| [Berichte](reports.md) | Dashboards per E-Mail nach Zeitplan als PDF und CSV: Zeitpläne und Zeitzonen, wie die Dateien aussehen, die Rechte des Erstellers, Aussetzen und Fehler, Adressen außerhalb der Organisation, Einstellungen und API |
 | [Teilen](sharing.md) | Öffentliche Links und Snapshots für Menschen ohne Konto: Einschalten, Laufzeit, Zeitfenster, ausgesetzte und widerrufene Links, Verwaltung |
 | [Leistung und Cache](performance.md) | Der Abfrage-Cache des Servers pro Person, seine Einstellungen je Datenquelle und für den Server, Aktualisieren, was Untersuchen zeigt, die übrigen Grenzen |
 | [Datenquellen](data-sources.md) | Jeder unterstützte Typ, Verbindungseinstellungen und -zeichenfolgen, nur lesender Zugriff (inklusive der REST++-Authentifizierung von TigerGraph), Testen, Zugriff, Papierkorb |

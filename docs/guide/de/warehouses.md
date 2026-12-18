@@ -137,7 +137,7 @@ und tragen das Tag `kalzit` (`QUERY_TAG`).
 
 ## Abfragen
 
-Schreib SQL im Dialekt des Warehouse. Makros und Variablen funktionieren wie bei jeder SQL-Quelle
+Schreibe SQL im Dialekt des Warehouse. Makros und Variablen funktionieren wie bei jeder SQL-Quelle
 ([Abfragesprachen](query-languages.md#bigquery)); so erreichen sie das jeweilige Warehouse:
 
 | Platzhalter | BigQuery | Snowflake | Databricks |

@@ -10,10 +10,10 @@ Server auf einer Datenbank werden nacheinander aktualisiert
 
 ## Vor jedem Update
 
-1. **Lies die Release Notes** jeder Version zwischen deiner und der neuen
-   ([docs/releases](../../releases)). Ein Release, dessen Release Notes „stop every server“ verlangen, darf
+1. **Lies die Versionshinweise** jeder Version zwischen deiner und der neuen
+   ([docs/releases](../../releases)). Ein Release, dessen Versionshinweise „stop every server“ verlangen, darf
    nicht neben einer älteren Version auf derselben Datenbank laufen. **Verwaltung** > **Server** > **Über
-   Kalzit** zeigt die Release Notes der laufenden Version und der früheren auch ohne Internet; die
+   Kalzit** zeigt die Versionshinweise der laufenden Version und der früheren auch ohne Internet; die
    einer neueren Version stehen auf GitHub.
 2. **Sichere** die Datenbank, den Secrets-Schlüssel und den Datenordner
    ([Sichern und wiederherstellen](backup.md)). Der eingebaute Updater sichert eine
@@ -60,4 +60,4 @@ Server ohne Internetzugang bekommen dasselbe signierte Release als Offline-Paket
 - Verwaltung > Server > Updates (und bei mehreren Servern Verwaltung > Server > Instanzen) zeigt die neue Version.
 - Öffne ein Dashboard und führe in Explore eine Abfrage aus; prüfe, ob Plugins noch laufen
   (Verwaltung > Server > Plugins).
-- Arbeite die „Checklist for Windows (manual)“ der Release Notes durch, soweit sie dich betrifft.
+- Arbeite die „Checklist for Windows (manual)“ der Versionshinweise durch, soweit sie dich betrifft.

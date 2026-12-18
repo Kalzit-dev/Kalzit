@@ -2,7 +2,7 @@
 
 # Berichte
 
-Ein Bericht schickt ein Dashboard nach Zeitplan per Mail: alle Panels oder einige davon, als
+Ein Bericht schickt ein Dashboard nach Zeitplan per E-Mail: alle Panels oder einige davon, als
 PDF-Datei, als CSV-Dateien oder beides. Kalzit zeichnet die PDF selbst, auf dem Server, ohne
 Browser und ohne externen Dienst; sie sieht dem Dashboard ähnlich, ist ihm aber nicht gleich.
 
@@ -29,7 +29,7 @@ erscheint mit `reports:read`, solange Berichte für den Server und die Organisat
   `users:read` braucht.
 - **Vorschau** zeichnet den Entwurf als PDF mit demselben Renderer wie ein Lauf, mit den Daten von
   jetzt und deinen eigenen Rechten, und sendet nichts. Lade sie herunter oder öffne sie in einem
-  neuen Tab; ihre Größe steht neben der größten erlaubten Mail.
+  neuen Tab; ihre Größe steht neben der größten erlaubten E-Mail.
 - **Jetzt senden** bei einem gespeicherten Bericht fragt vorher nach: Der Bericht geht an alle
   Empfänger, nicht nur an dich. Es wird ohne Mailserver oder bei ausgeschalteten Berichten nicht
   angeboten.
@@ -64,7 +64,7 @@ Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltun
   (`data:export`): Der Ersteller braucht es, und nur Empfänger, die es haben, bekommen die
   CSV-Dateien. Alle anderen und jede Adresse außerhalb der Organisation bekommen nur die PDF; der
   Verlauf der Läufe zählt sie.
-- **Sprache.** Deutsch oder Englisch, für die PDF und die Mail.
+- **Sprache.** Deutsch oder Englisch, für die PDF und die E-Mail.
 - **Empfänger.** Mitglieder der Organisation und Adressen außerhalb, wo die Organisation sie
   erlaubt (unten). Standardmäßig höchstens 20 je Bericht.
 
@@ -78,7 +78,7 @@ Farbschemata):
 
 | Ergebnis | In der PDF |
 |---|---|
-| Tabellenergebnis (frame) in einem Zeitreihen-Panel | Linien über die Zeit, bis zu 8 Serien, mit Legende |
+| Tabellenergebnis (frame) in einem Zeitreihen-Panel | Linien über die Zeit, bis zu 8 Reihen, mit Legende |
 | … in einem Balkendiagramm-Panel | Balken je Kategorie, bis zu 24 Kategorien und 8 Reihen: die Balken jeder Abfrage nebeneinander oder gestapelt (normal oder auf 100 %), wie das Panel sie stapelt; Werte an ihren Balken, wo sie Platz haben |
 | … in einem Kreisdiagramm-Panel | Ein Kreis oder Ring mit bis zu 20 Stücken aus jeder Abfrage, mit einer Legende der Werte und Anteile |
 | … in einem Kennzahl-, Messuhr- oder Balkenanzeige-Panel | Der Wert, berechnet wie im Panel eingestellt (**Wert**), mit seiner Einheit |
@@ -88,7 +88,7 @@ Farbschemata):
 | Trace | Ein Wasserfall mit bis zu 40 Spans in Baumreihenfolge: Dienst und Operation, Start und Dauer im Trace, Fehler in Rot |
 | Text-Panel | Sein Text |
 
-Was fehlt (weitere Zeilen, Serien, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
+Was fehlt (weitere Zeilen, Reihen, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
 den die PDF noch nicht zeichnet (Heatmap, Histogramm, Zustandsverlauf,
 Statusverlauf, Plugin-Panels), zeigt einen Hinweis und seine Werte als Tabelle. Ein Panel, dessen
 Ergebnis nicht zu seinem Typ passt (ein Dokumentergebnis in einem Zeitreihen-Panel), zeigt einen
@@ -98,7 +98,7 @@ CSV-Dateien enthalten nur Tabellenergebnisse, eine Datei je Ergebnis, geschriebe
 (Semikolons und Dezimalkommas auf Deutsch, Kommas und Punkte auf Englisch). Mehrere Dateien kommen
 als eine Zip-Datei. Ein Dokument-, Graph- oder Trace-Panel steht nur dann in den CSV-Dateien, wenn
 es einen Schritt hat, der eine Tabelle daraus macht („In Tabelle projizieren“, ein Graph-Schritt mit
-Tabellenergebnis oder „Spans als Tabelle“ (`spanTable`) bzw. „Traces als Tabelle“ (`traceTable`) bei Traces); sonst nennt die Mail es als
+Tabellenergebnis oder „Spans als Tabelle“ (`spanTable`) bzw. „Traces als Tabelle“ (`traceTable`) bei Traces); sonst nennt die E-Mail es als
 ausgelassen.
 
 ## Läufe und Rechte
@@ -115,11 +115,11 @@ ausgelassen.
   verlässt oder gesperrt wird, bleibt bei den Läufen außen vor, und der Verlauf der Läufe zählt es.
 - **Fehler.** Ein Lauf scheitert als Ganzes, wenn die Abfrage oder die Schritte eines Panels
   fehlschlagen, wenn die Ergebnisse der Panels größer sind, als ein Bericht halten darf (das
-  Achtfache der größten Mail), wenn die Dateien größer sind als die größte erlaubte Mail
-  (standardmäßig 10 MB, gezählt, wie sie in der Mail reisen), wenn das Rendern länger als eine
+  Achtfache der größten E-Mail), wenn die Dateien größer sind als die größte erlaubte E-Mail
+  (standardmäßig 10 MB, gezählt, wie sie in der E-Mail reisen), wenn das Rendern länger als eine
   Minute dauert, wenn der Mailserver nicht erreichbar ist oder jeden Empfänger ablehnt. Dann geht
   nichts an die Empfänger, auch kein Teil des Berichts. Kalzit versucht es nach fünf Minuten noch
-  einmal; scheitert auch das, bekommt der Ersteller eine Mail mit dem Grund, höchstens eine je
+  einmal; scheitert auch das, bekommt der Ersteller eine E-Mail mit dem Grund, höchstens eine je
   Bericht und Tag.
 - Eine geplante Zeit, die verstrich, während kein Server lief, oder ein Lauf, der 15 Minuten nach
   seiner Zeit noch auf seinen Platz wartet, wird als „ausgelassen“ aufgezeichnet und nicht
@@ -161,7 +161,7 @@ nicht lesen kannst, erscheinen bei dir nicht. Anlegen, Ändern und Löschen eine
 | `reports.max_reports_per_org` | 100 | Berichte, die eine Organisation haben darf |
 | `reports.max_runs_per_org_hour` | 60 | Läufe, die eine Organisation je Stunde starten darf; weitere geplante Läufe werden als ausgelassen aufgezeichnet |
 | `reports.max_recipients` | 20 | Empfänger je Bericht |
-| `reports.max_attachment_bytes` | 10 MB | Wie groß die Dateien einer Mail zusammen höchstens sein dürfen |
+| `reports.max_attachment_bytes` | 10 MB | Wie groß die Dateien einer E-Mail zusammen höchstens sein dürfen |
 | `reports.history_retention_days` | 90 | Wie lange Läufe bleiben |
 
 Einstellungen der Organisation: `reports.org_enabled` (an; eine Organisation darf Berichte nur
@@ -174,7 +174,7 @@ jede Domain). Ein Mailserver muss eingerichtet sein (Verwaltung > Server > E-Mai
 |---|---|---|
 | `GET /api/orgs/{orgId}/reports` | `reports:read` | Die Berichte, neueste zuerst (`Page<Report>`) |
 | `POST /api/orgs/{orgId}/reports` | `reports:write` | Anlegen (`ReportInput`); antwortet mit `201` und dem Bericht |
-| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | An oder aus, Mail eingerichtet, externe Adressen, Grenzen |
+| `GET /api/orgs/{orgId}/reports/status` | `reports:read` | An oder aus, Mailserver eingerichtet, externe Adressen, Grenzen |
 | `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | Ein Entwurf (`ReportInput`) als PDF, mit deinen eigenen Rechten; nichts wird gespeichert oder gesendet; fehlschlagende Panels zeigen ihren Grund |
 | `GET /api/orgs/{orgId}/reports/{reportId}` | `reports:read` | Ein Bericht |
 | `PUT /api/orgs/{orgId}/reports/{reportId}` | `reports:write` | Ändern, mit der `version`, von der es ausging (sonst `409 version_conflict`) |

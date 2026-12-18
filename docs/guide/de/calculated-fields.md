@@ -73,7 +73,7 @@ Fehler nennt die Stelle (`unexpected input at 4`).
 
 ## Tabellen ordnen
 
-Diese Schritte ändern die Form einer Tabelle ohne neue Rechnung; jeder ändert nur, was er sagt.
+Diese Schritte ändern die Form einer Tabelle ohne neue Rechnung; jeder ändert nur, was sein Name sagt.
 
 - **Felder ordnen und umbenennen**: Reihenfolge, ausblenden, was niemand braucht, und lesbare
   Namen. Namen, die kein Feld hat, werden übergangen; ein Feld, das später in der Abfrage
@@ -93,8 +93,8 @@ Diese Schritte ändern die Form einer Tabelle ohne neue Rechnung; jeder ändert 
   Namen werden ein Feld, fehlt einer Tabelle ein Feld, bleibt es dort leer.
 - **Serien zu Zeilen**: jedes Zahlenfeld neben dem ersten Zeitfeld seiner Tabelle als lange
   Tabelle mit `time`, `metric` (Name und Labels des Felds) und `value`, nach Zeit geordnet.
-- **Reduzieren**: jede Serie (jedes Zahlenfeld) auf einen Wert je Berechnung, etwa den letzten
-  Wert oder die Summe: eine Zeile je Serie oder eine Zeile mit einem Feld je Serie und Berechnung.
+- **Reduzieren**: jede Reihe (jedes Zahlenfeld) auf einen Wert je Berechnung, etwa den letzten
+  Wert oder die Summe: eine Zeile je Reihe oder eine Zeile mit einem Feld je Reihe und Berechnung.
 
 ## Abfragen verknüpfen
 

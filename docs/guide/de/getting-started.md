@@ -92,7 +92,7 @@ OpenID Connect oder SAML; mit LDAP oder Active Directory gibst du im selben Form
 Namen und dein Passwort aus dem Verzeichnisdienst ein. Einen zweiten Faktor, falls du einen hast, fragt die
 Seite danach ab ([Anmeldung und Sicherheit](account-security.md)). Eine Wahl „Angemeldet
 bleiben“ gibt es nicht: Eine Sitzung dauert so lange, wie die Sitzungseinstellungen des Servers
-erlauben. An einem geteilten oder fremden Computer setz den Haken bei **Geteilter oder fremder
+erlauben. An einem geteilten oder fremden Computer setze den Haken bei **Geteilter oder fremder
 Computer**: Kalzit merkt sich diesen Browser dann nicht für dein Konto.
 
 Die Leiste oben hat **Sprache**, **Darstellung** und **Hilfe**. Eine Sprache oder Darstellung,
@@ -111,14 +111,14 @@ Spam-Ordner nach und versuche es nach einer Minute noch einmal. Der Link öffnet
 Passwort**: Wähle eines (mindestens 12 Zeichen); das Speichern meldet dich überall sonst ab. Ein
 neuerer Link ersetzt einen älteren, und ein Link gilt nicht mehr, sobald dein Passwort auf
 anderem Weg geändert wurde. Konten, die sich über die Anmeldung ihrer Organisation anmelden,
-bekommen stattdessen eine Mail, die sagt, wo sie ihr Passwort ändern.
+bekommen stattdessen eine E-Mail, die sagt, wo sie ihr Passwort ändern.
 
 Verschickt der Server keine Mails, sagt die Seite, dass ein Admin deiner Organisation dir ein
 neues Passwort setzen kann.
 
 ### Eine Einladung annehmen
 
-Ein Einladungslink (per Mail oder von einem Admin weitergegeben) öffnet **Willkommen bei Kalzit**
+Ein Einladungslink (per E-Mail oder von einem Admin weitergegeben) öffnet **Willkommen bei Kalzit**
 mit der Organisation, wer dich eingeladen hat, deiner Rolle und deinem Team und bis wann der Link
 gilt. Wähle deinen Namen und ein Passwort und drücke **Einladung annehmen**: Du bist angemeldet und
 startest in dieser Organisation. Hast du auf diesem Server schon ein Konto, meldet dich
@@ -146,7 +146,7 @@ Typen und was die Prüfung macht.
 
 ## Deine erste Abfrage in Explore
 
-1. Öffne **Explore**, wähle die Datenquelle und schreib eine Abfrage, zum Beispiel ein `SELECT` auf
+1. Öffne **Explore**, wähle die Datenquelle und schreibe eine Abfrage, zum Beispiel ein `SELECT` auf
    einer SQL-Datenquelle.
 2. Drücke **Abfrage ausführen** oder Strg+Eingabe.
 3. Das Ergebnis erscheint in einer Visualisierung, die zu seiner Form passt (Tabelle, Zeitreihe,
@@ -159,12 +159,12 @@ Mehr dazu: [Explore](explore.md).
 
 ## Dein erstes Dashboard
 
-Am schnellsten geht es so: Drück in Explore **Zum Dashboard hinzufügen…**, wähl **In ein neues
-Dashboard** und drück **Panel hinzufügen**. Das Dashboard öffnet sich mit dem Panel.
+Am schnellsten geht es so: Drücke in Explore **Zum Dashboard hinzufügen…**, wähle **In ein neues
+Dashboard** und drücke **Panel hinzufügen**. Das Dashboard öffnet sich mit dem Panel.
 
 Oder fang in der Liste der Dashboards an: **Dashboards**, **Neues Dashboard**, ein Titel,
-**Anlegen**; dann **Bearbeiten**, **Hinzufügen** und eine Visualisierung wählen. Wähl im
-Panel-Editor die Datenquelle, schreib die Abfrage und drück **Übernehmen**, dann **Dashboard
+**Anlegen**; dann **Bearbeiten**, **Hinzufügen** und eine Visualisierung wählen. Wähle im
+Panel-Editor die Datenquelle, schreibe die Abfrage und drücke **Übernehmen**, dann **Dashboard
 speichern**, um das Dashboard als neue Version zu sichern.
 
 Mehr dazu: [Dashboards](dashboards.md) und [Panels](panels.md).

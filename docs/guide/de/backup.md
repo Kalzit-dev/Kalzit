@@ -84,7 +84,7 @@ im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben
 
 Den Rest des Datenordners kannst du ebenfalls sichern, für eine Wiederherstellung ist er aber nicht
 nötig: `updates/` (Downloads, aufbewahrte Versionen und die Update-Sicherungen), `logs/` (Windows),
-`tls/` (das selbst signierte Zertifikat des Windows-Installers, wird neu erzeugt, wenn es fehlt)
+`tls/` (das selbstsignierte Zertifikat des Windows-Installers, wird neu erzeugt, wenn es fehlt)
 und `samples/` (die Beispieldatenbank, wird neu geschrieben, wenn jemand die Beispieldaten
 hinzufügt). Stelle `kalzit-node-id` nicht auf einer anderen Maschine wieder her, die gleichzeitig
 mit dem Original läuft (siehe [Mehrere Server](#mehrere-server)).

@@ -173,7 +173,7 @@ sudo systemctl enable --now kalzit
 sudo kalzit --config /etc/kalzit/kalzit.toml setup-code   # der einmalige Einrichtungscode
 ```
 
-Öffne `http://<server>:3000` und mach mit [Erste Schritte](getting-started.md) weiter. Die Logs
+Öffne `http://<server>:3000` und mache mit [Erste Schritte](getting-started.md) weiter. Die Logs
 stehen im Journal: `journalctl -u kalzit`.
 
 ## Updates

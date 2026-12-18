@@ -13,7 +13,7 @@ oder öffentlich. Ein öffentlicher Link führt bei jedem Besuch die gespeichert
 Erkundung mit deinen Rechten aus und zeigt nur, was die Erkundung zeigt; Namen der Quellen,
 Abfragetext und Fehlertexte bleiben verborgen, und Notizen kommen ohne die Namen der Verfasser
 mit, wenn du sie mitgibst. Besucher können den Graphen ansehen, verschieben und zoomen und die
-angezeigten Eigenschaften lesen, aber keine weiteren Nachbarn laden und nichts speichern (siehe
+angezeigten Properties lesen, aber keine weiteren Nachbarn laden und nichts speichern (siehe
 [Graph-Erkundungen](graph-explorations.md)).
 
 ## Einschalten
@@ -33,20 +33,20 @@ Eigentümer haben es; eigene Rollen können es bekommen.
 
 ## Der Teilen-Dialog
 
-**Teilen** am Dashboard öffnet drei Tabs:
+**Teilen** am Dashboard öffnet drei Reiter:
 
 - **Link in der Organisation** kopiert die Adresse, auf Wunsch mit dem Zeitraum (**Relativ** oder
   **Fest**), den Variablen oder **Nur dieses Panel**. Wer ihn öffnet, meldet sich an und sieht das
   Dashboard mit den eigenen Rechten; der Link gibt niemandem mehr Rechte.
-- **Öffentlicher Link** legt das **Größte Zeitfenster** fest, womit der Link **Startet**, die
+- **Öffentlicher Link** legt das **Größte Zeitfenster** fest, womit der Link **Startet mit**, die
   **Variablen, fest** und den Ablauf, dann **Öffentlichen Link erstellen**. Die Adresse steht nur
-  in diesem Moment da: Kalzit speichert sie nicht lesbar; geht sie verloren, erstell einen neuen
+  in diesem Moment da: Kalzit speichert sie nicht lesbar; geht sie verloren, erstelle einen neuen
   Link.
 - **Snapshot** nimmt einen **Namen**, **Wer ihn sehen darf** und den eingefrorenen Zeitraum, dann
   **Snapshot erstellen**.
 
 Solange ein Dashboard aktive öffentliche Links hat, braucht auch das Speichern einer Änderung
-`dashboards:public`, ebenso bei einem Bibliotheks-Panel oder einer gespeicherten Analyse, die es
+`dashboards:public`, ebenso bei einem Bibliothekspanel oder einer gespeicherten Auswertung, die es
 nutzt; sonst wird das Speichern abgelehnt, und die Meldung nennt die Links. Die Links bleiben live.
 
 ## Öffentliche Links
@@ -64,7 +64,7 @@ Anmerkungen oder Links zu anderen Dashboards und Seiten.
   Datenquellen, oder verlässt du die Organisation, ist der Link **ausgesetzt**; er geht wieder,
   sobald sich das ändert, bis er abläuft. Ausgesetzt ist er auch, solange das Dashboard im
   Papierkorb liegt oder öffentliches Teilen aus ist.
-- Besucher eines Links, der nicht geht, sehen nur „Dieser Link ist nicht verfügbar.“, nie den Grund.
+- Besucher eines Links, der nicht verfügbar ist, sehen nur „Dieser Link ist nicht verfügbar.“, nie den Grund.
 - **Zurückziehen** beendet einen Link endgültig. Zurückgezogene und abgelaufene Links bleiben 30
   Tage in der Liste.
 - Jeder Link zählt seine Seitenaufrufe. Sonst wird nichts über Besucher gespeichert: keine
@@ -83,7 +83,7 @@ Variablen in Kalzits Datenbank, in ihrer eigenen Form (Tabelle, Dokumente oder G
 - Ein Snapshot darf höchstens so groß sein, wie der Server erlaubt (Standard 10 MB), und läuft
   immer ab: ein interner standardmäßig nach 7 Tagen, ein öffentlicher nach 30 Tagen.
 - Eine Organisation hält höchstens 500 Snapshots mit zusammen 1 GB (beides legen die
-  Server-Administratoren fest), und eine Person erstellt höchstens 10 Snapshots pro Minute (je
+  Server-Admins fest), und eine Person erstellt höchstens 10 Snapshots pro Minute (je
   Server, wenn Kalzit auf mehreren läuft). Zurückgezogene Snapshots zählen nicht: Zurückziehen
   löscht sofort, was sie gespeichert haben. Abgelaufene zählen, bis sie 30 Tage später gelöscht
   werden; zieh also die zurück, die niemand mehr braucht, um Platz zu schaffen.
@@ -93,7 +93,7 @@ Variablen in Kalzits Datenbank, in ihrer eigenen Form (Tabelle, Dokumente oder G
 
 ## Verwalten
 
-Admins der Organisation sehen alle öffentlichen Links und Snapshots der Organisation mit ihrem
+Org-Admins sehen alle öffentlichen Links und Snapshots der Organisation mit ihrem
 Status (aktiv, ausgesetzt mit Grund, abgelaufen, zurückgezogen), können den Ablauf ändern und sie
 zurückziehen. Alle anderen sehen und verwalten ihre eigenen. Anlegen, Ablauf ändern und
 Zurückziehen stehen im [Audit-Log](administration.md#audit-log).

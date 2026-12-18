@@ -21,7 +21,7 @@ Lege unter **Datenquellen** > **Datenquelle hinzufügen** eine Datenquelle der A
 | Knoten- und Kantenlimit | Der größte Graph, den eine Abfrage liefert (10.000 Knoten und 50.000 Kanten, wenn nicht niedriger gesetzt) |
 
 Die Adresse muss wie bei jeder Datenquelle von den Zielregeln des Servers erlaubt sein; Kalzits
-eigene Datenbank und Metadaten-Adressen werden immer abgelehnt.
+eigene Datenbank und Metadatenadressen werden immer abgelehnt.
 
 **Verbindung testen** zeigt Version und Edition von ArangoDB und ob der Benutzer schreiben darf.
 
@@ -74,7 +74,7 @@ FOR v, e, p IN 1..3 OUTBOUND 'persons/ada' knows
 ```
 
 Ein Traversal, das Pfade (oder Kanten) zurückgibt, liefert einen Graphen: Die ID eines Knotens ist
-die `_id` des Dokuments, sein Label die Collection, seine Eigenschaften das Dokument ohne `_id` und
+die `_id` des Dokuments, sein Label die Collection, seine Properties das Dokument ohne `_id` und
 `_rev`; der Typ einer Kante ist ihre Kanten-Collection. Graph-Schritte, das Graph-Panel und der
 Explorer arbeiten damit wie mit jedem Graphen.
 

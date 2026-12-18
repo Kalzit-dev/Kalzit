@@ -122,7 +122,7 @@ verbindet (Host, Port, Benutzer, TLS), wird ein gespeichertes Geheimnis nicht do
 Nenne eine Variable dafür, so wie die Oberfläche es neu eingeben lässt. `alerting` ist die
 Freigabe für Alerting; ohne sie ist die Quelle nicht freigegeben.
 
-**Verbindung über** ist `settings.networkProfile`: die Id eines Netzwerkprofils, das ein
+**Verbindung über** ist `settings.networkProfile`: die ID eines Netzwerkprofils, das ein
 Server-Admin für die Organisation freigegeben hat (Verwaltung > Server > Ausgehende Verbindungen); fehlt
 es, verbindet sich die Quelle direkt. Ein Profil, das nicht für die Organisation freigegeben ist,
 lässt Plan und Apply scheitern (`network.profile_not_shared`), und Arten mit eigenem Treiber
@@ -228,7 +228,7 @@ kalzit provision import-grafana <Datei> ...   (siehe Grafana-Dashboards importie
   (**Verwaltung**, **Dienstkonten**), dessen Rolle `provisioning:read` (Plan, Export) und
   `provisioning:write` (Anwenden) hat, dazu die Schreibrechte jeder Art, die der Satz ändert:
   `datasources:write`, `roles:write`, `dashboards:write`, `folders:write`, `alerts:write` und
-  `datasources:query` auf den Quellen seiner Dashboards und Regeln. Organisations-Admins und
+  `datasources:query` auf den Quellen seiner Dashboards und Regeln. Org-Admins und
   Eigentümer haben sie alle. `--server` kann auch aus `KALZIT_API_URL` kommen, `--secret-dir` aus
   `KALZIT_PROVISION_SECRET_DIRS` (Ordner durch Kommas getrennt).
 - Die Adresse muss `https://` sein; einfaches `http://` nur zu diesem Computer, denn Token und

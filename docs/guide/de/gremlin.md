@@ -56,15 +56,15 @@ Unix-Millisekunden, `__interval_ms` das Intervall. Prädikate (`gt(5)`, `P.withi
 (`__.out()` oder `out()` in einem Schritt) schreibst du wie in der Gremlin-Konsole. Ein
 abschließendes `.toList()` fällt weg, `.next()` wird zu `limit(1)`.
 
-Knoten werden Knoten (ihre ID als Text, ihr Label, ihre Eigenschaften), Kanten werden Kanten, und
+Knoten werden Knoten (ihre ID als Text, ihr Label, ihre Properties), Kanten werden Kanten, und
 ein `path()` bleibt ein Pfad. `elementMap()`, `valueMap()`, `project()` und andere Werte liefern
 Dokumente; Zählungen und Einzelwerte sind `{"value": ...}`. Sendet der Server Knoten und Kanten
-ohne ihre Eigenschaften (manche Konfigurationen senden nur ID und Label), liest Kalzit die
-Eigenschaften mit einem zweiten lesenden Traversal nach.
+ohne ihre Properties (manche Konfigurationen senden nur ID und Label), liest Kalzit die
+Properties mit einem zweiten lesenden Traversal nach.
 
 ## Schema und Explore
 
-Das Schema listet Knoten- und Kanten-Labels und die Eigenschaftsschlüssel einer Stichprobe.
+Das Schema listet Knoten- und Kanten-Labels und die Property-Schlüssel einer Stichprobe.
 Explore bietet für das gewählte Label Einstiege an: Knoten, Pfade zu Nachbarn und Zählungen je
 Label. Mehr Beispiele stehen im Abfragesprachen-Leitfaden ([Gremlin](query-languages.md#gremlin)).
 

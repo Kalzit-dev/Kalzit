@@ -17,7 +17,7 @@ Passwort allein niemanden mehr an: Nach dem Passwort fragt Kalzit nach einer die
   Passkeys funktionieren unter der Adresse, unter der du sie hinzugefügt hast; Kalzit muss über
   einen Hostnamen geöffnet werden, nicht über eine IP-Adresse.
 - **Authenticator-App**: eine App auf deinem Handy, die alle 30 Sekunden einen sechsstelligen
-  Code zeigt. Wähle **Einrichten**, scanne den QR-Code (oder tippe den Schlüssel von Hand ein, oder
+  Code zeigt. Wähle **Einrichten**, scanne den QR-Code (oder gib den Schlüssel von Hand ein, oder
   öffne auf dem Handy den Link in der App) und gib den ersten Code ein. Die Codes wechseln alle
   30 Sekunden; wird einer abgelehnt, warte auf den nächsten und prüfe, ob die Uhrzeit deines
   Handys stimmt.
@@ -40,7 +40,7 @@ mit dem neuen zweiten Faktor wieder an.
 
 Gibt jemand in einem angemeldeten Browser dein Passwort dreimal hintereinander falsch ein (beim
 Ändern des Passworts oder beim Bestätigen für einen zweiten Faktor), schreibt Kalzit das ins
-Audit-Log und sagt es dir per Mail, wenn es Mails senden kann. Warst du das nicht, beende unter
+Audit-Log und sagt es dir per E-Mail, wenn es E-Mails senden kann. Warst du das nicht, beende unter
 **Konto > Profil und Sprache** (**Sitzungen**; **Alle Sitzungen ansehen** auf dieser Seite
 führt dorthin) die Sitzungen, die du nicht kennst, und ändere dein Passwort.
 
@@ -82,10 +82,10 @@ angemeldet.
 
 Wo der Server es erlaubt, bietet die Anmeldeseite über dem Formular **Mit Passkey anmelden** an,
 und Browser, die es können, schlagen deine gespeicherten Passkeys auch im Feld für die
-E-Mail-Adresse vor. Wähl den Passkey, bestätige ihn auf deinem Gerät (PIN, Fingerabdruck oder
+E-Mail-Adresse vor. Wähle den Passkey, bestätige ihn auf deinem Gerät (PIN, Fingerabdruck oder
 Gesicht), und du bist angemeldet: Ein Passkey, der prüft, dass du es bist, zählt als beide
 Schritte, ein zweiter Schritt folgt nicht. Schließt du das Fenster des Browsers, passiert nichts;
-versuch es noch einmal oder nimm dein Passwort.
+versuche es noch einmal oder nimm dein Passwort.
 
 Ein Passkey meldet dich nur dort an, wo es auch dein Passwort könnte: nicht, solange die Anmeldung
 mit Passwort für dich aus ist (dann nimm die Anmeldung deiner Organisation), und nicht, wenn dein
@@ -101,7 +101,7 @@ Passworts, oder wenn du vermutest, dass jemand anderes Zugriff auf dein Konto ha
 
 ### Geteilter oder fremder Computer
 
-Hak **Geteilter oder fremder Computer** an, bevor du dich an einem Computer anmeldest, der nicht
+Hake **Geteilter oder fremder Computer** an, bevor du dich an einem Computer anmeldest, der nicht
 deiner ist. Kalzit merkt sich den Browser dann nicht, und die Sitzung endet, wenn du den Browser
 schließt, spätestens nach 12 Stunden (statt nach der üblichen Dauer des Servers).
 
@@ -117,7 +117,7 @@ Server-Admins legen die Regel für den ganzen Server unter **Verwaltung > Server
   Wiederherstellungscodes gehören immer dazu. Eine abgeschaltete Methode funktioniert weiter für
   alle, die sie haben.
 
-Admins einer Organisation können für ihre Organisation unter **Verwaltung > Organisation > Allgemein**
+Org-Admins können für ihre Organisation unter **Verwaltung > Organisation > Allgemein**
 strenger sein: Wie Server, Für Admins oder Für alle. Lockerer als der Server können sie nicht
 sein. Die Tabelle **Je Organisation** auf der Seite des Servers zeigt für jede Organisation ihre
 Regel, was dort gilt und wie viele Mitglieder noch keinen zweiten Faktor haben.

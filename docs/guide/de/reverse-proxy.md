@@ -276,7 +276,7 @@ Mit einem Unterpfad:
   Weboberfläche, die Anmelde-Callbacks von OIDC und SAML (`/kalzit/auth/oidc/<slug>/callback`,
   `/kalzit/auth/saml/<slug>/acs`), SCIM (`/kalzit/scim/v2/...`) und `/kalzit/metrics` unter dem
   Präfix;
-- beginnen Links in Mails (Einladungen, Passwort zurücksetzen, Bestätigung der E-Mail-Adresse) und
+- beginnen Links in E-Mails (Einladungen, Passwort zurücksetzen, Bestätigung der E-Mail-Adresse) und
   der Einrichtungslink mit `public_url` und dem Präfix;
 - tragen Cookies `Path=/kalzit`. Über HTTPS heißen sie `__Secure-kalzit_*` statt `__Host-kalzit_*`,
   da Browser `__Host-`-Cookies nur mit `Path=/` annehmen;

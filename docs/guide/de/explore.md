@@ -31,7 +31,7 @@ Beispiele je Art der Quelle: [Abfragesprachen für Einsteiger](query-languages.m
 ## Eine Abfrage ausführen
 
 1. Wähle eine **Datenquelle**. Die zuletzt benutzte wird gemerkt.
-2. Schreib die Abfrage in den Editor (CodeMirror). Strg+Eingabe führt sie aus, Strg+Leertaste
+2. Schreibe die Abfrage in den Editor (CodeMirror). Strg+Eingabe führt sie aus, Strg+Leertaste
    zeigt Vorschläge aus dem Schema der Quelle (Tabellen, Spalten, Metriken, Labels, Felder).
 3. Drücke **Abfrage ausführen**. Der Reiter **Ergebnis** zeigt die Visualisierung; **Untersuchen**
    zeigt die Größe des Ergebnisses, die ausgeführte Abfrage und Hinweise des Servers. Neben den
@@ -89,7 +89,7 @@ Mit **Weitere Dokumente laden** geladene Seiten fallen weg, wenn ein neues Ergeb
 | Neo4j, Memgraph | Cypher (nur lesend) | `graph` |
 | TigerGraph | **GSQL schreiben** (`INTERPRET QUERY ...`) oder **Installierte Abfrage ausführen** | `graph` |
 | ArangoDB | AQL | `documents` oder `graph` |
-| Gremlin | Eine Traversal | `graph` oder `documents` |
+| Gremlin | Ein Traversal | `graph` oder `documents` |
 | Couchbase | SQL++ | `documents` |
 
 ### Makros
@@ -279,7 +279,7 @@ Explore ausgeführt hast.
 - Einträge bleiben 30 Tage, höchstens 500 je Organisation. Nur erfolgreiche Läufe werden
   behalten, und dieselbe Abfrage erneut auszuführen schiebt nur den neuesten Eintrag nach oben.
 - Der getippte Text wird so gespeichert, wie du ihn getippt hast, mit allen Werten darin (einer
-  ID, einer E-Mail-Adresse). Schreib keine Geheimnisse in Abfragen. Ergebnisse werden nie
+  ID, einer E-Mail-Adresse). Schreibe keine Geheimnisse in Abfragen. Ergebnisse werden nie
   gespeichert.
 - **Im Verlauf suchen** findet Einträge über ihren Abfragetext, **Nach Datenquelle filtern**
   behält eine Quelle. Einträge einer Datenquelle, die du nicht mehr abfragen darfst, werden nicht

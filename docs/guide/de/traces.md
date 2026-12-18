@@ -109,7 +109,7 @@ schon eine feste Spalte ist (`service`), heißt `attributes.service`.
 
 Die Dienstkarte wird auf dem Server berechnet:
 
-- jeder Dienst ist ein Knoten mit dem Label `Service` und den Eigenschaften `name`, `spans`
+- jeder Dienst ist ein Knoten mit dem Label `Service` und den Properties `name`, `spans`
   (seine Spans) und `errors` (Spans mit Status `error`);
 - jeder Aufruf eines Dienstes durch einen anderen ist eine Kante `CALLS` vom Aufrufer zum
   aufgerufenen Dienst, mit `calls`, `errors` (fehlgeschlagene Aufrufe) und `durationTotalMs`,

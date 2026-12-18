@@ -49,7 +49,7 @@ oder 0.8.4 installiert hat, rechnen im Server, bis ein Admin das Update bestäti
 
 - **Wo er gerechnet hat.** „Läuft in Neo4j (GDS)“, „Läuft in Memgraph (MAGE)“, „Läuft in
   TigerGraph (kalzit_*)“ oder „Im Server“.
-  Hat ein Schritt im Server gerechnet, obwohl die Datenbank eine Bibliothek hat, sagt eine Zeile
+  Hat ein Schritt auf dem Server gerechnet, obwohl die Datenbank eine Bibliothek hat, sagt eine Zeile
   warum, etwa „die Bibliothek der Datenbank hat nicht geantwortet; das Ergebnis ist dasselbe“.
   Unter **Ort** lässt sich ein Schritt auf „Immer im Server“ stellen, um Läufe zu vergleichen.
 - **Ein Satz.** „15 Knoten bewertet. Höchster Wert: Anna Weber (0,108).“ oder „3 Communities,
@@ -78,7 +78,7 @@ Alert-Regeln lesen sie wie jede andere Property. Im Panel-Editor bietet die Kart
   Ergebnis. Die Fläche eines Knotens wächst mit seinem Wert. Die Regel steht unter Stil und lässt
   sich dort ändern oder entfernen; ist der Schritt ausgeschaltet, ruht sie.
 - **Als Farbe zeigen**: legt die Stilregel „Farbe nach Wert“ an: ein Ton der Datenpalette, hell für
-  den kleinsten Wert, satt für den größten. Wie die Größen-Regel steht sie unter Stil.
+  den kleinsten Wert, statt für den größten. Wie die Größenregel steht sie unter Stil.
 - **Farbe je Community**: legt eine Regel mit einer Farbe je Community an; die acht größten
   bekommen die Datenpalette.
 
@@ -94,7 +94,7 @@ geladen hat, fragen die Datenquelle nichts und werden nicht gespeichert; darum s
 Betrachtern offen. Auf öffentlichen Links und Snapshots sind sie aus.
 
 - **Pfad finden** bei zwei gewählten Knoten: kürzester Pfad, alle kürzesten Pfade, „Gewichteter Pfad
-  nach <Eigenschaft>“ für jede Zahl an den Kanten (ohne sie bleibt der Eintrag sichtbar, mit dem
+  nach <Property>“ für jede Zahl an den Kanten (ohne sie bleibt der Eintrag sichtbar, mit dem
   Grund) und die 3 kürzesten Pfade. „Von und Nach tauschen“ dreht die Frage um. Die Suche beachtet
   die Richtung der Kanten nicht, außer „Richtung der Kanten beachten“ ist angehakt. Der Pfad steht
   kräftig in Textfarbe, die anderen gefundenen Pfade leichter, der Rest gedimmt; seine Kanten
@@ -106,11 +106,11 @@ Betrachtern offen. Auf öffentlichen Links und Snapshots sind sie aus.
 - **Wichtigste Knoten**: die ersten fünf Ränge nach PageRank, Grad oder Betweenness (die
   Pfeiltasten wechseln das Maß); bei Gleichstand teilen sich Knoten einen Rang, die Liste wird
   dann länger und sagt ab zehn Zeilen, wie viele noch folgen. Im Panel-Editor übernimmt **Als
-  Größe zeigen** die Rangfolge als Schritt und legt eine Größen-Regel an.
+  Größe zeigen** die Rangfolge als Schritt und legt eine Größenregel an.
 
 W startet den Pfad oder den Zusammenhang für die Auswahl, G die wichtigsten Knoten, Escape
 schließt die Antwort. Im Panel-Editor macht **Als Schritt übernehmen** aus der Antwort Schritte
-des Panels. Eine Person führt eine Schnellaktion zur Zeit aus, ein Server einige gleichzeitig; ist
+des Panels. Eine Person führt jeweils nur eine Schnellaktion aus, ein Server einige gleichzeitig; ist
 er ausgelastet, sagt es die Antwort, und einen Moment später geht es wieder.
 
 Siehe auch [Explore](explore.md#graph-schritte), [Berechnete Felder und Statistik](calculated-fields.md)

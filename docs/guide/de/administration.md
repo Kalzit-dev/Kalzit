@@ -44,7 +44,7 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
   Sprache: **Wie der Browser** (Standard), **ISO 8601** (2026-12-05 14:30), **Deutsch**
   (05.12.2026), **Englisch, UK** (05/12/2026) oder **Englisch, USA** (12/05/2026). Alle Daten und
   Zeiten folgen ihm: Hover und Achsen in Diagrammen, Tabellen, die Zeitleiste im Graphen, Listen,
-  Annotationen und Audit-Logs. Monats- und Wochentagsnamen bleiben in deiner Sprache, so kann die
+  Anmerkungen und Audit-Logs. Monats- und Wochentagsnamen bleiben in deiner Sprache, so kann die
   englische Oberfläche 05.12.2026 oder 2026-12-05 schreiben. Bleibt es bei **Standard**, gilt das
   Format deiner Organisation.
 
@@ -55,7 +55,7 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
 Ein Server kann mehrere Organisationen enthalten. Server-Admins legen sie unter **Verwaltung** > **Server** >
 **Organisationen** an und benennen sie um (**Neue Organisation…**, mit einem ersten Eigentümer, der
 sie verwaltet). Die Liste sucht, filtert (**Meine**, **Nahe am Kontingent**, **Im Papierkorb**) und
-sortiert. Jede Organisation öffnet sich mit einer Übersicht und den Tabs **Mitglieder**, **Teams**,
+sortiert. Jede Organisation öffnet sich mit einer Übersicht und den Reitern **Mitglieder**, **Teams**,
 **Rollen**, **Einstellungen**, **Kontingente** und **Audit-Log**. Die Organisationskarte oben in
 der Seitenleiste wechselt zwischen den Organisationen, zu denen du gehörst.
 
@@ -64,8 +64,8 @@ Sitzung einen bestätigten zweiten Faktor hat: **Alle Organisationen** in der Or
 öffnet jede davon, ein Band sagt, wenn du dort kein Mitglied bist, und was du dort tust, steht im
 Audit-Log dieser Organisation, markiert als Handlung eines Server-Admins.
 
-Eigentümer und Server-Admins können eine Organisation löschen: Namen eintippen und mit deinem
-zweiten Faktor bestätigen (ohne einen mit deinem Passwort). Sie liegt 30 Tage im Papierkorb
+Eigentümer und Server-Admins können eine Organisation löschen: Namen eingeben und mit deinem
+zweiten Faktor bestätigen (hast du keinen, mit deinem Passwort). Sie liegt 30 Tage im Papierkorb
 (**Verwaltung** > **Server** > **Regeln für Konten**), wo niemand sie erreicht; Server-Admins stellen sie
 unter **Im Papierkorb** wieder her. Kontingente für Mitglieder, Dashboards, Datenquellen,
 Dienstkonten und Tokens stehen unter **Verwaltung** > **Server** > **Kontingente** und je Organisation; eine
@@ -87,7 +87,7 @@ Organisation kann ihre nur senken.
 - Eine Organisation behält immer mindestens einen Eigentümer. Du kannst eine Rolle nur vergeben und
   ein Mitglied nur ändern oder entfernen, wenn du dessen Rechte selbst hast.
 - Das Menü eines Mitglieds (**Mehr zu …**) hat **Passwort-Link senden**: Das Mitglied bekommt
-  dieselbe Mail wie mit **Passwort vergessen?**. Dafür braucht Kalzit einen Mailserver.
+  dieselbe E-Mail wie mit **Passwort vergessen?**. Dafür braucht Kalzit einen Mailserver.
 - Die Liste zeigt, woher jede Mitgliedschaft kommt (eine Einladung, von Hand hinzugefügt, SCIM
   oder eine Gruppe eines Anbieters), und markiert Server-Admins und technische Konten
   (**Technisch**). **Mit Entfernten** listet von Hand entfernte Personen, die noch in einer Gruppe
@@ -100,18 +100,18 @@ Organisation kann ihre nur senken.
 **Einladen** nimmt eine oder mehrere E-Mail-Adressen (getrennt durch Komma, Leerzeichen oder
 Eingabe), eine Rolle und optional ein Team. Jeder Einladungslink gilt sieben Tage lang und nur einmal.
 
-- Mit einem Mailserver (Verwaltung > Server > E-Mail) schickt Kalzit jeder Person eine Mail in ihrer
+- Mit einem Mailserver (Verwaltung > Server > E-Mail) schickt Kalzit jeder Person eine E-Mail in ihrer
   Sprache (oder der Standardsprache des Servers) mit dem Link; nichts darin verfolgt, wer sie liest.
 - Ohne Mailserver zeigt **Einladung erstellt** jeden Link, damit du ihn selbst weitergibst, zum
   Beispiel in einem Chat.
 - **Offene Einladungen** über den Mitgliedern zeigt jede Einladung, die noch nicht angenommen ist:
-  Rolle und Team, wer eingeladen hat, bis wann sie gilt und wie ihre Mail ankam (**Zugestellt** oder
+  Rolle und Team, wer eingeladen hat, bis wann sie gilt und wie ihre E-Mail ankam (**Zugestellt** oder
   **Abgewiesen** mit der Antwort des Mailservers). **Link kopieren** kopiert einen offenen Link
   erneut; **Erneut senden** erzeugt einen neuen Link (der alte funktioniert nicht mehr) und startet
   die sieben Tage neu; **Widerrufen** zieht sie zurück. Bei abgelaufenen Einladungen kannst du die Person erneut einladen oder die Einladung entfernen.
 - Links zeigen auf die öffentliche Adresse des Servers (`server.public_url` in `kalzit.toml` oder
   `KALZIT_SERVER_PUBLIC_URL`); ohne sie erzeugt Kalzit keine Links und sagt das.
-- Jede Einladung, jedes erneute Senden, jeder Widerruf, jeder kopierte Link, jede abgewiesene Mail
+- Jede Einladung, jedes erneute Senden, jeder Widerruf, jeder kopierte Link, jede abgewiesene E-Mail
   und jede Annahme steht im Audit-Log; die Links selbst nie.
 
 ## Teams
@@ -277,7 +277,7 @@ Passwörter unter **Benutzer**.
   unverschlüsselt durchs Netz, mit Benutzer auch das Passwort; die Seite sagt das neben der Wahl.
   Nimm das nur für ein vertrauenswürdiges Relay in deinem eigenen Netz.
 - Die Felder hängen voneinander ab, darum werden sie zusammen gespeichert: **Testmail senden**
-  schickt eine Mail mit den Werten im Formular und zeigt, was der Server geantwortet hat, wie lange
+  schickt eine E-Mail mit den Werten im Formular und zeigt, was der Server geantwortet hat, wie lange
   es gedauert hat, die TLS-Version und bis wann sein Zertifikat gilt. **Speichern** wartet auf eine
   erfolgreiche Testmail mit diesen Werten und prüft dann Verbindung und Anmeldung noch einmal; ein
   Problem erscheint an seinem Feld (zum Beispiel „535: sign-in refused“ bei Passwort oder „port
@@ -286,7 +286,7 @@ Passwörter unter **Benutzer**.
   lass das Feld leer, um es zu behalten. Ein anderer Server oder Benutzer braucht das Passwort
   erneut.
 - Der Mailserver ist ein Ziel wie eine Datenquelle: Die erlaubten Ziele gelten, und
-  Metadaten-Adressen sowie Kalzits eigene Adresse und Datenbank werden abgelehnt. Mit STARTTLS oder
+  Metadatenadressen sowie Kalzits eigene Adresse und Datenbank werden abgelehnt. Mit STARTTLS oder
   TLS gehen Zugangsdaten nur über TLS, und dem Zertifikat des Servers muss der Computer vertrauen,
   auf dem Kalzit läuft.
 - `[smtp]` in `kalzit.toml` oder `KALZIT_SMTP_HOST`, `KALZIT_SMTP_PORT`, `KALZIT_SMTP_SECURITY`,
@@ -306,8 +306,8 @@ höchstens 256 KiB; in der Seitenleiste, auf der Anmeldeseite und als Symbol im 
 Hochladen, Ersetzen und Entfernen lassen sich rückgängig machen), Dichte (Kompakt, Ausgewogen,
 Großzügig), Schriftgröße, Startseite, Zeitzone, erster Wochentag und regionales Format, mit einer
 Live-Vorschau. Eine Organisation kann eigene Akzentfarbe, Dichte, Schriftgröße, Startseite,
-Zeitzone, Wochenbeginn und regionales Format setzen oder dem Server folgen (**Wie der Server**);
-das ändern nur Organisations-Admins, und jede Person kann auf der Kontoseite trotzdem ihr eigenes
+Zeitzone, ersten Wochentag und regionales Format setzen oder dem Server folgen (**Wie der Server**);
+das ändern nur Org-Admins, und jede Person kann auf der Kontoseite trotzdem ihr eigenes
 Format wählen.
 
 Die **Anmeldeseite** kann einen eigenen **Begrüßungstext** (bis zu 280 Zeichen) und einen
@@ -322,7 +322,7 @@ Licht über die Kanten des Kristalls; ist im Betriebssystem weniger Bewegung ein
 sich nichts. **Bild neben dem Anmeldeformular** schaltet das Bild ab; die Fläche bleibt dann leer
 und zeigt nur deinen Hinweis oder die Zeile zum Produkt. Die Änderung gilt sofort und lässt sich
 rückgängig machen. Auf einem Server mit eigenem Produktnamen oder Logo ist das Bild blasser
-gezeichnet. Schmale Bildschirme, das Theme „Hoher Kontrast“ und die erzwungenen Farben des
+gezeichnet. Schmale Bildschirme, die Darstellung „Hoher Kontrast“ und die erzwungenen Farben des
 Betriebssystems zeigen es nie.
 
 ### Ausgehende Verbindungen
@@ -394,7 +394,7 @@ sein.
 **Namen auflösen: Proxy.** Für Netze ohne eigenes DNS, in denen nur der Proxy Namen auflöst,
 kann ein Profil den Proxy auflösen lassen. Kalzit prüft dann nur den Namen (Adressliterale,
 erlaubte Ziele nach Namen, Ausnahmen) und gibt ihn dem Proxy, deshalb **muss der Proxy private
-(RFC 1918), Loopback-, Link-Local- und Cloud-Metadaten-Adressen und die eigenen Adressen des
+(RFC 1918), Loopback-, Link-Local- und Cloud-Metadatenadressen und die eigenen Adressen des
 Kalzit-Servers selbst ablehnen**. Die Umstellung steht im Audit-Log. Für squid zum Beispiel:
 
 ```
@@ -408,7 +408,7 @@ http_access deny CONNECT kalzit
 Ein Proxy, der Ziele nur nach Namen erlaubt, sieht eine Adresse, solange Kalzit auflöst; erlaube
 diese Ziele nach Adresse, oder nimm für dieses Profil **Namen auflösen: Proxy**.
 
-Details: [network profiles](../../api/network.md).
+Details: [Netzwerkprofile](../../api/network.md).
 
 ### Karte
 
@@ -425,15 +425,15 @@ den Cache.
 
 Browser fragen immer nur Kalzit (`/api/map/tiles/{z}/{x}/{y}`), mit einer Anmeldung oder einem
 gültigen öffentlichen Link, der eine Karte zeigt; der Kalzit-Server prüft die Zahlen gegen die
-höchste Zoomstufe, nimmt das Bild aus seinem Cache oder holt es, über den
-ihre Zuordnung unter [Ausgehende Verbindungen](#ausgehende-verbindungen), wenn dort ein Proxy steht, und begrenzt, wie viele Bilder
-eine Person oder ein öffentlicher Link ihn holen lassen kann. Fällt die Quelle aus, zeichnen
+höchste Zoomstufe, nimmt das Bild aus seinem Cache oder holt es (über den Proxy, den die Zuordnung unter
+[Ausgehende Verbindungen](#ausgehende-verbindungen) nennt, wenn dort einer steht) und begrenzt, wie viele Bilder
+eine Person oder ein öffentlicher Link holen lassen kann. Fällt die Quelle aus, zeichnen
 Karten die Umrisse und sagen es, und diese Seite zeigt den letzten Fehler. Details:
 [Kartenbilder](../../api/map.md).
 
 ### Einstellungen exportieren und importieren
 
-**Verwaltung** > **Server** > **Export und Import** (für Admins einer Organisation ohne
+**Verwaltung** > **Server** > **Export und Import** (für Org-Admins ohne
 Server-Rechte: **Verwaltung** > **Organisation** > **Export und Import**) lädt die Einstellungen
 des Servers oder die einer Organisation als JSON-Datei herunter; exportiert werden nur Einstellungen, die du ändern darfst, und
 nie Geheimnisse. **Importieren** zeigt jede Änderung („Wird geändert“, „Unverändert“, „Gesperrt“,
@@ -467,7 +467,7 @@ Release-Schlüssel, der Kommandozeile und der Wiederherstellung, steht in der
 ### Online
 
 1. **Jetzt suchen** (oder **Automatisch suchen**, täglich, standardmäßig aus; **Kanal** Stabil oder
-   Vorschau). Eine neue Version erscheint mit ihren Release Notes, ihrer Größe und der geprüften
+   Vorschau). Eine neue Version erscheint mit ihren Versionshinweisen, ihrer Größe und der geprüften
    Signatur. Kanal, tägliche Suche und Wartungsfenster werden nur hier gesetzt, gelten sofort und
    lassen sich rückgängig machen; die Einstellungen darunter auf derselben Seite enthalten die
    Zahl der behaltenen Versionen und das Zeitlimit für die Gesundheitsprüfung.

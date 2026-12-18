@@ -57,10 +57,10 @@ nie ein Ziel.
 
 ### Ein Anbieter mit eigenem Zertifikat
 
-Für einen Anbieter hinter deiner eigenen Zertifizierungsstelle oder mit selbst signiertem
+Für einen Anbieter hinter deiner eigenen Zertifizierungsstelle oder mit selbstsigniertem
 Zertifikat hat der Dialog dieselben zwei Optionen wie eine Datenquelle:
 
-- **CA-Zertifikat (PEM)** (empfohlen): Füge das Zertifikat deiner CA oder das selbst signierte
+- **CA-Zertifikat (PEM)** (empfohlen): Füge das Zertifikat deiner CA oder das selbstsignierte
   Zertifikat des Anbieters ein. Kalzit vertraut ihm zusätzlich zu den Zertifikaten des Systems und
   prüft den Server weiter.
 - **Zertifikat nicht prüfen**: Kalzit nimmt jedes Zertifikat an. Die Verbindung bleibt
@@ -82,7 +82,7 @@ ihrer Organisation. Jede Änderung steht im Audit-Log, ohne Schlüssel und Zerti
 | KI-Tokens je Person und Tag | 200.000 | Eingabe und Antwort zusammen |
 | KI-Tokens pro Organisation und Monat | 20.000.000 | danach wird KI dort bis zum Monatsende abgelehnt |
 | Zeilen an das Modell | 200 | Zeilen, Dokumente oder Knoten eines Ergebnisses; mehr werden mit einem Hinweis abgeschnitten |
-| Gleichzeitige KI-Aufrufe | 8 / 4 pro Organisation / 2 je Person | weitere Aufrufe werden abgelehnt, bis einer endet |
+| Gleichzeitige KI-Aufrufe | 8 / 4 je Organisation / 2 je Person | weitere Aufrufe werden abgelehnt, bis einer endet |
 | Zeitlimit eines KI-Aufrufs (Sekunden) | 120 s | ein Aufruf, einschließlich Wiederholungen und der gestreamten Antwort |
 | Werkzeugaufrufe je Antwort | 10 | Werkzeugaufrufe einer Antwort in Fragen; danach antwortet der Assistent mit dem, was er hat |
 | Aufbewahrung von KI-Chats (Tage) | 30 | Tage nach der letzten Nachricht eines Chats; Organisationen können sie nur verkürzen |

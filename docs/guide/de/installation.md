@@ -739,6 +739,6 @@ ein `kalzit service install` mit `kalzit service uninstall`.
 
 Release-Pakete werden mit der Code-Signatur des Projekts signiert (Microsoft Artifact Signing oder
 ein Code-Signing-Zertifikat), wenn sie für das Release eingerichtet ist; Windows nennt dann vor der
-Installation den Herausgeber. Unsignierte Pakete sagen das in den Release Notes, und Windows
+Installation den Herausgeber. Unsignierte Pakete sagen das in den Versionshinweisen, und Windows
 SmartScreen kann warnen („Der Computer wurde durch Windows geschützt“): Vergleiche die SHA-256 wie
 oben mit dem signierten Manifest, wähle dann „Weitere Informationen“ und „Trotzdem ausführen“.

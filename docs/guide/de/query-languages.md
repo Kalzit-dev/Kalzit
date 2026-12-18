@@ -674,7 +674,7 @@ geschrieben, `"${status}"`; eine Variable mit mehreren Werten wird zu einem Arra
 ## Neo4j und Memgraph
 
 Neo4j und Memgraph enthalten einen Graphen: Knoten mit Labels (etwa `Person`) und Beziehungen mit
-Typen (etwa `KNOWS`), beide mit Eigenschaften. Du liest sie mit Cypher, das mit `MATCH` das Muster
+Typen (etwa `KNOWS`), beide mit Properties. Du liest sie mit Cypher, das mit `MATCH` das Muster
 beschreibt, nach dem du suchst, und mit `RETURN`, was zurückkommt. Jede Abfrage läuft in einer
 lesenden Transaktion.
 
@@ -726,12 +726,12 @@ projiziert hat); siehe [Graphalgorithmen](data-sources.md#graphalgorithmen-neo4j
 **Zeitraum und Variablen:** `$__timeFrom` und `$__timeTo` sind DateTime-Werte in UTC,
 `$__timeFromMs`, `$__timeToMs` und `$__interval_ms` ganze Zahlen in Millisekunden. Variablen sind
 Cypher-Parameter, etwa `WHERE p.name = $name` oder `WHERE p.id IN $ids`. Ein auf einem Dashboard
-gewählter Wert ist Text: Vergleiche mit `toInteger($id)`, wenn die Eigenschaft Zahlen enthält.
+gewählter Wert ist Text: Vergleiche mit `toInteger($id)`, wenn die Property Zahlen enthält.
 
 ## Graph-Muster, Suchvorlagen und Abfragepläne
 
 Neo4j, Memgraph und TigerGraph nehmen statt Abfragetext auch ein **Muster**: die Knoten, die du
-suchst (mit Labels und Bedingungen auf ihre Eigenschaften), die Kanten dazwischen (Typen,
+suchst (mit Labels und Bedingungen auf ihre Properties), die Kanten dazwischen (Typen,
 Richtung, wie viele Schritte, optionale Teile) und wie viele Treffer kommen sollen. Kalzit schreibt
 das Cypher oder GSQL dazu und zeigt es immer beim Ergebnis; die Datenbank führt genau diesen Text
 aus, nur lesend wie jede Abfrage. In Explore zeichnest du ein Muster im Muster-Baukasten
@@ -752,22 +752,22 @@ JSON (docs/api/datasources.md, „Graph patterns“).
 Die Kunden einer Firma. Werte in einem Muster werden nie Abfragetext: Jeder geht als typisierter
 Parameter an die Datenbank, ein Wert kann also nicht ändern, was die Abfrage tut. Mehrere Labels
 an einem Knoten heißen „eines von“; die Bedingungen eines Knotens gelten alle oder es reicht eine.
-Um viele Knoten auf einmal zu suchen, gib einem Knoten `ids` (die Ids der Datenbank) oder nimm
+Um viele Knoten auf einmal zu suchen, gib einem Knoten `ids` (die IDs der Datenbank) oder nimm
 eine `in`-Bedingung und füge die Werte in einen Listen-Parameter ein: einen pro Zeile oder
-getrennt durch Kommas, Semikolons oder Tabs (Ids auch durch Leerzeichen). Doppelte und leere
+getrennt durch Kommas, Semikolons oder Tabs (IDs auch durch Leerzeichen). Doppelte und leere
 Einträge werden entfernt und genannt, und nach dem Lauf sagt Kalzit, wie viele der Werte es
 gefunden hat („9 von 12 gefunden“). Eine Liste fasst bis zu 10.000 Werte; ein Admin stellt das in
 **Verwaltung** > **Server** > **Datenquellen und Ziele** ein, neben dem längsten Pfad, den ein Muster verlangen darf
 (6 Schritte, solange nichts geändert ist).
 
 Ein Muster zeigt höchstens 500 Treffer, solange du nichts änderst, und nie mehr, als die
-Datenquelle an Zeilen erlaubt. Ist die Grenze erreicht, sagt Kalzit das, ohne zu zählen; die
-Treffer zählen ist eine zweite Abfrage, die du selbst startest.
+Datenquelle an Zeilen erlaubt. Ist die Grenze erreicht, sagt Kalzit das, ohne zu zählen; das
+Zählen der Treffer ist eine zweite Abfrage, die du selbst startest.
 
 **Suchvorlagen:** Speichere eine Auswertung, deren Abfrage Parameter hat, etwa „Kunden von
 $firma“. Alle, die die Auswertung lesen dürfen, auch Betrachter, können sie mit ihrem eigenen Wert für
 `firma` ausführen; sie führen nur die gespeicherte Abfrage aus, nie eine eigene. Eine Eingabe kann
-auch eine Auswahl aus den Werten einer Eigenschaft anbieten (höchstens 200, mit Suche).
+auch eine Auswahl aus den Werten einer Property anbieten (höchstens 200, mit Suche).
 
 **Zurück aus Cypher oder GSQL:** Eine Abfrage in der einfachen Form, die ein Muster erzeugt (ein
 `MATCH` mit `WHERE`-Bedingungen, verbunden mit `AND`, `OPTIONAL MATCH`, `RETURN`, `LIMIT`; in GSQL
@@ -776,7 +776,7 @@ Funktionen oder Sortieren) ergibt „nicht als Muster darstellbar“ statt eines
 fehlt.
 
 **Schema und Pläne:** Für eine Graph-Quelle liest Kalzit die Labels und Kantentypen mit ihren
-Anzahlen und Eigenschaften als Graphen, welches Label über welchen Typ mit welchem verbunden ist,
+Anzahlen und Properties als Graphen, welches Label über welchen Typ mit welchem verbunden ist,
 die größten zuerst. Memgraph liefert genaue Anzahlen, wenn es mit `--schema-info-enabled` läuft,
 sonst liest Kalzit eine Stichprobe von 10.000 Knoten und Kanten; wo eine Anzahl fehlt, lässt sich
 ein Label auf Wunsch zählen. `EXPLAIN` und `PROFILE` einer Cypher-Abfrage kommen
@@ -999,7 +999,7 @@ Alle, die Ada kennt, ein oder zwei Schritte entfernt; Pfade als Ergebnis ergeben
 ## Gremlin
 
 Eine Gremlin-Datenquelle enthält einen Graphen aus Knoten und Kanten, jeweils mit Label und
-Eigenschaften. Ein Traversal beginnt bei `g.V()` (alle Knoten) oder `g.E()` (alle Kanten) und geht
+Properties. Ein Traversal beginnt bei `g.V()` (alle Knoten) oder `g.E()` (alle Kanten) und geht
 Schritt für Schritt. Verbindung und Nur-Lese-Regeln stehen unter [Gremlin](gremlin.md).
 
 ```groovy

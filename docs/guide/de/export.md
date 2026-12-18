@@ -50,9 +50,9 @@ Export wird im [Audit-Log](administration.md#audit-log) festgehalten, mit Format
 
 | Format | Details |
 |---|---|
-| GraphML, für Gephi, yEd und Cytoscape | Knoten mit ihren Labels (`:Person:Customer`) und Eigenschaften, Kanten mit ihrem Typ und ihren Eigenschaften. Jede Eigenschaft bekommt einen Typ, der zu all ihren Werten passt (Wahr/Falsch, ganze Zahl, Dezimalzahl oder Text); Listen und Objekte werden als JSON-Text geschrieben. Pfade sind nicht Teil von GraphML, ihre Knoten und Kanten schon. |
+| GraphML, für Gephi, yEd und Cytoscape | Knoten mit ihren Labels (`:Person:Customer`) und Properties, Kanten mit ihrem Typ und ihren Properties. Jede Property bekommt einen Typ, der zu all ihren Werten passt (Wahr/Falsch, ganze Zahl, Dezimalzahl oder Text); Listen und Objekte werden als JSON-Text geschrieben. Pfade sind nicht Teil von GraphML, ihre Knoten und Kanten schon. |
 | JSON | Knoten, Kanten und Pfade so, wie die Abfrage sie geliefert hat, mit den Labels und Kantentypen des Graphen. |
-| CSV: Knoten, CSV: Kanten | Die beiden Listen des Graphen als CSV-Dateien, geschrieben wie eine Tabelle. Knoten: `id`, `labels` (`:Person:Customer`), dann eine Spalte je Eigenschaft. Kanten: `id`, `type`, `source`, `target`, dann eine Spalte je Eigenschaft. Die Eigenschaftsspalten stehen in Namensreihenfolge und sind in jeder Zeile gleich; fehlt einem Knoten die Eigenschaft, bleibt die Zelle leer. Listen und Objekte werden als JSON-Text geschrieben. |
+| CSV: Knoten, CSV: Kanten | Die beiden Listen des Graphen als CSV-Dateien, geschrieben wie eine Tabelle. Knoten: `id`, `labels` (`:Person:Customer`), dann eine Spalte je Property. Kanten: `id`, `type`, `source`, `target`, dann eine Spalte je Property. Die Eigenschaftsspalten stehen in Namensreihenfolge und sind in jeder Zeile gleich; fehlt einem Knoten die Property, bleibt die Zelle leer. Listen und Objekte werden als JSON-Text geschrieben. |
 
 In einem Graph-Panel stehen die Formate im eigenen Menü **Exportieren**, in drei Gruppen: **Bild**,
 **Graph** (GraphML, JSON) und **Tabellen** (die beiden CSV-Dateien). Die Datenformate exportieren

@@ -35,7 +35,7 @@ Jedes davon ist aus oder wird erst genutzt, nachdem ein Admin es eingerichtet ha
 |---|---|---|
 | Datenquellen | Die Datenbank oder der Dienst, den du einträgst, wo auch immer er läuft | Nur die Quellen, die du anlegst |
 | KI | Der Anbieter, den du verbindest (OpenAI-kompatibel, Anthropic oder ein lokales Modell wie Ollama in deinem Netz) | Aus; ein lokaler Anbieter braucht kein Internet |
-| Mail (Einladungen, Passwort-Links, Berichte) | Der SMTP-Server, den du einträgst | Aus bis zur Einrichtung |
+| E-Mail (Einladungen, Passwort-Links, Berichte) | Der SMTP-Server, den du einträgst | Aus bis zur Einrichtung |
 | Kontaktpunkte für Alerts: Webhooks, Slack, Microsoft Teams | Die Adressen, die du im Kontaktpunkt einträgst | Keine, bis du einen anlegst |
 | Anmeldeanbieter: OpenID Connect, SAML, LDAP | Der Identitätsanbieter oder das Verzeichnis, das du einträgst | Aus; lokale Konten funktionieren |
 | Automatische Zertifikate (ACME, Let's Encrypt) | Die Zertifizierungsstelle, die du einträgst | Aus; nutze eigene Zertifikatsdateien |
@@ -49,7 +49,7 @@ eigenen Netz kannst du dort als Ausnahmen eintragen, damit sie direkt erreicht w
 
 Zwei Dinge führen nach außen. Hilfelinks öffnen das eingebaute Handbuch, das in Kalzit enthalten
 ist; nur wenn ein Admin das Handbuch abschaltet (Verwaltung > Server > Darstellung und Marke), öffnen sie
-die Anleitung auf GitHub, die Internet braucht. Die Seite „Über Kalzit“ verlinkt Repository, Website und Sicherheitsrichtlinie als externe
+das Handbuch auf GitHub, das Internet braucht. Die Seite „Über Kalzit“ verlinkt Repository, Website und Sicherheitsrichtlinie als externe
 Links; der Lizenztext öffnet sich aus Kalzit selbst.
 
 ## Offline aktualisieren

@@ -42,7 +42,7 @@ Eine Regel hat drei Teile, alle als sichtbare Schritte im Editor, wie die Schrit
   sie aus einem Panel und ändert sich dessen Abfrage später, sagt der Editor das und bietet
   **Abfrage übernehmen** an.
 - **Reduzieren**: macht aus dem Ergebnis je nach Form eine Zahl je Instanz. Nichts wird
-  stillschweigend umgewandelt: Willst du Dokumente als Tabelle reduzieren, setz zuerst den
+  stillschweigend umgewandelt: Willst du Dokumente als Tabelle reduzieren, setze zuerst den
   sichtbaren Schritt **In Tabelle projizieren** davor (siehe
   [Dokumente als Tabelle](calculated-fields.md#dokumente-als-tabelle)).
 - **Bedingung**: vergleicht die Zahl mit festen Werten: größer als, größer gleich, kleiner als,
@@ -50,7 +50,7 @@ Eine Regel hat drei Teile, alle als sichtbare Schritte im Editor, wie die Schrit
 
 | Form | Reduzieren | Instanzen |
 |---|---|---|
-| `frame` | `last`, `min`, `max`, `mean`, `sum` oder `count` je Serie (bei langen Tabellen je Label-Kombination); `last` nimmt den Wert mit dem jüngsten Zeitstempel, ohne Zeitfeld die letzte Zeile | Eine je Serie, mit ihren Labels |
+| `frame` | `last`, `min`, `max`, `mean`, `sum` oder `count` je Reihe (bei langen Tabellen je Label-Kombination); `last` nimmt den Wert mit dem jüngsten Zeitstempel, ohne Zeitfeld die letzte Zeile | Eine je Reihe, mit ihren Labels |
 | `documents` | Die Anzahl der Dokumente oder ein Feldwert über einen Feldpfad wie `$.queue.depth` mit `first`, `min`, `max`, `mean` oder `sum`; Dokumente ohne das Feld zählen nicht mit, ein Feld mit Text ergibt den Zustand Fehler | Eine je Regel |
 | `graph` | Die Anzahl der Knoten, Kanten oder Pfade, optional nur für ein Label oder einen Kantentyp | Eine je Regel |
 
@@ -124,12 +124,12 @@ Ein Kontaktpunkt sagt, wohin Meldungen gehen. Anlegen und ändern dürfen Org-Ad
 | Teams | Die URL eines Teams-Workflows, der beim Empfang einer Webhook-Anforderung postet | Wie Slack; gesendet als Adaptive Card |
 
 Adressen von Webhook, Slack und Teams durchlaufen dieselbe Ziel-Prüfung wie Datenquellen: private
-Netze sind erlaubt, Kalzit selbst und Metadaten-Adressen nie, Weiterleitungen werden nicht
+Netze sind erlaubt, Kalzit selbst und Metadatenadressen nie, Weiterleitungen werden nicht
 verfolgt; ist ein Ausgangs-Proxy eingestellt, geht es darüber. **Testsenden** (höchstens 5 je
 Minute und Kontaktpunkt) sendet Beispielinhalt. Ein Kontaktpunkt lässt sich nicht löschen, solange
 Regeln oder Richtlinien ihn verwenden.
 
-Ein Empfänger im Intranet mit selbst signiertem Zertifikat: Webhook, Slack, Teams und Jira haben
+Ein Empfänger im Intranet mit selbstsigniertem Zertifikat: Webhook, Slack, Teams und Jira haben
 **Zertifikat nicht prüfen** (standardmäßig aus). Die Meldung bleibt verschlüsselt, aber Kalzit
 prüft nicht, wer sie empfängt; das Formular warnt, solange der Schalter an ist, die Liste markiert
 den Kontaktpunkt mit **Zertifikat nicht geprüft**, und das Audit-Log hält Ein- und Ausschalten fest.

@@ -191,7 +191,7 @@ Einstellungen lassen sich auch in der Umgebung setzen (`KALZIT_SETTING_PLUGINS_C
 `..._URL`, `..._REFRESH_HOURS`, `..._USE_PROXY`); der Reiter zeigt sie dann schreibgeschützt.
 
 Kalzit lädt die Liste selbst, mit denselben Zielregeln wie für Datenquellen (erlaubte Ziele,
-Metadaten-Adressen abgelehnt), nur über HTTPS, und schickt nichts außer seiner Version und
+Metadatenadressen abgelehnt), nur über HTTPS, und schickt nichts außer seiner Version und
 Plattform. Es übernimmt eine Liste nur, wenn
 
 - ihre Signatur sich mit einem vertrauenswürdigen Schlüssel prüfen lässt; eine veränderte Liste wird
@@ -315,7 +315,7 @@ die Schichten, die wirken, und alle, die auf diesem Server fehlen:
 
 Ein Plugin hat **kein eigenes Netzwerk**. Es bittet Kalzit um jede Verbindung, und Kalzit verbindet
 sich nur mit einem Ziel, das das Manifest des Plugins für die Einstellungen dieser Datenquelle
-angibt, geprüft gegen die Zielregeln für Datenquellen (erlaubte Ziele, Cloud-Metadaten-Adressen
+angibt, geprüft gegen die Zielregeln für Datenquellen (erlaubte Ziele, Cloud-Metadatenadressen
 abgelehnt) und nie mit Kalzit selbst; dann reicht es die Verbindung durch. Abgelehnte Verbindungen
 erscheinen im Protokoll des Plugins und im Audit-Log. Die genauen Listen stehen in der
 [API-Referenz](../../api/plugins.md#sandbox) und ihrem Abschnitt über die Netzwerkverbindungen der Plugins.
