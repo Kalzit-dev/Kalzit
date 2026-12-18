@@ -321,8 +321,12 @@
     }
   }
 
-  /* Below 48 rem each resource is a card: its name, then each value under its column's name. */
-  @media (max-width: 48rem) {
+  /*
+   * In a card narrower than the six columns need (a phone, a 900 px window without the settings'
+   * list) each resource is a card: its name, then each value under its column's name. Measured on
+   * the card, so the table never scrolls sideways inside the scrolling page.
+   */
+  @container (max-width: 42rem) {
     .prov-resources,
     .prov-resources tbody,
     .prov-resources tr,

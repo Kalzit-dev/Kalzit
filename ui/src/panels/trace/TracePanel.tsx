@@ -129,7 +129,7 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
     // On a dashboard the panel is compact; Explore and the editor give the trace the page.
     const compact = host.view !== undefined;
     return (
-      <div className="trace">
+      <div className="trace" data-scroll-nested={LOW_FRAME}>
         {noticeBar}
         <div className="trace__bar">
           {picked !== undefined ? (
@@ -213,7 +213,7 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
   const clickable =
     clicked.variable !== null || open !== undefined || listed.some((row) => hasSpans(row.traceId));
   return (
-    <div className="trace">
+    <div className="trace" data-scroll-nested={LOW_FRAME}>
       {noticeBar}
       <TraceList
         rows={listed}
@@ -232,6 +232,14 @@ export function TracePanel({ traces = [], frames, options, title }: PanelProps<T
     </div>
   );
 }
+
+/**
+ * Why the trace may scroll inside a scrolling page: only in a frame lower than its least height
+ * (a short panel, the editor's preview in a small window) it scrolls as a whole instead of
+ * running out of its frame over what stands below.
+ */
+const LOW_FRAME =
+  "in a frame lower than its least height the trace scrolls as a whole instead of running over what stands below";
 
 const COLUMN_LABELS = {
   root: "traces.name",
