@@ -191,6 +191,7 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-surface);
+    container: help-start / inline-size;
   }
 
   .help-start__title {
@@ -229,11 +230,17 @@
     white-space: normal;
   }
 
+  /*
+   * The other ways in are small ghost buttons and a link. Their words line up with the text
+   * above: the row starts the buttons' inline padding further left, and the link keeps the same
+   * padding, so whatever starts a line (also after a wrap) starts on the text's edge.
+   */
   .help-start__footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    margin-inline-start: calc((var(--space-2) + var(--border-width)) * -1);
   }
 
   .help-start__footer a {
@@ -241,5 +248,19 @@
     align-items: center;
     gap: var(--space-1);
     font-size: var(--font-size-sm);
+  }
+
+  .help-start__footer a:not(.button) {
+    padding-inline: calc(var(--space-2) + var(--border-width));
+  }
+
+  /* Where the row has no room for all of them, they stand as a list, one below the other. */
+  @container help-start (width < 48rem) {
+    .help-start__footer {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
   }
 }

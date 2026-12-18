@@ -14,7 +14,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /*
+   * The conversation column scrolls on desktop, so it is also the containing block of the hidden
+   * texts inside (the composer's labels, the picker's legend): they stay in it instead of growing
+   * the page behind it.
+   */
   .ask__main {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -842,6 +848,14 @@
     background: var(--bg-hover);
   }
 
+  /* A dashboard's name in the context picker: one line, cut, with the whole name in its title. */
+  .ask-suggestion--name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .ask-history-page {
     display: flex;
     flex-direction: column;
@@ -903,11 +917,16 @@
    * the side pane scroll on their own, so the composer always stays in view at the bottom.
    */
   @media not (max-width: 64rem) {
+    /*
+     * The page fits the window, so the main area has nothing to scroll: it does not scroll at
+     * all, and a wheel over the side pane moves only the side pane.
+     */
     .shell__main:has(.ask) {
       display: flex;
       flex-direction: column;
       height: 100dvh;
       padding-block-end: var(--space-4);
+      overflow: hidden;
     }
 
     .shell__content:has(.ask) {
