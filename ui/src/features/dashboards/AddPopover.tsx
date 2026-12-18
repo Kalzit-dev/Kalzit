@@ -313,6 +313,7 @@ function AddPopover({
       id={id}
       role="dialog"
       aria-label={t("toolbar.add")}
+      data-scroll-nested="a popover fixed over the page: a window too low for it scrolls its entries, never the page"
       onKeyDown={onKeyDown}
     >
       <ListSearch

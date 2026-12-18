@@ -272,7 +272,9 @@
   }
 
   /* Content wider than the list column (a long unbroken value) scrolls inside the list. */
+  /* The scroller holds the table's visually hidden head, so it never widens the page. */
   .dashboard-table-frame {
+    position: relative;
     min-width: 0;
     overflow-x: auto;
   }
@@ -449,7 +451,16 @@
     inset: 0;
   }
 
-  /* Keyboard focus on the name's link rings the whole row it stands for. */
+  /*
+   * Keyboard focus on the name's link rings the whole row it stands for, icon included; the
+   * link draws no ring of its own.
+   */
+  .dashboard-row__link:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
   .dashboard-row:has(.dashboard-row__link:focus-visible) {
     outline: var(--focus-outline);
     outline-offset: calc(var(--focus-ring-width) * -1);
