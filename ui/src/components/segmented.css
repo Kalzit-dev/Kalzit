@@ -24,6 +24,11 @@
     width: 100%;
   }
 
+  /* A named part sits in its tooltip's anchor (WithTooltip); the part fills that cell. */
+  .segmented-control > .tip-anchor {
+    display: grid;
+  }
+
   .segmented-control__option {
     min-height: var(--control-height);
     padding: 0 var(--space-3);

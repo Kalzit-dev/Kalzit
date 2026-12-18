@@ -352,107 +352,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: kalzit
-          POSTGRES_PASSWORD: kalzit-ci-pg
-          POSTGRES_DB: kalzit
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U kalzit" --health-interval 2s --health-timeout 5s --health-retries 30
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: kalzit-ci-mysql
-          MYSQL_DATABASE: kalzit
-        ports: ["3306:3306"]
-        options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pkalzit-ci-mysql"
-          --health-interval 2s --health-timeout 5s --health-retries 60
-      mariadb:
-        image: mariadb:11.4
-        env:
-          MARIADB_ROOT_PASSWORD: kalzit-ci-mariadb
-          MARIADB_DATABASE: kalzit
-        ports: ["3307:3306"]
-        options: >-
-          --health-cmd "healthcheck.sh --connect --innodb_initialized"
-          --health-interval 2s --health-timeout 5s --health-retries 60
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "Kalzit-CI-mssql-1"
-          MSSQL_MEMORY_LIMIT_MB: "2048"
-        ports: ["1433:1433"]
-      prometheus:
-        image: prom/prometheus:v3.5.0
-        ports: ["9090:9090"]
-      # Security on (basic auth over plain HTTP), so credentials and scrubbing are exercised.
-      elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:9.5.5
-        env:
-          discovery.type: single-node
-          xpack.security.enabled: "true"
-          xpack.security.http.ssl.enabled: "false"
-          ELASTIC_PASSWORD: kalzit-ci-es
-          cluster.routing.allocation.disk.threshold_enabled: "false"
-          ES_JAVA_OPTS: -Xms512m -Xmx512m
-        ports: ["9200:9200"]
-      # The security plugin is off: the test covers a cluster without authentication.
-      opensearch:
-        image: opensearchproject/opensearch:3.9.0
-        env:
-          discovery.type: single-node
-          DISABLE_SECURITY_PLUGIN: "true"
-          DISABLE_INSTALL_DEMO_CONFIG: "true"
-          cluster.routing.allocation.disk.threshold_enabled: "false"
-          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
-        ports: ["9201:9200"]
-      # With Graph Data Science and Memgraph with MAGE, so the graph algorithm steps run in the
-      # libraries (KALZIT_TEST_GRAPH_LIBRARIES); the image carries the GDS release of its Neo4j
-      # version (2026.10.0) and installs it at start, offline. Kalzit itself never needs either.
-      neo4j:
-        image: neo4j:2026.10.0-community
-        env:
-          NEO4J_AUTH: neo4j/kalzit-ci-neo4j
-          NEO4J_PLUGINS: '["graph-data-science"]'
-          # Without limits Neo4j sizes its heap and page cache from the runner's whole memory,
-          # next to a dozen other services and the build: the runner then starves and is lost.
-          NEO4J_server_memory_heap_initial__size: 256m
-          NEO4J_server_memory_heap_max__size: 512m
-          NEO4J_server_memory_pagecache_size: 128m
-        ports: ["7687:7687"]
-      memgraph:
-        image: memgraph/memgraph-mage:3.14.0
-        ports: ["7688:7687"]
-      clickhouse:
-        image: clickhouse/clickhouse-server:25.8
-        env:
-          CLICKHOUSE_USER: kalzit
-          CLICKHOUSE_PASSWORD: kalzit-ci-clickhouse
-          CLICKHOUSE_DB: kalzit
-          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
-        ports: ["8123:8123"]
-        # ClickHouse takes up to 90 % of the memory it sees; the container limit is what it sees.
-        options: --memory 2g
-      # 2.x with a first user, organization, bucket and token; InfluxDB 3 Core starts in a step
-      # below, as it needs its own command.
-      influxdb2:
-        image: influxdb:2.7
-        env:
-          DOCKER_INFLUXDB_INIT_MODE: setup
-          DOCKER_INFLUXDB_INIT_USERNAME: kalzit
-          DOCKER_INFLUXDB_INIT_PASSWORD: kalzit-ci-influx
-          DOCKER_INFLUXDB_INIT_ORG: kalzit
-          DOCKER_INFLUXDB_INIT_BUCKET: kalzit
-          DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: kalzit-ci-influx-token
-        ports: ["8086:8086"]
-      loki:
-        image: grafana/loki:3.5.0
-        ports: ["3100:3100"]
+    # No service containers: GitHub starts those before the first step, so the build would run next
+    # to a dozen databases. Compiling the server's tests beside them starved the runner until it was
+    # lost ("received a shutdown signal", exit 143, during the build) in every full run from 14 to
+    # 17 December. Every database starts as a step after the build instead, as
+    # tools/local-ci/linux.sh does.
     env:
       KALZIT_TEST_REQUIRE_DATABASES: "1"
       KALZIT_TEST_POSTGRES_URL: postgres://kalzit:kalzit-ci-pg@localhost:5432/kalzit
@@ -490,23 +394,62 @@ jobs:
           # The `server` job's cache; only that job saves it.
           shared-key: server
           save-if: false
-      # The build first, then the containers started as steps: compiling next to every database
-      # at once has starved the runner until it was lost.
       - run: cargo build --locked --tests
-      - name: Start InfluxDB 3 Core
-        run: >-
-          docker run -d --name influxdb3 -p 8181:8181 influxdb:3-core
-          influxdb3 serve --node-id ci --object-store memory --without-auth
-      # MongoDB runs as a step, not a service: the image restarts mongod after its init scripts,
-      # and on a busy runner that restart can find port 27017 still taken and exit. A service
-      # container that exits fails the whole job before any step; here the wait below restarts it.
+      # The memory limits keep the databases beside each other and the tests: without them Neo4j
+      # sizes its heap and page cache from the runner's whole memory, and ClickHouse takes up to
+      # 90 % of the memory it sees.
+      - name: Start the databases
+        run: |
+          docker run -d --name postgres -p 5432:5432 -e POSTGRES_USER=kalzit \
+            -e POSTGRES_PASSWORD=kalzit-ci-pg -e POSTGRES_DB=kalzit postgres:17
+          docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=kalzit-ci-mysql \
+            -e MYSQL_DATABASE=kalzit mysql:8.4
+          docker run -d --name mariadb -p 3307:3306 -e MARIADB_ROOT_PASSWORD=kalzit-ci-mariadb \
+            -e MARIADB_DATABASE=kalzit mariadb:11.4
+          docker run -d --name mssql -p 1433:1433 -e ACCEPT_EULA=Y \
+            -e MSSQL_SA_PASSWORD=Kalzit-CI-mssql-1 -e MSSQL_MEMORY_LIMIT_MB=2048 \
+            mcr.microsoft.com/mssql/server:2022-latest
+          docker run -d --name prometheus -p 9090:9090 prom/prometheus:v3.5.0
+          # Security on (basic auth over plain HTTP), so credentials and scrubbing are exercised.
+          docker run -d --name elasticsearch -p 9200:9200 -e discovery.type=single-node \
+            -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false \
+            -e ELASTIC_PASSWORD=kalzit-ci-es -e cluster.routing.allocation.disk.threshold_enabled=false \
+            -e "ES_JAVA_OPTS=-Xms512m -Xmx512m" docker.elastic.co/elasticsearch/elasticsearch:9.5.5
+          # The security plugin is off: the test covers a cluster without authentication.
+          docker run -d --name opensearch -p 9201:9200 -e discovery.type=single-node \
+            -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true \
+            -e cluster.routing.allocation.disk.threshold_enabled=false \
+            -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" opensearchproject/opensearch:3.9.0
+          # With Graph Data Science and Memgraph with MAGE, so the graph algorithm steps run in
+          # the libraries (KALZIT_TEST_GRAPH_LIBRARIES); the image carries the GDS release of its
+          # Neo4j version (2026.10.0) and installs it at start, offline. Kalzit itself never needs
+          # either.
+          docker run -d --name neo4j -p 7687:7687 -e NEO4J_AUTH=neo4j/kalzit-ci-neo4j \
+            -e 'NEO4J_PLUGINS=["graph-data-science"]' \
+            -e NEO4J_server_memory_heap_initial__size=256m \
+            -e NEO4J_server_memory_heap_max__size=512m \
+            -e NEO4J_server_memory_pagecache_size=128m neo4j:2026.10.0-community
+          docker run -d --name memgraph -p 7688:7687 memgraph/memgraph-mage:3.14.0
+          docker run -d --name clickhouse --memory 2g -p 8123:8123 -e CLICKHOUSE_USER=kalzit \
+            -e CLICKHOUSE_PASSWORD=kalzit-ci-clickhouse -e CLICKHOUSE_DB=kalzit \
+            -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.8
+          # 2.x with a first user, organization, bucket and token; 3 Core needs its own command.
+          docker run -d --name influxdb2 -p 8086:8086 -e DOCKER_INFLUXDB_INIT_MODE=setup \
+            -e DOCKER_INFLUXDB_INIT_USERNAME=kalzit -e DOCKER_INFLUXDB_INIT_PASSWORD=kalzit-ci-influx \
+            -e DOCKER_INFLUXDB_INIT_ORG=kalzit -e DOCKER_INFLUXDB_INIT_BUCKET=kalzit \
+            -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=kalzit-ci-influx-token influxdb:2.7
+          docker run -d --name influxdb3 -p 8181:8181 influxdb:3-core \
+            influxdb3 serve --node-id ci --object-store memory --without-auth
+          docker run -d --name loki -p 3100:3100 grafana/loki:3.5.0
+      # The MongoDB image restarts mongod after its init scripts, and on a busy runner that restart
+      # can find port 27017 still taken and exit; the wait below then starts it again.
       - name: Start MongoDB
         run: >-
           docker run -d --name mongodb -p 27017:27017
           -e MONGO_INITDB_ROOT_USERNAME=kalzit -e MONGO_INITDB_ROOT_PASSWORD=kalzit-ci-mongo mongo:8.2
           --wiredTigerCacheSizeGB 0.5
-      # Tempo needs its configuration file from the checkout, so it starts here, not as a service.
-      # Jaeger's all-in-one takes OTLP over HTTP on 4318, published as 4319 next to Tempo's.
+      # Tempo reads its configuration file from the checkout. Jaeger's all-in-one takes OTLP over
+      # HTTP on 4318, published as 4319 next to Tempo's.
       # Jaeger 1.x is end of life; 2.x (`jaegertracing/jaeger`, same query API) runs next to it.
       - name: Start Tempo and Jaeger
         run: |
@@ -515,13 +458,20 @@ jobs:
             grafana/tempo:2.8.1 -config.file=/etc/tempo.yaml
           docker run -d --name jaeger -p 16686:16686 -p 4319:4318 jaegertracing/all-in-one:1.70.0
           docker run -d --name jaeger2 -p 16687:16686 -p 4320:4318 jaegertracing/jaeger:2.8.0
-      - name: Wait for SQL Server, Prometheus, Elasticsearch, OpenSearch, Neo4j, Memgraph, MongoDB, ClickHouse, InfluxDB, Loki, Tempo and Jaeger
+      - name: Wait for the databases
         shell: bash
         run: |
-          # Ten minutes: on a busy runner Elasticsearch, OpenSearch or SQL Server can take longer
-          # than the build to start, and the containers started as steps only start after it.
+          # Ten minutes: on a busy runner Elasticsearch, OpenSearch or SQL Server take a while.
           for i in $(seq 1 300); do
-            if docker exec "${{ job.services.mssql.id }}" /opt/mssql-tools18/bin/sqlcmd -C -S localhost \
+            # Over TCP: the image's first start runs its init scripts on a server without one.
+            if docker exec postgres pg_isready -h 127.0.0.1 -U kalzit > /dev/null 2>&1; then pg=ok; fi
+            if docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -pkalzit-ci-mysql > /dev/null 2>&1; then
+              mysql=ok
+            fi
+            if docker exec mariadb healthcheck.sh --connect --innodb_initialized > /dev/null 2>&1; then
+              mariadb=ok
+            fi
+            if docker exec mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost \
                  -U sa -P "Kalzit-CI-mssql-1" -Q "SELECT 1" > /dev/null 2>&1; then
               mssql=ok
             fi
@@ -533,7 +483,7 @@ jobs:
             if curl -fs "http://127.0.0.1:9201/_cluster/health?wait_for_status=yellow&timeout=1s" > /dev/null; then
               os=ok
             fi
-            if docker exec "${{ job.services.neo4j.id }}" cypher-shell -u neo4j -p kalzit-ci-neo4j "RETURN gds.version()" > /dev/null 2>&1; then neo4j=ok; fi
+            if docker exec neo4j cypher-shell -u neo4j -p kalzit-ci-neo4j "RETURN gds.version()" > /dev/null 2>&1; then neo4j=ok; fi
             if timeout 1 bash -c "</dev/tcp/127.0.0.1/7688" 2> /dev/null; then memgraph=ok; fi
             if curl -fs http://127.0.0.1:8123/ping > /dev/null; then clickhouse=ok; fi
             if curl -fs http://127.0.0.1:8086/health > /dev/null; then influx2=ok; fi
@@ -551,7 +501,8 @@ jobs:
               mongo_restarts=$(( ${mongo_restarts:-0} + 1 ))
               echo "MongoDB exited during start, restart $mongo_restarts" >&2
             fi
-            if [ "${mssql:-}" = ok ] && [ "${prom:-}" = ok ] && [ "${es:-}" = ok ] && [ "${os:-}" = ok ] \
+            if [ "${pg:-}" = ok ] && [ "${mysql:-}" = ok ] && [ "${mariadb:-}" = ok ] \
+                 && [ "${mssql:-}" = ok ] && [ "${prom:-}" = ok ] && [ "${es:-}" = ok ] && [ "${os:-}" = ok ] \
                  && [ "${neo4j:-}" = ok ] && [ "${memgraph:-}" = ok ] && [ "${clickhouse:-}" = ok ] \
                  && [ "${influx2:-}" = ok ] && [ "${influx3:-}" = ok ] && [ "${loki:-}" = ok ]                  && [ "${mongo:-}" = ok ] \
                  && [ "${tempo:-}" = ok ] && [ "${jaeger:-}" = ok ] && [ "${jaeger2:-}" = ok ]; then
@@ -560,7 +511,7 @@ jobs:
             sleep 2
           done
           pending=""
-          for name in mssql prom es os neo4j memgraph clickhouse influx2 influx3 loki mongo tempo jaeger jaeger2; do
+          for name in pg mysql mariadb mssql prom es os neo4j memgraph clickhouse influx2 influx3 loki mongo tempo jaeger jaeger2; do
             [ "${!name:-}" = ok ] || pending="$pending $name"
           done
           echo "Not ready:$pending" >&2
@@ -568,7 +519,7 @@ jobs:
           case " $pending " in *" tempo "*) docker logs tempo >&2 || true;; esac
           case " $pending " in *" jaeger "*) docker logs jaeger >&2 || true;; esac
           case " $pending " in *" jaeger2 "*) docker logs jaeger2 >&2 || true;; esac
-          echo "SQL Server, Prometheus, Elasticsearch, OpenSearch, Neo4j, Memgraph, MongoDB, ClickHouse, InfluxDB, Loki, Tempo or Jaeger did not become ready" >&2
+          echo "Not every database became ready" >&2
           exit 1
       - run: cargo test --locked --test datasources -- --nocapture
       - run: cargo test --locked --test mongodb -- --nocapture
@@ -932,8 +883,8 @@ jobs:
     # The tests take about 10 (Linux) to 14 minutes (Windows); the build before them up to 25
     # minutes on Windows when the cache is cold, and a green Windows run on main took 38 minutes.
     # Linux adds the visual comparison after the tests. The steps that download have their own,
-    # shorter limits.
-    timeout-minutes: 90
+    # shorter limits. The whole suite can take 75 minutes on Windows after a build of up to 25.
+    timeout-minutes: 120
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit${{ matrix.os == 'windows-latest' && '.exe' || '' }}
       # The test plugin of the server's contract tests, packaged by ui/e2e/plugins.spec.ts.
@@ -1107,8 +1058,11 @@ jobs:
         run: .github/scripts/tcp-watch.ps1 start
       # KALZIT_E2E_ARGS narrows the fast gate to the smoke set (the browsers above stay complete,
       # since their cache is shared with the full suite).
+      # The fast gate runs the smoke set and a hang should fail early (20 minutes). Every other
+      # run is the whole suite (about 670 specs): 37 minutes on Linux, longer on Windows, where a
+      # 20-minute limit killed it after about 510 specs.  60 and 75 minutes leave headroom.
       - run: npm run e2e -- $KALZIT_E2E_ARGS
-        timeout-minutes: 20
+        timeout-minutes: ${{ inputs.suite == 'gate' && 20 || (runner.os == 'Windows' && 75 || 60) }}
         working-directory: ui
         shell: bash
         env:
@@ -1120,7 +1074,7 @@ jobs:
       # widths (30 of them also at twice the device scale), against approved baselines.
       # Linux only: the baselines are Linux pictures (fonts differ per system). It runs even when
       # the e2e tests failed, so its pictures are there to look at; it starts its own server.
-      # The baselines live in MouseWerk/kalzit-visual, at the commit ui/e2e/visual/baselines.lock
+      # The baselines live in Kalzit-dev/kalzit-visual, at the commit ui/e2e/visual/baselines.lock
       # names; `npm run visual` fetches it unless the cache has it.
       - name: Visual baselines commit
         if: ${{ !cancelled() && runner.os == 'Linux' }}

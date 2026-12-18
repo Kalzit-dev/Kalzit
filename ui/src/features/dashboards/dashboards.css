@@ -688,6 +688,12 @@
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
     overflow: hidden;
+    /*
+     * A layer of its own: the sticky parts inside a panel (a table's heading row, the graph's
+     * tools, all on --z-sticky) order only against each other, never against what lies over the
+     * canvas, such as the inspector's sheet (issue #637).
+     */
+    isolation: isolate;
   }
 
   /*
@@ -723,9 +729,32 @@
    * stays above it, so three panels across still show Edit.
    */
   @container panel-header (max-width: 16rem) {
-    .panel-card__mini,
-    .panel-card__size {
+    .panel-card__header .panel-card__mini,
+    .panel-card__header .panel-card__size {
       display: none;
+    }
+  }
+
+  /*
+   * The selected panel's header holds its size, Edit and Duplicate too. Where they and the notes
+   * beside the title (description, alert state, limit, live, badges) do not all fit (issue #637),
+   * one of them gives way, so the title keeps its room and the menu stays inside the card: with
+   * the inspector's sheet (wide screens, WIDE_QUERY in shell/sidebarState.ts) the notes, which
+   * the sheet shows; without it, on phones, the size and the mini toolbar, whose Edit and
+   * Duplicate the panel's menu holds too. Literals, as container conditions cannot read tokens.
+   */
+  @container panel-header (max-width: 20rem) {
+    @media (width > 48rem) {
+      .panel-card--selected .panel-card__header > :not(.panel-card__heading, .panel-card__actions) {
+        display: none;
+      }
+    }
+
+    @media not (width > 48rem) {
+      .panel-card__header .panel-card__mini,
+      .panel-card__header .panel-card__size {
+        display: none;
+      }
     }
   }
 
@@ -741,14 +770,21 @@
     gap: var(--space-2);
   }
 
+  /* While editing the title gives way, but never to nothing: a few letters and its ellipsis. */
   .panel-card--editing .panel-card__heading {
     flex: 1 1 auto;
+    min-width: calc(var(--font-size-sm) * 4);
   }
 
   .panel-card__title {
     min-width: 0;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
+  }
+
+  /* The selected panel's title, heavier (with the header's tint below, its selection mark). */
+  .panel-card--selected .panel-card__title {
+    font-weight: var(--font-weight-semibold);
   }
 
   /* A refresh keeps the last answer drawn; only the title quiets while the new one is on its way. */
@@ -813,24 +849,41 @@
     cursor: move;
   }
 
-  /*
-   * Dragging: the card follows the pointer through `translate` (set per frame by the drag), above
-   * the others; the placeholder shows the cell it lands in on release. Resizing grows the
-   * placeholder only.
-   */
   /* Its context menu is open (board ContextMenus086): the header quietly tinted, never a border. */
   .panel-card--menu .panel-card__header {
     background: var(--bg-hover);
   }
 
+  /*
+   * Dragging: the card follows the pointer through `translate` (set per frame by the drag), above
+   * the others; the placeholder shows the cell it lands in on release. Moved, the card keeps its
+   * header and size and leaves its content out until the drop; resized, only the placeholder
+   * stretches and the card is out of sight until the release. Either way the content is drawn
+   * once more, at the panel's final size. Hidden, not removed: the charts keep their state and
+   * their size, so nothing measures or draws during the drag.
+   */
   .panel-card--dragging {
     z-index: var(--z-sticky);
     box-shadow: var(--shadow-menu);
     will-change: translate;
   }
 
+  .panel-card--dragging > :not(.panel-card__header) {
+    visibility: hidden;
+  }
+
   .panel-card--resizing {
-    box-shadow: var(--shadow-menu);
+    visibility: hidden;
+  }
+
+  /*
+   * The hidden card takes its grip along: the resize cursor stays until the release. The card
+   * marks the page while it is resized (PanelCard), not `html:has()`: that made every node a key
+   * adds anywhere restyle the whole page.
+   */
+  html[data-panel-resizing],
+  html[data-panel-resizing] * {
+    cursor: nwse-resize;
   }
 
   /*
@@ -849,6 +902,19 @@
     border-radius: var(--radius-lg);
     background: var(--bg-hover);
     pointer-events: none;
+    /* Its title where the panel's title stands: quiet, cut with an ellipsis. */
+    display: grid;
+    grid-auto-rows: var(--size-panel-header);
+    align-content: start;
+    align-items: center;
+    min-width: 0;
+    padding: var(--space-1) var(--space-1) 0 var(--space-3);
+  }
+
+  .dash-placeholder__title {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
   }
 
   .panel-card__body {
@@ -915,11 +981,14 @@
     border-style: dashed;
   }
 
-  /* The selected panel while editing: a stronger neutral frame, never an accent colour. */
-  .panel-card--selected,
-  .panel-card--editing.panel-card--selected {
-    border-color: var(--border-strong);
-    border-style: solid;
+  /*
+   * The selected panel while editing: its header quietly tinted and its title heavier; the frame
+   * stays the quiet border of every panel (a transparent panel's dashed outline included), never
+   * a stronger or accent-coloured one. The hover tint, so the size badge on it (--bg-active)
+   * stays apart.
+   */
+  .panel-card--selected .panel-card__header {
+    background: var(--bg-hover);
   }
 
   /* The selected panel's size in grid units, quiet in its header, never over its content. */

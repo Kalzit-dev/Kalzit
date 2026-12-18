@@ -52,6 +52,8 @@ const KIT_SHEETS = [
   "components/avatar.css",
   "components/kbd.css",
   "components/toggletip.css",
+  "components/saveBar.css",
+  "components/stateStrip.css",
 ];
 
 function classesOf(selector: string): string[] {

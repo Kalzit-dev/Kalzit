@@ -80,6 +80,12 @@ flowchart TD
    (`ui/src/features/settings/releaseNotes`). The tag follows one full local CI run
    on the release commit (`tools/local-ci/run.sh --ref origin/main --full`). Releases
    are published on GitHub only.
+   Open findings block the release pull request: `tools/quality-open.sh <version>` lists the
+   rows in `docs/quality/**` marked "not fixed" whose target release is this version or an
+   earlier one. The release pull request shows its output empty, or each listed row moved to a
+   later release with a reason (in the findings file, in the same pull request); its review
+   agent runs the script. (It is not part of `tools/local-ci` yet: that needs a local gate and
+   the owner's approval.)
 10. **Security.** After each milestone release, two independent security reviews take place.
     Their fixes are normal pull requests.
 
@@ -94,7 +100,7 @@ flowchart LR
     LX[Linux environment<br/>WSL]
     CI["Local CI<br/>Windows and WSL"]
   end
-  subgraph GH["GitHub: MouseWerk/Kalzit"]
+  subgraph GH["GitHub: Kalzit-dev/Kalzit"]
     PR[Pull requests]
     MN[Protected main]
     RL["Releases: tag, assets, images"]
@@ -176,7 +182,7 @@ four setup steps and Explore with each result shape.
   visual builds set it, release builds never, and `ui/scripts/kit-gallery.mjs` fails a build that
   disagrees with its switch. The app's bundle is the same bytes either way. In development the
   page is `/src/kitGallery/index.html`.
-- **Where the baselines live.** In their own public repository, `MouseWerk/kalzit-visual`
+- **Where the baselines live.** In their own public repository, `Kalzit-dev/kalzit-visual`
   (`baselines/<width>/<screen>--<theme>.png`), so Kalzit's history does not carry every version
   of about a thousand pictures. Kalzit pins the commit it compares against in
   `ui/e2e/visual/baselines.lock` (repository and commit SHA). `npm run visual` fetches that
@@ -208,7 +214,7 @@ four setup steps and Explore with each result shape.
   `KALZIT_VISUAL_DISCOVER=1`, which lists every such text outside the known places in
   `ui/e2e/.output/visual-discover.jsonl`, and add the place to `ui/e2e/visual/stage.ts`.
 - **Updating baselines.** Only on purpose, as a pair of pull requests:
-  1. Clone `MouseWerk/kalzit-visual` beside the Kalzit checkout and run, on Linux (WSL works),
+  1. Clone `Kalzit-dev/kalzit-visual` beside the Kalzit checkout and run, on Linux (WSL works),
      `KALZIT_VISUAL_BASELINES=../../kalzit-visual npm run visual:update` in `ui/`; or on
      GitHub: `gh workflow run visual.yml --ref <branch> -f update=true` and copy the artifact
      `visual-baselines` into `baselines/` of the clone. Only the screens that changed are

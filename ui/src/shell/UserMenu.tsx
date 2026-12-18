@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { forgetAccountData, logout, type Me, meQuery } from "../api/auth";
 import { isApiError } from "../api/client";
 import { FormAlert } from "../components/FormAlert";
+import { Icon } from "../components/Icon";
 import { initialsOf } from "../components/initials";
 import {
   Menu,
@@ -134,6 +135,9 @@ export function UserMenu({
               {me.email}
             </span>
           </span>
+          <span className="user-button__chevron" aria-hidden="true">
+            <Icon name="chevronUpDown" />
+          </span>
           <span className="visually-hidden">{t("userMenu.label")}</span>
         </button>
 
@@ -189,7 +193,7 @@ export function UserMenu({
             ) : null}
             {/* The own account: name, password, sessions (settings, "Profile and language"). */}
             <Link
-              to="/settings/$section"
+              to="/account/$section"
               params={{ section: "profile" }}
               role="menuitem"
               tabIndex={-1}

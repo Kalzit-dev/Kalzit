@@ -6,7 +6,7 @@ Kalzit is one program, `kalzit`, with the web interface built in. On Linux, inst
 rpm package, which runs it as a systemd service; on Windows, install it as a service with the MSI
 package ([Windows](#windows)); or run it as a container image ([Docker](#docker)); or build the
 binary from source and run it directly or as a service (see the
-[README](../../README.md#quick-start) and "Running as a service" in
+[README](../../README.md#installation) and "Running as a service" in
 [ARCHITECTURE](../ARCHITECTURE.md#running-as-a-service)). After the installation, continue with
 [Getting started](getting-started.md). HTTPS, with your own certificate or one from Let's Encrypt,
 is described in [HTTPS and certificates](https.md).
@@ -26,14 +26,14 @@ release's signed manifest (`kalzit-<version>-manifest.json`), next to the binari
 ### Install
 
 Download the package for your processor from the
-[releases](https://github.com/MouseWerk/Kalzit/releases), then (on ARM, `arm64` in place of
+[releases](https://github.com/Kalzit-dev/Kalzit/releases), then (on ARM, `arm64` in place of
 `x64`):
 
 ```sh
 # Debian, Ubuntu
-sudo apt install ./kalzit-0.8.7-linux-x64.deb
+sudo apt install ./kalzit-0.8.8-linux-x64.deb
 # Fedora, RHEL, Rocky, Alma
-sudo dnf install ./kalzit-0.8.7-linux-x64.rpm
+sudo dnf install ./kalzit-0.8.8-linux-x64.rpm
 sudo systemctl enable --now kalzit
 ```
 
@@ -44,9 +44,9 @@ leaves new services off, so it is started with `systemctl enable --now kalzit`. 
 `sudo cat /var/lib/kalzit/setup-token.txt` works as well; [Getting started](getting-started.md)).
 
 To check a download against the signed manifest, compare its SHA-256 with the `installers` entry
-of the manifest (`sha256sum kalzit-0.8.7-linux-x64.deb`); `kalzit-sign verify --public-key <key>
---manifest kalzit-0.8.7-manifest.json --signature kalzit-0.8.7-manifest.json.sig --installer
-kalzit-0.8.7-linux-x64.deb` checks the manifest's signature too
+of the manifest (`sha256sum kalzit-0.8.8-linux-x64.deb`); `kalzit-sign verify --public-key <key>
+--manifest kalzit-0.8.8-manifest.json --signature kalzit-0.8.8-manifest.json.sig --installer
+kalzit-0.8.8-linux-x64.deb` checks the manifest's signature too
 ([updates](../operations/updates.md)).
 
 ### What the package installs
@@ -130,7 +130,7 @@ Kalzit cannot back PostgreSQL up for you: use `pg_dump`.
 ### Updates
 
 Installed from a package, the package manager owns `/usr/bin/kalzit`: **Administration**
-(Verwaltung) > **Updates** shows a new release with its notes and the command that installs it,
+(Verwaltung) > **Server** > **Updates** shows a new release with its notes and the command that installs it,
 and neither the web interface nor `kalzit update apply` replaces the program. Download the new
 package for the same processor and install it like the first one:
 
@@ -158,7 +158,7 @@ The `kalzit` account stays in both cases (`sudo userdel kalzit` removes it).
 
 ## Docker
 
-The image `ghcr.io/mousewerk/kalzit` is built for Linux on amd64 and arm64. On Windows and macOS it
+The image `ghcr.io/kalzit-dev/kalzit` is built for Linux on amd64 and arm64. On Windows and macOS it
 runs in Docker Desktop (on Windows with the WSL2 back end, which runs the Linux image).
 
 The image on ghcr.io is private: pulling it there, and checking its signature there, needs
@@ -166,17 +166,17 @@ The image on ghcr.io is private: pulling it there, and checking its signature th
 package; without one, ghcr.io answers 401. Everyone else takes the image from the release: every
 release from 0.7.4 on carries it as a file per processor, with a signed checksum file
 ([Loading the image from the release](#loading-the-image-from-the-release)). The commands below
-use the name `ghcr.io/mousewerk/kalzit:<tag>` either way; a loaded archive carries only its exact
+use the name `ghcr.io/kalzit-dev/kalzit:<tag>` either way; a loaded archive carries only its exact
 version as tag (`0.7.4`, not `0.7` or `latest`), so use that version in them (and as
 `KALZIT_VERSION` for Compose).
 
 | Tag | What it is |
 |---|---|
-| `0.8.7` | Exactly this release |
+| `0.8.8` | Exactly this release |
 | `0.8` | The newest release of 0.8 |
 | `latest` | The newest stable release (pre-releases such as `0.3.0-rc.1` only have their own tag) |
 
-Pin a version (`0.8.7` or `0.8`) for servers you depend on, so an update happens when you decide.
+Pin a version (`0.8.8` or `0.8`) for servers you depend on, so an update happens when you decide.
 
 ### Run
 
@@ -184,7 +184,7 @@ Pin a version (`0.8.7` or `0.8`) for servers you depend on, so an update happens
 docker run -d --name kalzit --restart unless-stopped \
   -p 3000:3000 \
   -v kalzit-data:/var/lib/kalzit \
-  ghcr.io/mousewerk/kalzit:0.8.7
+  ghcr.io/kalzit-dev/kalzit:0.8.8
 ```
 
 Kalzit listens on port 3000 in the container; publish it on any port of the host
@@ -241,7 +241,7 @@ docker run -d --name kalzit -p 3000:3000 \
   -v "$PWD/kalzit.toml:/etc/kalzit/kalzit.toml:ro" \
   -e KALZIT_SERVER_PUBLIC_URL=https://kalzit.example.com \
   -e KALZIT_LOG_FORMAT=json \
-  ghcr.io/mousewerk/kalzit:0.8.7
+  ghcr.io/kalzit-dev/kalzit:0.8.8
 ```
 
 The image sets no configuration of its own: the defaults apply (`server.http_addr`
@@ -350,14 +350,14 @@ same.
 ### Updates
 
 The built-in updater does not replace the program in a container: **Administration**
-(Verwaltung) > **Updates** shows that a release is available and says to update the image
+(Verwaltung) > **Server** > **Updates** shows that a release is available and says to update the image
 instead. Back up the volume (and the PostgreSQL database), then get the new version (with
 access to ghcr.io: `docker pull`; otherwise load the new release's archive as described in
 [Loading the image from the release](#loading-the-image-from-the-release)) and recreate the
 container:
 
 ```sh
-docker pull ghcr.io/mousewerk/kalzit:0.8.7   # needs docker login ghcr.io
+docker pull ghcr.io/kalzit-dev/kalzit:0.8.8   # needs docker login ghcr.io
 docker rm -f kalzit
 docker run -d --name kalzit ...   # the same command as before
 ```
@@ -384,7 +384,11 @@ cosign verify ghcr.io/mousewerk/kalzit:0.6.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-It prints the signed digest; pin that digest (`ghcr.io/mousewerk/kalzit@sha256:...`) where you want
+Releases up to 0.8.7 were signed as `MouseWerk/Kalzit`, later ones as `Kalzit-dev/Kalzit`: use the
+repository of the release you check in the identity. The images follow: up to 0.8.7 they stay at
+`ghcr.io/mousewerk/kalzit`, from 0.8.8 on they are published as `ghcr.io/kalzit-dev/kalzit`.
+
+It prints the signed digest; pin that digest (`ghcr.io/kalzit-dev/kalzit@sha256:...`) where you want
 exactly the checked image. A different image, or one built anywhere else, fails the check.
 
 The moving tags `latest` and `<major>.<minor>` (`0.6`) point at the image of a release, and that
@@ -415,7 +419,7 @@ needed):
 ```sh
 v=0.7.4   # the release you downloaded
 cosign verify-blob --bundle "kalzit-$v-image-SHA256SUMS.sigstore.json" \
-  --certificate-identity "https://github.com/MouseWerk/Kalzit/.github/workflows/release.yml@refs/tags/v$v" \
+  --certificate-identity "https://github.com/Kalzit-dev/Kalzit/.github/workflows/release.yml@refs/tags/v$v" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   "kalzit-$v-image-SHA256SUMS"
 sha256sum -c --ignore-missing "kalzit-$v-image-SHA256SUMS"
@@ -426,7 +430,7 @@ A checksum file signed for another version, or by anything but this workflow, fa
 command; a changed archive fails the second. cosign fetches Sigstore's trusted root once; on a
 machine without internet, run the check where cosign can reach it, or pass
 `--trusted-root <file>`. `docker load` and `podman load` then check each layer against the
-`rootfs.diff_ids` of the image's config, so the config digest stands for the whole image. The image is then there as `ghcr.io/mousewerk/kalzit:$v` (`0.7.4`), and the
+`rootfs.diff_ids` of the image's config, so the config digest stands for the whole image. The image is then there as `ghcr.io/kalzit-dev/kalzit:$v` (`0.7.4`), and the
 `docker run` and Compose commands in this section work with it once they use that exact version
 as the tag (`KALZIT_VERSION` for Compose).
 
@@ -442,7 +446,7 @@ tar -xzOf "$f" manifest.json | jq -e 'length == 1' > /dev/null && echo "one imag
 cfg=$(tar -xzOf "$f" manifest.json | jq -r '.[0].Config')
 tar -xzOf "$f" "$cfg" | sha256sum                                  # <hex>
 skopeo inspect --override-os linux --override-arch amd64 --config --raw \
-  "docker://ghcr.io/mousewerk/kalzit@$digest" | sha256sum   # the same <hex>
+  "docker://ghcr.io/kalzit-dev/kalzit@$digest" | sha256sum   # the same <hex>
 ```
 
 On ARM, use the arm64 archive and `arm64` in place of `amd64`. Without skopeo,
@@ -463,7 +467,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t kalzit .
 The build compiles the web interface and the server; the server is cross-compiled for the other
 architecture, so a multi-architecture build needs no emulation. Build arguments:
 `CARGO_BUILD_JOBS` limits the parallel compile jobs, `KALZIT_BUILD_COMMIT` and
-`KALZIT_BUILD_DATE` set what **Settings** > **About Kalzit** (Über Kalzit) shows (the build has no Git history).
+`KALZIT_BUILD_DATE` set what **Administration** > **Server** > **About Kalzit** (Über Kalzit) shows (the build has no Git history).
 
 ## Windows
 
@@ -474,7 +478,7 @@ without it.
 ### Installing with the MSI package
 
 1. Download `kalzit-<version>-windows-x64.msi` from the
-   [releases](https://github.com/MouseWerk/Kalzit/releases). Its SHA-256 is in
+   [releases](https://github.com/Kalzit-dev/Kalzit/releases). Its SHA-256 is in
    `kalzit-<version>-manifest.json` of the same release, which is signed with Kalzit's release
    key: `Get-FileHash kalzit-<version>-windows-x64.msi` must show the same value.
 2. Run it (it asks for administrator rights). The wizard shows the license (the AGPL, which you
@@ -581,8 +585,8 @@ instead. A new release can take a few days to appear in winget.
 Every setting is an MSI property:
 
 ```powershell
-msiexec /i kalzit-0.8.7-windows-x64.msi /qn /l*v kalzit-install.log PORT=8080 FIREWALL=1
-msiexec /i kalzit-0.8.7-windows-x64.msi /qn HTTPS=certificate HTTPSPORT=443 `
+msiexec /i kalzit-0.8.8-windows-x64.msi /qn /l*v kalzit-install.log PORT=8080 FIREWALL=1
+msiexec /i kalzit-0.8.8-windows-x64.msi /qn HTTPS=certificate HTTPSPORT=443 `
   CERTFILE="C:\certs\kalzit.pem" KEYFILE="C:\certs\kalzit.key" DATADIR="D:\Kalzit"
 ```
 
@@ -662,7 +666,7 @@ Do not mix the two ways: uninstall an MSI installation in Settings, Apps, and a
   the service. All settings are listed in the [README](../../README.md#configuration). Everyone on
   the computer may read the file, so put no secrets into it: give a PostgreSQL URL with a password
   in a file named by `KALZIT_DATABASE_URL_FILE` that only Administrators and the service may read.
-  Kalzit warns in its log and in **Settings** > **About Kalzit** (for server administrators) when
+  Kalzit warns in its log and in **Administration** > **Server** > **About Kalzit** (for server administrators) when
   `database.url` in the file holds a password.
 - The key for stored passwords is `secrets.key.dpapi` in the data folder, which only this
   computer can decrypt: back the data folder up as a whole ([Backup and restore](backup.md)),
@@ -674,7 +678,7 @@ Do not mix the two ways: uninstall an MSI installation in Settings, Apps, and a
   program is replaced, the service starts again; `kalzit.toml` and the data stay. The new version
   migrates the database on its first start, without the updater's backup and automatic return,
   so back up the data folder first ([Backup and restore](backup.md)). An older package than
-  the one installed is refused. The Updates page (Administration (Verwaltung) > Updates) tells you
+  the one installed is refused. The Updates page (Administration (Verwaltung) > Server > Updates) tells you
   when a release is out; it can also download and verify it for `kalzit update apply` from an
   elevated prompt (`Stop-Service Kalzit`, `& "C:\Program Files\Kalzit\kalzit.exe" update apply`,
   `Start-Service Kalzit`).

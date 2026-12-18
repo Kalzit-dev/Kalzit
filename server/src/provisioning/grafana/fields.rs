@@ -350,7 +350,7 @@ pub(super) fn thresholds(raw: &Value, notes: &mut Vec<ImportNote>) -> Option<Val
     (!steps.is_empty()).then(|| json!({ "mode": mode, "steps": steps }))
 }
 
-/// A mapping's result: its text and the tone of its colour.
+/// A mapping's result: its text and its colour, a tone or a free colour.
 fn mapped(result: &Value, out: &mut Value, colors: &mut bool) {
     if let Some(t) = result.get("text").and_then(Value::as_str).filter(|t| !t.is_empty()) {
         out["text"] = json!(truncate(t, MAX_TEXT_CHARS));
@@ -358,7 +358,8 @@ fn mapped(result: &Value, out: &mut Value, colors: &mut bool) {
     if let Some(c) = text(result, "color") {
         match color(&c) {
             Color::Tone(tone) => out["tone"] = json!(tone),
-            _ => *colors = true,
+            Color::Free(hex) => out["color"] = json!(hex),
+            Color::Transparent | Color::Unknown => *colors = true,
         }
     }
 }
@@ -729,7 +730,8 @@ impl Fields<'_> {
                 Color::Tone(tone) => {
                     out.insert("color".into(), json!(tone));
                 }
-                Color::Free(hex) if g.graph => {
+                // Every panel draws free colours.
+                Color::Free(hex) => {
                     out.insert("color".into(), json!(hex));
                 }
                 _ => notes.push(note("color_free", "a colour without a counterpart on this panel was dropped")),
@@ -1164,6 +1166,7 @@ mod tests {
                 json!({ "type": "value", "options": {
                     "b": { "text": "Bee", "color": "red", "index": 1 }, "a": { "text": "Ay", "color": "#123456", "index": 0 } } }),
                 json!({ "type": "range", "options": { "from": 0, "to": 10, "result": { "text": "low", "color": "green" } } }),
+                json!({ "type": "range", "options": { "from": 20, "to": 30, "result": { "text": "clear", "color": "transparent" } } }),
                 json!({ "type": "regex", "options": { "pattern": "^err", "result": { "text": "Error" } } }),
                 json!({ "type": "regex", "options": { "pattern": "(?=x)", "result": { "text": "x" } } }),
                 json!({ "type": "special", "options": { "match": "null", "result": { "text": "-" } } }),
@@ -1174,9 +1177,10 @@ mod tests {
         assert_eq!(
             m,
             vec![
-                json!({ "type": "value", "value": "a", "text": "Ay" }),
+                json!({ "type": "value", "value": "a", "text": "Ay", "color": "#123456" }),
                 json!({ "type": "value", "value": "b", "text": "Bee", "tone": "critical" }),
                 json!({ "type": "range", "from": 0.0, "to": 10.0, "text": "low", "tone": "ok" }),
+                json!({ "type": "range", "from": 20.0, "to": 30.0, "text": "clear" }),
                 json!({ "type": "regex", "pattern": "^err", "text": "Error" }),
                 json!({ "type": "value", "value": "1", "text": "On" }),
             ]

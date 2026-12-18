@@ -11,10 +11,46 @@ import { de, en } from "../i18n/catalogs";
  * with more than one Close; the test fails at its end (vitest.setup.ts), like the console guard.
  */
 
-const CONTROLS = 'button, [role="button"], a[href], [role="link"], [role="menuitem"]';
 const DIALOGS = '[role="dialog"], [role="alertdialog"], dialog[open]';
 /** The kit's close label in every UI language. */
 const CLOSE_NAMES = [en["common.dialog.close"], de["common.dialog.close"]];
+
+// The watcher below runs after every change of the page, so it asks each element directly
+// instead of through selectors: jsdom's selector engine cost the larger part of its time (a
+// sixth of the shortcuts help test, which ran past its 5 s under load). Each test is the
+// selector beside it, element by element.
+
+/** `[role="dialog"], [role="alertdialog"], dialog[open]` */
+function isDialog(element: Element): boolean {
+  const role = element.getAttribute("role");
+  return (
+    role === "dialog" ||
+    role === "alertdialog" ||
+    (element.localName === "dialog" && element.hasAttribute("open"))
+  );
+}
+
+/** `button, [role="button"], a[href], [role="link"], [role="menuitem"]` */
+function isControl(element: Element): boolean {
+  const role = element.getAttribute("role");
+  return (
+    role === "button" ||
+    role === "link" ||
+    role === "menuitem" ||
+    element.localName === "button" ||
+    (element.localName === "a" && element.hasAttribute("href"))
+  );
+}
+
+/** `[hidden], [inert]` on the element or an ancestor. */
+function inHiddenPart(element: Element): boolean {
+  for (let at: Element | null = element; at !== null; at = at.parentElement) {
+    if (at.hasAttribute("hidden") || at.hasAttribute("inert")) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** The element with this id: on the page, else near `from` (markup not on the page). */
 function byId(from: Element, id: string): Element | null {
@@ -68,9 +104,10 @@ function twoCloses(
   const names = new Set(closeNames.map((name) => name.toLowerCase()));
   const found: { title: string; count: number }[] = [];
   for (const dialog of candidates) {
-    const closes = Array.from(dialog.querySelectorAll(CONTROLS)).filter(
+    // The name first: of all controls only the few named Close are looked at further.
+    const closes = Array.from(dialog.getElementsByTagName("*")).filter(
       (control) =>
-        control.closest("[hidden], [inert]") === null && names.has(nameOf(control).toLowerCase()),
+        isControl(control) && names.has(nameOf(control).toLowerCase()) && !inHiddenPart(control),
     );
     if (closes.length > 1) {
       const titleId = dialog.getAttribute("aria-labelledby");
@@ -100,11 +137,13 @@ function collect(node: Node): void {
   if (!(node instanceof Element)) {
     return;
   }
-  if (node.matches(DIALOGS)) {
+  if (isDialog(node)) {
     dialogs.add(node);
   }
-  for (const dialog of Array.from(node.querySelectorAll(DIALOGS))) {
-    dialogs.add(dialog);
+  for (const element of Array.from(node.getElementsByTagName("*"))) {
+    if (isDialog(element)) {
+      dialogs.add(element);
+    }
   }
 }
 
@@ -120,7 +159,7 @@ function check(records: MutationRecord[]): void {
     }
   }
   for (const dialog of dialogs) {
-    if (!dialog.isConnected || !dialog.matches(DIALOGS)) {
+    if (!dialog.isConnected || !isDialog(dialog)) {
       dialogs.delete(dialog);
     }
   }

@@ -63,16 +63,21 @@ export function Tag(props: TagProps) {
     .filter((part) => part !== null)
     .join(" ");
   if (onToggle !== undefined) {
-    // The span's own attributes do not fit a button; a selectable tag takes only its title and data.
-    const { title, id } = rest;
+    // The span's own handlers do not fit a button; a selectable tag takes its title, id, data-*
+    // and aria-* attributes (aria-pressed stays its own).
+    const passed = Object.fromEntries(
+      Object.entries(rest).filter(
+        ([key]) =>
+          key === "title" || key === "id" || key.startsWith("data-") || key.startsWith("aria-"),
+      ),
+    );
     return (
       <button
+        {...passed}
         type="button"
         className={classes}
         aria-pressed={selected === true}
         disabled={disabled === true}
-        title={title}
-        id={id}
         onClick={() => onToggle(selected !== true)}
       >
         {children}

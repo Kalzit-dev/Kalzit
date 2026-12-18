@@ -7,7 +7,6 @@
   "auth/RegisterPage.tsx": ["access", "core", "serverAdmin"],
   "auth/ResetPasswordPage.tsx": ["access", "core"],
   "auth/SetupPage.tsx": ["access", "core", "security"],
-  "features/admin/AdminLayout.tsx": ["admin"],
   "features/admin/org/AuditPage.tsx": ["admin", "analysis", "core", "serverAdmin", "toolbar"],
   "features/admin/org/MembersPage.tsx": ["admin", "core", "security"],
   "features/admin/org/ReadPages.tsx": [
@@ -31,7 +30,7 @@
     "toolbar"
   ],
   "features/admin/org/TeamsPage.tsx": ["admin", "core"],
-  "features/admin/server/InstancesPage.tsx": ["admin"],
+  "features/admin/server/InstancesPage.tsx": ["admin", "core"],
   "features/admin/server/OrgPage.tsx": [
     "admin",
     "core",
@@ -192,8 +191,8 @@
     "toolbar"
   ],
   "features/dashboards/PlaylistsPage.tsx": ["core", "dashboards", "playlists"],
-  "features/dashboards/RangePopover.tsx": ["dashboards", "toolbar"],
-  "features/dashboards/TrashPage.tsx": ["dashboards"],
+  "features/dashboards/RangePopover.tsx": ["core", "dashboards", "toolbar"],
+  "features/dashboards/TrashPage.tsx": ["core", "dashboards"],
   "features/dashboards/VariableDependencies.tsx": ["dashboards", "dependencies"],
   "features/dashboards/VersionsPage.tsx": ["dashboards", "toolbar"],
   "features/datasources/DataSourceEdit.tsx": [
@@ -260,7 +259,7 @@
     "sso",
     "toolbar"
   ],
-  "features/plugins/apps/PluginAppCard.tsx": ["apps", "plugins"],
+  "features/plugins/apps/PluginAppCard.tsx": ["apps", "core", "plugins"],
   "features/plugins/apps/parts.tsx": ["apps"],
   "features/provisioning/GrafanaImportPage.tsx": [
     "admin",
@@ -270,7 +269,7 @@
     "libraryPanels",
     "provisioning"
   ],
-  "features/provisioning/ImportReport.tsx": ["admin", "dashboards", "provisioning"],
+  "features/provisioning/ImportReport.tsx": ["admin", "core", "dashboards", "provisioning"],
   "features/provisioning/ManagedBadge.tsx": ["dashboards", "provisioning"],
   "features/provisioning/ProvisioningPage.tsx": ["admin", "core", "dashboards", "provisioning"],
   "features/reports/ReportEditorPage.tsx": ["admin", "core", "dashboards", "reports", "toolbar"],

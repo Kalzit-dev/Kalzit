@@ -304,7 +304,7 @@
   },
   "features/dashboards/RangePopover.tsx": {
     "button": 3,
-    "input": 3,
+    "input": 2,
     "role=dialog": 1
   },
   "features/dashboards/SaveDialogs.tsx": {
@@ -469,9 +469,6 @@
   },
   "features/security/SecondFactorStep.tsx": {
     "button": 2
-  },
-  "features/settings/AboutSection.tsx": {
-    "input": 1
   },
   "features/settings/AcmeSection.tsx": {
     "input": 2,

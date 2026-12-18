@@ -24,10 +24,6 @@
   }
 
   /*
-   * The remove button: the icon alone, in the tag's text color. Its focus ring is the page's
-   * neutral one (base.css), only from the keyboard.
-   */
-  /*
    * A tag that can be chosen (a toggle button): the same pill, with a hover tint; chosen, a quiet
    * neutral fill and a stronger weight and text color, never an accent frame or a glow.
    */
@@ -61,6 +57,10 @@
     }
   }
 
+  /*
+   * The remove button: the icon alone, in the tag's text color. Its focus ring is the page's
+   * neutral one (base.css), only from the keyboard.
+   */
   .tag__remove {
     display: inline-grid;
     place-items: center;

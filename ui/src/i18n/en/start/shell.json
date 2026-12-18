@@ -108,6 +108,8 @@
   "shell.setup.title": "First steps",
   "shell.setup.progress": "{done} of {total} done",
   "shell.setup.dismiss": "Hide first steps",
+  "shell.setup.count": "{done}/{total}",
+  "shell.setup.fold": "Collapse first steps",
   "shell.setup.datasource": "Add a data source",
   "shell.setup.datasourceAction": "Connect a database",
   "shell.setup.dashboard": "Create a dashboard",

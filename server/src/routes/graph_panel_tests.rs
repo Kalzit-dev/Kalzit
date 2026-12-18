@@ -349,6 +349,7 @@ async fn a_report_draws_a_large_graph_as_its_saved_groups() {
         title: "Wer kauft was".into(),
         kind: "network".into(),
         options,
+        field_config: Value::Null,
         unit: None,
         content: Content::Results(Results { graphs: vec![("A".into(), graph.clone())], ..Results::default() }),
     };

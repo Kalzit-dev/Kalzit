@@ -1,8 +1,9 @@
 /**
  * Glitch sentinels: what every e2e test watches besides its own assertions (the fixture in
  * support/test.ts). A probe in every document records layout shifts, long animation frames,
- * focus falling to `<body>`, scroll jumps and error toasts; the fixture records the requests that
- * change data. The judging is plain functions here, so unit tests can feed them records
+ * focus falling to `<body>`, scroll jumps, error toasts, failed chunk loads and an empty page after
+ * a navigation; the fixture records the requests that change data and the app's files the server
+ * did not find. The judging is plain functions here, so unit tests can feed them records
  * (glitches.test.ts). How to use, read and extend them: e2e/README.md, "Glitch sentinels".
  *
  * The sentinels report; a category fails tests only once it gates (glitch-policy.ts), and it may
@@ -16,6 +17,8 @@ export const CATEGORIES = [
   "scroll-jump",
   "error-toast",
   "duplicate-request",
+  "chunk-load-failed",
+  "blank-main",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -48,6 +51,12 @@ export const THRESHOLDS = {
   focusSettleMs: 100,
   /** The same state-changing request twice within this time is a duplicate. */
   duplicateWindowMs: 1000,
+  /**
+   * How long after a navigation (a new document or a route change) the page has to show
+   * something: `main` (or the body, on pages without one) with visible text or a picture.
+   * Far above a page that loads its part and its data on a busy machine.
+   */
+  blankMainMs: 4000,
 } as const;
 
 /**
@@ -113,7 +122,20 @@ export type Probe = { doc: string; seq: number; at: number; url: string } & (
   | { type: "focus-lost"; from: string; scope: string }
   | { type: "scroll"; target: string; from: number; to: number }
   | { type: "toast"; text: string; error: boolean }
+  /** A part of the app that did not load: a 404 under /assets/, a failed import or preload. */
+  | { type: "chunk"; text: string }
+  /** `main` (or the body) empty a while after a navigation. */
+  | { type: "blank"; scope: string }
 );
+
+/**
+ * The file a chunk failure names, without its content hash (`SettingsLayout-Ab12cd34.js` is
+ * `SettingsLayout.js`), so the key repeats across builds.
+ */
+export function chunkName(text: string): string {
+  const file = /\/assets\/([\w.-]+?)(?:-[\w-]{8})?\.(js|css)\b/.exec(text);
+  return file === null ? stableText(text) : `${file[1]}.${file[2]}`;
+}
 
 export interface Request {
   method: string;
@@ -286,6 +308,22 @@ export function findGlitches(probes: readonly Probe[], requests: readonly Reques
             url: probe.url,
           });
         }
+        break;
+      case "chunk":
+        found.push({
+          category: "chunk-load-failed",
+          key: `chunk-load-failed ${route} ${chunkName(probe.text)}`,
+          detail: `a part of the app did not load: ${probe.text.slice(0, 160)}`,
+          url: probe.url,
+        });
+        break;
+      case "blank":
+        found.push({
+          category: "blank-main",
+          key: `blank-main ${route} ${probe.scope}`,
+          detail: `${probe.scope} shows nothing ${THRESHOLDS.blankMainMs} ms after a navigation`,
+          url: probe.url,
+        });
         break;
       case "toast":
         if (probe.error) {
@@ -617,15 +655,58 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
   ]) {
     addEventListener(type, input, { capture: true, passive: true });
   }
+  // An empty page a while after a navigation: `main` (or the body) without text or a picture.
+  let blankTimer: ReturnType<typeof setTimeout> | undefined;
+  const checkBlank = () => {
+    clearTimeout(blankTimer);
+    blankTimer = setTimeout(() => {
+      if (document.visibilityState !== "visible" || document.body === null) {
+        return;
+      }
+      const main = document.querySelector("main");
+      const scope = main ?? document.body;
+      // innerText leaves out what is hidden; textContent where there is no layout (jsdom).
+      // biome-ignore lint/performance/useDomNodeTextContent: hidden text does not count as shown
+      const text = (scope.innerText ?? scope.textContent ?? "").trim();
+      const picture = scope.querySelector("img, canvas, svg, video, iframe");
+      if (text === "" && picture === null) {
+        emit({ type: "blank", at: performance.now(), scope: main === null ? "body" : "main" });
+      }
+    }, limits.blankMainMs);
+  };
+  addEventListener("DOMContentLoaded", checkBlank);
   for (const method of ["pushState", "replaceState"] as const) {
     const original = history[method];
     history[method] = function (this: History, ...args: Parameters<History["pushState"]>) {
       lastNavigation = performance.now();
+      checkBlank();
       return original.apply(this, args);
     };
   }
   addEventListener("popstate", () => {
     lastNavigation = performance.now();
+    checkBlank();
+  });
+
+  // Parts of the app that did not load: Vite's preload helper reports a failed preload (a CSS
+  // file first) as `vite:preloadError`; a failed import rejects with the browser's message.
+  const CHUNK_FAILURE =
+    /dynamically imported module|Unable to preload|Importing a module script failed|error loading dynamically imported/i;
+  addEventListener("vite:preloadError", (event) => {
+    const payload = (event as Event & { payload?: { message?: string } }).payload;
+    emit({ type: "chunk", at: performance.now(), text: `preload: ${payload?.message ?? ""}` });
+  });
+  addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason as { message?: string } | undefined;
+    const text = String(reason?.message ?? reason ?? "");
+    if (CHUNK_FAILURE.test(text)) {
+      emit({ type: "chunk", at: performance.now(), text });
+    }
+  });
+  addEventListener("error", (event) => {
+    if (typeof event.message === "string" && CHUNK_FAILURE.test(event.message)) {
+      emit({ type: "chunk", at: performance.now(), text: event.message });
+    }
   });
   addEventListener("hashchange", () => {
     lastNavigation = performance.now();

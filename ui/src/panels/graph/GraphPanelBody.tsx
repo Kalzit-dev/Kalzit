@@ -2426,14 +2426,10 @@ export function GraphPanelBody({
   const [rowWrap, setRowWrap] = useState(false);
   const { measure: measureTools, width: toolsWidth, height: toolsHeight } = useBoxSize();
   const minimapSize = useBoxSize();
-  // The folded minimap's button, for the corner kept free: in a small panel it sits in the corner
-  // itself, otherwise at the top of the minimap's place. The open minimap has its fixed size.
+  // The folded minimap's button, for the corner kept free: it sits in the corner itself. The open
+  // minimap has its fixed size.
   const foldedWidth = minimapOpen ? 0 : minimapSize.width;
-  const foldedHeight = minimapOpen
-    ? 0
-    : minimapSmall
-      ? minimapSize.height
-      : Math.max(minimapSize.height, MINIMAP_HEIGHT);
+  const foldedHeight = minimapOpen ? 0 : minimapSize.height;
   // No node is placed under the open search box (top left) or the minimap, open or folded to its
   // button (bottom right).
   const keepOut = useMemo<KeepOut[]>(
@@ -3015,9 +3011,10 @@ export function GraphPanelBody({
   }
 
   // The quick actions: inside the selection bar while two or more are chosen, alone otherwise.
-  const quickBar =
+  const quickBar = (floating: boolean) =>
     quick === null ? null : (
       <QuickBar
+        floating={floating}
         quick={quick}
         chosen={chosenIds}
         caption={(id) => {
@@ -3532,20 +3529,19 @@ export function GraphPanelBody({
                   <SelectionBar
                     text={selectionText(selected, selectedEdges.size)}
                     only={only}
-                    quick={quickBar}
+                    quick={quickBar(false)}
                     onInvert={invertSelection}
                     onHide={hideSelection}
                     onOnly={toggleOnly}
                   />
                 ) : (
-                  quickBar
+                  quickBar(true)
                 )}
               </div>
               <Minimap
                 canvas={canvasRef}
                 ready={canvasReady}
                 open={minimapOpen}
-                small={minimapSmall}
                 measure={minimapSize.measure}
                 onToggle={() => setMinimap(!minimapOpen)}
               />

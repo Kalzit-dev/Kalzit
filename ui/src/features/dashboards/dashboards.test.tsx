@@ -843,6 +843,26 @@ describe("editing a dashboard", () => {
     }
   });
 
+  it("marks the page only while a panel is resized, for the resize cursor", async () => {
+    setup();
+    const { user } = renderApp("/dashboards/d-sales");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const grip = panelOf("Orders").querySelector(".panel-card__resize") as HTMLElement;
+    const root = document.documentElement;
+    expect(root.hasAttribute("data-panel-resizing")).toBe(false);
+    fireEvent.pointerDown(grip, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { buttons: 1, pointerId: 1, clientX: 300, clientY: 10 });
+    await waitFor(() => expect(root.hasAttribute("data-panel-resizing")).toBe(true));
+    fireEvent.pointerUp(window, { button: 0, pointerId: 1, clientX: 300, clientY: 10 });
+    await waitFor(() => expect(root.hasAttribute("data-panel-resizing")).toBe(false));
+    // Moving a panel is not resizing it: the page keeps its cursors.
+    const header = panelOf("Orders").querySelector(".panel-card__header") as HTMLElement;
+    fireEvent.pointerDown(header, { button: 0, buttons: 1, pointerId: 2, clientX: 10 });
+    fireEvent.pointerMove(window, { buttons: 1, pointerId: 2, clientX: 300 });
+    expect(root.hasAttribute("data-panel-resizing")).toBe(false);
+    fireEvent.pointerUp(window, { button: 0, pointerId: 2, clientX: 300 });
+  });
+
   it("stays in edit mode after Save, with nothing left unsaved", async () => {
     const server = setup("editor");
     const { user } = renderApp("/dashboards/d-sales");
@@ -1199,6 +1219,30 @@ describe("rights and refusals", () => {
     expect(await screen.findByRole("dialog", { name: title })).toBeTruthy();
   });
 
+  it.each([
+    ["the right to change it", ["folders:write"], true, false],
+    ["the right to manage its access", ["folders:permissions"], false, true],
+    ["both rights", ["folders:write", "folders:permissions"], true, true],
+  ])("shows a folder's actions to a role with %s", async (_, rights, writes, manages) => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: asRole("custom"),
+      rolePermissions: { custom: ["dashboards:read", "folders:read", ...rights] },
+    });
+    addFolder(server.areas.dashboards, "f-ops", "Operations");
+    const { user } = renderApp("/dashboards?folder=f-ops");
+    await screen.findByRole("heading", { level: 2, name: /Operations/ });
+    const shown = (name: string) => screen.queryByRole("button", { name }) !== null;
+    expect(shown("Rename or move…")).toBe(writes);
+    expect(shown("Delete folder…")).toBe(writes);
+    expect(screen.queryByRole("checkbox") !== null).toBe(writes && manages);
+    expect(shown("Access…")).toBe(manages);
+    if (manages) {
+      await user.click(screen.getByRole("button", { name: "Access…" }));
+      expect(await screen.findByRole("dialog", { name: "Access to “Operations”" })).toBeTruthy();
+    }
+  });
+
   it("offers no access dialog to a viewer without the right to share", async () => {
     setup("viewer");
     const { user } = renderApp("/dashboards/d-sales");
@@ -1347,9 +1391,19 @@ describe("performance budget", () => {
       setup("viewer", panels);
       const start = performance.now();
       const { view } = renderApp("/dashboards/d-sales");
-      await waitFor(() => expect(screen.getAllByText("Grace")).toHaveLength(20), {
-        timeout: 10_000,
-      });
+      // The wait checks after every change of the page, and that check was inside the measured
+      // time: a text query over all 20 panels each time, two thirds of the whole. The page's
+      // text holding 20 "Grace" comes first (a necessary condition, read in one pass), the
+      // query itself only then; what counts as done is unchanged.
+      await waitFor(
+        () => {
+          if ((document.body.textContent ?? "").split("Grace").length - 1 < 20) {
+            throw new Error("not all 20 panels show their data yet");
+          }
+          expect(screen.getAllByText("Grace")).toHaveLength(20);
+        },
+        { timeout: 10_000 },
+      );
       best = Math.min(best, performance.now() - start);
       view.unmount();
     }

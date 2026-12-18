@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "../../components/Button";
 import { FieldError } from "../../components/Field";
+import { TableScroll } from "../../components/Table";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
@@ -75,49 +76,51 @@ export function PolicyRoutes({
         <FieldError announce={false}>{alertingErrorText(t, check.error)}</FieldError>
       ) : (
         <div className="alert-table-wrap">
-          <table className="alert-table alert-table--compact">
-            <thead>
-              <tr>
-                <th scope="col">{t("alerting.preview.instance")}</th>
-                <th scope="col">{t("alerting.routing.way")}</th>
-                <th scope="col">{t("alerting.routing.to")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(check.data?.items ?? []).map((item, index) => {
-                const own = instances?.[index]?.labels ?? {};
-                return (
-                  <tr key={labelPairs(item.labels).join(",")}>
-                    <td className="alert-mono-cell">
-                      {labelPairs(own).join(", ") || t("alerting.preview.wholeRule")}
-                    </td>
-                    <td>
-                      {item.routes.map((route) => (
-                        <span key={route.policyId} className="alert-way">
-                          {route.path.map((step) => step.name).join(" › ")}
-                        </span>
-                      ))}
-                    </td>
-                    <td>
-                      {item.routes.map((route) =>
-                        route.delivers ? (
-                          <ContactChips
-                            key={route.policyId}
-                            ids={route.contactPointIds}
-                            points={points}
-                          />
-                        ) : (
-                          <span key={route.policyId} className="alert-warn-text">
-                            {t("alerting.policies.notDelivered")}
+          <TableScroll title={t("alerting.routing.label")}>
+            <table className="alert-table alert-table--compact">
+              <thead>
+                <tr>
+                  <th scope="col">{t("alerting.preview.instance")}</th>
+                  <th scope="col">{t("alerting.routing.way")}</th>
+                  <th scope="col">{t("alerting.routing.to")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(check.data?.items ?? []).map((item, index) => {
+                  const own = instances?.[index]?.labels ?? {};
+                  return (
+                    <tr key={labelPairs(item.labels).join(",")}>
+                      <td className="alert-mono-cell">
+                        {labelPairs(own).join(", ") || t("alerting.preview.wholeRule")}
+                      </td>
+                      <td>
+                        {item.routes.map((route) => (
+                          <span key={route.policyId} className="alert-way">
+                            {route.path.map((step) => step.name).join(" › ")}
                           </span>
-                        ),
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        ))}
+                      </td>
+                      <td>
+                        {item.routes.map((route) =>
+                          route.delivers ? (
+                            <ContactChips
+                              key={route.policyId}
+                              ids={route.contactPointIds}
+                              points={points}
+                            />
+                          ) : (
+                            <span key={route.policyId} className="alert-warn-text">
+                              {t("alerting.policies.notDelivered")}
+                            </span>
+                          ),
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
       {check.data?.truncated === true ? (

@@ -25,6 +25,9 @@ function orgNameKey(userId: string): string {
  * membership (`viaServerAdmin`); losing the role falls back to the first membership (board
  * Access084, frame 6).
  */
+/** The organizations a server admin works in without a membership, by id. */
+const viaServerAdmin = new Map<string, OrgMembership>();
+
 export function currentOrgOf(me: Me): OrgMembership | undefined {
   const chosen = readPreference(orgKey(me.id));
   const member = me.orgs.find((org) => org.id === chosen);
@@ -36,7 +39,21 @@ export function currentOrgOf(me: Me): OrgMembership | undefined {
       me.serverAdminOrgs?.find((org) => org.id === chosen)?.name ??
       readPreference(orgNameKey(me.id));
     if (name !== null && name !== "") {
-      return { id: chosen, name, role: "owner", roleName: "owner", viaServerAdmin: true };
+      // The same object while id and name stay, so hooks and memos that depend on it do not see
+      // a new organization on every render.
+      const known = viaServerAdmin.get(chosen);
+      if (known?.name === name) {
+        return known;
+      }
+      const opened: OrgMembership = {
+        id: chosen,
+        name,
+        role: "owner",
+        roleName: "owner",
+        viaServerAdmin: true,
+      };
+      viaServerAdmin.set(chosen, opened);
+      return opened;
     }
   }
   return me.orgs[0];
@@ -87,7 +104,10 @@ export function useOrgPermissions(): OrgPermissions {
   return orgPermissionsOf(
     query.data?.permissions,
     me.isServerAdmin,
-    org === undefined || query.data !== undefined || query.isError,
+    // A failure counts as an answer for good: a page mounted because of it refetches the query,
+    // which is "pending" again meanwhile (`isError` false), and a page that gives way to the
+    // wait would unmount and mount again without end.
+    org === undefined || query.data !== undefined || query.isError || query.errorUpdateCount > 0,
   );
 }
 

@@ -94,6 +94,8 @@ interface DashboardToolbarProps {
   actions: ToolbarActions;
   /** Outside edit mode: the "View" menu (on a phone its entries are in the overflow menu). */
   view?: ToolbarView | undefined;
+  /** While editing: whether panels snap to the grid when moved or resized, and the switch. */
+  snap?: { on: boolean; onToggle: () => void } | undefined;
   /** Pin to the sidebar, once the pins are loaded. */
   pin?: DashboardPin | undefined;
   /** While editing on a wide screen: the Add button with its popover (AddPopover.tsx). */
@@ -142,6 +144,7 @@ export function DashboardToolbar({
   refreshing = false,
   actions,
   view,
+  snap,
   pin,
   add,
   panelView,
@@ -253,6 +256,18 @@ export function DashboardToolbar({
         onSelect: actions.kiosk,
       },
       { key: "tv", label: t("dashboardTools.view.tv"), icon: "screen", onSelect: actions.tv },
+    );
+  }
+  if (editing && snap !== undefined) {
+    more.push(
+      {
+        key: "snap",
+        kind: "checkbox",
+        label: t("toolbar.snap"),
+        checked: snap.on,
+        onSelect: snap.onToggle,
+      },
+      { key: "snap-sep", kind: "separator" },
     );
   }
   more.push(

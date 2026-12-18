@@ -2,7 +2,12 @@ import { RELEASES } from "virtual:kalzit-release-notes";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { fetchOwnFile } from "../../../api/client";
+import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
+import { Disclosure } from "../../../components/Disclosure";
+import { Hint } from "../../../components/Hint";
+import { Notice } from "../../../components/Notice";
+import { Skeleton } from "../../../components/Skeleton";
 import type { Block, Inline } from "../../../handbook/markdown";
 import { HandbookLink, type HandbookSlug } from "../../../help/handbook";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
@@ -11,11 +16,6 @@ import type { ReleaseNotes as Notes, ReleaseSectionKind } from "./parse";
 import "../settings.css";
 
 /**
- * The release notes on the About page: this version open, the earlier ones below, each closed
- * until it is opened. The notes are part of the bundle (./plugin.ts), so they show without the
- * internet; each version's notes are a file of their own, fetched when they are first shown.
- * The notes are written in English and shown as written; the frame around them is translated.
- *
  * The notes are drawn by the small renderer below, not by the handbook's `Blocks`
  * (src/handbook/Article.tsx): that one resolves links through src/handbook/content.ts, which
  * holds the handbook's whole page index (about 14.5 kB gzip), and it brings handbook.css (3.4 kB
@@ -38,37 +38,67 @@ const SECTION_TITLE: Record<ReleaseSectionKind, MessageKey> = {
   fixed: "handbook.releaseNotes.fixed",
 };
 
+/** How many earlier versions show before "Ältere Versionen zeigen" (board About088, D4). */
+export const EARLIER_SHOWN = 5;
+
+/** The points of a section: the items of its lists at the top level, else its blocks (D4). */
+export function countItems(blocks: readonly Block[]): number {
+  const items = blocks.reduce(
+    (sum, block) => sum + (block.type === "list" ? block.items.length : 0),
+    0,
+  );
+  return items > 0 ? items : blocks.length;
+}
+
+/**
+ * The release notes on the About page (board About088, frame 5): this version's lead open with
+ * "Verbessert" and "Behoben" folded under their count, the five earlier versions before it as
+ * closed lines, the rest behind "Ältere Versionen zeigen". The notes are part of the bundle
+ * (./plugin.ts), so they show without the internet; each version's notes are a file of their own,
+ * fetched when they are first shown. They are written in English and shown as written; the frame
+ * around them is translated.
+ */
 export default function ReleaseNotes() {
   const { language, t } = useI18n();
   const id = useId();
+  const [all, setAll] = useState(false);
   const [current, ...earlier] = RELEASES;
+  const shown = all ? earlier : earlier.slice(0, EARLIER_SHOWN);
   return (
     <div className="about-notes">
-      {language === "en" ? null : (
-        <p className="about-text">{t("handbook.releaseNotes.english")}</p>
-      )}
       {current === undefined ? null : (
         <section className="about-notes__current" aria-labelledby={id}>
-          <h4 id={id} className="about-card__subtitle">
-            {t("handbook.releaseNotes.current", { version: current.version })}
-          </h4>
+          <h3 id={id} className="about-notes__title">
+            {t("handbook.releaseNotes.version", { version: current.version })}{" "}
+            <Badge tone="quiet">{t("handbook.releaseNotes.thisVersion")}</Badge>
+          </h3>
           <NotesBody release={current} />
         </section>
       )}
       {earlier.length === 0 ? null : (
         <section className="about-notes__earlier" aria-labelledby={`${id}-earlier`}>
-          <h4 id={`${id}-earlier`} className="about-card__subtitle">
+          <h3 id={`${id}-earlier`} className="about-notes__title">
             {t("handbook.releaseNotes.earlier")}
-          </h4>
+          </h3>
           <ul className="about-notes__list">
-            {earlier.map((release) => (
+            {shown.map((release) => (
               <li key={release.version}>
                 <EarlierVersion release={release} />
               </li>
             ))}
           </ul>
+          {shown.length < earlier.length ? (
+            <div>
+              <Button size="small" variant="ghost" onClick={() => setAll(true)}>
+                {t("handbook.releaseNotes.older")}
+              </Button>
+            </div>
+          ) : null}
         </section>
       )}
+      <Hint>
+        {t(language === "en" ? "handbook.releaseNotes.offline" : "handbook.releaseNotes.english")}
+      </Hint>
     </div>
   );
 }
@@ -78,15 +108,14 @@ function EarlierVersion({ release }: { release: Release }) {
   const { t } = useI18n();
   const [opened, setOpened] = useState(false);
   return (
-    <details
-      className="about-notes__version"
-      onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
+    <Disclosure
+      summary={t("handbook.releaseNotes.version", { version: release.version })}
+      onToggle={(open) => {
+        if (open) setOpened(true);
       }}
     >
-      <summary>{t("handbook.releaseNotes.version", { version: release.version })}</summary>
       {opened ? <NotesBody release={release} /> : null}
-    </details>
+    </Disclosure>
   );
 }
 
@@ -101,33 +130,57 @@ function NotesBody({ release }: { release: Release }) {
   });
   if (notes.isError) {
     return (
-      <div className="about-notes__failed">
-        <p className="about-text" role="alert">
-          {t("handbook.releaseNotes.failed", { version: release.version })}
-        </p>
-        <Button size="small" onClick={() => void notes.refetch()}>
-          {t("common.retry")}
-        </Button>
-      </div>
+      <Notice
+        className="about-notes__failed"
+        role="alert"
+        actions={
+          <Button size="small" onClick={() => void notes.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        {t("handbook.releaseNotes.failed", { version: release.version })}
+      </Notice>
     );
   }
   if (notes.data === undefined) {
     return (
-      <p className="about-text" role="status">
-        {t("handbook.releaseNotes.loading")}
-      </p>
+      <div className="about-notes__body" aria-busy="true">
+        <Skeleton lines={3} />
+      </div>
     );
   }
   const { lead, sections } = notes.data;
   return (
-    <div className="about-notes__body" lang="en">
-      <Blocks blocks={lead} />
-      {sections.map((section) => (
-        <div key={section.kind} className="about-notes__section">
-          <h5 className="about-notes__heading">{t(SECTION_TITLE[section.kind])}</h5>
-          <Blocks blocks={section.blocks} />
-        </div>
-      ))}
+    <div className="about-notes__body">
+      <div className="about-notes__text" lang="en">
+        <Blocks blocks={lead} />
+      </div>
+      {sections.map((section) => {
+        const count = countItems(section.blocks);
+        return (
+          <Disclosure
+            key={section.kind}
+            summary={
+              <>
+                {t(SECTION_TITLE[section.kind])}{" "}
+                <Badge tone="quiet">
+                  {t(
+                    count === 1 ? "handbook.releaseNotes.itemsOne" : "handbook.releaseNotes.items",
+                    {
+                      count,
+                    },
+                  )}
+                </Badge>
+              </>
+            }
+          >
+            <div className="about-notes__text about-notes__section" lang="en">
+              <Blocks blocks={section.blocks} />
+            </div>
+          </Disclosure>
+        );
+      })}
     </div>
   );
 }

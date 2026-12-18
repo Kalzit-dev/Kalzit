@@ -32,8 +32,8 @@ where it is more specific.
 - Positioning: a platform for visualizing and analyzing data in general, not only monitoring.
 - UI wording: "Explore" stays untranslated in German; "Start" for Home, "Verwaltung" for
   Administration. The UI palette is retuned to Kalzit together with the website.
-- Repositories live in the MouseWerk organization: `MouseWerk/Kalzit` (public, AGPL) and the website
-  in its own private repository `MouseWerk/kalzit-website` (Astro; bento grid with live mini-demos,
+- Repositories live in the Kalzit-dev organization (moved from MouseWerk on 13 Dec 2026; the GitHub project board stays in MouseWerk, as do other unrelated repos such as `MouseWerk/sqlx`): `Kalzit-dev/Kalzit` (public, AGPL) and the website
+  in its own private repository `Kalzit-dev/kalzit-website` (Astro; bento grid with live mini-demos,
   full creative freedom including the hero; no company logo strips, no invented figures, honesty
   captions on product visuals; root path, intended domain kalzit.dev; hosting decided later).
 - Viewers run only the stored queries of dashboards they may read; free queries need
@@ -67,9 +67,10 @@ where it is more specific.
   0.8.1-0.8.4: canvas first, then algorithms, pattern builder and TigerGraph parity, time and
   explorations; 0.8.5 is a TigerGraph patch from main (owner decision 2026-12-06); 0.8.6 is a
   whole-UI fix-and-polish release (owner decision 2026-11-30: every screen, hover and button, no
-  new features; released); 0.8.7 network profiles and graph scale (released); then 0.8.8
-  graph alerts, AI, the second settings board and the Jira fixes; 0.8.9 the move to CSS layers
-  and the `@kalzit/ui` kit with the German text pass).
+  new features; released); 0.8.7 network profiles and graph scale (released); 0.8.8 graph alert
+  measures, the second settings board, the About page and the Jira fixes (released; the AI for
+  graphs moved on); 0.8.9 the AI for graphs and the move to CSS layers and the `@kalzit/ui` kit
+  with the German text pass).
   Algorithms run in the database's library where there is one (read-only, on the result's
   subgraph), otherwise in Kalzit, with equivalent results; large graphs stay on Sigma with server
   aggregation, streaming and level of detail; no write-back.
@@ -165,17 +166,17 @@ skip or weaken a test.
   Finish M7 before M8.
 - Open: Dependabot PRs #276-#280 and #282 pass CI; #281, #215 and #211 fail and are held.
   Follow-up: the `__field__=amount` label shows on long-table alert rules.
-- Owner to-dos: Windows checklists per release, catalog signing key for `MouseWerk/kalzit-plugins`,
+- Owner to-dos: Windows checklists per release, catalog signing key for `Kalzit-dev/kalzit-plugins`,
   Dependabot/CodeQL alerts, Windows code-signing certificate (not blocking releases).
 
 ### Milestones
 
 - M8 "Analysis depth": graph analysis first (0.8.1-0.8.4, TigerGraph patch 0.8.5, UI polish
-  0.8.6 and 0.8.7 (released: network profiles and graph scale), graph alerts and AI 0.8.8; PLAN section
-  15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
+  0.8.6, 0.8.7 and 0.8.8 (released: network profiles, graph scale, graph alert measures), AI for
+  graphs 0.8.9; PLAN section 15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
   steps, MCP server, plus "Performance und Tempo" (measured speed-ups, CI benchmarks) and the
   Grafana settings parity gaps and feature follow-ups deferred from M6 reviews.
-- M9: the community plugin store (registry repo `MouseWerk/kalzit-plugins`, website store pages
+- M9: the community plugin store (registry repo `Kalzit-dev/kalzit-plugins`, website store pages
   hidden behind `STORE_ENABLED` until then). M10: Kalzit's own animated icon set (pulled forward,
   runs next to M8). M11: multi-model sources (ArangoDB mixed shapes, SurrealDB, PostgreSQL with
   Apache AGE) and a built-in file data store on top of the file source (upload of CSV, JSON,
@@ -357,7 +358,8 @@ skip or weaken a test.
 - Keep the README screenshots in `docs/screenshots/` current after visible UI changes.
 - The process with roles, flow and places is described in `docs/process.md`.
 - Local load and storage (owner's machine): `CARGO_TARGET_DIR=C:/Users/klein/kz-target/<topic>`
-  (E: and D: are blocked for build scripts, F: is a slow USB stick), `CARGO_BUILD_JOBS=2`,
+  (the local CI's Windows build lives on E:/kz-target/ci-win, tested 13 Dec; D: is a slow HDD, F: a
+  USB stick), `CARGO_BUILD_JOBS=2`,
   `cargo clean` and the folder deleted afterwards, `vitest --maxWorkers=2`, `npm ci` per worktree
   (no junctions to the main checkout's `node_modules`), targeted tests locally, full suites in the local CI
   (`tools/local-ci`).

@@ -46,6 +46,8 @@ pub struct PanelOut {
     pub kind: String,
     /// The panel's options (a stat's reducer, ...).
     pub options: Value,
+    /// The panel's field options (`fieldConfig`): the series' names and colours.
+    pub field_config: Value,
     /// The unit values are shown with: the panel's `unit` option or its field default.
     pub unit: Option<String>,
     pub content: Content,
@@ -202,6 +204,7 @@ async fn panel_or_gap(
             title: String::new(),
             kind: String::new(),
             options: Value::Null,
+            field_config: Value::Null,
             unit: None,
             content: unavailable("reports.panel_removed", "this panel is no longer on the dashboard"),
         },
@@ -231,6 +234,7 @@ async fn panel_out(
                 title: panel.title.clone(),
                 kind: panel.kind.clone(),
                 options: Value::Null,
+                field_config: Value::Null,
                 unit: None,
                 content: unavailable("reports.panel_link_missing", e.message),
             };
@@ -246,7 +250,15 @@ async fn panel_out(
         .and_then(Value::as_str)
         .filter(|u| !u.is_empty())
         .map(str::to_string);
-    PanelOut { id: panel.id.clone(), title, kind: shown.kind.clone(), options: shown.options.clone(), unit, content }
+    PanelOut {
+        id: panel.id.clone(),
+        title,
+        kind: shown.kind.clone(),
+        options: shown.options.clone(),
+        field_config: shown.field_config.clone(),
+        unit,
+        content,
+    }
 }
 
 #[expect(clippy::too_many_arguments, reason = "the parts of one panel's run, passed through")]
@@ -467,7 +479,7 @@ fn saved_groups(
 /// Cuts a panel's results to what its PDF card draws, keeping the counts for its notes.
 pub fn trim(out: &mut PanelOut) {
     use super::pdf::{
-        MAX_BARS, MAX_DOCUMENTS, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_POINTS, MAX_SPANS, MAX_TABLE_ROWS,
+        MAX_BARS, MAX_DOCUMENTS, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_PIE_ROWS, MAX_POINTS, MAX_SPANS, MAX_TABLE_ROWS,
     };
     let kind = out.kind.clone();
     let reducer = out.options.get("reducer").and_then(Value::as_str).unwrap_or("last").to_string();
@@ -482,39 +494,56 @@ pub fn trim(out: &mut PanelOut) {
         .unwrap_or_default();
     let bundles = out.options.get("bundleEdges").and_then(Value::as_bool).unwrap_or(true);
     let Content::Results(r) = &mut out.content else { return };
-    for f in &mut r.frames {
+    // The bars of every query share their categories: the rows kept are those of the categories
+    // drawn, whichever result has them; the count of all categories stays for the note.
+    let bar_slots = (kind == "bar").then(|| {
+        let categories = super::pdf::bar_categories(&r.frames, MAX_BARS);
+        r.totals.insert(super::pdf::BAR_CATEGORIES.to_string(), categories.total);
+        categories.slots
+    });
+    for (index, f) in r.frames.iter_mut().enumerate() {
         let rows = f.frame.rows();
         r.totals.insert(f.name.clone(), rows);
-        let keep: Vec<usize> = match kind.as_str() {
-            "stat" | "gauge" | "bargauge" => {
-                // The value the card shows, per numeric field, as one row.
-                let fields = f
-                    .frame
-                    .fields()
-                    .iter()
-                    .filter(|x| matches!(x.field_type, FieldType::Number | FieldType::Int64 | FieldType::Decimal))
-                    .map(|x| {
-                        let values: Vec<f64> = x.values.iter().filter_map(crate::analysis::steps::number_at).collect();
-                        let v = super::pdf::reduce(&values, &reducer);
-                        crate::shapes::Field {
-                            field_type: FieldType::Number,
-                            values: vec![v.map_or(Value::Null, Value::from)],
-                            ..x.clone()
-                        }
-                    })
-                    .collect();
-                if let Ok(frame) = crate::shapes::Frame::new(fields) {
-                    f.frame = frame;
-                    r.reduced = true;
-                }
-                continue;
+        let reduce = match kind.as_str() {
+            "stat" | "gauge" | "bargauge" => true,
+            // A pie's result of categories gives a slice per row; any other one slice per field.
+            "piechart" => !super::pdf::pie_by_rows(&f.frame),
+            _ => false,
+        };
+        if reduce {
+            // The value the card shows, per numeric field, as one row.
+            let fields = f
+                .frame
+                .fields()
+                .iter()
+                .filter(|x| matches!(x.field_type, FieldType::Number | FieldType::Int64 | FieldType::Decimal))
+                .map(|x| {
+                    let values: Vec<f64> = x.values.iter().filter_map(crate::analysis::steps::number_at).collect();
+                    let v = super::pdf::reduce(&values, &reducer);
+                    crate::shapes::Field {
+                        field_type: FieldType::Number,
+                        values: vec![v.map_or(Value::Null, Value::from)],
+                        ..x.clone()
+                    }
+                })
+                .collect();
+            if let Ok(frame) = crate::shapes::Frame::new(fields) {
+                f.frame = frame;
+                r.reduced = true;
             }
+            continue;
+        }
+        let keep: Vec<usize> = match kind.as_str() {
             "timeseries" if rows > MAX_POINTS => {
                 let step = rows.div_ceil(MAX_POINTS);
                 (0..rows).step_by(step).collect()
             }
             "timeseries" => continue,
-            "bar" => (0..rows.min(MAX_BARS)).collect(),
+            "bar" => match bar_slots.as_ref().and_then(|s| s.get(index)).and_then(Option::as_ref) {
+                Some(slots) => (0..rows).filter(|row| slots.get(*row).copied().flatten().is_some()).collect(),
+                None => (0..rows.min(MAX_BARS)).collect(),
+            },
+            "piechart" => (0..rows.min(MAX_PIE_ROWS)).collect(),
             _ => (0..rows.min(MAX_TABLE_ROWS)).collect(),
         };
         if keep.len() < rows {

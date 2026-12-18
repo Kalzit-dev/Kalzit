@@ -144,7 +144,8 @@ describe("FieldGroup", () => {
     const group = screen.getByRole("group", { name: "Labels" });
     expect(group.tagName).toBe("FIELDSET");
     expect(group.className).toBe("field field--group");
-    expect(group.getAttribute("aria-invalid")).toBe("true");
+    // A fieldset has no invalid state of its own (ARIA): the error is its description.
+    expect(group.hasAttribute("aria-invalid")).toBe(false);
     const described = (group.getAttribute("aria-describedby") ?? "")
       .split(" ")
       .map((id) => document.getElementById(id)?.textContent);
@@ -153,7 +154,7 @@ describe("FieldGroup", () => {
     expect(screen.getByRole("textbox", { name: "Wert" })).toBeTruthy();
   });
 
-  it("has no description and is valid without hint and error", () => {
+  it("has no description without hint and error", () => {
     render(
       <FieldGroup label="Kontaktpunkte">
         <Input aria-label="Name" />
@@ -161,7 +162,6 @@ describe("FieldGroup", () => {
     );
     const group = screen.getByRole("group", { name: "Kontaktpunkte" });
     expect(group.getAttribute("aria-describedby")).toBeNull();
-    expect(group.getAttribute("aria-invalid")).toBeNull();
   });
 });
 
