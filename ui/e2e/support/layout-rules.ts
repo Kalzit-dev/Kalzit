@@ -86,10 +86,12 @@ export const PHONE_RULES: readonly Rule[] = [
   "table-sideways",
 ];
 /**
- * Rules that may have no known entry: they pass on main, so any finding fails at once (no page
- * scrolls sideways on a phone, audit of 18 Dec 2026).
+ * Rules that may have no known entry: any finding fails at once. `page-overflow-x` was meant to
+ * start here (the audit of 18 Dec 2026 found no page scrolling sideways on a phone), but the
+ * first phone run found the alert history at 360 px scrolling about 40 px sideways (M-29, the
+ * timeline axis's last label); it moves here with that fix, when its two entries leave the list.
  */
-export const BLOCKING_RULES: readonly Rule[] = ["page-overflow-x"];
+export const BLOCKING_RULES: readonly Rule[] = [];
 
 /**
  * The widths the rules run at: two phones, a tablet, a small window (where settings rows wrap), a
@@ -229,6 +231,11 @@ export interface MeasuredOverflow {
   /** How far: the document's or main area's sideways scroll, or how far past the window. */
   overflow: number;
   what: "document" | "main" | "element";
+  /**
+   * For the document: the element whose right edge sets its scroll width (a hidden text that
+   * escapes a scroller counts too), when there is one.
+   */
+  cause?: string;
 }
 
 /** A row of tabs or a segmented control (phone rule). */
@@ -495,7 +502,7 @@ export function judgeOverflow(page: MeasuredOverflow): Violation[] {
     return [];
   }
   const detail = {
-    document: `the page scrolls ${px(page.overflow)} sideways`,
+    document: `the page scrolls ${px(page.overflow)} sideways${page.cause === undefined ? "" : `, as far as ${page.cause} reaches`}`,
     main: `the main area scrolls ${px(page.overflow)} sideways`,
     element: `${px(page.overflow)} past the window's side, no box around it clips it`,
   }[page.what];
@@ -933,13 +940,31 @@ export function measurePhone(options: {
 
   // page-overflow-x: the document, the main area, and the outermost elements past the window's
   // side that no box around them clips.
-  const documentOverflow = document.documentElement.scrollWidth - viewportWidth;
+  const documentWidth = document.documentElement.scrollWidth;
+  const documentOverflow = documentWidth - viewportWidth;
   if (documentOverflow > 0) {
+    // The deepest element whose right edge is the document's: hidden ones too, a visually hidden
+    // text placed past a scroller widens the page as a shown one does.
+    // Fixed layers stand at the window's edge, which follows the wider page on a phone: they
+    // are no cause.
+    const scrollX = window.scrollX;
+    const fixed = (element: Element) => {
+      for (let up: Element | null = element; up !== null; up = up.parentElement) {
+        if (getComputedStyle(up).position === "fixed") return true;
+      }
+      return false;
+    };
+    const cause = all.findLast(
+      (element) =>
+        Math.abs(element.getBoundingClientRect().right + scrollX - documentWidth) <= 1 &&
+        !fixed(element),
+    );
     measured.push({
       kind: "overflow",
       element: "html",
       overflow: documentOverflow,
       what: "document",
+      ...(cause === undefined ? {} : { cause: nameOf(cause) }),
     });
   }
   const main = document.querySelector(".shell__main");

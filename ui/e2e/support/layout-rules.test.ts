@@ -383,6 +383,20 @@ describe("phone rules", () => {
     ).toBe("12 px past the window's side, no box around it clips it");
   });
 
+  it("page-overflow-x: names what sets the page's width, when it is known", () => {
+    expect(
+      judgeOverflow({
+        kind: "overflow",
+        element: "html",
+        overflow: 41,
+        what: "document",
+        cause: "td.alert-table__cell > span.visually-hidden",
+      })[0]?.detail,
+    ).toBe(
+      "the page scrolls 41 px sideways, as far as td.alert-table__cell > span.visually-hidden reaches",
+    );
+  });
+
   it("page-overflow-x: passes subpixel rounding", () => {
     expect(
       judgeOverflow({ kind: "overflow", element: "html", overflow: 1, what: "document" }),
