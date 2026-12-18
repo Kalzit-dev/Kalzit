@@ -475,7 +475,7 @@
     --trace-name: 38%;
   }
 
-  .trace-grid--errors {
+  .trace-grid[data-errors] {
     --trace-flag: 3.5rem;
   }
 
@@ -660,7 +660,7 @@
     font-weight: var(--font-weight-regular);
   }
 
-  /* After the name, in the room the column keeps for it (.trace-grid--errors). */
+  /* After the name, in the room the column keeps for it (.trace-grid[data-errors]). */
   .trace-row__flag {
     flex: none;
     margin-inline-start: auto;

@@ -284,7 +284,7 @@ describe("trace panel: waterfall", () => {
     expect(within(fine).queryByText("Error")).toBeNull();
     // The word sits after the name, in room the name column keeps for it on a trace with errors.
     const grid = screen.getByRole("treegrid", { name: "Checkout" });
-    expect(grid.classList).toContain("trace-grid--errors");
+    expect(grid.hasAttribute("data-errors")).toBe(true);
     const flag = within(failed).getByText("Error");
     expect(flag.closest(".trace-row__name")).not.toBeNull();
     expect(flag.previousElementSibling?.className).toBe("trace-row__operation");
