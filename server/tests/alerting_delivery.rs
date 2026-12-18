@@ -1258,6 +1258,56 @@ async fn people_without_source_rights_see_states_not_data() {
     t.finish().await;
 }
 
+/// The rule list says since when each rule is in its state (the earliest instance in that state)
+/// and, for a pending rule, since when it waits; the same for people who may not see its data.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_rule_list_says_since_when_a_rule_is_in_its_state() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let (cp, _) = t.webhook("http://127.0.0.1:9/hook").await;
+    let firing = t.rule(&ds, &cp, json!({})).await;
+    let pending = t.rule(&ds, &cp, json!({ "name": "Lager-API wartet", "forSecs": 600 })).await;
+    let first = t.now();
+    scheduler::run_due(&t.state).await.unwrap();
+    // A second series starts firing a minute later: the rule stays in its state since the first.
+    t.write("INSERT INTO m VALUES ('b', 3.0)").await;
+    t.clock.advance_ms(60_001);
+    scheduler::run_due(&t.state).await.unwrap();
+
+    let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{firing}"), None).await;
+    let instances = r.body["instances"].as_array().unwrap();
+    assert_eq!(instances.len(), 2, "{}", r.body);
+    let earliest = instances.iter().map(|i| i["stateSince"].as_i64().unwrap()).min().unwrap();
+    assert_eq!((r.body["state"].as_str(), r.body["stateSince"].as_i64()), (Some("firing"), Some(earliest)));
+    assert_eq!(r.body["pendingSince"], Value::Null, "{}", r.body);
+    assert!(earliest >= first && earliest < t.now(), "{}", r.body);
+
+    let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{pending}"), None).await;
+    assert_eq!(r.body["state"], "pending", "{}", r.body);
+    let waits = r.body["instances"].as_array().unwrap().iter().filter_map(|i| i["pendingSince"].as_i64()).min();
+    assert!(waits.is_some(), "{}", r.body);
+    assert_eq!(r.body["pendingSince"].as_i64(), waits, "{}", r.body);
+    let pending_view = r.body.clone();
+
+    let viewer = t.as_role("viewer").await;
+    for who in [Who::Owner, viewer.clone()] {
+        let r = t.call(&who, Method::GET, "/alerting/rules", None).await;
+        let items = r.body["items"].as_array().unwrap();
+        let by_id = |id: &str| items.iter().find(|i| i["id"] == id).unwrap().clone();
+        let (f, p) = (by_id(&firing), by_id(&pending));
+        assert_eq!((f["stateSince"].as_i64(), &f["pendingSince"]), (Some(earliest), &Value::Null), "{}", r.body);
+        assert_eq!(
+            (&p["stateSince"], &p["pendingSince"]),
+            (&pending_view["stateSince"], &pending_view["pendingSince"])
+        );
+        assert!(f.get("instances").is_none(), "{}", r.body);
+    }
+    // For a viewer the data stays hidden; the times are there all the same.
+    let r = t.call(&viewer, Method::GET, &format!("/alerting/rules/{firing}"), None).await;
+    assert_eq!((r.body["dataHidden"].as_bool(), r.body["stateSince"].as_i64()), (Some(true), Some(earliest)));
+    t.finish().await;
+}
+
 /// Two series that flap in antiphase: every evaluation resolves one and fires the other. The
 /// resolves go in messages of their own and always go out; the firings stay under the hourly
 /// limit.

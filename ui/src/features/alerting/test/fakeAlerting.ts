@@ -156,6 +156,24 @@ function routesFor(
   return out;
 }
 
+/**
+ * The rule list's `stateSince` and `pendingSince` as the server works them out: the earliest
+ * instance in the rule's state, and for a pending rule its earliest waiting instance.
+ */
+function sinceOf(rule: Record<string, unknown>, instances: readonly Record<string, unknown>[]) {
+  const inState = instances.filter((instance) => instance.state === rule.state);
+  const earliest = (key: string) => {
+    const times = inState.flatMap((instance) =>
+      typeof instance[key] === "number" ? [instance[key] as number] : [],
+    );
+    return times.length === 0 ? null : Math.min(...times);
+  };
+  return {
+    stateSince: earliest("stateSince"),
+    pendingSince: rule.state === "pending" ? earliest("pendingSince") : null,
+  };
+}
+
 function refusal(status: number, code: string, reason?: string, params?: Record<string, string>) {
   return json(status, {
     error: { code, message: `server message for ${reason ?? code}`, reason, params },
@@ -280,9 +298,9 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
       if (area === "rules") {
         if (item === undefined && method === "GET") {
           const dashboardId = search.get("dashboardId");
-          const items = state.rules.filter(
-            (rule) => dashboardId === null || rule.dashboardId === dashboardId,
-          );
+          const items = state.rules
+            .filter((rule) => dashboardId === null || rule.dashboardId === dashboardId)
+            .map((rule) => ({ ...sinceOf(rule, state.instances[String(rule.id)] ?? []), ...rule }));
           return json(200, { items, nextCursor: null });
         }
         if (item === "preview" && method === "POST") {

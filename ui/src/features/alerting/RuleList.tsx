@@ -29,7 +29,6 @@ import {
   type AlertingSource,
   type AlertState,
   type ContactPoint,
-  type Instance,
   type Rule,
   ruleQuery,
   type Silence,
@@ -186,35 +185,34 @@ export function RuleList(props: RuleListProps) {
   );
 }
 
-/** The rule's detail with its instances: the "since" of its state and the opened instances. */
+/**
+ * The rule's detail with its instances, only for an opened row: the "since" column comes with the
+ * list. One try: a failure says so quietly in the row and the next opening asks again.
+ */
 function useRuleDetail(orgId: string, rule: Rule, wanted: boolean) {
   return useQuery({
     ...ruleQuery(orgId, rule.id),
     enabled: wanted && orgId !== "",
     // As fresh as the list it stands in; the list refreshes itself.
     staleTime: 10_000,
+    retry: false,
   });
 }
 
 /**
- * Since when the rule is in its state: the earliest instance in that state; for a pending rule
- * also when it fires at the earliest. Null while the instances are on their way.
+ * Since when the rule is in its state (the server's earliest instance in it); for a pending rule
+ * also when it fires at the earliest. Null without a state or a time.
  */
 export function stateSince(
-  rule: Pick<Rule, "state" | "forSecs">,
-  instances: readonly Pick<Instance, "state" | "stateSince" | "pendingSince">[],
+  rule: Pick<Rule, "state" | "forSecs" | "stateSince" | "pendingSince">,
 ): { since: number; firesAt: number | null } | null {
-  if (rule.state === null) return null;
-  const inState = instances.filter((instance) => instance.state === rule.state);
-  if (inState.length === 0) return null;
-  const since = Math.min(...inState.map((instance) => instance.stateSince));
-  if (rule.state !== "pending") return { since, firesAt: null };
-  const pending = inState.flatMap((instance) =>
-    instance.pendingSince === null ? [] : [instance.pendingSince],
-  );
+  if (rule.state === null || rule.stateSince === undefined || rule.stateSince === null) {
+    return null;
+  }
+  const pending = rule.state === "pending" ? (rule.pendingSince ?? null) : null;
   return {
-    since,
-    firesAt: pending.length === 0 ? null : Math.min(...pending) + rule.forSecs * 1000,
+    since: rule.stateSince,
+    firesAt: pending === null ? null : pending + rule.forSecs * 1000,
   };
 }
 
@@ -227,8 +225,8 @@ function RuleRow({
   const { t, language } = useI18n();
   const time = useAlertTime();
   const ago = useAgo();
-  const detail = useRuleDetail(props.orgId, rule, !rule.paused && rule.state !== null);
-  const since = stateSince(rule, detail.data?.instances ?? []);
+  const detail = useRuleDetail(props.orgId, rule, expanded && !rule.paused && rule.state !== null);
+  const since = stateSince(rule);
   const source = props.sources.get(rule.datasourceId);
   const sentence = listSentence(t, language, rule);
   const instancesId = `rule-instances-${rule.id}`;
@@ -273,8 +271,10 @@ function RuleRow({
             <span className="rule-list__sub">
               {t("alerting.rules.pausedBy", { name: rule.updatedByName ?? "" })}
             </span>
-          ) : since === null ? (
+          ) : rule.state === null ? (
             <span className="rule-list__sub">–</span>
+          ) : since === null ? (
+            <span className="rule-list__sub">{t("alerting.list.unavailable")}</span>
           ) : (
             <span className="rule-list__lines">
               <span>{t("alerting.rules.since", { since: time(since.since) })}</span>
@@ -423,7 +423,11 @@ function Instances({
   }
   if (detail.isPending) return <Skeleton lines={2} />;
   if (detail.isError) {
-    return <p className="rule-list__problem">{alertingErrorText(t, detail.error)}</p>;
+    return (
+      <p className="rule-list__sub">
+        {`${t("alerting.list.instancesUnavailable")} ${alertingErrorText(t, detail.error)}`}
+      </p>
+    );
   }
   const hidden = detail.data.dataHidden;
   const instances = [...(detail.data.instances ?? [])].sort(

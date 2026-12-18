@@ -101,28 +101,25 @@ describe("the rule as a short sentence (board Redesign089, frame 10)", () => {
     expect(listSentence(de, "de", RULE)).toBe("Mittelwert je Serie größer als 400, 5 Minuten lang");
   });
 
-  it("takes the state's since from the earliest instance in it, and a pending rule's end", () => {
-    expect(stateSince(RULE, [])).toBeNull();
+  it("takes the state's since from the list, and a pending rule's end from its wait", () => {
+    expect(stateSince(RULE)).toBeNull();
+    expect(stateSince({ ...RULE, stateSince: 1000, pendingSince: null })).toEqual({
+      since: 1000,
+      firesAt: null,
+    });
     expect(
-      stateSince(RULE, [
-        { state: "firing", stateSince: 2000, pendingSince: null },
-        { state: "firing", stateSince: 1000, pendingSince: null },
-        { state: "ok", stateSince: 10, pendingSince: null },
-      ]),
-    ).toEqual({ since: 1000, firesAt: null });
-    expect(
-      stateSince({ state: "pending", forSecs: 300 }, [
-        { state: "pending", stateSince: 5000, pendingSince: 5000 },
-      ]),
+      stateSince({ state: "pending", forSecs: 300, stateSince: 5000, pendingSince: 5000 }),
     ).toEqual({ since: 5000, firesAt: 305_000 });
-    expect(stateSince({ state: null, forSecs: 0 }, [])).toBeNull();
+    // Only a pending rule fires later; a firing rule's leftover wait is no end.
+    expect(stateSince({ ...RULE, stateSince: 1000, pendingSince: 900 })?.firesAt).toBeNull();
+    expect(stateSince({ state: null, forSecs: 0, stateSince: null })).toBeNull();
   });
 });
 
 describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
   it("has four columns, the rule as a sentence, where it notifies, and its instances", async () => {
     const since = Date.now() - 2 * 60_000;
-    const { user } = open("/alerting", "editor", (s) => {
+    const { server, user } = open("/alerting", "editor", (s) => {
       s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
       s.areas.alerting.contactPoints = [
         { id: "cp1", name: "Vertrieb Bereitschaft", kind: "mail", language: "de", details: false },
@@ -149,6 +146,8 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     expect(within(row).getByText("→ direct · Vertrieb Bereitschaft")).toBeTruthy();
     expect(within(row).getByText("2 of 4 series")).toBeTruthy();
     expect(await within(row).findByText(/^since /)).toBeTruthy();
+    // "Since" comes with the list: no rule's detail is asked for until a row opens.
+    expect(server.calls.filter((call) => call.path.endsWith("/alerting/rules/r1"))).toEqual([]);
     // The header holds only "New rule"; "Silence" moved to the instances and the row menu.
     expect(screen.queryByRole("link", { name: t("alerting.silences.add") })).toBeNull();
     expect(screen.getByText(t("alerting.rules.leadRedesign"))).toBeTruthy();
@@ -256,6 +255,98 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     const before = server.calls.length;
     await user.click(screen.getByRole("button", { name: t("common.retry") }));
     await waitFor(() => expect(server.calls.length).toBeGreaterThan(before));
+  });
+
+  it("shows a rule with hidden data as states and counts only", async () => {
+    const { user } = open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [
+        {
+          ...RULE,
+          dataHidden: true,
+          queryHidden: true,
+          query: null,
+          state: "error",
+          instanceCounts: { firing: 2, error: 1 },
+          // Code only, as the server sends it for hidden data.
+          lastError: { code: "alerting.duplicate_series" },
+        } as unknown as Record<string, unknown>,
+      ];
+      // Even if the answer held data, the list must not show it for a hidden rule.
+      s.areas.alerting.instances = {
+        r1: [
+          instance("firing", Date.now() - 60_000, {
+            fingerprint: "hidden-0",
+            labels: { region: "Geheimstadt" },
+            lastValue: 8_765.4,
+          }),
+          instance("error", Date.now() - 30_000, {
+            fingerprint: "hidden-1",
+            labels: {},
+            lastValue: null,
+            lastError: { code: "alerting.duplicate_series", params: { labels: "region=Nordheim" } },
+          }),
+        ],
+      };
+    });
+    const row = await screen.findByRole("row", { name: /Umsatz West über Ziel/ });
+    expect(screen.getByText(t("alerting.list.hiddenNote"))).toBeTruthy();
+    // The count-only line, not "x of y series".
+    expect(within(row).getByText(t("alerting.list.instances", { count: 2 }))).toBeTruthy();
+    expect(within(row).queryByText(/of 3 series/)).toBeNull();
+    expect(within(row).getByText(t("alerting.dataHidden.error"))).toBeTruthy();
+    expect(within(row).getByText(/^since /)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Instances of “Umsatz West über Ziel”" }));
+    const list = await screen.findByRole("list", { name: "Instances of “Umsatz West über Ziel”" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByText(t("alerting.dataHidden.labels"))).toHaveLength(2);
+    expect(within(list).getByText(t("alerting.dataHidden.value"))).toBeTruthy();
+    expect(within(list).getByText(t("alerting.dataHidden.error"))).toBeTruthy();
+    const text = list.textContent ?? "";
+    for (const leak of ["Geheimstadt", "Nordheim", "region", "8,765", "8765"]) {
+      expect(text).not.toContain(leak);
+    }
+    expect(within(list).queryByRole("link", { name: /Silence/ })).toBeNull();
+  });
+
+  it("says when no source is opted in to alerting", async () => {
+    open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
+      s.areas.alerting.sources = [];
+    });
+    expect(await screen.findByText(t("alerting.list.noSource"))).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("alerting.empty.toSources") })).toBeTruthy();
+  });
+
+  it("shows a skeleton with the toolbar while the rules load", async () => {
+    let release = () => {};
+    open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
+      release = s.holdNext("/api/orgs/o1/alerting/rules");
+    });
+    await waitFor(() =>
+      expect(document.querySelector(".rule-list[aria-busy='true']")).not.toBeNull(),
+    );
+    expect(screen.getByRole("searchbox", { name: t("alerting.rules.search") })).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    release();
+    expect(await screen.findByRole("table")).toBeTruthy();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
+  });
+
+  it("says quietly when an opened rule's instances do not load, and asks only once", async () => {
+    const { server, user } = open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
+      s.areas.alerting.instances = { r1: [instance("firing", Date.now() - 60_000)] };
+      s.failNext("/api/orgs/o1/alerting/rules/r1", 500, "internal", "GET");
+    });
+    await screen.findByRole("row", { name: /Umsatz West über Ziel/ });
+    await user.click(screen.getByRole("button", { name: "Instances of “Umsatz West über Ziel”" }));
+    expect(
+      await screen.findByText(new RegExp(t("alerting.list.instancesUnavailable"))),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Instances of “Umsatz West über Ziel”" })).toBeNull();
+    expect(server.calls.filter((call) => call.path.endsWith("/alerting/rules/r1"))).toHaveLength(1);
   });
 
   it("keeps the old list without the switch", async () => {

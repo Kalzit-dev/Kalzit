@@ -942,5 +942,7 @@
   "alerting.list.stepRule": "Regel erstellen",
   "alerting.list.stepRuleText": "Am schnellsten aus einem Panel: „Alert-Regel erstellen“ im Panel-Menü.",
   "alerting.list.stepsDone": "{done} von 3 erledigt",
-  "alerting.list.stepDone": "erledigt"
+  "alerting.list.stepDone": "erledigt",
+  "alerting.list.unavailable": "nicht verfügbar",
+  "alerting.list.instancesUnavailable": "Die Instanzen sind gerade nicht verfügbar."
 }

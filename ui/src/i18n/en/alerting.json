@@ -942,5 +942,7 @@
   "alerting.list.stepRule": "Create a rule",
   "alerting.list.stepRuleText": "Quickest from a panel: “Create alert rule” in the panel menu.",
   "alerting.list.stepsDone": "{done} of 3 done",
-  "alerting.list.stepDone": "done"
+  "alerting.list.stepDone": "done",
+  "alerting.list.unavailable": "unavailable",
+  "alerting.list.instancesUnavailable": "The instances are unavailable right now."
 }
