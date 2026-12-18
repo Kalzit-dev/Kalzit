@@ -65,6 +65,10 @@ Ersetzen, was für einen Wert gezeigt wird. **Trifft** nach **Wert**, **Bereich*
 ein Text und eine Farbe. Die erste Zuordnung, die zu einem Wert passt, entscheidet. Ein Dashboard
 mit einem ungültigen Muster wird nicht gespeichert, und die Meldung nennt das Panel.
 
+Überall, wo du eine Farbe wählst (feste Farbe, Reihe, Schwellenwert-Stufe, Wertzuordnung, in jedem
+Panel), nimmt **Eigene Farbe** neben der Palette einen Hex-Code: `#rrggbb` oder kurz `#rgb`, das
+beim Verlassen des Felds als `#rrggbb` gespeichert wird. Jedes Panel zeichnet sie.
+
 ### Farben
 
 Unter **Farben** wählst du das **Farbschema**:
@@ -158,9 +162,17 @@ ausgeblendet), **Namen** (vor dem Balken, über dem Balken, ausgeblendet), Ausri
 ## Balkendiagramm
 
 Ein Balken je Zeile, gruppiert nach Feld. Optionen: **Ausrichtung** (Waagerecht, Senkrecht),
-**Kategorienamen** (so viele, wie Platz haben, ausgeblendet), **Werte an den Balken anzeigen**,
-Legende. Ein Balkendiagramm mit einer Reihe nimmt den ruhigen einfarbigen Stil der Zeitreihe an.
-Bei vielen Zeilen werden nur die ersten gezeichnet; das Panel sagt das.
+**Kategorienamen** (so viele, wie Platz haben, ausgeblendet), **Reihen stapeln** (aus: nebeneinander;
+normal: aufeinander, positive Werte nach oben und negative nach unten; Prozent: jede Kategorie auf
+100 %), **Werte an den Balken anzeigen**, Legende. Ein Balkendiagramm mit einer Reihe nimmt den
+ruhigen einfarbigen Stil der Zeitreihe an. Bei vielen Zeilen werden nur die ersten gezeichnet; das
+Panel sagt das.
+
+Werte stehen über ihren Balken (unter negativen), waagerecht, wo sie in die Breite des Balkens
+passen, und hochkant, wo die Balken schmal sind, auch bei mehreren Abfragen; gestapelt steht jeder
+Wert in seinem Teil, und auf 100 % gestapelt zeigt ein Teil seinen Anteil (der Tooltip behält den
+Wert). Ein Wert, der auch so keinen Platz hat (ein Balken schmaler als eine
+Textzeile, ein zu kurzer Teil), fehlt: Das Panel sagt, wie viele, und der Tooltip zeigt sie.
 
 ## Tabelle
 
@@ -191,7 +203,18 @@ der Import-Bericht.
 Beschriftung** Auf den Kreisstücken (ein Stück, das für seine Beschriftung zu klein ist, lässt sie
 weg; Legende und Tooltip zeigen sie trotzdem) oder Neben dem Kreis. Die Legendentabelle kann den
 Wert, den Anteil oder beides listen. **Wert** fasst Felder zu Stücken zusammen, wenn jedes Feld
-eines wird.
+eines wird. Die Farben folgen den Feldoptionen: Eine Abweichung für den Namen eines Stücks (etwa
+`Nord`) färbt dieses Stück, eine Abweichung für das Wertfeld oder eine feste Farbe färbt alle
+seine Stücke, Wertzuordnungen und Schwellenwerte färben einzelne Stücke.
+
+**Reihenfolge der Segmente** legt die Reihenfolge im Uhrzeigersinn ab zwölf Uhr fest: **Wie in den
+Daten** (Standard), **Nach Wert, größtes zuerst**, **Nach Wert, kleinstes zuerst**, **Nach Name**
+(Zahlen in Namen nach ihrem Wert) oder **Eigene Reihenfolge**. Die eigene Reihenfolge listet die
+Segmente der Vorschau: Zieh ein Segment am Griff oder verschieb es mit seinen Pfeilknöpfen. Die
+Liste wird nach dem Namen der Segmente gespeichert; Segmente, die sie nicht nennt, folgen in der
+Reihenfolge der Daten, und Namen, die nicht mehr in den Daten stehen, kannst du herausnehmen. Jedes
+Segment behält in jeder Reihenfolge seine Farbe; das Segment, das die kleinsten zusammenfasst,
+bleibt zuletzt.
 
 ## Histogramm
 
@@ -265,7 +288,7 @@ wie sie sind.
   Ausschnitt zurück. Mit dem Fokus auf der Karte lesen die Pfeiltasten die Orte von West nach Ost,
   Plus und Minus zoomen, 0 passt an. **Karte / Tabelle** zeigt dieselben Orte als Tabelle.
 - **Kartenbilder** (Bilder eines Kartendienstes) sind aus, bis ein Server-Admin unter
-  **Einstellungen > Karte** eine Quelle einträgt (siehe [Verwaltung](administration.md#karte)). Dann
+  **Verwaltung > Server > Karte** eine Quelle einträgt (siehe [Verwaltung](administration.md#karte)). Dann
   liegen die Bilder blass unter den Ebenen, und die Quellenangabe steht in der Ecke. Dein Browser
   fragt dafür nur Kalzit, nie den Kartendienst. Laden sie nicht, zeichnet die Karte die Umrisse und
   sagt es; deine Daten sind so oder so vollständig.
@@ -365,8 +388,8 @@ Die Optionen sind wie im Panel-Editor gruppiert:
   zusätzlich öffnen**.
 - **Layout** (nur Hierarchie): **Kalzit-Schichten (Standard)** oder **ELK geschichtet**, siehe
   unten.
-- **Explorer**, **Limits und Gruppen** (**Knotenlimit**, **Knoten nach Label gruppieren**) und
-  **Zeit** (eine Kanten-Property mit einem Zeitstempel fügt einen Zeitregler hinzu; getrennt von
+- **Explorer**, **Große Ergebnisse** (Netzwerk; siehe [Große Ergebnisse](#große-ergebnisse)),
+  **Limits und Gruppen** (Hierarchie und Pfade: **Knotenlimit**) und **Zeit** (eine Kanten-Property mit einem Zeitstempel fügt einen Zeitregler hinzu; getrennt von
   der Zeitleiste, siehe [Zeit im Graphen](graph-time.md)).
 - **Aktionen**: ein Dashboard, eine Seite von Kalzit oder eine Adresse, geöffnet mit Werten eines
   Knotens, siehe [Aktionen an Knoten](#aktionen-an-knoten).
@@ -557,6 +580,52 @@ nächstgelegenen Knoten, Eingabe lädt Nachbarn oder öffnet eine Gruppe, Esc he
 |---|---|
 | ![Ein Kategorienbaum als Hierarchie in Schichten](../../screenshots/graph-hierarchy-dark.png) | ![Ein kürzester Pfad von einem Kunden zu einem Produkt](../../screenshots/graph-path-dark.png) |
 | Hierarchie | Pfade |
+
+### Große Ergebnisse
+
+Ein Netzwerk, dessen Ergebnis mehr Knoten hat als sein **Knotenlimit** (5.000, wenn nicht anders
+eingestellt, höchstens 20.000), wird als Ganzes auf dem Server gehalten und als Gruppen
+gezeichnet: Eine Gruppe steht für ihre Knoten mit deren Anzahl, und Kanten zwischen Gruppen
+werden als je eine Linie gezeichnet. Eine geöffnete Gruppe zeichnet ihre Knoten oder ihre
+nächste Ebene; **Unterteilen…** teilt eine Gruppe nach einer Property; ein Knoten lässt sich
+neben seiner Gruppe zeigen und mit **Zurück in die Gruppe** wieder einordnen. Gruppieren ist eine
+Ansicht: Das Ergebnis bleibt, wie es ist.
+
+**Große Ergebnisse** im Panel-Editor legt fest, wie ein Netzwerk-Panel das macht:
+
+- **Gruppieren**: **Automatisch** gruppiert erst, wenn das Ergebnis über dem Knotenlimit liegt;
+  **Immer** gruppiert jedes Ergebnis; **Aus** zeigt das Ergebnis bis zum Knotenlimit, wie es ist,
+  und fragt darüber, ob es in Gruppen geteilt oder die am stärksten vernetzten Knoten gezeigt
+  werden.
+- **Ebenen**: bis zu drei Ebenen, von außen nach innen. Die erste gruppiert alle Knoten, nach
+  Label oder nach einer Property; die nächsten nach einer Property, aller Knoten oder der Knoten
+  eines Labels. Ein Property-Name mit mehr als 100 Zeichen kann keine Ebene bilden; das Feld sagt
+  es und lässt die Ebenen, wie sie waren.
+- **Offen beim Laden**: Label-Gruppen, die für alle offen sind, die das Panel öffnen (höchstens
+  20).
+- **Knotenlimit**: wie viele Knoten das Panel höchstens zeichnet.
+- **Kanten bündeln**: Kanten zwischen zwei Gruppen als eine Linie, breiter mit mehr Kanten. Aus:
+  keine Linien zwischen geschlossenen Gruppen.
+
+Was jemand öffnet, bleibt seins: die Ebenen, die offenen und unterteilten Gruppen und die neben
+ihrer Gruppe gezeigten Knoten bleiben für diese Person an diesem Dashboard-Panel, in einem mit
+**Teilen** kopierten Link (innerhalb der Organisation) und in einer gespeicherten
+[Exploration](graph-explorations.md). Hat sich das Ergebnis geändert, sagt das Panel, wie viele
+der gespeicherten Gruppen oder Knoten nicht mehr darin sind.
+
+**Tabelle** in der Werkzeugleiste des Panels zeigt ein großes Ergebnis als Tabellen, auf dem
+Server berechnet und seitenweise gelesen: **Gruppen** (ein Baum mit den Knoten jeder Gruppe,
+ihrem **Anteil**, **Kanten innen** und **Kanten nach außen**; eine Kante zwischen zwei Gruppen
+zählt bei beiden), **Knoten**, **Kanten** und **Bündel**. Knoten und Kanten lassen sich durchsuchen
+und sortieren. **Knoten zeigen** an einer Gruppe und **Kanten zeigen** an einem Bündel öffnen die
+anderen Tabellen eingeschränkt darauf, **Alle zeigen** hebt das wieder auf. Die Tabellen ändern
+nicht, was die Zeichnung zeigt.
+
+Panels eines Dashboards mit derselben Abfrage, denselben Optionen und demselben Zeitraum teilen
+sich einen Lesevorgang und ein gehaltenes Ergebnis; ein Panel, das fragt, während gelesen wird,
+folgt dessen Fortschritt. Ein [Bericht](reports.md) zeichnet ein großes Netzwerk als die
+gespeicherten Gruppen des Panels, mit einer Zeile wie „4 Gruppen für 100.000 Knoten“. Über einen
+[öffentlichen Link](sharing.md) zeigt ein Netzwerk höchstens sein Knotenlimit.
 
 Graph-Schritte (Anzahl je Label, Grad, Top N, gemeinsame Nachbarn, eine Tabelle aus dem Graphen)
 wirken auf das Ergebnis eines Graph-Panels wie in Explore; siehe

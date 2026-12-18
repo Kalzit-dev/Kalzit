@@ -1,9 +1,17 @@
 @layer features {
   /*
-   * The settings page after the design blueprint: a navigation column (search, groups, export at
-   * the bottom) a step below the canvas, the section on the right as cards of rows, and on the
-   * appearance section a preview column. Current and selected states are a quiet tint and weight.
+   * The frame of Konto and Verwaltung (board SettingsRedesign2, frames 3, 5 and 14): the section
+   * list (switch, search, groups) a step below the canvas, and the section in one column beside
+   * it. The column grows with the room up to the width of a list page (owner decision of
+   * 2026-12-15, in place of D10's 44rem), and the frame follows its own width, not the
+   * window's: where the list and a column of a useful width do not both fit, the list becomes
+   * the search and a select above the section. Current and selected states are a quiet tint and
+   * weight, never a coloured border.
    */
+  .settings-frame {
+    container: settings-frame / inline-size;
+  }
+
   .settings {
     display: grid;
     grid-template-columns: var(--size-settings-nav) minmax(0, 1fr);
@@ -11,10 +19,15 @@
     align-items: start;
   }
 
+  /* A person with no section list (one who only reads About Kalzit): the column alone. */
+  .settings[data-nav="none"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /*
-   * The navigation fills the height below the top bar and stays put while the section scrolls;
-   * a navigation taller than the window scrolls on its own. Its height leaves room for the
-   * page's bottom padding, so it never gets pushed up under the bar at the end of the page.
+   * The list fills the height below the top bar and stays put while the section scrolls. The
+   * switch and the search stay on top; the groups below scroll on their own (D4). Its height
+   * leaves room for the page's bottom padding, so it never gets pushed up under the bar.
    */
   .settings-nav {
     position: sticky;
@@ -22,23 +35,45 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-half);
+    min-width: 0;
     height: calc(100dvh - var(--top-bar-height, 0px) - var(--space-4) - var(--space-page-bottom));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-5) var(--space-3);
-    border: var(--border-width) solid var(--border);
+    padding: var(--space-3);
     border-radius: var(--radius-lg);
     background: var(--bg-surface);
   }
 
-  .settings-nav__title {
-    margin: 0 0 var(--space-3) var(--space-2);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
+  /*
+   * The switch, the search and (narrow) the select: one column as wide as the list, each part
+   * shrinking to it, so the search field never reaches past the list's edge.
+   */
+  .settings-nav__top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-bottom: var(--space-2);
   }
 
-  .settings-nav__select {
+  /* The level switch spans the list, its two parts sharing the width, the search right below. */
+  .settings-nav__levels {
+    min-width: 0;
+  }
+
+  .settings-nav__levels .segmented-control {
+    width: 100%;
+  }
+
+  /* Who sees one level only sees its name. */
+  .settings-nav__level {
+    margin: 0 var(--space-2);
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Relative: the select's visually hidden name stays in this box, not against the page. */
+  .settings-nav__pick {
+    position: relative;
     display: none;
+    min-width: 0;
   }
 
   .settings-nav__list,
@@ -53,6 +88,14 @@
 
   .settings-nav__list {
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The list scrolls and clips: the ring of a focused entry is drawn inside it, never cut off. */
+  .settings-nav__link:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   .settings-nav__heading {
@@ -70,7 +113,6 @@
     align-items: center;
     min-height: var(--nav-row-height);
     padding: 0 var(--space-3);
-    border: var(--border-width) solid transparent;
     border-radius: var(--radius-md);
     color: var(--text-muted);
     text-decoration: none;
@@ -84,40 +126,35 @@
     color: var(--text);
   }
 
+  /* The current section: a neutral tint and weight, no border and no bar. */
   .settings-nav__link[aria-current="page"] {
-    border-color: var(--border);
-    background: var(--bg-raised);
+    background: var(--bg-active);
     color: var(--text);
     font-weight: var(--font-weight-medium);
   }
 
-  /* High contrast draws borders strong, which would frame the item: a fill alone there. */
-  :root[data-theme="contrast"] .settings-nav__link[aria-current="page"] {
-    border-color: transparent;
-    background: var(--bg-active);
-  }
-
-  .settings-nav__footer {
-    margin-top: auto;
-    padding-top: var(--space-4);
-  }
-
-  .settings-nav__link--quiet {
-    font-size: var(--font-size-sm);
+  /* Forced colours drop tints: the current section takes the system's colours for a choice. */
+  @media (forced-colors: active) {
+    .settings-nav__link[aria-current="page"] {
+      background: SelectedItem;
+      color: SelectedItemText;
+      forced-color-adjust: none;
+    }
   }
 
   /* Search: the field with its results right below it. */
   .settings-search {
     position: relative;
-    margin-bottom: var(--space-2);
+    min-width: 0;
   }
 
   .settings-search__field {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-width: 0;
     min-height: var(--control-height);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg-raised);
@@ -131,7 +168,9 @@
 
   .settings-search__input {
     flex: 1;
+    width: 100%;
     min-width: 0;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--text);
@@ -190,10 +229,18 @@
     padding: var(--space-2);
   }
 
-  /* The section on the right. */
+  /* The space beside the list, with the column in its middle, on one axis for both widths. */
   .settings-main {
+    display: grid;
+    justify-items: center;
     min-width: 0;
-    max-width: var(--size-settings-main);
+  }
+
+  /* Settings and lists alike: as wide as the room, up to the width of a list page. */
+  .settings-column {
+    width: 100%;
+    min-width: 0;
+    max-width: var(--content-max-width);
     container: settings-main / inline-size;
   }
 
@@ -238,7 +285,7 @@
     border: 0;
   }
 
-  .settings-section__header h2 {
+  .settings-section__header h1 {
     margin: 0;
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-medium);
@@ -309,9 +356,13 @@
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
+  /*
+   * The text takes the room the control leaves, and gives way down to a readable measure before
+   * the control drops below it: label and description on the left, the control on the right.
+   */
   .settings-row__text {
     display: grid;
-    flex: 1 1 18rem;
+    flex: 1 1 14rem;
     gap: var(--space-1);
     min-width: 0;
     justify-items: start;
@@ -373,15 +424,15 @@
   }
 
   /*
-   * As wide as its longest option between the two tokens, never wider than the row. A longer
-   * value (a time zone, a provider's model) ends in an ellipsis; the select's title names it in
-   * full, and the open list shows every option whole.
+   * One width for every select, the width of a text field, so the controls of a section share
+   * one edge instead of each select standing as wide as its longest option; never wider than the
+   * row. A longer value (a time zone, a provider's model) ends in an ellipsis; the select's
+   * title names it in full, and the open list shows every option whole.
    */
   .settings-select {
-    width: auto;
-    /* A fixed minimum: a percentage of the shrink-to-fit control column would resolve to nothing. */
-    min-width: var(--size-settings-select-min);
-    max-width: min(100%, var(--size-settings-select-max));
+    width: var(--size-settings-control);
+    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -421,7 +472,7 @@
   }
 
   .settings-input {
-    width: 16rem;
+    width: var(--size-settings-control);
     max-width: 100%;
   }
 
@@ -785,7 +836,10 @@
     gap: var(--space-2);
   }
 
-  /* About: the crystal with the meaning of the name, then cards of facts, links and licenses. */
+  /*
+   * Über Kalzit (board About088): the kit's cards, lists, disclosures and table; here only the
+   * layout around them, the small crystal and the preview of the bug report.
+   */
   .about,
   .settings-appearance-frame {
     container-type: inline-size;
@@ -796,35 +850,60 @@
     gap: var(--space-cards);
   }
 
-  .about-hero {
-    display: grid;
-    grid-template-columns: minmax(0, var(--size-about-art)) minmax(0, 1fr);
-    gap: var(--space-6);
+  .about-id {
+    display: flex;
+    gap: var(--space-4);
     align-items: center;
-    padding: var(--space-card);
-    background: var(--bg-surface);
+    min-width: 0;
   }
 
-  .about-hero__text {
+  .about-id__crystal {
+    flex: none;
+    width: var(--size-about-art);
+    height: var(--size-about-art);
+    overflow: hidden;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+  }
+
+  .about-id__text {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    min-width: 0;
   }
 
-  .about-hero__text p {
+  .about-id__name {
     margin: 0;
-  }
-
-  .about-hero__name {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
 
-  .about-hero__tagline {
-    font-size: var(--font-size-lg);
+  .about-id__version {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 
-  .about-hero__meaning {
-    color: var(--text-muted);
+  /* The state as a dot with its word, never as a color alone (frame 4). */
+  .about-update__dot {
+    flex: none;
+    width: var(--size-status-dot);
+    height: var(--size-status-dot);
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+  }
+
+  .about-update__dot[data-tone="ok"] {
+    background: var(--success-text);
+  }
+
+  .about-update__dot[data-tone="warning"] {
+    background: var(--warning-text);
+  }
+
+  .about-update__wait {
+    flex: 1;
+    min-width: 0;
   }
 
   /* The canvas reads these three, as colors, each time the look changes. */
@@ -832,6 +911,7 @@
     --crystal-ink: var(--text);
     --crystal-quiet: var(--text-muted);
     --crystal-beam: var(--accent);
+    height: 100%;
   }
 
   /* Forced colors: the system's colors, read as they are (the canvas keeps its own colors). */
@@ -850,34 +930,46 @@
   .about-crystal__canvas {
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 2;
+    height: 100%;
   }
 
-  .about-card {
+  /* A fact's value beside its name; under it where the column is narrow. */
+  .about-value {
+    flex: none;
+    max-width: 50%;
+    color: var(--text);
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  .about-preview__body {
     display: grid;
-    gap: var(--space-3);
-    align-content: start;
-  }
-
-  .about-card__title,
-  .about-card__subtitle {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .about-card__subtitle {
+    gap: var(--space-2);
     margin-top: var(--space-2);
   }
 
-  .about-text,
-  .about-license__name {
+  .about-preview__text {
     margin: 0;
+    padding: var(--space-3);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
     color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    font-variant-ligatures: none;
+  }
+
+  .about-link {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
   }
 
   .about-license__name {
-    color: var(--text);
+    margin: 0;
     font-weight: var(--font-weight-medium);
   }
 
@@ -890,155 +982,117 @@
     list-style: none;
   }
 
-  .about-facts {
+  .about-disclosed {
+    margin-top: var(--space-2);
+  }
+
+  .about-third-party {
     display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .about-third-party__notices {
     margin: 0;
   }
 
-  .about-facts__row {
-    display: grid;
-    grid-template-columns: minmax(0, var(--size-column)) minmax(0, 1fr);
-    gap: var(--space-4);
-    padding: var(--space-2) 0;
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .about-facts__row:first-child {
-    border-top: 0;
-  }
-
-  .about-facts dt {
+  .about-third-party__count {
     color: var(--text-muted);
+    font-size: var(--font-size-sm);
   }
 
-  .about-facts dd {
-    margin: 0;
-    overflow-wrap: anywhere;
+  .about-foot {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline: var(--space-1);
   }
 
-  .about-facts__mono {
-    font-family: var(--font-mono);
-    font-variant-ligatures: none;
-  }
-
-  /* The release notes (src/features/settings/releaseNotes): this version open, the earlier ones
-     closed below, in the card's quiet text style. */
+  /* The release notes (src/features/settings/releaseNotes): this version's lead open, its
+     sections and the earlier versions folded, in the card's quiet text style. */
   .about-notes,
   .about-notes__current,
   .about-notes__earlier,
-  .about-notes__body,
-  .about-notes__section {
+  .about-notes__body {
     display: grid;
     gap: var(--space-2);
     min-width: 0;
   }
 
   .about-notes {
-    gap: var(--space-3);
+    gap: var(--space-4);
   }
 
-  .about-notes__body {
-    gap: var(--space-3);
+  .about-notes__title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .about-notes__text {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: var(--size-settings-column);
+    color: var(--text-muted);
+    line-height: var(--line-height-relaxed);
     overflow-wrap: anywhere;
   }
 
-  .about-notes__body :where(p, ul, ol, blockquote, pre) {
+  .about-notes__section {
+    margin-top: var(--space-2);
+  }
+
+  .about-notes__text :where(p, ul, ol, blockquote, pre) {
     margin: 0;
   }
 
-  .about-notes__body :where(ul, ol) {
+  .about-notes__text :where(strong) {
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .about-notes__text :where(ul, ol) {
     display: grid;
     gap: var(--space-1);
     padding-inline-start: var(--space-5);
   }
 
-  .about-notes__body pre {
+  .about-notes__text pre {
     overflow-x: auto;
     font-family: var(--font-mono);
     font-size: var(--font-size-sm);
     font-variant-ligatures: none;
   }
 
-  .about-notes__heading,
   .about-notes__subheading {
     margin: 0;
-    font-size: var(--font-size-md);
+    color: var(--text);
     font-weight: var(--font-weight-medium);
   }
 
   .about-notes__list {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .about-notes__failed {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-    align-items: center;
-  }
-
-  .about-notes__version[open] > .about-notes__body,
-  .about-notes__version[open] > .about-text,
-  .about-notes__version[open] > .about-notes__failed {
+  .about-notes__earlier .about-notes__body {
     margin-top: var(--space-2);
   }
 
-  .about-licenses__bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .about-licenses__search {
-    flex: 1 1 var(--size-field);
-    max-width: var(--size-column);
-  }
-
-  .about-licenses__count {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .about-licenses__scroll {
-    max-height: var(--size-about-list);
-    overflow: auto;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-  }
-
-  .about-licenses__table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  .about-licenses__cell,
-  .about-licenses__head {
-    padding: var(--space-2) var(--space-3);
-    border-top: var(--border-width) solid var(--border);
-    text-align: start;
-    vertical-align: top;
-  }
-
-  .about-licenses__head {
-    position: sticky;
-    top: 0;
-    border-top: 0;
-    background: var(--bg-surface);
-    color: var(--text-muted);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .about-licenses__name {
-    font-weight: var(--font-weight-regular);
-    overflow-wrap: anywhere;
+  /* A narrow column (a phone): a fact's value goes under its name (frame 8). */
+  @container (width < 30rem) {
+    .about-value {
+      flex-basis: 100%;
+      max-width: none;
+      text-align: start;
+    }
   }
 
   /*
@@ -1047,16 +1101,6 @@
    * wide: it stays two columns there (the same break in security.css and sso.css).
    */
   @container (width < 43rem) {
-    .about-hero {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .about-hero__art {
-      width: 100%;
-      max-width: var(--size-dialog-sm);
-      margin-inline: auto;
-    }
-
     .settings-appearance {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1080,7 +1124,8 @@
       flex-basis: 100%;
     }
 
-    .settings-row__control {
+    .settings-row__control,
+    .settings-logo {
       justify-content: flex-start;
     }
 
@@ -1094,8 +1139,12 @@
     }
   }
 
-  /* Phones and narrow windows: the navigation becomes the search and a select above the section. */
-  @media (max-width: 56rem) {
+  /*
+   * A narrow frame (a phone, a small window, the sidebar wide open): the list gives way to the
+   * switch, the search and a select above the section, without a card around them, and the
+   * section takes the full width. The frame's own width decides, not the window's.
+   */
+  @container settings-frame (width < 48rem) {
     .settings {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-4);
@@ -1105,37 +1154,38 @@
       position: static;
       height: auto;
       overflow: visible;
-      padding: var(--space-3);
+      padding: 0;
+      background: none;
+    }
+
+    /* Side by side where they fit, one under the other on a phone. */
+    .settings-nav__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-2) var(--space-3);
+      padding-bottom: 0;
+    }
+
+    .settings-nav__levels {
+      flex: 0 1 auto;
+    }
+
+    .settings-nav__levels .segmented-control {
+      width: auto;
+    }
+
+    .settings-search,
+    .settings-nav__pick {
+      flex: 1 1 14rem;
     }
 
     .settings-nav__list {
       display: none;
     }
 
-    .settings-nav__select {
+    .settings-nav__pick {
       display: grid;
-    }
-
-    .settings-row__control,
-    .settings-logo {
-      justify-content: flex-start;
-    }
-
-    .settings-field {
-      justify-items: start;
-    }
-
-    .settings-value {
-      text-align: start;
-    }
-
-    .about-hero {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .about-facts__row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-half);
     }
   }
 }

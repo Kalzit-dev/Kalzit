@@ -40,6 +40,8 @@ pub const MAX_AXIS_WIDTH: u32 = 400;
 /// Values a legend shows per series, its width beside the drawing and the series it names
 /// (`ui/src/panels/fieldConfig/legendOptions.ts`).
 pub const MAX_LEGEND_VALUES: usize = 6;
+/// Slice names a pie chart's own order lists (`sliceNames`), each at most `MAX_TEXT_CHARS`.
+pub const MAX_PIE_ORDER_NAMES: usize = 100;
 pub const MIN_LEGEND_WIDTH: u32 = 80;
 pub const MAX_LEGEND_WIDTH: u32 = 1000;
 pub const MAX_LEGEND_LIMIT: u32 = 1000;
@@ -90,6 +92,10 @@ pub const MAX_DATA_LINKS: usize = 20;
 pub const MAX_DATA_LINK_URL_CHARS: usize = 2048;
 /// The hard cap on drawn nodes per graph panel (`MAX_NODE_LIMIT` in the UI).
 pub const MAX_NODE_LIMIT: u32 = 20_000;
+/// Groups a graph panel opens when a held result loads ("Offen beim Laden", Graph087 frame 15),
+/// and their longest id.
+pub const MAX_OPEN_ON_LOAD: usize = 20;
+pub const MAX_GROUP_ID_CHARS: usize = 512;
 /// Neighbours one expand step of the explorer adds at most (`MAX_EXPAND_LIMIT` in the UI).
 pub const MAX_EXPAND_LIMIT: u32 = 200;
 /// Node sizes of the graph panels on screen, in px (`MIN_SIZE`, `MAX_SIZE` in the UI).
@@ -241,12 +247,13 @@ struct Thresholds {
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
-// The tones are checked by parsing; nothing reads them afterwards.
+// The tones are checked by parsing; nothing reads them afterwards. `color` is a free colour
+// (`#rrggbb`) in place of a tone.
 #[allow(dead_code)]
 enum Mapping {
-    Value { value: String, text: Option<String>, tone: Option<Tone> },
-    Range { from: Option<f64>, to: Option<f64>, text: Option<String>, tone: Option<Tone> },
-    Regex { pattern: String, text: Option<String>, tone: Option<Tone> },
+    Value { value: String, text: Option<String>, tone: Option<Tone>, color: Option<String> },
+    Range { from: Option<f64>, to: Option<f64>, text: Option<String>, tone: Option<Tone>, color: Option<String> },
+    Regex { pattern: String, text: Option<String>, tone: Option<Tone>, color: Option<String> },
 }
 
 #[derive(Debug, Deserialize)]
@@ -398,6 +405,8 @@ choice!(PieType { Pie = "pie", Donut = "donut" });
 choice!(PieLabels { None = "none", Percent = "percent", Name = "name", Value = "value" });
 choice!(LabelPlacement { Inside = "inside", Outside = "outside" });
 choice!(PieLegendValue { Value = "value", Percent = "percent" });
+// The order of a pie chart's slices: as in the data, by value, by name, or a list of names.
+choice!(SliceOrder { Data = "data", ValueDesc = "valueDesc", ValueAsc = "valueAsc", Name = "name", Manual = "manual" });
 choice!(CategoryLabels { Auto = "auto", Hidden = "hidden" });
 choice!(ValueDisplay { Text = "text", Color = "color", Hidden = "hidden" });
 choice!(NamePlacement { Left = "left", Top = "top", Hidden = "hidden" });
@@ -521,6 +530,7 @@ struct StatOptions {
 struct BarOptions {
     show_values: Option<bool>,
     category_labels: Option<CategoryLabels>,
+    stacking: Option<Stacking>,
     legend: Option<Legend>,
     tooltip: Option<Tooltip>,
     unit: Option<String>,
@@ -682,6 +692,9 @@ struct PieOptions {
     legend: Option<Legend>,
     legend_values: Option<Vec<PieLegendValue>>,
     tooltip: Option<Tooltip>,
+    slice_order: Option<SliceOrder>,
+    /// The slices' own order by name (`manual`); slices not listed follow in data order.
+    slice_names: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -858,6 +871,45 @@ struct GraphOptions {
     /// The time bar's sources, step, mode and playback, saved with the panel for everyone
     /// (0.8.4, `graph_timebar`); its range is a time filter in `filters`.
     time_bar: Option<super::graph_timebar::TimeBar>,
+    /// "Große Ergebnisse" (Graph087, frame 15): the levels a held result is grouped by, the
+    /// groups open when it loads (by their readable ids), and whether edges between open groups
+    /// are bundled; saved for everyone.
+    group_levels: Option<Vec<crate::graph_hold::groups::Level>>,
+    open_on_load: Option<Vec<String>>,
+    bundle_edges: Option<bool>,
+}
+
+/// The levels a graph panel groups a held result by (`groupLevels`); empty: by label. Options
+/// that do not read as levels count as none.
+pub fn graph_levels(options: &Value) -> Vec<crate::graph_hold::groups::Level> {
+    options
+        .get("groupLevels")
+        .and_then(|v| serde_json::from_value::<Vec<crate::graph_hold::groups::Level>>(v.clone()).ok())
+        .unwrap_or_default()
+}
+
+/// The levels of a panel: at most three, the first for all nodes, property keys and labels as
+/// the other graph texts.
+fn check_group_levels(levels: &[crate::graph_hold::groups::Level]) -> Result<(), String> {
+    use crate::graph_hold::groups::{Level, MAX_LEVELS};
+    if levels.len() > MAX_LEVELS {
+        return Err(format!("options.groupLevels takes at most {MAX_LEVELS} levels"));
+    }
+    if matches!(levels.first(), Some(Level::Property { label: Some(_), .. })) {
+        return Err("options.groupLevels takes a first level for all nodes".into());
+    }
+    for level in levels {
+        if let Level::Property { key, label, .. } = level {
+            check_text("options.groupLevels", key, MAX_GRAPH_TEXT_CHARS, false)?;
+            if key.trim().is_empty() {
+                return Err("options.groupLevels takes property keys that are not empty".into());
+            }
+            if let Some(label) = label {
+                check_text("options.groupLevels", label, MAX_GRAPH_TEXT_CHARS, false)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A node pinned with the panel: its id and its place in the drawing's own units.
@@ -1288,21 +1340,26 @@ fn check_options(at: &str, o: &FieldOptions) -> Result<(), String> {
         }
         for (i, m) in mappings.iter().enumerate() {
             let what = format!("{at}.mappings[{i}]");
-            let (matched, text) = match m {
-                Mapping::Value { value, text, .. } => (Some(value), text),
-                Mapping::Regex { pattern, text, .. } => {
+            let (matched, text, color) = match m {
+                Mapping::Value { value, text, color, .. } => (Some(value), text, color),
+                Mapping::Regex { pattern, text, color, .. } => {
                     check_pattern(&format!("{what}.pattern"), pattern)?;
-                    (Some(pattern), text)
+                    (Some(pattern), text, color)
                 }
-                Mapping::Range { from, to, text, .. } => {
+                Mapping::Range { from, to, text, color, .. } => {
                     if let (Some(from), Some(to)) = (from, to)
                         && from > to
                     {
                         return Err(format!("{what}.from must not be above to"));
                     }
-                    (None, text)
+                    (None, text, color)
                 }
             };
+            if let Some(color) = color
+                && !is_hex_color(color)
+            {
+                return Err(format!("{what}.color must be a colour like #1a2b3c"));
+            }
             if let Some(matched) = matched {
                 check_text(&format!("{what}.value"), matched, MAX_TEXT_CHARS, false)?;
             }
@@ -1500,6 +1557,17 @@ pub fn check(kind: &str, options: &Value, field_config: &Value) -> Result<(), St
                     return Err("options.legendValues takes each value once".into());
                 }
             }
+            if let Some(names) = &o.slice_names {
+                if names.len() > MAX_PIE_ORDER_NAMES {
+                    return Err(format!("options.sliceNames takes at most {MAX_PIE_ORDER_NAMES} names"));
+                }
+                for (i, name) in names.iter().enumerate() {
+                    check_text(&format!("options.sliceNames[{i}]"), name, MAX_TEXT_CHARS, false)?;
+                    if names[..i].contains(name) {
+                        return Err(format!("options.sliceNames[{i}] repeats a name"));
+                    }
+                }
+            }
             check_tooltip(o.tooltip.as_ref())?;
             check_legend(o.legend.as_ref())
         }
@@ -1676,6 +1744,26 @@ pub fn check(kind: &str, options: &Value, field_config: &Value) -> Result<(), St
                     }
                 }
             }
+            if let Some(levels) = &o.group_levels {
+                check_group_levels(levels)?;
+            }
+            if let Some(open) = &o.open_on_load {
+                if open.len() > MAX_OPEN_ON_LOAD {
+                    return Err(format!("options.openOnLoad takes at most {MAX_OPEN_ON_LOAD} groups"));
+                }
+                let mut seen = std::collections::HashSet::new();
+                for id in open {
+                    let chars = id.chars().count();
+                    if !id.starts_with("g:") || chars > MAX_GROUP_ID_CHARS || id.chars().any(char::is_control) {
+                        return Err(format!(
+                            "options.openOnLoad takes group ids (g:...) of up to {MAX_GROUP_ID_CHARS} characters"
+                        ));
+                    }
+                    if !seen.insert(id.as_str()) {
+                        return Err("options.openOnLoad names each group once".into());
+                    }
+                }
+            }
             if let Some(cards) = &o.info_card {
                 if cards.len() > MAX_LABEL_SHAPES {
                     return Err(format!("options.infoCard takes at most {MAX_LABEL_SHAPES} labels"));
@@ -1756,6 +1844,7 @@ mod tests {
             ("stat", json!({ "reducer": "last", "unit": "B", "sparkline": true })),
             ("bar", json!({ "showValues": true, "legend": legend, "tooltip": tooltip })),
             ("bar", json!({ "categoryLabels": "hidden" })),
+            ("bar", json!({ "stacking": "percent" })),
             ("table", json!({ "columnFilters": true, "pagination": true, "pageSize": 50 })),
             ("table", json!({})),
             (
@@ -2239,6 +2328,7 @@ mod tests {
             ("text", json!({ "html": "<script>" }), "unknown field"),
             ("gauge", json!({ "reducer": "median" }), "options"),
             ("bar", json!({ "categoryLabels": "rotated" }), "options"),
+            ("bar", json!({ "stacking": "stacked" }), "options"),
             ("bargauge", json!({ "valueDisplay": "glow" }), "options"),
             ("bargauge", json!({ "namePlacement": "right" }), "options"),
             ("piechart", json!({ "labelPlacement": "center" }), "options"),
@@ -2474,6 +2564,59 @@ mod tests {
         }
         // Stored tones stay valid as they were.
         assert_eq!(check("stat", &json!({}), &json!({ "defaults": { "color": "ok" } })), Ok(()));
+    }
+
+    #[test]
+    fn pie_slice_order_is_accepted_and_bounded() {
+        assert_eq!(check("piechart", &json!({}), &json!({})), Ok(()));
+        for order in ["data", "valueDesc", "valueAsc", "name", "manual"] {
+            assert_eq!(check("piechart", &json!({ "sliceOrder": order }), &json!({})), Ok(()), "{order}");
+        }
+        let manual = json!({ "sliceOrder": "manual", "sliceNames": ["Nord", "Süd", "West"] });
+        assert_eq!(check("piechart", &manual, &json!({})), Ok(()));
+        let full: Vec<String> = (0..MAX_PIE_ORDER_NAMES).map(|i| format!("s{i}")).collect();
+        assert_eq!(check("piechart", &json!({ "sliceNames": full }), &json!({})), Ok(()));
+        let too_many: Vec<String> = (0..=MAX_PIE_ORDER_NAMES).map(|i| format!("s{i}")).collect();
+        for (options, expect) in [
+            (json!({ "sliceOrder": "random" }), "options"),
+            (json!({ "sliceNames": too_many }), "options.sliceNames takes at most"),
+            (json!({ "sliceNames": ["Nord", "Nord"] }), "options.sliceNames[1] repeats"),
+            (json!({ "sliceNames": ["x".repeat(MAX_TEXT_CHARS + 1)] }), "options.sliceNames[0]"),
+            (json!({ "sliceNames": "Nord" }), "options"),
+        ] {
+            let err = check("piechart", &options, &json!({})).unwrap_err();
+            assert!(err.contains(expect), "{options}: {err}");
+        }
+    }
+
+    #[test]
+    fn pie_slice_names_count_characters_not_bytes_or_utf16_units() {
+        // 200 characters: 300 UTF-16 units and 600 bytes, as the editor counts them too.
+        let fits = "ä\u{1D538}".repeat(MAX_TEXT_CHARS / 2);
+        assert_eq!(fits.chars().count(), MAX_TEXT_CHARS);
+        assert_eq!(fits.encode_utf16().count(), 300);
+        assert_eq!(check("piechart", &json!({ "sliceNames": [fits.clone()] }), &json!({})), Ok(()));
+        let over = format!("{fits}ö");
+        let err = check("piechart", &json!({ "sliceNames": [over] }), &json!({})).unwrap_err();
+        assert!(err.contains("options.sliceNames[0] takes at most 200 characters"), "{err}");
+    }
+
+    #[test]
+    fn value_mappings_take_a_free_colour_and_refuse_other_forms() {
+        let mapping = |color: Value| {
+            json!({ "defaults": { "mappings": [
+                { "type": "value", "value": "1", "text": "Up", "color": color.clone() },
+                { "type": "range", "from": 0, "to": 5, "color": color.clone() },
+                { "type": "regex", "pattern": "^err", "tone": "critical" }
+            ] } })
+        };
+        for panel in ["stat", "table", "state-timeline", "piechart", "bar"] {
+            assert_eq!(check(panel, &json!({}), &mapping(json!("#2a9d8f"))), Ok(()), "{panel}");
+        }
+        for wrong in [json!("#abc"), json!("teal"), json!("#2a9d8f00"), json!(" #2a9d8f")] {
+            let err = check("stat", &json!({}), &mapping(wrong.clone())).unwrap_err();
+            assert!(err.contains("mappings[0].color"), "{wrong}: {err}");
+        }
     }
 
     #[test]

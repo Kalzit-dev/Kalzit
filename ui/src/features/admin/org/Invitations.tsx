@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
@@ -17,6 +17,7 @@ import { ConfirmDialog, Dialog, DialogText } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
+import { PagedSelect } from "../components/PagedSelect";
 import { useRowKeys } from "../components/rows";
 import { errorText } from "../errors";
 import {
@@ -36,7 +37,7 @@ import { useAdminAccess } from "../sections";
 import { RoleSelect, useRoles } from "./shared";
 import "../admin.css";
 import "./invitations.css";
-import { Select } from "../../../components/Select";
+import { TableScroll } from "../../../components/Table";
 
 const DAY_MS = 86_400_000;
 
@@ -155,134 +156,136 @@ export function PendingInvitations({
         </h3>
         <p className="invitations__lead">{t("admin.invitations.lead")}</p>
       </div>
-      <table className="admin-table" aria-label={t("admin.invitations.title")}>
-        <thead>
-          <tr>
-            <th scope="col">{t("admin.invitations.colEmail")}</th>
-            <th scope="col">{t("admin.invitations.colRole")}</th>
-            <th scope="col">{t("admin.invitations.colInvitedBy")}</th>
-            <th scope="col">{t("admin.invitations.colValid")}</th>
-            <th scope="col">{t("admin.invitations.colMail")}</th>
-            <th scope="col">
-              <span className="visually-hidden">{t("admin.members.colActions")}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody {...keys.listProps}>
-          {items.map((invitation, index) => {
-            const expired = invitation.state === "expired";
-            const role = roleLabel(t, invitation.role, roles.data);
-            const days = Math.max(1, Math.ceil((invitation.expiresAt - Date.now()) / DAY_MS));
-            return (
-              <tr key={invitation.id} className="admin-table__row" {...keys.rowProps(index)}>
-                <td className="invitations__email">{invitation.email}</td>
-                <td>
-                  {invitation.teamName === null
-                    ? role
-                    : t("admin.invitations.roleTeam", { role, team: invitation.teamName })}
-                </td>
-                <td className="admin-table__muted">{invitation.invitedByName ?? "–"}</td>
-                <td
-                  className={
-                    expired ? "admin-table__muted admin-table__nowrap" : "admin-table__nowrap"
-                  }
-                  title={
-                    expired
-                      ? undefined
-                      : t("admin.invitations.validUntil", {
-                          date: formatDateTime(invitation.expiresAt, dateLocale, timeZone),
-                        })
-                  }
-                >
-                  {expired
-                    ? t("admin.invitations.expired")
-                    : days === 1
-                      ? t("admin.invitations.dayLeft")
-                      : t("admin.invitations.daysLeft", { count: days })}
-                </td>
-                <td>{expired ? "–" : <Delivery invitation={invitation} />}</td>
-                <td className="admin-table__actions">
-                  <div className="admin-row__actions">
-                    {expired ? (
-                      <>
-                        <Button
-                          size="small"
-                          aria-label={t("admin.invitations.reinviteNamed", {
-                            email: invitation.email,
-                          })}
-                          aria-disabled={resend.isPending}
-                          onClick={() => {
-                            if (!resend.isPending) resend.mutate(invitation);
-                          }}
-                        >
-                          {t("admin.invitations.reinvite")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          aria-label={t("admin.invitations.removeNamed", {
-                            email: invitation.email,
-                          })}
-                          onClick={() => revoke.mutate(invitation)}
-                        >
-                          {t("admin.invitations.remove")}
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        {/* Only a link to pass on is shown again; a mailed one is sent again. */}
-                        {invitation.delivery !== "none" ? null : (
+      <TableScroll title={t("admin.invitations.title")}>
+        <table className="admin-table" aria-label={t("admin.invitations.title")}>
+          <thead>
+            <tr>
+              <th scope="col">{t("admin.invitations.colEmail")}</th>
+              <th scope="col">{t("admin.invitations.colRole")}</th>
+              <th scope="col">{t("admin.invitations.colInvitedBy")}</th>
+              <th scope="col">{t("admin.invitations.colValid")}</th>
+              <th scope="col">{t("admin.invitations.colMail")}</th>
+              <th scope="col">
+                <span className="visually-hidden">{t("admin.members.colActions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody {...keys.listProps}>
+            {items.map((invitation, index) => {
+              const expired = invitation.state === "expired";
+              const role = roleLabel(t, invitation.role, roles.data);
+              const days = Math.max(1, Math.ceil((invitation.expiresAt - Date.now()) / DAY_MS));
+              return (
+                <tr key={invitation.id} className="admin-table__row" {...keys.rowProps(index)}>
+                  <td className="invitations__email">{invitation.email}</td>
+                  <td>
+                    {invitation.teamName === null
+                      ? role
+                      : t("admin.invitations.roleTeam", { role, team: invitation.teamName })}
+                  </td>
+                  <td className="admin-table__muted">{invitation.invitedByName ?? "–"}</td>
+                  <td
+                    className={
+                      expired ? "admin-table__muted admin-table__nowrap" : "admin-table__nowrap"
+                    }
+                    title={
+                      expired
+                        ? undefined
+                        : t("admin.invitations.validUntil", {
+                            date: formatDateTime(invitation.expiresAt, dateLocale, timeZone),
+                          })
+                    }
+                  >
+                    {expired
+                      ? t("admin.invitations.expired")
+                      : days === 1
+                        ? t("admin.invitations.dayLeft")
+                        : t("admin.invitations.daysLeft", { count: days })}
+                  </td>
+                  <td>{expired ? "–" : <Delivery invitation={invitation} />}</td>
+                  <td className="admin-table__actions">
+                    <div className="admin-row__actions">
+                      {expired ? (
+                        <>
+                          <Button
+                            size="small"
+                            aria-label={t("admin.invitations.reinviteNamed", {
+                              email: invitation.email,
+                            })}
+                            aria-disabled={resend.isPending}
+                            onClick={() => {
+                              if (!resend.isPending) resend.mutate(invitation);
+                            }}
+                          >
+                            {t("admin.invitations.reinvite")}
+                          </Button>
                           <Button
                             variant="ghost"
                             size="small"
-                            aria-label={t("admin.invitations.copyLinkNamed", {
+                            aria-label={t("admin.invitations.removeNamed", {
                               email: invitation.email,
                             })}
-                            aria-disabled={copy.isPending}
+                            onClick={() => revoke.mutate(invitation)}
+                          >
+                            {t("admin.invitations.remove")}
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          {/* Only a link to pass on is shown again; a mailed one is sent again. */}
+                          {invitation.delivery !== "none" ? null : (
+                            <Button
+                              variant="ghost"
+                              size="small"
+                              aria-label={t("admin.invitations.copyLinkNamed", {
+                                email: invitation.email,
+                              })}
+                              aria-disabled={copy.isPending}
+                              onClick={() => {
+                                if (!copy.isPending) copy.mutate(invitation);
+                              }}
+                            >
+                              <Icon name="copy" />
+                              {t("admin.invitations.copyLink")}
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            aria-label={t("admin.invitations.resendNamed", {
+                              email: invitation.email,
+                            })}
+                            aria-disabled={resend.isPending}
                             onClick={() => {
-                              if (!copy.isPending) copy.mutate(invitation);
+                              if (!resend.isPending) resend.mutate(invitation);
                             }}
                           >
-                            <Icon name="copy" />
-                            {t("admin.invitations.copyLink")}
+                            {t("admin.invitations.resend")}
                           </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          aria-label={t("admin.invitations.resendNamed", {
-                            email: invitation.email,
-                          })}
-                          aria-disabled={resend.isPending}
-                          onClick={() => {
-                            if (!resend.isPending) resend.mutate(invitation);
-                          }}
-                        >
-                          {t("admin.invitations.resend")}
-                        </Button>
-                        <Button
-                          variant="ghost-danger"
-                          size="small"
-                          className="admin-danger-text"
-                          aria-label={t("admin.invitations.revokeNamed", {
-                            email: invitation.email,
-                          })}
-                          onClick={() => {
-                            revoke.reset();
-                            setRevoking(invitation);
-                          }}
-                        >
-                          {t("admin.invitations.revoke")}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                          <Button
+                            variant="ghost-danger"
+                            size="small"
+                            className="admin-danger-text"
+                            aria-label={t("admin.invitations.revokeNamed", {
+                              email: invitation.email,
+                            })}
+                            onClick={() => {
+                              revoke.reset();
+                              setRevoking(invitation);
+                            }}
+                          >
+                            {t("admin.invitations.revoke")}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
       {list.hasMore ? (
         <Button aria-disabled={list.loadingMore} onClick={list.loadMore}>
           {t("admin.common.showMore")}
@@ -368,11 +371,12 @@ export function InviteDialog({
   const access = useAdminAccess();
   const roles = useRoles(access.orgId, access.has("roles:read"));
   const mayTeam = access.has("teams:members") && access.has("teams:read");
-  const teams = useQuery({
-    queryKey: [...adminKeys.teams(orgId), "picker"],
-    queryFn: () => listTeams(orgId, undefined, MAX_PAGE_SIZE),
-    enabled: mayTeam,
-  });
+  // The same paged list as every other team picker: one cache entry, one shape.
+  const teams = usePagedList(
+    [...adminKeys.teams(orgId), "picker"],
+    (cursor) => listTeams(orgId, cursor, MAX_PAGE_SIZE),
+    mayTeam,
+  );
   const [raw, setRaw] = useState(initialEmail);
   const [role, setRole] = useState(initialRole);
   const [team, setTeam] = useState("");
@@ -483,14 +487,13 @@ export function InviteDialog({
             <label className="field__label" htmlFor={ids.team}>
               {t("admin.invitations.team")}
             </label>
-            <Select id={ids.team} value={team} onChange={(next) => setTeam(next)}>
-              <option value="">{t("admin.invitations.noTeam")}</option>
-              {(teams.data?.items ?? []).map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </Select>
+            <PagedSelect
+              id={ids.team}
+              value={team}
+              onChange={setTeam}
+              anyLabel={t("admin.invitations.noTeam")}
+              {...teams.picker((option) => ({ id: option.id, label: option.name }))}
+            />
           </div>
         ) : null}
       </div>
@@ -542,7 +545,11 @@ export function LinksDialog({
       <Hint>
         {t("admin.invitations.laterNote")}{" "}
         {access.isServerAdmin ? (
-          <Link to="/settings/$section" params={{ section: "email" }} className="admin-link-button">
+          <Link
+            to="/admin/server/$section"
+            params={{ section: "email" }}
+            className="admin-link-button"
+          >
             {t("admin.invitations.setUpMail")}
           </Link>
         ) : null}

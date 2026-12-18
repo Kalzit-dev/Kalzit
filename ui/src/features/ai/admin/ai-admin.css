@@ -203,10 +203,6 @@
   }
 
   /* Tables inside a card: the card draws the frame. */
-  .ai-table-wrap {
-    overflow-x: auto;
-  }
-
   /* A row under a table is set apart like the rows under each other. */
   .ai-table-wrap + .settings-row {
     border-top: var(--border-width) solid var(--border);

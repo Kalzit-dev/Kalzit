@@ -1,4 +1,5 @@
 import type { Node } from "../../api/generated/shapes";
+import { FREE_CLASS } from "../fieldConfig/seriesColor";
 import "../viz.css";
 
 /**
@@ -9,9 +10,9 @@ import "../viz.css";
 
 /**
  * A palette color (1 to 8), a step of the light-to-dark scale, a threshold's tone (`ok`,
- * `chart-3`), or null for the plain neutral.
+ * `chart-3`), a threshold's free colour (`#rrggbb`), or null for the plain neutral.
  */
-export type MapTone = number | { heat: number } | { tone: string } | null;
+export type MapTone = number | { heat: number } | { tone: string } | { free: string } | null;
 
 export const NODE_RADIUS = 6;
 export const EDGE_WIDTH = 1.25;
@@ -21,7 +22,21 @@ export const PALETTE_SIZE = 8;
 export function toneClass(tone: MapTone): string {
   if (tone === null) return "";
   if (typeof tone === "number") return `series-${tone}`;
+  if ("free" in tone) return `${FREE_CLASS} ${FREE_PREFIX}${tone.free.slice(1)}`;
   return "heat" in tone ? `heat-${tone.heat}` : `tone--${tone.tone}`;
+}
+
+/** Marks the colour of a free tone's class, so a class alone tells marks apart and draws them. */
+const FREE_PREFIX = "map-free-";
+const FREE_OF = /(?:^|\s)map-free-([0-9a-f]{6})(?:\s|$)/;
+
+/**
+ * The free colour a tone class carries (`#rrggbb`), or null: the element with the class sets it
+ * as `--free-color` (`FreeColorGroup`, `Swatch`), which `series-free` reads.
+ */
+export function freeOfClass(className: string): string | null {
+  const found = FREE_OF.exec(className);
+  return found === null ? null : `#${found[1]}`;
 }
 
 /** The legend group of each label: by how often it occurs, then by name, as the graph panels do. */

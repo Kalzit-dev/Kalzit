@@ -7,17 +7,41 @@
 <p align="center"><strong>Your data, in the shape it already has.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/MouseWerk/Kalzit/releases/latest"><img src="https://img.shields.io/github/v/release/MouseWerk/Kalzit?label=release" alt="Latest release"></a>
+  <a href="https://github.com/Kalzit-dev/Kalzit/releases/latest"><img src="https://img.shields.io/github/v/release/Kalzit-dev/Kalzit?label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey" alt="Platforms: Windows and Linux">
 </p>
 
 <p align="center">
   <a href="https://kalzit.dev/">Website</a> ·
-  <a href="https://github.com/MouseWerk/Kalzit/releases/latest">Download</a> ·
+  <a href="https://github.com/Kalzit-dev/Kalzit/releases/latest">Download</a> ·
   <a href="docs/guide/README.md">User guide</a> ·
-  <a href="docs/releases/v0.8.6.md">Release notes</a>
+  <a href="docs/releases/v0.8.8.md">Release notes</a>
 </p>
+
+## Quick start
+
+Debian or Ubuntu (x64), three commands from download to the first chart:
+
+```sh
+curl -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.8.8/kalzit-0.8.8-linux-x64.deb
+sudo apt install ./kalzit-0.8.8-linux-x64.deb   # installs and starts the kalzit service
+sudo kalzit setup-code                          # prints the one-time setup code
+```
+
+Windows (PowerShell, as administrator):
+
+```powershell
+curl.exe -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.8.8/kalzit-0.8.8-windows-x64.msi
+Start-Process msiexec -Wait -ArgumentList "/i kalzit-0.8.8-windows-x64.msi"   # wizard: Next, Install, Finish
+& "C:\Program Files\Kalzit\kalzit.exe" setup-code                            # prints the one-time setup code
+```
+
+If `setup-code` prints no code yet, the service is still starting: wait a few seconds and run it
+again. Then open `http://localhost:3000`, enter the code, create your account and pick **Explore with
+sample data** in the last step: Kalzit adds its built-in sample database and shows the first
+result in Explore. Other systems, Docker and building from source are under
+[Installation](#installation).
 
 Kalzit is a self-hosted platform for visualizing and analyzing data: dashboards, Explore,
 analysis steps, alerting, reports, data sources, organizations, teams and roles. Document
@@ -31,16 +55,17 @@ Kalzit is for teams that run their own servers and want to look at all of their 
 place: operations and monitoring, but just as well business figures, document stores and graph
 models. It is free software under the AGPL-3.0, self-hosted only; there is no cloud offering.
 
-> **Status: early development.** The current version is 0.8.6;
+> **Status: early development.** The current version is 0.8.8;
 > features, the API and the configuration may still change. See the [roadmap](#roadmap).
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/dashboard-overview-light.webp"><img src="docs/screenshots/gallery/dashboard-overview-dark.webp" alt="A Kalzit dashboard named Site Basalt overview: four key figures with small charts, line charts of IT power per hall and inlet temperature per row over 24 hours, average power per row as bars, PUE per hall and a table of the racks with the highest power draw"></picture>
 
 ## Contents
 
+- [Quick start](#quick-start)
 - [Features](#features)
 - [Screenshots](#screenshots)
-- [Quick start](#quick-start)
+- [Installation](#installation)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
 - [Development](#development)
@@ -432,9 +457,9 @@ Your sign-ins, with this session marked and refused attempts with their reason.
 | <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/setup-light.webp"><img src="docs/screenshots/gallery/setup-dark.webp" alt="The first-run setup of Kalzit at the owner account step"></picture> | <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/sign-in-light.webp"><img src="docs/screenshots/gallery/sign-in-dark.webp" alt="The sign-in page of Kalzit"></picture> |
 | The first start: setup code, owner account and organization. | Signing in with email address and password. |
 
-## Quick start
+## Installation
 
-Every [release](https://github.com/MouseWerk/Kalzit/releases/latest) carries these downloads:
+Every [release](https://github.com/Kalzit-dev/Kalzit/releases/latest) carries these downloads:
 
 | System | Download | Guide |
 |---|---|---|
@@ -449,18 +474,18 @@ You can also build Kalzit from source (below). Either way the result is one bina
 
 ### Docker
 
-The image `ghcr.io/mousewerk/kalzit` runs on Linux (amd64 and arm64) and on Docker Desktop for
+The image `ghcr.io/kalzit-dev/kalzit` runs on Linux (amd64 and arm64) and on Docker Desktop for
 Windows and macOS. It keeps its data in the volume `/var/lib/kalzit` and listens on port 3000.
 The package on ghcr.io is private: with access to it, log in first (`docker login ghcr.io`).
 Everyone else downloads the image for their processor from the
-[releases](https://github.com/MouseWerk/Kalzit/releases) (from 0.7.4 on), checks it with its
+[releases](https://github.com/Kalzit-dev/Kalzit/releases) (from 0.7.4 on), checks it with its
 cosign-signed checksum file and loads it with `docker load` or `podman load`, as described in
 [Loading the image from the release](docs/guide/installation.md#loading-the-image-from-the-release).
-Either way the image is then called `ghcr.io/mousewerk/kalzit:<version>`:
+Either way the image is then called `ghcr.io/kalzit-dev/kalzit:<version>`:
 
 ```sh
-v=0.8.6   # the release you use
-docker run -d --name kalzit -p 3000:3000 -v kalzit-data:/var/lib/kalzit "ghcr.io/mousewerk/kalzit:$v"
+v=0.8.8   # the release you use
+docker run -d --name kalzit -p 3000:3000 -v kalzit-data:/var/lib/kalzit "ghcr.io/kalzit-dev/kalzit:$v"
 docker exec kalzit kalzit setup-code     # the one-time setup code for the first start
 ```
 
@@ -487,7 +512,7 @@ The UI is built first, because the server embeds `ui/dist` at compile time.
 Linux:
 
 ```sh
-git clone https://github.com/MouseWerk/Kalzit.git
+git clone https://github.com/Kalzit-dev/Kalzit.git
 cd Kalzit/ui
 npm ci
 npm run build
@@ -498,7 +523,7 @@ cargo build --release --locked
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/MouseWerk/Kalzit.git
+git clone https://github.com/Kalzit-dev/Kalzit.git
 cd Kalzit\ui
 npm ci
 npm run build
@@ -678,7 +703,7 @@ same checks on GitHub's runners by hand.
 
 The full plan, milestone by milestone, is in [docs/PLAN.md](docs/PLAN.md) (German).
 
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/roadmap/progress-light.svg"><img src="docs/roadmap/progress-dark.svg" alt="Milestone progress. M0 Foundation: done. M1 Core: done. M2 Documents: done. M3 Graphs: done. M4 Plugins and AI: done. M5 Operations: done. M6 Polish: done. M7 Expansion: done. M8 Analysis depth: in progress, 6 of 9 stages done. M9 Plugin store: planned. M10 Icon set: in progress, 2 of 4 steps done. M11 Multi-model and own data: planned."></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/roadmap/progress-light.svg"><img src="docs/roadmap/progress-dark.svg" alt="Milestone progress. M0 Foundation: done. M1 Core: done. M2 Documents: done. M3 Graphs: done. M4 Plugins and AI: done. M5 Operations: done. M6 Polish: done. M7 Expansion: done. M8 Analysis depth: in progress, 8 of 9 stages done. M9 Plugin store: planned. M10 Icon set: in progress, 2 of 4 steps done. M11 Multi-model and own data: planned."></picture>
 
 The bars come from [docs/roadmap/progress.json](docs/roadmap/progress.json). A milestone counts as
 done once its last release is published; work merged into `main` but not yet released is not
@@ -694,7 +719,7 @@ counted, and nothing on this list is promised for a date.
 | M5 Operations | OIDC, LDAP and Active Directory, SAML and SCIM, two-factor sign-in, recent sign-ins, mail and invitations, ACME, service accounts, high availability on PostgreSQL, Windows service installer, deb and rpm packages, query cache, usage insights, InfluxDB, Loki, ClickHouse | Done |
 | M6 Polish | No new features: fixing and polishing every area, open review points, UI flaws, flaky tests, performance, accessibility and docs, plus promised work not built yet (graph export, read-only database graph algorithms, shape per label); released as 0.6.0 | Done |
 | M7 Expansion | Alerting with notification policies, Slack and Teams (0.7.0 to 0.7.3); public links and snapshots, provisioning as code with Git and a CLI, scheduled PDF and CSV reports by mail, import of Grafana dashboards, traces as a fourth shape, further sources (Graphite, Redis, Oracle, Tempo, Jaeger, ArangoDB, Gremlin, Couchbase, BigQuery, Snowflake, Databricks), CORS, self-registration, scheduled backups, app plugins and SDKs (0.7.4 and 0.7.5) | Done |
-| M8 Analysis depth | Graph analysis first: canvas, style rules and layouts (0.8.1), algorithms and paths (0.8.2), pattern search and TigerGraph parity (0.8.3), time, filters and explorations (0.8.4), a TigerGraph patch (0.8.5), a polish release of the whole UI with Jira, Zabbix and context menus (0.8.6); next network profiles, scale and graph alerts; then deeper Explore and variables, dashboard tabs, forecast and outlier steps, an MCP server, measured performance work with a benchmark suite, and follow-ups deferred from M6 | In progress |
+| M8 Analysis depth | Graph analysis first: canvas, style rules and layouts (0.8.1), algorithms and paths (0.8.2), pattern search and TigerGraph parity (0.8.3), time, filters and explorations (0.8.4), a TigerGraph patch (0.8.5), a polish release of the whole UI with Jira, Zabbix and context menus (0.8.6), network profiles and large graphs (0.8.7), measures for graph alert rules, Account and Administration and faster Jira (0.8.8); next AI for graphs and the move to the UI kit; then deeper Explore and variables, dashboard tabs, forecast and outlier steps, an MCP server, measured performance work with a benchmark suite, and follow-ups deferred from M6 | In progress |
 | M9 Plugin store | Community store for plugins: a site with every plugin, submissions by community authors, review and signing, revocations; the source of the catalog in Kalzit | Planned |
 | M10 Icon set | Kalzit's own animated icon set, next to M8: every UI icon redrawn and in motion since 0.8.1; start page pictures, empty states and own graph node icons to come | In progress |
 | M11 Multi-model and own data | Multi-model sources in their native shapes (ArangoDB, SurrealDB, PostgreSQL with Apache AGE) and a built-in store for uploaded CSV, JSON, NDJSON and GraphML files, read-only to queries | Planned |
@@ -736,12 +761,12 @@ counted, and nothing on this list is promised for a date.
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull
 request workflow, the checks and the code rules, and follow the
 [Code of Conduct](CODE_OF_CONDUCT.md). Bugs and ideas go to
-[GitHub issues](https://github.com/MouseWerk/Kalzit/issues/new/choose).
+[GitHub issues](https://github.com/Kalzit-dev/Kalzit/issues/new/choose).
 
 ## Security
 
 Please do not report vulnerabilities in public issues. Use
-[GitHub's private vulnerability reporting](https://github.com/MouseWerk/Kalzit/security/advisories/new);
+[GitHub's private vulnerability reporting](https://github.com/Kalzit-dev/Kalzit/security/advisories/new);
 see [SECURITY.md](SECURITY.md).
 
 ## License

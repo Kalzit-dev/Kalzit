@@ -69,6 +69,7 @@ import {
   useOptionScope,
 } from "../../panels/optionFilter";
 import { PanelPicker } from "../../panels/picker/PanelPicker";
+import { pieChartPanel, sliceNamesOf } from "../../panels/piechart";
 import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
 import { type StyleSources, StyleSourcesContext } from "../../panels/styleSources";
 import { useStyleVars } from "../../panels/styleVars";
@@ -84,6 +85,7 @@ import { PanelCopyPicker, type PanelStart, PanelStartChoice } from "../analyses/
 import { datasourcesQuery, kindsQuery, preferredSource, sourceAccess } from "../datasources/api";
 import type { PreviewRun } from "../datasources/editors/MongoQueryEditor";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
+import { heldOf } from "../datasources/heldResults";
 import { addMatch, isMongoQuery, parseMongoQuery } from "../datasources/mongoQuery";
 import { emptyQuery, familyOf, queryText } from "../datasources/queryKinds";
 import type { LinkedAnalysis } from "./api";
@@ -343,7 +345,7 @@ export function PanelEditor({
   dashboardTeam,
   onLinkAnalysis,
 }: PanelEditorProps) {
-  const { t } = useI18n();
+  const { t, dateLocale } = useI18n();
   const titleId = useId();
   const permissions = useOrgPermissions();
   // Panels saved before the field options existed move their old options to the new place.
@@ -513,14 +515,32 @@ export function PanelEditor({
   // Node labels of the graph results with their counts, for the graph panels' colors per label.
   const graphLabels = useMemo(() => {
     const counts = new Map<string, number>();
+    const keys = new Map<string, Set<string>>();
     for (const o of outcomes) {
       if (!("result" in o) || o.result.shape !== "graph") continue;
-      for (const node of o.result.graph.nodes) {
+      const graph = o.result.graph;
+      // A held result has no nodes here: its groups by label count them (board Graph087).
+      const held = heldOf(graph)?.summary;
+      for (const group of held?.groups ?? []) {
+        if (group.depth !== 0 || group.kind !== "label") continue;
+        counts.set(group.caption, (counts.get(group.caption) ?? 0) + group.nodes);
+      }
+      for (const node of held === undefined ? graph.nodes : []) {
         const label = node.labels[0] ?? "";
         counts.set(label, (counts.get(label) ?? 0) + 1);
       }
+      // The property keys per label, for the levels of large results.
+      for (const [label, list] of Object.entries(graph.schema?.propertyKeys ?? {})) {
+        const set = keys.get(label) ?? new Set<string>();
+        for (const key of list) set.add(key);
+        keys.set(label, set);
+      }
     }
-    return [...counts].map(([label, count]) => ({ label, count }));
+    return [...counts].map(([label, count]) => ({
+      label,
+      count,
+      keys: [...(keys.get(label) ?? [])].sort(),
+    }));
   }, [outcomes]);
   // The keys the other panels pass on or take, for the interplay group (Graph084, frame 20).
   const interplayKeys = useMemo(() => dashboardKeys(otherPanels), [otherPanels]);
@@ -563,6 +583,16 @@ export function PanelEditor({
     }
     return [...seen.values()];
   }, [stepsRun.frames, look.fieldConfig]);
+  // The slices a pie chart shows now, in data order, for its own slice order.
+  const sliceNames = useMemo(() => {
+    if (look.type !== "piechart") return [];
+    return sliceNamesOf(
+      stepsRun.frames.map(({ frame }) => frame),
+      parseFieldConfig(look.fieldConfig),
+      pieChartPanel.options(look.options),
+      dateLocale,
+    );
+  }, [stepsRun.frames, look.type, look.fieldConfig, look.options, dateLocale]);
   // The number series the panel shows now, for the colours editor's rows, each name once.
   const seriesNames = useMemo(
     () => [
@@ -1145,6 +1175,7 @@ export function PanelEditor({
         interplayKeys={interplayKeys}
         fields={fieldChoices}
         tableColumns={tableColumns}
+        sliceNames={sliceNames}
         onLook={setLook}
         onType={changeType}
         onMakeLibrary={makeLibrary}
@@ -1687,6 +1718,7 @@ function OptionsPane({
   interplayKeys,
   fields,
   tableColumns,
+  sliceNames,
   onLook,
   onType,
   onMakeLibrary,
@@ -1706,6 +1738,7 @@ function OptionsPane({
   interplayKeys: ReadonlySet<string>;
   fields: readonly PanelField[];
   tableColumns: readonly TableColumn[];
+  sliceNames: readonly string[];
   onLook: (change: (panel: PanelModel) => PanelModel) => void;
   onType: (type: string) => void;
   onMakeLibrary: (() => void) | undefined;
@@ -1779,6 +1812,7 @@ function OptionsPane({
                 interplayKeys={interplayKeys}
                 fields={fields}
                 tableColumns={tableColumns}
+                sliceNames={sliceNames}
                 onLook={ignoreChange}
                 onMakeLibrary={onMakeLibrary}
               />
@@ -1844,6 +1878,7 @@ function OptionsPane({
             interplayKeys={interplayKeys}
             fields={fields}
             tableColumns={tableColumns}
+            sliceNames={sliceNames}
             onLook={onLook}
             onMakeLibrary={onMakeLibrary}
           />
@@ -1873,6 +1908,7 @@ function OptionGroups({
   interplayKeys,
   fields,
   tableColumns,
+  sliceNames,
   onLook,
   onMakeLibrary,
 }: {
@@ -1887,6 +1923,7 @@ function OptionGroups({
   interplayKeys: ReadonlySet<string>;
   fields: readonly PanelField[];
   tableColumns: readonly TableColumn[];
+  sliceNames: readonly string[];
   onLook: (change: (panel: PanelModel) => PanelModel) => void;
   onMakeLibrary: (() => void) | undefined;
 }) {
@@ -1974,6 +2011,7 @@ function OptionGroups({
             graphLabels={graphLabels}
             fields={fields}
             tableColumns={tableColumns}
+            sliceNames={sliceNames}
           />
         </OptionGroup>
       )}

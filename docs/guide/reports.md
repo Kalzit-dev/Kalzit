@@ -37,8 +37,8 @@ organization.
 - **Duplicate** creates a copy that runs with your rights, which is the way to take over a report
   whose creator lost a right or left.
 
-Without a mail server the pages say so, with the way to Settings > Email for server admins.
-The settings are under Settings > Reports (server) and Settings > Reports of the organization.
+Without a mail server the pages say so, with the way to Administration > Server > Email for server admins.
+The settings are under Administration > Server > Reports (server) and Administration > Organization > Reports.
 The API (`/api/orgs/{orgId}/reports`) is below.
 
 ## What a report holds
@@ -67,21 +67,25 @@ The API (`/api/orgs/{orgId}/reports`) is below.
 ## How the files look
 
 The PDF is A4 landscape: a cover with the dashboard, the time range, the variable values and when
-the report was made, then one card per panel. Every result keeps its shape:
+the report was made, then one card per panel. Every result keeps its shape, and a panel with
+several queries draws all of them, as on the dashboard. Series take their names and colours from
+the panel's field options (display names, fixed colours and free colours, overrides, colour
+schemes):
 
 | Result | In the PDF |
 |---|---|
 | Table result (frame) in a time series panel | Lines over time, up to 8 series, with a legend |
-| ... in a bar panel | Bars per category, up to 24 categories |
+| ... in a bar panel | Bars per category, up to 24 categories and 8 series: the bars of every query side by side, or stacked (normal or to 100 %) as the panel stacks them; values at their bars where they fit |
+| ... in a pie chart panel | A pie or ring with up to 20 slices from every query, with a legend of values and shares |
 | ... in a stat, gauge or bar gauge panel | The value with the panel's reducer and unit |
-| ... in a table panel | The first 25 rows, as many columns as fit |
+| ... in a table panel | The first 25 rows, as many columns as fit; with several queries up to 3 tables, one below the other, with fewer rows each |
 | Documents | The first documents as an indented tree, up to 40 lines, in their own field order |
 | Graph | A static layout of up to 150 nodes and 2,000 relationships, coloured by label |
 | Trace | A waterfall of up to 40 spans in tree order: service and operation, start and duration within the trace, errors in red |
 | Text panel | Its text |
 
 What is left out (more rows, series, documents or nodes) is said under the panel. A panel type the
-PDF does not draw yet (pie chart, heatmap, histogram, state timeline, status history, plugin
+PDF does not draw yet (heatmap, histogram, state timeline, status history, plugin
 panels) shows a note and its values as a table. A panel whose result does not fit its type (a
 documents result in a time series panel) shows a placeholder with the reason; Kalzit never turns
 documents or graphs into a table on its own.
@@ -152,7 +156,7 @@ without addresses.
 | `reports.history_retention_days` | 90 | How long runs are kept |
 
 Organization settings: `reports.org_enabled` (on; an organization may only turn reports off),
-`reports.allow_external_recipients` (off) and `reports.external_domains` (empty: any domain). A mail server must be set up (Settings > Email).
+`reports.allow_external_recipients` (off) and `reports.external_domains` (empty: any domain). A mail server must be set up (Administration > Server > Email).
 
 ## API
 

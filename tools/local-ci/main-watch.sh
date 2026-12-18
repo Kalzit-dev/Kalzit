@@ -46,7 +46,7 @@ set -euo pipefail
 
 main() {
 
-REPO_SLUG=MouseWerk/Kalzit
+REPO_SLUG=Kalzit-dev/Kalzit
 CI_HOME=${KALZIT_CI_HOME:-C:/Users/klein/kz-ci}
 OWNER_NAME="Maurice Kleindienst"
 OWNER_EMAIL="kleindiema@gmail.com"

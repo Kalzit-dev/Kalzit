@@ -583,6 +583,7 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
               platform: "linux",
               arch: "x64",
               database: "sqlite",
+              dataDir: "default",
               configWarnings: ["config.database_password_in_file", "config.unknown_to_this_ui"],
             }
           : everyone,

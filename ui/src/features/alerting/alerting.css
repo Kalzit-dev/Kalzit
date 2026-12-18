@@ -41,7 +41,8 @@
    */
   .alert-table-wrap {
     container: alert-list / inline-size;
-    overflow-x: auto;
+    /* The card's rounded corners clip the table's header row; the kit's box inside scrolls. */
+    overflow: clip;
   }
 
   .alert-nowrap {
@@ -940,37 +941,21 @@
     white-space: nowrap;
   }
 
-  .alert-tl {
-    display: block;
-    width: 100%;
-    height: var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--bg-hover);
-  }
-
-  .alert-tl__part,
+  /* The legend's swatches: the tones of the timeline's strips (components/stateStrip.css). */
   .alert-tl-swatch {
-    fill: var(--bg-hover);
     background: var(--bg-hover);
   }
 
-  .alert-tl__part[data-state="firing"],
   .alert-tl-swatch[data-state="firing"] {
-    fill: var(--danger-text);
     background: var(--danger-text);
   }
 
-  .alert-tl__part[data-state="pending"],
   .alert-tl-swatch[data-state="pending"],
-  .alert-tl__part[data-state="error"],
   .alert-tl-swatch[data-state="error"] {
-    fill: var(--warning-text);
     background: var(--warning-text);
   }
 
-  .alert-tl__part[data-state="no_data"],
   .alert-tl-swatch[data-state="no_data"] {
-    fill: var(--border-strong);
     background: var(--border-strong);
   }
 

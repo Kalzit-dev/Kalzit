@@ -4,7 +4,7 @@
 
 Diese Seite führt dich von einem frischen Server bis zur ersten Abfrage auf einem Dashboard. Wie du
 den Server installierst und startest, steht unter [Installation](installation.md) (das
-Container-Image) und in der [README](../../../README.md#quick-start); Sicherungen stehen unter
+Container-Image) und in der [README](../../../README.md#installation); Sicherungen stehen unter
 [Sichern und wiederherstellen](backup.md), die Dienste je Art der Installation unter
 [Installation](installation.md).
 

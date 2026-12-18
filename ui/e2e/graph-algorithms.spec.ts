@@ -268,6 +268,15 @@ test.describe("graph algorithms", () => {
         .click();
       const top = panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true });
       await expect(top.getByRole("listitem").first()).toBeVisible({ timeout: STEP_MS });
+      // Every measure is whole inside the sheet: a row that does not fit stacks, never clips.
+      const drawingBox = await drawing.boundingBox();
+      const sheetBox = await top.boundingBox();
+      if (drawingBox === null || sheetBox === null) throw new Error("no layout");
+      for (const radio of await top.getByRole("radio").all()) {
+        const box = await radio.boundingBox();
+        if (box === null) throw new Error("no layout");
+        expect(box.x + box.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width + 1);
+      }
       const pageRank = top.getByRole("radio", { name: t("graphCanvas.quick.measure.pageRank") });
       await pageRank.focus();
       await page.keyboard.press("ArrowRight");
@@ -275,6 +284,24 @@ test.describe("graph algorithms", () => {
         top.getByRole("radio", { name: t("graphCanvas.quick.measure.degree") }),
       ).toHaveAttribute("aria-checked", "true");
       expect(await seriousViolations(page)).toEqual([]);
+      // Fifteen tied nodes by degree. The sheet is as tall as its content: never taller than
+      // the drawing, and shorter than it whenever it does not need to scroll inside.
+      await expect.poll(() => top.getByRole("listitem").count()).toBeGreaterThan(5);
+      for (const measure of ["degree", "pageRank"] as const) {
+        await top.getByRole("radio", { name: t(`graphCanvas.quick.measure.${measure}`) }).click();
+        await expect(top).toHaveAttribute("aria-busy", "false", { timeout: STEP_MS });
+        const fit = await top.evaluate((sheet) => ({
+          height: sheet.getBoundingClientRect().height,
+          scrolls: sheet.scrollHeight > sheet.clientHeight + 1,
+        }));
+        expect(fit.height).toBeLessThanOrEqual(drawingBox.height + 1);
+        if (!fit.scrolls) expect(fit.height).toBeLessThan(drawingBox.height);
+      }
+      // Its one Close is the X in the title row.
+      const close = top.getByRole("button", { name: t("graphCanvas.quick.close") });
+      await expect(close).toHaveCount(1);
+      await close.click();
+      await expect(top).toHaveCount(0);
     });
     // The quick actions computed on the loaded graph: no new query reached the data source.
     expect(queries.length).toBe(before);

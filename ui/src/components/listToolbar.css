@@ -33,7 +33,7 @@
     pointer-events: none;
   }
 
-  .list-toolbar .list-toolbar__search-input {
+  .list-toolbar__search-input {
     padding-inline-start: var(--space-8);
   }
 

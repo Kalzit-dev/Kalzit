@@ -112,11 +112,11 @@ pub struct Way<'a> {
 }
 
 impl<'a> Way<'a> {
-    /// The way of a contact point's stored settings.
+    /// The way of a contact point's settings; an empty `contact_point_id` is an unsaved form.
     pub fn of(org_id: &'a str, contact_point_id: &'a str, settings: &'a super::contact_points::Settings) -> Self {
         Self {
             org_id,
-            item: Some(contact_point_id),
+            item: (!contact_point_id.is_empty()).then_some(contact_point_id),
             profile: settings.network_profile.as_deref(),
             skip_verify: settings.tls_skip_verify,
             pin: crate::network::trust::parse(settings.tls_pin_sha256.as_deref()).ok().flatten(),

@@ -37,6 +37,8 @@ export function usePanelStyle({
   const host = usePanelHost();
   const [own, setOwn] = useState<GraphStyle | null>(null);
   const [open, setOpen] = useState(false);
+  // The button that opened the sheet: its X gives the focus back there.
+  const opener = useRef<HTMLElement | null>(null);
   // A viewer's own copy lasts until the panel's saved rules change (a save, a reload of the
   // dashboard): then the saved ones show again.
   const [saved, setSaved] = useState(options.style);
@@ -95,7 +97,12 @@ export function usePanelStyle({
         saves={saves}
         changed={own !== null}
         onReset={() => setOwn(null)}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          const back = opener.current;
+          opener.current = null;
+          if (back?.isConnected) back.focus();
+        }}
         rules={style}
         onChange={change}
         items={offered.items}
@@ -135,7 +142,17 @@ export function usePanelStyle({
     evaluation,
     addRule,
     /** The header button's state: rules in the panel, and whether the sheet is open. */
-    button: { count: ruleCount(drawn), open, toggle: () => setOpen((o) => !o) },
+    button: {
+      count: ruleCount(drawn),
+      open,
+      toggle: () => {
+        if (!open) {
+          const active = document.activeElement;
+          opener.current = active instanceof HTMLElement ? active : null;
+        }
+        setOpen(!open);
+      },
+    },
     /** Closes the sheet, so the details of a node picked on the drawing show instead. */
     close: () => setOpen(false),
     sheet,

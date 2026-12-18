@@ -1,8 +1,10 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
 
 interface HintProps extends Omit<HTMLAttributes<HTMLParagraphElement>, "className"> {
   className?: string | undefined;
   children?: ReactNode;
+  /** For a hint that takes the focus, such as an empty list's line after its last row is gone. */
+  ref?: Ref<HTMLParagraphElement> | undefined;
 }
 
 /**

@@ -15,7 +15,7 @@ Audit-Log, ohne die Frage, die Antwort oder irgendein Ergebnis.
 
 ## KI einschalten
 
-**Einstellungen > KI**, für Server-Admins:
+**Verwaltung > Server > KI**, für Server-Admins:
 
 1. **Anbieter hinzufügen**: die Art, **OpenAI-kompatibel** oder **Anthropic**, ein Name, die
    **Basis-URL** (mit dem Versionspfad bei OpenAI-kompatiblen Servern, etwa
@@ -55,6 +55,25 @@ Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt. Adressen 
 denselben Zielregeln wie Datenquellen (private Netze und localhost sind erlaubt); Kalzit selbst ist
 nie ein Ziel.
 
+### Ein Anbieter mit eigenem Zertifikat
+
+Für einen Anbieter hinter deiner eigenen Zertifizierungsstelle oder mit selbst signiertem
+Zertifikat hat der Dialog dieselben zwei Optionen wie eine Datenquelle:
+
+- **CA-Zertifikat (PEM)** (empfohlen): Füge das Zertifikat deiner CA oder das selbst signierte
+  Zertifikat des Anbieters ein. Kalzit vertraut ihm zusätzlich zu den Zertifikaten des Systems und
+  prüft den Server weiter.
+- **Zertifikat nicht prüfen**: Kalzit nimmt jedes Zertifikat an. Die Verbindung bleibt
+  verschlüsselt, aber wer die Adresse übernimmt, liest Schlüssel, Fragen und Antworten mit. Es ist
+  standardmäßig aus, nur für eine `https://`-Adresse möglich, und die Anbieterliste markiert den
+  Anbieter mit **Zertifikat nicht geprüft**, solange es an ist.
+
+Schaltest du die Prüfung aus oder setzt, änderst oder entfernst du das CA-Zertifikat, gibst du den
+API-Schlüssel erneut ein, damit ein gespeicherter Schlüssel nie ungefragt an einen anders
+geprüften Server geht. Nur wer den Anbieter bearbeiten darf, setzt diese Optionen:
+Server-Admins bei den Anbietern des Servers, Org-Admins beim eigenen Anbieter
+ihrer Organisation. Jede Änderung steht im Audit-Log, ohne Schlüssel und Zertifikat.
+
 ### Grenzen
 
 | Einstellung | Standard | Was |
@@ -73,7 +92,7 @@ bleiben die KI-Knöpfe sichtbar, sind aber abgeschaltet und sagen warum.
 
 ## KI der Organisation
 
-**Einstellungen > KI der Organisation**, für Org-Admins:
+**Verwaltung > Organisation > KI**, für Org-Admins:
 
 - **KI in dieser Organisation** schaltet KI für die Mitglieder aus, auch während der Server sie
   eingeschaltet hat.
@@ -174,7 +193,7 @@ Dokumente, ein Graph), auf das Zeilenlimit gekürzt und mit ersetzten ausgenomme
 Explore öffnen** öffnet eine Abfrage in Explore, ohne sie auszuführen; **Kopieren** kopiert sie.
 **Abbrechen** (oder Esc) beendet eine Antwort; was angekommen ist, bleibt erhalten. Die Antwort
 endet mit den Tokens, die sie verbraucht hat. Höchstens 10 Werkzeugaufrufe laufen je Antwort
-(Einstellungen > KI); danach antwortet der Assistent mit dem, was er hat.
+(Verwaltung > Server > KI); danach antwortet der Assistent mit dem, was er hat.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="../../screenshots/gallery/ask-answer-light.webp"><img src="../../screenshots/gallery/ask-answer-dark.webp" alt="Fragen: eine Frage, die Schritte des Assistenten mit der Abfrage und ihrem Ergebnis, die Antwort und das Seitenpanel mit dem Modell"></picture>
 

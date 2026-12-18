@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ui.kalzit.dev: die Dokumentation des Kits</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141416}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;white-space:nowrap}
+:focus{outline:none}:focus-visible{outline:2px solid var(--dim);outline-offset:1px}
+/* Kalzit themes: reference values from KitCss087.dc.html, they map onto ui/src/styles/tokens.css. */
+:root,.t-dark{--bg:#141416;--surface:#111113;--raised:#1b1b1e;--well:#18181b;--hover:#232327;--active:#2a2a2f;--line:#2a2a2e;--line-row:#232327;--line-strong:#4a4a52;--text:#ececef;--strong:#ffffff;--soft:#c9c9cf;--muted:#a6a6ae;--faint:#8f8f97;--dim:#6f6f77;--accent:#d79a6b;--on-accent:#1a1209;--danger:#f08a8a;--danger-bg:#3a2224;--ok:#4fb477;--warn:#d9b45b;color-scheme:dark}
+.t-light{--bg:#f6f6f7;--surface:#f0f0f2;--raised:#ffffff;--well:#fafafb;--hover:#ececee;--active:#e4e4e7;--line:#e2e2e5;--line-row:#ececee;--line-strong:#8b8b94;--text:#18181b;--strong:#09090b;--soft:#3f3f46;--muted:#55555e;--faint:#62626b;--dim:#8a8a93;--accent:#8f5129;--on-accent:#fffdfa;--danger:#b4342f;--danger-bg:#fbeceb;--ok:#2f7a46;--warn:#8a6414;color-scheme:light}
+.th-papier{--bg:#f6f3ee;--surface:#f0ede6;--well:#f0ede6;--raised:#fdfcf8;--hover:#ebe7de;--active:#e3ded4;--line:#dedad1;--line-row:#dedad1;--line-strong:#7b7368;--dim:#7b7368;--text:#241e18;--strong:#241e18;--soft:#241e18;--muted:#5c5449;--faint:#5c5449;--accent:#8f5128;--on-accent:#fefdfc;--danger:#a52a26;--danger-bg:#feebe8;color-scheme:light}
+.th-kalzit{--bg:#f0f6fa;--surface:#e8f0f5;--well:#e8f0f5;--raised:#fcfeff;--hover:#e0e9f0;--active:#d7e1e9;--line:#d4dee5;--line-row:#d4dee5;--line-strong:#6c7985;--dim:#6c7985;--text:#121c26;--strong:#121c26;--soft:#121c26;--muted:#4a5867;--faint:#4a5867;--accent:#8f5128;--on-accent:#fefdfc;--danger:#a52a26;--danger-bg:#feebe8;color-scheme:light}
+.th-graphit{--bg:#0b0b0b;--surface:#040404;--well:#040404;--raised:#141414;--hover:#1c1c1c;--active:#232323;--line:#282828;--line-row:#282828;--line-strong:#747474;--dim:#747474;--text:#e4e4e4;--strong:#e4e4e4;--soft:#e4e4e4;--muted:#a1a1a1;--faint:#a1a1a1;--accent:#dfb17f;--on-accent:#14110e;--danger:#f7958d;--danger-bg:#351c1a;color-scheme:dark}
+.th-nacht{--bg:#0f1822;--surface:#09111b;--well:#09111b;--raised:#16202c;--hover:#1c2735;--active:#232f3e;--line:#293442;--line-row:#293442;--line-strong:#727e8f;--dim:#727e8f;--text:#eaeff5;--strong:#eaeff5;--soft:#eaeff5;--muted:#a2b0be;--faint:#a2b0be;--accent:#dfb17f;--on-accent:#14110e;--danger:#f7958d;--danger-bg:#351c1a;color-scheme:dark}
+.th-contrast{--bg:#000;--surface:#000;--well:#000;--raised:#0b0b0b;--hover:#262626;--active:#3a3a3a;--line:#b4b4b4;--line-row:#b4b4b4;--line-strong:#dcdcdc;--dim:#dcdcdc;--text:#fff;--strong:#fff;--soft:#fff;--muted:#dadada;--faint:#dadada;--accent:#f0c79b;--on-accent:#000;--danger:#fff;--danger-bg:transparent;color-scheme:dark}
+/* The site's own ground: the palette of kalzit.dev (kalzit-website src/styles/tokens.css), paper and ink. */
+.s-paper{--sb:oklch(97.4% .005 80);--sr:oklch(99.4% .003 80);--ss:oklch(94.6% .007 78);--sh:oklch(92.4% .008 78);--sa:oklch(89.6% .01 76);--sl:oklch(87.5% .008 76);--sls:oklch(70% .01 70);--st:oklch(20% .008 60);--sm:oklch(42% .01 60);--sf:oklch(47.5% .01 60);--sacc:oklch(54% .09 62);--saf:oklch(85% .032 72);--soa:oklch(20% .008 60);--sfocus:oklch(36% .01 60);color-scheme:light}
+.s-ink{--sb:oklch(14.5% .004 60);--sr:oklch(19% .005 60);--ss:oklch(11.5% .003 60);--sh:oklch(23% .006 60);--sa:oklch(27% .007 60);--sl:oklch(28% .006 60);--sls:oklch(46% .008 60);--st:oklch(94.5% .008 80);--sm:oklch(77% .01 75);--sf:oklch(67% .01 70);--sacc:oklch(80% .07 75);--saf:oklch(85% .032 72);--soa:oklch(17% .006 60);--sfocus:oklch(85% .008 75);color-scheme:dark}
+.page{font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);font-size:13px;padding:32px 40px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:40px;width:1440px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-variant-ligatures:none}
+.fh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.fh .n{color:var(--dim);font-size:11px;letter-spacing:.04em}
+.fh h2{margin:0;font-size:15px;font-weight:600}
+.fh .d{color:var(--faint)}
+.blk{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:12px}
+.cap{margin:0;color:var(--faint);font-size:12px;line-height:1.6;max-width:1100px}
+.cap b{color:var(--soft);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:start}
+.st{font-size:11.5px;color:var(--muted);background:var(--well);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;font-weight:500;color:var(--faint);font-size:12px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--well)}
+.tbl td{padding:9px 14px;border-bottom:1px solid var(--line-row);vertical-align:top;line-height:1.55}
+.tbl tr:last-child td{border-bottom:0}
+.dec{background:var(--raised);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.opt{display:grid;grid-template-columns:28px 340px 1fr;gap:16px;padding:12px 16px;border-bottom:1px solid var(--line-row);line-height:1.55}
+.opt:last-child{border-bottom:0}.opt .num{color:var(--dim)}.opt b{font-weight:500}
+.rec{color:var(--faint);font-size:12px}
+.tree{margin:0;padding:14px 16px;line-height:1.75;color:var(--soft);white-space:pre}
+.tree i{font-style:normal;color:var(--faint)}
+/* Kit pieces as drawn in the stages (reference look; the site renders the real components). */
+.btn{height:32px;padding:0 12px;border-radius:7px;background:var(--raised);border:1px solid var(--line);color:var(--text);display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;font-size:13px;font-family:"Instrument Sans",Inter,system-ui,sans-serif}
+.btn.p{background:var(--accent);border-color:transparent;color:var(--on-accent);font-weight:600}
+.btn.g{background:transparent;border-color:transparent;color:var(--soft)}
+.btn.dg{background:var(--danger-bg);border-color:transparent;color:var(--danger);font-weight:500}
+.btn.gd{background:transparent;border-color:transparent;color:var(--danger)}
+.btn.ln{background:transparent;border-color:transparent;padding:0;height:auto;text-decoration:underline;text-underline-offset:3px}
+.btn.s{height:28px;padding:0 10px;font-size:12.5px}
+.btn.hv{background:var(--hover)}
+.btn.fc{outline:2px solid var(--line-strong);outline-offset:2px}
+.btn.dis{opacity:.5}
+.spin{width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;border-right-color:transparent;display:inline-block}
+/* The site. */
+.site{font-family:"Instrument Sans",Inter,system-ui,sans-serif;background:var(--sb);color:var(--st);font-size:14px;line-height:1.55;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-sizing:border-box}
+.site.w1280{width:1280px}.site.w360{width:360px}
+.site .serif{font-family:Newsreader,ui-serif,Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.site .m{color:var(--sm)}.site .f{color:var(--sf)}
+.site code,.site .code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-variant-ligatures:none}
+.site code{background:var(--ss);border-radius:4px;padding:1px 5px}
+.hd{height:56px;display:flex;align-items:center;gap:20px;padding:0 24px;border-bottom:1px solid var(--sl);background:var(--sb)}
+.hd .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.hd .logo i{width:16px;height:16px;border:1.5px solid var(--st);transform:skewX(-14deg);display:inline-block;box-sizing:border-box}
+.hd nav{display:flex;gap:4px;font-size:13.5px}
+.hd nav a{padding:5px 10px;border-radius:7px;color:var(--sm)}
+.hd nav a.cur{background:var(--sa);color:var(--st);font-weight:600}
+.hd .sp{flex:1}
+.srch{height:32px;min-width:220px;border:1px solid var(--sl);border-radius:8px;background:var(--sr);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--sf);font-size:13px;box-sizing:border-box}
+.srch .sp{flex:1}
+.kbd{font-family:"JetBrains Mono",monospace;font-size:11px;border:1px solid var(--sl);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--sm);background:var(--sb)}
+.pick{height:32px;border:1px solid var(--sl);border-radius:8px;background:var(--sr);display:inline-flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;box-sizing:border-box}
+.sw{width:12px;height:12px;border-radius:3px;border:1px solid var(--sls);display:inline-block;flex:none}
+.car{width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);display:inline-block}
+.cols{display:grid;grid-template-columns:248px 1fr 208px}
+.side{border-right:1px solid var(--sl);padding:20px 12px 28px;font-size:13.5px;background:var(--sb)}
+.side h4{margin:16px 10px 4px;font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--sf)}
+.side h4:first-child{margin-top:0}
+.side a{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:7px;color:var(--sm)}
+.side a.cur{background:var(--sa);color:var(--st);font-weight:600}
+.side a .new{margin-left:auto;font-size:11px;color:var(--sf);font-weight:400}
+.main{padding:28px 40px 40px;min-width:0}
+.crumb{font-size:12.5px;color:var(--sf);display:flex;gap:6px}
+.main h1{margin:6px 0 6px;font-size:34px;line-height:1.15}
+.main h3{margin:32px 0 10px;font-size:17px;font-weight:600}
+.main p{margin:0 0 10px;max-width:660px}
+.lead{font-size:16px;color:var(--sm)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px;font-size:12.5px}
+.chip{border:1px solid var(--sl);border-radius:999px;padding:2px 10px;color:var(--sm);background:var(--sr);display:inline-flex;gap:6px;align-items:center}
+.toc{padding:28px 20px;font-size:12.5px;color:var(--sm);line-height:2}
+.toc b{display:block;font-weight:500;color:var(--sf);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.toc .cur{color:var(--st);font-weight:600}
+.stage{border:1px solid var(--sl);border-radius:12px;overflow:hidden;background:var(--sr)}
+.stage .bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--sl);font-size:12.5px;color:var(--sm);background:var(--sb)}
+.stage .bar .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--sl);border-radius:8px;padding:2px;gap:2px;background:var(--ss)}
+.seg span{padding:2px 9px;border-radius:6px;color:var(--sm)}
+.seg span.on{background:var(--sr);color:var(--st);font-weight:600}
+.tabs{display:flex;gap:2px}
+.tabs span{padding:4px 10px;border-radius:7px;color:var(--sm)}
+.tabs span.on{background:var(--sa);color:var(--st);font-weight:600}
+.view{background:var(--bg);color:var(--text);min-height:150px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:24px;position:relative}
+.view .tag{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--faint);font-family:"JetBrains Mono",monospace}
+.codeb{background:var(--ss);border-top:1px solid var(--sl);padding:12px 14px;white-space:pre;overflow:hidden;color:var(--st);line-height:1.6;position:relative}
+.codeb .cp{position:absolute;right:10px;top:8px;font-family:"Instrument Sans",Inter,sans-serif;font-size:12px;border:1px solid var(--sl);border-radius:6px;padding:1px 8px;background:var(--sr);color:var(--sm)}
+.pt{width:100%;border-collapse:collapse;font-size:13px}
+.pt th{text-align:left;font-weight:500;color:var(--sf);font-size:12px;padding:8px 12px;border-bottom:1px solid var(--sl)}
+.pt td{padding:9px 12px;border-bottom:1px solid var(--sl);vertical-align:top}
+.pt tr:last-child td{border-bottom:0}
+.box{border:1px solid var(--sl);border-radius:12px;background:var(--sr);overflow:hidden}
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dd .box{padding:0}
+.dd .hdr{padding:8px 14px;border-bottom:1px solid var(--sl);font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
+.dd .bd{padding:12px 14px;font-size:13px;color:var(--sm)}
+.dd .ex{background:var(--bg);color:var(--text);padding:18px;display:flex;gap:10px;justify-content:center;border-bottom:1px solid var(--sl)}
+.mark{width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1;box-sizing:border-box}
+.use{display:grid;grid-template-columns:1fr auto;gap:0}
+.use>div{padding:8px 14px;border-bottom:1px solid var(--sl)}
+.use>div:nth-last-child(-n+2){border-bottom:0}
+.note{border:1px solid var(--sl);border-radius:10px;background:var(--ss);padding:10px 14px;font-size:13px;color:var(--sm);max-width:660px}
+.note b{color:var(--st);font-weight:600}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px}
+.pn div{border:1px solid var(--sl);border-radius:10px;padding:10px 14px;background:var(--sr)}
+.pn small{display:block;color:var(--sf);font-size:12px}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.tile{border:1px solid var(--sl);border-radius:16px;background:var(--sr);padding:20px;display:flex;flex-direction:column;gap:10px;min-height:150px;box-sizing:border-box}
+.tile h5{margin:0;font-size:15px;font-weight:600}
+.tile p{margin:0;font-size:13.5px;color:var(--sm)}
+.tile .mini{margin-top:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hon{font-size:11.5px;color:var(--sf)}
+.swrow{display:grid;grid-template-columns:110px repeat(9,1fr);gap:6px;align-items:center;font-size:12px}
+.swrow .c{height:30px;border-radius:6px;border:1px solid var(--line-strong)}
+.flow{display:grid;grid-template-columns:1fr 24px 1.25fr 24px .8fr 24px .9fr;gap:0;align-items:stretch}
+.flow .arr{display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.flow .card{padding:14px 16px;line-height:1.6}
+.flow h6{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--faint);letter-spacing:.04em;text-transform:uppercase}
+.sheet{border-top:1px solid var(--sl);background:var(--sb)}
+</style>
+</helmet>
+<div class="page t-dark">
+
+<div class="blk"><div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><h1 style="margin:0;font-size:26px;font-weight:600;letter-spacing:-.01em">ui.kalzit.dev: die Dokumentation des Kits</h1><span class="st">Freigegeben 13.12.2026: D1–D10 wie empfohlen</span></div><p style="margin:0;max-width:980px;color:var(--soft);font-size:14px;line-height:1.6">Das Kit (<span class="mono">ui/src/components</span>, heute 41 Komponentendateien) bekommt eine öffentliche Dokumentation unter <b>ui.kalzit.dev</b>. Vorbild ist die Dokumentation von shadcn/ui: je Komponente eine Seite mit Live-Beispiel, Varianten, Zuständen, Code, Props, Barrierefreiheit, „So“ und „So nicht“. Wir bauen sie <b>jetzt, parallel zu 0.8.8</b>, als <b>Astro-Seite wie kalzit.dev</b>. Der Quelltext des Kits <b>bleibt im Hauptrepository</b>. Das Board zeigt den Aufbau der Seite, die Vorlage der Komponentenseite bei 1280 und 360 in Hell und Dunkel, Navigation, Suche, Darstellung und Sprache, dazu Build, Prüfungen und Auslieferung. Rahmen 13 stellt die Texte der Seite auf Deutsch und Englisch nebeneinander. Rahmen 14 hält die zehn Entscheidungen des Inhabers fest.</p><p class="cap"><b>Nicht auf diesem Board:</b> das npm-Paket <span class="mono">@kalzit/ui</span> mit Versionen und Lizenzdateien (M9, Board KitCss087, Rahmen 12), ein Plugin-SDK und Produktcode. <b>Zu den Zeichnungen:</b> Die Seite trägt die Palette von kalzit.dev (Papier und Tinte, Newsreader für Überschriften, Instrument Sans). Die Live-Beispiele zeigen Kalzit in seinen eigenen Darstellungen, mit den Referenzwerten aus KitCss087. Komponenten sind hier gezeichnet; die Seite rendert die echten. <b>Zu den Zahlen:</b> Jede Zahl ist entweder am 13.12.2026 auf main (<span class="mono">e7eb58c65</span>) gezählt und so beschriftet, oder sie ist als Beispiel markiert. <b>Zu den Wörtern:</b> „Kit“ statt „Baukasten“, weil „Baukasten“ im Glossar der Muster-Baukasten ist. „Darstellung“ für Theme, „Versionshinweise“ für Release Notes, „Reiter“ für Tabs.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">1</span><h2>Aufbau der Seite</h2><span class="d">Sieben Bereiche. Die Gruppen der Komponenten folgen der Kit-Galerie, wie #639 sie ordnet (noch nicht auf main).</span></div>
+<div class="two">
+<div class="card"><pre class="tree mono">ui.kalzit.dev
+├─ Start                          <i>was das Kit ist, wo du anfängst, der Stand</i>
+├─ Erste Schritte                 <i>Stand, Regeln, eine Komponente hinzufügen</i>
+├─ Grundlagen
+│  ├─ Tokens                      <i>alle Custom Properties, mit Wert je Darstellung</i>
+│  ├─ Farben                      <i>alle Darstellungen, Kontraste, Status, Reihen</i>
+│  ├─ Schrift                     <i>Größen, Gewichte, Zeilenhöhen, Mono</i>
+│  ├─ Abstände und Maße           <i>Raster, Radien, Höhen, Ebenen (z-index)</i>
+│  ├─ Bewegung                    <i>Dauern, Kurve, „weniger Bewegung“</i>
+│  └─ Icons                       <i>der Satz aus Icon.tsx, Größen, Name kopieren</i>
+├─ Komponenten                    <i>Übersicht, dann eine Seite je Datei</i>
+│  ├─ Schaltflächen und Links     <i>Button, IconButton, ToolbarMenu</i>
+│  ├─ Felder                      <i>Field, TextField, Select, Hint, FormAlert</i>
+│  ├─ Auswahl                     <i>Checkbox, Switch, SegmentedControl, Tag</i>
+│  ├─ Menüs                       <i>Menu, ContextMenu</i>
+│  ├─ Navigation                  <i>Tabs, Breadcrumbs, Pagination</i>
+│  ├─ Überlagerungen              <i>Dialog, Drawer, Popover, FloatingTooltip, Toaster</i>
+│  ├─ Rückmeldung und Status      <i>Notice, Badge, Progress, Skeleton, EmptyState</i>
+│  ├─ Daten und Listen            <i>Table, List, ListToolbar, FigureTile, QueryPreview</i>
+│  ├─ Details                     <i>Avatar, Kbd, CutText, Disclosure, Icon</i>
+│  └─ Seite und Aufteilung        <i>Page, Card, Splitter</i>
+├─ Muster
+│  ├─ Formulare                   <i>sofort anwenden mit Rückgängig, oder ein Speichern</i>
+│  ├─ Dialoge                     <i>ein Schließen: das X in der Titelzeile</i>
+│  ├─ Aktionen im Seitenkopf      <i>Seitenaktionen oben rechts</i>
+│  ├─ Leere Zustände              <i>ein Satz, eine Aktion</i>
+│  └─ Fehler                      <i>am Feld, im Formular, in der Seite, als Toast</i>
+├─ Barrierefreiheit               <i>Tastatur, Fokus, Kontraste, erzwungene Farben</i>
+└─ Änderungen                     <i>aus den Versionshinweisen, nur das Kit</i></pre></div>
+<div class="blk">
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th>Adresse (Englisch an der Wurzel, Deutsch unter /de/)</th><th>Seite</th><th>Quelle</th></tr>
+<tr><td class="mono">/ · /de/</td><td>Start</td><td>Katalog der Seite</td></tr>
+<tr><td class="mono">/getting-started/ · /de/erste-schritte/</td><td>Erste Schritte</td><td>Markdown, aus <span class="mono">components/README.md</span></td></tr>
+<tr><td class="mono">/foundations/&lt;name&gt;/ · /de/grundlagen/…</td><td>sechs Seiten</td><td><span class="mono">ui/src/styles/tokens.css</span>, beim Build gelesen</td></tr>
+<tr><td class="mono">/components/ · /de/komponenten/</td><td>Übersicht</td><td>Liste der Komponentenseiten</td></tr>
+<tr><td class="mono">/components/&lt;name&gt;/ · /de/komponenten/&lt;name&gt;/</td><td>eine Seite je Komponentendatei, heute 40</td><td>Markdown je Seite, Props aus den Typen</td></tr>
+<tr><td class="mono">/patterns/&lt;name&gt;/ · /de/muster/…</td><td>fünf Muster</td><td>Markdown, Beispiele mit echten Komponenten</td></tr>
+<tr><td class="mono">/accessibility/ · /de/barrierefreiheit/</td><td>Barrierefreiheit</td><td>Markdown</td></tr>
+<tr><td class="mono">/changelog/ · /de/aenderungen/</td><td>Änderungen</td><td><span class="mono">docs/releases/v*.md</span></td></tr>
+<tr><td class="mono">/example/&lt;name&gt;/</td><td>das Live-Beispiel einer Komponente, eingebettet in ihre Seite; <span class="mono">noindex</span></td><td>eine Beispiel-Datei je Komponente</td></tr>
+<tr><td class="mono">/search.en.json · /search.de.json</td><td>Suchindex</td><td>beim Build erzeugt</td></tr>
+<tr><td class="mono">jede andere</td><td>404 in der Sprache des Pfads, mit Suche</td><td></td></tr></table></div>
+<p class="cap">Komponenten heißen in beiden Sprachen wie im Code: <span class="mono">Button</span>, <span class="mono">Dialog</span>. Der Sprachwechsel führt zur selben Seite in der anderen Sprache, nie zur Startseite. Die Gruppe „Varianten und Teile“ der Galerie fehlt hier: Ihre Fälle stehen auf der Seite ihrer Komponente. Die Kit-Galerie unter <span class="mono">/__kit/</span> bleibt die Fläche für den Bildvergleich. Sie zeigt jeden Zustand; die Dokumentation erklärt ihn.</p></div></div></div>
+
+<div class="blk"><div class="fh"><span class="n">2</span><h2>Start, 1280, Hell</h2><span class="d">Wie kalzit.dev: Papier, eine ruhige Überschrift in Newsreader, darunter ein Bento-Raster mit echten Komponenten.</span></div>
+<div class="site s-paper w1280">
+<div class="hd"><span class="logo"><i></i>Kalzit UI</span><nav><a>Erste Schritte</a><a>Grundlagen</a><a>Komponenten</a><a>Muster</a><a>Barrierefreiheit</a><a>Änderungen</a></nav><span class="sp"></span><span class="srch">Suchen<span class="sp"></span><span class="kbd">/</span></span><span class="pick"><span class="sw" style="background:#f6f6f7"></span>Hell<span class="car"></span></span><span class="pick">DE<span class="car"></span></span><span class="m" style="font-size:13px">GitHub</span></div>
+<div style="padding:64px 64px 28px;max-width:860px"><div class="f" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">Das Kit von Kalzit</div><h1 class="serif" style="margin:10px 0 14px;font-size:54px;line-height:1.05">Die Teile, aus denen Kalzit gebaut ist.</h1><p class="lead" style="margin:0;max-width:640px">Jede Komponente mit Live-Beispiel, Code und Props. Dazu die Regeln, nach denen wir sie einsetzen. Die Beispiele sind die echten Komponenten aus dem Repository.</p><div style="display:flex;gap:10px;margin-top:22px;align-items:center"><span class="btn" style="background:var(--saf);color:var(--soa);border-color:transparent;font-weight:600;height:38px;padding:0 16px">Komponenten ansehen</span><span class="btn" style="background:transparent;border-color:var(--sls);color:var(--st);height:38px;padding:0 16px">Erste Schritte</span></div></div>
+<div style="padding:12px 64px 28px"><div class="note" style="max-width:none"><b>Internes Kit.</b> Die Komponenten liegen im Repository von Kalzit unter <code>ui/src/components</code> (AGPL-3.0). Ein npm-Paket gibt es noch nicht; <code>@kalzit/ui</code> ist für Meilenstein M9 geplant. Bis dahin zeigt diese Seite, wie Kalzit gebaut ist. Sie ist keine Installationsanleitung.</div></div>
+<div style="padding:0 64px 56px"><div class="bento">
+<div class="tile" style="grid-column:span 5"><h5>Aktionen</h5><p>Button, IconButton und ToolbarMenu.</p><div class="mini t-light"><span class="btn p">Speichern</span><span class="btn">Abbrechen</span><span class="btn g">Mehr</span><span class="btn gd">Löschen</span></div></div>
+<div class="tile" style="grid-column:span 4"><h5>Auswahl</h5><p>Switch, SegmentedControl und Tag. Gewähltes bekommt eine ruhige Fläche, keinen farbigen Rahmen.</p><div class="mini t-light"><span class="seg" style="--sl:var(--line);--ss:var(--surface);--sr:var(--raised);--sm:var(--muted);--st:var(--text)"><span class="on">Tabelle</span><span>Dokumente</span><span>Graph</span></span></div></div>
+<div class="tile" style="grid-column:span 3"><h5>Darstellungen</h5><p>Jedes Beispiel in jeder Darstellung von Kalzit.</p><div style="margin-top:auto;display:flex;gap:6px"><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#f6f6f7"></span><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#f6f3ee"></span><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#f0f6fa"></span><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#141416"></span><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#0b0b0b"></span><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#0f1822"></span><span class="sw" style="width:24px;height:24px;border-radius:6px;background:#000"></span></div></div>
+<div class="tile" style="grid-column:span 4"><h5>Tokens</h5><p>Farben, Abstände, Schrift und Bewegung. Die Werte kommen direkt aus <code>tokens.css</code>.</p><div class="code m" style="margin-top:auto">--bg-active · --space-4 · --radius-md · --duration-fast</div></div>
+<div class="tile" style="grid-column:span 4"><h5>Tastatur</h5><p>Jede Komponente bringt ihre Tasten mit. Den Fokus siehst du nur, wenn du mit der Tastatur arbeitest.</p><div style="margin-top:auto;display:flex;gap:6px"><span class="kbd">Tab</span><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">Esc</span></div></div>
+<div class="tile" style="grid-column:span 4"><h5>Muster</h5><p>Sofort anwenden oder speichern. Ein Schließen je Dialog. Aktionen im Seitenkopf.</p><div class="m" style="margin-top:auto;font-size:13px">Muster ansehen</div></div>
+</div><p class="hon" style="margin:14px 0 0">Die Beispiele in den Karten sind echte Komponenten, hier in der Darstellung Hell.</p></div>
+<div style="border-top:1px solid var(--sl);padding:18px 64px;display:flex;gap:20px;font-size:12.5px" class="f"><span>Kalzit UI · Stand: main</span><span>kalzit.dev</span><span>GitHub</span><span>Impressum</span><span>Datenschutz</span><span style="margin-left:auto">Keine Cookies, keine Zählung</span></div>
+</div>
+<p class="cap">Die Startseite nennt keine Zahlen, zeigt keine Logos und keine Zitate. Wo eine Zahl steht (Übersicht der Komponenten), zählt sie der Build. Impressum und Datenschutz führen zu kalzit.dev. Im Kopf bekommt der aktuelle Bereich eine ruhige Fläche und mehr Schriftgewicht, keinen farbigen Strich.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">3</span><h2>Erste Schritte</h2><span class="d">Der Stand und die Regeln aus dem Leitfaden des Kits (components/README.md). Ausschnitt, 1280, Hell.</span></div>
+<div class="site s-paper w1280"><div class="cols" style="grid-template-columns:248px 1fr 208px">
+<div class="side"><h4>Einstieg</h4><a class="cur">Erste Schritte</a><h4>Grundlagen</h4><a>Tokens</a><a>Farben</a><a>Schrift</a><a>Abstände und Maße</a><a>Bewegung</a><a>Icons</a></div>
+<div class="main"><h1 class="serif">Erste Schritte</h1><p class="lead">Kalzit hat ein Kit. Eine fremde Komponentenbibliothek gibt es daneben nicht.</p>
+<h3>Stand</h3><div class="note"><b>Noch kein Paket.</b> Das Kit ist ein Ordner im Repository von Kalzit: <code>ui/src/components</code>. Die Tokens liegen in <code>ui/src/styles</code>. Das npm-Paket <code>@kalzit/ui</code> ist für Meilenstein M9 geplant. Bis dahin gibt es kein <code>npm install</code>, keine Versionszusage und keine stabile Schnittstelle. Namen und Props können sich mit jeder Version von Kalzit ändern. Was sich geändert hat, steht unter Änderungen.</div>
+<h3>Für wen diese Seite ist</h3><p>Für alle, die an Kalzit mitbauen. Und für alle, die sehen wollen, wie Kalzit gebaut ist. Der Quelltext steht unter AGPL-3.0.</p>
+<h3>Regeln für jeden Bildschirm</h3><div class="box"><table class="pt">
+<tr><td style="width:210px"><b>Nur das Kit</b></td><td class="m">Kein rohes <code>&lt;button&gt;</code>, <code>&lt;input&gt;</code> oder <code>&lt;select&gt;</code>, kein eigenes <code>role="dialog"</code>. Eine Prüfung achtet darauf.</td></tr>
+<tr><td><b>Aussehen über Props</b></td><td class="m"><code>className</code> setzt nur den Platz einer Komponente: Abstand, Raster, Breite. Fehlt ein Aussehen, bekommt das Kit eine Variante.</td></tr>
+<tr><td><b>Nur Tokens</b></td><td class="m">Farben, Abstände, Radien, Schrift und Dauern kommen aus <code>tokens.css</code>.</td></tr>
+<tr><td><b>Kein farbiger Rahmen für Zustand</b></td><td class="m">Gewählt, aktiv und aktuell bekommen eine ruhige Fläche (<code>--bg-active</code>) und mehr Schriftgewicht.</td></tr>
+<tr><td><b>Fokus nur bei Tastatur</b></td><td class="m">Neutral, nur bei <code>:focus-visible</code>, aus <code>base.css</code>.</td></tr>
+<tr><td><b>Jeder Text über i18n</b></td><td class="m">Deutsch mit „du“ und Englisch.</td></tr></table></div>
+<h3>Eine Komponente hinzufügen</h3><p class="m">Sieben Schritte aus dem Leitfaden. Neu ist der letzte: Jede exportierte Komponente braucht hier ihre Seite. Fehlt eine, nennt der Build sie.</p></div>
+<div class="toc"><b>Auf dieser Seite</b><div class="cur">Stand</div><div>Für wen diese Seite ist</div><div>Regeln für jeden Bildschirm</div><div>Eine Komponente hinzufügen</div></div>
+</div></div>
+<p class="cap">Der Leitfaden <span class="mono">ui/src/components/README.md</span> bleibt die Quelle für die Regeln und für die Tabellen „Welche Komponente“. Die Seite bindet ihn ein und schreibt ihn nicht ab. Die deutsche Fassung liegt als Übersetzung im Ordner der Seite. Eine Prüfung meldet, wenn sich die englische Quelle danach geändert hat.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">4</span><h2>Vorlage der Komponentenseite, 1280, Hell</h2><span class="d">Am Beispiel Button. Jede Komponentenseite hat dieselben Abschnitte in derselben Reihenfolge. Ein Abschnitt ohne Inhalt entfällt.</span></div>
+<div class="site s-paper w1280">
+<div class="hd"><span class="logo"><i></i>Kalzit UI</span><nav><a>Erste Schritte</a><a>Grundlagen</a><a class="cur">Komponenten</a><a>Muster</a><a>Barrierefreiheit</a><a>Änderungen</a></nav><span class="sp"></span><span class="srch">Suchen<span class="sp"></span><span class="kbd">/</span></span><span class="pick"><span class="sw" style="background:#f6f6f7"></span>Hell<span class="car"></span></span><span class="pick">DE<span class="car"></span></span><span class="m" style="font-size:13px">GitHub</span></div>
+<div class="cols">
+<div class="side"><h4>Schaltflächen und Links</h4><a class="cur">Button</a><a>IconButton</a><a>ToolbarMenu</a><h4>Felder</h4><a>Field</a><a>TextField</a><a>Select</a><a>Hint</a><a>FormAlert</a><h4>Auswahl</h4><a>Checkbox</a><a>Switch</a><a>SegmentedControl</a><a>Tag</a><h4>Menüs</h4><a>Menu</a><a>ContextMenu</a><h4>Navigation</h4><a>Tabs</a><a>Breadcrumbs</a><a>Pagination</a><h4>Überlagerungen</h4><a>Dialog</a><a>Drawer</a><a>Popover</a><a>FloatingTooltip</a><a>Toaster</a><h4>Rückmeldung und Status</h4><a>Notice</a><a>Badge</a><a>Progress</a><a>Skeleton</a><a>EmptyState</a><h4>Daten und Listen</h4><a>Table</a><a>List</a><a>ListToolbar</a><a>FigureTile</a><a>QueryPreview</a><h4>Details</h4><a>Avatar</a><a>Kbd</a><a>CutText</a><a>Disclosure</a><a>Icon</a><h4>Seite und Aufteilung</h4><a>Page</a><a>Card</a><a>Splitter</a></div>
+<div class="main">
+<div class="crumb"><span>Komponenten</span><span>/</span><span>Schaltflächen und Links</span></div>
+<h1 class="serif">Button</h1>
+<p class="lead">Eine Aktion in Worten. Nimm <code>primary</code> einmal je Ansicht, für alles andere <code>secondary</code> oder eine leisere Variante.</p>
+<div class="meta"><span class="chip code">ui/src/components/Button.tsx</span><span class="chip">Quelltext auf GitHub</span><span class="chip">Auf dieser Seite: Button · LinkButton</span></div>
+
+<div class="stage">
+<div class="bar"><span class="tabs"><span class="on">Beispiel</span><span>Code</span></span><span class="sp"></span><span>Breite</span><span class="seg"><span class="on">Frei</span><span>360</span></span><span>Darstellung</span><span class="pick" style="height:26px;font-size:12.5px"><span class="sw" style="background:#f6f6f7"></span>Hell<span class="car"></span></span></div>
+<div class="view t-light"><span class="btn p">Speichern</span><span class="tag">/example/button/ · echte Komponente</span></div>
+<div class="bar" style="border-bottom:0;border-top:1px solid var(--sl)"><span>Variante</span><span class="seg"><span class="on">primary</span><span>secondary</span><span>ghost</span><span>danger</span><span>ghost-danger</span><span>link</span><span>bar</span></span><span>Größe</span><span class="seg"><span class="on">medium</span><span>small</span></span><span>Zustand</span><span class="seg"><span class="on">Normal</span><span>Darüber</span><span>Fokus</span><span>Lädt</span><span>Deaktiviert</span></span><span>Icon</span><span class="seg"><span class="on">keins</span><span>vorn</span><span>hinten</span></span></div>
+<div class="codeb code"><span class="cp">Kopieren</span>&lt;Button variant="primary"&gt;Speichern&lt;/Button&gt;</div>
+</div>
+<p class="hon" style="margin-top:8px">Die Optionen setzen Props der echten Komponente. Die Codezeile folgt ihnen. „Darüber“ und „Fokus“ halten den Zustand fest, damit du ihn auch ohne Maus siehst.</p>
+
+<h3 id="varianten">Varianten</h3>
+<div class="stage"><div class="view t-light" style="justify-content:flex-start;gap:18px;min-height:0">
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn p">Speichern</span><span class="code" style="color:var(--faint)">primary</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn">Abbrechen</span><span class="code" style="color:var(--faint)">secondary</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn g">Bearbeiten</span><span class="code" style="color:var(--faint)">ghost</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn dg">Löschen</span><span class="code" style="color:var(--faint)">danger</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn gd">Widerrufen</span><span class="code" style="color:var(--faint)">ghost-danger</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn ln" style="height:32px">Warum?</span><span class="code" style="color:var(--faint)">link</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn s">Klein</span><span class="code" style="color:var(--faint)">size="small"</span></span>
+<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span class="btn p"><span class="spin"></span>Speichern</span><span class="code" style="color:var(--faint)">loading</span></span>
+</div></div>
+<p style="margin-top:10px"><span class="chip">bar · ab 0.8.8, noch nicht veröffentlicht</span> <span class="m" style="font-size:13px">Ein Balken in einem Diagramm. Er füllt die Höhe seiner Zeile und hat kein eigenes Aussehen.</span></p>
+
+<h3 id="props">Props</h3>
+<div class="box"><table class="pt"><tr><th style="width:120px">Name</th><th style="width:230px">Typ</th><th style="width:100px">Standard</th><th>Beschreibung</th></tr>
+<tr><td class="code">variant</td><td class="code m">"primary" | "secondary" | "ghost" | "danger" | "ghost-danger" | "link" | "bar"</td><td class="code">"secondary"</td><td class="m">The look of a button.</td></tr>
+<tr><td class="code">size</td><td class="code m">"medium" | "small"</td><td class="code">"medium"</td><td class="m"></td></tr>
+<tr><td class="code">block</td><td class="code m">boolean</td><td class="code">false</td><td class="m">As wide as its container (the actions of the pages before the app, phone layouts).</td></tr>
+<tr><td class="code">icon</td><td class="code m">IconName</td><td class="m">–</td><td class="m">An icon before the text.</td></tr>
+<tr><td class="code">iconEnd</td><td class="code m">IconName</td><td class="m">–</td><td class="m">An icon after the text, such as the chevron of a menu named in words.</td></tr>
+<tr><td class="code">playIcon</td><td class="code m">boolean</td><td class="code">false</td><td class="m">The leading icon plays its motion once: a change of state the person just caused.</td></tr>
+<tr><td class="code">loading</td><td class="code m">boolean</td><td class="code">false</td><td class="m">Busy with what it started: announced as busy, kept in the tab order, and a click does nothing until it is done.</td></tr>
+<tr><td class="code">className</td><td class="code m">string</td><td class="m">–</td><td class="m">Further classes for the place it sits in (layout only, never a new look).</td></tr>
+<tr><td class="code">type</td><td class="code m">"button" | "submit" | "reset"</td><td class="code">"button"</td><td class="m"></td></tr>
+<tr><td colspan="4" class="f" style="font-size:12.5px">Dazu jedes Attribut von <code>&lt;button&gt;</code> außer <code>className</code> und <code>children</code>, und <code>ref</code>. · <span class="code">IconName</span>: siehe Grundlagen &gt; Icons.</td></tr></table></div>
+<p class="hon" style="margin-top:8px">Erzeugt aus den TypeScript-Typen und ihren Kommentaren, Stand main. Die Beschreibungen stehen so im Quelltext und sind deshalb englisch.</p>
+
+<h3 id="a11y">Barrierefreiheit</h3>
+<div class="box"><table class="pt">
+<tr><td style="width:160px"><b>Rolle und Name</b></td><td class="m">Ein <code>&lt;button type="button"&gt;</code>. Sein Text ist sein Name. Für eine Aktion nur mit Icon nimm <span class="code">IconButton</span> mit <code>label</code>.</td></tr>
+<tr><td><b>Tastatur</b></td><td class="m"><span class="kbd">Eingabe</span> und <span class="kbd">Leertaste</span> lösen aus. Ein Formular sendet nur <code>type="submit"</code> ab.</td></tr>
+<tr><td><b>Lädt</b></td><td class="m"><code>aria-busy</code> und <code>aria-disabled</code>. Der Button behält den Fokus und bleibt in der Tab-Reihenfolge. Ein zweiter Klick tut nichts.</td></tr>
+<tr><td><b>Fokus</b></td><td class="m">Ein neutraler Ring, nur bei <code>:focus-visible</code>: 2 px breit, 2 px Abstand.</td></tr>
+<tr><td><b>Erzwungene Farben</b></td><td class="m">Der Button nimmt die Farben des Systems an. Die Bedeutung trägt immer das Wort, nie die Füllung allein.</td></tr></table></div>
+
+<h3 id="regeln">So und so nicht</h3>
+<div class="dd">
+<div class="box"><div class="hdr"><span class="mark">✓</span>So</div><div class="ex t-light"><span class="btn g">Abbrechen</span><span class="btn p">Quelle speichern</span></div><div class="bd">Eine Hauptaktion je Ansicht. Ihr Wort sagt, was geschieht.</div></div>
+<div class="box"><div class="hdr"><span class="mark">×</span>So nicht</div><div class="ex t-light"><span class="btn p">OK</span><span class="btn p">Speichern</span><span class="btn p">Testen</span></div><div class="bd">Mehrere <code>primary</code> nebeneinander. Oder ein Wort wie „OK“, das nichts sagt.</div></div>
+<div class="box"><div class="hdr"><span class="mark">✓</span>So</div><div class="codeb code" style="border-top:0;border-bottom:1px solid var(--sl)">&lt;Button variant="ghost" className="row__end"&gt;</div><div class="bd"><code>className</code> setzt nur den Platz.</div></div>
+<div class="box"><div class="hdr"><span class="mark">×</span>So nicht</div><div class="codeb code" style="border-top:0;border-bottom:1px solid var(--sl)">&lt;button className="button button--primary"&gt;</div><div class="bd">Ein rohes Element mit Klassen des Kits. Die Prüfung <code>kit.test.ts</code> lehnt es ab.</div></div>
+</div>
+
+<h3 id="verwendet">In Kalzit verwendet</h3>
+<div class="box"><div class="use"><div>Verwaltung <span class="code f">ui/src/features/admin</span></div><div class="m">28 Dateien</div><div>Graph-Panel <span class="code f">ui/src/panels/graph</span></div><div class="m">23 Dateien</div><div>Einstellungen <span class="code f">ui/src/features/settings</span></div><div class="m">11 Dateien</div><div class="m">Alle 128 Dateien auf GitHub suchen</div><div></div></div></div>
+<p class="hon" style="margin-top:8px">Beim Build gezählt: Dateien, die <code>&lt;Button&gt;</code> verwenden, ohne Tests und Galerie.</p>
+
+<h3 id="verwandt">Verwandt</h3><p class="m">IconButton (eine Aktion als Icon) · ToolbarMenu (mehrere Aktionen hinter einem Button) · Muster: Formulare, Dialoge</p>
+<div class="pn"><div><small>Zurück</small>Erste Schritte</div><div style="text-align:right"><small>Weiter</small>IconButton</div></div>
+</div>
+<div class="toc"><b>Auf dieser Seite</b><div class="cur">Beispiel</div><div>Varianten</div><div>Props</div><div>Barrierefreiheit</div><div>So und so nicht</div><div>In Kalzit verwendet</div><div>Verwandt</div><b style="margin-top:16px">Komponenten</b><div>Button</div><div>LinkButton</div></div>
+</div></div>
+<p class="cap"><b>Reihenfolge der Abschnitte:</b> Kopf (Name, ein Satz, Datei) · Live-Beispiel mit Optionen und Code · Varianten · Props · Barrierefreiheit · So und so nicht · In Kalzit verwendet · Verwandt · Zurück und Weiter. <b>Mehrere Komponenten in einer Datei</b> (Button und LinkButton, Table mit ihren fünf Teilen, Menu mit seinen sieben) teilen sich eine Seite. Jede hat ihren Anker und ihre Props-Tabelle und steht im Suchindex. <b>Das Live-Beispiel</b> ist eine eigene kleine Seite (<span class="mono">/example/button/</span>), eingebettet als Rahmen. So sitzt die Darstellung auf <span class="mono">&lt;html&gt;</span> wie in Kalzit, das CSS der Seite berührt das Kit nicht, und „360“ ist eine echte Fensterbreite. <b>Der Code</b> ist zum Lesen und Kopieren da, nicht zum Bearbeiten. <b>Props:</b> Eine Zeile ohne Kommentar im Quelltext bleibt leer; die Seite erfindet nichts, und eine Prüfung zählt die leeren Zeilen. <b>Die Zahlen</b> unter „In Kalzit verwendet“ sind am 13.12.2026 auf main (e7eb58c65) gezählt; jede Zeile führt zum Ordner im Repository. <b>„So nicht“</b> trägt kein Rot als Fläche oder Rand: Das Wort und das Zeichen sagen es.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">5</span><h2>Dieselbe Seite, 1280, dunkel</h2><span class="d">Oberer Teil. Die Seite steht auf Tinte. Das Live-Beispiel zeigt die Variante Nacht, den Zustand „Fokus“ und den Code mit Import.</span></div>
+<div class="site s-ink w1280">
+<div class="hd"><span class="logo"><i></i>Kalzit UI</span><nav><a>Erste Schritte</a><a>Grundlagen</a><a class="cur">Komponenten</a><a>Muster</a><a>Barrierefreiheit</a><a>Änderungen</a></nav><span class="sp"></span><span class="srch">Suchen<span class="sp"></span><span class="kbd">/</span></span><span class="pick"><span class="sw" style="background:#0f1822"></span>Nacht<span class="car"></span></span><span class="pick">DE<span class="car"></span></span><span class="m" style="font-size:13px">GitHub</span></div>
+<div class="cols">
+<div class="side"><h4>Schaltflächen und Links</h4><a class="cur">Button</a><a>IconButton</a><a>ToolbarMenu</a><h4>Felder</h4><a>Field</a><a>TextField</a><a>Select</a><a>Hint</a><a>FormAlert</a><h4>Auswahl</h4><a>Checkbox</a><a>Switch</a><a>SegmentedControl</a><a>Tag</a></div>
+<div class="main">
+<div class="crumb"><span>Komponenten</span><span>/</span><span>Schaltflächen und Links</span></div>
+<h1 class="serif">Button</h1>
+<p class="lead">Eine Aktion in Worten. Nimm <code>primary</code> einmal je Ansicht, für alles andere <code>secondary</code> oder eine leisere Variante.</p>
+<div class="meta"><span class="chip code">ui/src/components/Button.tsx</span><span class="chip">Quelltext auf GitHub</span><span class="chip">Auf dieser Seite: Button · LinkButton</span></div>
+<div class="stage">
+<div class="bar"><span class="tabs"><span class="on">Beispiel</span><span>Code</span></span><span class="sp"></span><span>Breite</span><span class="seg"><span class="on">Frei</span><span>360</span></span><span>Darstellung</span><span class="pick" style="height:26px;font-size:12.5px"><span class="sw" style="background:#0f1822"></span>Nacht<span class="car"></span></span></div>
+<div class="view th-nacht"><span class="btn fc">Abbrechen</span><span class="btn p">Speichern</span><span class="tag">/example/button/ · echte Komponente</span></div>
+<div class="bar" style="border-bottom:0;border-top:1px solid var(--sl)"><span>Variante</span><span class="seg"><span>primary</span><span class="on">secondary</span><span>ghost</span><span>danger</span><span>ghost-danger</span><span>link</span><span>bar</span></span><span>Größe</span><span class="seg"><span class="on">medium</span><span>small</span></span><span>Zustand</span><span class="seg"><span>Normal</span><span>Darüber</span><span class="on">Fokus</span><span>Lädt</span><span>Deaktiviert</span></span><span>Icon</span><span class="seg"><span class="on">keins</span><span>vorn</span><span>hinten</span></span></div>
+<div class="codeb code"><span class="cp">Kopieren</span>import { Button } from "../components/Button";
+
+&lt;Button&gt;Abbrechen&lt;/Button&gt;</div>
+</div>
+<h3>Props</h3>
+<div class="box"><table class="pt"><tr><th style="width:120px">Name</th><th style="width:230px">Typ</th><th style="width:100px">Standard</th><th>Beschreibung</th></tr>
+<tr><td class="code">variant</td><td class="code m">"primary" | "secondary" | "ghost" | "danger" | "ghost-danger" | "link" | "bar"</td><td class="code">"secondary"</td><td class="m">The look of a button.</td></tr>
+<tr><td class="code">size</td><td class="code m">"medium" | "small"</td><td class="code">"medium"</td><td class="m"></td></tr></table></div>
+</div>
+<div class="toc"><b>Auf dieser Seite</b><div class="cur">Beispiel</div><div>Varianten</div><div>Props</div><div>Barrierefreiheit</div><div>So und so nicht</div><div>In Kalzit verwendet</div><div>Verwandt</div></div>
+</div></div>
+<p class="cap"><b>Darstellung:</b> Die Wahl im Kopf gilt für alle Live-Beispiele und bleibt beim Blättern erhalten. Sie liegt im Speicher des Browsers, nicht in einem Cookie. Der Grund der Seite folgt ihr: Papier für Hell, Papier und Kalzit; Tinte für Dunkel, Graphit und Nacht; bei Hoher Kontrast Tinte mit vollen Linien. Die Wahl an einem Beispiel ändert nur dieses Beispiel. So siehst du zwei Darstellungen nebeneinander. <b>Import:</b> Bis M9 zeigt der Code den Pfad im Repository, nicht <span class="mono">@kalzit/ui</span>. Mit dem Paket ändert sich nur diese Zeile, an einer Stelle im Build.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">6</span><h2>Die Komponentenseite bei 360, Hell und Dunkel</h2><span class="d">Eine Spalte. Die Navigation geht von links auf, die Optionen des Beispiels stehen als Auswahlfelder untereinander.</span></div>
+<div style="display:grid;grid-template-columns:360px 360px 360px 1fr;gap:24px;align-items:start">
+<div class="site s-paper w360">
+<div class="hd" style="padding:0 12px;gap:10px;height:48px"><span class="pick" style="width:32px;padding:0;justify-content:center">≡</span><span class="logo"><i></i>Kalzit UI</span><span class="sp"></span><span class="pick" style="width:32px;padding:0;justify-content:center">⌕</span><span class="pick" style="width:32px;padding:0;justify-content:center"><span class="sw" style="background:#f6f6f7"></span></span></div>
+<div class="main" style="padding:16px 16px 24px">
+<div class="crumb"><span>Komponenten</span><span>/</span><span>Schaltflächen und Links</span></div>
+<h1 class="serif" style="font-size:28px">Button</h1>
+<p class="lead" style="font-size:14.5px">Eine Aktion in Worten. Nimm <code>primary</code> einmal je Ansicht.</p>
+<div class="meta" style="margin-bottom:14px"><span class="chip code">Button.tsx</span><span class="chip">Quelltext</span></div>
+<div class="stage">
+<div class="bar"><span class="tabs"><span class="on">Beispiel</span><span>Code</span></span><span class="sp"></span><span class="pick" style="height:26px;font-size:12.5px"><span class="sw" style="background:#f6f6f7"></span>Hell<span class="car"></span></span></div>
+<div class="view t-light" style="min-height:110px"><span class="btn p">Speichern</span></div>
+<div style="border-top:1px solid var(--sl);padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px"><span class="pick" style="justify-content:space-between"><span class="f">Variante</span>primary<span class="car"></span></span><span class="pick" style="justify-content:space-between"><span class="f">Größe</span>medium<span class="car"></span></span><span class="pick" style="justify-content:space-between"><span class="f">Zustand</span>Normal<span class="car"></span></span><span class="pick" style="justify-content:space-between"><span class="f">Icon</span>keins<span class="car"></span></span></div>
+<div class="codeb code" style="white-space:pre-wrap;padding-top:34px"><span class="cp">Kopieren</span>&lt;Button variant="primary"&gt;Speichern&lt;/Button&gt;</div>
+</div>
+<h3 style="margin-top:24px">Props</h3>
+<div class="box" style="font-size:13px">
+<div style="padding:10px 12px;border-bottom:1px solid var(--sl)"><div style="display:flex;justify-content:space-between"><span class="code">variant</span><span class="code f">"secondary"</span></div><div class="code m" style="margin:4px 0;white-space:normal">"primary" | "secondary" | "ghost" | "danger" | "ghost-danger" | "link" | "bar"</div><div class="m">The look of a button.</div></div>
+<div style="padding:10px 12px;border-bottom:1px solid var(--sl)"><div style="display:flex;justify-content:space-between"><span class="code">loading</span><span class="code f">false</span></div><div class="code m" style="margin:4px 0">boolean</div><div class="m">Busy with what it started: announced as busy, kept in the tab order.</div></div>
+<div style="padding:8px 12px" class="f">7 weitere Props anzeigen</div></div>
+<h3 style="margin-top:24px">So und so nicht</h3>
+<div class="box"><div class="hdr" style="padding:8px 12px;border-bottom:1px solid var(--sl);font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center"><span class="mark">✓</span>So</div><div class="t-light" style="background:var(--bg);padding:14px;display:flex;gap:8px;justify-content:center;border-bottom:1px solid var(--sl)"><span class="btn g">Abbrechen</span><span class="btn p">Quelle speichern</span></div><div style="padding:10px 12px;font-size:13px" class="m">Eine Hauptaktion je Ansicht.</div></div>
+</div></div>
+<div class="site s-ink w360">
+<div class="hd" style="padding:0 12px;gap:10px;height:48px"><span class="pick" style="width:32px;padding:0;justify-content:center">≡</span><span class="logo"><i></i>Kalzit UI</span><span class="sp"></span><span class="pick" style="width:32px;padding:0;justify-content:center">⌕</span><span class="pick" style="width:32px;padding:0;justify-content:center"><span class="sw" style="background:#141416"></span></span></div>
+<div class="main" style="padding:16px 16px 24px">
+<div class="crumb"><span>Komponenten</span><span>/</span><span>Schaltflächen und Links</span></div>
+<h1 class="serif" style="font-size:28px">Button</h1>
+<p class="lead" style="font-size:14.5px">Eine Aktion in Worten. Nimm <code>primary</code> einmal je Ansicht.</p>
+<div class="meta" style="margin-bottom:14px"><span class="chip code">Button.tsx</span><span class="chip">Quelltext</span></div>
+<div class="stage">
+<div class="bar"><span class="tabs"><span class="on">Beispiel</span><span>Code</span></span><span class="sp"></span><span class="pick" style="height:26px;font-size:12.5px"><span class="sw" style="background:#141416"></span>Dunkel<span class="car"></span></span></div>
+<div class="view t-dark" style="min-height:110px"><span class="btn dg">Löschen</span></div>
+<div style="border-top:1px solid var(--sl);padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px"><span class="pick" style="justify-content:space-between"><span class="f">Variante</span>danger<span class="car"></span></span><span class="pick" style="justify-content:space-between"><span class="f">Größe</span>medium<span class="car"></span></span><span class="pick" style="justify-content:space-between"><span class="f">Zustand</span>Normal<span class="car"></span></span><span class="pick" style="justify-content:space-between"><span class="f">Icon</span>keins<span class="car"></span></span></div>
+<div class="codeb code" style="white-space:pre-wrap;padding-top:34px"><span class="cp">Kopieren</span>&lt;Button variant="danger"&gt;Löschen&lt;/Button&gt;</div>
+</div>
+<h3 style="margin-top:24px">Barrierefreiheit</h3>
+<div class="box" style="font-size:13px"><div style="padding:10px 12px;border-bottom:1px solid var(--sl)"><b>Tastatur</b><div class="m"><span class="kbd">Eingabe</span> und <span class="kbd">Leertaste</span> lösen aus.</div></div><div style="padding:10px 12px"><b>Lädt</b><div class="m"><code>aria-busy</code>. Der Button behält den Fokus.</div></div></div>
+<div class="pn" style="grid-template-columns:1fr;gap:8px;margin-top:24px"><div><small>Weiter</small>IconButton</div><div><small>Zurück</small>Erste Schritte</div></div>
+</div></div>
+<div class="site s-paper w360">
+<div class="hd" style="padding:0 12px;gap:10px;height:48px"><span class="pick" style="width:32px;padding:0;justify-content:center">×</span><span class="logo"><i></i>Kalzit UI</span><span class="sp"></span><span class="pick">DE<span class="car"></span></span></div>
+<div class="side" style="border-right:0;padding:12px 8px 20px"><a>Erste Schritte</a><a>Grundlagen</a><a class="cur">Komponenten</a><div style="padding-left:12px"><h4 style="margin-top:10px">Schaltflächen und Links</h4><a class="cur">Button</a><a>IconButton</a><a>ToolbarMenu</a><h4>Felder</h4><a>Field</a><a>TextField</a><a>Select</a><a>Hint</a><a>FormAlert</a><h4>Auswahl</h4><a>Checkbox</a><a>Switch</a></div><a>Muster</a><a>Barrierefreiheit</a><a>Änderungen</a></div>
+<div class="sheet" style="padding:12px 16px;font-size:12.5px;display:flex;gap:16px"><span class="m">GitHub</span><span class="m">kalzit.dev</span></div>
+</div>
+<div class="blk"><p class="cap"><b>Links und Mitte:</b> die Seite in Hell und Dunkel. Die Optionen des Beispiels werden zu vier Auswahlfeldern in zwei Spalten. Die Props stehen als Karten: Name und Standard in einer Zeile, darunter der Typ, dann die Beschreibung. Nach zwei Karten klappt der Rest auf. Lange Typen brechen um. Quer scrollt nur ein Codeblock.</p><p class="cap"><b>Rechts:</b> die Navigation, geöffnet über das Menü oben links. Sie füllt die Breite. Der Fokus geht hinein und bleibt darin. Esc und das X schließen sie; der Fokus kehrt zum Menü-Button zurück. Die Sprache steht in der Navigation, die Darstellung bleibt im Kopf.</p><p class="cap"><b>Breiten:</b> ab 1280 drei Spalten (Navigation 248, Inhalt bis 720, „Auf dieser Seite“ 208). Von 768 bis 1279 zwei Spalten; „Auf dieser Seite“ steht dann als Sprungliste unter dem Kopf der Seite. Darunter eine Spalte. Auf sehr breiten Bildschirmen bleibt der Inhalt bei 720, und die drei Spalten stehen zusammen in der Mitte. Ziele für Finger sind mindestens 32 px hoch.</p><p class="cap"><b>Bei 360</b> ist das Beispiel so breit wie die Spalte. Die Option „Breite“ entfällt.</p></div>
+</div></div>
+
+<div class="blk"><div class="fh"><span class="n">7</span><h2>Grundlagen</h2><span class="d">Tokens, Farben, Schrift, Abstände, Bewegung, Icons. Der Build liest jeden Wert aus ui/src/styles/tokens.css. Kein Wert steht ein zweites Mal von Hand auf der Seite.</span></div>
+<div class="two">
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="font-weight:500">Farben: alle Darstellungen</div>
+<div class="swrow" style="color:var(--faint)"><span></span><span>bg</span><span>surface</span><span>raised</span><span>hover</span><span>active</span><span>border</span><span>text</span><span>muted</span><span>accent</span></div>
+<div class="swrow t-light"><span style="color:#ececef">Hell</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<div class="swrow th-papier"><span style="color:#ececef">Papier</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<div class="swrow th-kalzit"><span style="color:#ececef">Kalzit</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<div class="swrow t-dark"><span style="color:#ececef">Dunkel</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<div class="swrow th-graphit"><span style="color:#ececef">Graphit</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<div class="swrow th-nacht"><span style="color:#ececef">Nacht</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<div class="swrow th-contrast"><span style="color:#ececef">Hoher Kontrast</span><span class="c" style="background:var(--bg)"></span><span class="c" style="background:var(--surface)"></span><span class="c" style="background:var(--raised)"></span><span class="c" style="background:var(--hover)"></span><span class="c" style="background:var(--active)"></span><span class="c" style="background:var(--line)"></span><span class="c" style="background:var(--text)"></span><span class="c" style="background:var(--muted)"></span><span class="c" style="background:var(--accent)"></span></div>
+<p class="cap">Referenzwerte der Boards. Hoher Kontrast steht hier auf der dunklen Seite; er folgt dem System. Die Seite zeigt je Feld den Namen des Tokens, den Wert als <span class="mono">oklch()</span> und den gemessenen Kontrast von Text auf dieser Fläche. Ein Klick kopiert den Namen. Wie im Glossar: Hell, Papier und Kalzit sind die hellen Varianten, Dunkel, Graphit und Nacht die dunklen. „System“ wechselt zwischen zwei gewählten Varianten und ist keine eigene Zeile.</p></div>
+<div class="blk">
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:150px">Seite</th><th>Was sie zeigt</th></tr>
+<tr><td>Tokens</td><td>Eine Tabelle aller Custom Properties mit Suche: Gruppe, Wert je Darstellung und der Kommentar aus der Datei. Filter nach Gruppe: Farbe, Abstand, Maß, Radius, Schrift, Dauer, Ebene.</td></tr>
+<tr><td>Farben</td><td>Alle Darstellungen wie links. Status (Gefahr, Warnung, Erfolg) immer mit Wort. Die Farben der Reihen bleiben in jeder Darstellung gleich. Dazu die Regel „kein Akzent für Gewähltes“ mit einem Beispiel.</td></tr>
+<tr><td>Schrift</td><td><span class="mono">--font-size-xs</span> bis <span class="mono">-xl</span> (12, 13, 14, 17, 20 px), vier Gewichte (400, 500, 600, 700), zwei Zeilenhöhen, Instrument Sans und die Mono-Schrift. Jede Zeile in echter Größe.</td></tr>
+<tr><td>Abstände und Maße</td><td>Das Raster <span class="mono">--space-1</span> bis <span class="mono">-16</span> (4 bis 64 px) als Balken. Radien 4, 7 und 12 px und die Pille. Höhe der Bedienelemente (2 rem), kleinstes Ziel (1,5 rem). Die Ebenen von <span class="mono">--z-sticky</span> bis <span class="mono">--z-toast</span> als Stapel.</td></tr>
+<tr><td>Bewegung</td><td><span class="mono">--duration-fast</span> 120 ms, <span class="mono">-normal</span> 180 ms, die Kurve <span class="mono">cubic-bezier(0.2, 0, 0, 1)</span>, je mit „Abspielen“. Dazu die Dauern der Icons. Bei „weniger Bewegung“ sind alle Dauern 0 ms; die Seite zeigt dann den Endzustand.</td></tr>
+<tr><td>Icons</td><td>Der ganze Satz aus <span class="mono">Icon.tsx</span> als Raster, mit Suche nach Name. Vier Größen (12, 16, 20, 24 px). Ein Klick kopiert <span class="mono">&lt;Icon name="…" /&gt;</span>. „Abspielen“ bei Icons mit Bewegung. Die Anzahl zählt der Build.</td></tr></table></div>
+<p class="cap">Die Grundlagen-Seiten sind aufgebaut wie die Komponentenseiten: Navigation links, „Auf dieser Seite“ rechts. Eine Props-Tabelle haben sie nicht. Die Werte in dieser Tabelle stehen so am 13.12.2026 in <span class="mono">tokens.css</span>.</p></div></div></div>
+
+<div class="blk"><div class="fh"><span class="n">8</span><h2>Muster</h2><span class="d">Fünf Seiten. Ein Muster ist eine Regel mit einem Beispiel aus echten Komponenten.</span></div>
+<div class="two">
+<div class="site s-paper" style="width:auto"><div class="main" style="padding:24px 28px 28px">
+<div class="crumb"><span>Muster</span></div><h1 class="serif" style="font-size:30px">Formulare</h1><p class="lead">Einstellungen gelten sofort, und du kannst sie zurücknehmen. Ein Speichern gibt es nur, wo Felder zusammen geprüft werden.</p>
+<div class="dd" style="margin-top:16px">
+<div class="box"><div class="hdr">Sofort anwenden, mit Rückgängig</div><div class="ex t-light" style="flex-direction:column;align-items:stretch;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;font-family:'Instrument Sans',Inter,sans-serif"><span>Tipps anzeigen</span><span style="width:30px;height:18px;border-radius:999px;background:var(--text);display:inline-flex;align-items:center;justify-content:flex-end;padding:2px;box-sizing:border-box"><span style="width:14px;height:14px;border-radius:50%;background:var(--raised)"></span></span></div><div style="align-self:flex-start;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12.5px;display:flex;gap:12px;font-family:'Instrument Sans',Inter,sans-serif">Tipps sind an.<span style="text-decoration:underline;text-underline-offset:3px">Rückgängig</span></div></div><div class="bd">Für einen Schalter, eine Auswahl oder ein Feld, das du verlässt. Der Toast sagt, was sich geändert hat, und bietet Rückgängig an. Einen Speichern-Button gibt es nicht.</div></div>
+<div class="box"><div class="hdr">Ein Speichern</div><div class="ex t-light" style="flex-direction:column;align-items:stretch;gap:8px"><div style="font-size:12px;color:var(--muted);font-family:'Instrument Sans',Inter,sans-serif">SMTP-Server</div><div style="height:30px;border:1px solid var(--danger);border-radius:7px;background:var(--raised)"></div><div style="font-size:12px;color:var(--danger);font-family:'Instrument Sans',Inter,sans-serif">Der Server hat die Anmeldung abgelehnt.</div><div style="display:flex;gap:8px;justify-content:flex-end"><span class="btn">Verbindung testen</span><span class="btn p">Speichern</span></div></div><div class="bd">Für Felder, die voneinander abhängen und einen Verbindungstest brauchen (SMTP, OIDC, LDAP). Ein Speichern, ein klarer Fehler je Feld.</div></div>
+</div>
+<h3>Wann welches</h3><div class="box"><table class="pt"><tr><th>Frage</th><th>Sofort</th><th>Speichern</th></tr><tr><td class="m">Hängt der Wert von anderen Feldern ab?</td><td>nein</td><td>ja</td></tr><tr><td class="m">Braucht er einen Test gegen ein anderes System?</td><td>nein</td><td>ja</td></tr><tr><td class="m">Kannst du ihn mit einem Klick zurücknehmen?</td><td>ja</td><td>nicht nötig</td></tr></table></div>
+</div></div>
+<div class="blk">
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:170px">Muster</th><th>Die Regel</th><th style="width:210px">Komponenten im Beispiel</th></tr>
+<tr><td>Formulare</td><td>Einstellungen gelten sofort, mit Rückgängig. Ein Speichern gibt es nur für abhängige Felder mit Verbindungstest. Fehler stehen am Feld.</td><td>Field, Switch, Button, FormAlert, Toaster</td></tr>
+<tr><td>Dialoge</td><td>Jeder Dialog hat ein Schließen: das X in der Titelzeile. Im Fuß stehen nur echte Aktionen. Vor Endgültigem fragt ein ConfirmDialog; der Fokus steht auf Abbrechen. Esc schließt nur die oberste Ebene und behält, was du getippt hast.</td><td>Dialog, FormDialog, ConfirmDialog</td></tr>
+<tr><td>Aktionen im Seitenkopf</td><td>Aktionen der Seite stehen in der Titelzeile oben rechts. Hat ein Abschnitt eine eigene Aktion, ist er eine Card mit der Aktion im Kopf. Eine lose Zeile unter dem Titel gibt es nicht.</td><td>Page, PageActions, Card</td></tr>
+<tr><td>Leere Zustände</td><td>Ein Satz sagt, was hier stehen wird. Eine Aktion führt dorthin. Fehlt das Recht dazu, steht nur der Satz da.</td><td>EmptyState, Button</td></tr>
+<tr><td>Fehler</td><td>Am Feld, wenn der Fehler zu einem Feld gehört. Als FormAlert, wenn er zu keinem gehört. Als Notice, wenn er die Seite betrifft. Als Toast, wenn eine Aktion im Hintergrund scheitert. Immer in einfachen Worten und mit dem nächsten Schritt.</td><td>Field, FormAlert, Notice, Toaster</td></tr></table></div>
+<p class="cap">Links die Seite „Formulare“ als Ausschnitt, in Hell. Jedes Beispiel ist ein Live-Beispiel wie auf den Komponentenseiten, mit Darstellung und Code. Rot erscheint nur, wo Kalzit es selbst zeigt: am Feld mit Fehler und an seinem Text. Die Muster nennen die Regeln, nicht wer sie wann entschieden hat.</p></div></div></div>
+
+<div class="blk"><div class="fh"><span class="n">9</span><h2>Navigation, Suche, Darstellung und Sprache</h2><span class="d">Vier Teile im Kopf. Alles läuft im Browser, ohne Server und ohne Anfrage an fremde Adressen.</span></div>
+<div class="three">
+<div class="blk"><div class="site s-paper" style="width:auto"><div style="padding:14px"><div class="srch" style="min-width:0;height:36px;border-color:var(--sls)"><span style="color:var(--st)">load</span><span class="sp"></span><span class="kbd">Esc</span></div></div>
+<div style="padding:0 8px 8px;font-size:13.5px"><div class="f" style="padding:6px 10px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Props</div><div style="padding:6px 10px;border-radius:7px;background:var(--sa);font-weight:600;display:flex;justify-content:space-between"><span><span class="code">loading</span> · Button</span><span class="f" style="font-weight:400">↵</span></div><div style="padding:6px 10px;display:flex;justify-content:space-between" class="m"><span><span class="code">busy</span> · FormDialog</span></div><div class="f" style="padding:10px 10px 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Komponenten</div><div style="padding:6px 10px" class="m">Skeleton <span class="f">· Laden</span></div><div style="padding:6px 10px" class="m">Progress</div><div class="f" style="padding:10px 10px 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Tokens</div><div style="padding:6px 10px" class="m"><span class="code">--duration-boot-delay</span></div></div>
+<div style="border-top:1px solid var(--sl);padding:8px 14px;font-size:12px;display:flex;gap:14px" class="f"><span><span class="kbd">↑</span> <span class="kbd">↓</span> wählen</span><span><span class="kbd">Eingabe</span> öffnen</span></div></div>
+<p class="cap"><b>Suche.</b> <span class="kbd" style="--sl:var(--line);--sm:var(--muted);--sb:var(--well)">/</span> oder Strg+K öffnet sie als Dialog des Kits. Der Index ist eine JSON-Datei je Sprache. Der Build erzeugt ihn aus Komponenten, Props, Tokens, Icons, Mustern und Überschriften. Er lädt beim ersten Öffnen und liegt danach im Cache. Treffer stehen in Gruppen; der gewählte hat eine ruhige Fläche. Wörter aus dem Leitfaden zählen mit: „Laden“ findet Skeleton. Ohne Treffer: „Nichts gefunden zu „xyz“. Sieh in der Übersicht der Komponenten nach.“</p></div>
+<div class="blk"><div class="site s-paper" style="width:auto"><div style="padding:8px;font-size:13.5px"><div class="f" style="padding:6px 10px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Hell</div><div style="padding:6px 10px;border-radius:7px;background:var(--sa);font-weight:600;display:flex;gap:8px;align-items:center"><span class="sw" style="background:#f6f6f7"></span>Hell</div><div style="padding:6px 10px;display:flex;gap:8px;align-items:center" class="m"><span class="sw" style="background:#f6f3ee"></span>Papier</div><div style="padding:6px 10px;display:flex;gap:8px;align-items:center" class="m"><span class="sw" style="background:#f0f6fa"></span>Kalzit</div><div class="f" style="padding:10px 10px 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Dunkel</div><div style="padding:6px 10px;display:flex;gap:8px;align-items:center" class="m"><span class="sw" style="background:#141416"></span>Dunkel</div><div style="padding:6px 10px;display:flex;gap:8px;align-items:center" class="m"><span class="sw" style="background:#0b0b0b"></span>Graphit</div><div style="padding:6px 10px;display:flex;gap:8px;align-items:center" class="m"><span class="sw" style="background:#0f1822"></span>Nacht</div><div style="border-top:1px solid var(--sl);margin:8px 0 4px"></div><div style="padding:6px 10px;display:flex;gap:8px;align-items:center" class="m"><span class="sw" style="background:#000"></span>Hoher Kontrast</div><div style="padding:6px 10px" class="m">System</div></div></div>
+<p class="cap"><b>Darstellung.</b> Ein Menü mit den Namen aus Kalzit: drei helle Varianten, drei dunkle, Hoher Kontrast und System. Ohne gespeicherte Wahl gilt System. Die Wahl setzt <span class="mono">data-theme</span>, <span class="mono">data-light</span> und <span class="mono">data-dark</span> in jedem Live-Beispiel, genau wie Kalzit auf <span class="mono">&lt;html&gt;</span>. Das geschieht vor dem ersten Bild; nichts blitzt auf. Die Einträge sind <span class="mono">menuitemradio</span>. Der gewählte hat die ruhige Fläche und mehr Gewicht.</p></div>
+<div class="blk"><div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:120px">Teil</th><th>Verhalten</th></tr>
+<tr><td>Sprache</td><td>DE und EN. Der Wechsel führt zur selben Seite in der anderen Sprache und behält den Anker. Beim ersten Besuch entscheidet die Adresse, nicht der Browser. Es gibt keine Weiterleitung.</td></tr>
+<tr><td>Kopf</td><td>Bleibt beim Scrollen oben. Das erste Ziel der Tab-Taste ist der Link „Zum Inhalt“.</td></tr>
+<tr><td>Navigation links</td><td>Bleibt stehen und scrollt für sich. Die aktuelle Seite ist beim Laden im Blick.</td></tr>
+<tr><td>Auf dieser Seite</td><td>Die Abschnitte der Vorlage. Der sichtbare hat mehr Gewicht.</td></tr>
+<tr><td>Ohne JavaScript</td><td>Text, Code, Props und Navigation sind statisches HTML und bleiben lesbar. Statt des Beispiels steht: „Das Live-Beispiel braucht JavaScript. Code und Props kannst du trotzdem lesen.“ Suche und Darstellungsmenü fehlen dann; die Darstellung folgt dem Gerät.</td></tr>
+<tr><td>404</td><td>„Diese Seite gibt es nicht.“ Darunter die Suche und der Link zur Übersicht.</td></tr>
+<tr><td>Nach außen</td><td>Die Schriften liegen auf der Seite selbst. Keine Cookies, keine Zählung, keine eingebetteten Dienste. Links zu GitHub und kalzit.dev sind als Links nach außen zu erkennen.</td></tr></table></div></div>
+</div></div>
+
+<div class="blk"><div class="fh"><span class="n">10</span><h2>Barrierefreiheit und Änderungen</h2><span class="d">Zwei Seiten ohne Live-Beispiel im Kopf.</span></div>
+<div class="two">
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:170px">Barrierefreiheit: Abschnitt</th><th>Inhalt</th></tr>
+<tr><td>Was wir prüfen</td><td>Was die Tests heute festhalten: Text 4,5:1 auf jeder Fläche, Linien von Feldern und der Fokusring 3:1, in jeder Darstellung (styles.test.ts). Die Seite behauptet keine Zertifizierung.</td></tr>
+<tr><td>Tastatur</td><td>Die Tabelle aus dem Leitfaden: Dialog und Drawer, Popover, Menüs, Tabs, SegmentedControl, Tag, Toggletip. Jede Zeile mit einem Live-Beispiel zum Ausprobieren.</td></tr>
+<tr><td>Fokus</td><td>Neutral, nur bei <span class="mono">:focus-visible</span>. Wohin er beim Öffnen und Schließen geht.</td></tr>
+<tr><td>Farbe und Zustand</td><td>Kein Zustand hängt nur an der Farbe. Status steht immer mit Wort. Gewähltes zeigt Fläche und Gewicht.</td></tr>
+<tr><td>Erzwungene Farben</td><td>Was jede Komponente unter <span class="mono">forced-colors: active</span> zeigt. Das Live-Beispiel hat dafür die Option „Vorschau“. Sie sagt dazu, dass sie nur eine Annäherung ist.</td></tr>
+<tr><td>Bewegung</td><td>„Weniger Bewegung“ setzt alle Dauern auf 0.</td></tr>
+<tr><td>Bekannte Lücken</td><td>Eine Liste aus <span class="mono">docs/quality/ui</span>, soweit sie das Kit betrifft. Ist sie leer, steht dort „Keine bekannten Lücken“.</td></tr></table></div>
+<div class="blk"><div class="site s-paper" style="width:auto"><div class="main" style="padding:24px 28px"><h1 class="serif" style="font-size:30px">Änderungen</h1><p class="lead" style="font-size:14.5px">Was sich am Kit geändert hat. Die Zeilen kommen aus den Versionshinweisen von Kalzit.</p>
+<div style="display:grid;grid-template-columns:110px 1fr;gap:6px 16px;margin-top:14px;font-size:13.5px"><div><b>main</b><div class="f" style="font-size:12px">noch nicht veröffentlicht</div></div><div class="m">Button: neue Variante <code>bar</code>.</div><div style="grid-column:1/-1;border-top:1px solid var(--sl)"></div><div><b>0.8.7</b></div><div class="m">Die Zeilen zum Kit aus <code>docs/releases/v0.8.7.md</code>.</div><div style="grid-column:1/-1;border-top:1px solid var(--sl)"></div><div><b>0.8.6</b></div><div class="m">…</div></div></div></div>
+<p class="cap"><b>Woher die Zeilen kommen.</b> Die Versionshinweise sind für Menschen geschrieben, die Kalzit bedienen. Die meisten Zeilen betreffen das Kit nicht. Ein Fragment in <span class="mono">docs/releases/unreleased</span> bekommt deshalb einen optionalen Abschnitt <span class="mono">## Kit</span>. Nur diese Seite liest ihn; in die Versionshinweise geht er nicht ein. Ältere Versionen ohne diesen Abschnitt stehen mit einem Link auf ihre Versionshinweise da. Niemand schreibt Zeilen nachträglich dazu. Die Zeilen im Rahmen sind Platzhalter, bis auf <span class="mono">bar</span>: Die Variante steht auf main und fehlt in 0.8.7.</p></div></div></div>
+
+<div class="blk"><div class="fh"><span class="n">11</span><h2>Ort, Build, Prüfungen und Auslieferung</h2><span class="d">Eine Quelle: Die Seite importiert Komponenten und Tokens aus ui/, im selben Commit.</span></div>
+<div class="two">
+<div class="card"><pre class="tree mono">Kalzit/
+├─ ui/
+│  └─ src/
+│     ├─ components/        <i>das Kit, weiter die Quelle</i>
+│     ├─ styles/            <i>Ebenen, Tokens, base</i>
+│     └─ kitGallery/        <i>bleibt: Fläche für den Bildvergleich</i>
+├─ site/
+│  └─ ui/                   <i>neu: das Astro-Projekt für ui.kalzit.dev</i>
+│     ├─ astro.config.mjs   <i>statisch, wie kalzit-website; React nur für Beispiele</i>
+│     ├─ package.json       <i>eigene Abhängigkeiten, eigenes npm ci</i>
+│     ├─ scripts/
+│     │  ├─ props.mjs       <i>Typen und Kommentare → props.json</i>
+│     │  ├─ tokens.mjs      <i>tokens.css → tokens.json</i>
+│     │  ├─ usage.mjs       <i>„In Kalzit verwendet“ je Komponente</i>
+│     │  └─ search.mjs      <i>Suchindex je Sprache</i>
+│     ├─ src/
+│     │  ├─ content/components/&lt;name&gt;.en.md · .de.md
+│     │  ├─ content/patterns/ · foundations/
+│     │  ├─ examples/&lt;Name&gt;.example.tsx   <i>Live-Beispiel, importiert aus ui/</i>
+│     │  ├─ layouts/ · components/ · styles/   <i>Kopf, Fuß, Navigation</i>
+│     │  └─ i18n/           <i>Texte der Seite, de und en</i>
+│     └─ tests/
+│        └─ coverage.test.ts   <i>jede exportierte Komponente hat ihre Seite</i>
+└─ docs/releases/           <i>Quelle der Seite „Änderungen“</i></pre></div>
+<div class="blk">
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:190px">Ort des Astro-Projekts</th><th>Dafür</th><th>Dagegen</th></tr>
+<tr><td><b style="font-weight:500">Ordner im Hauptrepository</b> <span class="mono">site/ui/</span><br><span class="rec">Gewählt (D1)</span></td><td>Ein Commit ändert Komponente, Beispiel und Seite. Die Prüfungen des Kits und die neue Prüfung der Seite laufen im selben Gate. Zwei Repositories abzugleichen entfällt.</td><td>Ein zweites <span class="mono">package.json</span> im Repository. Dependabot bekommt einen Ordner mehr. Das Gate baut die Seite, wenn sich ihr Ordner oder das Kit ändert.</td></tr>
+<tr><td>Website-Repository holt das Kit<br><span class="rec">Nicht gewählt</span></td><td>Ein Astro-Projekt, eine Auslieferung, ein gemeinsames Layout mit kalzit.dev.</td><td>Das Repository ist privat und müsste Kalzit bei jedem Build holen. Zwei Stände laufen auseinander. Eine Komponente ohne Seite fiele erst dort auf, nicht im PR.</td></tr></table></div>
+<p class="cap">Kopf, Fuß, Palette und Schriften übernehmen wir aus kalzit-website und pflegen sie hier weiter. Es sind wenige Dateien, und die beiden Seiten sollen verwandt aussehen, nicht gleich. Das Kit importiert nur aus sich, <span class="mono">i18n</span>, <span class="mono">lib</span> und <span class="mono">shortcuts</span> (KitCss087, D11). Die Beispiele bringen dafür einen kleinen Rahmen mit: den Katalog de/en und einen Router im Speicher für Link-Komponenten, wie die Galerie heute. Kalzit selbst enthält die Seite nicht und braucht sie nie. Die App bleibt vollständig offline.</p></div></div>
+
+<div class="flow">
+<div class="card"><h6>Quellen</h6><span class="mono">ui/src/components/*.tsx</span><br><span class="mono">ui/src/styles/*.css</span><br><span class="mono">site/ui/src/content</span><br><span class="mono">site/ui/src/examples</span><br><span class="mono">docs/releases</span></div><div class="arr">→</div>
+<div class="card"><h6>Build (statisch)</h6>1. <span class="mono">props.mjs</span>: Props, Typen, Standardwerte, Kommentare<br>2. <span class="mono">tokens.mjs</span>, <span class="mono">usage.mjs</span><br>3. <span class="mono">astro build</span>: Seiten als HTML, Beispiele als kleine Seiten mit React, CSS als Dateien (CSP ohne Inline)<br>4. <span class="mono">search.mjs</span> über das fertige HTML</div><div class="arr">→</div>
+<div class="card"><h6>Ergebnis</h6><span class="mono">site/ui/dist</span><br>Nur Dateien, kein Server-Code. Läuft auf jedem statischen Host und von der Platte.</div><div class="arr">→</div>
+<div class="card"><h6>Auslieferung</h6>Coolify auf dem Server von kalzit.dev, als eigene Anwendung. Baut aus <span class="mono">main</span>, wenn sich <span class="mono">site/ui</span>, <span class="mono">ui/src/components</span>, <span class="mono">ui/src/styles</span> oder <span class="mono">docs/releases</span> ändern → <b style="font-weight:500">ui.kalzit.dev</b></div>
+</div>
+
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:250px">Prüfung (site/ui/tests, läuft im Gate)</th><th>Was sie verlangt</th><th style="width:330px">Meldung</th></tr>
+<tr><td>Jede Komponente hat ihre Seite</td><td>Jede <span class="mono">export function</span>-Komponente aus <span class="mono">ui/src/components/*.tsx</span> steht auf einer Seite, mit Live-Beispiel. Die Prüfung erkennt Komponenten wie die Galerie-Prüfung, die #639 plant (noch nicht auf main). Sie nutzt <b style="font-weight:500">dieselbe Ausnahmeliste</b> (<span class="mono">INTERNAL</span>, dort nur LazyPiece) aus einer gemeinsamen Datei. Die Liste kommt mit #639; bis dahin führt die Seite keine eigene.</td><td class="mono">Missing docs page: Toggletip (components/Toggletip.tsx)</td></tr>
+<tr><td>Keine verwaiste Seite</td><td>Eine Seite oder Ausnahme für eine Komponente, die es nicht mehr gibt, schlägt fehl.</td><td class="mono">Stale docs page: components/old-thing</td></tr>
+<tr><td>Beide Sprachen</td><td>Jede Seite gibt es auf Deutsch und Englisch, mit denselben Abschnitten. Deutsche Texte folgen dem Glossar.</td><td class="mono">Missing de page: components/splitter</td></tr>
+<tr><td>Props vollständig</td><td>Die Tabelle entsteht aus den Typen und enthält deshalb jede Prop. Die Zahl der Props ohne Kommentar darf nur sinken (Basisdatei).</td><td class="mono">Undocumented props grew: Popover.align</td></tr>
+<tr><td>Beispiele laufen</td><td>Jedes Live-Beispiel rendert in Hell und Dunkel ohne Fehler in der Konsole (Vitest, kein Browser).</td><td class="mono">Example failed: Select (dark)</td></tr>
+<tr><td>Links und Anker</td><td>Kein interner Link führt ins Leere. Jede Seite hat ihr Gegenstück in der anderen Sprache.</td><td></td></tr>
+<tr><td>Nichts von außen</td><td>Das gebaute HTML lädt keine Datei von einer fremden Adresse: keine Schrift, kein Skript, kein Bild.</td><td class="mono">External request in dist: fonts.googleapis.com</td></tr></table></div>
+<p class="cap"><b>Schriften:</b> Die Seite liefert ihre Schriften selbst aus, als Dateien im Build. Sie lädt nichts von Google Fonts oder einer anderen fremden Adresse; die Prüfung „Nichts von außen“ hält das fest. <b>Im Gate:</b> Die Prüfungen laufen mit den UI-Prüfungen. Die Seite wird nur gebaut, wenn sich <span class="mono">site/ui</span>, das Kit oder die Tokens ändern. Den Schritt bekommt <span class="mono">tools/local-ci</span> in einem eigenen PR, der lokal läuft. Ein PR mit einer neuen Komponente ist erst grün, wenn Galerie und Seite sie zeigen. <b>Auslieferung:</b> Scheitert ein Build bei Coolify, bleibt der letzte gute Stand online. DNS für ui.kalzit.dev und die Anwendung in Coolify legt der Inhaber an. <b>Bildvergleich:</b> In der ersten Stufe bekommt die Seite keinen eigenen; die Galerie deckt die Komponenten ab. Später kommen drei Bilder dazu: Start, Komponentenseite, 360.</p>
+
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:60px">PR</th><th style="width:300px">Inhalt</th><th>Fertig, wenn</th></tr>
+<tr><td>U1</td><td>Gerüst: Astro-Projekt, Layout, Darstellung, Sprache, Start, Erste Schritte, 404</td><td>Die Seite baut statisch. „Nichts von außen“ und Links sind grün.</td></tr>
+<tr><td>U2</td><td>Live-Beispiel und Props: <span class="mono">props.mjs</span>, die Vorlage, drei Seiten als Muster (Button, Dialog, Table)</td><td>Die Vorlage steht bei 1280 und 360 wie in Rahmen 4 bis 6.</td></tr>
+<tr><td>U3 bis U5</td><td>Die übrigen Seiten (heute 37), je Gruppe, in drei PRs</td><td>Die Prüfung „Jede Komponente hat ihre Seite“ gilt ohne Liste offener Seiten.</td></tr>
+<tr><td>U6</td><td>Grundlagen und Suche</td><td>Tokens, Farben und Icons kommen aus den Dateien. Die Suche findet Props und Tokens.</td></tr>
+<tr><td>U7</td><td>Muster, Barrierefreiheit, Änderungen; Schritt im Gate; Auslieferung</td><td>ui.kalzit.dev zeigt main.</td></tr></table></div>
+<p class="cap">Kleine PRs, nach der Regel ab 0.8.8. Produktcode berühren sie nur an zwei Stellen: an der gemeinsamen Ausnahmeliste, sobald #639 sie auf main gebracht hat, und an Props, denen ein Kommentar fehlt. Bis U5 führt die Prüfung eine Liste der fehlenden Seiten. Sie darf nur kürzer werden, wie die Basisdateien des Kits.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">12</span><h2>Zustände der Seite selbst</h2><span class="d">Was du siehst, wenn etwas fehlt oder neu ist.</span></div>
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:250px">Fall</th><th>Was die Seite zeigt</th></tr>
+<tr><td>Komponente oder Variante auf main, noch in keiner Version</td><td>Der Hinweis „ab 0.8.8, noch nicht veröffentlicht“ am Namen, in der Navigation und in der Übersicht. Die Seite ist vollständig. Der Hinweis verschwindet von selbst, wenn die Version veröffentlicht ist: Die Version in <span class="mono">server/Cargo.toml</span> hat sie erreicht, und der Tag steht.</td></tr>
+<tr><td>Komponente entfernt</td><td>Die Seite entfällt mit dem Commit. Ihre Adresse zeigt 404 mit Suche. „Änderungen“ nennt die Entfernung und den Ersatz.</td></tr>
+<tr><td>Komponente ohne Optionen (Kbd, Skeleton)</td><td>Das Live-Beispiel ohne Optionsleiste. Ein leerer Balken bleibt nicht stehen.</td></tr>
+<tr><td>Komponente, die sich erst öffnet (Dialog, Drawer, Toaster, ContextMenu)</td><td>Das Beispiel zeigt einen Button wie „Dialog öffnen“. Die Überlagerung öffnet sich im Beispiel, nie über der Dokumentation. Die Option „Offen“ zeigt sie sofort.</td></tr>
+<tr><td>Beispiel lädt</td><td>Eine Fläche in der Farbe der Darstellung, mit fester Höhe. Nichts springt, kein Spinner.</td></tr>
+<tr><td>Beispiel lädt nicht</td><td>„Das Beispiel konnte nicht geladen werden.“ mit „Neu laden“. Code und Props bleiben stehen.</td></tr>
+<tr><td>Prop ohne Kommentar</td><td>Die Beschreibung bleibt leer.</td></tr>
+<tr><td>Übersicht der Komponenten</td><td>Karten je Gruppe: Name, ein Satz, eine kleine Vorschau der Komponente in der gewählten Darstellung. Darüber die Zahl der Seiten und der Komponenten, vom Build gezählt.</td></tr></table></div>
+<p class="cap">Am 13.12.2026 auf main gezählt: 41 Komponentendateien. LazyPiece ist intern und hat keine Seite; das ergibt 40 Seiten. #639 ist noch nicht auf main und nennt für seinen Stand 77 exportierte Komponenten, davon 76 gezeigt und eine intern. Mit #639 und #612 kommen Dateien dazu, etwa Toggletip. Die Seite schreibt solche Zahlen nie fest in einen Text.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">13</span><h2>Die Texte der Seite, Deutsch und Englisch</h2><span class="d">Kurze Sätze, einfache Wörter, „du“. Keine Superlative, keine Zahlen im Fließtext. Englisch: Satzanfang groß, sonst klein; typografische Anführungszeichen.</span></div>
+<div class="card" style="overflow:hidden"><table class="tbl"><tr><th style="width:190px">Stelle</th><th>Deutsch</th><th>English</th></tr>
+<tr><td>Kopf</td><td>Erste Schritte · Grundlagen · Komponenten · Muster · Barrierefreiheit · Änderungen · Suchen · Darstellung · Sprache</td><td>Getting started · Foundations · Components · Patterns · Accessibility · Changes · Search · Theme · Language</td></tr>
+<tr><td>Start: Überschrift</td><td>Die Teile, aus denen Kalzit gebaut ist.</td><td>The parts Kalzit is built from.</td></tr>
+<tr><td>Start: Einleitung</td><td>Jede Komponente mit Live-Beispiel, Code und Props. Dazu die Regeln, nach denen wir sie einsetzen. Die Beispiele sind die echten Komponenten aus dem Repository.</td><td>Every component with a live example, code and props. And the rules we follow when we use them. The examples are the real components from the repository.</td></tr>
+<tr><td>Start: Buttons</td><td>Komponenten ansehen · Erste Schritte</td><td>Browse components · Getting started</td></tr>
+<tr><td>Hinweis „Internes Kit“</td><td><b style="font-weight:500">Internes Kit.</b> Die Komponenten liegen im Repository von Kalzit unter <span class="mono">ui/src/components</span> (AGPL-3.0). Ein npm-Paket gibt es noch nicht; <span class="mono">@kalzit/ui</span> ist für Meilenstein M9 geplant. Bis dahin zeigt diese Seite, wie Kalzit gebaut ist. Sie ist keine Installationsanleitung.</td><td><b style="font-weight:500">Internal kit.</b> The components live in Kalzit’s repository under <span class="mono">ui/src/components</span> (AGPL-3.0). There is no npm package yet; <span class="mono">@kalzit/ui</span> is planned for milestone M9. Until then, this site shows how Kalzit is built. It is not an installation guide.</td></tr>
+<tr><td>Erste Schritte: Einleitung</td><td>Kalzit hat ein Kit. Eine fremde Komponentenbibliothek gibt es daneben nicht.</td><td>Kalzit has one kit. There is no third-party component library next to it.</td></tr>
+<tr><td>Erste Schritte: Stand</td><td><b style="font-weight:500">Noch kein Paket.</b> Das Kit ist ein Ordner im Repository von Kalzit. Bis M9 gibt es kein <span class="mono">npm install</span>, keine Versionszusage und keine stabile Schnittstelle. Namen und Props können sich mit jeder Version von Kalzit ändern. Was sich geändert hat, steht unter Änderungen.</td><td><b style="font-weight:500">No package yet.</b> The kit is a folder in Kalzit’s repository. Until M9 there is no <span class="mono">npm install</span>, no version promise and no stable interface. Names and props can change with every Kalzit version. Changes lists what changed.</td></tr>
+<tr><td>Erste Schritte: Für wen</td><td>Für alle, die an Kalzit mitbauen. Und für alle, die sehen wollen, wie Kalzit gebaut ist.</td><td>For everyone who builds Kalzit. And for everyone who wants to see how it is built.</td></tr>
+<tr><td>Komponentenseite: Abschnitte</td><td>Beispiel · Code · Varianten · Props · Barrierefreiheit · So und so nicht · In Kalzit verwendet · Verwandt · Auf dieser Seite · Zurück · Weiter</td><td>Example · Code · Variants · Props · Accessibility · Do and don’t · Used in Kalzit · Related · On this page · Previous · Next</td></tr>
+<tr><td>Optionen des Beispiels</td><td>Variante · Größe · Zustand: Normal, Darüber, Fokus, Lädt, Deaktiviert · Icon: keins, vorn, hinten · Breite: Frei, 360 · Darstellung · Kopieren · Kopiert</td><td>Variant · Size · State: Default, Hover, Focus, Loading, Disabled · Icon: none, start, end · Width: Free, 360 · Theme · Copy · Copied</td></tr>
+<tr><td>Unter dem Beispiel</td><td>Die Optionen setzen Props der echten Komponente. Die Codezeile folgt ihnen. „Darüber“ und „Fokus“ halten den Zustand fest, damit du ihn auch ohne Maus siehst.</td><td>The options set props on the real component. The code line follows them. “Hover” and “Focus” hold the state, so you can see it without a mouse.</td></tr>
+<tr><td>Button: Einleitung</td><td>Eine Aktion in Worten. Nimm <span class="mono">primary</span> einmal je Ansicht, für alles andere <span class="mono">secondary</span> oder eine leisere Variante.</td><td>An action in words. Use <span class="mono">primary</span> once per view, and <span class="mono">secondary</span> or a quieter variant for everything else.</td></tr>
+<tr><td>Unter den Props</td><td>Erzeugt aus den TypeScript-Typen und ihren Kommentaren, Stand main. Die Beschreibungen stehen so im Quelltext und sind deshalb englisch.</td><td>Generated from the TypeScript types and their comments, as on main.</td></tr>
+<tr><td>So und so nicht (Button)</td><td>Eine Hauptaktion je Ansicht. Ihr Wort sagt, was geschieht. · Mehrere <span class="mono">primary</span> nebeneinander. Oder ein Wort wie „OK“, das nichts sagt.</td><td>One main action per view. Its word says what happens. · Several <span class="mono">primary</span> buttons side by side. Or a word like “OK” that says nothing.</td></tr>
+<tr><td>In Kalzit verwendet</td><td>Beim Build gezählt: Dateien, die <span class="mono">&lt;Button&gt;</span> verwenden, ohne Tests und Galerie. · Alle Dateien auf GitHub suchen</td><td>Counted at build time: files that use <span class="mono">&lt;Button&gt;</span>, without tests and the gallery. · Search all files on GitHub</td></tr>
+<tr><td>Noch nicht veröffentlicht</td><td>ab 0.8.8, noch nicht veröffentlicht</td><td>from 0.8.8, not released yet</td></tr>
+<tr><td>Muster Formulare</td><td>Einstellungen gelten sofort, und du kannst sie zurücknehmen. Ein Speichern gibt es nur, wo Felder zusammen geprüft werden.</td><td>Settings apply at once, and you can undo them. A Save button exists only where fields are checked together.</td></tr>
+<tr><td>Muster Leere Zustände</td><td>Ein Satz sagt, was hier stehen wird. Eine Aktion führt dorthin.</td><td>One sentence says what will be here. One action leads there.</td></tr>
+<tr><td>Änderungen: Einleitung</td><td>Was sich am Kit geändert hat. Die Zeilen kommen aus den Versionshinweisen von Kalzit.</td><td>What changed in the kit. The lines come from Kalzit’s release notes.</td></tr>
+<tr><td>Suche ohne Treffer</td><td>Nichts gefunden zu „xyz“. Sieh in der Übersicht der Komponenten nach.</td><td>Nothing found for “xyz”. Check the component overview.</td></tr>
+<tr><td>404</td><td>Diese Seite gibt es nicht. Suche nach der Komponente oder sieh in der Übersicht nach.</td><td>This page doesn’t exist. Search for the component or check the overview.</td></tr>
+<tr><td>Ohne JavaScript</td><td>Das Live-Beispiel braucht JavaScript. Code und Props kannst du trotzdem lesen.</td><td>The live example needs JavaScript. You can still read the code and props.</td></tr>
+<tr><td>Beispiel lädt nicht</td><td>Das Beispiel konnte nicht geladen werden. · Neu laden</td><td>The example couldn’t load. · Reload</td></tr>
+<tr><td>Barrierefreiheit: keine Lücken</td><td>Keine bekannten Lücken.</td><td>No known gaps.</td></tr>
+<tr><td>Fuß</td><td>Kalzit UI · Stand: main · Keine Cookies, keine Zählung</td><td>Kalzit UI · Built from main · No cookies, no tracking</td></tr></table></div>
+<p class="cap">Die Wörter folgen <span class="mono">docs/glossary.md</span>: Darstellung (D12), Reiter (D3), Versionshinweise, „du“ (D16), Imperativ mit -e bei schwachen Verben (D5: „Suche“, aber „Nimm“, „Sieh“), Tasten wie auf der deutschen Tastatur (Eingabe, Strg, Esc). „Kit“ steht für die Komponenten, weil „Baukasten“ im Glossar der Muster-Baukasten ist. Namen von Komponenten und Props bleiben englisch, auch „Button“ im Fließtext der Seite. Die Glossarprüfung liest die Kataloge und Markdown-Dateien der Seite mit.</p></div>
+
+<div class="blk"><div class="fh"><span class="n">14</span><h2>Entschieden (Inhaber, 13.12.2026)</h2><span class="d">Freigegeben 13.12.2026: D1–D10 wie empfohlen. Das Board ist überall so gezeichnet.</span></div><div class="dec">
+<div class="opt" style="padding:0 16px;height:34px;background:var(--well);color:var(--faint);font-size:12px;font-weight:500;align-items:center;border-bottom:1px solid var(--line)"><span></span><span>Frage</span><span>Gewählt, darunter die nicht gewählten Optionen</span></div>
+<div class="opt"><span class="num">D1</span><span><b>Wo das Astro-Projekt liegt</b><br><span style="color:var(--muted)">Rahmen 11.</span></span><span><span style="color:var(--text)">Gewählt: ein Ordner im Hauptrepository, <span class="mono">site/ui/</span>. Er importiert die echten Komponenten und Tokens aus <span class="mono">ui/</span>. Eine Quelle, ein Commit, alle Prüfungen im selben Gate.</span><br><span class="rec">Nicht gewählt: Im Website-Repository, das Kalzit beim Build holt · Ein Unterordner von <span class="mono">ui/</span> im npm-Projekt der App</span></span></div>
+<div class="opt"><span class="num">D2</span><span><b>Wie das Live-Beispiel eingebettet ist</b><br><span style="color:var(--muted)">Rahmen 4, 5.</span></span><span><span style="color:var(--text)">Gewählt: als eigene kleine Seite je Komponente (<span class="mono">/example/&lt;name&gt;/</span>), eingebettet als Rahmen. Die Darstellung sitzt auf <span class="mono">&lt;html&gt;</span> wie in Kalzit, auch Hoher Kontrast. Das CSS der Seite berührt das Kit nicht. „360“ ist eine echte Fensterbreite.</span><br><span class="rec">Nicht gewählt: Direkt in der Seite als React-Insel (leichter, aber Hoher Kontrast und Medienabfragen stimmen dann nicht) · Stehende Bilder aus dem Bildvergleich</span></span></div>
+<div class="opt"><span class="num">D3</span><span><b>Wie die Seite selbst aussieht</b><br><span style="color:var(--muted)">Rahmen 2, 4.</span></span><span><span style="color:var(--text)">Gewählt: wie kalzit.dev (Papier und Tinte, Newsreader, Bento auf der Startseite). Kalzits Darstellungen gibt es nur in den Live-Beispielen. Suche, Darstellungsmenü und Navigation nutzen Komponenten des Kits.</span><br><span class="rec">Nicht gewählt: Die ganze Seite aus dem Kit und in Kalzits Darstellungen, wie eine Seite der App · Ein eigenes drittes Aussehen</span></span></div>
+<div class="opt"><span class="num">D4</span><span><b>Sprachen und Standard</b><br><span style="color:var(--muted)">Rahmen 1, 4, 9, 13.</span></span><span><span style="color:var(--text)">Gewählt: Englisch an der Wurzel, Deutsch unter <span class="mono">/de/</span>, wie kalzit.dev. Beide Sprachen sind vollständig. Die Beschreibungen der Props kommen aus den Kommentaren im Quelltext und bleiben englisch.</span><br><span class="rec">Nicht gewählt: Deutsch an der Wurzel · Nur Englisch bis M9 · Props auch auf Deutsch, in einem eigenen Katalog</span></span></div>
+<div class="opt"><span class="num">D5</span><span><b>Woher die Props-Tabelle kommt</b><br><span style="color:var(--muted)">Rahmen 4, 11.</span></span><span><span style="color:var(--text)">Gewählt: ein eigenes Build-Skript. Es liest mit dem TypeScript-Compiler die exportierten Props-Typen, die Standardwerte aus der Signatur und die Kommentare. Keine neue Abhängigkeit zur Laufzeit; passt zu TypeScript 7.</span><br><span class="rec">Nicht gewählt: <span class="mono">react-docgen-typescript</span> (hängt an der älteren Compiler-Schnittstelle) · Tabellen von Hand im Markdown</span></span></div>
+<div class="opt"><span class="num">D6</span><span><b>Unveröffentlichte Komponenten</b><br><span style="color:var(--muted)">Rahmen 4, 10, 12.</span></span><span><span style="color:var(--text)">Gewählt: Die Seite zeigt main. Was in keiner Version steht, trägt den Hinweis „ab &lt;Version&gt;, noch nicht veröffentlicht“. Das ist eine benannte Ausnahme von der Regel der Website, wie bei /entwicklung.</span><br><span class="rec">Nicht gewählt: Nur der Stand des letzten Release-Tags · main ohne Hinweis</span></span></div>
+<div class="opt"><span class="num">D7</span><span><b>Eine Seite je Datei oder je Export</b><br><span style="color:var(--muted)">Rahmen 1, 4.</span></span><span><span style="color:var(--text)">Gewählt: eine Seite je Komponentendatei (heute 40; LazyPiece ist intern). Weitere Komponenten der Datei wie LinkButton, TableRow oder MenuItem sind Abschnitte mit Anker und eigener Props-Tabelle. Die Prüfung zählt trotzdem jeden Export.</span><br><span class="rec">Nicht gewählt: Eine Seite je exportierter Komponente (im Stand von #639 wären das 76) · Eine Seite je Gruppe (zehn lange Seiten)</span></span></div>
+<div class="opt"><span class="num">D8</span><span><b>Suche</b><br><span style="color:var(--muted)">Rahmen 9.</span></span><span><span style="color:var(--text)">Gewählt: ein eigener kleiner Index je Sprache. Der Build erzeugt ihn, der Browser durchsucht ihn. Kein Dienst, kein WebAssembly; passt zur strengen CSP.</span><br><span class="rec">Nicht gewählt: Pagefind (Volltext, auch statisch; braucht WebAssembly in der CSP) · Keine Suche in der ersten Stufe</span></span></div>
+<div class="opt"><span class="num">D9</span><span><b>Zählung der Besuche</b><br><span style="color:var(--muted)">Rahmen 9, 11.</span></span><span><span style="color:var(--text)">Gewählt: keine. Keine Cookies, keine Skripte Dritter, keine Anfrage an fremde Adressen. Die Prüfung „Nichts von außen“ hält das fest.</span><br><span class="rec">Nicht gewählt: Eine selbst betriebene Zählung ohne Cookies, falls kalzit.dev später eine bekommt · Auswertung der Server-Protokolle</span></span></div>
+<div class="opt"><span class="num">D10</span><span><b>Sichtbarkeit vor M9</b><br><span style="color:var(--muted)">Rahmen 2, 3.</span></span><span><span style="color:var(--text)">Gewählt: öffentlich und für Suchmaschinen offen. Start und Erste Schritte tragen den Hinweis „Internes Kit“. kalzit.dev verlinkt die Seite im Fuß.</span><br><span class="rec">Nicht gewählt: Öffentlich, aber <span class="mono">noindex</span> bis zum Paket · Erst mit M9 online</span></span></div>
+</div></div>
+
+</div>
+</x-dc>
+</body>
+</html>

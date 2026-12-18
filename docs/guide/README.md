@@ -71,7 +71,7 @@ The HTTP API behind every function is described in [docs/api](../api): [access](
 [alerting](../api/alerting.md). Words used in the interface are explained in the
 [glossary](../glossary.md); how to install and run a server is in
 [Installation](installation.md), [Linux without a package](linux-binary.md) and the
-[README](../../README.md#quick-start).
+[README](../../README.md#installation).
 
 ## Finding your way
 
@@ -83,8 +83,9 @@ The **sidebar** on the left is the main navigation:
   sources**: working with data ([Alerting](alerting.md), [Reports](reports.md)).
 - **Ask** (Fragen, Beta): questions about your data in plain words, while AI is on
   ([AI](ai.md#ask-fragen)).
-- **Organization** group: **Members**, **Settings** and **Administration** (Verwaltung). Each
-  entry appears only if your role may open it.
+- **Organization** group: **Administration** (Verwaltung), with the levels **Organization** and
+  **Server**; it appears only if your role may open a section of it. **Account** (Konto), your own
+  settings, opens from the account menu at the bottom of the sidebar.
 - Your **pinned dashboards** sit under the navigation, in your own order.
 - The **organization card** at the top shows the organization you work in; open it for its
   settings, members and teams, and to switch organization (server admins see all organizations).

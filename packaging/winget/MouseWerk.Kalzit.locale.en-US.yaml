@@ -5,11 +5,11 @@ PackageVersion: "{{VERSION}}"
 PackageLocale: en-US
 Publisher: MouseWerk
 PublisherUrl: https://github.com/MouseWerk
-PublisherSupportUrl: https://github.com/MouseWerk/Kalzit/issues
+PublisherSupportUrl: https://github.com/Kalzit-dev/Kalzit/issues
 PackageName: Kalzit
-PackageUrl: https://github.com/MouseWerk/Kalzit
+PackageUrl: https://github.com/Kalzit-dev/Kalzit
 License: AGPL-3.0-only
-LicenseUrl: https://github.com/MouseWerk/Kalzit/blob/main/LICENSE
+LicenseUrl: https://github.com/Kalzit-dev/Kalzit/blob/main/LICENSE
 ShortDescription: Self-hosted platform to visualize and analyze data from SQL, metrics, document and graph databases.
 Description: |-
   Kalzit is a self-hosted platform for visualizing and analyzing data. Dashboards and Explore work

@@ -28,9 +28,9 @@
         { "id": "0.8.4", "title": "Time, filters, explorations, interplay", "done": true },
         { "id": "0.8.5", "title": "TigerGraph patch", "done": true },
         { "id": "0.8.6", "title": "Fix and polish of the whole UI", "done": true },
-        { "id": "0.8.7", "title": "Network profiles, scale and speed for graphs", "done": false },
-        { "id": "0.8.8", "title": "Graph alerts and AI", "done": false },
-        { "id": "0.8.9+", "title": "Explore and variables, dashboard tabs, forecast and outliers, MCP server, performance, M6 follow-ups", "done": false }
+        { "id": "0.8.7", "title": "Network profiles, scale and speed for graphs", "done": true },
+        { "id": "0.8.8", "title": "Graph alert measures, Account and Administration, About, Jira speed", "done": true },
+        { "id": "0.8.9+", "title": "AI for graphs, Explore and variables, dashboard tabs, forecast and outliers, MCP server, performance, M6 follow-ups", "done": false }
       ]
     },
     { "id": "M9", "name": "Plugin store", "status": "planned" },

@@ -21,8 +21,8 @@ use crate::extract::JsonBody;
 use crate::net::RequestInfo;
 use crate::reports::gather::{self, Spec};
 use crate::reports::model::{
-    MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportRun,
-    ReportTimeRange, ReportsStatus, RunStatus, SendNow,
+    MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportPreview,
+    ReportRun, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
 };
 use crate::reports::run::{self, RUN_COLUMNS, RunRow, Stored};
 use crate::reports::{range, schedule};
@@ -35,12 +35,15 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::GET, "/orgs/{orgId}/reports", read, list),
         route(Method::POST, "/orgs/{orgId}/reports", write, create),
         route(Method::GET, "/orgs/{orgId}/reports/status", read, status),
-        // A draft as PDF, with the caller's own rights; nothing is stored or sent.
+        // A draft as PDF, with the caller's own rights; nothing is stored or sent. `?outcome=true`
+        // answers JSON with the file and what each panel came to (Redesign089 D5).
         route(Method::POST, "/orgs/{orgId}/reports/preview", write, preview).long_running(),
         route(Method::GET, "/orgs/{orgId}/reports/{reportId}", read, detail),
         route(Method::PUT, "/orgs/{orgId}/reports/{reportId}", write, update),
         route(Method::DELETE, "/orgs/{orgId}/reports/{reportId}", write, delete),
         route(Method::POST, "/orgs/{orgId}/reports/{reportId}/send", write, send_now),
+        // "Send only to me" (Redesign089 D6): a run as saved, mailed only to the caller.
+        route(Method::POST, "/orgs/{orgId}/reports/{reportId}/test", write, send_test),
         // Pausing never looks at the report's content, so it works on a report that could not be
         // saved as it is; resuming checks it in full, since it sends again.
         route(Method::POST, "/orgs/{orgId}/reports/{reportId}/pause", write, pause),
@@ -328,6 +331,8 @@ async fn status(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>
         external_domains: crate::reports::external_domains(&state, &ctx.org_id).await?,
         limits: crate::reports::limits(&state).await?,
         reports,
+        panel_outcome: true,
+        test_run: true,
     }))
 }
 
@@ -680,6 +685,95 @@ async fn send_now(
     Ok((StatusCode::ACCEPTED, Json(SendNow { run: row.view() })))
 }
 
+/// "Send only to me" (Redesign089 D6): queues a run of the report as saved whose only recipient is
+/// the caller, made with the creator's rights like every run. The caller must be allowed to send
+/// the report (its creator or an organization admin), be a person with a mail address (no service
+/// account) and read the dashboard, checked again at the run like any member among the recipients.
+/// At most [`run::TESTS_PER_HOUR`] per report, person and hour, within the organization's runs per
+/// hour. The run shows as `test` among the runs; it is not retried, mails the creator no failure
+/// and leaves the report's suspension as it is. Audited without an address.
+async fn send_test(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Extension(info): Extension<RequestInfo>,
+    Path((_, id)): Path<(String, String)>,
+) -> ApiResult<(StatusCode, Json<SendNow>)> {
+    let report = visible(&state, &ctx, &id).await?;
+    manages(&ctx, &report)?;
+    if !crate::reports::enabled_for(&state, &ctx.org_id).await? {
+        return Err(disabled());
+    }
+    if !crate::mail::settings::effective(&state).await?.configured() {
+        return Err(conflict("no mail server is set up").because("reports.mail_not_configured"));
+    }
+    if !run::is_person(&state.db, &ctx.user.id).await? {
+        return Err(ApiError::forbidden(
+            "a test run goes to the person who starts it; a service account has no mailbox",
+        )
+        .because("reports.test_needs_person"));
+    }
+    let now = state.clock.now_ms();
+    let max = crate::reports::limits(&state).await?.max_runs_per_org_hour;
+    let mut tx = crate::db::begin(&state.db).await?;
+    crate::authz::lock_org(&mut tx, &ctx.org_id).await?;
+    let (tests, oldest): (i64, Option<i64>) = sqlx::query_as(
+        "SELECT COUNT(*), MIN(created_at) FROM report_runs WHERE report_id = $1 AND trigger_kind = $2 \
+         AND triggered_by = $3 AND created_at > $4",
+    )
+    .bind(&id)
+    .bind(run::TEST_TRIGGER)
+    .bind(&ctx.user.id)
+    .bind(now - 3_600_000)
+    .fetch_one(&mut *tx)
+    .await?;
+    if tests >= run::TESTS_PER_HOUR {
+        // The next test is possible when the oldest counted one is an hour old.
+        let wait = oldest.map_or(60_000, |at| (at + 3_600_000 - now).max(1_000));
+        return Err(ApiError::rate_limited(
+            format!("at most {} test runs per report and hour", run::TESTS_PER_HOUR),
+            std::time::Duration::from_millis(u64::try_from(wait).unwrap_or(60_000)),
+        )
+        .because("reports.test_rate_limited")
+        .param("max", run::TESTS_PER_HOUR));
+    }
+    if u64::try_from(crate::reports::worker::runs_last_hour(&mut *tx, &ctx.org_id, now).await?).unwrap_or(0) >= max {
+        return Err(ApiError::rate_limited(
+            format!("this organization started its {max} report runs for this hour"),
+            std::time::Duration::from_secs(60),
+        )
+        .because("reports.rate_limited"));
+    }
+    let run_id = crate::reports::worker::record_run(
+        &mut tx,
+        &ctx.org_id,
+        &id,
+        run::TEST_TRIGGER,
+        Some(&ctx.user.id),
+        None,
+        RunStatus::Queued,
+        None,
+        now,
+    )
+    .await?;
+    let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
+    audit(
+        &mut tx,
+        &actor,
+        Some(&ctx.org_id),
+        "report.test_sent",
+        ("report", &id),
+        json!({ "reportId": id, "name": report.name, "runId": run_id }),
+    )
+    .await?;
+    let row: RunRow = sqlx::query_as(sqlx::AssertSqlSafe(format!("{RUN_COLUMNS} WHERE id = $1")))
+        .bind(&run_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    crate::db::commit(tx).await?;
+    state.reports.queued.notify_one();
+    Ok((StatusCode::ACCEPTED, Json(SendNow { run: row.view() })))
+}
+
 async fn runs(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
@@ -703,11 +797,21 @@ async fn runs(
     Ok(Json(Page { items: page.items.into_iter().map(RunRow::view).collect(), next_cursor: page.next_cursor }))
 }
 
+/// `?outcome=true` answers the preview as JSON with the outcome per panel (Redesign089 D5).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PreviewQuery {
+    #[serde(default)]
+    outcome: bool,
+}
+
 /// The PDF file of a draft, made with the caller's rights. Panels that fail show their reason in
-/// place, so the draft can be fixed.
+/// place, so the draft can be fixed. With `?outcome=true` the answer is a `ReportPreview`: the
+/// same file (base64) with what each panel came to, as a run would store it.
 async fn preview(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
+    QueryParams(q): QueryParams<PreviewQuery>,
     JsonBody(input): JsonBody<ReportInput>,
 ) -> ApiResult<Response> {
     if !crate::reports::enabled_for(&state, &ctx.org_id).await? {
@@ -733,6 +837,24 @@ async fn preview(
     let max = crate::reports::limits(&state).await?.max_attachment_bytes;
     let g = gather::gather(&state, &ctx, &spec, now, &gather::Budget::new(max, true)).await?;
     let (name, lang) = (c.name.clone(), input.language);
+    let file = crate::analysis::export::file_name(&c.name, "pdf");
+    // What the panels come to, as a run of this draft would store it. The CSV files are planned
+    // by name only: a preview draws the PDF, and the CSV names do not depend on the rows.
+    let formats = crate::reports::outcome::Formats { pdf: true, csv: c.formats.contains(&ReportFormat::Csv) };
+    let csv_file = formats.csv.then(|| {
+        let (planned, _) = crate::reports::csv::plan(&g);
+        match planned.as_slice() {
+            [] => None,
+            [one] => Some(one.name.clone()),
+            _ => Some(file.trim_end_matches(".pdf").to_string() + ".zip"),
+        }
+    });
+    let outcome = q.outcome.then(|| {
+        let mut outcome = crate::reports::outcome::made(&g, formats, Some(file.clone()), csv_file.flatten());
+        // A run of this draft fails as a whole when a panel fails; the preview still draws it.
+        outcome.made = !outcome.panels.iter().any(|p| p.result == crate::reports::model::PanelResult::Failed);
+        outcome
+    });
     let rendered = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         crate::reports::pdf::render(&g, &crate::reports::pdf::Cover { title: &name, generated_at: now }, lang)
@@ -740,7 +862,19 @@ async fn preview(
     .await
     .map_err(|e| ApiError::internal("reports", e))?
     .map_err(|e| ApiError::internal("reports", e))?;
-    let file = crate::analysis::export::file_name(&c.name, "pdf");
+    if let Some(outcome) = outcome {
+        use base64::Engine;
+        let attachment =
+            crate::mail::message::Attachment { name: file, content_type: "application/pdf", data: rendered.bytes };
+        let attachment_bytes = i64::try_from(run::encoded_size(&[&attachment])).unwrap_or(i64::MAX);
+        let body = ReportPreview {
+            pdf: base64::engine::general_purpose::STANDARD.encode(&attachment.data),
+            pages: i64::try_from(rendered.pages).unwrap_or(i64::MAX),
+            attachment_bytes,
+            outcome,
+        };
+        return Ok(([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response());
+    }
     Ok((
         [
             (header::CONTENT_TYPE, "application/pdf".to_string()),
