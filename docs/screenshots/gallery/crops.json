@@ -693,9 +693,9 @@
       "shot": "graph-pattern-dark",
       "scheme": "dark",
       "x": 504,
-      "y": 121,
+      "y": 625,
       "w": 1980,
-      "h": 1879,
+      "h": 1375,
       "alt": {
         "en": "A pattern drawn in the builder, with the Cypher it writes",
         "de": "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht"
@@ -706,38 +706,38 @@
       "shot": "graph-pattern-light",
       "scheme": "light",
       "x": 504,
-      "y": 121,
+      "y": 625,
       "w": 1980,
-      "h": 1879,
+      "h": 1375,
       "alt": {
         "en": "A pattern drawn in the builder, with the Cypher it writes",
         "de": "Ein im Builder gezeichnetes Muster mit dem Cypher, das daraus entsteht"
       }
     },
     {
-      "id": "projection-step-dark",
+      "id": "projection-result-dark",
       "shot": "explore-projection-dark",
       "scheme": "dark",
-      "x": 2502,
-      "y": 996,
-      "w": 620,
-      "h": 579,
+      "x": 504,
+      "y": 1119,
+      "w": 1980,
+      "h": 881,
       "alt": {
-        "en": "The projection step: which document paths become which columns",
-        "de": "Der Projektionsschritt: welche Dokumentpfade zu welchen Spalten werden"
+        "en": "Server documents from MongoDB, projected by a step into a table with chosen columns",
+        "de": "Server-Dokumente aus MongoDB, von einem Schritt in eine Tabelle mit gewählten Spalten projiziert"
       }
     },
     {
-      "id": "projection-step-light",
+      "id": "projection-result-light",
       "shot": "explore-projection-light",
       "scheme": "light",
-      "x": 2502,
-      "y": 996,
-      "w": 620,
-      "h": 579,
+      "x": 504,
+      "y": 1119,
+      "w": 1980,
+      "h": 881,
       "alt": {
-        "en": "The projection step: which document paths become which columns",
-        "de": "Der Projektionsschritt: welche Dokumentpfade zu welchen Spalten werden"
+        "en": "Server documents from MongoDB, projected by a step into a table with chosen columns",
+        "de": "Server-Dokumente aus MongoDB, von einem Schritt in eine Tabelle mit gewählten Spalten projiziert"
       }
     },
     {

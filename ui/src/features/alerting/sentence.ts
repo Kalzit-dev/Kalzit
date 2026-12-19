@@ -105,3 +105,32 @@ export function checkSentence(t: Translate, input: CheckSentenceInput): string {
   const { template, values } = checkSentenceParts(t, input);
   return fillText(template, values);
 }
+
+/** What the rule looks at in the list, without an article: "Mittelwert je Serie". */
+function listWhat(t: Translate, reduce: Reduce, language: string): string {
+  if (reduce.shape === "frame") {
+    return t("alerting.list.frame", { fn: t(`alerting.list.fn.${reduce.function}`) });
+  }
+  if (reduce.shape === "documents") {
+    return reduce.mode === "count"
+      ? t("alerting.list.documentsCount")
+      : t("alerting.list.field", {
+          fn: t(`alerting.list.fn.${reduce.function}`),
+          path: reduce.path,
+        });
+  }
+  return measureText(t, reduce, language);
+}
+
+/**
+ * A rule as the short sentence under its name in the list (board Redesign089, frame 10):
+ * "Mittelwert je Serie größer als 400, 5 Minuten lang". The source follows it in the row.
+ */
+export function listSentence(t: Translate, language: string, input: RuleSentenceInput): string {
+  const values = {
+    what: listWhat(t, input.reduce, language),
+    condition: conditionWords(t, input.condition, language),
+    for: durationText(t, input.forSecs),
+  };
+  return fillText(t(input.forSecs === 0 ? "alerting.list.rule" : "alerting.list.ruleFor"), values);
+}
