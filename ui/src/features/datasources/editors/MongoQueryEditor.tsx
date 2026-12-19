@@ -201,8 +201,10 @@ export function MongoQueryEditor({
             </div>
           )}
           <p className="field__hint" id={hintId}>
-            {t("datasources.editor.shortcuts", editorHintKeys())} {t("documents.pipeline.hint")}{" "}
-            {t("documents.pipeline.macros")}
+            <span className="keyboard-only">
+              {t("datasources.editor.shortcuts", editorHintKeys())}
+            </span>{" "}
+            {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
             {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
           </p>
           {mode === "aggregate" ? (

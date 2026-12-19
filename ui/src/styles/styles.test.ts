@@ -594,6 +594,68 @@ describe("scrollbars", () => {
   });
 });
 
+describe("touch sizes (phone audit D6, D10)", () => {
+  const inFile = (name: string) => rulesByFile.find((file) => file.name === name)?.rules ?? [];
+  const coarse = (rule: StyleRule) => rule.context.some((at) => at.includes("pointer: coarse"));
+  const value = (rules: StyleRule[], property: string, touch: boolean) =>
+    rules
+      .filter((rule) => coarse(rule) === touch && rule.selector.split(/,\s*/).includes(":root"))
+      .flatMap((rule) => rule.declarations)
+      .filter((d) => d.property === property)
+      .map((d) => d.value);
+  const tokens = inFile(TOKENS_FILE);
+
+  it("gives a tap size of none with a mouse and the 44 px touch target under a coarse pointer", () => {
+    expect(value(tokens, "--size-tap", false)).toEqual(["0rem"]);
+    expect(value(tokens, "--size-tap", true)).toEqual(["var(--size-touch-target)"]);
+    expect(value(tokens, "--size-touch-target", false)).toEqual(["2.75rem"]);
+    // Controls and the least target take it too, only on touch.
+    expect(value(tokens, "--control-height", true)).toEqual(["var(--size-touch-target)"]);
+    expect(value(tokens, "--size-target-min", true)).toEqual(["var(--size-touch-target)"]);
+  });
+
+  it("sets 16 px field text on touch, so iOS does not zoom the page in", () => {
+    expect(value(tokens, "--font-size-field", false)).toEqual(["max(1rem, 16px)"]);
+    const fields = inFile("styles/utilities.css").filter(
+      (rule) =>
+        coarse(rule) &&
+        rule.declarations.some(
+          (d) => d.property === "font-size" && d.value === "var(--font-size-field)",
+        ),
+    );
+    expect(fields).toHaveLength(1);
+    const selector = fields[0]?.selector ?? "";
+    for (const field of ["input:not(", "textarea", "select", '[contenteditable="true"]']) {
+      expect(selector).toContain(field);
+    }
+    // Check boxes and buttons are no text fields and keep their size.
+    expect(selector).toContain('[type="checkbox"]');
+    expect(selector).toContain('[type="submit"]');
+  });
+
+  it("hides keyboard hints only on a touch screen without hover, and shows the touch sentence there", () => {
+    const utilities = inFile("styles/utilities.css");
+    const displayOf = (selector: string, touch: boolean) =>
+      utilities
+        .filter(
+          (rule) =>
+            rule.selector === selector &&
+            (touch
+              ? rule.context.some(
+                  (at) => at.includes("pointer: coarse") && at.includes("hover: none"),
+                )
+              : rule.context.every((at) => !at.includes("pointer"))),
+        )
+        .flatMap((rule) => rule.declarations)
+        .filter((d) => d.property === "display")
+        .map((d) => d.value);
+    expect(displayOf(".keyboard-only", false)).toEqual([]);
+    expect(displayOf(".keyboard-only", true)).toEqual(["none"]);
+    expect(displayOf(".touch-only", false)).toEqual(["none"]);
+    expect(displayOf(".touch-only", true)).toEqual(["revert"]);
+  });
+});
+
 describe("small screens", () => {
   // The shell's two sheets: the open drawer stands in shellUx.css, after the peek it must win
   // over (both in the layer shell, so the file order decides).

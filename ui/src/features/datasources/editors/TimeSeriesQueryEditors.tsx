@@ -86,7 +86,7 @@ export function InfluxQueryEditor({
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())}{" "}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
         {t(`datasources.editor.influx.${language}Hint`)}
         {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
@@ -178,7 +178,8 @@ export function LokiQueryEditor({
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.loki.hint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.loki.hint")}
         {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
       <div className="query-editor__options">
