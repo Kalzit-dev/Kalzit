@@ -1,7 +1,7 @@
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
 import { switchOn } from "../../lib/switches";
-import { ALERT_STATES, type AlertState } from "./api";
+import { ALERT_STATES, type AlertState, CONTACT_KINDS, type ContactKind } from "./api";
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
@@ -27,6 +27,11 @@ export interface SilencesSearch {
   /** Opens an empty dialog. */
   create?: boolean | undefined;
   expired?: boolean | undefined;
+}
+
+export interface NewContactPointSearch {
+  /** Chooses the kind beforehand (route table 19). */
+  kind?: ContactKind | undefined;
 }
 
 export interface NewPolicySearch {
@@ -142,6 +147,33 @@ const contactPointsRoute = createRoute({
   component: lazyRouteComponent(() => import("./ContactPointsPage"), "ContactPointsPage"),
 });
 
+// A contact point's own page (board Redesign089, frame 15, D13, route table 19), behind the
+// alerting switch; with it off both addresses lead to the list and its dialog, as before.
+const contactPointNewRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/alerting/contact-points/new",
+  validateSearch: (search: Record<string, unknown>): NewContactPointSearch => ({
+    kind: CONTACT_KINDS.find((kind) => kind === search.kind),
+  }),
+  beforeLoad: () => {
+    if (!switchOn("alerting")) {
+      throw redirect({ to: "/alerting/contact-points", replace: true });
+    }
+  },
+  component: lazyRouteComponent(() => import("./ContactPointEditorPage"), "NewContactPointPage"),
+});
+
+const contactPointRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/alerting/contact-points/$contactPointId",
+  beforeLoad: () => {
+    if (!switchOn("alerting")) {
+      throw redirect({ to: "/alerting/contact-points", replace: true });
+    }
+  },
+  component: lazyRouteComponent(() => import("./ContactPointEditorPage"), "ContactPointPage"),
+});
+
 const policiesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/policies",
@@ -219,6 +251,8 @@ export const alertingRoutes = [
   ruleEditRoute,
   ruleHistoryRoute,
   contactPointsRoute,
+  contactPointNewRoute,
+  contactPointRoute,
   policiesRoute,
   newPolicyRoute,
   editPolicyRoute,

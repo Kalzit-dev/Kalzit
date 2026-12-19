@@ -51,6 +51,8 @@ export interface FakeAlertingState {
   contactTest: Record<string, unknown>;
   /** The bodies of contact point saves (`PUT`), for checking what was sent. */
   contactSaves: Record<string, unknown>[];
+  /** Bodies of tests of the form as it stands (D14), saved or not. */
+  contactFormTests: Record<string, unknown>[];
 }
 
 /** The root "Standard" as the update to 0.7.2 makes it. */
@@ -202,6 +204,7 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
     policyRequests: [],
     contactTest: { ok: true, result: "ok", durationMs: 12 },
     contactSaves: [],
+    contactFormTests: [],
   };
 
   const parsedPolicies = () =>
@@ -390,6 +393,10 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
             ...contactView(point, true),
             ...(body.kind === "webhook" ? { secret: "ab".repeat(32) } : {}),
           });
+        }
+        if (item === "test" && method === "POST") {
+          state.contactFormTests.push(body);
+          return json(200, state.contactTest);
         }
         const index = state.contactPoints.findIndex((point) => point.id === item);
         const point = state.contactPoints[index];

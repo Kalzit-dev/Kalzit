@@ -1,15 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { isApiError } from "../../api/client";
 import type { CertificateOffer } from "../../api/generated/shapes";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
-import { LazyPiece, pieceSource } from "../../components/LazyPiece";
+import { LazyPiece } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
@@ -18,10 +17,9 @@ import { TableScroll } from "../../components/Table";
 import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
-import { writeClipboard } from "../../lib/clipboard";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useCurrentOrg } from "../../org/useOrg";
-import { errorReason } from "../datasources/reasons";
 import { TrustCertificateDialog, TrustedCertificateRow } from "../datasources/TrustCertificate";
 import {
   ALERTING_KEY,
@@ -34,24 +32,28 @@ import {
   deleteContactPoint,
   type JiraContactSettings,
   rotateSecret,
-  type TestResult,
   testContactPoint,
   updateContactPoint,
 } from "./api";
 import { ContactNetworkField } from "./ContactNetworkField";
+import { ContactPointList } from "./ContactPointList";
+import {
+  deleteErrorText,
+  JIRA_FORM,
+  MAX_RECIPIENTS,
+  SecretDialog,
+  testErrorText,
+  testText,
+  tlsReason,
+  trustInput,
+  trustOffer,
+  urlReason,
+} from "./contactParts";
 import { GroupedMessage, sampleGroup } from "./GroupedMessage";
-import type { JiraContactFormProps } from "./JiraContactForm";
 import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
 import { chatUrlText, contactSummary } from "./RuleEditorPage";
 import { alertingErrorText, deliveryResultText } from "./reasons";
 import { AlertingLayout, Segmented, useAlerting, useAlertTime } from "./shared";
-
-// The Jira part of the form loads with the Jira texts (area jira).
-const JIRA_FORM = pieceSource<JiraContactFormProps>(() =>
-  import("./JiraContactForm").then((module) => ({ default: module.JiraContactForm })),
-);
-
-const MAX_RECIPIENTS = 20;
 
 /** The editor of one contact point: a new one of either kind, or an existing one. */
 type Editing = { point: ContactPoint | null };
@@ -64,8 +66,10 @@ type Editing = { point: ContactPoint | null };
 export function ContactPointsPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { orgId, canContacts, status } = useAlerting();
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
+  const redesign = switchOn("alerting");
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<ContactPoint | null>(null);
   const [secret, setSecret] = useState<{ name: string; secret: string } | null>(null);
@@ -132,14 +136,25 @@ export function ContactPointsPage() {
       key: "edit",
       label: t("alerting.contact.menu.edit"),
       icon: "edit",
-      onSelect: () => setEditing({ point }),
+      onSelect: () =>
+        redesign
+          ? void navigate({
+              to: "/alerting/contact-points/$contactPointId",
+              params: { contactPointId: point.id },
+            })
+          : setEditing({ point }),
     },
-    {
-      key: "test",
-      label: t("alerting.contact.test"),
-      icon: "upload",
-      onSelect: () => (point.kind === "jira" ? setConfirmTest(point) : test.mutate(point)),
-    },
+    // With the switch on, "Testen" stands in the row itself (frame 15).
+    ...(redesign
+      ? []
+      : [
+          {
+            key: "test",
+            label: t("alerting.contact.test"),
+            icon: "upload" as const,
+            onSelect: () => (point.kind === "jira" ? setConfirmTest(point) : test.mutate(point)),
+          },
+        ]),
     ...(point.kind === "webhook"
       ? [
           {
@@ -166,6 +181,95 @@ export function ContactPointsPage() {
       : { title: point.name, entries: entriesOf(point) };
   });
   const failed = list.filter((point) => point.lastDelivery !== null && !point.lastDelivery.ok);
+  const dialogs = (
+    <>
+      <ConfirmDialog
+        open={confirmTest !== null}
+        title={t("alerting.jira.testTitle", { name: confirmTest?.name ?? "" })}
+        confirmLabel={t("alerting.jira.testConfirm")}
+        busy={test.isPending}
+        onConfirm={() => {
+          if (confirmTest !== null) test.mutate(confirmTest);
+          setConfirmTest(null);
+        }}
+        onCancel={() => setConfirmTest(null)}
+      >
+        {t("alerting.jira.testText")}
+      </ConfirmDialog>
+      <SecretDialog
+        value={secret}
+        onClose={() => {
+          setSecret(null);
+          rotate.reset();
+        }}
+      />
+      {trusting === null ? null : (
+        <TrustCertificateDialog
+          offer={trusting.offer}
+          busy={trust.isPending}
+          error={trust.isError ? alertingErrorText(t, trust.error) : null}
+          onConfirm={() => trust.mutate(trusting)}
+          onClose={() => {
+            setTrusting(null);
+            trust.reset();
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t("alerting.contact.deleteTitle", { name: deleting?.name ?? "" })}
+        confirmLabel={t("alerting.contact.menu.delete")}
+        busy={remove.isPending}
+        error={remove.isError ? deleteErrorText(t, remove.error) : null}
+        onConfirm={() => deleting !== null && remove.mutate(deleting)}
+        onCancel={() => {
+          setDeleting(null);
+          remove.reset();
+        }}
+      >
+        {t("alerting.contact.deleteText")}
+      </ConfirmDialog>
+    </>
+  );
+
+  if (redesign) {
+    // The rebuilt list (board Redesign089, frame 15); a contact point opens on its own page.
+    return (
+      <AlertingLayout
+        tab="contactPoints"
+        lead={t("alerting.contactPage.lead")}
+        actions={
+          canContacts ? (
+            <PageActions>
+              <Link
+                to="/alerting/contact-points/new"
+                search={{}}
+                className={buttonClass({ variant: "primary" })}
+              >
+                <Icon name="plus" />
+                {t("alerting.contact.newTitle")}
+              </Link>
+            </PageActions>
+          ) : null
+        }
+      >
+        <ContactPointList
+          load={{
+            pending: points.isPending,
+            error: points.isError ? points.error : null,
+            retry: () => void points.refetch(),
+          }}
+          points={list}
+          canContacts={canContacts}
+          testing={test.isPending ? (test.variables?.id ?? null) : null}
+          onTest={(point) => (point.kind === "jira" ? setConfirmTest(point) : test.mutate(point))}
+          entries={entriesOf}
+          rowMenu={rowMenu}
+        />
+        {dialogs}
+      </AlertingLayout>
+    );
+  }
 
   return (
     <AlertingLayout
@@ -321,143 +425,9 @@ export function ContactPointsPage() {
           onRotate={(point) => rotate.mutate(point)}
         />
       )}
-      <ConfirmDialog
-        open={confirmTest !== null}
-        title={t("alerting.jira.testTitle", { name: confirmTest?.name ?? "" })}
-        confirmLabel={t("alerting.jira.testConfirm")}
-        busy={test.isPending}
-        onConfirm={() => {
-          if (confirmTest !== null) test.mutate(confirmTest);
-          setConfirmTest(null);
-        }}
-        onCancel={() => setConfirmTest(null)}
-      >
-        {t("alerting.jira.testText")}
-      </ConfirmDialog>
-      <SecretDialog
-        value={secret}
-        onClose={() => {
-          setSecret(null);
-          rotate.reset();
-        }}
-      />
-      {trusting === null ? null : (
-        <TrustCertificateDialog
-          offer={trusting.offer}
-          busy={trust.isPending}
-          error={trust.isError ? alertingErrorText(t, trust.error) : null}
-          onConfirm={() => trust.mutate(trusting)}
-          onClose={() => {
-            setTrusting(null);
-            trust.reset();
-          }}
-        />
-      )}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t("alerting.contact.deleteTitle", { name: deleting?.name ?? "" })}
-        confirmLabel={t("alerting.contact.menu.delete")}
-        busy={remove.isPending}
-        error={remove.isError ? deleteErrorText(t, remove.error) : null}
-        onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onCancel={() => {
-          setDeleting(null);
-          remove.reset();
-        }}
-      >
-        {t("alerting.contact.deleteText")}
-      </ConfirmDialog>
+      {dialogs}
     </AlertingLayout>
   );
-}
-
-function testText(t: ReturnType<typeof useI18n>["t"], result: TestResult, name: string): string {
-  if (result.result === "429" && result.retryAfterSecs !== null) {
-    return t("alerting.contact.testThrottled", { name, secs: result.retryAfterSecs });
-  }
-  if (result.ok && result.issueKey !== null) {
-    return t("alerting.jira.testOk", { key: result.issueKey });
-  }
-  if (result.ok) {
-    return result.durationMs === null
-      ? t("alerting.contact.testSent", { name })
-      : t("alerting.contact.testOk", { name, ms: result.durationMs });
-  }
-  return t("alerting.contact.testFailed", { name, error: deliveryResultText(t, result.result) });
-}
-
-/**
- * The certificate a failed test offers to trust, unless the certificate check is off (it wins
- * over a trusted certificate) or exactly that one is trusted already.
- */
-function trustOffer(
-  result: TestResult,
-  skipVerify: boolean,
-  pinned: string | undefined,
-): CertificateOffer | null {
-  if (result.ok || result.certificate === null || skipVerify) return null;
-  return result.certificate.sha256 === pinned ? null : result.certificate;
-}
-
-/**
- * The stored contact point again with another trusted certificate: what "Vertrauen" saves.
- * Slack and Teams keep their URL; Jira keeps its token (the address does not change).
- */
-function trustInput(point: ContactPoint, pin: string | null, version = point.version) {
-  const input: ContactPointInput = {
-    name: point.name,
-    kind: point.kind,
-    language: point.language,
-    tlsSkipVerify: point.tlsSkipVerify === true,
-    networkProfile: point.networkProfile ?? "",
-    tlsPinSha256: pin,
-    version,
-  };
-  if (point.kind === "webhook" && point.url !== undefined) input.url = point.url;
-  if (point.kind === "jira" && point.jira !== undefined) input.jira = point.jira;
-  return input;
-}
-
-/** A contact point in use: by rules, and since 0.7.2 by policies, which are named. */
-function deleteErrorText(t: ReturnType<typeof useI18n>["t"], error: unknown): string {
-  const reason = errorReason(error);
-  const policies = reason?.params?.policies;
-  if (
-    reason?.reason === "alerts.contact_point_in_use" &&
-    policies !== undefined &&
-    policies !== ""
-  ) {
-    return t("alerting.contact.inUsePolicies", { rules: reason.params?.rules ?? "0", policies });
-  }
-  return alertingErrorText(t, error);
-}
-
-/** Reasons about the URL, shown at its field. */
-function urlReason(error: unknown): boolean {
-  const reason = errorReason(error)?.reason;
-  return (
-    reason === "alerts.chat_url_invalid" ||
-    reason === "alerts.webhook_url_invalid" ||
-    reason === "alerts.webhook_url_kalzit" ||
-    (reason?.startsWith("target.") ?? false)
-  );
-}
-
-/** A refusal of the certificate switch shows at the switch. */
-function tlsReason(error: unknown): boolean {
-  const reason = errorReason(error)?.reason;
-  return (
-    reason !== undefined &&
-    (reason.startsWith("alerts.tls_skip_") || reason.startsWith("alerts.tls_pin_"))
-  );
-}
-
-function testErrorText(t: ReturnType<typeof useI18n>["t"], error: unknown): string {
-  if (isApiError(error, "rate_limited")) return t("alerting.contact.testLimited");
-  if (isApiError(error) && (error.status === 404 || error.status === 405)) {
-    return t("alerting.contact.testMissing");
-  }
-  return alertingErrorText(t, error);
 }
 
 /**
@@ -973,48 +943,6 @@ function ContactPointDialog({
         ) : null}
         {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
-    </Dialog>
-  );
-}
-
-/** The signing secret, shown once after it was made or renewed. */
-function SecretDialog({
-  value,
-  onClose,
-}: {
-  value: { name: string; secret: string } | null;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <Dialog
-      open={value !== null}
-      title={t("alerting.contact.secretTitle", { name: value?.name ?? "" })}
-      onClose={onClose}
-      footer={
-        <>
-          <Button
-            onClick={() =>
-              void writeClipboard(value?.secret ?? "").then((ok) =>
-                showToast({
-                  message: t(ok ? "alerting.contact.copied" : "alerting.contact.copyFailed"),
-                }),
-              )
-            }
-          >
-            <Icon name="copy" />
-            {t("alerting.contact.copy")}
-          </Button>
-          <Button variant="primary" onClick={onClose}>
-            {t("alerting.contact.secretDone")}
-          </Button>
-        </>
-      }
-    >
-      <p>{t("alerting.contact.secretText")}</p>
-      <pre className="alert-code alert-secret" translate="no">
-        {value?.secret ?? ""}
-      </pre>
     </Dialog>
   );
 }

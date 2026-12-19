@@ -1,0 +1,44 @@
+@layer features {
+  /*
+   * The contact points of board Redesign089 (frame 15 and the states of frame 17,
+   * ContactPointList.tsx): the kit's table; this places the lines of a cell. A failed delivery
+   * is the one red text, as the board allows only for firing and failed deliveries. Tokens only.
+   */
+  .contact-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .contact-list__loading {
+    padding: var(--space-4);
+  }
+
+  /* Inline, so a stacked row on a phone keeps it on the line of its column name. */
+  .contact-list__lines {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+    vertical-align: top;
+  }
+
+  .contact-list__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .contact-list__sub {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .contact-list__failed {
+    color: var(--danger-text);
+  }
+}

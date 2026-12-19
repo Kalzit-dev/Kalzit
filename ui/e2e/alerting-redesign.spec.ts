@@ -551,3 +551,122 @@ for (const width of [360, 390, 1280]) {
     });
   });
 }
+
+/** A mail contact point through the API. */
+async function createMailPoint(name: string): Promise<string> {
+  const answer = await owner.context.post(`/api/orgs/${owner.orgId}/alerting/contact-points`, {
+    data: {
+      name,
+      kind: "mail",
+      language: "de",
+      recipients: ["bereitschaft@mousewerk.test", "j.berger@mousewerk.test"],
+    },
+  });
+  expect(answer.status()).toBe(201);
+  return ((await answer.json()) as { id: string }).id;
+}
+
+test("a contact point opens on its own page, is tested before saving and saved through the bar", async ({
+  page,
+}) => {
+  const name = unique("Lager-Webhook");
+  await enableSwitches(page, "alerting");
+  await signInOwner(page);
+  await page.goto("/alerting/contact-points");
+  await page
+    .getByRole("link", { name: t("alerting.contact.newTitle") })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/alerting\/contact-points\/new/);
+  const bar = page.getByRole("region", { name: t("common.saveBar.label") });
+  await expect(bar).toBeVisible();
+  await page.getByRole("radio", { name: t("alerting.contact.kind.webhook") }).click();
+  await page.getByLabel(t("alerting.editor.name")).fill(name);
+  await page.getByLabel(t("alerting.contact.url")).fill("https://127.0.0.1:9/kalzit");
+  // The test goes to the form as it stands; nothing is stored by it (D14).
+  await page.getByRole("button", { name: t("alerting.contactPage.runTest") }).click();
+  await expect(page.getByText(t("alerting.contactPage.notSaved"), { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("alerting.contactPage.again") })).toBeVisible();
+  await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
+  const secret = page.getByRole("dialog", { name: t("alerting.contact.secretTitle", { name }) });
+  await expect(secret).toBeVisible();
+  await secret.getByRole("button", { name: t("alerting.contact.secretDone") }).click();
+  await expect(page).toHaveURL(/\/alerting\/contact-points\/[^/]+$/);
+  await expect(page.getByText(t("alerting.contactPage.kindFixed"))).toBeVisible();
+  await expect(bar).toHaveCount(0);
+
+  // A change shows in the bar; leaving with it asks first.
+  await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
+  await expect(bar).toContainText(t("alerting.editor.name"));
+  await page
+    .getByRole("navigation", { name: t("shell.breadcrumbs") })
+    .getByRole("link", { name: t("alerting.tab.contactPoints") })
+    .click();
+  const ask = page.getByRole("dialog", { name: t("dashboards.leave.title") });
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: t("common.dialog.cancel") }).click();
+  await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
+  await expect(bar).toHaveCount(0);
+  await page.goto("/alerting/contact-points");
+  const row = page.getByRole("row").filter({ hasText: `${name} Nord` });
+  await expect(row).toContainText(t("alerting.contact.kind.webhook"));
+  await expect(row).toContainText(t("alerting.contact.never"));
+  await expect(
+    row.getByRole("button", {
+      name: t("alerting.contactPage.runTestNamed", { name: `${name} Nord` }),
+    }),
+  ).toBeVisible();
+});
+
+test("an editor reads a contact point on its page without the bar", async ({ pageAs }) => {
+  const name = unique("Bereitschaft Lager");
+  const id = await createMailPoint(name);
+  const editor = await owner.createMember(unique("Eda Kontakt"), "editor");
+  const page = await pageAs(editor.email, editor.password);
+  await enableSwitches(page, "alerting");
+  await page.goto("/alerting/contact-points");
+  await expect(page.getByText(t("alerting.contactPage.readOnly"))).toBeVisible();
+  await expect(page.getByRole("link", { name: t("alerting.contact.newTitle") })).toHaveCount(0);
+  await page.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`/alerting/contact-points/${id}$`));
+  await expect(page.getByText(t("alerting.contactPage.readOnly"))).toBeVisible();
+  await expect(page.getByLabel(t("alerting.editor.name"))).toHaveCount(0);
+  await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toHaveCount(0);
+});
+
+test("without the switch the contact points keep their dialog and the new addresses lead back", async ({
+  page,
+}) => {
+  const id = await createMailPoint(unique("Ohne Schalter"));
+  await signInOwner(page);
+  await page.goto(`/alerting/contact-points/${id}`);
+  await expect(page).toHaveURL(/\/alerting\/contact-points$/);
+  await page.goto("/alerting/contact-points/new");
+  await expect(page).toHaveURL(/\/alerting\/contact-points$/);
+  await page.getByRole("button", { name: t("alerting.contact.add") }).click();
+  await expect(page.getByRole("dialog", { name: t("alerting.contact.newTitle") })).toBeVisible();
+});
+
+for (const width of [360, 390, 1280]) {
+  test.describe(`the contact points at ${width} px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+
+    test("fit the window, the list and a contact point's page with its bar", async ({ page }) => {
+      const name = unique("Bereitschaft Telefon");
+      const id = await createMailPoint(name);
+      await enableSwitches(page, "alerting");
+      await signInOwner(page);
+      await page.goto("/alerting/contact-points");
+      await expect(page.getByRole("table")).toBeVisible();
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await page.goto(`/alerting/contact-points/${id}`);
+      await expect(page.getByLabel(t("alerting.editor.name"))).toBeVisible();
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
+      await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
+      await expectPhoneClean(page, width);
+    });
+  });
+}

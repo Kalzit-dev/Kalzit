@@ -1,0 +1,44 @@
+@layer features {
+  /*
+   * A contact point on its own page (board Redesign089, frame 15, ContactPointEditorPage.tsx
+   * behind the alerting switch): one column at most 44rem wide (--size-settings-column, as the
+   * rule and report editors), the form's card, then the test's card. Tokens only.
+   */
+  .contact-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: var(--size-settings-column);
+    min-width: 0;
+  }
+
+  .contact-editor__fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .contact-editor__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .contact-editor__facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+
+  .contact-editor__facts dt {
+    color: var(--text-muted);
+  }
+
+  .contact-editor__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}

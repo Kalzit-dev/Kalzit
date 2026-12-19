@@ -570,4 +570,7 @@ export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
   // switch off, as on main, they lead to the rule's editor and to the organization's history.
   "/alerting/rules/$ruleId/edit": "the rule editor's own address, behind the alerting switch",
   "/alerting/rules/$ruleId/history": "a rule's history tab, behind the alerting switch",
+  // A contact point's own pages (frame 15, D13): with the switch off they lead to the list.
+  "/alerting/contact-points/new": "a new contact point's page, behind the alerting switch",
+  "/alerting/contact-points/$contactPointId": "a contact point's page, behind the alerting switch",
 };
