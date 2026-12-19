@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useId } from "react";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
 import { Field } from "../components/Field";
 import { FormAlert } from "../components/FormAlert";
+import { type Labelled, LabelledRow } from "../features/settings/LabelledRow";
 import { LANGUAGES, type Translate, useI18n } from "../i18n/i18n";
 import { regionalFormatOf, useDefaultRegionalFormat } from "../lib/regionalFormat";
 import { browserZone, timeZones } from "../lib/timeSettings";
@@ -71,13 +73,9 @@ function savedText(t: Translate, patch: PreferencesPatch): string {
   return t("shell.preferences.saved.startDashboard");
 }
 
-/**
- * Personal preferences on the account page, stored on the server for the user. Each choice applies
- * at once and confirms itself with a notice that offers to undo it (CLAUDE.md).
- */
-export function PreferencesSection() {
+/** The person's preferences and the change that applies one at once, with undo in its toast. */
+function usePreferencesEditor() {
   const { t } = useI18n();
-  const titleId = useId();
   const { me } = appRoute.useRouteContext();
   const preferences = useQuery(preferencesQuery(me.id));
   const change = usePreferenceChange(me.id, {
@@ -89,6 +87,198 @@ export function PreferencesSection() {
     },
     onFailed: (error) => showErrorToast(apiErrorText(t, error)),
   });
+  return { preferences, change };
+}
+
+/** Until the preferences arrived: loading, or why they did not. */
+function PreferencesPending({ error }: { error: unknown }) {
+  const { t } = useI18n();
+  return error === null ? (
+    <p className="loading">{t("common.loading")}</p>
+  ) : (
+    <FormAlert>{apiErrorText(t, error)}</FormAlert>
+  );
+}
+
+/**
+ * Konto > Profil und Sprache, card "Sprache und Region" (board SettingsRedesign2, frame 12): the
+ * language, the regional format with the organization's default, the time zone and the first day
+ * of the week, each a row of the settings pages. Each choice applies at once and its toast offers
+ * to undo it.
+ */
+export function LanguageRegionCard() {
+  const { t, language } = useI18n();
+  const { preferences, change } = usePreferencesEditor();
+  const regionalDefault = useDefaultRegionalFormat();
+  const org = useCurrentOrg();
+  const data = preferences.data;
+  const busy = change.isPending;
+  const apply = (patch: PreferencesPatch) => {
+    if (!busy) change.mutate(patch);
+  };
+  if (data === undefined) {
+    return (
+      <Card title={t("shell.preferences.languageRegion")} titleAs="h2">
+        <PreferencesPending error={preferences.isError ? preferences.error : null} />
+      </Card>
+    );
+  }
+  const defaultLanguage = LANGUAGES.find((l) => l === data.defaults.language);
+  const zones = timeZones();
+  const zone = data.timeZone;
+  if (zone !== null && !zones.includes(zone)) {
+    zones.unshift(zone);
+  }
+  const defaultFormat = regionalLabel(t, language, regionalDefault);
+  return (
+    <Card title={t("shell.preferences.languageRegion")} titleAs="h2">
+      <LabelledRow
+        label={t("shell.preferences.language")}
+        hint={t("shell.preferences.languageHint")}
+        error={undefined}
+      >
+        {(labelled) => (
+          <ChoiceSelect
+            labelled={labelled}
+            value={data.language ?? ""}
+            busy={busy}
+            options={[
+              {
+                value: "",
+                label: t("shell.preferences.default", {
+                  value: defaultLanguage === undefined ? "" : t(`language.${defaultLanguage}`),
+                }),
+              },
+              ...LANGUAGES.map((l) => ({ value: l, label: t(`language.${l}`), lang: l })),
+            ]}
+            onChange={(value) => apply({ language: LANGUAGES.find((l) => l === value) ?? null })}
+          />
+        )}
+      </LabelledRow>
+      <LabelledRow
+        label={t("shell.preferences.regionalFormat")}
+        hint={t("shell.preferences.regionalFormatHint")}
+        note={
+          data.regionalFormat === null ? undefined : (
+            <>
+              {org === undefined
+                ? t("shell.preferences.regionalChanged", { format: defaultFormat })
+                : t("shell.preferences.regionalChangedOrg", {
+                    org: org.name,
+                    format: defaultFormat,
+                  })}{" "}
+              <Button variant="link" size="small" onClick={() => apply({ regionalFormat: null })}>
+                {t("shell.preferences.reset")}
+              </Button>
+            </>
+          )
+        }
+        error={undefined}
+      >
+        {(labelled) => (
+          <ChoiceSelect
+            labelled={labelled}
+            value={data.regionalFormat ?? ""}
+            busy={busy}
+            options={[
+              { value: "", label: t("shell.preferences.default", { value: defaultFormat }) },
+              ...REGIONAL_FORMATS.map((format) => ({
+                value: format,
+                label: regionalLabel(t, language, format),
+              })),
+            ]}
+            onChange={(value) => apply({ regionalFormat: regionalFormatOf(value) })}
+          />
+        )}
+      </LabelledRow>
+      <LabelledRow
+        label={t("shell.preferences.timeZone")}
+        hint={t("shell.preferences.timeZoneHint")}
+        error={undefined}
+      >
+        {(labelled) => (
+          <ChoiceSelect
+            labelled={labelled}
+            value={zone ?? ""}
+            busy={busy}
+            options={[
+              {
+                value: "",
+                label: t("shell.preferences.timeZoneBrowser", { zone: browserZone() }),
+              },
+              ...zones.map((name) => ({ value: name, label: name.replaceAll("_", " ") })),
+            ]}
+            onChange={(value) => apply({ timeZone: value === "" ? null : value })}
+          />
+        )}
+      </LabelledRow>
+      <LabelledRow label={t("shell.preferences.weekStart")} error={undefined}>
+        {(labelled) => (
+          <ChoiceSelect
+            labelled={labelled}
+            value={data.weekStart ?? ""}
+            busy={busy}
+            options={[
+              { value: "", label: t("shell.preferences.weekStartDefault") },
+              ...WEEK_STARTS.map((day) => ({
+                value: day,
+                label: t(`shell.preferences.week.${day}`),
+              })),
+            ]}
+            onChange={(value) =>
+              apply({ weekStart: WEEK_STARTS.find((day) => day === value) ?? null })
+            }
+          />
+        )}
+      </LabelledRow>
+    </Card>
+  );
+}
+
+/** A choice of a row: the select of the settings width, named by the row. */
+function ChoiceSelect({
+  labelled,
+  value,
+  options,
+  busy,
+  onChange,
+}: {
+  labelled: Labelled;
+  value: string;
+  options: { value: string; label: string; lang?: string }[];
+  busy: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select
+      {...labelled}
+      className="settings-select"
+      value={value}
+      title={options.find((option) => option.value === value)?.label}
+      aria-disabled={busy}
+      onChange={(next) => {
+        if (!busy) onChange(next);
+      }}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value} lang={option.lang}>
+          {option.label}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+/**
+ * The other personal preferences on the account page (theme, start dashboard, tips), stored on
+ * the server for the user, until they get Konto areas of their own (board SettingsRedesign2,
+ * frame 12). Each choice applies at once and confirms itself with a notice that offers to undo
+ * it (CLAUDE.md).
+ */
+export function PreferencesSection() {
+  const { t } = useI18n();
+  const titleId = useId();
+  const { preferences, change } = usePreferencesEditor();
   return (
     <section className="admin-section admin-account__section" aria-labelledby={titleId}>
       <div className="admin-section__heading">
@@ -96,11 +286,7 @@ export function PreferencesSection() {
         <p className="admin-section__lead">{t("shell.preferences.lead")}</p>
       </div>
       {preferences.data === undefined ? (
-        preferences.isError ? (
-          <FormAlert>{apiErrorText(t, preferences.error)}</FormAlert>
-        ) : (
-          <p className="loading">{t("common.loading")}</p>
-        )
+        <PreferencesPending error={preferences.isError ? preferences.error : null} />
       ) : (
         <PreferenceFields
           preferences={preferences.data}
@@ -121,8 +307,7 @@ function PreferenceFields({
   busy: boolean;
   onChange: (patch: PreferencesPatch) => void;
 }) {
-  const { t, language } = useI18n();
-  const regionalDefault = useDefaultRegionalFormat();
+  const { t } = useI18n();
   const org = useCurrentOrg();
   const dashboards = useQuery({
     queryKey: ["preferences", "dashboards", org?.id],
@@ -130,12 +315,6 @@ function PreferenceFields({
       search(org?.id ?? "", { q: "", kind: "dashboard", limit: START_CHOICES }, signal),
     enabled: org !== undefined,
   });
-  const defaultLanguage = LANGUAGES.find((l) => l === preferences.defaults.language);
-  const zones = timeZones();
-  const zone = preferences.timeZone;
-  if (zone !== null && !zones.includes(zone)) {
-    zones.unshift(zone);
-  }
   const start = preferences.startDashboard;
   const startChoices = (dashboards.data?.items ?? []).map((hit) => ({
     id: hit.id,
@@ -152,33 +331,7 @@ function PreferenceFields({
 
   return (
     <div className="form admin-account__form preferences">
-      <Choice
-        label={t("shell.preferences.language")}
-        value={preferences.language ?? ""}
-        disabled={busy}
-        options={[
-          {
-            value: "",
-            label: t("shell.preferences.default", {
-              value: defaultLanguage === undefined ? "" : t(`language.${defaultLanguage}`),
-            }),
-          },
-          ...LANGUAGES.map((l) => ({ value: l, label: t(`language.${l}`), lang: l })),
-        ]}
-        onChange={(value) => onChange({ language: LANGUAGES.find((l) => l === value) ?? null })}
-      />
       <ThemeChoice preferences={preferences} busy={busy} onChange={onChange} />
-      <Choice
-        label={t("shell.preferences.timeZone")}
-        hint={t("shell.preferences.timeZoneHint")}
-        value={zone ?? ""}
-        disabled={busy}
-        options={[
-          { value: "", label: t("shell.preferences.timeZoneBrowser", { zone: browserZone() }) },
-          ...zones.map((name) => ({ value: name, label: name.replaceAll("_", " ") })),
-        ]}
-        onChange={(value) => onChange({ timeZone: value === "" ? null : value })}
-      />
       <Choice
         label={t("shell.preferences.startDashboard")}
         hint={t("shell.preferences.startDashboardHint")}
@@ -194,37 +347,6 @@ function PreferenceFields({
               value === "" || org === undefined ? null : { orgId: org.id, dashboardId: value },
           })
         }
-      />
-      <Choice
-        label={t("shell.preferences.weekStart")}
-        value={preferences.weekStart ?? ""}
-        disabled={busy}
-        options={[
-          { value: "", label: t("shell.preferences.weekStartDefault") },
-          ...WEEK_STARTS.map((day) => ({ value: day, label: t(`shell.preferences.week.${day}`) })),
-        ]}
-        onChange={(value) =>
-          onChange({ weekStart: WEEK_STARTS.find((day) => day === value) ?? null })
-        }
-      />
-      <Choice
-        label={t("shell.preferences.regionalFormat")}
-        hint={t("shell.preferences.regionalFormatHint")}
-        value={preferences.regionalFormat ?? ""}
-        disabled={busy}
-        options={[
-          {
-            value: "",
-            label: t("shell.preferences.default", {
-              value: regionalLabel(t, language, regionalDefault),
-            }),
-          },
-          ...REGIONAL_FORMATS.map((format) => ({
-            value: format,
-            label: regionalLabel(t, language, format),
-          })),
-        ]}
-        onChange={(value) => onChange({ regionalFormat: regionalFormatOf(value) })}
       />
       <Choice
         label={t("shell.preferences.showTips")}

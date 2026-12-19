@@ -7,11 +7,13 @@ import type { Permission } from "../../../api/generated/shapes";
 import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
-import { Field } from "../../../components/Field";
+import { Card } from "../../../components/Card";
+import { Input } from "../../../components/Field";
 import { List, Row, useRowKeys } from "../../../components/List";
 import { Page } from "../../../components/Page";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
+import { showToast } from "../../../lib/toasts";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { useTeamContext } from "../../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
@@ -19,6 +21,7 @@ import { PreferencesSection } from "../../../preferences/PreferencesSection";
 import { errorReason } from "../../datasources/reasons";
 import { fetchSecurity, securityKeys } from "../../security/api";
 import { ConfirmFactorDialog } from "../../security/ConfirmFactorDialog";
+import { LabelledRow } from "../../settings/LabelledRow";
 import { WhyCanI } from "../access/WhyCanI";
 import "../admin.css";
 import { withBase } from "../../../lib/basePath";
@@ -51,16 +54,19 @@ export function AccountPage() {
   useDocumentTitle("admin.account.title");
   return (
     <Page title={t("admin.account.title")} lead={t("admin.account.lead")}>
+      <ProfileCard />
       <AccountSections />
     </Page>
   );
 }
 
-/** The account's parts, also shown in the settings under "Profile and language". */
+/**
+ * The account's parts below the cards of Konto > Profil und Sprache, until they get Konto areas of
+ * their own (board SettingsRedesign2, frame 12).
+ */
 export function AccountSections() {
   return (
     <>
-      <ProfileSection />
       <PreferencesSection />
       <PasswordSection />
       <SessionsSection />
@@ -95,14 +101,25 @@ function AccountSection({
   );
 }
 
-function ProfileSection() {
+/**
+ * Konto > Profil und Sprache, card "Profil" (board SettingsRedesign2, frame 12): the name, which
+ * applies when it is left or Enter is pressed and offers to undo it, and the address, which a
+ * server admin changes (no address change of one's own yet), with the confirmation link for an
+ * address nobody confirmed.
+ */
+export function ProfileCard() {
   const { t } = useI18n();
   const { me } = appRoute.useRouteContext();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const notice = useNotice();
-  const [name, setName] = useState(me.name);
+  const [draft, setDraft] = useState(me.name);
+  const [shown, setShown] = useState(me.name);
   const [error, setError] = useState<string | undefined>(undefined);
+  // A name changed elsewhere (undo, another tab) replaces the draft.
+  if (me.name !== shown) {
+    setShown(me.name);
+    setDraft(me.name);
+  }
   const save = useMutation({
     mutationFn: (input: { next: string; previous: string; undo: boolean }) =>
       updateMyName(input.next),
@@ -110,53 +127,64 @@ function ProfileSection() {
       await queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
       // The shell reads the user from the route context, which the guard fills on navigation.
       await router.invalidate();
-      setName(next);
       const message = t("admin.account.nameSaved");
-      notice.show(
+      showToast(
         undo
           ? { message }
           : { message, undo: () => save.mutate({ next: previous, previous: next, undo: true }) },
       );
     },
-    onError: (failure) => notice.showError(errorText(t, failure)),
+    onError: (failure) => setError(errorText(t, failure)),
   });
 
   function commit() {
-    const problem = nameMessage(name, "validation.nameRequired");
+    const problem = nameMessage(draft, "validation.nameRequired");
     setError(problem === undefined ? undefined : t(problem.key, problem.params));
-    const next = trimWhitespace(name);
+    const next = trimWhitespace(draft);
     if (problem === undefined && next !== me.name && !save.isPending) {
       save.mutate({ next, previous: me.name, undo: false });
     }
   }
 
   return (
-    <AccountSection title={t("admin.account.profile")}>
-      <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <div className="form admin-account__form">
-        <TextField
-          label={t("admin.account.name")}
-          autoComplete="name"
-          value={name}
-          onValueChange={(value) => {
-            setName(value);
-            setError(undefined);
-          }}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            // Enter also confirms an input method candidate; that must not save.
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+    <Card title={t("admin.account.profile")} titleAs="h2">
+      <LabelledRow label={t("admin.account.name")} hint={t("admin.account.nameHint")} error={error}>
+        {(labelled) => (
+          <form
+            className="settings-field"
+            noValidate
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
               commit();
-            }
-          }}
-          error={error}
-        />
-        <Field label={t("admin.account.email")} hint={t("admin.account.emailHint")} readOnlyValue>
-          <span>{me.email}</span>
-        </Field>
-        {me.emailConfirmed === false ? <EmailConfirmation email={me.email} /> : null}
-      </div>
-    </AccountSection>
+            }}
+          >
+            <Input
+              {...labelled}
+              className="settings-input"
+              autoComplete="name"
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setError(undefined);
+              }}
+              onBlur={commit}
+            />
+          </form>
+        )}
+      </LabelledRow>
+      <LabelledRow
+        label={t("admin.account.email")}
+        hint={t("admin.account.emailRowHint")}
+        error={undefined}
+      >
+        {(labelled) => (
+          <output className="settings-value" aria-labelledby={labelled["aria-labelledby"]}>
+            {me.email}
+          </output>
+        )}
+      </LabelledRow>
+      {me.emailConfirmed === false ? <EmailConfirmation email={me.email} /> : null}
+    </Card>
   );
 }
 
