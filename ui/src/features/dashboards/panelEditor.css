@@ -110,6 +110,11 @@
     border-bottom: 0;
   }
 
+  /* Closed, a group is its heading's row on the hairline: no room for options it hides. */
+  .option-group:has(> .option-group__body[hidden]) {
+    padding-block-end: 0;
+  }
+
   .option-group__heading {
     margin: 0;
     font-size: var(--font-size-sm);
@@ -247,10 +252,7 @@
     margin-block-end: var(--space-3);
   }
 
-  /* Closed, it is one row on its hairline: no room under the heading for options it hides. */
-  .query-options:has(> .option-group__body[hidden]) {
-    padding-block-end: 0;
-  }
+
 
   .query-options__pair {
     display: grid;
@@ -478,11 +480,6 @@
   }
 
   /* Folded away: only the toggle stays, the heading remains its name for screen readers. */
-  /* Folded, the options pane holds only its button and is as tall as that. */
-  .editor-splits--collapsed .editor-splits__options {
-    align-self: start;
-  }
-
   .editor-splits--collapsed .options-pane__header {
     padding: var(--space-2);
     border-bottom: 0;
