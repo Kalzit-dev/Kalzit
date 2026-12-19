@@ -4,6 +4,7 @@ import { type KeyboardEvent, useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
+import { useTabsFit } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { tabForKey } from "../../lib/tabKeys";
 import { zoneOption } from "../../lib/timeSettings";
@@ -110,6 +111,12 @@ export function DataSourceDrawer({
   const [chosen, setChosen] = useState<DrawerTab>(initialTab);
   const tab: DrawerTab = tabs.includes(chosen) ? chosen : "overview";
 
+  const fit = useTabsFit({
+    label: t("datasources.drawer.sections"),
+    value: tab,
+    items: tabs.map((name) => ({ key: name, label: t(`datasources.drawer.tab.${name}`) })),
+    onChange: (key) => setChosen(key as DrawerTab),
+  });
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     const next = tabForKey(tabs, tab, event.key);
     if (next === undefined) {
@@ -230,28 +237,32 @@ export function DataSourceDrawer({
         ) : null}
       </div>
       {tabs.length > 1 ? (
-        <div
-          className="tabs ds-drawer__tabs"
-          role="tablist"
-          aria-label={t("datasources.drawer.sections")}
-          onKeyDown={onTabKey}
-        >
-          {tabs.map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              id={`${tabsId}-${name}-tab`}
-              className="tabs__tab"
-              aria-selected={tab === name}
-              aria-controls={`${tabsId}-${name}`}
-              tabIndex={tab === name ? 0 : -1}
-              onClick={() => setChosen(name)}
-            >
-              {t(`datasources.drawer.tab.${name}`)}
-            </button>
-          ))}
-        </div>
+        <>
+          <div
+            className="tabs ds-drawer__tabs"
+            role="tablist"
+            aria-label={t("datasources.drawer.sections")}
+            onKeyDown={onTabKey}
+            {...fit.row}
+          >
+            {tabs.map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                id={`${tabsId}-${name}-tab`}
+                className="tabs__tab"
+                aria-selected={tab === name}
+                aria-controls={`${tabsId}-${name}`}
+                tabIndex={tab === name ? 0 : -1}
+                onClick={() => setChosen(name)}
+              >
+                {t(`datasources.drawer.tab.${name}`)}
+              </button>
+            ))}
+          </div>
+          {fit.select}
+        </>
       ) : null}
       <div
         className="ds-drawer__body"

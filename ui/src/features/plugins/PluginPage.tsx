@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { LazyPiece } from "../../components/LazyPiece";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { useTabsFit } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { showToast } from "../../lib/toasts";
@@ -136,6 +137,23 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
     },
   });
 
+  // Before the loading states, as every hook; the tabs are known once the plugin is.
+  const tabsFor = (plugin: typeof detail.data) =>
+    plugin === undefined
+      ? TABS
+      : plugin.kind === "app"
+        ? APP_TABS
+        : inBrowser(plugin)
+          ? PANEL_TABS
+          : TABS;
+  const fitTabs = tabsFor(detail.data);
+  const fit = useTabsFit({
+    label: t("plugins.details.tabs"),
+    value: fitTabs.includes(tab) ? tab : "overview",
+    items: fitTabs.map((name) => ({ key: name, label: t(TAB_LABEL[name]) })),
+    onChange: (key) => setTab(key as Tab),
+  });
+
   if (detail.data === undefined) {
     if (isApiError(detail.error, "not_found")) {
       return (
@@ -151,7 +169,7 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
   const plugin = detail.data;
   const orgs = new Set(plugin.usedIn.map((source) => source.orgId));
   const panel = inBrowser(plugin);
-  const tabs = plugin.kind === "app" ? APP_TABS : panel ? PANEL_TABS : TABS;
+  const tabs = tabsFor(plugin);
   const shown: Tab = tabs.includes(tab) ? tab : "overview";
 
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -247,6 +265,7 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
         role="tablist"
         aria-label={t("plugins.details.tabs")}
         onKeyDown={onTabKey}
+        {...fit.row}
       >
         {tabs.map((name) => (
           <button
@@ -267,6 +286,7 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
           </button>
         ))}
       </div>
+      {fit.select}
       <div role="tabpanel" id={`${tabsId}-${shown}`} aria-labelledby={`${tabsId}-${shown}-tab`}>
         {shown === "overview" ? (
           <Overview plugin={plugin} now={now} />

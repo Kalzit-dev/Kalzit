@@ -44,7 +44,8 @@ const PAGE_STEP = 10;
 const GAP_PX = 4;
 const EDGE_PX = 8;
 
-function textOf(node: ReactNode): string {
+/** The text of a node, as a screen reader would read it out (an option's or a tab's label). */
+export function textOf(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean") {
     return "";
   }

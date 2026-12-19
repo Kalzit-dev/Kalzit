@@ -97,4 +97,24 @@
       color: HighlightText;
     }
   }
+
+  /*
+   * Phones (phone audit D1): a group that does not fit on one line is one select instead
+   * (SegmentedControl.tsx). The group keeps its width, so it is measured as before and comes back
+   * once it fits, but no height, and nobody sees or reaches it.
+   */
+  @media (width < 48rem) {
+    .segmented-control[data-collapsed] {
+      height: 0;
+      min-height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+  }
+
+  /* The select a phone shows instead: the grid stretches it to the group's room. */
+  .segmented-select {
+    display: grid;
+    min-width: 0;
+  }
 }

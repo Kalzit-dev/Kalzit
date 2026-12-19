@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
+import { useTabsFit } from "../../components/Tabs";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { isComposingKey } from "../../lib/ime";
@@ -54,6 +55,16 @@ export function SpanDetail({
     links: span.links.length,
     resource: null,
   };
+  const fit = useTabsFit({
+    label: t("traces.span"),
+    value: tab,
+    items: TABS.map((name) => ({
+      key: name,
+      label: t(`traces.tab.${name}`),
+      count: counts[name] ?? undefined,
+    })),
+    onChange: (key) => setTab(key as DetailTab),
+  });
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const next = tabForKey(TABS, tab, event.key);
     if (next === undefined) {
@@ -155,7 +166,13 @@ export function SpanDetail({
       {span.status === "error" && span.statusMessage !== undefined ? (
         <Notice tone="danger">{span.statusMessage}</Notice>
       ) : null}
-      <div className="tabs" role="tablist" aria-label={t("traces.span")} onKeyDown={onKeyDown}>
+      <div
+        className="tabs"
+        role="tablist"
+        aria-label={t("traces.span")}
+        onKeyDown={onKeyDown}
+        {...fit.row}
+      >
         {TABS.map((name) => (
           <button
             key={name}
@@ -173,6 +190,7 @@ export function SpanDetail({
           </button>
         ))}
       </div>
+      {fit.select}
       <div
         className="span-detail__panel"
         role="tabpanel"

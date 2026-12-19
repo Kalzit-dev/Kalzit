@@ -1088,14 +1088,17 @@
   /*
    * Fixed columns (UIP-2): the table is as wide as its frame, the name column takes what the
    * others leave, and a long name or path is cut with its whole text in the title. With the side
-   * panel open the columns keep a least width and the frame scrolls instead.
+   * panel open the columns keep a least width and the frame scrolls instead; on a phone the rows
+   * stack, with the panel open as well (phone audit M-5).
    */
   .ds-table {
     table-layout: fixed;
   }
 
-  .ds-layout--drawer .ds-table {
-    min-width: calc(var(--size-form) + var(--size-field));
+  @media (width >= 48rem) {
+    .ds-layout--drawer .ds-table {
+      min-width: calc(var(--size-form) + var(--size-field));
+    }
   }
 
   .ds-table__col-check {
