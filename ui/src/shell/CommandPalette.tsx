@@ -1,14 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import {
-  type KeyboardEvent,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../components/Icon";
 import { ADMIN_PAGES } from "../features/admin/sections";
@@ -22,25 +14,12 @@ import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
 import { usePreferenceChange } from "../preferences/preferences";
 import { Keys } from "../shortcuts/Keys";
 import { type ShortcutId, shortcutProps } from "../shortcuts/registry";
+import { usePhone } from "../styles/breakpoints";
 import { THEMES, useTheme } from "../theme/theme";
 import { fuzzyScore } from "./fuzzy";
 import { recentsQuery, type SearchHit, search } from "./homeApi";
 import { apiErrorText } from "./shellErrors";
 import "./shellUx.css";
-
-const NARROW = "(max-width: 48rem)";
-
-/** True on a phone-width window, where the placeholder has to be short. */
-function useNarrow(): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia?.(NARROW);
-      query?.addEventListener("change", notify);
-      return () => query?.removeEventListener("change", notify);
-    },
-    () => window.matchMedia?.(NARROW).matches ?? false,
-  );
-}
 
 const appRoute = getRouteApi("/_app");
 
@@ -122,7 +101,7 @@ export function CommandPalette({
   const permissions = useOrgPermissions();
   const navigate = useNavigate();
   const theme = useTheme();
-  const narrow = useNarrow();
+  const narrow = usePhone();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -518,7 +497,7 @@ export function CommandPalette({
             }}
             onKeyDown={onKeyDown}
           />
-          <Keys id="layer.close" className="palette__esc" />
+          <Keys id="layer.close" className="palette__esc keyboard-only" />
         </div>
         <div
           ref={listRef}
@@ -565,7 +544,7 @@ export function CommandPalette({
         <p className="palette__status" role="status" aria-live="polite">
           {status}
         </p>
-        <p className="palette__hint" aria-hidden="true">
+        <p className="palette__hint keyboard-only" aria-hidden="true">
           <span className="palette__hint-part">
             <Keys id="palette.move" />
             {t("shell.palette.hintMove")}

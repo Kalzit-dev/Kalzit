@@ -51,7 +51,7 @@
 
   /* The small size for a dense toolbar, as small buttons: a shorter part in smaller text. */
   .segmented-control--small .segmented-control__option {
-    min-height: calc(var(--control-height) - var(--space-2));
+    min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
     padding: 0 var(--space-2);
     font-size: var(--font-size-sm);
   }

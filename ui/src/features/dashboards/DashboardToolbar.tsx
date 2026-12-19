@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/i18n";
 import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
+import { WIDE_QUERY } from "../../styles/breakpoints";
 import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { TimeControls } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
@@ -152,7 +153,7 @@ export function DashboardToolbar({
   const { t } = useI18n();
   // The toolbar sticks under the top bar; the inspector's drawer sticks under both.
   const toolbarRef = useRef<HTMLDivElement>(null);
-  useHeightVar(toolbarRef, "--dash-toolbar-height", "(min-width: 48rem)");
+  useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
   useToolbarFold(toolbarRef);
   const wide = useWideLayout();
   const tv = mode === "tv";

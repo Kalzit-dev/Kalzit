@@ -1310,7 +1310,7 @@
     margin-top: var(--space-3);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .alert-checker__body {
       grid-template-columns: minmax(0, 1fr);
     }

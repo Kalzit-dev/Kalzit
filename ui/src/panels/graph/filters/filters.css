@@ -399,7 +399,7 @@
    * A phone (frame 27): the chips in one row that scrolls sideways, the card as a sheet from the
    * bottom, and every target at least the touch size.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .graph-filterbar__row {
       flex-wrap: nowrap;
       overflow-x: auto;

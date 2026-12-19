@@ -204,7 +204,7 @@ function EnterAdds() {
   const marker = "\u0000";
   const [before = "", after = ""] = t("analysis.catalog.enterAdds", { key: marker }).split(marker);
   return (
-    <span className="step-catalog__keys" aria-hidden="true">
+    <span className="step-catalog__keys keyboard-only" aria-hidden="true">
       {before}
       <Kbd>{t("analysis.catalog.enterKey")}</Kbd>
       {after}

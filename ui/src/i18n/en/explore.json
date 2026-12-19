@@ -8,7 +8,7 @@
   "explore.noDatasources.textAdmin": "Explore needs a data source. Add one, then query it here.",
   "explore.noDatasources.add": "Add a data source",
   "explore.datasource": "Data source",
-  "explore.hint": "Write a query and run it with {keys}. The result appears here in a matching visualization.",
+  "explore.hint": "Write a query and run it. The result appears here in a matching visualization.",
   "explore.result": "Result",
   "explore.tab.logs": "Logs",
   "explore.tab.result": "Result",

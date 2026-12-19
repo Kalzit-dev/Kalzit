@@ -8,10 +8,12 @@
     gap: var(--space-1);
   }
 
+  /* On touch a tab is at least the touch target high (--size-tap, nothing with a mouse). */
   .tabs__tab {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: var(--size-tap);
     padding: var(--space-1) var(--space-3);
     border: 0;
     border-radius: var(--radius-sm);
@@ -67,7 +69,7 @@
    * detail, a dialog's body) would squeeze it below its tabs and clip them: it keeps the height
    * of its content (min-height) without giving up shrinking sideways.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .tabs {
       flex-wrap: nowrap;
       min-height: fit-content;
