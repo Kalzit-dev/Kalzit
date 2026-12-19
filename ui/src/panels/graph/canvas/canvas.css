@@ -416,6 +416,22 @@
     min-width: 0;
   }
 
+  /*
+   * The edges of a path: a relationship type or a weight never breaks inside a word ("UPLINK",
+   * not "UPLIN / K"); the edge column gives way, and breaks between its two ends before inside a
+   * node's name.
+   */
+  .graph-quick__details .graph-quick__nowrap {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .graph-quick__end {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .graph-quick__actions {
     display: flex;
     flex-wrap: wrap;

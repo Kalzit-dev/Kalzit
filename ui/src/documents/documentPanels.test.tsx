@@ -108,6 +108,23 @@ describe("document explorer", () => {
     expect(onFilter).toHaveBeenCalledWith({ index: 0, path: "items.sku", value: "B-2" });
   });
 
+  it("waits for a field after a click opens an object's field list, and offers paths again", async () => {
+    const user = userEvent.setup();
+    renderPanel("documents", [orders()]);
+    await user.click(treeItems()[0] as HTMLElement);
+    await user.click(treeRow("customer"));
+    // The object's fields are open; no path bar for the object itself.
+    expect(treeRow("address")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Copy path" })).toBeNull();
+    expect(screen.getByText("Select a value to copy its path or filter by it.")).toBeTruthy();
+    await user.click(treeRow("name"));
+    expect(screen.getByText("customer.name")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy path" })).toBeTruthy();
+    // By keyboard the object is a row like any other: its path is offered.
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("button", { name: "Copy path" })).toBeTruthy();
+  });
+
   it("offers no filter where the query cannot change, and none for objects", async () => {
     const user = userEvent.setup();
     renderPanel("documents", [orders()]);

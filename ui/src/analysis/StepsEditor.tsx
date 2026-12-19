@@ -51,6 +51,7 @@ import {
   MAX_SORT_KEYS,
   MAX_STEPS,
   MAX_WINDOW,
+  type NamedDocuments,
   type NamedFrame,
   type NamedGraph,
   type NamedInput,
@@ -370,6 +371,7 @@ export function StepsEditor({
   const frames = inputs.flatMap((i) => ("frame" in i ? [i] : []));
   const graphInputs = inputs.flatMap((i) => ("graph" in i ? [i] : []));
   const traceInputs = inputs.flatMap((i) => ("trace" in i ? [i] : []));
+  const documentInputs = inputs.flatMap((i) => ("documents" in i ? [i] : []));
   // Typing stays quick: the steps run on the deferred list, a moment behind the keystrokes.
   const deferred = useDeferredValue(steps);
   const calendar = useAnalysisCalendar();
@@ -482,6 +484,10 @@ export function StepsEditor({
     previewAt < 0 ? frames : (outcomeAt(previewAt)?.frames ?? inputOf(previewAt + 1));
   const previewGraphs =
     previewAt < 0 ? graphInputs : (outcomeAt(previewAt)?.graphs ?? graphsOf(previewAt + 1));
+  // Documents stay documents until a projection step makes a table of them: the queries' results
+  // hold them, and after the last step those no step projected.
+  const previewDocuments =
+    previewAt < 0 ? documentInputs : previewAt === steps.length - 1 ? run.documents : [];
   /**
    * Where a graph step runs: as the server said for the last run, else as it will: the first
    * graph step of a Neo4j or Memgraph query in the database, the others on the server.
@@ -915,6 +921,7 @@ export function StepsEditor({
       {steps.length > 0 && ruleShape === undefined ? (
         <Preview
           graphs={previewGraphs}
+          documents={previewDocuments}
           frames={previewFrames}
           title={
             previewAt < 0
@@ -2079,11 +2086,13 @@ export { Checks, Choice, Text };
 function Preview({
   frames,
   graphs,
+  documents,
   title,
   onShowInput,
 }: {
   frames: readonly NamedFrame[];
   graphs: readonly NamedGraph[];
+  documents: readonly NamedDocuments[];
   title: string;
   onShowInput: (() => void) | undefined;
 }) {
@@ -2123,8 +2132,18 @@ function Preview({
           })}
         </p>
       ))}
+      {documents.map(({ name, documents: set }) => (
+        <Hint key={name}>
+          {t(
+            set.documents.length === 1
+              ? "analysis.preview.documentsOne"
+              : "analysis.preview.documents",
+            { name, count: set.documents.length, step: t("analysis.kind.toFrame") },
+          )}
+        </Hint>
+      ))}
       {current === undefined ? (
-        graphs.length > 0 ? null : (
+        graphs.length > 0 || documents.length > 0 ? null : (
           <p className="field__hint">{t("analysis.preview.none")}</p>
         )
       ) : (

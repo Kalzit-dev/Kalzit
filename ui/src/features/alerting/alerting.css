@@ -1254,6 +1254,12 @@
     align-items: center;
   }
 
+  /* "Direkt" and its count of contact points stay on one line; the column takes their width. */
+  .alert-way--direct {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
   /* "wird nicht zugestellt" moves to a line of its own before it breaks word by word. */
   .alert-way > .alert-warn-text {
     white-space: nowrap;

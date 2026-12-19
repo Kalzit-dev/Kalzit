@@ -8,7 +8,9 @@ import { loadAreas } from "../../../i18n/i18n";
 import { useEscapeLayer } from "../../../lib/layers";
 import { buildGraphModel } from "../model";
 import { allVisible, buildView } from "../view";
+import { EMPTY_HISTORY } from "./history";
 import { QuickBar, QuickSheet, useAnswerEscape, useQuickActions } from "./QuickActions";
+import { ToolStrip } from "./ToolStrip";
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock("../../../api/client", async (original) => ({
@@ -67,6 +69,24 @@ function Canvas({
   if (quick === null) return <p>none</p>;
   return (
     <>
+      {/* "Most important nodes" stands in the toolbar, wired as in GraphPanelBody. */}
+      <ToolStrip
+        title="Kunden"
+        tool="pointer"
+        locked={false}
+        onTool={() => undefined}
+        searching={false}
+        onSearch={() => undefined}
+        top={quick.state?.kind === "top"}
+        onTop={() => (quick.state?.kind === "top" ? quick.close() : quick.top("pageRank"))}
+        history={EMPTY_HISTORY}
+        onUndo={() => undefined}
+        onRedo={() => undefined}
+        onGoTo={() => undefined}
+        onZoom={() => undefined}
+        onFit={() => undefined}
+        narrow={false}
+      />
       <QuickBar quick={quick} chosen={chosen} caption={(id) => id} />
       <QuickSheet
         quick={quick}
@@ -83,6 +103,20 @@ function Canvas({
 }
 
 describe("quick actions on the canvas", () => {
+  it("float nothing over the drawing with fewer than two chosen: the toolbar has Most important nodes", () => {
+    render(<Canvas chosen={["a"]} />);
+    expect(screen.queryByRole("group", { name: "Analyse" })).toBeNull();
+    const tools = screen.getByRole("group", { name: /Canvas tools/ });
+    expect(within(tools).getByRole("button", { name: "Most important nodes" })).toBeTruthy();
+  });
+
+  it("offer only the questions about the chosen nodes in the bar, not Most important nodes", () => {
+    render(<Canvas chosen={["a", "b"]} />);
+    const bar = screen.getByRole("group", { name: "Analyse" });
+    expect(within(bar).getByRole("button", { name: "Find path" })).toBeTruthy();
+    expect(within(bar).queryByRole("button", { name: "Most important nodes" })).toBeNull();
+  });
+
   it("find a path between two chosen nodes on the server and hold it up", async () => {
     request.mockResolvedValueOnce({
       results: [
@@ -115,11 +149,13 @@ describe("quick actions on the canvas", () => {
     const body = request.mock.calls[0]?.[2] as { steps: unknown[]; graph: GraphSet };
     expect(body.steps[0]).toMatchObject({ type: "paths", from: "a", to: "b", direction: "both" });
     expect(body.graph.nodes).toHaveLength(3);
-    expect(
-      await screen.findByText(/1 paths, the first with 2 edges from Anna to Ben/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/One path of length 2 from Anna to Ben/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Path 1: Anna › Abo › Ben · 2 edges" })).toBeTruthy();
     expect(screen.getByTestId("held").textContent).toBe("0,1,2");
+    // A relationship type never breaks inside its word; the edge column gives way.
+    const types = screen.getAllByRole("cell", { name: "KAUFT" });
+    expect(types.length).toBeGreaterThan(0);
+    for (const cell of types) expect(cell.classList).toContain("graph-quick__nowrap");
     await user.click(screen.getByRole("button", { name: "Take over as a step" }));
     expect(adopted[0]).toMatchObject({ type: "paths", mode: "shortest", keepAll: true });
   });
@@ -406,11 +442,11 @@ describe("Escape with an answer open", () => {
     const findPath = screen.getByRole("button", { name: "Find path" });
     await user.click(findPath);
     await user.click(screen.getByRole("button", { name: "Shortest path" }));
-    expect(await screen.findByText(/1 paths, the first with 2 edges/)).toBeTruthy();
+    expect(await screen.findByText(/One path of length 2/)).toBeTruthy();
     // Escape on a control inside the answer: it closes, and the focus goes back to its chip.
     screen.getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByText(/1 paths, the first with 2 edges/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/One path of length 2/)).toBeNull());
     expect(document.activeElement).toBe(findPath);
     expect(screen.getByTestId("chosen").textContent).toBe("a,b");
     await user.keyboard("{Escape}");
@@ -435,12 +471,12 @@ describe("Escape with an answer open", () => {
     render(<SelectingCanvas />);
     await user.click(screen.getByRole("button", { name: "Find path" }));
     await user.click(screen.getByRole("button", { name: "Shortest path" }));
-    expect(await screen.findByText(/1 paths, the first with 2 edges/)).toBeTruthy();
+    expect(await screen.findByText(/One path of length 2/)).toBeTruthy();
     // The selection's layer goes and comes back (as when the search closes): it stays below.
     await user.click(screen.getByRole("button", { name: "Clear" }));
     await user.click(screen.getByRole("button", { name: "Pick again" }));
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByText(/1 paths, the first with 2 edges/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/One path of length 2/)).toBeNull());
     expect(screen.getByTestId("chosen").textContent).toBe("a,b");
   });
 });

@@ -109,6 +109,10 @@ describe("catalogs", () => {
       "Proxy",
       // A duration in milliseconds.
       "{ms} ms",
+      // A graph legend entry: a style rule's words with the label it is for, and a community by
+      // its number ("Community" stays in German, as in the analysis steps).
+      "{text} ({scope})",
+      "Community {value}",
       "Person",
       "Kalzit",
       "HSTS",

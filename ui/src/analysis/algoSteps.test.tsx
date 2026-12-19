@@ -147,6 +147,22 @@ describe("the words of an algorithm step", () => {
     ).toBeNull();
   });
 
+  it("says one path in the singular and several in the plural", () => {
+    const one = {
+      key: "analysis.summary.paths",
+      values: { paths: 1, edges: 6, from: "srv-a1", to: "srv-c3" },
+    };
+    expect(summarySentence(en as never, "en", one)).toBe(
+      "One path of length 6 from srv-a1 to srv-c3.",
+    );
+    expect(summarySentence(de as never, "de", one)).toBe(
+      "Ein Pfad der Länge 6 von srv-a1 nach srv-c3.",
+    );
+    expect(
+      summarySentence(en as never, "en", { ...one, values: { ...one.values, paths: 3 } }),
+    ).toBe("3 paths, the first with 6 edges from srv-a1 to srv-c3.");
+  });
+
   it("says when a list was cut, and when all values are the same", () => {
     expect(
       summarySentence(en as never, "en", {
