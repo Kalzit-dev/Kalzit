@@ -24,7 +24,11 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
 Öffne deinen Namen unten in der Seitenleiste, dann **Dein Konto** (öffnet **Konto** >
 **Profil und Sprache**):
 
-- **Profil**: dein Name; die E-Mail-Adresse ändert ein Server-Admin.
+- **Profil**: dein Name (gilt, sobald du das Feld verlässt, mit Rückgängig); die E-Mail-Adresse
+  ändert ein Server-Admin.
+- **Sprache und Region**: **Sprache**, **Regionales Format**, **Zeitzone** (alle Zeiten in Kalzit
+  richten sich danach) und **Woche beginnt am**. Ein eigenes regionales Format ist als geändert
+  markiert, nennt die Vorgabe deiner Organisation und hat **Zurücksetzen**.
 - **Passwort**: **Aktuelles Passwort**, **Neues Passwort**, **Neues Passwort wiederholen**. Eine
   Änderung meldet dich überall sonst ab.
 - **Sitzungen**: Browser, in denen du angemeldet bist, **Diese Sitzung beenden** und **Überall sonst
@@ -34,12 +38,11 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
   jedem (Mitglied oder Team-Admin). Nur lesbar; Teams verwalten Admins und Team-Admins.
 - **Deine Organisationen**: die Organisationen, zu denen du gehörst; **Verlassen…** nimmt dich aus
   einer heraus.
-- **Einstellungen für dich**: **Sprache**, **Darstellung** (Modus System, Hell, Dunkel oder Hoher
-  Kontrast, mit einer hellen Variante Hell, Papier oder Kalzit und einer dunklen Variante Dunkel,
-  Graphit oder Nacht), **Zeitzone** (alle Zeiten in Kalzit richten sich danach),
-  **Start-Dashboard**, **Erster Tag der Woche**, **Regionales Format** und **Tipps** (mit **Alle
-  Tipps wieder anzeigen**). Sie gelten sofort, lassen sich rückgängig machen und begleiten dich
-  in jeden Browser.
+- **Einstellungen für dich**: **Darstellung** (Modus System, Hell, Dunkel oder Hoher Kontrast,
+  mit einer hellen Variante Hell, Papier oder Kalzit und einer dunklen Variante Dunkel, Graphit
+  oder Nacht), **Start-Dashboard** und **Tipps** (mit **Alle Tipps wieder anzeigen**). Sie und
+  Sprache und Region gelten sofort, lassen sich rückgängig machen und begleiten dich in jeden
+  Browser.
 - **Regionales Format** bestimmt, wie Datum und Uhrzeit geschrieben werden, unabhängig von der
   Sprache: **Wie der Browser** (Standard), **ISO 8601** (2026-12-05 14:30), **Deutsch**
   (05.12.2026), **Englisch, UK** (05/12/2026) oder **Englisch, USA** (12/05/2026). Alle Daten und

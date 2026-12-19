@@ -5,8 +5,9 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Field } from "../components/Field";
 import { FormAlert } from "../components/FormAlert";
+import { Skeleton } from "../components/Skeleton";
 import { type Labelled, LabelledRow } from "../features/settings/LabelledRow";
-import { LANGUAGES, type Translate, useI18n } from "../i18n/i18n";
+import { LANGUAGES, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
 import { regionalFormatOf, useDefaultRegionalFormat } from "../lib/regionalFormat";
 import { browserZone, timeZones } from "../lib/timeSettings";
 import { showErrorToast, showToast } from "../lib/toasts";
@@ -117,9 +118,32 @@ export function LanguageRegionCard() {
     if (!busy) change.mutate(patch);
   };
   if (data === undefined) {
+    // While loading, the rows stand with their titles and a placeholder in place of the
+    // control, so the parts of the page below do not move when the choices arrive.
+    const rows: [MessageKey, MessageKey | undefined][] = [
+      ["shell.preferences.language", "shell.preferences.languageHint"],
+      ["shell.preferences.regionalFormat", "shell.preferences.regionalFormatHint"],
+      ["shell.preferences.timeZone", "shell.preferences.timeZoneHint"],
+      ["shell.preferences.weekStartsOn", undefined],
+    ];
     return (
       <Card title={t("shell.preferences.languageRegion")} titleAs="h2">
-        <PreferencesPending error={preferences.isError ? preferences.error : null} />
+        {preferences.isError ? (
+          <PreferencesPending error={preferences.error} />
+        ) : (
+          <div aria-busy="true">
+            {rows.map(([label, hint]) => (
+              <LabelledRow
+                key={label}
+                label={t(label)}
+                hint={hint === undefined ? undefined : t(hint)}
+                error={undefined}
+              >
+                {() => <Skeleton lines={1} />}
+              </LabelledRow>
+            ))}
+          </div>
+        )}
       </Card>
     );
   }
@@ -212,7 +236,7 @@ export function LanguageRegionCard() {
           />
         )}
       </LabelledRow>
-      <LabelledRow label={t("shell.preferences.weekStart")} error={undefined}>
+      <LabelledRow label={t("shell.preferences.weekStartsOn")} error={undefined}>
         {(labelled) => (
           <ChoiceSelect
             labelled={labelled}
