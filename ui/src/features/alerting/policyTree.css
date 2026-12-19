@@ -170,7 +170,7 @@
   }
 
   /* On a phone a policy takes its lines one under the other, each fact after its name. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .policy-tree__head {
       display: none;
     }

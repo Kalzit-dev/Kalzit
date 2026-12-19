@@ -26,7 +26,7 @@ const widthOf = (element: Element) => element.getBoundingClientRect().width;
  * copies render only when what they show changes.
  */
 export function RowTools(props: RowToolsProps) {
-  const { row, title, tool, locked, searching, history, disabled } = props;
+  const { row, title, tool, locked, searching, top, history, disabled } = props;
   const latest = useRef(props);
   useLayoutEffect(() => {
     latest.current = props;
@@ -37,6 +37,7 @@ export function RowTools(props: RowToolsProps) {
       onTool: (name: Parameters<StripData["onTool"]>[0], lock: boolean) =>
         latest.current.onTool(name, lock),
       onSearch: () => latest.current.onSearch(),
+      onTop: () => latest.current.onTop?.(),
       onUndo: () => latest.current.onUndo(),
       onRedo: () => latest.current.onRedo(),
       onGoTo: (done: number) => latest.current.onGoTo(done),
@@ -50,6 +51,7 @@ export function RowTools(props: RowToolsProps) {
     tool,
     locked,
     searching,
+    top,
     history,
     ...(disabled === undefined ? {} : { disabled }),
     ...handlers,
@@ -102,7 +104,7 @@ export function RowTools(props: RowToolsProps) {
       wrapRef.current = decided.wrap;
       latest.current.onWrap(decided.wrap);
     }
-  }, [tick, row, level, title, tool, locked, searching, history, disabled]);
+  }, [tick, row, level, title, tool, locked, searching, top, history, disabled]);
 
   // A change of the row's size, of any control in it (also one added or removed) or of the
   // tools' own widths lays the tools out again.
@@ -162,6 +164,7 @@ export function RowTools(props: RowToolsProps) {
         tool={tool}
         locked={locked}
         searching={searching}
+        top={top}
         history={history}
         disabled={disabled}
       />
@@ -188,6 +191,7 @@ const Probes = memo(
     tool: StripData["tool"];
     locked: boolean;
     searching: boolean;
+    top: boolean | undefined;
     history: StripData["history"];
     disabled: boolean | undefined;
   }) {
@@ -210,6 +214,7 @@ const Probes = memo(
     before.tool === after.tool &&
     before.locked === after.locked &&
     before.searching === after.searching &&
+    before.top === after.top &&
     before.history === after.history &&
     before.disabled === after.disabled,
 );
