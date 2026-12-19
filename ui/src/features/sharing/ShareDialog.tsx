@@ -23,6 +23,7 @@ import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
+import { useTabsFit } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -241,6 +242,16 @@ export function ShareDialog(props: ShareDialogProps) {
     null,
   );
 
+  const fit = useTabsFit({
+    label: t("sharing.dialog.tabs"),
+    value: tab,
+    items: TABS.map((name) => ({
+      key: name,
+      label: t(TAB_LABEL[name]),
+      count: counts[name] ?? undefined,
+    })),
+    onChange: (key) => setTab(key as Tab),
+  });
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     const index = TABS.indexOf(tab);
     const next =
@@ -275,6 +286,7 @@ export function ShareDialog(props: ShareDialogProps) {
             role="tablist"
             aria-label={t("sharing.dialog.tabs")}
             onKeyDown={onTabKey}
+            {...fit.row}
           >
             {TABS.map((name) => (
               <button
@@ -299,6 +311,7 @@ export function ShareDialog(props: ShareDialogProps) {
               </button>
             ))}
           </div>
+          {fit.select}
           <div
             role="tabpanel"
             id={`${tabsId}-${tab}`}

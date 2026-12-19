@@ -32,11 +32,17 @@ function join(...parts: (string | false | null | undefined)[]): string {
 
 export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "className"> {
   /**
-   * On phones (below 40rem) each row becomes a small card of lines: the first cell, then every
+   * On phones (below 48rem) each row becomes a small card of lines: the first cell, then every
    * other cell after its column's name (`TableCell label`). The table roles are spelled out, so a
-   * screen reader still hears rows, columns and headers once the display changes.
+   * screen reader still hears rows, columns and headers once the display changes. On by default
+   * (phone audit D2); a data grid (`grid`) never stacks.
    */
   stack?: boolean;
+  /**
+   * A data grid (query results): it keeps its columns on a phone and scrolls sideways inside its
+   * TableScroll, marked `data-grid`.
+   */
+  grid?: boolean;
   /** Rows at the control height with less padding, for tables inside panels and dialogs. */
   compact?: boolean;
   /** Further classes for the place the table sits in (layout only). */
@@ -51,17 +57,24 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "clas
  * `TableCell`; a header takes `sort` to sort by its column.
  */
 export function Table({
-  stack = false,
+  stack = true,
+  grid = false,
   compact = false,
   className,
   children,
   ...rest
 }: TableProps) {
-  const look = { stack };
+  const look = { stack: stack && !grid };
   return (
     <TableContext value={look}>
       <table
-        className={join("table", stack && "table--stack", compact && "table--compact", className)}
+        className={join(
+          "table",
+          look.stack && "table--stack",
+          compact && "table--compact",
+          className,
+        )}
+        data-grid={grid ? "" : undefined}
         {...roles(look, "table")}
         {...rest}
       >
@@ -209,11 +222,15 @@ export function TableScroll({ title, children }: TableScrollProps) {
       resize.observe(box);
       for (const child of box.children) {
         resize.observe(child);
+        if (child instanceof HTMLTableElement) {
+          stackOnPhones(child);
+        }
       }
       check();
     };
     const added = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(watch);
-    added?.observe(box, { childList: true });
+    // Rows that come and go are labelled too.
+    added?.observe(box, { childList: true, subtree: true });
     watch();
     return () => {
       resize.disconnect();
@@ -230,4 +247,54 @@ export function TableScroll({ title, children }: TableScrollProps) {
       {children}
     </section>
   );
+}
+
+/** A table that stacks on its own (a `--stack` class of its area) or keeps its columns. */
+const OWN_LAYOUT = /--stack\b/;
+
+/**
+ * A list table in a TableScroll stacks on phones like the kit's Table (phone audit D2, table.css):
+ * marked `data-stack`, each cell after the first named by its column's header (`data-label`),
+ * and the table roles spelled out, since a stacked table loses them in some browsers. A data grid
+ * (`data-grid`), a table that stacks by its own rules and a cell that names itself are left as
+ * they are; a header without text (the actions) names no cell. Only attributes React does not
+ * set are written, so a render keeps them.
+ */
+export function stackOnPhones(table: HTMLTableElement): void {
+  if (table.hasAttribute("data-grid") || OWN_LAYOUT.test(table.className)) {
+    return;
+  }
+  const head = table.tHead?.rows[0];
+  if (head === undefined) {
+    return;
+  }
+  const names: string[] = [];
+  for (const cell of head.cells) {
+    const name = (cell.textContent ?? "").replace(/\s+/g, " ").trim();
+    for (let i = 0; i < cell.colSpan; i += 1) names.push(name);
+  }
+  const set = (element: Element, name: string, value: string) => {
+    if (!element.hasAttribute(name)) element.setAttribute(name, value);
+  };
+  table.setAttribute("data-stack", "");
+  set(table, "role", "table");
+  for (const group of [table.tHead, ...table.tBodies]) {
+    if (group !== null) set(group, "role", "rowgroup");
+  }
+  for (const row of table.rows) {
+    set(row, "role", "row");
+    let column = 0;
+    for (const cell of row.cells) {
+      if (cell.tagName === "TH") {
+        set(cell, "role", cell.closest("thead") === null ? "rowheader" : "columnheader");
+      } else {
+        set(cell, "role", "cell");
+        const name = names[column] ?? "";
+        if (column > 0 && name !== "" && !cell.hasAttribute("data-label")) {
+          cell.setAttribute("data-label", name);
+        }
+      }
+      column += cell.colSpan;
+    }
+  }
 }

@@ -122,7 +122,7 @@ describe("Table", () => {
     const rules = parseCss(readFileSync(resolve(import.meta.dirname, "table.css"), "utf8"));
     const hiding = rules.filter(
       (rule) =>
-        rule.context.some((at) => at.includes("max-width: 40rem")) &&
+        rule.context.some((at) => at.includes("width < 48rem")) &&
         rule.declarations.some(
           (d) =>
             (d.property === "clip-path" && d.value === "inset(50%)") ||
@@ -132,7 +132,7 @@ describe("Table", () => {
     expect(hiding.length).toBeGreaterThan(0);
     const hidden = (element: Element) =>
       hiding.some((rule) =>
-        rule.selector.split(/,\s*/).some((selector) => element.matches(selector)),
+        rule.selector.split(/,(?![^()]*\))/).some((selector) => element.matches(selector)),
       );
     const { container } = render(
       <Table stack>

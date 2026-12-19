@@ -343,6 +343,31 @@
     border-bottom: 0;
   }
 
+  /*
+   * A two-column reference table (a term and what it means) on a phone: each row is the term,
+   * then its text below it, at the whole width (phone audit D2, M-6). Wider tables keep scrolling.
+   */
+  @media (width < 48rem) {
+    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) :is(tbody, tr, td) {
+      display: block;
+    }
+
+    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) td:first-child {
+      padding-block-end: 0;
+      border-bottom: 0;
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
   /* Callouts: a calm surface with icon and word, no bar on the left. */
   .hb-callout {
     display: grid;

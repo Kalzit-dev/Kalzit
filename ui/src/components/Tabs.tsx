@@ -1,5 +1,14 @@
-import { Link, useRouter } from "@tanstack/react-router";
-import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
+import { Link, useMatchRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { PHONE_QUERY } from "../styles/breakpoints";
+import { Select, textOf } from "./Select";
 
 export interface TabItem<K extends string> {
   key: K;
@@ -18,8 +27,9 @@ export interface TabItem<K extends string> {
 /**
  * A tab set: one row of tabs that switch the panel below (`TabPanel`). The chosen tab has a quiet
  * neutral tint and a stronger weight, never an accent line. The arrow keys, Home and End move
- * between the tabs and choose at once; Tab goes on into the panel. On a phone the row scrolls
- * sideways instead of wrapping, and the chosen tab is scrolled into the row's view.
+ * between the tabs and choose at once; Tab goes on into the panel. On a phone the tabs stay on
+ * one line; where they do not fit, the row gives way to one select with the chosen tab that lists
+ * them all with their counts (phone audit D1), so no tab is cut or hidden past the edge.
  */
 export function Tabs<K extends string>({
   label,
@@ -40,6 +50,10 @@ export function Tabs<K extends string>({
   size?: "medium" | "small";
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  const collapsed = useCollapseWhenCut(
+    listRef,
+    tabs.map((tab) => `${tab.key}:${String(tab.count ?? "")}`).join("|"),
+  );
   // Null outside a router (a dialog's tabs in a test): the tab set works without one.
   const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | null;
   // The chosen tab in the row's view, also when it was chosen from outside (an address). Now,
@@ -82,12 +96,13 @@ export function Tabs<K extends string>({
     onChange(tab.key);
     document.getElementById(tabId(idBase, tab.key))?.focus();
   }
-  return (
+  const row = (
     <div
       ref={listRef}
       className={size === "small" ? "tabs tabs--small" : "tabs"}
       role="tablist"
       aria-label={label}
+      data-collapsed={collapsed ? "" : undefined}
       onKeyDown={move}
     >
       {tabs.map((tab) => [
@@ -115,6 +130,24 @@ export function Tabs<K extends string>({
         </button>,
       ])}
     </div>
+  );
+  return (
+    <>
+      {row}
+      {collapsed ? (
+        <TabsSelect
+          label={label}
+          value={value}
+          items={tabs.map((tab) => ({
+            key: tab.key,
+            label: tab.label,
+            count: tab.count,
+            disabled: tab.disabled,
+          }))}
+          onChange={(key) => onChange(key as K)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -155,33 +188,166 @@ export function TabLinks({
   const classes = ["tabs", size === "small" ? "tabs--small" : null, className ?? null]
     .filter((part) => part !== null)
     .join(" ");
-  return (
-    <nav className={classes} aria-label={label}>
-      {items.map((item) => [
-        item.divider === true ? <TabsDivider key={`${item.key}-divider`} /> : null,
-        <Link
-          key={item.key}
-          to={item.to}
-          params={item.params ?? {}}
-          className="tabs__tab"
-          activeOptions={{ exact, includeSearch: false }}
-        >
-          {item.label}
-          {item.count === undefined ? null : (
-            <>
-              {" "}
-              <span className="tabs__count">{item.count}</span>
-            </>
-          )}
-        </Link>,
-      ])}
-    </nav>
+  const listRef = useRef<HTMLElement>(null);
+  const collapsed = useCollapseWhenCut(
+    listRef,
+    items.map((item) => `${item.key}:${String(item.count ?? "")}`).join("|"),
   );
+  const matchRoute = useMatchRoute();
+  const navigate = useNavigate();
+  const current = items.find(
+    (item) => matchRoute({ to: item.to, params: item.params ?? {}, fuzzy: !exact }) !== false,
+  );
+  return (
+    <>
+      <nav
+        ref={listRef}
+        className={classes}
+        aria-label={label}
+        data-collapsed={collapsed ? "" : undefined}
+      >
+        {items.map((item) => [
+          item.divider === true ? <TabsDivider key={`${item.key}-divider`} /> : null,
+          <Link
+            key={item.key}
+            to={item.to}
+            params={item.params ?? {}}
+            className="tabs__tab"
+            activeOptions={{ exact, includeSearch: false }}
+          >
+            {item.label}
+            {item.count === undefined ? null : (
+              <>
+                {" "}
+                <span className="tabs__count">{item.count}</span>
+              </>
+            )}
+          </Link>,
+        ])}
+      </nav>
+      {collapsed ? (
+        <TabsSelect
+          label={label}
+          value={current?.key ?? ""}
+          items={items}
+          onChange={(key) => {
+            const item = items.find((entry) => entry.key === key);
+            if (item !== undefined) {
+              void navigate({ to: item.to, params: item.params ?? {} });
+            }
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export interface TabsSelectItem {
+  key: string;
+  label: ReactNode;
+  count?: number | string | undefined;
+  disabled?: boolean | undefined;
+}
+
+/**
+ * The row of tabs as one select (phone audit D1): the chosen tab shows, the list holds every tab
+ * with its count. It takes the row's name, so a screen reader hears the same set.
+ */
+export function TabsSelect({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  items: readonly TabsSelectItem[];
+  onChange: (key: string) => void;
+}) {
+  return (
+    <div className="tabs-select">
+      <Select aria-label={label} value={value} onChange={onChange}>
+        {value === "" ? <option value="" label={label} hidden /> : null}
+        {items.map((item) => (
+          <option key={item.key} value={item.key} disabled={item.disabled === true}>
+            {item.count === undefined
+              ? textOf(item.label)
+              : `${textOf(item.label)} (${String(item.count)})`}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
+/**
+ * Whether a row of tabs is cut on a phone: its tabs on one line need more room than the row has.
+ * The row stays in the layout while it is a select (`data-collapsed` hides it but keeps its
+ * width), so it is measured the same way both times and turns back into tabs once they fit:
+ * when the window turns, the row's size or the fonts change, or the tabs change.
+ */
+export function useCollapseWhenCut(rowRef: RefObject<HTMLElement | null>, key: string): boolean {
+  const [collapsed, setCollapsed] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other tabs are measured anew
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (row === null || typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const phone = window.matchMedia(PHONE_QUERY);
+    const check = () => {
+      setCollapsed(phone.matches && row.scrollWidth > row.clientWidth + 1);
+    };
+    check();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
+    observer?.observe(row);
+    phone.addEventListener("change", check);
+    const fonts = typeof document === "undefined" ? undefined : document.fonts;
+    fonts?.addEventListener("loadingdone", check);
+    return () => {
+      observer?.disconnect();
+      phone.removeEventListener("change", check);
+      fonts?.removeEventListener("loadingdone", check);
+    };
+  }, [rowRef, key]);
+  return collapsed;
 }
 
 /** A thin neutral line between two groups of tabs, for the eye only. */
 function TabsDivider() {
   return <span className="tabs__divider" aria-hidden="true" />;
+}
+
+/**
+ * For a row of tabs drawn by hand (`.tabs` with `.tabs__tab` inside): the same behaviour as
+ * `Tabs` on a phone. Spread `row` on the row and put `select` right after it; where the tabs do
+ * not fit on a phone, the row gives way to the select (phone audit D1).
+ */
+export function useTabsFit<E extends HTMLElement = HTMLDivElement>({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  items: readonly TabsSelectItem[];
+  onChange: (key: string) => void;
+}): {
+  row: { ref: RefObject<E | null>; "data-collapsed": "" | undefined };
+  select: ReactNode;
+} {
+  const ref = useRef<E>(null);
+  const collapsed = useCollapseWhenCut(
+    ref,
+    items.map((item) => `${item.key}:${String(item.count ?? "")}`).join("|"),
+  );
+  return {
+    row: { ref, "data-collapsed": collapsed ? "" : undefined },
+    select: collapsed ? (
+      <TabsSelect label={label} value={value} items={items} onChange={onChange} />
+    ) : null,
+  };
 }
 
 /** The panel of the chosen tab of a `Tabs` with the same `idBase`. */
