@@ -1,0 +1,142 @@
+@layer features {
+  /*
+   * The overview of one rule (board Redesign089, frame 11, RuleOverviewPage.tsx): the state and
+   * the labels under the title, the tabs, then the rule as a sentence with the instances, what
+   * happened last and where it goes on the left and the rule's facts on the right. Below 64rem
+   * the facts go under the rest. The kit draws cards, the table, the strips and the list; this
+   * places them. Tokens only.
+   */
+  .rule-overview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .rule-overview__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .rule-overview__body {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, var(--size-settings-preview));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .rule-overview__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .rule-overview__sentence {
+    max-width: var(--size-text-max);
+    margin: 0;
+    line-height: var(--line-height-relaxed);
+  }
+
+  .rule-overview__muted,
+  .rule-overview__time {
+    color: var(--text-muted);
+  }
+
+  .rule-overview__pad {
+    margin: 0;
+    padding: var(--space-4);
+  }
+
+  .rule-overview__loading {
+    padding-block: var(--space-4);
+  }
+
+  .rule-overview__value {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The strip takes what its column has left, at least enough to read the 24 hours in it. */
+  .rule-overview__strip {
+    min-inline-size: var(--size-strip-min);
+  }
+
+  .rule-overview__time {
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .rule-overview__change {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .rule-overview__labels {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    font-variant-ligatures: none;
+    overflow-wrap: anywhere;
+  }
+
+  .rule-overview__where {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: var(--size-text-max);
+  }
+
+  .rule-overview__where p {
+    margin: 0;
+    line-height: var(--line-height-relaxed);
+  }
+
+  .rule-overview__side {
+    position: sticky;
+    inset-block-start: var(--space-4);
+    min-width: 0;
+  }
+
+  .rule-overview__facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .rule-overview__fact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+  }
+
+  .rule-overview__fact dt {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .rule-overview__fact dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 64rem) {
+    .rule-overview__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rule-overview__side {
+      position: static;
+    }
+  }
+}

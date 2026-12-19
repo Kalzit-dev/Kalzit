@@ -66,15 +66,43 @@ export function stageText(t: ReturnType<typeof useI18n>["t"], stage: string): st
  * instance, with the list below as its table view.
  */
 export function HistoryPage() {
-  const { dateLocale, t, language, timeZone } = useI18n();
+  const { t } = useI18n();
   const search = useSearch({ from: "/_app/alerting/history" }) as HistorySearch;
   const navigate = useNavigate();
+  return (
+    <AlertingLayout tab="history" lead={t("alerting.history.lead")}>
+      <HistoryView
+        search={search}
+        onSearch={(patch) =>
+          void navigate({ to: "/alerting/history", search: { ...search, ...patch } })
+        }
+      />
+    </AlertingLayout>
+  );
+}
+
+/**
+ * The filters, the timeline and the list of the history: the organization's on its page, one
+ * rule's on the rule's tab "Verlauf" (board Redesign089, frame 11), where `ruleId` is fixed and
+ * the choice of a rule is left out.
+ */
+export function HistoryView({
+  search,
+  onSearch,
+  ruleId,
+}: {
+  search: HistorySearch;
+  onSearch: (patch: Partial<HistorySearch>) => void;
+  ruleId?: string | undefined;
+}) {
+  const { dateLocale, t, language, timeZone } = useI18n();
   const { orgId, status } = useAlerting();
+  const rule = ruleId ?? search.rule;
   const hours = search.hours ?? 24;
   const [label, setLabel] = useState(search.label ?? "");
   const [to] = useState(() => Date.now());
   const from = to - hours * 3600_000;
-  const rules = useQuery({ ...rulesQuery(orgId), enabled: orgId !== "" });
+  const rules = useQuery({ ...rulesQuery(orgId), enabled: orgId !== "" && ruleId === undefined });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
   // A server with policies names the policy of a group's delivery.
   const policies = useQuery({
@@ -86,7 +114,7 @@ export function HistoryPage() {
     from,
     to,
     limit: PAGE,
-    ...(search.rule === undefined ? {} : { ruleId: search.rule }),
+    ...(rule === undefined ? {} : { ruleId: rule }),
     ...(search.state === undefined ? {} : { state: search.state }),
     ...(search.kind === undefined ? {} : { kind: search.kind }),
     ...(search.label === undefined ? {} : { label: search.label }),
@@ -115,12 +143,10 @@ export function HistoryPage() {
     sameDay.format(ms) === sameDay.format(Date.now()) ? clock.format(ms) : dateClock.format(ms);
   const labelInvalid = label.trim() !== "" && !LABEL_FILTER.test(label.trim());
 
-  function go(patch: Partial<HistorySearch>) {
-    void navigate({ to: "/alerting/history", search: { ...search, ...patch } });
-  }
+  const go = onSearch;
 
   return (
-    <AlertingLayout tab="history" lead={t("alerting.history.lead")}>
+    <>
       <div className="alert-toolbar">
         <Select
           value={String(hours)}
@@ -133,18 +159,20 @@ export function HistoryPage() {
             </option>
           ))}
         </Select>
-        <Select
-          value={search.rule ?? ""}
-          aria-label={t("alerting.history.ruleLabel")}
-          onChange={(value) => go({ rule: value === "" ? undefined : value })}
-        >
-          <option value="">{t("alerting.history.allRules")}</option>
-          {(rules.data ?? []).map((rule) => (
-            <option key={rule.id} value={rule.id}>
-              {rule.name}
-            </option>
-          ))}
-        </Select>
+        {ruleId === undefined ? (
+          <Select
+            value={search.rule ?? ""}
+            aria-label={t("alerting.history.ruleLabel")}
+            onChange={(value) => go({ rule: value === "" ? undefined : value })}
+          >
+            <option value="">{t("alerting.history.allRules")}</option>
+            {(rules.data ?? []).map((one) => (
+              <option key={one.id} value={one.id}>
+                {one.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <Select
           value={search.state ?? ""}
           aria-label={t("alerting.history.stateLabel")}
@@ -286,7 +314,7 @@ export function HistoryPage() {
           {t("alerting.history.more")}
         </Button>
       ) : null}
-    </AlertingLayout>
+    </>
   );
 }
 
@@ -297,7 +325,7 @@ function noteText(t: ReturnType<typeof useI18n>["t"], note: string): string {
 }
 
 /** The last column: why it changed (an error, a gone series, a silence) or how a send went. */
-function detailText(
+export function detailText(
   t: ReturnType<typeof useI18n>["t"],
   entry: HistoryEntry,
   pointName: ReadonlyMap<string, string>,
@@ -334,7 +362,7 @@ function detailText(
 }
 
 /** The tones of the states in the timeline: a state that is fine draws nothing on the track. */
-const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
+export const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
   firing: "danger",
   pending: "warning",
   error: "warning",
