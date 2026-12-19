@@ -184,20 +184,6 @@
   {
     "page": "alert history",
     "width": 360,
-    "rule": "tabs-cut",
-    "element": "div.page > nav.tabs.alert-tabs",
-    "reason": "seed 2026-12-19 (M-1, the kit's tab class order after #709); 477 px of tabs in a 328 px row; cut: Silences 1, History (light)"
-  },
-  {
-    "page": "alert history",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.tabs__tab",
-    "reason": "seed 2026-12-18 (M-19); 74 px x 29 px (\"Rules3\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "alert history",
-    "width": 360,
     "rule": "tap-target",
     "element": "input.input.input--mono",
     "reason": "seed 2026-12-18 (M-19); 256 px x 32 px (\"Label\"), under 44 x 44 px (light)"
@@ -229,13 +215,6 @@
     "rule": "tap-target",
     "element": "a.button.button--primary",
     "reason": "seed 2026-12-18 (M-19); 107 px x 32 px (\"New rule\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "alert rules",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.tabs__tab.active",
-    "reason": "seed 2026-12-18 (M-19); 75 px x 29 px (\"Rules3\"), under 44 x 44 px (light)"
   },
   {
     "page": "alert rules",
@@ -415,13 +394,6 @@
   {
     "page": "dashboard",
     "width": 360,
-    "rule": "tabs-cut",
-    "element": "div.share > div.tabs.share__tabs",
-    "reason": "seed 2026-12-18 (M-2); 390 px of tabs in a 286 px row; cut: Snapshot 1 (light, opened \"Share\")"
-  },
-  {
-    "page": "dashboard",
-    "width": 360,
     "rule": "tap-target",
     "element": "button.alert-badge.target-pad",
     "reason": "seed 2026-12-18 (M-19); 73 px x 25 px (\"Alert: 1 rule firing\"), under 44 x 44 px (light)"
@@ -551,20 +523,6 @@
     "rule": "tap-target",
     "element": "input.input.ds-search__input",
     "reason": "seed 2026-12-18 (M-19); 294 px x 32 px, under 44 x 44 px (light)"
-  },
-  {
-    "page": "data sources",
-    "width": 360,
-    "rule": "table-sideways",
-    "element": "div.ds-table-frame > table.data-table.data-table--stack",
-    "reason": "seed 2026-12-18 (M-5); 864 px wide in a 328 px frame, not marked as a data grid (light, opened \"Details of “Graph (plugin, glitch rules)\")"
-  },
-  {
-    "page": "data sources",
-    "width": 360,
-    "rule": "tabs-cut",
-    "element": "aside.ds-drawer > div.tabs.ds-drawer__tabs",
-    "reason": "seed 2026-12-18 (M-3); 303 px of tabs in a 294 px row; cut: History (light, opened \"Details of “Graph (plugin, glitch rules)\")"
   },
   {
     "page": "data sources",
@@ -828,13 +786,6 @@
   {
     "page": "plugin catalog",
     "width": 360,
-    "rule": "tabs-cut",
-    "element": "div.plugins__bar > div.tabs",
-    "reason": "seed 2026-12-18 (M-3); 383 px of tabs in a 328 px row; cut: Signature and trust1 key (light)"
-  },
-  {
-    "page": "plugin catalog",
-    "width": 360,
     "rule": "tap-target",
     "element": "button.plugins-filter.catalog-nav__item",
     "reason": "seed 2026-12-18 (M-19); 53 px x 32 px (\"All4\"), under 44 x 44 px (light)"
@@ -852,13 +803,6 @@
     "rule": "tap-target-tiny",
     "element": "input.catalog-search__input",
     "reason": "seed 2026-12-18 (M-20); 217 px x 22 px (\"Search the catalog\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "plugin page",
-    "width": 360,
-    "rule": "tabs-cut",
-    "element": "div.plugins > div.tabs",
-    "reason": "seed 2026-12-18 (M-3); 424 px of tabs in a 328 px row; cut: Used in0 (light)"
   },
   {
     "page": "plugins",
@@ -959,13 +903,6 @@
     "reason": "seed 2026-12-18 (M-19); 184 px x 39 px (\"Stand für die Filialen im Nord\"), under 44 x 44 px (light)"
   },
   {
-    "page": "sign-in settings",
-    "width": 360,
-    "rule": "tabs-cut",
-    "element": "div.sso > div.tabs",
-    "reason": "seed 2026-12-18 (M-3); 420 px of tabs in a 328 px row; cut: Local sign-in and 2FA (light)"
-  },
-  {
     "page": "trace dashboard",
     "width": 360,
     "rule": "field-zoom",
@@ -1006,13 +943,6 @@
     "rule": "tap-target",
     "element": "button.trace-list__id.target-pad",
     "reason": "seed 2026-12-18 (M-19); 70 px x 28 px (\"Open trace 4bf92f35\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "trace span events",
-    "width": 360,
-    "rule": "tabs-cut",
-    "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-18 (M-3); 342 px of tabs in a 276 px row; cut: Resource (light)"
   },
   {
     "page": "trace span events",

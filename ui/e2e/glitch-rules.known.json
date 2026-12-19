@@ -456,13 +456,6 @@
   },
   {
     "page": "alert rules",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab.active starts 12 px right of the text p.alert-hint (light)"
-  },
-  {
-    "page": "alert rules",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "div.shell__content > div.page",
@@ -1188,13 +1181,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "contact points",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab starts 12 px right of the text p.alert-hint (light)"
   },
   {
     "page": "contact points",
@@ -3834,13 +3820,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "notification policies",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab starts 12 px right of the text p.alert-hint (light)"
   },
   {
     "page": "notification policies",
@@ -8688,13 +8667,6 @@
   },
   {
     "page": "share dialog",
-    "width": 390,
-    "rule": "scroll-in-scroll",
-    "element": "div.share > div.tabs.share__tabs",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls sideways (74 px) inside div.dialog.dialog--small > div.dialog__body, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "share dialog",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
@@ -9105,13 +9077,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "silences",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab starts 12 px right of the text p.alert-hint (light)"
   },
   {
     "page": "silences",
@@ -9852,22 +9817,8 @@
     "page": "trace span events",
     "width": 360,
     "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (115 px) inside the page, which scrolls the same way (744 px); the page grows by body > div (light, opened \"Add step\")"
-  },
-  {
-    "page": "trace span events",
-    "width": 360,
-    "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace span events",
-    "width": 390,
-    "rule": "scroll-in-scroll",
-    "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls sideways (36 px) inside div.trace-body > aside.span-detail, a scrolling box (with nothing to scroll now) (light)"
   },
   {
     "page": "trace span events",
@@ -9936,22 +9887,8 @@
     "page": "trace waterfall",
     "width": 360,
     "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (115 px) inside the page, which scrolls the same way (744 px); the page grows by body > div (light, opened \"Add step\")"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 360,
-    "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 390,
-    "rule": "scroll-in-scroll",
-    "element": "aside.span-detail > div.tabs",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls sideways (38 px) inside div.trace-body > aside.span-detail, a scrolling box (with nothing to scroll now) (light)"
   },
   {
     "page": "trace waterfall",
