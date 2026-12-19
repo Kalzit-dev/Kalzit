@@ -12,12 +12,15 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
+import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { errorReason } from "../datasources/reasons";
 import { ALERTING_KEY, type ContactPoint, contactPointsQuery } from "./api";
 import { deleteText } from "./PoliciesPage";
@@ -67,6 +70,7 @@ import { alertingErrorText } from "./reasons";
 import type { NewPolicySearch } from "./routes";
 import { labelPairs } from "./ruleModel";
 import { Segmented, useAlerting, useAlertTime } from "./shared";
+import "./policyTree.css";
 
 const OPS: readonly PolicyMatcherOp[] = ["=", "!=", "=~", "!~"];
 
@@ -149,6 +153,49 @@ function PolicyEditorLoader({
   );
 }
 
+type PolicyPart = "name" | "matchers" | "contactPoints" | "grouping" | "continue" | "escalation";
+
+const POLICY_PART_LABELS: Record<PolicyPart, Parameters<Translate>[0]> = {
+  name: "alerting.editor.name",
+  matchers: "alerting.policies.step.matchers",
+  contactPoints: "alerting.policies.step.contactPoints",
+  grouping: "alerting.policies.step.grouping",
+  continue: "alerting.policies.continue",
+  escalation: "alerting.policies.step.escalation",
+};
+
+/** The parts of a policy that differ from where the form started, in the form's order. */
+export function changedPolicyParts(initial: PolicyDraft, draft: PolicyDraft): PolicyPart[] {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const parts: PolicyPart[] = [];
+  if (initial.name !== draft.name) parts.push("name");
+  if (!same(initial.matchers, draft.matchers)) parts.push("matchers");
+  if (!same(initial.contactPointIds, draft.contactPointIds)) parts.push("contactPoints");
+  if (
+    !same(
+      [
+        initial.groupMode,
+        initial.groupBy,
+        initial.groupWaitSecs,
+        initial.groupIntervalSecs,
+        initial.repeatIntervalSecs,
+      ],
+      [
+        draft.groupMode,
+        draft.groupBy,
+        draft.groupWaitSecs,
+        draft.groupIntervalSecs,
+        draft.repeatIntervalSecs,
+      ],
+    )
+  ) {
+    parts.push("grouping");
+  }
+  if (initial.continue !== draft.continue) parts.push("continue");
+  if (!same(initial.escalations, draft.escalations)) parts.push("escalation");
+  return parts;
+}
+
 /**
  * One policy (board frame 3): name, conditions with the inherited ones named, contact points,
  * grouping and times with the inherited values, "weiter prüfen" and the escalation steps; on the
@@ -173,11 +220,21 @@ function PolicyEditor({
   const time = useAlertTime();
   const limits = policyLimits(status);
   const [draft, setDraft] = useState(initial);
+  // Where the bar counts changes from: the policy as loaded, then as last saved.
+  const [base, setBase] = useState(initial);
+  const redesign = switchOn("alerting");
   const [shown, setShown] = useState<PolicyErrors>({});
   const [conflict, setConflict] = useState<Policy | null>(null);
   const [deleting, setDeleting] = useState(false);
   const isRoot = node !== undefined && node.parent === null;
   const readOnly = !canContacts;
+  const changes = changedPolicyParts(base, draft);
+  // With the alerting switch on (board Redesign089, frame 16): the bar to save and the question
+  // before leaving, as the rule editor.
+  const leave = useLeaveGuard(
+    redesign && !readOnly && changes.length > 0,
+    unsavedText(t, changes.length),
+  );
   const title = node?.policy.name ?? t("alerting.policies.newTitle");
   useDocumentTitle(node === undefined ? "alerting.policies.newTitle" : "alerting.tab.policies");
 
@@ -204,6 +261,9 @@ function PolicyEditor({
     onSuccess: async (saved) => {
       setConflict(null);
       showToast({ message: t("alerting.policies.saved", { name: saved.name }) });
+      setBase(draftOf(saved));
+      setDraft(draftOf(saved));
+      leave.release();
       await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
       if (node === undefined) {
         void navigate({ to: "/alerting/policies/$policyId", params: { policyId: saved.id } });
@@ -221,6 +281,7 @@ function PolicyEditor({
     },
     onSuccess: async () => {
       showToast({ message: t("alerting.policies.deleted", { name: node?.policy.name ?? "" }) });
+      leave.release();
       await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
       void navigate({ to: "/alerting/policies" });
     },
@@ -231,6 +292,7 @@ function PolicyEditor({
   }
 
   function submit() {
+    if (save.isPending) return;
     const errors = validatePolicy(draft, {
       isRoot,
       siblingNames: siblings.map((sibling) => sibling.policy.name),
@@ -289,10 +351,12 @@ function PolicyEditor({
             {t("alerting.policies.menu.delete")}
           </Button>
         )}
-        <Link to="/alerting/policies" className={buttonClass({ variant: "secondary" })}>
-          {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
-        </Link>
-        {readOnly ? null : (
+        {redesign && !readOnly ? null : (
+          <Link to="/alerting/policies" className={buttonClass({ variant: "secondary" })}>
+            {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
+          </Link>
+        )}
+        {readOnly || redesign ? null : (
           <Button
             variant="primary"
             aria-disabled={save.isPending || undefined}
@@ -302,7 +366,7 @@ function PolicyEditor({
           </Button>
         )}
       </PageActions>
-      <div className="alert-editor">
+      <div className={redesign ? "policy-editor" : "alert-editor"}>
         <div className="alert-editor__form">
           <FormAlert>{formError}</FormAlert>
           {readOnly ? (
@@ -706,6 +770,25 @@ function PolicyEditor({
       >
         {node === undefined ? null : deleteText(t, node)}
       </ConfirmDialog>
+      {redesign && !readOnly ? (
+        <SaveBar
+          changes={changes.map((part) => t(POLICY_PART_LABELS[part]))}
+          always={node === undefined}
+          saveLabel={node === undefined ? t("alerting.policies.create") : undefined}
+          saving={save.isPending}
+          onSave={submit}
+          onDiscard={
+            node === undefined
+              ? undefined
+              : () => {
+                  setDraft(base);
+                  setShown({});
+                  save.reset();
+                }
+          }
+        />
+      ) : null}
+      {leave.dialog}
     </Page>
   );
 }

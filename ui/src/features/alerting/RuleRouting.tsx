@@ -47,12 +47,15 @@ export function PolicyRoutes({
   instances,
   points,
   canContacts,
+  ruleId,
 }: {
   orgId: string;
   draft: RuleDraft;
   instances: readonly PreviewInstance[] | undefined;
   points: readonly ContactPoint[];
   canContacts: boolean;
+  /** A stored rule: "Weg prüfen" opens with it filled in. */
+  ruleId?: string | undefined;
 }) {
   const { t } = useI18n();
   const sets =
@@ -130,7 +133,9 @@ export function PolicyRoutes({
         {repeat === undefined
           ? t("alerting.routing.reminderHidden")
           : t("alerting.routing.reminderHiddenValue", { value: timeText(t, repeat, true) })}{" "}
-        <Link to="/alerting/policies">{t("alerting.policies.check.title")}</Link>
+        <Link to="/alerting/policies" search={ruleId === undefined ? {} : { check: ruleId }}>
+          {t("alerting.policies.check.title")}
+        </Link>
         {canContacts && draft.name.trim() !== "" ? (
           <>
             {" · "}

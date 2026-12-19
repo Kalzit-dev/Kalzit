@@ -1,0 +1,202 @@
+@layer features {
+  /*
+   * The notification policy tree of board Redesign089 (frame 16, PolicyTree.tsx behind the
+   * alerting switch): an indented list, each level one indent deeper with an elbow in the color
+   * of the lines (no bar), and "Weg prüfen" beside it. The policies on the checked way take the
+   * kit's neutral tint for "current", never a frame. Below 64rem the check moves above the tree.
+   * Tokens only.
+   */
+  .policy-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-result));
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .policy-page__tree {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  @media (max-width: 64rem) {
+    .policy-page {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .policy-page__check {
+      order: -1;
+    }
+  }
+
+  .policy-tree__head,
+  .policy-tree__row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) max-content;
+    gap: var(--space-2) var(--space-4);
+    align-items: start;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .policy-tree__head {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .policy-tree__row + .policy-tree__row {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .policy-tree__row[data-way] {
+    background: var(--bg-active);
+  }
+
+  .policy-tree__row[data-dragging] {
+    opacity: 0.6;
+  }
+
+  .policy-tree__name {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+  }
+
+  .policy-tree__row[data-depth="1"] .policy-tree__name {
+    padding-inline-start: var(--size-policy-indent);
+  }
+
+  .policy-tree__row[data-depth="2"] .policy-tree__name {
+    padding-inline-start: calc(var(--size-policy-indent) * 2);
+  }
+
+  .policy-tree__row[data-depth="3"] .policy-tree__name {
+    padding-inline-start: calc(var(--size-policy-indent) * 3);
+  }
+
+  .policy-tree__row[data-depth="4"] .policy-tree__name,
+  .policy-tree__row[data-depth="5"] .policy-tree__name,
+  .policy-tree__row[data-depth="6"] .policy-tree__name {
+    padding-inline-start: calc(var(--size-policy-indent) * 4);
+  }
+
+  .policy-tree__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .policy-tree__row[data-way="end"] .policy-tree__title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .policy-tree__elbow {
+    color: var(--border-strong);
+  }
+
+  .policy-tree__sub {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+    overflow-wrap: anywhere;
+  }
+
+  .policy-tree__nobody {
+    color: var(--warning-text);
+  }
+
+  .policy-tree__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .policy-tree__cell {
+    min-width: 0;
+  }
+
+  .policy-tree__end {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .policy-check {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .policy-check__result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .policy-check__way {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    overflow-wrap: anywhere;
+  }
+
+  /* On a phone a policy takes its lines one under the other, each fact after its name. */
+  @media (max-width: 48rem) {
+    .policy-tree__head {
+      display: none;
+    }
+
+    .policy-tree__row {
+      grid-template-columns: minmax(0, 1fr) max-content;
+      padding-inline: var(--space-3);
+    }
+
+    .policy-tree__name {
+      grid-column: 1;
+    }
+
+    .policy-tree__end {
+      grid-row: 1;
+      grid-column: 2;
+    }
+
+    .policy-tree__cell {
+      grid-column: 1 / -1;
+      padding-inline-start: inherit;
+    }
+
+    .policy-tree__cell::before {
+      content: attr(data-label) " ";
+      color: var(--text-muted);
+      font-size: var(--font-size-sm);
+    }
+  }
+}
+
+@layer features {
+  /*
+   * A policy's page with the alerting switch on (frame 16): the form in the column of 44rem
+   * (--size-settings-column, as the rule editor), how it runs beside it; one column below 64rem.
+   */
+  .policy-editor {
+    display: grid;
+    grid-template-columns:
+      minmax(0, var(--size-settings-column))
+      minmax(0, var(--size-result));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  @media (max-width: 64rem) {
+    .policy-editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

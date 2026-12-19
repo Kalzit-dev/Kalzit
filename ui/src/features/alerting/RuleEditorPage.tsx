@@ -860,6 +860,7 @@ function RuleEditor({
           instances={previewed}
           points={points.data ?? []}
           canContacts={canContacts}
+          ruleId={stored?.id}
         />
       ) : (
         <>

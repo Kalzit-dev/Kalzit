@@ -670,3 +670,88 @@ for (const width of [360, 390, 1280]) {
     });
   });
 }
+
+/** A policy below the root through the API, matching one team. */
+async function createPolicy(name: string, team: string): Promise<string> {
+  const tree = (await (
+    await owner.context.get(`/api/orgs/${owner.orgId}/alerting/policies`)
+  ).json()) as { items: { id: string; isRoot: boolean }[] };
+  const answer = await owner.context.post(`/api/orgs/${owner.orgId}/alerting/policies`, {
+    data: {
+      parentId: tree.items.find((item) => item.isRoot)?.id ?? "",
+      name,
+      matchers: [{ label: "team", op: "=", value: team }],
+    },
+  });
+  expect(answer.status()).toBe(201);
+  return ((await answer.json()) as { id: string }).id;
+}
+
+test("the policies stand as a tree with the route check beside it", async ({ page }) => {
+  const name = unique("Lager");
+  const team = unique("lager").replaceAll(" ", "-");
+  await createPolicy(name, team);
+  await enableSwitches(page, "alerting");
+  await signInOwner(page);
+  await page.goto("/alerting/policies");
+  const tree = page.getByRole("tree", { name: t("alerting.policies.treeLabel") });
+  const row = tree.getByRole("treeitem", { name });
+  await expect(row).toContainText(`team = ${team}`);
+  const check = page.getByRole("region", { name: t("alerting.policyTree.check") });
+  await check.getByLabel(t("alerting.policies.check.labels")).fill(`team=${team}`);
+  await expect(check.getByText(t("alerting.policyTree.endsHere"), { exact: false })).toBeVisible();
+  await expect(row).toHaveAttribute("data-way", "end");
+  await expect(row.getByText(t("alerting.policyTree.end"), { exact: true })).toBeVisible();
+
+  // A policy opens on its page with the bar to save; leaving with a change asks first.
+  await row.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(/\/alerting\/policies\/[^/]+$/);
+  const bar = page.getByRole("region", { name: t("common.saveBar.label") });
+  await expect(bar).toHaveCount(0);
+  await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
+  await expect(bar).toContainText(t("alerting.editor.name"));
+  await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
+  await expect(bar).toHaveCount(0);
+});
+
+test("a rule's way leads to the route check with the rule filled in", async ({ page }) => {
+  const sourceId = await optedInSource(unique("Alerting Weg"));
+  const ruleId = await createRule(unique("Umsatz Weg"), sourceId, 0);
+  await enableSwitches(page, "alerting");
+  await signInOwner(page);
+  await page.goto(`/alerting/rules/${ruleId}`);
+  await page.getByRole("link", { name: t("alerting.overview.checkWay") }).click();
+  await expect(page).toHaveURL(new RegExp(`/alerting/policies\\?check=${ruleId}$`));
+  const check = page.getByRole("region", { name: t("alerting.policyTree.check") });
+  await expect(check.getByLabel(t("alerting.policyTree.ruleOrLabels"))).toHaveValue(ruleId);
+  await expect(check.getByText(t("alerting.policyTree.endsHere"), { exact: false })).toBeVisible();
+});
+
+for (const width of [360, 390, 1280]) {
+  test.describe(`the policies at ${width} px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+
+    test("fit the window, the tree with its check and a policy's page", async ({ page }) => {
+      const name = unique("Telefon");
+      const team = unique("telefon").replaceAll(" ", "-");
+      const id = await createPolicy(name, team);
+      await enableSwitches(page, "alerting");
+      await signInOwner(page);
+      await page.goto("/alerting/policies");
+      await expect(page.getByRole("tree")).toBeVisible();
+      await page
+        .getByRole("region", { name: t("alerting.policyTree.check") })
+        .getByLabel(t("alerting.policies.check.labels"))
+        .fill(`team=${team}`);
+      await expect(
+        page.getByText(t("alerting.policyTree.endsHere"), { exact: false }),
+      ).toBeVisible();
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await page.goto(`/alerting/policies/${id}`);
+      await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
+      await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
+      await expectPhoneClean(page, width);
+    });
+  });
+}

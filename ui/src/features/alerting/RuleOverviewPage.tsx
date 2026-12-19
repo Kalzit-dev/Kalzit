@@ -741,7 +741,9 @@ function WhereItGoes({
         ))}
         {rule.routing === "direct" ? null : (
           <p>
-            <Link to="/alerting/policies">{t("alerting.overview.checkWay")}</Link>
+            <Link to="/alerting/policies" search={{ check: rule.id }}>
+              {t("alerting.overview.checkWay")}
+            </Link>
           </p>
         )}
       </div>

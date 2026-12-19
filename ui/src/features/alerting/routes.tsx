@@ -34,6 +34,11 @@ export interface NewContactPointSearch {
   kind?: ContactKind | undefined;
 }
 
+export interface PoliciesSearch {
+  /** Fills "Weg prüfen" with this rule (board Redesign089, frame 16; the rule's "Wohin es geht"). */
+  check?: string | undefined;
+}
+
 export interface NewPolicySearch {
   /** The policy the new one goes under; the root when left out. */
   parent?: string | undefined;
@@ -177,6 +182,9 @@ const contactPointRoute = createRoute({
 const policiesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/policies",
+  validateSearch: (search: Record<string, unknown>): PoliciesSearch => ({
+    check: text(search.check),
+  }),
   component: lazyRouteComponent(() => import("./PoliciesPage"), "PoliciesPage"),
 });
 

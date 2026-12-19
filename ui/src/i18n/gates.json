@@ -87,7 +87,7 @@
   "features/alerting/HistoryPage.tsx": ["alerting", "core"],
   "features/alerting/JiraContactForm.tsx": ["alerting", "core", "jira"],
   "features/alerting/PoliciesPage.tsx": ["alerting", "core"],
-  "features/alerting/PolicyEditorPage.tsx": ["alerting", "core"],
+  "features/alerting/PolicyEditorPage.tsx": ["alerting", "core", "dashboards"],
   "features/alerting/RuleEditorPage.tsx": [
     "alerting",
     "analysis",
