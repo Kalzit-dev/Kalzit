@@ -1293,6 +1293,11 @@
     --size-settings-main: 62.5rem;
     /* A setting's select and text field: one width, so the controls of a card share one edge. */
     --size-settings-control: 16rem;
+    /*
+     * A rule's overview (board Redesign089, frame 11): the least width of an instance's strip of
+     * the last 24 hours, so its hours stay apart when the columns beside it are long.
+     */
+    --size-strip-min: 8rem;
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
     --size-swatch: 1.625rem;

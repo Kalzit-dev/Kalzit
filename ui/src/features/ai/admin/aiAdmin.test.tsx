@@ -40,7 +40,11 @@ describe("AI, server section", () => {
     expect(within(local).getByText("Local")).toBeTruthy();
     expect(within(local).getByText("Default")).toBeTruthy();
     expect(within(local).getByText("OpenAI-compatible")).toBeTruthy();
-    expect(within(local).getByText("http://llm.internal:11434/v1")).toBeTruthy();
+    // The address is cut in its own column, the whole of it in the tooltip: Edit stays in view.
+    const url = within(local).getByText("http://llm.internal:11434/v1");
+    expect(url.getAttribute("title")).toBe("http://llm.internal:11434/v1");
+    expect(url.classList).toContain("truncate");
+    expect(url.closest("td")?.classList).toContain("ai-table__url");
     expect(within(local).getByText("llm.internal:11434")).toBeTruthy();
     expect(within(local).getByText("Ready")).toBeTruthy();
     const cloud = rows[2] as HTMLElement;
