@@ -344,7 +344,8 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
           </Notice>
         ) : null}
         {rule.dataHidden ? <Notice>{t("alerting.dataHidden.note")}</Notice> : null}
-        {children}
+        {/* The tab's content in its own box, as on every page with tabs. */}
+        <div className="rule-overview__panel">{children}</div>
       </div>
       <ConfirmDialog
         open={deleting}
