@@ -629,7 +629,7 @@ fn notify_admins(state: &AppState) {
                     .fetch_all(&background.db)
                     .await?;
             // The members page: the requests stand above the members there.
-            let link = format!("{public}/admin/members");
+            let link = format!("{public}/admin/org/members");
             let brand = mail::brand(&background).await?;
             for (admin_id, email) in admins {
                 let lang = mail::language(&background, Some(&admin_id)).await?;
