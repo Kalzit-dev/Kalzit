@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { contentLine, hasListProblem, problemText } from "./ReportList";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
@@ -233,5 +234,51 @@ describe("taking over a suspended report (board Redesign089, frame 8)", () => {
     });
     expect(await screen.findByRole("link", { name: "Monatsabschluss" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: t("reports.takeover.action") })).toBeNull();
+  });
+});
+
+describe("the list of reports on a phone (board Redesign089, frame 9)", () => {
+  it("draws two lines a report, the problem or the next run as the third", async () => {
+    stubPhone();
+    open("/reports", "editor", (s) => {
+      s.areas.reports.reports = [
+        fakeReport("r1", { lastRun: fakeRun("x1") }),
+        fakeReport("r3", { name: "Kühlhaus Nachtwerte", paused: true, nextRunAt: null }),
+        fakeReport("r2", {
+          name: "Monatsabschluss",
+          ownerId: "u7",
+          ownerName: "Tim Berger",
+          nextRunAt: null,
+          suspended: { code: "reports.creator_no_dashboard", message: "", since: 0 },
+        }),
+      ];
+    });
+    const list = await screen.findByRole("list", { name: t("reports.title") });
+    expect(screen.queryByRole("table")).toBeNull();
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    const lines = (row: HTMLElement) =>
+      [...(row.querySelector(".report-list__phone")?.children ?? [])].map(
+        (line) => line.textContent,
+      );
+    const byName = (name: string) => {
+      const row = rows.find((each) => within(each).queryByRole("link", { name }) !== null);
+      if (row === undefined) throw new Error(name);
+      return row;
+    };
+    const [first] = rows;
+    if (first === undefined) throw new Error("no row");
+    const weekly = lines(first);
+    expect(weekly).toHaveLength(3);
+    expect(weekly[2]).toMatch(new RegExp(`^${t("reports.col.next")} `));
+    // Paused: the word by the name, no next run.
+    expect(lines(byName("Kühlhaus Nachtwerte"))).toHaveLength(2);
+    expect(lines(byName("Kühlhaus Nachtwerte"))[0]).toContain("paused");
+    // Suspended: the reason as the third line.
+    const suspended = lines(byName("Monatsabschluss"));
+    expect(suspended[2]).toContain(
+      t("reports.reason.creator_no_dashboard", { name: "Tim Berger" }),
+    );
+    expect(within(first).getByRole("button", { name: /Actions/ })).toBeTruthy();
   });
 });

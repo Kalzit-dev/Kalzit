@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { FieldError } from "../../components/Field";
 import { Tag } from "../../components/Tag";
@@ -42,6 +42,7 @@ export function RulePreview({
   contactPoints,
   routing = "direct",
   onPreview,
+  runAtOnce = false,
 }: {
   orgId: string;
   draft: RuleDraft;
@@ -50,6 +51,8 @@ export function RulePreview({
   /** Through the policies the message is a group's, and the contact points are the tree's. */
   routing?: RuleRouting;
   onPreview?: (preview: Preview) => void;
+  /** Runs once when it appears: the sheet of a phone opens on "Jetzt auswerten" (D17). */
+  runAtOnce?: boolean;
 }) {
   const { dateLocale, t, language } = useI18n();
   const run = useMutation({
@@ -57,6 +60,13 @@ export function RulePreview({
     onSuccess: (preview) => onPreview?.(preview),
   });
   const preview = run.data;
+  const started = useRef(false);
+  useEffect(() => {
+    if (runAtOnce && canRun && !started.current) {
+      started.current = true;
+      run.mutate();
+    }
+  }, [runAtOnce, canRun, run]);
   const chosen = contactPoints.filter((point) => draft.contactPointIds.includes(point.id));
   const condition = conditionOf(draft);
   const timeFormat = dateTimeFormat(dateLocale, { timeStyle: "medium" });

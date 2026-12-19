@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import type { Rule } from "./api";
@@ -356,5 +357,54 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     });
     expect(await screen.findByText(t("alerting.rules.lead"))).toBeTruthy();
     expect(screen.queryByRole("columnheader", { name: t("alerting.list.col.checked") })).toBeNull();
+  });
+});
+
+describe("the rule list on a phone (board Redesign089, frame 18)", () => {
+  it("draws one column of rules, state and since on top, and short tab names", async () => {
+    stubPhone();
+    const since = Date.now() - 2 * 60_000;
+    open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [
+        { ...RULE, stateSince: since, pendingSince: null } as unknown as Record<string, unknown>,
+      ];
+    });
+    const list = await screen.findByRole("list", { name: t("alerting.tab.rules") });
+    expect(screen.queryByRole("table")).toBeNull();
+    const [row] = within(list).getAllByRole("listitem");
+    if (row === undefined) throw new Error("no row");
+    const lines = [...(row.querySelector(".rule-list__phone")?.children ?? [])].map(
+      (line) => line.textContent,
+    );
+    expect(lines[0]).toMatch(/^Firing\s*since /);
+    expect(lines[1]).toBe(RULE.name);
+    expect(lines[2]).toBe(
+      `${t("alerting.rules.seriesFiring", { firing: 2, total: 4 })} · ${listSentence(t, "en", RULE)}`,
+    );
+    expect(within(row).getByRole("link", { name: RULE.name }).getAttribute("href")).toBe(
+      "/alerting/rules/r1",
+    );
+    expect(within(row).getByRole("button", { name: /Umsatz West über Ziel/ })).toBeTruthy();
+    const tabs = screen.getByRole("navigation", { name: t("alerting.tabs") });
+    expect(within(tabs).getByRole("link", { name: /^Silenced/ })).toBeTruthy();
+    expect(within(tabs).getByRole("link", { name: /^Contacts/ })).toBeTruthy();
+  });
+
+  it("says an error's reason in place of the sentence", async () => {
+    stubPhone();
+    open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [
+        {
+          ...RULE,
+          state: "error",
+          instanceCounts: { error: 1 },
+          lastError: { code: "alerts.eval_timeout", message: "" },
+        } as unknown as Record<string, unknown>,
+      ];
+    });
+    const list = await screen.findByRole("list", { name: t("alerting.tab.rules") });
+    const third = list.querySelector(".rule-list__phone")?.children[2]?.textContent ?? "";
+    expect(third).not.toContain(listSentence(t, "en", RULE));
+    expect(third).not.toBe("");
   });
 });

@@ -61,6 +61,31 @@
     display: inline;
   }
 
+  /*
+   * A report on a phone (frame 9): name and state, schedule and recipients, the problem or the
+   * next run, one under the other. A touch on the text opens it: the name's link covers the block.
+   */
+  .report-list__phone {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+  }
+
+  .report-list__phone-name {
+    color: var(--text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .report-list__phone-name::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
   .report-list__loading {
     padding: var(--space-4);
   }

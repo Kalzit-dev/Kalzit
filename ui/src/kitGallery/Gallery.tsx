@@ -26,7 +26,7 @@ import { Pagination } from "../components/Pagination";
 import { Popover } from "../components/Popover";
 import { Progress } from "../components/Progress";
 import { QueryPreview } from "../components/QueryPreview";
-import { SaveBar } from "../components/SaveBar";
+import { ActionBar, SaveBar } from "../components/SaveBar";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Select } from "../components/Select";
 import { Skeleton } from "../components/Skeleton";
@@ -622,6 +622,14 @@ function Feedback() {
             saveLabel={g("kitGallery.createReport")}
             onSave={() => undefined}
           />
+        </div>
+      </Case>
+      <Case name="ActionBar: a page's main actions at the lower edge on a phone">
+        <div className="kit-gallery__fill">
+          <ActionBar placement="inline" label={g("kitGallery.barActions")}>
+            <Button>{g("kitGallery.silence")}</Button>
+            <Button variant="primary">{g("kitGallery.edit")}</Button>
+          </ActionBar>
         </div>
       </Case>
       <Case name="StateStrip: states over a day">

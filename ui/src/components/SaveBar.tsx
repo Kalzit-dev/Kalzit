@@ -92,3 +92,30 @@ export function SaveBar({
     </section>
   );
 }
+
+/**
+ * The bar at the lower edge with a page's main actions on a phone (board Redesign089, frame 18:
+ * "Stummschalten" and "Bearbeiten" under a rule's overview): the phone look of the save bar,
+ * without its text; the actions share the width and are as tall as a finger needs. A page shows
+ * it only on a phone (`lib/usePhone`), in place of the same actions in its header.
+ */
+export function ActionBar({
+  label,
+  placement = "edge",
+  children,
+}: {
+  /** The region's name for screen readers ("Aktionen"). */
+  label: string;
+  /** `inline` stands in the flow, for the kit's gallery. */
+  placement?: "edge" | "inline" | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={placement === "inline" ? "save-bar save-bar--inline" : "save-bar"}
+      aria-label={label}
+    >
+      <div className="save-bar__actions">{children}</div>
+    </section>
+  );
+}

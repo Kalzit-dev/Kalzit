@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { changedRuleParts, chartScale, conditionHolds } from "./ruleEditorModel";
@@ -246,5 +247,29 @@ describe("the rebuilt rule editor with the alerting switch on", () => {
     const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
     expect(within(bar).getByRole("button", { name: t("alerting.editor.create") })).toBeTruthy();
     expect(screen.queryByRole("switch", { name: t("alerting.editor.active") })).toBeNull();
+  });
+});
+
+describe("the editor on a phone (board Redesign089, frame 18, D17)", () => {
+  it("evaluates from the bar at the lower edge and shows the result as a sheet from below", async () => {
+    stubPhone();
+    const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {
+      s.areas.alerting.preview = { ...PREVIEW };
+    });
+    const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
+    // No preview beside the form, and the bar stands without changes.
+    expect(screen.queryByRole("complementary", { name: t("alerting.preview.title") })).toBeNull();
+    await user.click(within(bar).getByRole("button", { name: t("alerting.preview.run") }));
+    const sheet = await screen.findByRole("dialog", { name: t("alerting.preview.title") });
+    expect(sheet.className).toContain("drawer--bottom");
+    // It runs at once.
+    await waitFor(() =>
+      expect(
+        within(sheet).getByText(t("alerting.preview.count.series", { count: 2 })),
+      ).toBeTruthy(),
+    );
+    expect(server.areas.alerting.rules).toHaveLength(1);
+    await user.click(within(sheet).getByRole("button", { name: t("common.dialog.close") }));
+    expect(screen.queryByRole("dialog", { name: t("alerting.preview.title") })).toBeNull();
   });
 });

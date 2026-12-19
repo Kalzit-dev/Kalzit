@@ -8,6 +8,7 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
+import { Drawer } from "../../components/Drawer";
 import { EmptyState } from "../../components/EmptyState";
 import { Field, FieldError, FieldGroup, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
@@ -23,6 +24,7 @@ import { fill } from "../../lib/sentence";
 import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { usePhone } from "../../lib/usePhone";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
@@ -253,6 +255,9 @@ function RuleEditor({
   // The whole last preview, for the chart of the condition (D12).
   const [lastPreview, setLastPreview] = useState<Preview | undefined>(undefined);
   const redesign = switchOn("alerting");
+  // On a phone the preview is a sheet from below, opened from the bar at the lower edge (D17).
+  const phone = usePhone();
+  const [sheet, setSheet] = useState(false);
   useDocumentTitle(stored === undefined ? "alerting.editor.newTitle" : "alerting.editor.title");
   const [draft, setDraft] = useState(initial);
   const [shown, setShown] = useState<DraftErrors>({});
@@ -971,6 +976,18 @@ function RuleEditor({
             name: stored.updatedByName ?? "",
             at: time(stored.updatedAt),
           })}`;
+    // Beside the form on a wide screen; on a phone in the sheet, where it runs at once.
+    const preview = (
+      <RulePreview
+        orgId={orgId}
+        draft={draft}
+        canRun={source !== undefined && !readOnly}
+        contactPoints={points.data ?? []}
+        routing={routingOn ? draft.routing : "direct"}
+        onPreview={onPreview}
+        runAtOnce={phone}
+      />
+    );
     return (
       <Page title={title} lead={lead}>
         <Breadcrumbs
@@ -1112,19 +1129,30 @@ function RuleEditor({
               <div className="rule-editor__fields">{notifyFields}</div>
             </Card>
           </div>
-          <RulePreview
-            orgId={orgId}
-            draft={draft}
-            canRun={source !== undefined && !readOnly}
-            contactPoints={points.data ?? []}
-            routing={routingOn ? draft.routing : "direct"}
-            onPreview={onPreview}
-          />
+          {phone ? null : preview}
         </div>
+        {phone && sheet ? (
+          <Drawer title={t("alerting.preview.title")} edge="bottom" onClose={() => setSheet(false)}>
+            {preview}
+          </Drawer>
+        ) : null}
         {readOnly ? null : (
           <SaveBar
             changes={changes.map((part) => t(PART_LABELS[part]))}
-            always={stored === undefined}
+            // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
+            always={stored === undefined || phone}
+            extra={
+              phone ? (
+                <Button
+                  icon="refresh"
+                  aria-disabled={source === undefined || undefined}
+                  onClick={() => source !== undefined && setSheet(true)}
+                >
+                  {t("alerting.preview.run")}
+                </Button>
+              ) : undefined
+            }
+            extraOnPhone
             saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
             saving={save.isPending}
             onSave={() => !save.isPending && submit()}

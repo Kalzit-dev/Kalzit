@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
-import { SaveBar } from "./SaveBar";
+import { ActionBar, SaveBar } from "./SaveBar";
 
 describe("SaveBar", () => {
   it("is not there while nothing is changed", () => {
@@ -60,5 +60,20 @@ describe("SaveBar", () => {
     expect(screen.getByRole("button", { name: "Jetzt auswerten" }).parentElement?.className).toBe(
       "save-bar__extra save-bar__extra--phone",
     );
+  });
+});
+
+describe("ActionBar", () => {
+  it("is a named region at the lower edge with the page's actions and nothing else", () => {
+    render(
+      <ActionBar label="Aktionen">
+        <button type="button">Stummschalten</button>
+        <button type="button">Bearbeiten</button>
+      </ActionBar>,
+    );
+    const bar = screen.getByRole("region", { name: "Aktionen" });
+    expect(bar.className).toBe("save-bar");
+    expect(bar.textContent).toBe("StummschaltenBearbeiten");
+    expect(bar.querySelector(".save-bar__text")).toBeNull();
   });
 });

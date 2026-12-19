@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import type { HistoryEntry } from "./api";
@@ -308,5 +309,24 @@ describe("with the alerting switch off", () => {
     const { location } = open("/alerting/rules/r1/history", "editor");
     await waitFor(() => expect(location().pathname).toBe("/alerting/history"));
     expect(location().search).toEqual({ rule: "r1" });
+  });
+});
+
+describe("the overview of a rule on a phone (board Redesign089, frame 18)", () => {
+  it("puts Stummschalten and Bearbeiten in the bar at the lower edge", async () => {
+    stubPhone();
+    open("/alerting/rules/r1", "editor");
+    const bar = await screen.findByRole("region", { name: t("alerting.overview.actions") });
+    expect(within(bar).getByRole("link", { name: t("alerting.rules.silence") })).toBeTruthy();
+    expect(within(bar).getByRole("link", { name: t("alerting.overview.edit") })).toBeTruthy();
+    // Once: not in the header as well.
+    expect(screen.getAllByRole("link", { name: t("alerting.overview.edit") })).toHaveLength(1);
+  });
+
+  it("shows a viewer no bar", async () => {
+    stubPhone();
+    open("/alerting/rules/r1", "viewer");
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: t("alerting.overview.actions") })).toBeNull();
   });
 });

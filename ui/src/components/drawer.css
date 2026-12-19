@@ -41,10 +41,6 @@
     border-start-end-radius: var(--radius-lg);
   }
 
-  .drawer--bottom .drawer__body {
-    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-  }
-
   .drawer__header {
     display: flex;
     align-items: center;
@@ -68,6 +64,10 @@
     padding: var(--space-2) var(--space-5) var(--space-4);
     overflow: auto;
     overscroll-behavior: contain;
+  }
+
+  .drawer--bottom .drawer__body {
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   }
 
   /* Windows contrast themes: a solid veil, as behind the navigation drawer (shellUx.css). */

@@ -38,6 +38,22 @@
     font-size: var(--font-size-sm);
   }
 
+  /* A run on a phone (frame 9): result and time, the reason, the facts, one under the other. */
+  .report-runs__phone {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+  }
+
+  .report-runs__phone-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
   .report-runs__details {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-field)), 1fr));

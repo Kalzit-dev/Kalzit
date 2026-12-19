@@ -207,6 +207,11 @@ const GROUPED_TABS: readonly {
   { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
 ];
 
+/** The tab's name, the short one on a phone where it has one. */
+function tabLabel(item: { label: MessageKey; short?: MessageKey }, phone: boolean): MessageKey {
+  return phone && item.short !== undefined ? item.short : item.label;
+}
+
 const CRUMBS: Record<Tab, MessageKey> = {
   rules: "alerting.tab.rules",
   policies: "alerting.tab.policies",
@@ -277,7 +282,7 @@ export function AlertingLayout({
           .filter((item) => item.id !== "policies" || routing)
           .map((item) => ({
             key: item.id,
-            label: t(phone && "short" in item && item.short !== undefined ? item.short : item.label),
+            label: t(tabLabel(item, phone)),
             to: item.to,
             count: counts[item.id],
             divider: "divider" in item && item.divider === true,

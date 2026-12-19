@@ -15,6 +15,7 @@ import { formatBytes } from "../../lib/bytes";
 import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { usePhone } from "../../lib/usePhone";
 import { errorReason } from "../datasources/reasons";
 import {
   type PanelOutcome,
@@ -161,6 +162,8 @@ function PreviewBody({
   const outcome = preview.data?.outcome ?? null;
   // The address of the file for the viewer and "Öffnen"; given back when the page goes.
   const [url, setUrl] = useState<string | null>(null);
+  // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
+  const phone = usePhone();
   useEffect(() => {
     if (file === undefined) return;
     // Typed as a PDF, so the browser shows it instead of saving it.
@@ -212,17 +215,19 @@ function PreviewBody({
         </Notice>
       ) : null}
       <div className="report-preview-page__layout">
-        <div className="report-preview-page__document" aria-busy={preview.isPending || undefined}>
-          {preview.isPending ? (
-            <div className="report-preview-page__pending" role="status">
-              <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
-              <p>{t("reports.previewPage.pendingHint")}</p>
-            </div>
-          ) : url === null ? null : (
-            // The browser's own PDF viewer; where it embeds none (phones), "Öffnen" in the side.
-            <iframe className="report-preview-page__frame" src={url} title={name} />
-          )}
-        </div>
+        {phone ? null : (
+          <div className="report-preview-page__document" aria-busy={preview.isPending || undefined}>
+            {preview.isPending ? (
+              <div className="report-preview-page__pending" role="status">
+                <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
+                <p>{t("reports.previewPage.pendingHint")}</p>
+              </div>
+            ) : url === null ? null : (
+              // The browser's own PDF viewer; where it embeds none (phones), "Öffnen" in the side.
+              <iframe className="report-preview-page__frame" src={url} title={name} />
+            )}
+          </div>
+        )}
         <aside className="report-preview-page__side" aria-label={t("reports.previewPage.files")}>
           <Card title={t("reports.previewPage.files")} titleAs="h2" padded>
             {file === undefined || url === null ? (

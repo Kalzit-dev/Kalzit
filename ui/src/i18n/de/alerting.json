@@ -1052,6 +1052,7 @@
   "alerting.overview.edit": "Bearbeiten",
   "alerting.overview.settings": "Einstellungen ansehen",
   "alerting.overview.more": "Mehr",
+  "alerting.overview.actions": "Aktionen der Regel",
   "alerting.overview.toRules": "Zu den Regeln",
   "alerting.overview.paused": "Die Regel ist pausiert und wird nicht geprüft; sie hat keine Instanzen.",
   "alerting.overview.sourceGone": "einer gelöschten Datenquelle",

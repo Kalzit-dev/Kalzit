@@ -1052,6 +1052,7 @@
   "alerting.overview.edit": "Edit",
   "alerting.overview.settings": "View settings",
   "alerting.overview.more": "More",
+  "alerting.overview.actions": "Actions of the rule",
   "alerting.overview.toRules": "Go to the rules",
   "alerting.overview.paused": "The rule is paused and is not checked; it has no instances.",
   "alerting.overview.sourceGone": "a deleted data source",

@@ -1,5 +1,6 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
+import { PHONE_QUERY } from "../lib/usePhone";
 import { WIDE_QUERY } from "../shell/sidebarState";
 
 /**
@@ -27,4 +28,17 @@ export function stubMatchMedia(initial: boolean): { set: (matches: boolean) => v
       });
     },
   };
+}
+
+/**
+ * A phone-width window: the phone breakpoint (`lib/usePhone`) matches, and the shell's wide query
+ * does not, so the shell draws its bar on top as on a phone. Removed after each test as above.
+ */
+export function stubPhone(): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === PHONE_QUERY,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }

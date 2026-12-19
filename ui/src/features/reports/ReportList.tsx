@@ -4,6 +4,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, type useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
+import { List, Row } from "../../components/List";
 import { ListSearch, ListToolbar, ListToolbarEnd } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -19,6 +20,7 @@ import {
 } from "../../components/Table";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { usePhone } from "../../lib/usePhone";
 import type { Report } from "./api";
 import { type FormatChoice, recipientsText, scheduleText } from "./model";
 import { codeText } from "./reasons";
@@ -128,6 +130,7 @@ export function problemText(t: Translate, report: Report): string | null {
 export function ReportList(props: ReportListProps) {
   const { t } = useI18n();
   const { load, total, shown } = props;
+  const phone = usePhone();
   const toolbar = (
     <ListToolbar>
       <ListSearch
@@ -194,6 +197,15 @@ export function ReportList(props: ReportListProps) {
       {props.dashboardNote}
       {shown.length === 0 ? (
         <p className="report-list__none">{t("reports.noMatch")}</p>
+      ) : phone ? (
+        <>
+          <ContextMenu {...props.rowMenu.props} />
+          <List label={t("reports.title")} {...props.rowMenu.trigger}>
+            {shown.map((report) => (
+              <PhoneReportRow key={report.id} report={report} {...props} />
+            ))}
+          </List>
+        </>
       ) : (
         <TableScroll title={t("reports.title")}>
           <ContextMenu {...props.rowMenu.props} />
@@ -219,6 +231,53 @@ export function ReportList(props: ReportListProps) {
         </TableScroll>
       )}
     </div>
+  );
+}
+
+/**
+ * A report on a phone (board Redesign089, frame 9): two lines instead of stacked columns, the
+ * name with its state word, then schedule and recipients; the reason of a problem, or the next
+ * run, as the third. The name opens the report, and a touch on the row's text does too.
+ */
+function PhoneReportRow({ report, ...props }: ReportListProps & { report: Report }) {
+  const { t, dateLocale } = useI18n();
+  const time = useReportTime();
+  const quiet = report.paused || report.suspended !== null;
+  const problem = problemText(t, report);
+  const third =
+    problem ??
+    (report.nextRunAt === null || quiet
+      ? null
+      : `${t("reports.col.next")} ${time.dayTime(report.nextRunAt)}`);
+  return (
+    <Row
+      {...props.rowMenu.row(report.id)}
+      interactive
+      actions={
+        <ToolbarMenu label={props.menuLabel(report)} icon="more" entries={props.entries(report)} />
+      }
+    >
+      <div className="report-list__phone">
+        <span className="report-list__title">
+          <Link
+            to="/reports/$reportId"
+            params={{ reportId: report.id }}
+            className="report-list__phone-name"
+          >
+            {report.name}
+          </Link>
+          {report.suspended !== null ? (
+            <StateLabel state="suspended" />
+          ) : report.paused ? (
+            <StateLabel state="paused" />
+          ) : null}
+        </span>
+        <span className="report-list__sub">
+          {scheduleText(t, dateLocale, report.schedule)} · {recipientsText(t, report.recipients)}
+        </span>
+        {third === null ? null : <span className="report-list__sub">{third}</span>}
+      </div>
+    </Row>
   );
 }
 
