@@ -28,7 +28,7 @@ describe("usePhone", () => {
   });
 
   it("asks the one phone breakpoint of the kit", () => {
-    expect(PHONE_QUERY).toBe("(max-width: 48rem)");
+    expect(PHONE_QUERY).toBe("(width < 48rem)");
   });
 
   it("follows the window across the breakpoint", () => {
