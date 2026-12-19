@@ -185,8 +185,8 @@
     "page": "alert history",
     "width": 360,
     "rule": "tabs-cut",
-    "element": "div.page > nav.alert-tabs.tabs",
-    "reason": "seed 2026-12-18 (M-1); 477 px of tabs in a 328 px row; cut: Silences1, History (light)"
+    "element": "div.page > nav.tabs.alert-tabs",
+    "reason": "seed 2026-12-19 (M-1, the kit's tab class order after #709); 477 px of tabs in a 328 px row; cut: Silences 1, History (light)"
   },
   {
     "page": "alert history",
