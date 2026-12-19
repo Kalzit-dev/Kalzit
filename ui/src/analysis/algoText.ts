@@ -41,6 +41,10 @@ export function summarySentence(
   if (key === "analysis.summary.paths" && summary.values.mode === "weighted") {
     return t("analysis.summary.pathsWeighted", params);
   }
+  // One path is not "1 paths": its own sentence (plural rules of both languages).
+  if (key === "analysis.summary.paths" && summary.values.paths === 1) {
+    return t("analysis.summary.pathsOne", params);
+  }
   if (key === "analysis.summary.centrality" && summary.values.allSame === true) {
     return t("analysis.summary.centralitySame", params);
   }

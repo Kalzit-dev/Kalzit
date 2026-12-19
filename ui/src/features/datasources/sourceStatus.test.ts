@@ -148,6 +148,9 @@ describe("kinds, medians and initials", () => {
     expect(kindGroup("elasticsearch")).toBe("documents");
     expect(kindGroup("mongodb")).toBe("documents");
     expect(kindGroup("neo4j")).toBe("graphs");
+    // Tempo and Jaeger return traces: tagged and counted as traces, not as documents or other.
+    expect(kindGroup("tempo")).toBe("traces");
+    expect(kindGroup("jaeger")).toBe("traces");
     expect(kindGroup("http_json")).toBe("apis");
     expect(kindGroup("file")).toBe("files");
     expect(kindGroup("something-new")).toBe("other");
