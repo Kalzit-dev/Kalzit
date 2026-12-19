@@ -2173,13 +2173,6 @@
     "page": "explore",
     "width": 360,
     "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (181 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
-  },
-  {
-    "page": "explore",
-    "width": 360,
-    "rule": "scroll-in-scroll",
     "element": "div.step-catalog__columns > div.step-catalog__left",
     "reason": "seed 2026-12-15 (GS-38); scrolls down (628 px) inside div.dialog.dialog--large > div.dialog__body, which scrolls the same way (181 px)"
   },
@@ -2259,13 +2252,6 @@
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
     "reason": "seed 2026-12-15 (GS-32); scrolls down (82 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
-  },
-  {
-    "page": "explore result",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (181 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "explore result",
@@ -9322,13 +9308,6 @@
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
     "reason": "seed 2026-12-15 (GS-32); scrolls down (82 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
-  },
-  {
-    "page": "trace search",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-15 (GS-33); scrolls down (181 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
   },
   {
     "page": "trace search",
