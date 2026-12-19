@@ -65,7 +65,7 @@
    * keeps its width (so it is measured the same way and comes back once the tabs fit) but no
    * height, and nobody sees or reaches it.
    */
-  @media (width < 48rem) {
+  @media (max-width: 48rem) {
     .tabs {
       flex-wrap: nowrap;
       min-width: 0;
