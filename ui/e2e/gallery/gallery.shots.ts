@@ -125,9 +125,10 @@ async function openPage(
   scheme: Scheme,
   viewport = { width: 1600, height: 1000 },
   phone = false,
+  site = false,
 ): Promise<Page> {
   const context = await browser.newContext({
-    baseURL: baseUrl(),
+    baseURL: site ? SITE : baseUrl(),
     viewport,
     deviceScaleFactor: phone ? 3 : 2,
     ...(phone ? { isMobile: true, hasTouch: true } : {}),
@@ -189,14 +190,49 @@ async function openPage(
     // Registered after the time routes above, so this one also moves the times (chats, checks).
     await route.fulfill({ response, json: atGalleryTime(JSON.parse(text), Date.now()) });
   });
+  // "Evaluate now" on a rule answers with the message it would send, which spells out the moment
+  // the instance started; that moment and the numbers move to the gallery moment as well.
+  await context.route(/\/api\/orgs\/[^/]+\/alerting\/rules\/preview(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    if (!(response.headers()["content-type"] ?? "").includes("application/json")) {
+      return route.fulfill({ response });
+    }
+    const body: unknown = await response.json();
+    await route.fulfill({
+      response,
+      json: atGalleryTime(spelledMoments(body, Date.now()), Date.now()),
+    });
+  });
   // AI usage is counted per calendar day: the days of the run become the gallery's days.
   await context.route(/\/api\/(admin|orgs\/[^/]+)\/ai\/usage(\?|$)/, async (route) => {
     const response = await route.fetch();
     const body: unknown = await response.json();
     await route.fulfill({ response, json: atGalleryDay(body, Date.now()) });
   });
+  if (site) {
+    // Registered last, so it sees every request first: the browser talks to the site's address
+    // and the answer comes from the run's server (the routes above do not apply to this page).
+    const server = baseUrl().replace(/\/$/, "");
+    await context.route(
+      (url) => url.origin === SITE,
+      async (route) => {
+        const request = route.request();
+        const headers = { ...request.headers() };
+        if (headers.origin !== undefined) headers.origin = server;
+        if (headers.referer !== undefined) headers.referer = headers.referer.replace(SITE, server);
+        const response = await route.fetch({ url: request.url().replace(SITE, server), headers });
+        await route.fulfill({ response });
+      },
+    );
+  }
   return page;
 }
+
+/**
+ * The address the share dialog builds its links from is the browser's own; scenes that show a
+ * link open the app under the site's name (see openPage).
+ */
+const SITE = "http://kalzit.basalt.example";
 
 /** The run's addresses of the sources, as Site Basalt's own (see the data sources route). */
 function siteAddresses(text: string): string {
@@ -218,8 +254,9 @@ function siteAddresses(text: string): string {
   for (const [from, to] of pairs) {
     if (from !== "") out = out.split(from).join(to);
   }
-  // The test plugin standing in for the BACnet reader runs against the loopback name.
-  return out.split('"host":"localhost"').join('"host":"bms.basalt.example"');
+  // The test plugin standing in for the BACnet reader runs against the loopback name, which the
+  // list also shows as the source's address.
+  return out.replace(/\blocalhost\b/g, "bms.basalt.example");
 }
 
 /** Moves every `day` (YYYY-MM-DD) from the run's calendar to the gallery's, keeping the gaps. */
@@ -240,6 +277,78 @@ function atGalleryDay(value: unknown, realNow: number): unknown {
 /** The calendar day of a moment in UTC, as the usage counts it. */
 function day(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/**
+ * Moves moments the server spelled out in English ("December 18, 2026, 15:42 UTC") from the run's
+ * time to the gallery's, keeping their distance to now.
+ */
+function spelledMoments(value: unknown, realNow: number): unknown {
+  if (Array.isArray(value)) return value.map((item) => spelledMoments(item, realNow));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, spelledMoments(item, realNow)]),
+    );
+  }
+  if (typeof value !== "string") return value;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return value.replace(
+    /\b([A-Z][a-z]+) (\d{1,2}), (\d{4})(?:, (\d{2}):(\d{2})( UTC)?)?/g,
+    (
+      whole,
+      month: string,
+      date: string,
+      year: string,
+      hour?: string,
+      minute?: string,
+      utc?: string,
+    ) => {
+      const index = MONTHS.indexOf(month);
+      if (index < 0) return whole;
+      const at = Date.UTC(
+        Number(year),
+        index,
+        Number(date),
+        Number(hour ?? 0),
+        Number(minute ?? 0),
+      );
+      if (Math.abs(at - realNow) > 400 * DAY) return whole;
+      const moved = new Date(
+        hour === undefined
+          ? GALLERY_NOW +
+              Math.round(
+                (at -
+                  Date.UTC(
+                    new Date(realNow).getUTCFullYear(),
+                    new Date(realNow).getUTCMonth(),
+                    new Date(realNow).getUTCDate(),
+                  )) /
+                  DAY,
+              ) *
+                DAY
+          : GALLERY_NOW + (at - realNow),
+      );
+      const day = `${MONTHS[moved.getUTCMonth()]} ${moved.getUTCDate()}, ${moved.getUTCFullYear()}`;
+      return hour === undefined
+        ? day
+        : `${day}, ${two(moved.getUTCHours())}:${two(moved.getUTCMinutes())}${utc ?? ""}`;
+    },
+  );
 }
 
 /** Moves every timestamp near the real time to the gallery moment, keeping whole days apart. */
@@ -270,8 +379,16 @@ async function signIn(page: Page): Promise<void> {
 /** Turns the owner's tips off, or on again with every tip unseen. */
 async function tipsShown(page: Page, shown: boolean): Promise<void> {
   const data = shown ? { showTips: null, seenTips: null } : { showTips: false };
-  const answer = await page.request.patch("/api/me/preferences", { data });
-  expect(answer.ok(), await answer.text()).toBe(true);
+  // From the page itself, so it also works when the page runs under the site's address.
+  const answer = await page.evaluate(async (body) => {
+    const response = await fetch("/api/me/preferences", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { ok: response.ok, text: await response.text() };
+  }, data);
+  expect(answer.ok, answer.text).toBe(true);
 }
 
 /**
@@ -375,6 +492,8 @@ async function shoot(page: Page, name: string, crops: Crop[] = []): Promise<void
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.mouse.move(0, 0);
   await settled(page);
+  // A scene whose address went away shows the not-found page; that is never a picture.
+  await expect(page.getByText(t("notFound.title"), { exact: true })).toHaveCount(0);
   const viewport = page.viewportSize() ?? { width: 1600, height: 1000 };
   const scale = await page.evaluate(() => window.devicePixelRatio);
   const width = Math.round(viewport.width * scale);
@@ -2140,11 +2259,13 @@ for (const scheme of SCHEMES) {
     }
     await expect(result.getByRole("application").first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(t("graphCanvas.layout.settling"))).toHaveCount(0);
-    // The drawing of the pattern at the top, the graph it found below it.
-    await page
-      .locator(".pattern")
-      .first()
-      .evaluate((element) => element.scrollIntoView({ block: "start" }));
+    // From the top of the page: the analysis, the drawing of the pattern below it.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      for (const element of document.querySelectorAll("*")) {
+        if (element.scrollTop > 0) element.scrollTop = 0;
+      }
+    });
     await shoot(page, `graph-pattern-${scheme}`, [
       {
         id: "pattern-builder",
@@ -2309,16 +2430,21 @@ for (const scheme of SCHEMES) {
     await page.goto(`/explore?analysis=${seeded().more.projected}`);
     await expect(page.getByRole("heading", { name: PROJECTED })).toBeVisible();
     const result = page.getByRole("region", { name: t("explore.result") }).first();
-    await expect(result.getByRole("table").first()).toBeVisible();
+    // A saved analysis opens with its query, not its result: run it, then wait for the table.
+    await page.getByRole("button", { name: t("explore.run") }).click();
+    await expect(result.getByRole("table").first()).toBeVisible({ timeout: 30_000 });
     await expect(result).toHaveAttribute("aria-busy", "false");
-    const steps = page.getByRole("region", { name: t("analysis.steps.title"), exact: true });
+    await expect(result.getByRole("row")).not.toHaveCount(0);
+    // The projected table in the picture. The steps column ends above it, and the steps' own
+    // preview shows only table and graph results, so it stays empty for documents (a finding).
+    await result.evaluate((element) => element.scrollIntoView({ block: "end" }));
     await shoot(page, `explore-projection-${scheme}`, [
       {
-        id: "projection-step",
-        target: steps,
+        id: "projection-result",
+        target: result,
         alt: alt(
-          "The projection step: which document paths become which columns",
-          "Der Projektionsschritt: welche Dokumentpfade zu welchen Spalten werden",
+          "Server documents from MongoDB, projected by a step into a table with chosen columns",
+          "Server-Dokumente aus MongoDB, von einem Schritt in eine Tabelle mit gewählten Spalten projiziert",
         ),
       },
     ]);
@@ -2478,7 +2604,7 @@ for (const scheme of SCHEMES) {
 
 for (const scheme of SCHEMES) {
   test(`product areas: sharing, roles and operations, ${scheme}`, async ({ browser }) => {
-    const page = await openPage(browser, scheme);
+    const page = await openPage(browser, scheme, undefined, false, true);
     await signIn(page);
     await overviewReady(page);
     await page.getByRole("button", { name: "Share", exact: true }).first().click();
@@ -2486,10 +2612,10 @@ for (const scheme of SCHEMES) {
     await expect(dialog).toBeVisible();
     await shoot(page, `sharing-${scheme}`);
     await page.keyboard.press("Escape");
-    await page.goto("/org/roles");
+    await page.goto("/admin/org/roles");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await shoot(page, `roles-${scheme}`);
-    await page.goto("/server/settings");
+    await page.goto("/admin/server/general");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await shoot(page, `server-settings-${scheme}`);
     await page.context().close();

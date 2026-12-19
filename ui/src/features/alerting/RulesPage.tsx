@@ -1,16 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
+import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog } from "../../components/Dialog";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
+import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TableScroll } from "../../components/Table";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { datasourcesQuery } from "../datasources/api";
 import { KindMark } from "../datasources/kindMarks";
 import { isLocked, ManagedBadge, useManagedOf } from "../provisioning/Managed";
@@ -18,6 +24,7 @@ import {
   ALERTING_KEY,
   type AlertState,
   alertingSourcesQuery,
+  contactPointsQuery,
   deleteRule,
   type Instance,
   type Rule,
@@ -28,6 +35,7 @@ import {
   silencesQuery,
 } from "./api";
 import { routingAvailable } from "./policies";
+import { RuleList } from "./RuleList";
 import { RouteCell } from "./RuleRouting";
 import { alertingErrorText, evalErrorText } from "./reasons";
 import type { RulesSearch } from "./routes";
@@ -72,7 +80,7 @@ export function RulesPage() {
   const search = useSearch({ from: "/_app/alerting" }) as RulesSearch;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { orgId, permissions, status, canWrite } = useAlerting();
+  const { orgId, permissions, status, canWrite, canContacts } = useAlerting();
   // Rules a provisioning set manages: marked in the list, changed through their files.
   const managed = useManagedOf("alertRule");
   // With policies (0.7.2) the column says the way; before, how many contact points a rule has.
@@ -81,6 +89,7 @@ export function RulesPage() {
   const rules = useQuery({ ...rulesQuery(orgId), enabled: readable && orgId !== "" });
   const sources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const optedIn = useQuery({ ...alertingSourcesQuery(orgId), enabled: readable && orgId !== "" });
+  const points = useQuery({ ...contactPointsQuery(orgId), enabled: readable && orgId !== "" });
   const [text, setText] = useState("");
   const [shape, setShape] = useState("all");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -160,16 +169,125 @@ export function RulesPage() {
 
   const actions = canWrite ? (
     <PageActions>
-      <Link to="/alerting/silences" search={{ create: true }} className="button button--secondary">
+      <Link
+        to="/alerting/silences"
+        search={{ create: true }}
+        className={buttonClass({ variant: "secondary" })}
+      >
         <Icon name="bellOff" />
         {t("alerting.silences.add")}
       </Link>
-      <Link to="/alerting/rules/new" search={{}} className="button button--primary">
+      <Link to="/alerting/rules/new" search={{}} className={buttonClass({ variant: "primary" })}>
         <Icon name="plus" />
         {t("alerting.rules.add")}
       </Link>
     </PageActions>
   ) : null;
+
+  const deleteDialog = (
+    <ConfirmDialog
+      open={deleting !== null}
+      title={t("alerting.rules.deleteTitle", { name: deleting?.name ?? "" })}
+      confirmLabel={t("alerting.rules.delete")}
+      busy={remove.isPending}
+      error={remove.isError ? alertingErrorText(t, remove.error) : null}
+      onConfirm={() => deleting !== null && remove.mutate(deleting)}
+      onCancel={() => {
+        setDeleting(null);
+        remove.reset();
+      }}
+    >
+      <p>
+        {t("alerting.rules.deleteText", {
+          count: Object.values(deleting?.instanceCounts ?? {}).reduce((a, b) => a + (b ?? 0), 0),
+          days: status?.limits.historyRetentionDays ?? 90,
+        })}
+      </p>
+      <p className="alert-muted">{t("alerting.rules.deleteHint")}</p>
+    </ConfirmDialog>
+  );
+
+  if (switchOn("alerting")) {
+    // The rebuilt list (board Redesign089, frame 10): "Stummschalten" moves to the instances, the
+    // row menus and its own tab, so the header holds only "Neue Regel".
+    const sourceName = search.source === undefined ? undefined : sourceOf.get(search.source)?.name;
+    return (
+      <AlertingLayout
+        tab="rules"
+        lead={t("alerting.rules.leadRedesign")}
+        actions={
+          canWrite ? (
+            <PageActions>
+              <Link
+                to="/alerting/rules/new"
+                search={{}}
+                className={buttonClass({ variant: "primary" })}
+              >
+                <Icon name="plus" />
+                {t("alerting.rules.add")}
+              </Link>
+            </PageActions>
+          ) : null
+        }
+      >
+        {live}
+        <RuleList
+          orgId={orgId}
+          load={{
+            pending: rules.isPending,
+            error: rules.isError ? rules.error : null,
+            retry: () => void rules.refetch(),
+          }}
+          total={all.length}
+          shown={shown}
+          filters={FILTERS}
+          filter={filter}
+          count={count}
+          onFilter={(f) =>
+            void navigate({
+              to: "/alerting",
+              search: { ...search, state: f === "all" ? undefined : f },
+            })
+          }
+          text={text}
+          onText={setText}
+          onReset={() => {
+            setText("");
+            void navigate({ to: "/alerting", search: { ...search, state: undefined } });
+          }}
+          sourceNote={
+            search.source === undefined ? null : (
+              <Notice
+                role="status"
+                actions={
+                  <Link
+                    to="/alerting"
+                    search={{ ...search, source: undefined }}
+                    className={buttonClass({ variant: "secondary" })}
+                  >
+                    {t("alerting.rules.allSources")}
+                  </Link>
+                }
+              >
+                {t("alerting.rules.onSource", { name: sourceName ?? "" })}
+              </Notice>
+            )
+          }
+          canWrite={canWrite}
+          canContacts={canContacts}
+          sources={sourceOf}
+          optedIn={optedIn.data}
+          points={points.data}
+          silences={activeSilences.data ?? []}
+          managed={managed}
+          entries={(rule) => ruleEntries(rule, actionsOf(rule))}
+          rowMenu={rowMenu}
+          menuLabel={(rule) => t("alerting.rules.menu.label", { name: rule.name })}
+        />
+        {deleteDialog}
+      </AlertingLayout>
+    );
+  }
 
   if (rules.isSuccess && all.length === 0) {
     return (
@@ -188,7 +306,11 @@ export function RulesPage() {
           {/* Secondary: the page header already holds the primary "Neue Regel" (UIP-19). */}
           {canWrite ? (
             <div className="alert-row-actions">
-              <Link to="/alerting/rules/new" search={{}} className="button button--secondary">
+              <Link
+                to="/alerting/rules/new"
+                search={{}}
+                className={buttonClass({ variant: "secondary" })}
+              >
                 <Icon name="plus" />
                 {t("alerting.rules.add")}
               </Link>
@@ -231,17 +353,8 @@ export function RulesPage() {
             </button>
           ))}
         </div>
-        <label className="alert-search">
-          <Icon name="search" />
-          <span className="visually-hidden">{t("alerting.rules.search")}</span>
-          <input
-            type="search"
-            className="input"
-            placeholder={t("alerting.rules.search")}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
+        {/* The kit's search: its ring goes round the icon too (GS-2 of the glitch sweep). */}
+        <ListSearch label={t("alerting.rules.search")} value={text} onChange={setText} />
         <Select
           value={shape}
           onChange={setShape}
@@ -262,7 +375,9 @@ export function RulesPage() {
           </Link>
         </p>
       )}
-      {rules.isError ? <p className="field__error">{alertingErrorText(t, rules.error)}</p> : null}
+      {rules.isError ? (
+        <FieldError announce={false}>{alertingErrorText(t, rules.error)}</FieldError>
+      ) : null}
       <div className="alert-card alert-table-wrap">
         <TableScroll title={t("alerting.tab.rules")}>
           <ContextMenu {...rowMenu.props} />
@@ -324,16 +439,17 @@ export function RulesPage() {
                       {...rowMenu.row(rule.id)}
                     >
                       <td className="alert-table__tool" {...STACK_ROLES.cell}>
-                        <button
-                          type="button"
-                          className="button button--ghost button--small alert-expand"
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          className="alert-expand"
                           aria-expanded={expanded}
                           aria-label={t("alerting.rules.instancesOf", { name: rule.name })}
                           title={t("alerting.rules.instances")}
                           onClick={() => toggle(rule.id)}
                         >
                           <Icon name="chevron" />
-                        </button>
+                        </Button>
                       </td>
                       <td className="alert-table__lead" {...STACK_ROLES.cell}>
                         <RuleState rule={rule} silences={activeSilences.data ?? []} />
@@ -362,7 +478,7 @@ export function RulesPage() {
                               <span className="alert-source__name">{source.name}</span>
                             </span>
                           )}
-                          <span className="alert-chip alert-chip--mono">{rule.reduce.shape}</span>
+                          <Tag mono>{rule.reduce.shape}</Tag>
                         </span>
                       </td>
                       <td className="alert-rules__wide" {...STACK_ROLES.cell}>
@@ -376,7 +492,7 @@ export function RulesPage() {
                         )}
                       </td>
                       <td className="alert-rules__wide" {...STACK_ROLES.cell}>
-                        <span className="alert-chip alert-chip--mono">{rule.reduce.shape}</span>
+                        <Tag mono>{rule.reduce.shape}</Tag>
                       </td>
                       <td className="alert-rules__condition" {...STACK_ROLES.cell}>
                         <span className="alert-mono-cell">
@@ -433,26 +549,7 @@ export function RulesPage() {
       <p className="alert-hint">
         {t(canWrite ? "alerting.rules.footer" : "alerting.rules.footerReadOnly")}
       </p>
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t("alerting.rules.deleteTitle", { name: deleting?.name ?? "" })}
-        confirmLabel={t("alerting.rules.delete")}
-        busy={remove.isPending}
-        error={remove.isError ? alertingErrorText(t, remove.error) : null}
-        onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
-          setDeleting(null);
-          remove.reset();
-        }}
-      >
-        <p>
-          {t("alerting.rules.deleteText", {
-            count: Object.values(deleting?.instanceCounts ?? {}).reduce((a, b) => a + (b ?? 0), 0),
-            days: status?.limits.historyRetentionDays ?? 90,
-          })}
-        </p>
-        <p className="alert-muted">{t("alerting.rules.deleteHint")}</p>
-      </ConfirmDialog>
+      {deleteDialog}
     </AlertingLayout>
   );
 }
@@ -650,7 +747,7 @@ function Instances({ orgId, rule, canWrite }: { orgId: string; rule: Rule; canWr
     return <p className="loading">{t("common.loading")}</p>;
   }
   if (detail.isError) {
-    return <p className="field__error">{alertingErrorText(t, detail.error)}</p>;
+    return <FieldError announce={false}>{alertingErrorText(t, detail.error)}</FieldError>;
   }
   const instances = [...(detail.data.instances ?? [])].sort(
     (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state),
@@ -699,7 +796,7 @@ function Instances({ orgId, rule, canWrite }: { orgId: string; rule: Rule; canWr
               <Link
                 to="/alerting/silences"
                 search={{ rule: rule.id, fingerprint: instance.fingerprint }}
-                className="button button--ghost button--small"
+                className={buttonClass({ variant: "ghost", size: "small" })}
                 aria-label={t("alerting.rules.silenceInstance", {
                   labels: labelPairs(instance.labels).join(", ") || rule.name,
                 })}

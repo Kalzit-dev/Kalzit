@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
+import { FieldError } from "../../components/Field";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -171,9 +172,7 @@ function PreviewResult({
         <li>
           <span className="alert-step__num">1</span>
           <span>{t("alerting.editor.step.query")}</span>
-          {preview.shape === null ? null : (
-            <span className="alert-chip alert-chip--mono">{preview.shape}</span>
-          )}
+          {preview.shape === null ? null : <Tag mono>{preview.shape}</Tag>}
           <span className="alert-muted">{summary}</span>
         </li>
         <li>
@@ -196,17 +195,9 @@ function PreviewResult({
         </li>
       </ol>
       {preview.queryError === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{errorBodyMessage(t, preview.queryError)}</span>
-        </p>
+        <FieldError>{errorBodyMessage(t, preview.queryError)}</FieldError>
       )}
-      {preview.error === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{evalErrorText(t, preview.error)}</span>
-        </p>
-      )}
+      {preview.error === null ? null : <FieldError>{evalErrorText(t, preview.error)}</FieldError>}
       {preview.truncated === null ? null : (
         <p className="alert-note">{evalErrorText(t, preview.truncated)}</p>
       )}

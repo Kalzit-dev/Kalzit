@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { Field, Input } from "../../components/Field";
+import { Button } from "../../components/Button";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { Field, FieldError, FieldGroup, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TableScroll } from "../../components/Table";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { fromWall, wallInput } from "../../lib/zonedTime";
-import { ConfirmDialog, Dialog } from "../admin/components/Dialog";
 import {
   ALERTING_KEY,
   createSilence,
@@ -115,14 +117,13 @@ export function SilencesPage() {
       actions={
         canWrite ? (
           <PageActions>
-            <button
-              type="button"
-              className="button button--primary"
+            <Button
+              variant="primary"
               onClick={() => setAgain({ matchers: [{ label: "", op: "=", value: "" }] })}
             >
               <Icon name="bellOff" />
               {t("alerting.silences.add")}
-            </button>
+            </Button>
           </PageActions>
         ) : null
       }
@@ -142,7 +143,7 @@ export function SilencesPage() {
         }
       />
       {silences.isError ? (
-        <p className="field__error">{alertingErrorText(t, silences.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, silences.error)}</FieldError>
       ) : null}
       {silences.isSuccess && shown.length === 0 ? (
         <p className="alert-card alert-pad alert-muted">
@@ -181,20 +182,14 @@ export function SilencesPage() {
                 {shown.map((silence) => (
                   <tr key={silence.id} {...STACK_ROLES.row}>
                     <td className="alert-table__lead" {...STACK_ROLES.cell}>
-                      <span className="alert-chip">
-                        {t(`alerting.silences.status.${silence.status}`)}
-                      </span>
+                      <Tag>{t(`alerting.silences.status.${silence.status}`)}</Tag>
                     </td>
                     <td className="alert-silence__what" {...STACK_ROLES.cell}>
                       <span className="alert-labels">
                         {silence.matchers.map((matcher) => (
-                          <span
-                            key={matcherText(matcher)}
-                            className="alert-chip alert-chip--mono"
-                            translate="no"
-                          >
+                          <Tag mono key={matcherText(matcher)} translate="no">
                             {matcherText(matcher)}
-                          </span>
+                          </Tag>
                         ))}
                       </span>
                       <span className="alert-sub">{silence.comment}</span>
@@ -227,24 +222,24 @@ export function SilencesPage() {
                         {...STACK_ROLES.cell}
                       >
                         {silence.status === "expired" ? (
-                          <button
-                            type="button"
-                            className="button button--ghost button--small"
+                          <Button
+                            variant="ghost"
+                            size="small"
                             onClick={() => setAgain({ matchers: silence.matchers })}
                           >
                             {t("alerting.silences.again")}
-                          </button>
+                          </Button>
                         ) : (
-                          <button
-                            type="button"
-                            className="button button--ghost button--small"
+                          <Button
+                            variant="ghost"
+                            size="small"
                             aria-label={t("alerting.silences.endNamed", {
                               matchers: silence.matchers.map(matcherText).join(", "),
                             })}
                             onClick={() => setEnding(silence)}
                           >
                             {t("alerting.silences.end")}
-                          </button>
+                          </Button>
                         )}
                       </td>
                     ) : null}
@@ -271,7 +266,7 @@ export function SilencesPage() {
         busy={end.isPending}
         error={end.isError ? alertingErrorText(t, end.error) : null}
         onConfirm={() => ending !== null && end.mutate(ending)}
-        onClose={() => {
+        onCancel={() => {
           setEnding(null);
           end.reset();
         }}
@@ -438,22 +433,19 @@ function SilenceDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={t("alerting.silences.dialogTitle")}
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("alerting.editor.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
+          <Button onClick={onClose}>{t("alerting.editor.cancel")}</Button>
+          <Button
+            variant="primary"
             aria-disabled={save.isPending || undefined}
             onClick={() => !save.isPending && submit()}
           >
             {t("alerting.silences.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -463,8 +455,10 @@ function SilenceDialog({
             ? t("alerting.silences.dialogLead")
             : t("alerting.silences.fromInstance", { labels: start.from })}
         </p>
-        <fieldset className="alert-fieldset">
-          <legend className="field__label">{t("alerting.silences.matchers")}</legend>
+        <FieldGroup
+          label={t("alerting.silences.matchers")}
+          hint={t("alerting.silences.matchersHint")}
+        >
           {matchers.map((matcher, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place
             <div key={index} className="alert-matcher-row">
@@ -506,34 +500,38 @@ function SilenceDialog({
                   )
                 }
               />
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 aria-label={t("alerting.silences.removeMatcher", { index: index + 1 })}
                 title={t("alerting.editor.removeLabelShort")}
                 disabled={matchers.length === 1}
                 onClick={() => setMatchers(matchers.filter((_, i) => i !== index))}
               >
                 <Icon name="close" />
-              </button>
+              </Button>
             </div>
           ))}
           {matchers.length >= MAX_MATCHERS ? null : (
-            <button
-              type="button"
-              className="button button--secondary button--small"
+            <Button
+              size="small"
               onClick={() => setMatchers([...matchers, { label: "", op: "=", value: "" }])}
             >
               <Icon name="plus" />
               {t("alerting.silences.addMatcher")}
-            </button>
+            </Button>
           )}
-          <p className="field__hint">{t("alerting.silences.matchersHint")}</p>
-        </fieldset>
-        <div className="field">
-          <span className="field__label" id={`${ids}-duration`}>
-            {t("alerting.silences.duration")}
-          </span>
+        </FieldGroup>
+        <Field
+          readOnlyValue
+          id={`${ids}-duration`}
+          label={t("alerting.silences.duration")}
+          hint={
+            Number.isFinite(endsAt)
+              ? t("alerting.silences.window", { from: time(now), to: time(endsAt), days: MAX_DAYS })
+              : t("alerting.reason.alerts.silence_window_invalid")
+          }
+        >
           <Segmented
             label={t("alerting.silences.duration")}
             value={duration}
@@ -548,12 +546,7 @@ function SilenceDialog({
               onChange={(event) => setUntil(event.target.value)}
             />
           ) : null}
-          <p className="field__hint">
-            {Number.isFinite(endsAt)
-              ? t("alerting.silences.window", { from: time(now), to: time(endsAt), days: MAX_DAYS })
-              : t("alerting.reason.alerts.silence_window_invalid")}
-          </p>
-        </div>
+        </Field>
         <Field id={`${ids}-comment`} label={t("alerting.silences.comment")} required>
           <Input
             value={comment}
@@ -581,12 +574,7 @@ function SilenceDialog({
             </span>
           )}
         </div>
-        {problem === null ? null : (
-          <p className="field__error" role="alert">
-            <Icon name="alert" />
-            <span>{problem}</span>
-          </p>
-        )}
+        {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
     </Dialog>
   );

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { cloneElement, isValidElement, type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { kindLabel, StepsEditor } from "../../analysis/StepsEditor";
 import { asSteps, type StepsRun } from "../../analysis/steps";
 import { isApiError } from "../../api/client";
@@ -8,11 +8,13 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { Input } from "../../components/Field";
+import { Field, FieldError, FieldGroup, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
+import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -347,37 +349,29 @@ function RuleEditor({
         <div className="alert-editor__form">
           <FormAlert>{formError}</FormAlert>
           {conflict === null ? null : (
-            <div className="notice notice--danger" role="alert">
-              <Icon name="alert" />
-              <div>
-                <p>
-                  {t("alerting.editor.conflict", {
-                    name: conflict.updatedByName ?? "",
-                    version: conflict.version,
-                  })}
-                </p>
-                <div className="alert-row-actions">
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
-                    onClick={() => {
-                      setDraft(draftFromRule(conflict));
-                      setConflict(null);
-                      save.reset();
-                    }}
-                  >
-                    {t("alerting.editor.conflictLoad")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--danger button--small"
-                    onClick={() => save.mutate(conflict)}
-                  >
-                    {t("alerting.editor.conflictOverwrite")}
-                  </button>
-                </div>
+            <Notice tone="danger" role="alert">
+              <p>
+                {t("alerting.editor.conflict", {
+                  name: conflict.updatedByName ?? "",
+                  version: conflict.version,
+                })}
+              </p>
+              <div className="alert-row-actions">
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setDraft(draftFromRule(conflict));
+                    setConflict(null);
+                    save.reset();
+                  }}
+                >
+                  {t("alerting.editor.conflictLoad")}
+                </Button>
+                <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
+                  {t("alerting.editor.conflictOverwrite")}
+                </Button>
               </div>
-            </div>
+            </Notice>
           )}
           {stored?.queryHidden === true ? (
             <p className="alert-note">{t("alerting.editor.queryHidden")}</p>
@@ -408,12 +402,8 @@ function RuleEditor({
             {stored === undefined ? null : (
               <div className="alert-head-fields__meta">
                 <label className="alert-switch-row">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="settings-switch"
+                  <Switch
                     checked={!paused}
-                    aria-checked={!paused}
                     disabled={readOnly}
                     onChange={(event) =>
                       !pause.isPending && pause.mutate(!event.currentTarget.checked)
@@ -435,7 +425,7 @@ function RuleEditor({
           <Step
             number={1}
             title={t("alerting.editor.step.query")}
-            extra={<span className="alert-chip alert-chip--mono">{shapeLabel}</span>}
+            extra={<Tag mono>{shapeLabel}</Tag>}
           >
             {panel === undefined ? null : (
               <p className="alert-muted">
@@ -451,13 +441,9 @@ function RuleEditor({
             panelChanged(draft, panel) ? (
               <div className="alert-note alert-note--row">
                 <span>{t("alerting.editor.panelChanged")}</span>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
-                  onClick={() => update(panelQuery(panel))}
-                >
+                <Button size="small" onClick={() => update(panelQuery(panel))}>
                   {t("alerting.editor.takeQuery")}
-                </button>
+                </Button>
               </div>
             ) : null}
             <div className="alert-grid2">
@@ -531,10 +517,7 @@ function RuleEditor({
                   />
                 )}
                 {fieldError("query") === undefined ? null : (
-                  <p className="field__error" id={`${ids}-query`} role="alert">
-                    <Icon name="alert" />
-                    <span>{fieldError("query")}</span>
-                  </p>
+                  <FieldError id={`${ids}-query`}>{fieldError("query")}</FieldError>
                 )}
               </div>
             )}
@@ -831,13 +814,11 @@ function RuleEditor({
           </Step>
 
           <Step number={5} title={t("alerting.editor.step.notify")}>
-            <fieldset
-              className="alert-fieldset"
-              aria-describedby={
-                fieldError("labels") === undefined ? undefined : `${ids}-labels-error`
-              }
+            <FieldGroup
+              id={`${ids}-labels`}
+              label={t("alerting.editor.labels")}
+              error={fieldError("labels")}
             >
-              <legend className="field__label">{t("alerting.editor.labels")}</legend>
               {draft.labels.map((row, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place
                 <div key={index} className="alert-label-row">
@@ -870,9 +851,9 @@ function RuleEditor({
                     }
                   />
                   {readOnly ? null : (
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    <Button
+                      variant="ghost"
+                      size="small"
                       aria-label={t("alerting.editor.removeLabel", {
                         name: row.key || String(index + 1),
                       })}
@@ -880,32 +861,27 @@ function RuleEditor({
                       onClick={() => update({ labels: draft.labels.filter((_, i) => i !== index) })}
                     >
                       <Icon name="close" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
               {readOnly || draft.labels.length >= MAX_LABELS ? null : (
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => update({ labels: [...draft.labels, { key: "", value: "" }] })}
                 >
                   <Icon name="plus" />
                   {t("alerting.editor.addLabel")}
-                </button>
+                </Button>
               )}
-              {fieldError("labels") === undefined ? null : (
-                <p className="field__error" id={`${ids}-labels-error`} role="alert">
-                  <Icon name="alert" />
-                  <span>{fieldError("labels")}</span>
-                </p>
-              )}
-            </fieldset>
+            </FieldGroup>
             {routingOn ? (
-              <div className="field">
-                <span className="field__label" id={`${ids}-routing-label`}>
-                  {t("alerting.routing.label")}
-                </span>
+              <Field
+                readOnlyValue
+                id={`${ids}-routing`}
+                label={t("alerting.routing.label")}
+                hint={t("alerting.routing.hint")}
+              >
                 <Segmented
                   label={t("alerting.routing.label")}
                   value={draft.routing}
@@ -918,8 +894,7 @@ function RuleEditor({
                     update({ routing: value === "direct" ? "direct" : "policies" })
                   }
                 />
-                <p className="field__hint">{t("alerting.routing.hint")}</p>
-              </div>
+              </Field>
             ) : null}
             {routingOn && draft.routing === "policies" ? (
               <PolicyRoutes
@@ -931,17 +906,14 @@ function RuleEditor({
               />
             ) : (
               <>
-                <fieldset
-                  className="alert-fieldset"
-                  aria-describedby={
-                    fieldError("contactPointIds") === undefined
-                      ? undefined
-                      : `${ids}-contactPointIds-error`
-                  }
+                <FieldGroup
+                  id={`${ids}-contactPointIds-group`}
+                  label={t("alerting.editor.contactPoints", {
+                    max: bounds.maxContactPointsPerRule,
+                  })}
+                  hint={t("alerting.editor.contactPointsHint")}
+                  error={fieldError("contactPointIds")}
                 >
-                  <legend className="field__label">
-                    {t("alerting.editor.contactPoints", { max: bounds.maxContactPointsPerRule })}
-                  </legend>
                   {(points.data ?? []).length === 0 ? (
                     <p className="alert-muted">{t("alerting.editor.noContactPoints")}</p>
                   ) : (
@@ -970,14 +942,7 @@ function RuleEditor({
                       ))}
                     </ul>
                   )}
-                  {fieldError("contactPointIds") === undefined ? null : (
-                    <p className="field__error" id={`${ids}-contactPointIds-error`} role="alert">
-                      <Icon name="alert" />
-                      <span>{fieldError("contactPointIds")}</span>
-                    </p>
-                  )}
-                  <p className="alert-hint">{t("alerting.editor.contactPointsHint")}</p>
-                </fieldset>
+                </FieldGroup>
                 {routingOn ? (
                   <DirectNote
                     orgId={orgId}
@@ -1319,48 +1284,6 @@ function Step({
       </header>
       <div className="alert-step__body">{children}</div>
     </section>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  // The error and the hint describe the control, so a screen reader reads them with it.
-  const describedBy =
-    [error === undefined ? null : `${id}-error`, hint === undefined ? null : `${id}-hint`]
-      .filter((part) => part !== null)
-      .join(" ") || undefined;
-  const control = isValidElement<Record<string, unknown>>(children)
-    ? cloneElement(children, { "aria-describedby": describedBy })
-    : children;
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {control}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
   );
 }
 
