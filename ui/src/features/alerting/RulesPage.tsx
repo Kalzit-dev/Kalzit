@@ -641,6 +641,13 @@ function useRuleMenuEntries() {
     { canWrite, locked, onPause, onDelete }: RuleMenuActions,
   ): ToolbarMenuEntry[] => {
     const entries: ToolbarMenuEntry[] = [];
+    // With the alerting switch on a rule opens to its overview; the editor and its history have
+    // their own addresses (board Redesign089, D9).
+    const overview = switchOn("alerting");
+    const edit = () =>
+      void (overview
+        ? navigate({ to: "/alerting/rules/$ruleId/edit", params: { ruleId: rule.id } })
+        : navigate({ to: "/alerting/rules/$ruleId", params: { ruleId: rule.id } }));
     // A rule whose data source the person may neither read nor query cannot be changed, paused or
     // deleted by them (alerts.datasource_forbidden): only open, silence and history are offered.
     const changeable = canWrite && !rule.queryHidden;
@@ -658,8 +665,7 @@ function useRuleMenuEntries() {
               key: "edit",
               label: t("alerting.rules.menu.edit"),
               icon: "edit",
-              onSelect: () =>
-                void navigate({ to: "/alerting/rules/$ruleId", params: { ruleId: rule.id } }),
+              onSelect: edit,
             },
         {
           key: "duplicate",
@@ -694,7 +700,10 @@ function useRuleMenuEntries() {
       key: "history",
       label: t("alerting.rules.menu.history"),
       icon: "history",
-      onSelect: () => void navigate({ to: "/alerting/history", search: { rule: rule.id } }),
+      onSelect: () =>
+        void (overview
+          ? navigate({ to: "/alerting/rules/$ruleId/history", params: { ruleId: rule.id } })
+          : navigate({ to: "/alerting/history", search: { rule: rule.id } })),
     });
     if (rule.dashboardId !== null) {
       const dashboardId = rule.dashboardId;
