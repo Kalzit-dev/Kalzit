@@ -1,12 +1,13 @@
-# Eigener Telemetrie-Speicher für Kalzit? Entscheidungsgrundlage
+# Eigener Telemetrie-Speicher für Kalzit: Entscheidungsgrundlage und Entscheidungen
 
 Stand: 19.12.2026. Anlass: Frage des Inhabers nach der Marktanalyse vom 19.12.2026 ("Kalzit
 speichert keine Telemetrie selbst, es liest nur. Kommt das bei uns auch noch?"), Antwort im Menü:
-"Eigener Speicher prüfen". Dieser Bericht ist die Grundlage für eine Entscheidung, noch kein Board.
+"Eigener Speicher prüfen". Dieser Bericht war die Grundlage für die Entscheidung; die
+Entscheidungen des Inhabers vom 19.12.2026 stehen in Abschnitt 0. Er ist noch kein Board.
 
 Grundlage für Kalzit: `CLAUDE.md`, `docs/PLAN.md` (Abschnitte 1, 3, 12), der Code auf `main`
 (e4603582a). Grundlage für den Markt: Herstellerdokumentation, GitHub-Repositories und
-Release-Seiten (Quellen in Abschnitt 8, alle am 19.12.2026 abgerufen). Lizenzen und
+Release-Seiten (Quellen in Abschnitt 10, alle am 19.12.2026 abgerufen). Lizenzen und
 Windows-Artefakte stammen aus der GitHub-API (`repos/<repo>` und `releases/latest`) vom selben Tag.
 
 Kennzeichnung: Aussagen über andere Produkte stützen sich auf die verlinkten Quellen. **(ungeprüft)**
@@ -14,6 +15,41 @@ heißt: allgemeines Produktwissen, für diesen Bericht nicht an einer Quelle gep
 **Einschätzung** heißt: eigene Bewertung, keine Tatsache. Alle Aufwände in Personenmonaten (PM)
 sind Einschätzungen für einen erfahrenen Entwickler, einschließlich Tests auf Windows und Linux,
 Doku und Review, ohne Board-Zeit.
+
+---
+
+## 0. Entscheidungen (19.12.2026)
+
+Der Inhaber hat am 19.12.2026 über die Vorlage in Abschnitt 9 entschieden. Wo die Entscheidung
+von der Empfehlung abweicht, ist das vermerkt; Abschnitt 7 (Phasen) ist danach angepasst.
+
+| Nr. | Entscheidung | Gegenüber der Empfehlung |
+|---|---|---|
+| D1 | Mitgelieferter Speicher aus Fremd-Programmen, aus per Standard, keine eigene Engine, auf Windows, Linux **und** Docker. Unter Windows und Linux startet und überwacht Kalzit die Programme selbst. In Docker ist der Standard ein Compose-Aufbau mit den offiziellen Victoria-Containern neben `deploy/docker/compose.*.yaml`; zusätzlich gibt es eine Ein-Container-Variante, in der die Programme im Kalzit-Image liegen und von Kalzit überwacht werden. | wie empfohlen, um Docker erweitert |
+| D2 | VictoriaMetrics, VictoriaLogs, VictoriaTraces | wie empfohlen |
+| D3 | Phase 0 in 0.9.x: VictoriaLogs und VictoriaTraces als lesende Quellen | wie empfohlen |
+| D4 | Alle drei Signale gleichzeitig: Metriken, Logs, Traces | **abweichend** (Empfehlung war Traces und Logs zuerst) |
+| D5 | Phasen 1 und 2 als Teil von M11, neben dem eingebauten Datei-Speicher; kein M12 | **abweichend** (Empfehlung war M12) |
+| D6 | Strukturierte OTel-Logs als `documents`, reine Textzeilen als `frame`, Umwandlung als sichtbarer Schritt | wie empfohlen |
+| D7 | Verschlüsselung im Ruhezustand nur in der Doku (Plattenverschlüsselung); kein Hinweis in Verwaltung. Eingangs-Token bleiben im verschlüsselten Geheimnisspeicher. | **abweichend** (Empfehlung war zusätzlich ein Hinweis in Verwaltung) |
+| D8 | Nicht gefragt, offen. Empfehlung bleibt: nicht jetzt, nur bei Nachfrage. | offen |
+
+Die Entscheidung "kein eigenes Datenbanksystem" (M11) bleibt wahr: Kalzit liefert unveränderte
+Fremd-Programme mit und baut keine Speicher-Engine.
+
+**Antwort auf die Frage des Inhabers "mitgeliefert auch auf Linux/Docker möglich?": ja.** Stand
+19.12.2026 (GitHub-API und Docker-Hub-API, am selben Tag abgefragt):
+
+| Programm | Letzte Version | Linux-Binärdateien (GitHub-Release) | Offizielles Container-Image (Docker Hub) | Lizenz |
+|---|---|---|---|---|
+| VictoriaMetrics | v1.158.0 (07.12.2026) | `linux-amd64`, `linux-arm64` [V1] | `victoriametrics/victoria-metrics:v1.158.0`; amd64, arm64, arm/v7, 386, ppc64le [V6] | Apache-2.0 [V1] |
+| VictoriaLogs | v1.56.0 (11.12.2026) | `linux-amd64`, `linux-arm64` [V2] | `victoriametrics/victoria-logs:v1.56.0`; amd64, arm64, arm/v7, ppc64le [V6] | Apache-2.0 [V2] |
+| VictoriaTraces | v0.13.0 (05.11.2026) | `linux-amd64`, `linux-arm64` [V3] | `victoriametrics/victoria-traces:v0.13.0`; amd64, arm64, arm/v7, ppc64le [V6] | Apache-2.0 [V3] |
+
+Die Images gibt es zusätzlich als Enterprise-Varianten (Tags mit `-enterprise`); Kalzit nutzt nur
+die freien Tags. Für die Ein-Container-Variante werden die Linux-Binärdateien (amd64, arm64) ins
+Kalzit-Image gelegt; für Compose werden die offiziellen Images mit fester Version angegeben
+(Einschätzung zum Vorgehen; Lizenzpflichten siehe F1).
 
 ---
 
@@ -40,9 +76,10 @@ Begründung in drei Sätzen:
   und Traces je ein einzelnes Programm unter Apache-2.0 mit offiziellen Windows-Builds liefert;
   ClickHouse-basierte Stacks (SigNoz, Uptrace, HyperDX/ClickStack) scheitern an Windows.
 
-Empfohlener Weg (Abschnitt 7): Phase 0 sofort klein (VictoriaLogs- und VictoriaTraces-Lesen),
-Phase 1 OTLP-Eingang mit Weiterleitung, Phase 2 gebündelte Speicher; Phase 1 und 2 als neuer
-Meilenstein M12 nach M11.
+Weg nach der Entscheidung (Abschnitte 0 und 7): Phase 0 in 0.9.x (VictoriaLogs- und
+VictoriaTraces-Lesen), Phase 1 OTLP-Eingang für alle drei Signale, Phase 2 mitgelieferte Speicher
+auf Windows, Linux und Docker; Phase 1 und 2 als Teil von M11. (Ursprünglich empfohlen war ein
+neuer Meilenstein M12 und Traces und Logs vor Metriken.)
 
 ---
 
@@ -265,8 +302,8 @@ Kalzit als Grafana-Alternative im Monitoring zu verkaufen. Daraus folgt (Einsch�
 - Die Victoria-Programme verschlüsseln ihre Dateien nach den gelesenen Seiten nicht selbst
   (ungeprüft). Kalzits Geheimnisschlüssel (`KALZIT_SECRETS_KEY`, DPAPI, systemd-Credentials) kann
   deshalb nur Token und Einstellungen schützen, nicht die Telemetrie.
-- Empfehlung: Plattenverschlüsselung (BitLocker, LUKS) in der Doku verlangen und in Verwaltung
-  als Hinweis zeigen; Sicherungen des Speichers mit dem vorhandenen verschlüsselten Archiv
+- Entschieden (D7): Plattenverschlüsselung (BitLocker, LUKS) nur in der Doku verlangen, ohne
+  Hinweis in Verwaltung; Sicherungen des Speichers mit dem vorhandenen verschlüsselten Archiv
   (Sicherungen, 0.7.5) nur auf Wunsch, weil die Mengen groß sind.
 - Option (d) wäre die einzige mit eigener Verschlüsselung; das allein rechtfertigt den Aufwand
   nicht (Einschätzung).
@@ -275,25 +312,33 @@ Kalzit als Grafana-Alternative im Monitoring zu verkaufen. Daraus folgt (Einsch�
 
 ## 7. Empfehlung und Phasen
 
-**Empfehlung:** Option (c) mit der Victoria-Familie, gestuft, aus per Standard, als neuer
-Meilenstein M12 nach M11. Option (d) nicht.
+**Empfehlung:** Option (c) mit der Victoria-Familie, gestuft, aus per Standard. Option (d) nicht.
+Der Inhaber ist dem am 19.12.2026 gefolgt, mit Docker als drittem Weg, allen drei Signalen
+gleichzeitig und M11 statt eines neuen M12 (Abschnitt 0).
 
-| Phase | Inhalt | Aufwand (Einschätzung) | Meilenstein-Vorschlag |
+Phasen nach den Entscheidungen vom 19.12.2026 (Abschnitt 0; alle drei Signale gleichzeitig nach
+D4, Phasen 1 und 2 in M11 nach D5, Docker nach D1):
+
+| Phase | Inhalt | Aufwand (Einschätzung) | Meilenstein |
 |---|---|---|---|
-| 0 | Lesen: neue Quelle VictoriaLogs (LogsQL, Logs als `frame` wie Loki, strukturierte Felder erhalten); Prüfung, dass die Jaeger-Quelle VictoriaTraces liest; Doku "empfohlener Begleit-Stack" | 0,5-1 PM | 0.9.x oder M8-Rest; unabhängig von der Grundsatzentscheidung nützlich |
-| 1 | OTLP-Eingang (HTTP zuerst, gRPC danach) mit Token je Org, Grenzen, Schwärzung, Audit; Weiterleitung an ein konfiguriertes OTLP-Ziel; Verwaltung > Telemetrie-Eingang; Board vorher | 1,5-2,5 PM | M12 Teil 1 |
-| 2 | Gebündelte Speicher: VictoriaMetrics, VictoriaLogs, VictoriaTraces als Kindprozesse; Installer-Option (MSI) und Linux-Paket; Aufbewahrung und Plattengrenze je Server und Org; eingebaute Datenquelle "Kalzit-Telemetrie" je Org; Statusseite; Upgrades mit Kalzit-Versionen | 3-5 PM | M12 Teil 2 |
-| 3 (offen) | Profile (Pyroscope-artig) bräuchten eine fünfte Form und ein Flamegraph-Panel; erst nach Nachfrage | nicht geschätzt | später |
+| 0 | Lesen: neue Quelle VictoriaLogs (LogsQL; strukturierte Logs als `documents`, reine Textzeilen als `frame`, Umwandlung als sichtbarer Schritt nach D6); neue Art oder Prüfung der Jaeger-Quelle für VictoriaTraces (Form `trace`); VictoriaMetrics liest die Prometheus-Quelle schon; Doku "empfohlener Begleit-Stack" | 0,5-1 PM | 0.9.x (D3) |
+| 1 | OTLP-Eingang für Metriken, Logs und Traces gleichzeitig (HTTP zuerst, gRPC danach) mit Token je Org im Geheimnisspeicher, Grenzen, Schwärzung, Audit; Weiterleitung an konfigurierte OTLP-Ziele je Signal; Verwaltung > Telemetrie-Eingang; Board vorher | 2-3 PM | M11 |
+| 2 | Mitgelieferte Speicher, alle drei gleichzeitig: Windows (MSI-Option) und Linux (Paket) mit Kindprozessen unter Kalzits Überwachung; Docker als Compose-Aufbau mit den offiziellen Victoria-Images (Standard) und als Ein-Container-Variante mit den Programmen im Kalzit-Image; Org-Trennung auch für Metriken (F2); Aufbewahrung und Plattengrenze je Server und Org; eingebaute Datenquelle "Kalzit-Telemetrie" je Org; Statusseite; Upgrades mit Kalzit-Versionen; Doku zur Plattenverschlüsselung (D7) | 4-6 PM | M11 |
+| 3 (offen) | Profile (Pyroscope-artig) bräuchten eine fünfte Form und ein Flamegraph-Panel; D8 offen, Empfehlung: nicht jetzt, nur bei Nachfrage | nicht geschätzt | offen |
 
-Warum M12 und nicht M11: M11 enthält schon drei große Teile (Mehrmodell-Quellen, Datei-Speicher,
-volles Zabbix). Der Telemetrie-Speicher teilt mit dem Datei-Speicher das Prinzip "Kalzits eigene
-Daten, Abfragen nur lesend" und sollte dieselben Regeln übernehmen; er kann aber getrennt
-geliefert werden. Wenn der Inhaber den Einstieg wichtiger findet als Mehrmodell-Quellen, kann
-Phase 1 auch als vierter Teil in M11 laufen (D5).
+Folgen der Abweichungen (Einschätzung):
+- D4 (alle drei gleichzeitig): Phase 1 und 2 wachsen gegenüber der ersten Schätzung um etwa
+  0,5 bzw. 1 PM, weil die Org-Trennung für Metriken (F2) nicht nachgelagert werden kann und drei
+  Prozesse von Anfang an getestet werden müssen.
+- D1 mit Docker: Compose-Dateien, die Ein-Container-Variante und deren Tests kommen dazu
+  (in Phase 2 enthalten, etwa 0,5-1 PM).
+- D5 (in M11): M11 hat damit vier Teile (Mehrmodell-Quellen, Datei-Speicher, volles Zabbix,
+  Telemetrie-Speicher). Der Telemetrie-Speicher übernimmt die Regeln des Datei-Speichers ("Kalzits
+  eigene Daten, Abfragen nur lesend"); die Reihenfolge der vier Teile entscheidet der Inhaber zu
+  Beginn von M11 (PLAN Abschnitt 12).
 
 Abgrenzung zur Entscheidung "kein eigenes Datenbanksystem": Mitgelieferte, unveränderte
-Fremd-Programme sind kein eigenes Datenbanksystem (Einschätzung); der Inhaber sollte das trotzdem
-ausdrücklich bestätigen (D1).
+Fremd-Programme sind kein eigenes Datenbanksystem; der Inhaber hat das mit D1 bestätigt.
 
 ---
 
@@ -303,9 +348,8 @@ ausdrücklich bestätigen (D1).
   Programmen (falls Loki/Tempo statt Victoria) zusätzlich Quellangebot. Vor Phase 2 prüfen.
 - **F2 Org-Trennung bei Metriken:** VictoriaMetrics-Einzelknoten ohne Mandanten [V4]. Prozess je
   Org, erzwungenes Label oder Cluster-Modus? Mit Messung im Board entscheiden.
-- **F3 Form der Logs:** Loki-Logs sind heute `frame` mit Log-Zeilen; OpenTelemetry-Logs haben
-  verschachtelte Attribute und Bodies. Bleiben Logs `frame` oder werden strukturierte Logs
-  `documents`? Folgt aus dem Grundsatz "native Form", ändert aber die Log-Panels.
+- **F3 Form der Logs:** entschieden mit D6 (strukturierte Logs `documents`, Textzeilen `frame`).
+  Offen bleibt, wie die vorhandenen Log-Panels `documents` anzeigen; das klärt das Board.
 - **F4 Windows-Dienst:** Die Programme laufen als Kindprozesse des Kalzit-Dienstes; Verhalten bei
   Dienst-Stopp, Update und Absturz unter Windows muss vor dem Board ausprobiert werden. Eine ältere
   Version von VictoriaMetrics nannte Einschränkungen beim Löschen von Snapshots unter Windows
@@ -320,9 +364,10 @@ ausdrücklich bestätigen (D1).
 
 ---
 
-## 9. Entscheidungen für den Inhaber
+## 9. Entscheidungsvorlage für den Inhaber
 
-Jeweils die empfohlene Option zuerst.
+Jeweils die empfohlene Option zuerst. Am 19.12.2026 entschieden: D1 bis D7, siehe Abschnitt 0;
+D8 ist offen.
 
 **D1 Grundsatz: Speichert Kalzit Telemetrie selbst?**
 1. Ja, als optionaler, gebündelter Begleitspeicher aus Fremd-Programmen, aus per Standard; keine
@@ -384,6 +429,7 @@ quickwit-oss/tantivy, open-telemetry/opentelemetry-rust.
 - [V2] VictoriaLogs, Dokumentation, https://docs.victoriametrics.com/victorialogs/ ; Releases, https://github.com/VictoriaMetrics/VictoriaLogs/releases
 - [V3] VictoriaTraces, Dokumentation, https://docs.victoriametrics.com/victoriatraces/ ; Abfragen, https://docs.victoriametrics.com/victoriatraces/querying/ ; Changelog 2025, https://docs.victoriametrics.com/victoriatraces/changelog/changelog_2025/ ; Releases, https://github.com/VictoriaMetrics/VictoriaTraces/releases
 - [V4] VictoriaMetrics, OpenTelemetry-Eingang, https://docs.victoriametrics.com/victoriametrics/integrations/opentelemetry/ ; URL-Beispiele (Cluster mit Mandant), https://docs.victoriametrics.com/url-examples/
+- [V6] Docker Hub, offizielle Images und Tags (Architekturen aus der Docker-Hub-API), https://hub.docker.com/r/victoriametrics/victoria-metrics , https://hub.docker.com/r/victoriametrics/victoria-logs , https://hub.docker.com/r/victoriametrics/victoria-traces
 - [V5] VictoriaMetrics v1.90.0 Release Notes (Windows-Builds), https://github.com/VictoriaMetrics/VictoriaMetrics/releases/tag/v1.90.0
 - [G1] Grafana Labs, Relizenzierung auf AGPLv3, https://grafana.com/blog/2021/04/20/grafana-loki-tempo-relicensing-to-agplv3
 - [G2] Releases: https://github.com/grafana/loki/releases , https://github.com/grafana/tempo/releases , https://github.com/grafana/mimir/releases , https://github.com/grafana/pyroscope/releases

@@ -143,6 +143,8 @@ liefert die Form, die ihr Datenmodell hat; relationale und Zeitreihen-Quellen si
 | Redis | frame bzw. documents (Streams, JSON, Suchtreffer) | eigener RESP-Client mit Positivliste lesender Befehle | M7 |
 | Oracle | frame | `oracle-rs` (reines Rust, kein Oracle Client nötig, daher eingebaut) | M7 |
 | Tempo, Jaeger (Traces) | trace (Spans; Tabelle und Graph als sichtbare Schritte) | HTTP | M7 |
+| VictoriaLogs (Logs, LogsQL) | documents für strukturierte Logs, frame für reine Textzeilen (Umwandlung als sichtbarer Schritt) | HTTP-API, nur lesend | 0.9.x (Entscheidung des Inhabers vom 19.12.2026, Phase 0 in `docs/research/telemetry-storage-2026-12.md`) |
+| VictoriaTraces (Traces) | trace | Jaeger-Abfrage-API über HTTP, nur lesend | 0.9.x (wie VictoriaLogs) |
 | CSV/JSON-Datei, HTTP-JSON | frame bzw. documents | eingebaut | M2 |
 | Zabbix (leicht: Item-Verlauf) | frame | JSON-RPC über die HTTP-Client-Factory, Positivliste lesender Methoden (`apiinfo.version`, `item.get`, `history.get`) | 0.8.6, voll in M11 |
 
@@ -810,7 +812,21 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
       Zabbix-Quelle") ist der leichte erste Schritt dazu: M11 erweitert dieselbe Art und denselben
       Client (`datasources::zabbix::rpc`) um weitere lesende Methoden, statt eine zweite Quelle
       anzulegen.
-    - Board vor dem Bau; die Reihenfolge der drei Teile entscheidet der Inhaber zu Beginn von M11.
+    - Mitgelieferter Telemetrie-Speicher (Entscheidung des Inhabers vom 19.12.2026; Grundlage
+      `docs/research/telemetry-storage-2026-12.md`): Kalzit nimmt OpenTelemetry-Daten (OTLP über
+      HTTP, danach gRPC) über einen eigenen Eingang an, getrennt vom Lese-Weg, mit Eingangs-Token je
+      Organisation (im verschlüsselten Geheimnisspeicher), Grenzen, Schwärzung und Audit, und
+      schreibt Metriken, Logs und Traces gleichzeitig in mitgelieferte, unveränderte Programme der
+      Victoria-Familie (VictoriaMetrics, VictoriaLogs, VictoriaTraces, Apache-2.0). Unter Windows
+      und Linux startet und überwacht Kalzit die Programme selbst; in Docker ist der Standard ein
+      Compose-Aufbau mit den offiziellen Victoria-Containern neben `deploy/docker/compose.*.yaml`,
+      zusätzlich eine Ein-Container-Variante mit den Programmen im Kalzit-Image. Aus per Standard.
+      Gelesen wird nur über die lesenden Quellen (Prometheus, VictoriaLogs, VictoriaTraces), je
+      Organisation als eingebaute Datenquelle; strukturierte Logs als `documents`, reine Textzeilen
+      als `frame`. Kein eigenes Datenbanksystem: Kalzit baut keine Speicher-Engine. Verschlüsselung
+      im Ruhezustand ist Sache der Platte (BitLocker, LUKS) und steht nur in der Doku. Die
+      Lese-Quellen für VictoriaLogs und VictoriaTraces kommen vorab in 0.9.x (Abschnitt 3).
+    - Board vor dem Bau; die Reihenfolge der vier Teile entscheidet der Inhaber zu Beginn von M11.
 
 Jeder Meilenstein endet mit grüner CI auf beiden Plattformen, Doku-Seiten zu jeder neuen Funktion
 und einem Durchgang nach `quality/perfection-pass.md`.
