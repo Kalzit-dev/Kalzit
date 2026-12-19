@@ -253,7 +253,7 @@ export interface TabsSelectItem {
  * The row of tabs as one select (phone audit D1): the chosen tab shows, the list holds every tab
  * with its count. It takes the row's name, so a screen reader hears the same set.
  */
-export function TabsSelect({
+function TabsSelect({
   label,
   value,
   items,
