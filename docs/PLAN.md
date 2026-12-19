@@ -820,7 +820,10 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
       Victoria-Familie (VictoriaMetrics, VictoriaLogs, VictoriaTraces, Apache-2.0). Unter Windows
       und Linux startet und überwacht Kalzit die Programme selbst; in Docker ist der Standard ein
       Compose-Aufbau mit den offiziellen Victoria-Containern neben `deploy/docker/compose.*.yaml`,
-      zusätzlich eine Ein-Container-Variante mit den Programmen im Kalzit-Image. Aus per Standard.
+      zusätzlich eine Ein-Container-Variante mit den Programmen im Kalzit-Image. Die Images sind
+      mit Version und Digest festgelegt und liegen für Installationen ohne Netz als Image-Archiv
+      (`docker load`) bei oder werden in eine lokale Registry gespiegelt; der Speicher lädt zur
+      Laufzeit nichts nach. Aus per Standard.
       Gelesen wird nur über die lesenden Quellen (Prometheus, VictoriaLogs, VictoriaTraces), je
       Organisation als eingebaute Datenquelle; strukturierte Logs als `documents`, reine Textzeilen
       als `frame`. Kein eigenes Datenbanksystem: Kalzit baut keine Speicher-Engine. Verschlüsselung

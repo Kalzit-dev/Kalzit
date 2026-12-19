@@ -50,6 +50,10 @@ Die Images gibt es zusätzlich als Enterprise-Varianten (Tags mit `-enterprise`)
 die freien Tags. Für die Ein-Container-Variante werden die Linux-Binärdateien (amd64, arm64) ins
 Kalzit-Image gelegt; für Compose werden die offiziellen Images mit fester Version angegeben
 (Einschätzung zum Vorgehen; Lizenzpflichten siehe F1).
+Offline-Betrieb: Die Victoria-Images werden mit fester Version und Digest angegeben; für
+Installationen ohne Netz liegen sie als ladbares Image-Archiv (`docker load`) neben den
+Compose-Dateien oder werden in eine lokale Registry gespiegelt. Der Speicher selbst lädt zur
+Laufzeit nie etwas nach.
 
 ---
 
@@ -114,7 +118,7 @@ neuer Meilenstein M12 und Traces und Logs vor Metriken.)
 | Lizenz mit AGPL-3.0 | – | Rust-Crates `opentelemetry-proto`/`prost`/`tonic` Apache-2.0 bzw. MIT [R4] (ungeprüft für prost und tonic) | Victoria Apache-2.0 [V1-V3], Loki/Tempo AGPL-3.0 [G1]: beide verträglich [L1]; getrennter Prozess ohnehin "Zusammenstellung" (Einschätzung) | DataFusion Apache-2.0 [R1], Tantivy MIT [R2], DuckDB MIT [R3]: verträglich |
 | Ein Binary | ja | ja | nein: `kalzit` bleibt ein Binary, die Speicher sind zusätzliche Programme im Paket (je 6-7 MiB gepackt unter Windows [V1-V3]) | ja |
 | Windows | ja | ja | Victoria: offizielle Windows-Builds für alle drei [V1-V3]; ClickHouse: nein [C1] | ja (eigene Arbeit) |
-| Offline | ja | ja, wenn das Ziel lokal ist | ja (Programme im Installer, kein Download zur Laufzeit) | ja |
+| Offline | ja | ja, wenn das Ziel lokal ist | ja (Programme im Installer bzw. Image-Archiv für `docker load`, kein Download zur Laufzeit) | ja |
 | Ressourcen | keine | gering: Puffer im Speicher, Durchsatzgrenzen | mittel; Herstellerangabe: VictoriaLogs bis 30x weniger RAM und 15x weniger Platte als Elasticsearch/Loki [V2] (nicht unabhängig geprüft) | offen, hängt ganz vom Entwurf ab |
 | Aufbewahrung, Verdichtung | – | beim Ziel | in den Programmen: `-retentionPeriod` (Standard 7 Tage bei Logs und Traces), Plattengrenzen, Tages-Partitionen [V2, V3] | alles selbst bauen |
 | Abfragesprachen | wie Quelle | wie Ziel | PromQL/MetricsQL (Metriken), LogsQL (Logs, kein LogQL) [V2], Jaeger-API und Teile der Tempo-Such-API (Traces, kein volles TraceQL) [V3] | selbst gewählt: SQL über DataFusion naheliegend; PromQL/LogQL/TraceQL nachbauen ist groß |
@@ -152,7 +156,11 @@ OTLP-Ziel, z. B. VictoriaMetrics `/opentelemetry/v1/metrics` [V4], VictoriaLogs,
 Kalzit liefert Speicherprogramme mit (Installer-Option unter Windows, zusätzliches Paket unter
 Linux), startet sie als Kindprozesse auf `127.0.0.1` mit Zufallsport, überwacht sie mit dem
 vorhandenen Supervisor-Muster, schreibt über den Eingang aus (b) hinein und legt je Organisation
-eine eingebaute, lesende Datenquelle "Kalzit-Telemetrie" an.
+eine eingebaute, lesende Datenquelle "Kalzit-Telemetrie" an. In Docker (D1, Abschnitt 0) laufen
+die Programme als offizielle Container im Compose-Aufbau oder im Kalzit-Image. Offline-Betrieb: Die Victoria-Images werden mit fester Version und Digest angegeben; für
+Installationen ohne Netz liegen sie als ladbares Image-Archiv (`docker load`) neben den
+Compose-Dateien oder werden in eine lokale Registry gespiegelt. Der Speicher selbst lädt zur
+Laufzeit nie etwas nach.
 
 Kandidaten im Vergleich (Lizenzen und Windows-Artefakte aus der GitHub-API am 19.12.2026):
 
@@ -205,7 +213,7 @@ Pflege.
 
 | Produkt | Speicher | Lizenz | Ein-Programm-Geschichte | Windows-Server |
 |---|---|---|---|---|
-| Grafana mit LGTM | Loki (Logs), Tempo (Traces), Mimir (Metriken), Pyroscope (Profile), je eigener Dienst; Objektspeicher für Produktion (ungeprüft im Detail) | Grafana, Loki, Tempo AGPL-3.0 seit 2021 [G1]; Mimir und Pyroscope AGPL-3.0 [G2] | Jeder Dienst hat einen monolithischen Modus (`-target=all`) [G3]; `grafana/otel-lgtm` bündelt Collector, Prometheus, Tempo, Loki, Pyroscope und Grafana in einem Docker-Image, laut Hersteller für Entwicklung, Demo und Test [G4] | Grafana ja (MSI); Loki und Tempo mit Windows-Build, Mimir ohne [G2] |
+| Grafana mit LGTM | Loki (Logs), Tempo (Traces), Mimir (Metriken), Pyroscope (Profile), je eigener Dienst; Objektspeicher für Produktion (ungeprüft im Detail) | Grafana, Loki, Tempo AGPL-3.0 seit 2021 [G1]; Mimir und Pyroscope AGPL-3.0 [G2] | Mimir hat einen monolithischen Modus (`-target=all`) [G3], für Loki und Tempo gibt es ähnliche Modi (ungeprüft); `grafana/otel-lgtm` bündelt Collector, Prometheus, Tempo, Loki, Pyroscope und Grafana in einem Docker-Image, laut Hersteller für Entwicklung, Demo und Test [G4] | Grafana ja (MSI); Loki und Tempo mit Windows-Build, Mimir ohne [G2] |
 | SigNoz | ClickHouse; eigener OTel Collector schreibt direkt hinein [S2] | MIT, Verzeichnis `ee/` unter eigener Lizenz [S1] | Seit 2025 ein Binary für UI, API, Alertmanager, OpAMP; ClickHouse und Collector bleiben eigene Prozesse [S3] | nein (Linux, Docker, K8s) [S3] |
 | OpenObserve | Parquet (lokal oder Objektspeicher), Metadaten SQLite oder PostgreSQL [O2] | AGPL-3.0 seit 11/2023 (vorher Apache-2.0) [O1]; Enterprise unter EULA, kostenlos bis 50 GB/Tag [O2] | ein Programm in Rust [O1] | ja laut Download-Seite [O2] |
 | Uptrace | ClickHouse für Daten, PostgreSQL für Metadaten [U1] | AGPL-3.0 (vorher BSL) [U1] | Binary für Uptrace selbst, ClickHouse getrennt [U1] | Uptrace-`.exe` vorhanden [U1]; ClickHouse nicht nativ [C1] |
@@ -429,8 +437,8 @@ quickwit-oss/tantivy, open-telemetry/opentelemetry-rust.
 - [V2] VictoriaLogs, Dokumentation, https://docs.victoriametrics.com/victorialogs/ ; Releases, https://github.com/VictoriaMetrics/VictoriaLogs/releases
 - [V3] VictoriaTraces, Dokumentation, https://docs.victoriametrics.com/victoriatraces/ ; Abfragen, https://docs.victoriametrics.com/victoriatraces/querying/ ; Changelog 2025, https://docs.victoriametrics.com/victoriatraces/changelog/changelog_2025/ ; Releases, https://github.com/VictoriaMetrics/VictoriaTraces/releases
 - [V4] VictoriaMetrics, OpenTelemetry-Eingang, https://docs.victoriametrics.com/victoriametrics/integrations/opentelemetry/ ; URL-Beispiele (Cluster mit Mandant), https://docs.victoriametrics.com/url-examples/
-- [V6] Docker Hub, offizielle Images und Tags (Architekturen aus der Docker-Hub-API), https://hub.docker.com/r/victoriametrics/victoria-metrics , https://hub.docker.com/r/victoriametrics/victoria-logs , https://hub.docker.com/r/victoriametrics/victoria-traces
 - [V5] VictoriaMetrics v1.90.0 Release Notes (Windows-Builds), https://github.com/VictoriaMetrics/VictoriaMetrics/releases/tag/v1.90.0
+- [V6] Docker Hub, offizielle Images und Tags (Architekturen aus der Docker-Hub-API), https://hub.docker.com/r/victoriametrics/victoria-metrics , https://hub.docker.com/r/victoriametrics/victoria-logs , https://hub.docker.com/r/victoriametrics/victoria-traces
 - [G1] Grafana Labs, Relizenzierung auf AGPLv3, https://grafana.com/blog/2021/04/20/grafana-loki-tempo-relicensing-to-agplv3
 - [G2] Releases: https://github.com/grafana/loki/releases , https://github.com/grafana/tempo/releases , https://github.com/grafana/mimir/releases , https://github.com/grafana/pyroscope/releases
 - [G3] Grafana Mimir, Deployment modes, https://grafana.com/docs/mimir/latest/references/architecture/deployment-modes/
