@@ -10,7 +10,7 @@
     "page": "alert history",
     "width": 360,
     "rule": "scroll-in-scroll",
-    "element": "div.page > nav.alert-tabs.tabs",
+    "element": "div.page > nav.tabs.alert-tabs",
     "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (149 px) inside the page, which scrolls the same way (49 px); the page grows by div.alert-timeline__axis > span (light)"
   },
   {
@@ -22,24 +22,10 @@
   },
   {
     "page": "alert rules",
-    "width": 1280,
-    "rule": "ring-partial",
-    "element": "label.alert-search > input.input",
-    "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "alert rules",
     "width": 1500,
     "rule": "edge-misaligned",
     "element": "div.shell__content > div.page",
     "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "alert rules",
-    "width": 1500,
-    "rule": "ring-partial",
-    "element": "label.alert-search > input.input",
-    "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
   },
   {
     "page": "alert rules",
@@ -50,13 +36,6 @@
   },
   {
     "page": "alert rules",
-    "width": 2560,
-    "rule": "ring-partial",
-    "element": "label.alert-search > input.input",
-    "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "alert rules",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "div.shell__content > div.page",
@@ -64,24 +43,10 @@
   },
   {
     "page": "alert rules",
-    "width": 360,
-    "rule": "ring-partial",
-    "element": "label.alert-search > input.input",
-    "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "alert rules",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "div.shell__content > div.page",
     "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "alert rules",
-    "width": 900,
-    "rule": "ring-partial",
-    "element": "label.alert-search > input.input",
-    "reason": "seed 2026-12-15 (GS-2); the focus ring leaves out svg.icon beside it: left (20 px)"
   },
   {
     "page": "contact points",
