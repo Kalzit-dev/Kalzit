@@ -47,6 +47,8 @@ export interface FakeAlertingState {
   hiddenGroups: number;
   /** The requests to the policy routes, for checking what was sent. */
   policyRequests: { method: string; route: string; body: Record<string, unknown> }[];
+  /** The instances' labels a route check by rule answers with; by default the rule's name. */
+  ruleInstanceLabels: Record<string, Record<string, string>[]>;
   /** What a contact point's test answers. */
   contactTest: Record<string, unknown>;
   /** The bodies of contact point saves (`PUT`), for checking what was sent. */
@@ -202,6 +204,7 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
     groups: [],
     hiddenGroups: 0,
     policyRequests: [],
+    ruleInstanceLabels: {},
     contactTest: { ok: true, result: "ok", durationMs: 12 },
     contactSaves: [],
     contactFormTests: [],
@@ -449,7 +452,9 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
           const root = buildTree(parsedPolicies());
           const sets: Record<string, string>[] = Array.isArray(body.labels)
             ? (body.labels as Record<string, string>[])
-            : [{ alertname: String(state.rules.find((rule) => rule.id === body.ruleId)?.name) }];
+            : (state.ruleInstanceLabels[String(body.ruleId)] ?? [
+                { alertname: String(state.rules.find((rule) => rule.id === body.ruleId)?.name) },
+              ]);
           return json(200, {
             items: sets.map((labels) => ({
               labels,

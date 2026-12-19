@@ -815,6 +815,7 @@
   "alerting.policyTree.placeholder": "team=lager, severity=kritisch",
   "alerting.policyTree.checking": "Der Weg wird geprüft…",
   "alerting.policyTree.noWay": "Keine Richtlinie nimmt diese Labels.",
+  "alerting.policyTree.firstOf": "Erste von {count} Instanzen.",
   "alerting.policyTree.stepRoot": "nimmt alles.",
   "alerting.policyTree.stepRootOn": "nimmt alles, prüft die Unterrichtlinien.",
   "alerting.policyTree.stepMatch": "passt auf {matchers}.",

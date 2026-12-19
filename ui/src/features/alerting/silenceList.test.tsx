@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
-import { leftText, spanParts, startsInText } from "./silenceModel";
+import { leftText, silenceEndsAt, spanParts, startsInText, useMinuteClock } from "./silenceModel";
 import { FAKE_STATUS_ON } from "./test/fakeAlerting";
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
@@ -62,6 +62,30 @@ describe("the time left of a silence (board Redesign089, frame 14)", () => {
     expect(leftText(de, DAY)).toBe("noch 1 Tag");
     expect(startsInText(de, 4 * DAY)).toBe("beginnt in 4 Tagen");
     expect(startsInText(t, 45 * MINUTE)).toBe("starts in 45 min");
+  });
+});
+
+describe("the end of a new silence", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("counts a relative duration from saving, and keeps a typed end", () => {
+    expect(silenceEndsAt("3600", Number.NaN, 1_000_000)).toBe(1_000_000 + HOUR);
+    expect(silenceEndsAt("86400", Number.NaN, 5 * HOUR)).toBe(5 * HOUR + DAY);
+    expect(silenceEndsAt("until", 42 * HOUR, 5 * HOUR)).toBe(42 * HOUR);
+    expect(silenceEndsAt("until", Number.NaN, 5 * HOUR)).toBeNaN();
+  });
+
+  it("moves the dialog's clock on every minute", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-19T10:00:00Z"));
+    const { result } = renderHook(() => useMinuteClock());
+    const start = result.current;
+    act(() => vi.advanceTimersByTime(59_000));
+    expect(result.current).toBe(start);
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(result.current).toBe(start + MINUTE);
+    act(() => vi.advanceTimersByTime(10 * MINUTE));
+    expect(result.current).toBe(start + 11 * MINUTE);
   });
 });
 
@@ -161,12 +185,22 @@ describe("the silences with the alerting switch (board Redesign089, frame 14)", 
     await waitFor(() => expect(why.getAttribute("aria-invalid")).toBe("true"));
     expect(within(dialog).getByText(t("alerting.reason.alerts.comment_required"))).toBeTruthy();
     await user.type(why, "Umzug");
-    await user.click(within(dialog).getByRole("button", { name: t("alerting.silences.save") }));
-    await waitFor(() => expect(server.areas.alerting.silences).toHaveLength(1));
+    // The dialog stood open for 20 minutes: "1 Stunde" still means an hour from saving.
+    const later = Date.now() + 20 * MINUTE;
+    vi.useFakeTimers({ toFake: ["Date"], now: later });
+    try {
+      await user.click(within(dialog).getByRole("button", { name: t("alerting.silences.save") }));
+      await waitFor(() => expect(server.areas.alerting.silences).toHaveLength(1));
+    } finally {
+      vi.useRealTimers();
+    }
     expect(server.areas.alerting.silences[0]).toMatchObject({
       matchers: [{ label: "team", op: "=", value: "lager" }],
       comment: "Umzug",
     });
+    const endsAt = server.areas.alerting.silences[0]?.endsAt as number;
+    expect(endsAt - later).toBeGreaterThanOrEqual(HOUR);
+    expect(endsAt - later).toBeLessThan(HOUR + 5_000);
   });
 
   it("keeps the old list and dialog without the switch", async () => {

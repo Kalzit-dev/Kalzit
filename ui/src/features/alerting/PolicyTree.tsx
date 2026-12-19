@@ -129,6 +129,27 @@ export interface PolicyTreeRowProps {
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
 }
 
+/**
+ * The tree indents at most four levels (board Redesign089, frames 16 and 18); the server allows
+ * up to 20 below the root (`alerting.max_policy_depth`, server/src/settings.rs).
+ */
+export const SHOWN_DEPTH = 4;
+
+/**
+ * The way down to a policy deeper than the indented levels, "Standard › … › Lager › Nachts":
+ * the root, then its parent and itself. Null for a policy the indent shows.
+ */
+export function pathLine(node: PolicyNode): string | null {
+  if (node.depth <= SHOWN_DEPTH) return null;
+  const names: string[] = [];
+  for (let at: PolicyNode | null = node; at !== null; at = at.parent) {
+    names.unshift(at.policy.name);
+  }
+  const root = names[0] ?? "";
+  const parent = names[names.length - 2] ?? "";
+  return [root, "…", parent, node.policy.name].join(" › ");
+}
+
 /** One policy of the tree: name with its line, what it matches, whom it notifies, its menu. */
 export function PolicyTreeRow(props: PolicyTreeRowProps) {
   const { t } = useI18n();
@@ -139,6 +160,7 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
   const position = (node.parent?.children.indexOf(node) ?? 0) + 1;
   const contacts = effectiveContactPoints(node);
   const line = timingSentence(t, node, points);
+  const path = pathLine(node);
   return (
     <div
       ref={props.rowRef}
@@ -150,7 +172,7 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
       aria-label={policy.name}
       tabIndex={props.tabbable ? 0 : -1}
       className="policy-tree__row"
-      data-depth={Math.min(node.depth, 6)}
+      data-depth={Math.min(node.depth, SHOWN_DEPTH + 1)}
       data-way={props.way === "none" ? undefined : props.way}
       data-dragging={props.dragging || undefined}
       {...props.menuRow}
@@ -192,6 +214,7 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
             {props.way === "end" ? <Tag>{t("alerting.policyTree.end")}</Tag> : null}
             {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
           </span>
+          {path === null ? null : <span className="policy-tree__path">{path}</span>}
           {line === "" ? null : <span className="policy-tree__sub">{line}</span>}
         </span>
       </span>
@@ -252,7 +275,8 @@ function waysOf(root: PolicyNode, item: CheckedInstance): CheckedWays {
 }
 
 /**
- * What "Weg prüfen" found for the chosen rule or the typed labels: the first instance's ways.
+ * What "Weg prüfen" found for the chosen rule or the typed labels: the first instance's ways, and
+ * how many instances there are (the card says it shows the first of them).
  * Null while nothing is chosen or typed, or the answer is on its way.
  */
 export function useCheckedWays(
@@ -260,7 +284,7 @@ export function useCheckedWays(
   root: PolicyNode | null,
   rule: Rule | undefined,
   text: string,
-): { ways: CheckedWays | null; error: unknown; truncated: boolean } {
+): { ways: CheckedWays | null; error: unknown; truncated: boolean; count: number } {
   const typed = useDebounced(parseLabelText(text), 300);
   const hasTyped = Object.keys(typed).length > 0;
   // A stored rule's instances are checked on the server, which has their labels; a rule without
@@ -285,6 +309,8 @@ export function useCheckedWays(
     ways: root === null || first === undefined ? null : waysOf(root, first),
     error: answer.isError ? answer.error : null,
     truncated: answer.data?.truncated === true,
+    // How many instances the answer holds; the ways shown are the first one's.
+    count: answer.data?.items.length ?? 0,
   };
 }
 
@@ -359,7 +385,12 @@ export function PathCheck({
               )}
             </Hint>
           ) : (
-            <WaySentences ways={ways} points={points} />
+            <>
+              {checked.count > 1 ? (
+                <Hint>{t("alerting.policyTree.firstOf", { count: checked.count })}</Hint>
+              ) : null}
+              <WaySentences ways={ways} points={points} />
+            </>
           )}
           {checked.truncated ? <Hint>{t("alerting.routing.truncated")}</Hint> : null}
         </div>

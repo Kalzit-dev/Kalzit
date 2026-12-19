@@ -141,6 +141,8 @@
     --space-16: 4rem;
     /* Half a step, between the rows of the navigation. */
     --space-half: 0.125rem;
+    /* One level of a tree on a phone (the policy tree, board Redesign089 frame 18): 18 px. */
+    --space-tree-step-phone: calc(var(--space-4) + var(--space-half));
 
     --border-width: 1px;
     /* Strokes drawn with borders that must read as a line, such as a disclosure chevron. */

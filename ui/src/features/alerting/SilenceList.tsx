@@ -49,8 +49,10 @@ import {
   matcherProblem,
   matcherText,
   PREVIEW_DELAY_MS,
+  silenceEndsAt,
   startsInText,
   useDebounced,
+  useMinuteClock,
 } from "./silenceModel";
 import "./silenceList.css";
 
@@ -265,8 +267,9 @@ export function SilenceDialogRedesign({
   const [until, setUntil] = useState(() => wallInput(Date.now() + 86_400_000));
   const [comment, setComment] = useState("");
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [now] = useState(() => Date.now());
-  const endsAt = duration === "until" ? inputTime(until) : now + Number(duration) * 1000;
+  const now = useMinuteClock();
+  // The hint's end, from the clock; the saved one is worked out again at the click (submit).
+  const endsAt = silenceEndsAt(duration, inputTime(until), now);
   const filled = matchers.filter((m) => m.label.trim() !== "");
   const valid = filled.filter((m) => !matcherProblem(m));
   // A new value only when the conditions really changed, then after a short pause in typing.
@@ -279,10 +282,10 @@ export function SilenceDialogRedesign({
   });
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (end: number) =>
       createSilence(orgId, {
         matchers: valid.map((m) => ({ ...m, label: m.label.trim() })),
-        endsAt,
+        endsAt: end,
         comment: comment.trim(),
       }),
     onSuccess: async () => {
@@ -300,7 +303,10 @@ export function SilenceDialogRedesign({
       setProblem({ field: "what", text: t("alerting.reason.alerts.matchers_invalid") });
       return;
     }
-    if (!Number.isFinite(endsAt) || endsAt <= Date.now() || endsAt - now > MAX_DAYS * 86_400_000) {
+    // "1 Stunde" means an hour from saving, however long the dialog stood open.
+    const savedAt = Date.now();
+    const end = silenceEndsAt(duration, inputTime(until), savedAt);
+    if (!Number.isFinite(end) || end <= savedAt || end - savedAt > MAX_DAYS * 86_400_000) {
       setProblem({ field: "howLong", text: t("alerting.reason.alerts.silence_window_invalid") });
       return;
     }
@@ -310,7 +316,7 @@ export function SilenceDialogRedesign({
       return;
     }
     setProblem(null);
-    save.mutate();
+    save.mutate(end);
   }
 
   const errorAt = (field: Problem["field"]) =>
