@@ -88,11 +88,14 @@
     gap: var(--space-2);
   }
 
+  .rule-list__phone-title {
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
   .rule-list__phone-name {
     color: var(--text);
-    font-weight: var(--font-weight-medium);
     text-decoration: none;
-    overflow-wrap: anywhere;
   }
 
   .rule-list__phone-name::after {

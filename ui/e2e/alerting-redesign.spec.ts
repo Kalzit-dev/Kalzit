@@ -1,17 +1,9 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { Api, fixturesDir, unique } from "./support/api";
-import {
-  CLOSE_LABELS,
-  judgeGlitches,
-  measureGlitches,
-  WRAP_MAX_ITEMS,
-  WRAP_MIN_WIDTH,
-  WRAP_SHORT_LABEL,
-} from "./support/glitch-rules";
 import { t } from "./support/i18n";
-import { judge, measureLayout } from "./support/layout-rules";
-import { findOverflow } from "./support/overflow";
+import { PHONE_CONTEXT } from "./support/layout-rules";
+import { expectPhoneClean } from "./support/phoneClean";
 import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
@@ -297,40 +289,14 @@ test("without the switch a rule's address keeps the editor and the new ones lead
  * The new screens at a phone's width (phone gate rules of #712): nothing runs past the window,
  * and the layout and glitch rules find nothing on them.
  */
-async function expectPhoneClean(page: Page, width: number): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  });
-  const overflow = await findOverflow(page);
-  expect(overflow.offenders, `overflow at ${width} px`).toEqual([]);
-  expect(judge(await page.evaluate(measureLayout)), `layout rules at ${width} px`).toEqual([]);
-  const glitches = judgeGlitches(
-    await page.evaluate(measureGlitches, {
-      width,
-      closeLabels: CLOSE_LABELS,
-      volatile: ".help-tip",
-      wrapMinWidth: WRAP_MIN_WIDTH,
-      wrapMaxItems: WRAP_MAX_ITEMS,
-      wrapShortLabel: WRAP_SHORT_LABEL,
-    }),
-  );
-  // The sidebar's pin button edge (GS-26 in docs/quality/ui/glitch-sweep-2026-12-15.md) shows on
-  // every page; it is the shell's, not these screens', and is fixed by FB-7 (#725). Remove this
-  // exclusion when #725 lands.
-  const own = glitches.filter(
-    (finding) =>
-      !(
-        finding.rule === "edge-misaligned" &&
-        finding.element === "nav.shell__nav > section.shell__pins"
-      ),
-  );
-  expect(own, `glitch rules at ${width} px`).toEqual([]);
-}
 
 for (const width of [360, 390]) {
   test.describe(`a rule's overview at ${width} px`, () => {
-    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    test.use({
+      viewport: { width, height: 800 },
+      reducedMotion: "reduce",
+      ...(width < 768 ? PHONE_CONTEXT : {}),
+    });
 
     test("fits the phone on both tabs", async ({ page }) => {
       const sourceId = await optedInSource(unique("Alerting Telefon"));
@@ -345,6 +311,45 @@ for (const width of [360, 390]) {
       await page.goto(`/alerting/rules/${ruleId}/history`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+    });
+
+    test("the list in one column, the rule's actions and its evaluation at the lower edge", async ({
+      page,
+    }) => {
+      const sourceId = await optedInSource(unique("Alerting Telefon Liste"));
+      const name = unique("Umsatz West, Telefon");
+      const ruleId = await createRule(name, sourceId, 300);
+      await enableSwitches(page, "alerting");
+      await signInOwner(page);
+
+      // Frame 18: one column, no table; the row opens the overview.
+      await page.goto("/alerting");
+      await page.getByRole("searchbox", { name: t("alerting.rules.search") }).fill(name);
+      const list = page.getByRole("list", { name: t("alerting.tab.rules"), exact: true });
+      await expect(list.getByRole("link", { name })).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(0);
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await list.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(new RegExp(`/alerting/rules/${ruleId}$`));
+
+      // The overview: Stummschalten and Bearbeiten in the bar at the lower edge.
+      const bar = page.getByRole("region", { name: t("alerting.overview.actions") });
+      await expect(bar.getByRole("link", { name: t("alerting.rules.silence") })).toBeVisible();
+      await bar.getByRole("link", { name: t("alerting.overview.edit") }).click();
+      await expect(page).toHaveURL(new RegExp(`/alerting/rules/${ruleId}/edit$`));
+
+      // The editor: "Jetzt auswerten" beside Save, the result as a sheet from below (D17).
+      const save = page.getByRole("region", { name: t("common.saveBar.label") });
+      await save.getByRole("button", { name: t("alerting.preview.run") }).click();
+      const sheet = page.getByRole("dialog", { name: t("alerting.preview.title") });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByText(t("alerting.preview.idle"))).toHaveCount(0);
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await sheet.getByRole("button", { name: t("common.dialog.close") }).click();
+      await expect(sheet).toHaveCount(0);
       await expectPhoneClean(page, width);
     });
   });
@@ -418,7 +423,11 @@ test("a new rule has the bar from the start with “Regel anlegen”", async ({ 
 
 for (const width of [360, 390]) {
   test.describe(`the rule editor at ${width} px`, () => {
-    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    test.use({
+      viewport: { width, height: 800 },
+      reducedMotion: "reduce",
+      ...(width < 768 ? PHONE_CONTEXT : {}),
+    });
 
     test("fits the phone, with and without the bar to save", async ({ page }) => {
       const sourceId = await optedInSource(unique("Alerting Editor Telefon"));
@@ -527,7 +536,11 @@ test("without the switch the silences keep their dialog with Cancel", async ({ p
 
 for (const width of [360, 390, 1280]) {
   test.describe(`the silences at ${width} px`, () => {
-    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    test.use({
+      viewport: { width, height: 800 },
+      reducedMotion: "reduce",
+      ...(width < 768 ? PHONE_CONTEXT : {}),
+    });
 
     test("fit the window, the list and the open dialog", async ({ page }) => {
       await createSilence(unique("Wartung am Lagerserver, Ticket BETR-212"), "lager-telefon");
@@ -645,7 +658,11 @@ test("without the switch the contact points keep their dialog and the new addres
 
 for (const width of [360, 390, 1280]) {
   test.describe(`the contact points at ${width} px`, () => {
-    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    test.use({
+      viewport: { width, height: 800 },
+      reducedMotion: "reduce",
+      ...(width < 768 ? PHONE_CONTEXT : {}),
+    });
 
     test("fit the window, the list and a contact point's page with its bar", async ({ page }) => {
       const name = unique("Bereitschaft Telefon");
@@ -732,7 +749,11 @@ test("a rule's way leads to the route check with the rule filled in", async ({ p
 
 for (const width of [360, 390, 1280]) {
   test.describe(`the policies at ${width} px`, () => {
-    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    test.use({
+      viewport: { width, height: 800 },
+      reducedMotion: "reduce",
+      ...(width < 768 ? PHONE_CONTEXT : {}),
+    });
 
     test("fit the window, the tree with its check and a policy's page", async ({ page }) => {
       const name = unique("Telefon");

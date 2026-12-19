@@ -120,12 +120,15 @@ function ContactRow({ point, ...props }: ContactPointListProps & { point: Contac
       <TableCell>
         <span className="contact-list__lines">
           <span className="contact-list__title">
-            <Link
-              to="/alerting/contact-points/$contactPointId"
-              params={{ contactPointId: point.id }}
-            >
-              {point.name}
-            </Link>
+            {/* In a span of its own, so the link stays a link in text (WCAG 2.5.8). */}
+            <span>
+              <Link
+                to="/alerting/contact-points/$contactPointId"
+                params={{ contactPointId: point.id }}
+              >
+                {point.name}
+              </Link>
+            </span>
             {point.tlsSkipVerify === true ? (
               <Tag title={t("alerting.contact.tlsSkipBadgeTitle")}>
                 {t("alerting.contact.tlsSkipBadge")}

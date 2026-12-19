@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
 import { t } from "./support/i18n";
+import { PHONE_CONTEXT } from "./support/layout-rules";
+import { expectPhoneClean } from "./support/phoneClean";
 import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
@@ -176,3 +178,49 @@ test("the preview is a tab with the PDF on the page, and the runs keep the form'
     .click();
   await expect(page.getByRole("dialog", { name: t("dashboards.leave.title") })).toBeVisible();
 });
+
+for (const width of [360, 390]) {
+  test.describe(`the reports at ${width} px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce", ...PHONE_CONTEXT });
+
+    test("two lines a report, the runs as lines, the preview without an embedded PDF", async ({
+      page,
+    }) => {
+      const title = unique("Umsatz Telefon");
+      const dashboardId = await salesDashboard(title);
+      const recipient = await owner.createMember(unique("Rita Telefon"), "viewer");
+      const name = unique("Wochenumsatz Telefon");
+      const reportId = await createReport(name, dashboardId, recipient.id);
+      await enableSwitches(page, "reports");
+      await signInOwner(page);
+
+      // Frame 9: one column of reports, no table.
+      await page.goto("/reports");
+      const list = page.getByRole("list", { name: t("reports.title"), exact: true });
+      await expect(list.getByRole("link", { name })).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(0);
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+
+      // The editor: the sentence above the first section, the bar at the lower edge.
+      await list.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(new RegExp(`/reports/${reportId}$`));
+      await page.getByLabel(t("reports.description"), { exact: true }).fill("Telefon");
+      await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await page.getByRole("button", { name: t("common.saveBar.discard") }).click();
+
+      // The preview: the file with "Öffnen", no embedded PDF (D4).
+      await page.goto(`/reports/${reportId}/preview`);
+      await expect(page.getByRole("link", { name: t("reports.preview.open") })).toBeVisible();
+      await expect(page.locator("iframe")).toHaveCount(0);
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+
+      await page.goto(`/reports/${reportId}/runs`);
+      await expect(page.getByText(t("reports.runs.none"), { exact: true })).toBeVisible();
+      await expectPhoneClean(page, width);
+    });
+  });
+}

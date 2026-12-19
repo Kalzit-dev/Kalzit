@@ -199,6 +199,14 @@
       font-size: var(--font-size-sm);
     }
 
+    /* A policy's name is as large as a finger needs on a phone (phone audit D6). */
+    .policy-tree__title > a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--size-touch-target);
+      min-inline-size: var(--size-touch-target);
+    }
+
     /* 18 px a level on a phone (frame 18), at most four levels deep. */
     .policy-tree__row[data-depth="1"] .policy-tree__name {
       padding-inline-start: var(--space-tree-step-phone);

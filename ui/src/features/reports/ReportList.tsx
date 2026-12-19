@@ -259,13 +259,16 @@ function PhoneReportRow({ report, ...props }: ReportListProps & { report: Report
     >
       <div className="report-list__phone">
         <span className="report-list__title">
-          <Link
-            to="/reports/$reportId"
-            params={{ reportId: report.id }}
-            className="report-list__phone-name"
-          >
-            {report.name}
-          </Link>
+          {/* In a span of its own, so the link stays a link in text (WCAG 2.5.8). */}
+          <span>
+            <Link
+              to="/reports/$reportId"
+              params={{ reportId: report.id }}
+              className="report-list__phone-name"
+            >
+              {report.name}
+            </Link>
+          </span>
           {report.suspended !== null ? (
             <StateLabel state="suspended" />
           ) : report.paused ? (

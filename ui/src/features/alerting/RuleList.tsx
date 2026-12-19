@@ -388,13 +388,16 @@ function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
             </>
           )}
         </span>
-        <Link
-          to="/alerting/rules/$ruleId"
-          params={{ ruleId: rule.id }}
-          className="rule-list__phone-name"
-        >
-          {rule.name}
-        </Link>
+        {/* In a span of its own, so the link stays a link in text (WCAG 2.5.8). */}
+        <span className="rule-list__phone-title">
+          <Link
+            to="/alerting/rules/$ruleId"
+            params={{ ruleId: rule.id }}
+            className="rule-list__phone-name"
+          >
+            {rule.name}
+          </Link>
+        </span>
         <span className="rule-list__sub">{problem ?? facts.join(" · ")}</span>
       </div>
     </Row>

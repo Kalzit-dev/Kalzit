@@ -777,13 +777,6 @@
     "reason": "seed 2026-12-18 (M-19); 292 px x 36 px (\"Tooltip\"), under 44 x 44 px (light)"
   },
   {
-    "page": "new report",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.alert-seg__item",
-    "reason": "seed 2026-12-18 (M-19); 123 px x 26 px (\"Whole dashboard\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "notification policies",
     "width": 360,
     "rule": "tap-target-tiny",
@@ -880,13 +873,6 @@
     "rule": "tap-target-tiny",
     "element": "th.prov-name > a",
     "reason": "seed 2026-12-18 (M-20); 73 px x 16 px (\"Aus Dateien\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "report",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.alert-chip__remove.target-pad",
-    "reason": "seed 2026-12-18 (M-19); 24 px x 24 px (\"Remove Olga Owner\"), under 44 x 44 px (light)"
   },
   {
     "page": "role",

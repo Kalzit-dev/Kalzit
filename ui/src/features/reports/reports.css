@@ -324,6 +324,21 @@
     color: var(--text);
   }
 
+  /*
+   * On a phone the report's choices and a recipient's remove button are as large as a finger
+   * needs (frame 9: tap targets 44 px; phone audit D6).
+   */
+  @media (width < 48rem) {
+    .report-form .alert-seg__item {
+      min-block-size: var(--size-touch-target);
+    }
+
+    .report-chip .alert-chip__remove {
+      min-block-size: var(--size-touch-target);
+      min-inline-size: var(--size-touch-target);
+    }
+  }
+
   .report-recipients__add {
     display: flex;
     gap: var(--space-2);

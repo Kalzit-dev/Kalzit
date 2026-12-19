@@ -1144,7 +1144,6 @@ function RuleEditor({
             extra={
               phone ? (
                 <Button
-                  icon="refresh"
                   aria-disabled={source === undefined || undefined}
                   onClick={() => source !== undefined && setSheet(true)}
                 >
@@ -1156,8 +1155,9 @@ function RuleEditor({
             saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
             saving={save.isPending}
             onSave={() => !save.isPending && submit()}
+            // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
             onDiscard={
-              stored === undefined
+              stored === undefined || phone
                 ? undefined
                 : () => {
                     setDraft(initial);
