@@ -6,6 +6,8 @@ import type { CertificateOffer } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
@@ -13,12 +15,12 @@ import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TableScroll } from "../../components/Table";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { showToast } from "../../lib/toasts";
 import { useCurrentOrg } from "../../org/useOrg";
-import { ConfirmDialog, Dialog } from "../admin/components/Dialog";
 import { errorReason } from "../datasources/reasons";
 import { TrustCertificateDialog, TrustedCertificateRow } from "../datasources/TrustCertificate";
 import {
@@ -172,14 +174,10 @@ export function ContactPointsPage() {
       actions={
         canContacts ? (
           <PageActions>
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setEditing({ point: null })}
-            >
+            <Button variant="primary" onClick={() => setEditing({ point: null })}>
               <Icon name="plus" />
               {t("alerting.contact.add")}
-            </button>
+            </Button>
           </PageActions>
         ) : null
       }
@@ -190,7 +188,9 @@ export function ContactPointsPage() {
           <span>{t("alerting.contact.readOnly")}</span>
         </p>
       )}
-      {points.isError ? <p className="field__error">{alertingErrorText(t, points.error)}</p> : null}
+      {points.isError ? (
+        <FieldError announce={false}>{alertingErrorText(t, points.error)}</FieldError>
+      ) : null}
       {failed.map((point) => (
         <p key={point.id} className="alert-alarm" role="status">
           <span>
@@ -250,16 +250,11 @@ export function ContactPointsPage() {
                         <span className="alert-sub">{contactSummary(t, point)}</span>
                       </td>
                       <td {...STACK_ROLES.cell} data-label={t("alerting.contact.column.kind")}>
-                        <span className="alert-chip">
-                          {t(`alerting.contact.kind.${point.kind}`)}
-                        </span>
+                        <Tag>{t(`alerting.contact.kind.${point.kind}`)}</Tag>
                         {point.tlsSkipVerify === true ? (
-                          <span
-                            className="alert-chip"
-                            title={t("alerting.contact.tlsSkipBadgeTitle")}
-                          >
+                          <Tag title={t("alerting.contact.tlsSkipBadgeTitle")}>
                             {t("alerting.contact.tlsSkipBadge")}
-                          </span>
+                          </Tag>
                         ) : null}
                       </td>
                       {/* The last delivery is answered with `alerts:contacts` only. */}
@@ -335,7 +330,7 @@ export function ContactPointsPage() {
           if (confirmTest !== null) test.mutate(confirmTest);
           setConfirmTest(null);
         }}
-        onClose={() => setConfirmTest(null)}
+        onCancel={() => setConfirmTest(null)}
       >
         {t("alerting.jira.testText")}
       </ConfirmDialog>
@@ -365,7 +360,7 @@ export function ContactPointsPage() {
         busy={remove.isPending}
         error={remove.isError ? deleteErrorText(t, remove.error) : null}
         onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(null);
           remove.reset();
         }}
@@ -660,15 +655,13 @@ function ContactPointDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={point === null ? t("alerting.contact.newTitle") : point.name}
       onClose={onClose}
       footer={
         <>
           {point === null ? null : (
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
               aria-disabled={test.isPending || undefined}
               onClick={() =>
                 !test.isPending && (kind === "jira" ? setConfirmTest(true) : test.mutate())
@@ -681,20 +674,17 @@ function ContactPointDialog({
                     ? "alerting.jira.test"
                     : "alerting.contact.test",
               )}
-            </button>
+            </Button>
           )}
           <span className="alert-spacer" />
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("alerting.editor.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
+          <Button onClick={onClose}>{t("alerting.editor.cancel")}</Button>
+          <Button
+            variant="primary"
             aria-disabled={save.isPending || undefined}
             onClick={() => !save.isPending && submit()}
           >
             {t("alerting.editor.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -718,7 +708,7 @@ function ContactPointDialog({
             setConfirmTest(false);
             test.mutate();
           }}
-          onClose={() => setConfirmTest(false)}
+          onCancel={() => setConfirmTest(false)}
         >
           {t("alerting.jira.testText")}
         </ConfirmDialog>
@@ -732,36 +722,25 @@ function ContactPointDialog({
             </span>
           </p>
         ) : null}
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-name`}>
-            {t("alerting.editor.name")}
-          </label>
-          <input
-            id={`${ids}-name`}
-            className="input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
+        <Field id={`${ids}-name`} label={t("alerting.editor.name")}>
+          <Input value={name} onChange={(event) => setName(event.target.value)} />
+        </Field>
         {kind === "mail" ? (
-          <div className="field">
-            <label className="field__label" htmlFor={`${ids}-recipients`}>
-              {t("alerting.contact.recipients", { max: MAX_RECIPIENTS })}
-            </label>
-            <textarea
-              id={`${ids}-recipients`}
-              className="input input--mono alert-textarea"
+          <Field
+            id={`${ids}-recipients`}
+            label={t("alerting.contact.recipients", { max: MAX_RECIPIENTS })}
+            hint={t("alerting.contact.recipientsHint")}
+          >
+            <Textarea
+              mono
+              className="alert-textarea"
               rows={4}
               value={recipients}
               disabled={!mailConfigured}
               spellCheck={false}
-              aria-describedby={`${ids}-recipients-hint`}
               onChange={(event) => setRecipients(event.target.value)}
             />
-            <p className="field__hint" id={`${ids}-recipients-hint`}>
-              {t("alerting.contact.recipientsHint")}
-            </p>
-          </div>
+          </Field>
         ) : kind === "jira" ? (
           <LazyPiece
             source={JIRA_FORM}
@@ -783,99 +762,75 @@ function ContactPointDialog({
             }}
           />
         ) : chat ? (
-          <div className="field">
-            <p className="field__hint">{t(`alerting.contact.${kind}Hint`)}</p>
-            <label className="field__label" htmlFor={`${ids}-url`}>
-              {t("alerting.contact.url")}
-            </label>
+          <Field
+            id={`${ids}-url`}
+            label={t("alerting.contact.url")}
+            hint={t("alerting.contact.chatSecretHint")}
+            error={urlProblem ?? undefined}
+          >
+            <FieldHint>{t(`alerting.contact.${kind}Hint`)}</FieldHint>
             {replacing ? (
-              <input
-                id={`${ids}-url`}
-                className="input input--mono"
+              <Input
+                mono
                 type="url"
                 value={url}
                 placeholder="https://"
                 spellCheck={false}
                 autoComplete="off"
-                aria-invalid={urlProblem === null ? undefined : true}
-                aria-describedby={
-                  urlProblem === null ? `${ids}-url-hint` : `${ids}-url-error ${ids}-url-hint`
-                }
                 onChange={(event) => setUrl(event.target.value)}
               />
             ) : (
               <div className="alert-row-actions">
-                <span id={`${ids}-url`} className="alert-chip alert-chip--mono" translate="no">
+                <Tag mono id={`${ids}-url`} translate="no">
                   {chatUrlText(point)}
-                </span>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                </Tag>
+                <Button
+                  size="small"
                   onClick={() => {
                     setUrl("");
                     setReplacing(true);
                   }}
                 >
                   {t("alerting.contact.replace")}
-                </button>
+                </Button>
               </div>
             )}
-            {urlProblem === null ? null : (
-              <p className="field__error" id={`${ids}-url-error`} role="alert">
-                <Icon name="alert" />
-                <span>{urlProblem}</span>
-              </p>
-            )}
-            <p className="field__hint" id={`${ids}-url-hint`}>
-              {t("alerting.contact.chatSecretHint")}
-            </p>
-          </div>
+          </Field>
         ) : (
           <>
-            <div className="field">
-              <label className="field__label" htmlFor={`${ids}-url`}>
-                {t("alerting.contact.url")}
-              </label>
-              <input
-                id={`${ids}-url`}
-                className="input input--mono"
+            <Field
+              id={`${ids}-url`}
+              label={t("alerting.contact.url")}
+              hint={t("alerting.contact.urlHint")}
+              error={urlProblem ?? undefined}
+            >
+              <Input
+                mono
                 type="url"
                 value={url}
                 placeholder="https://"
                 spellCheck={false}
-                aria-describedby={`${ids}-url-hint`}
                 onChange={(event) => setUrl(event.target.value)}
               />
-              {urlProblem === null ? null : (
-                <p className="field__error" role="alert">
-                  <Icon name="alert" />
-                  <span>{urlProblem}</span>
-                </p>
-              )}
-              <p className="field__hint" id={`${ids}-url-hint`}>
-                {t("alerting.contact.urlHint")}
-              </p>
               {url.trim().toLowerCase().startsWith("http://") ? (
-                <p className="field__hint">{t("alerting.contact.insecure")}</p>
+                <FieldHint>{t("alerting.contact.insecure")}</FieldHint>
               ) : null}
-            </div>
+            </Field>
             {point === null ? (
-              <p className="field__hint">{t("alerting.contact.secretAfterSave")}</p>
+              <FieldHint>{t("alerting.contact.secretAfterSave")}</FieldHint>
             ) : (
-              <div className="field">
-                <span className="field__label">{t("alerting.contact.secret")}</span>
+              <Field
+                readOnlyValue
+                label={t("alerting.contact.secret")}
+                hint={t("alerting.contact.secretHint")}
+              >
                 <div className="alert-row-actions">
-                  <span className="alert-chip alert-chip--mono">••••••••</span>
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
-                    onClick={() => onRotate(point)}
-                  >
+                  <Tag mono>••••••••</Tag>
+                  <Button size="small" onClick={() => onRotate(point)}>
                     {t("alerting.contact.rotate")}
-                  </button>
+                  </Button>
                 </div>
-                <p className="field__hint">{t("alerting.contact.secretHint")}</p>
-              </div>
+              </Field>
             )}
           </>
         )}
@@ -933,41 +888,37 @@ function ContactPointDialog({
             />
           </div>
         )}
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-language`}>
-            {t("alerting.contact.language")}
-          </label>
-          <Select
-            id={`${ids}-language`}
-            value={language}
-            onChange={(value) => setLanguage(value === "en" ? "en" : "de")}
-          >
+        <Field id={`${ids}-language`} label={t("alerting.contact.language")}>
+          <Select value={language} onChange={(value) => setLanguage(value === "en" ? "en" : "de")}>
             <option value="de">{t("alerting.contact.german")}</option>
             <option value="en">{t("alerting.contact.english")}</option>
           </Select>
-        </div>
+        </Field>
         {kind === "jira" ? (
           <p className="alert-sub">{t("alerting.jira.content")}</p>
         ) : kind === "mail" || chat ? (
-          <div className="field">
-            <span className="field__label">{t("alerting.contact.content")}</span>
+          <Field
+            readOnlyValue
+            label={t("alerting.contact.content")}
+            hint={t(
+              kind === "mail"
+                ? "alerting.contact.sender"
+                : kind === "slack"
+                  ? "alerting.contact.slackContent"
+                  : "alerting.contact.teamsContent",
+            )}
+          >
             <GroupedMessage
               kind={kind === "mail" ? "mail" : kind}
               group={sampleGroup(t, org?.name ?? "", uiLanguage)}
             />
-            <p className="field__hint">
-              {t(
-                kind === "mail"
-                  ? "alerting.contact.sender"
-                  : kind === "slack"
-                    ? "alerting.contact.slackContent"
-                    : "alerting.contact.teamsContent",
-              )}
-            </p>
-          </div>
+          </Field>
         ) : (
-          <div className="field">
-            <span className="field__label">{t("alerting.contact.verify")}</span>
+          <Field
+            readOnlyValue
+            label={t("alerting.contact.verify")}
+            hint={t("alerting.contact.verifyHint")}
+          >
             <pre className="alert-code" translate="no">
               {[
                 "POST /… HTTP/1.1",
@@ -979,8 +930,7 @@ function ContactPointDialog({
                 `// v1 = HMAC-SHA256(secret, t + "." + body)`,
               ].join("\n")}
             </pre>
-            <p className="field__hint">{t("alerting.contact.verifyHint")}</p>
-          </div>
+          </Field>
         )}
         {tested === null ? null : (
           <p className="alert-note" role="status">
@@ -1013,20 +963,15 @@ function ContactPointDialog({
           />
         )}
         {chat ? (
-          <p className="field__hint">
+          <FieldHint>
             {t(
               point === null
                 ? "alerting.contact.testAfterSave"
                 : `alerting.contact.${kind}TestHint`,
             )}
-          </p>
+          </FieldHint>
         ) : null}
-        {problem === null ? null : (
-          <p className="field__error" role="alert">
-            <Icon name="alert" />
-            <span>{problem}</span>
-          </p>
-        )}
+        {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
     </Dialog>
   );
@@ -1048,9 +993,7 @@ function SecretDialog({
       onClose={onClose}
       footer={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             onClick={() =>
               void writeClipboard(value?.secret ?? "").then((ok) =>
                 showToast({
@@ -1061,10 +1004,10 @@ function SecretDialog({
           >
             <Icon name="copy" />
             {t("alerting.contact.copy")}
-          </button>
-          <button type="button" className="button button--primary" onClick={onClose}>
+          </Button>
+          <Button variant="primary" onClick={onClose}>
             {t("alerting.contact.secretDone")}
-          </button>
+          </Button>
         </>
       }
     >
