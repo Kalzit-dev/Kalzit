@@ -104,7 +104,6 @@
   "features/dashboards/SettingsParts.tsx": 13,
   "features/dashboards/TeamDialogs.tsx": 12,
   "features/dashboards/TimeOptionsEditor.tsx": 10,
-  "features/dashboards/TimeRangePicker.tsx": 1,
   "features/dashboards/ToolDialogs.tsx": 35,
   "features/dashboards/TrashPage.tsx": 3,
   "features/dashboards/ui/Inspect.tsx": 6,

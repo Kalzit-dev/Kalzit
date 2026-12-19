@@ -107,7 +107,7 @@
   }
 
   .menu:has(> .menu__item:only-child) > .menu__item {
-    border-radius: calc(var(--radius-lg) - var(--border-width));
+    border-radius: var(--radius-lg-inner);
   }
 
   .menu__item[aria-disabled="true"] {
