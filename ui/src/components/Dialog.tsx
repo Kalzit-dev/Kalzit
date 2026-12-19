@@ -14,6 +14,7 @@ import { useEscapeLayer } from "../lib/layers";
 import { showToast } from "../lib/toasts";
 import { useBackGuard, useTypedInput } from "../lib/useBackGuard";
 import { shortcutText } from "../shortcuts/registry";
+import { usePhone } from "../styles/breakpoints";
 import { Button } from "./Button";
 import { FormAlert } from "./FormAlert";
 import { focusables } from "./focus";
@@ -146,6 +147,8 @@ export function Dialog({
     }
   }
 
+  // On a phone a dialog fills the screen (dialog.css, phone audit D3), whatever it holds.
+  const phone = usePhone();
   if (!open) {
     return null;
   }
@@ -169,6 +172,7 @@ export function Dialog({
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         data-layout="popup"
+        data-layout-fill={phone ? "full-screen sheet on a phone" : undefined}
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}
