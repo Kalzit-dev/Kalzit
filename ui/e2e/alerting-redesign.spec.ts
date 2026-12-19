@@ -693,7 +693,9 @@ test("the policies stand as a tree with the route check beside it", async ({ pag
   const row = tree.getByRole("treeitem", { name });
   await expect(row).toContainText(`team = ${team}`);
   const check = page.getByRole("region", { name: t("alerting.policyTree.check") });
-  await check.getByLabel(t("alerting.policies.check.labels")).fill(`team=${team}`);
+  await check
+    .getByRole("textbox", { name: t("alerting.policies.check.labels") })
+    .fill(`team=${team}`);
   await expect(check.getByText(t("alerting.policyTree.endsHere"), { exact: false })).toBeVisible();
   await expect(row).toHaveAttribute("data-way", "end");
   await expect(row.getByText(t("alerting.policyTree.end"), { exact: true })).toBeVisible();
@@ -703,7 +705,9 @@ test("the policies stand as a tree with the route check beside it", async ({ pag
   await expect(page).toHaveURL(/\/alerting\/policies\/[^/]+$/);
   const bar = page.getByRole("region", { name: t("common.saveBar.label") });
   await expect(bar).toHaveCount(0);
-  await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
+  await page
+    .getByRole("textbox", { name: t("alerting.editor.name"), exact: true })
+    .fill(`${name} Nord`);
   await expect(bar).toContainText(t("alerting.editor.name"));
   await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
   await expect(bar).toHaveCount(0);
@@ -711,14 +715,17 @@ test("the policies stand as a tree with the route check beside it", async ({ pag
 
 test("a rule's way leads to the route check with the rule filled in", async ({ page }) => {
   const sourceId = await optedInSource(unique("Alerting Weg"));
-  const ruleId = await createRule(unique("Umsatz Weg"), sourceId, 0);
+  const ruleName = unique("Umsatz Weg");
+  const ruleId = await createRule(ruleName, sourceId, 0);
   await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto(`/alerting/rules/${ruleId}`);
   await page.getByRole("link", { name: t("alerting.overview.checkWay") }).click();
   await expect(page).toHaveURL(new RegExp(`/alerting/policies\\?check=${ruleId}$`));
   const check = page.getByRole("region", { name: t("alerting.policyTree.check") });
-  await expect(check.getByLabel(t("alerting.policyTree.ruleOrLabels"))).toHaveValue(ruleId);
+  await expect(
+    check.getByRole("combobox", { name: t("alerting.policyTree.ruleOrLabels") }),
+  ).toContainText(ruleName);
   await expect(check.getByText(t("alerting.policyTree.endsHere"), { exact: false })).toBeVisible();
 });
 
@@ -736,7 +743,7 @@ for (const width of [360, 390, 1280]) {
       await expect(page.getByRole("tree")).toBeVisible();
       await page
         .getByRole("region", { name: t("alerting.policyTree.check") })
-        .getByLabel(t("alerting.policies.check.labels"))
+        .getByRole("textbox", { name: t("alerting.policies.check.labels") })
         .fill(`team=${team}`);
       await expect(
         page.getByText(t("alerting.policyTree.endsHere"), { exact: false }),
@@ -744,7 +751,9 @@ for (const width of [360, 390, 1280]) {
       await page.waitForLoadState("networkidle").catch(() => undefined);
       await expectPhoneClean(page, width);
       await page.goto(`/alerting/policies/${id}`);
-      await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
+      await page
+        .getByRole("textbox", { name: t("alerting.editor.name"), exact: true })
+        .fill(`${name} Nord`);
       await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
       await expectPhoneClean(page, width);
     });

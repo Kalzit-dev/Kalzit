@@ -670,7 +670,9 @@
     align-items: center;
   }
 
+  /* Positioned: its visually hidden legend stays inside it, not against the page (GS-36). */
   .alert-fieldset {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);

@@ -58,6 +58,13 @@
 
   .policy-tree__name {
     display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .policy-tree__body {
+    display: flex;
     flex-direction: column;
     gap: var(--space-half);
     min-width: 0;
@@ -81,12 +88,18 @@
     padding-inline-start: calc(var(--size-policy-indent) * 4);
   }
 
+  /* One line: the name wraps inside it, so its tags never fall below the name's start. */
   .policy-tree__title {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
     font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .policy-tree__title > :not(a) {
+    flex: none;
   }
 
   .policy-tree__row[data-way="end"] .policy-tree__title {

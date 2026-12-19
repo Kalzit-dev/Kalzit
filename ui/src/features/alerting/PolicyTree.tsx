@@ -168,28 +168,32 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
       onDrop={props.onDrop}
     >
       <span className="policy-tree__name">
-        <span className="policy-tree__title">
-          {isRoot ? null : (
-            <span className="policy-tree__elbow" aria-hidden="true">
-              └
-            </span>
-          )}
-          {node.children.length === 0 ? null : (
-            <IconButton
-              icon={props.open ? "chevronDown" : "chevron"}
-              tabIndex={-1}
-              label={t("alerting.policies.toggle", { name: policy.name })}
-              aria-expanded={props.open}
-              onClick={props.onToggle}
-            />
-          )}
-          <Link to="/alerting/policies/$policyId" params={{ policyId: policy.id }} tabIndex={-1}>
-            {policy.name}
-          </Link>
-          {props.way === "end" ? <Tag>{t("alerting.policyTree.end")}</Tag> : null}
-          {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
+        {/* The elbow and the toggle stand before the text, so the name and its second line
+            share one edge. */}
+        {isRoot ? null : (
+          <span className="policy-tree__elbow" aria-hidden="true">
+            └
+          </span>
+        )}
+        {node.children.length === 0 ? null : (
+          <IconButton
+            icon={props.open ? "chevronDown" : "chevron"}
+            tabIndex={-1}
+            label={t("alerting.policies.toggle", { name: policy.name })}
+            aria-expanded={props.open}
+            onClick={props.onToggle}
+          />
+        )}
+        <span className="policy-tree__body">
+          <span className="policy-tree__title">
+            <Link to="/alerting/policies/$policyId" params={{ policyId: policy.id }} tabIndex={-1}>
+              {policy.name}
+            </Link>
+            {props.way === "end" ? <Tag>{t("alerting.policyTree.end")}</Tag> : null}
+            {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
+          </span>
+          {line === "" ? null : <span className="policy-tree__sub">{line}</span>}
         </span>
-        {line === "" ? null : <span className="policy-tree__sub">{line}</span>}
       </span>
       <span className="policy-tree__cell" data-label={t("alerting.policyTree.matches")}>
         {isRoot ? (
