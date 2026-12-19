@@ -106,3 +106,23 @@ export async function loadSourceRow(page: Page, row: Locator, language: Language
   }
   await expect(row).toBeVisible();
 }
+
+/**
+ * Opens "Most important nodes" of the graph panel in `scope` from its toolbar: the button where
+ * the row has room, else the entry in "More tools", where a tight row folds it with the search.
+ */
+export async function openTopNodes(scope: Locator, language: Language = "en"): Promise<void> {
+  const name = t("graphCanvas.quick.top", {}, language);
+  const button = scope.getByRole("button", { name, exact: true });
+  const more = scope.getByRole("button", {
+    name: t("graphCanvas.tools.more", {}, language),
+    exact: true,
+  });
+  await expect(button.or(more).filter({ visible: true }).first()).toBeVisible();
+  if (await button.isVisible()) {
+    await button.click();
+    return;
+  }
+  await more.click();
+  await scope.page().getByRole("menuitemcheckbox", { name, exact: true }).click();
+}

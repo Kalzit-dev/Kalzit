@@ -181,6 +181,9 @@ export function DocumentTree({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [shown, setShown] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [activeId, setActiveId] = useState<string | null>(null);
+  // An object whose field list a click just opened: the bar waits for a field to be chosen
+  // instead of offering the object's own path (gallery shot 18 Dec). Keys clear it.
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const [status, setStatus] = useState("");
 
   const rows = flattenTree(items, expanded, shown, itemLabel);
@@ -250,6 +253,7 @@ export function DocumentTree({
     }
     const current = activeIndex === -1 ? 0 : activeIndex;
     const row = rows[current];
+    setOpenedId(null);
     let handled = true;
     switch (event.key) {
       case "ArrowDown":
@@ -336,6 +340,14 @@ export function DocumentTree({
           if (row.more !== undefined) {
             showMore(row);
           } else {
+            // Arrays keep their bar: it offers "Open as list".
+            const opensFields =
+              row.expandable &&
+              !row.expanded &&
+              row.value !== null &&
+              typeof row.value === "object" &&
+              !Array.isArray(row.value);
+            setOpenedId(opensFields ? row.id : null);
             toggle(row);
             onActivate?.(row.item, row.segments, row.value);
           }
@@ -348,6 +360,7 @@ export function DocumentTree({
   const hasPath =
     active !== undefined &&
     active.more === undefined &&
+    active.id !== openedId &&
     (active.segments.length > 0 || prefix !== undefined);
   const path = hasPath ? mongoPath(fullSegments(active)) : "";
   // A key with a dot or a leading $ cannot be named in a filter path, so it offers none.
