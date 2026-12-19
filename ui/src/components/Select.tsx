@@ -545,7 +545,7 @@ export function Select({
               ref={popupRef}
               className="select-popup"
               data-select-popup=""
-              data-layout={sheet ? "sheet" : "popup"}
+              data-layout="popup"
               data-sheet={sheet ? "" : undefined}
             >
               {withSearch ? (

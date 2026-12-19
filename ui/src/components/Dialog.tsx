@@ -147,7 +147,9 @@ export function Dialog({
     }
   }
 
-  // On a phone a dialog fills the screen (dialog.css, phone audit D3), whatever it holds.
+  // On a phone every dialog fills the screen (dialog.css; phone audit D3 says so for all of them:
+  // the whole width for the content, the footer in reach of a thumb, one scroller), short ones
+  // too, so the guard is told it fills on purpose.
   const phone = usePhone();
   if (!open) {
     return null;

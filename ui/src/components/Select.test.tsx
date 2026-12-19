@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { PHONE_QUERY } from "../styles/breakpoints";
 import { optionLabels, pickOption } from "../test/select";
@@ -51,6 +51,10 @@ function Grouped({ onClose }: { onClose: () => void }) {
 }
 
 describe("Select", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("is a labelled combobox that keeps its description and value", () => {
     render(<Fruit initial="banana" />);
     const control = screen.getByRole("combobox", { name: "Fruit" });
@@ -217,7 +221,8 @@ describe("Select", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Monat" }));
     const popup = document.querySelector("[data-select-popup]");
     expect(popup?.hasAttribute("data-sheet")).toBe(true);
-    expect(popup?.getAttribute("data-layout")).toBe("sheet");
+    // Still a popup to the guard rules: the sheet is a placement, not another kind of box.
+    expect(popup?.getAttribute("data-layout")).toBe("popup");
     await userEvent.keyboard("{Escape}");
     rerender(
       <Select aria-label="Monat" value="Jan" onChange={() => {}}>
@@ -230,6 +235,5 @@ describe("Select", () => {
     );
     await userEvent.click(screen.getByRole("combobox", { name: "Monat" }));
     expect(document.querySelector("[data-select-popup]")?.hasAttribute("data-sheet")).toBe(false);
-    vi.unstubAllGlobals();
   });
 });

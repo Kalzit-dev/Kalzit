@@ -62,11 +62,11 @@
     }
 
     .drawer__header {
-      padding-block-start: calc(var(--space-4) + env(safe-area-inset-top));
+      padding-block-start: calc(var(--space-4) + env(safe-area-inset-top, 0px));
     }
 
     .drawer__body {
-      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
+      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
     }
   }
 

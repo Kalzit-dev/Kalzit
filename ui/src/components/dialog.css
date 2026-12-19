@@ -104,7 +104,7 @@
     }
 
     .dialog__header {
-      padding-block-start: calc(var(--space-4) + env(safe-area-inset-top));
+      padding-block-start: calc(var(--space-4) + env(safe-area-inset-top, 0px));
     }
 
     .dialog__body {
@@ -115,7 +115,7 @@
     }
 
     .dialog__footer {
-      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
+      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
     }
   }
 }
