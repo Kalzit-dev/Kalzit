@@ -170,6 +170,7 @@
     flex: 1;
     width: 100%;
     min-width: 0;
+    min-height: var(--size-tap);
     padding: 0;
     border: 0;
     background: transparent;

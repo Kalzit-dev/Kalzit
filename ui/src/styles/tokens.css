@@ -1335,6 +1335,14 @@
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
   }
+
+  /* On touch the swatches' 44 px targets stand side by side instead of overlapping (D6). */
+  @media (pointer: coarse) {
+    :root,
+    [data-density] {
+      --space-swatch-squeeze: 0rem;
+    }
+  }
 }
 
 /*

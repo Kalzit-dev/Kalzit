@@ -18,6 +18,8 @@
     /* --menu-max: the room left beside its button when it fits on neither side (placeMenu). */
     max-height: var(--menu-max, calc(100dvh - var(--space-16)));
     overflow-y: auto;
+    /* A long menu (44 px rows on touch) scrolls on its own, without moving the page. */
+    overscroll-behavior: contain;
     padding: var(--space-1);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
