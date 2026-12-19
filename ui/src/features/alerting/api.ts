@@ -153,6 +153,10 @@ export interface Rule extends Omit<RuleInput, "query"> {
   lastError: AlertError | null;
   skippedEvaluations: number;
   state: AlertState | null;
+  /** Since when the rule is in `state` (its earliest instance in it); null without a state. */
+  stateSince?: number | null;
+  /** A pending rule's earliest waiting instance; it fires at this plus `forSecs`. */
+  pendingSince?: number | null;
   instanceCounts: Partial<Record<AlertState, number>>;
   instances?: Instance[];
   /** The ways of a rule routed through policies, for the column "Weg"; empty for direct ones. */
@@ -611,6 +615,8 @@ export function parseRule(value: unknown): Rule {
     lastError: evalErrorOf(value.lastError),
     skippedEvaluations: num(value.skippedEvaluations) ?? 0,
     state: isAlertState(value.state) ? value.state : null,
+    stateSince: num(value.stateSince),
+    pendingSince: num(value.pendingSince),
     instanceCounts: countsOf(value.instanceCounts),
   };
   if (Array.isArray(value.instances)) {

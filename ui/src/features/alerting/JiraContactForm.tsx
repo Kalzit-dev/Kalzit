@@ -5,6 +5,7 @@ import { Field, Input, Textarea } from "../../components/Field";
 import { IconButton } from "../../components/IconButton";
 import { Notice } from "../../components/Notice";
 import { Select } from "../../components/Select";
+import { Tag } from "../../components/Tag";
 import { TextField } from "../../components/TextField";
 import { hasMessage, type Translate, useI18n } from "../../i18n/i18n";
 import { datasourceQuery, datasourcesQuery } from "../datasources/api";
@@ -199,7 +200,7 @@ export function JiraContactForm({
             />
           ) : (
             <div className="alert-row-actions">
-              <span className="alert-chip alert-chip--mono">{t("jira.contact.tokenStored")}</span>
+              <Tag mono>{t("jira.contact.tokenStored")}</Tag>
               <Button size="small" onClick={() => setReplacing(true)}>
                 {t("alerting.contact.replace")}
               </Button>

@@ -3,15 +3,17 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type DragEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { PageActions } from "../../components/Page";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { showToast } from "../../lib/toasts";
 import { matchesShortcut, type ShortcutId } from "../../shortcuts/registry";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { ALERTING_KEY, type ContactPoint, contactPointsQuery, rulesQuery } from "./api";
 import {
   deletePolicy,
@@ -271,7 +273,7 @@ export function PoliciesPage() {
         </EmptyState>
       ) : null}
       {policies.isError ? (
-        <p className="field__error">{alertingErrorText(t, policies.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, policies.error)}</FieldError>
       ) : null}
       {canContacts ? null : (
         <p className="alert-note">
@@ -385,7 +387,7 @@ export function PoliciesPage() {
         busy={remove.isPending}
         error={remove.isError ? alertingErrorText(t, remove.error) : null}
         onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(null);
           remove.reset();
         }}
@@ -603,16 +605,17 @@ function PolicyRow({
           {node.children.length === 0 ? (
             <span className="alert-elbow" aria-hidden="true" />
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="small"
+              className="alert-elbow"
               tabIndex={-1}
-              className="button button--ghost button--small alert-elbow"
               aria-label={t("alerting.policies.toggle", { name: policy.name })}
               aria-expanded={open}
               onClick={onToggle}
             >
               <Icon name={open ? "chevronDown" : "chevron"} />
-            </button>
+            </Button>
           )}
           <Link
             to="/alerting/policies/$policyId"
@@ -622,15 +625,13 @@ function PolicyRow({
           >
             {policy.name}
           </Link>
-          {policy.continue ? (
-            <span className="alert-chip">{t("alerting.policies.continue")}</span>
-          ) : null}
+          {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
           {steps === 0 ? null : (
-            <span className="alert-chip">
+            <Tag>
               {steps === 1
                 ? t("alerting.policies.stepsOne")
                 : t("alerting.policies.steps", { count: steps })}
-            </span>
+            </Tag>
           )}
         </span>
       </span>
