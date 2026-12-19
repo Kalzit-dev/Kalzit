@@ -96,9 +96,9 @@
     width: 100%;
   }
 
-  /* The smaller size for rows, cards and toolbars. */
+  /* The smaller size for rows, cards and toolbars; on touch still the touch target (--size-tap). */
   .button--small {
-    min-height: calc(var(--control-height) - var(--space-2));
+    min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
     padding: var(--space-1) var(--space-2);
     font-size: var(--font-size-sm);
   }

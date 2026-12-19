@@ -744,7 +744,7 @@
    * the sticky bars (scroll-padding). On a phone, where the sidebar is a drawer, and in
    * print the document scrolls as before.
    */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .shell {
       grid-template-rows: minmax(0, 1fr);
       height: 100dvh;
@@ -771,7 +771,7 @@
    * the whole sidebar is a drawer from the left over a dimmed page. Closed, it waits outside the
    * window, hidden and inert. Its width leaves at least a rail's width of the page to tap.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .shell {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -999,7 +999,7 @@
    * In the open sidebar the account and organization menus take their card's width, so they
    * end at the sidebar's edge instead of reaching a few pixels over the page.
    */
-  @media not (max-width: 48rem) {
+  @media (width >= 48rem) {
     .shell:not([data-sidebar="collapsed"]) .shell__sidebar .menu {
       width: 100%;
     }
@@ -1009,7 +1009,7 @@
    * In the narrow top bar the account button is the avatar alone, a tap target like the menu
    * button beside it (board MobileNav; shellUx.css).
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .user-button__text,
     .user-button__chevron {
       display: none;

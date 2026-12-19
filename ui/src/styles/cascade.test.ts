@@ -255,6 +255,19 @@ interface Baseline {
   restyles: string[];
 }
 
+/**
+ * A key of main's baseline with the phone breakpoint in the one spelling of D9 (phone audit,
+ * docs/quality/ui/mobile-2026-12): the rewrite to `(width < 48rem)` and `(width >= 48rem)` renamed
+ * the conditions in the keys, not the findings. A key in another spelling stays as it is.
+ */
+function oneSpelling(key: string): string {
+  return key
+    .replace(/not \(max-width: 48rem\)/g, "(width >= 48rem)")
+    .replace(/not \(width > 48rem\)/g, "(width < 48rem)")
+    .replace(/\((?:max-width: 48rem|max-width: 47\.99rem|width <= 48rem)\)/g, "(width < 48rem)")
+    .replace(/\((?:width > 48rem|min-width: 48rem)\)/g, "(width >= 48rem)");
+}
+
 function mainBaseline(): Baseline | null {
   try {
     const text = execFileSync("git", ["show", `${BASE}:ui/src/styles/cascadeBaseline.json`], {
@@ -302,14 +315,29 @@ describe("ties and restyles do not grow", () => {
     ).toEqual([]);
   });
 
+  it("reads main's keys in the one spelling of the phone breakpoint", () => {
+    expect(oneSpelling("a.css @media (max-width: 48rem) .x { color }")).toBe(
+      "a.css @media (width < 48rem) .x { color }",
+    );
+    expect(oneSpelling("a.css @media not (max-width: 48rem) .x { color }")).toBe(
+      "a.css @media (width >= 48rem) .x { color }",
+    );
+    expect(oneSpelling("a.css @media screen and (width > 48rem) .x { color }")).toBe(
+      "a.css @media screen and (width >= 48rem) .x { color }",
+    );
+    expect(oneSpelling("a.css @media (max-width: 40rem) .x { color }")).toBe(
+      "a.css @media (max-width: 40rem) .x { color }",
+    );
+  });
+
   it("only shrinks against main's baseline", (context) => {
     const main = mainBaseline();
     if (main === null) {
       context.skip(`Not checked: ${BASE} has no cascade baseline yet.`);
       return;
     }
-    const mainTies = new Set(main.ties);
-    const mainRestyles = new Set(main.restyles);
+    const mainTies = new Set(main.ties.map(oneSpelling));
+    const mainRestyles = new Set(main.restyles.map(oneSpelling));
     expect([
       ...recorded.ties.filter((key) => !mainTies.has(key)),
       ...recorded.restyles.filter((key) => !mainRestyles.has(key)),

@@ -535,7 +535,7 @@ describe("no accent frames for states", () => {
 });
 
 describe("scrollbars", () => {
-  const WIDE = "@media screen and (width > 48rem)";
+  const WIDE = "@media screen and (width >= 48rem)";
 
   it("gives every box the thin scrollbar from the tokens, stronger under the pointer", () => {
     const base = rulesByFile.find(({ name }) => name === "styles/base.css")?.rules ?? [];
@@ -605,7 +605,7 @@ describe("small screens", () => {
       ?.declarations ?? [];
 
   it("turns the sidebar into a drawer from the left, hidden while closed (board MobileNav)", () => {
-    const drawer = inMedia("@media (max-width: 48rem)", ".shell__sidebar");
+    const drawer = inMedia("@media (width < 48rem)", ".shell__sidebar");
     expect(drawer).toContainEqual({ property: "position", value: "fixed" });
     expect(drawer).toContainEqual({ property: "translate", value: "-100% 0" });
     expect(drawer).toContainEqual({ property: "visibility", value: "hidden" });
@@ -613,21 +613,18 @@ describe("small screens", () => {
       property: "width",
       value: "min(20rem, 100% - var(--sidebar-rail-width))",
     });
-    const open = inMedia(
-      "@media (max-width: 48rem)",
-      '.shell[data-drawer="open"] > .shell__sidebar',
-    );
+    const open = inMedia("@media (width < 48rem)", '.shell[data-drawer="open"] > .shell__sidebar');
     expect(open).toContainEqual({ property: "translate", value: "0 0" });
     expect(open).toContainEqual({ property: "visibility", value: "visible" });
     // The navigation keeps the column's own layout in the drawer and scrolls in itself.
-    const nav = inMedia("@media (max-width: 48rem)", ".shell__nav");
+    const nav = inMedia("@media (width < 48rem)", ".shell__nav");
     expect(nav.some((d) => d.property.startsWith("overflow") || d.property === "display")).toBe(
       false,
     );
   });
 
   it("uses the compact page padding for the whole single-column layout", () => {
-    const main = inMedia("@media (max-width: 48rem)", ".shell__main");
+    const main = inMedia("@media (width < 48rem)", ".shell__main");
     expect(main.some((d) => d.property === "padding")).toBe(true);
     // Layout belongs to 48rem: no narrower query hides navigation labels any more.
     const phone = rules
@@ -663,7 +660,7 @@ describe("small screens", () => {
   it("keeps groups and their chevrons in the drawer as in the column", () => {
     const narrow = rules.filter(
       (rule) =>
-        rule.context.includes("@media (max-width: 48rem)") &&
+        rule.context.includes("@media (width < 48rem)") &&
         rule.selector
           .split(",")
           .some((part) =>
@@ -721,7 +718,7 @@ describe("small screens", () => {
 
   it("shows the navigation's labels on phones, where the drawer has room for them", () => {
     expect(inMedia("@media (max-width: 25rem)", ".nav-link__label")).toEqual([]);
-    expect(inMedia("@media (max-width: 48rem)", ".nav-link__label")).toEqual([]);
+    expect(inMedia("@media (width < 48rem)", ".nav-link__label")).toEqual([]);
   });
 });
 

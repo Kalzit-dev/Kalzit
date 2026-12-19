@@ -1796,7 +1796,7 @@ function Explore({
               id="explore.helpPanel"
             />
           </Tip>
-          <Tip tip={runShortcutTip}>
+          <Tip tip={runShortcutTip} keyboardOnly>
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
           <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
@@ -1812,7 +1812,13 @@ function Explore({
           {submitted === null ? (
             blank ? null : (
               <p className="explore__hint">
-                <KeysInText text={t("explore.hint", { keys: KEYS_SLOT })} id="explore.run" />
+                {t("explore.hint")}{" "}
+                <span className="keyboard-only">
+                  <KeysInText
+                    text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })}
+                    id="explore.run"
+                  />
+                </span>
               </p>
             )
           ) : (

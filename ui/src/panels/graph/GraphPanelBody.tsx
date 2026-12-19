@@ -3210,7 +3210,9 @@ export function GraphPanelBody({
                   : t("graphCanvas.announce.edgesSelected", {
                       edges: countText(t, language, "edge", selectedEdges.size),
                     })}{" "}
-            <Kbd>Esc</Kbd> {t("graph.summary.clears")}
+            <span className="keyboard-only">
+              <Kbd>Esc</Kbd> {t("graph.summary.clears")}
+            </span>
           </span>
         )}
       </p>

@@ -141,6 +141,7 @@
   }
 
   .catalog-search__input {
+    min-height: var(--size-tap);
     flex: 1 1 auto;
     min-width: 0;
     border: 0;

@@ -755,13 +755,13 @@
    * Duplicate the panel's menu holds too. Literals, as container conditions cannot read tokens.
    */
   @container panel-header (max-width: 20rem) {
-    @media (width > 48rem) {
+    @media (width >= 48rem) {
       .panel-card--selected .panel-card__header > :not(.panel-card__heading, .panel-card__actions) {
         display: none;
       }
     }
 
-    @media not (width > 48rem) {
+    @media (width < 48rem) {
       .panel-card__header .panel-card__mini,
       .panel-card__header .panel-card__size {
         display: none;
@@ -1582,7 +1582,7 @@
     overflow-wrap: anywhere;
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .browser {
       grid-template-columns: minmax(0, 1fr);
     }
