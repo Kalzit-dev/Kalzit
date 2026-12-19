@@ -95,6 +95,19 @@ export function seriesColor(
   return { colorClass: mono ? MONO_CLASS : toneClass(undefined, index), freeColor: null };
 }
 
+/**
+ * Whether a panel that colours each value (the bar chart) takes the threshold steps: the scheme
+ * "thresholds", or any other scheme but "palette" while thresholds are set, as such panels were
+ * drawn before the choice existed (a scheme carried over from a time series included). Only the
+ * stored "palette", which "Color by: Series color" writes, keeps the series' colour then.
+ */
+export function colorsByThresholds(options: FieldOptions): boolean {
+  return (
+    options.colorScheme === "thresholds" ||
+    (options.colorScheme !== "palette" && options.thresholds !== undefined)
+  );
+}
+
 /** What `displayValue` says about a value's colour. */
 type ValueTone = { tone: Tone | undefined; color?: HexColor | undefined } | undefined;
 
