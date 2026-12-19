@@ -2133,14 +2133,14 @@ function Preview({
         </p>
       ))}
       {documents.map(({ name, documents: set }) => (
-        <p key={name} className="field__hint">
+        <Hint key={name}>
           {t(
             set.documents.length === 1
               ? "analysis.preview.documentsOne"
               : "analysis.preview.documents",
             { name, count: set.documents.length, step: t("analysis.kind.toFrame") },
           )}
-        </p>
+        </Hint>
       ))}
       {current === undefined ? (
         graphs.length > 0 || documents.length > 0 ? null : (
