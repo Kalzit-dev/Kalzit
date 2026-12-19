@@ -190,7 +190,8 @@ export function RouteCell({ rule }: { rule: Rule }) {
   const { t } = useI18n();
   if (rule.routing === "direct") {
     return (
-      <span className="alert-way">
+      // One line: "Direct 1 contact point" never breaks inside the count (gallery shot 18 Dec).
+      <span className="alert-way alert-way--direct">
         {t("alerting.routing.directShort")}{" "}
         <span className="alert-muted">
           {rule.contactPointIds.length === 1

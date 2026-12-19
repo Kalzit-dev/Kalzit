@@ -436,9 +436,10 @@ export function useAnswerEscape(focused: boolean, quick: QuickActions | null): v
 }
 
 /**
- * The buttons that start a quick action, by what is chosen (board Graph082, frame 8). Floating
- * over the canvas (fewer than two chosen) each button carries its own frame and the group none, so
- * a lone chip shows one frame; in the selection bar they are quiet buttons of its row.
+ * The buttons that start a quick action on the chosen nodes (board Graph082, frame 8): "Find path"
+ * for two, "How are these connected?" for three or more. Floating over the canvas each button
+ * carries its own frame and the group none; in the selection bar they are quiet buttons of its
+ * row. "Most important nodes" needs no choice and stands in the toolbar (ToolStrip).
  */
 export function QuickBar({
   quick,
@@ -462,6 +463,9 @@ export function QuickBar({
   const many = chosen.length >= 3;
   const tooMany = chosen.length > MAX_CONNECT_NODES;
   const variant = floating ? "secondary" : "ghost";
+  // With fewer than two chosen there is no question to ask here: "Most important nodes" stands
+  // in the toolbar (board Graph082, frame 8), so nothing floats over the drawing.
+  if (!two && !many) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
     <div className="graph-quick" role="group" aria-label={t("graphCanvas.quick.bar")}>
@@ -505,14 +509,6 @@ export function QuickBar({
           {t("graphCanvas.quick.tooMany", { max: String(MAX_CONNECT_NODES) })}
         </span>
       ) : null}
-      <Button
-        variant={variant}
-        size="small"
-        aria-pressed={quick.state?.kind === "top"}
-        onClick={() => (quick.state?.kind === "top" ? quick.close() : quick.top("pageRank"))}
-      >
-        {t("graphCanvas.quick.top")}
-      </Button>
     </div>
   );
 }
@@ -643,17 +639,29 @@ export function QuickSheet({
               <thead>
                 <tr>
                   <th scope="col">{t("graphCanvas.quick.edge")}</th>
-                  <th scope="col">{t("graphCanvas.quick.edgeType")}</th>
-                  {state.weight === undefined ? null : <th scope="col">{state.weight}</th>}
+                  <th scope="col" className="graph-quick__nowrap">
+                    {t("graphCanvas.quick.edgeType")}
+                  </th>
+                  {state.weight === undefined ? null : (
+                    <th scope="col" className="graph-quick__nowrap">
+                      {state.weight}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {details.edges.map((e) => (
                   <tr key={e.id}>
-                    <td>{`${e.from} › ${e.to}`}</td>
-                    <td>{e.type}</td>
+                    <td>
+                      <span className="graph-quick__end">{e.from}</span>
+                      {" › "}
+                      <span className="graph-quick__end">{e.to}</span>
+                    </td>
+                    <td className="graph-quick__nowrap">{e.type}</td>
                     {state.weight === undefined ? null : (
-                      <td>{e.weight === null ? "1" : summaryNumber(e.weight, language)}</td>
+                      <td className="graph-quick__nowrap">
+                        {e.weight === null ? "1" : summaryNumber(e.weight, language)}
+                      </td>
                     )}
                   </tr>
                 ))}

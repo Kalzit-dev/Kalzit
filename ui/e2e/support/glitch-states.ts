@@ -4,7 +4,7 @@ import { readGuardSeed } from "./guard-server";
 import { t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
 import { expect, signInOwner, type World } from "./test";
-import { startEditing } from "./ui";
+import { openTopNodes, startEditing } from "./ui";
 
 /**
  * The opened states the glitch rules check beyond the pages of the sweep (glitch-rules.spec.ts):
@@ -114,11 +114,21 @@ export const GLITCH_STATES: readonly GlitchState[] = [
       if (!(await page.getByRole("button", { name: t("dashboards.save") }).isVisible())) {
         await startEditing(page);
       }
+      const add = page.getByRole("button", { name: t("toolbar.add"), exact: true }).first();
+      if (await add.isVisible()) {
+        await add.click({ timeout: 10_000 });
+        await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
+        return;
+      }
+      // On a phone Add is a group of the toolbar's overflow menu (DashboardToolbar, decision D7
+      // of the phone audit): the menu open on it is the phone's Add pane.
       await page
-        .getByRole("button", { name: t("toolbar.add"), exact: true })
+        .getByRole("button", { name: t("toolbar.more"), exact: true })
         .first()
         .click({ timeout: 10_000 });
-      await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: t("dashboards.addPanel"), exact: true }),
+      ).toBeVisible();
     },
   },
   {
@@ -135,10 +145,8 @@ export const GLITCH_STATES: readonly GlitchState[] = [
     open: async (page) => {
       await openGraph(page);
       const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
-      await panel
-        .getByRole("group", { name: t("graphCanvas.quick.bar"), exact: true })
-        .getByRole("button", { name: t("graphCanvas.quick.top") })
-        .click({ timeout: STEP_MS });
+      // In the toolbar row (board Graph082, frame 8), never floating over the drawing.
+      await openTopNodes(panel);
       await expect(
         panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true }),
       ).toBeVisible({ timeout: STEP_MS });

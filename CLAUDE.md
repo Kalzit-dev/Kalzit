@@ -182,7 +182,11 @@ skip or weaken a test.
   Apache AGE) and a built-in file data store on top of the file source (upload of CSV, JSON,
   NDJSON, GraphML; offline; Kalzit's own data, queries read-only); no own database engine. Full
   Zabbix support also comes in M11 (owner decision 2026-11-25): metrics, problems, events, hosts
-  and maps through the read-only Zabbix API, in their native shapes.
+  and maps through the read-only Zabbix API, in their native shapes. M11 also gets an optional
+  bundled telemetry store (owner decision 2026-12-19): OTLP ingest into VictoriaMetrics,
+  VictoriaLogs and VictoriaTraces, supervised by Kalzit, off by default, on Windows, Linux and
+  Docker; queries only through the read-only sources; no own storage engine; encryption at rest
+  is the disk's job (documented).
 - Owner goal across milestones: beginners grow into power users (tips, contextual help, guides,
   plain-language errors, the query behind no-code steps), calm and dismissible.
 
