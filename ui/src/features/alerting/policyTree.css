@@ -53,7 +53,7 @@
   }
 
   .policy-tree__row[data-dragging] {
-    opacity: 0.6;
+    background: var(--bg-hover);
   }
 
   .policy-tree__name {
@@ -71,21 +71,21 @@
   }
 
   .policy-tree__row[data-depth="1"] .policy-tree__name {
-    padding-inline-start: var(--size-policy-indent);
+    padding-inline-start: var(--space-5);
   }
 
   .policy-tree__row[data-depth="2"] .policy-tree__name {
-    padding-inline-start: calc(var(--size-policy-indent) * 2);
+    padding-inline-start: calc(var(--space-5) * 2);
   }
 
   .policy-tree__row[data-depth="3"] .policy-tree__name {
-    padding-inline-start: calc(var(--size-policy-indent) * 3);
+    padding-inline-start: calc(var(--space-5) * 3);
   }
 
   .policy-tree__row[data-depth="4"] .policy-tree__name,
   .policy-tree__row[data-depth="5"] .policy-tree__name,
   .policy-tree__row[data-depth="6"] .policy-tree__name {
-    padding-inline-start: calc(var(--size-policy-indent) * 4);
+    padding-inline-start: calc(var(--space-5) * 4);
   }
 
   /* One line: the name wraps inside it, so its tags never fall below the name's start. */
@@ -182,34 +182,12 @@
 
     .policy-tree__cell {
       grid-column: 1 / -1;
-      padding-inline-start: inherit;
     }
 
     .policy-tree__cell::before {
       content: attr(data-label) " ";
       color: var(--text-muted);
       font-size: var(--font-size-sm);
-    }
-  }
-}
-
-@layer features {
-  /*
-   * A policy's page with the alerting switch on (frame 16): the form in the column of 44rem
-   * (--size-settings-column, as the rule editor), how it runs beside it; one column below 64rem.
-   */
-  .policy-editor {
-    display: grid;
-    grid-template-columns:
-      minmax(0, var(--size-settings-column))
-      minmax(0, var(--size-result));
-    gap: var(--space-6);
-    align-items: start;
-  }
-
-  @media (max-width: 64rem) {
-    .policy-editor {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

@@ -1298,8 +1298,6 @@
      * the last 24 hours, so its hours stay apart when the columns beside it are long.
      */
     --size-strip-min: 8rem;
-    /* The notification policy tree (board Redesign089, frames 16 and 18): the indent per level. */
-    --size-policy-indent: 1.125rem;
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
     --size-swatch: 1.625rem;

@@ -70,7 +70,6 @@ import { alertingErrorText } from "./reasons";
 import type { NewPolicySearch } from "./routes";
 import { labelPairs } from "./ruleModel";
 import { Segmented, useAlerting, useAlertTime } from "./shared";
-import "./policyTree.css";
 
 const OPS: readonly PolicyMatcherOp[] = ["=", "!=", "=~", "!~"];
 

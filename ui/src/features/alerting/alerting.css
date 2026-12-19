@@ -560,6 +560,26 @@
     }
   }
 
+  /*
+   * A policy's page with the alerting switch on (board Redesign089, frame 16): the form in the
+   * column of 44rem (--size-settings-column, as the rule editor), how it runs beside it; one
+   * column below 64rem.
+   */
+  .policy-editor {
+    display: grid;
+    grid-template-columns:
+      minmax(0, var(--size-settings-column))
+      minmax(0, var(--size-result));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  @media (max-width: 64rem) {
+    .policy-editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .alert-editor__form,
   .alert-editor__side {
     display: flex;
