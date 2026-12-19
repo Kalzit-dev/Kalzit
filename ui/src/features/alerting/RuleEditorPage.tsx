@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import { kindLabel, StepsEditor } from "../../analysis/StepsEditor";
 import { asSteps, type StepsRun } from "../../analysis/steps";
@@ -17,6 +17,7 @@ import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { dashboardQuery } from "../dashboards/api";
@@ -117,10 +118,14 @@ export function NewRulePage() {
   );
 }
 
-/** An existing rule: its fields, version and the panel it was made from. */
+/**
+ * An existing rule: its fields, version and the panel it was made from. With the alerting switch
+ * on it stands under `/alerting/rules/$ruleId/edit` (board Redesign089, D9), and without
+ * `alerts:write` that address leads to the rule's overview.
+ */
 export function EditRulePage() {
-  const { ruleId } = useParams({ from: "/_app/alerting/rules/$ruleId" });
-  const { orgId } = useAlerting();
+  const { ruleId = "" } = useParams({ strict: false });
+  const { orgId, permissions, canWrite } = useAlerting();
   const { t } = useI18n();
   const rule = useQuery({ ...ruleQuery(orgId, ruleId), enabled: orgId !== "" });
   const panel = usePanelSource(
@@ -128,6 +133,9 @@ export function EditRulePage() {
     rule.data?.dashboardId ?? undefined,
     rule.data?.panelId ?? undefined,
   );
+  if (switchOn("alerting") && permissions.loaded && !canWrite) {
+    return <Navigate to="/alerting/rules/$ruleId" params={{ ruleId }} replace />;
+  }
   if (rule.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
@@ -319,6 +327,8 @@ function RuleEditor({
       : null;
 
   const title = stored === undefined ? t("alerting.editor.newTitle") : stored.name;
+  // With the alerting switch on a rule has its overview (board Redesign089, D9): the way back.
+  const overview = switchOn("alerting");
   const shapeLabel = draft.shape;
   const panelTitle = panel?.dashboardTitle;
 
@@ -328,11 +338,24 @@ function RuleEditor({
         crumbs={[
           { label: t("alerting.title"), link: { to: "/alerting" } },
           { label: t("alerting.tab.rules"), link: { to: "/alerting" } },
-          { label: title },
+          ...(overview && stored !== undefined
+            ? [
+                {
+                  label: title,
+                  link: { to: "/alerting/rules/$ruleId" as const, params: { ruleId: stored.id } },
+                },
+                { label: t("alerting.overview.edit") },
+              ]
+            : [{ label: title }]),
         ]}
       />
       <PageActions>
-        <Link to="/alerting" className={buttonClass()}>
+        <Link
+          {...(overview && stored !== undefined
+            ? { to: "/alerting/rules/$ruleId", params: { ruleId: stored.id } }
+            : { to: "/alerting" })}
+          className={buttonClass()}
+        >
           {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
         </Link>
         {readOnly ? null : (
