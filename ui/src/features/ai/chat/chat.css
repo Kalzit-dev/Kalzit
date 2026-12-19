@@ -874,6 +874,18 @@
     color: var(--text-muted);
   }
 
+  /* Keyboard focus rings the field, magnifier included; the input inside draws no ring. */
+  .ask-history-page__search:has(:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .ask-history-page__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
   .ask-history-page__input {
     flex: 1 1 auto;
     min-width: 0;

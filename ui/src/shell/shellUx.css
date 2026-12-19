@@ -199,6 +199,8 @@
     align-items: center;
     gap: var(--space-2);
     min-height: var(--nav-row-height);
+    /* Its frame starts where the heading's text and the links' labels start. */
+    margin-inline: var(--space-2);
     padding: 0 var(--space-2);
     border: var(--border-width) dashed var(--border-strong);
     border-radius: var(--radius-md);

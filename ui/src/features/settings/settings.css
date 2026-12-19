@@ -100,7 +100,7 @@
 
   .settings-nav__heading {
     display: block;
-    padding: var(--space-3) var(--space-2) var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-1);
     color: var(--text-muted);
     font-size: var(--font-size-2xs);
     font-weight: var(--font-weight-medium);
@@ -161,9 +161,16 @@
     color: var(--text-muted);
   }
 
+  /* Keyboard focus rings the field, magnifier included; the input inside draws no ring. */
   .settings-search__field:has(:focus-visible) {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
+  }
+
+  .settings-search__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   .settings-search__input {

@@ -37,6 +37,14 @@ import "./dashboards.css";
 import "./toolbar.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
 
+/**
+ * Side by side with the absolute range (wide windows) the quick and recent ranges scroll in their
+ * column; the popover itself scrolls only in a window lower than it. On a phone the lists take
+ * their height (toolbar.css) and the popover is the one scroller.
+ */
+const PRESETS_NESTED =
+  "the ranges scroll in their column beside the absolute range; the popover scrolls only in a window lower than it";
+
 /** "2026-10-20 08:00" is accepted like the ISO form with a T. */
 function normalize(text: string): string {
   return text.trim().replace(/^(\d{4}-\d{2}-\d{2}) (\d)/, "$1T$2");
@@ -275,7 +283,7 @@ export function RangePopover({
             ) : null}
           </div>
           {presets.length === 0 ? null : (
-            <ul className="time-picker__presets">
+            <ul className="time-picker__presets" data-scroll-nested={PRESETS_NESTED}>
               {presets.map((preset) => (
                 <li key={`${preset.from}|${preset.to}`}>
                   <button
@@ -404,7 +412,11 @@ export function RangePopover({
               <h3 className="time-picker__heading" id={`${titleId}-recent`}>
                 {t("toolbar.time.recent")}
               </h3>
-              <ul className="time-picker__presets" aria-labelledby={`${titleId}-recent`}>
+              <ul
+                className="time-picker__presets"
+                aria-labelledby={`${titleId}-recent`}
+                data-scroll-nested={PRESETS_NESTED}
+              >
                 {recent.map((range) => (
                   <li key={`${range.from}|${range.to}`}>
                     <button

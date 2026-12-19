@@ -643,6 +643,13 @@ export function measureGlitches(options: {
       const rect = rectOf(picture);
       if (rect.width > 0 && rect.height > 0) lefts.push(rect.x);
     }
+    // A framed part inside (a logo on its tile): its frame is the edge one sees, not the picture
+    // a few pixels inside it.
+    for (const part of element.querySelectorAll("*")) {
+      if (part.closest("svg") !== null || !framed(part)) continue;
+      const rect = rectOf(part);
+      if (rect.width > 0 && rect.height > 0) lefts.push(rect.x);
+    }
     return lefts.length === 0 ? null : Math.min(...lefts);
   };
   /** Lines a set of boxes stands on: a new line where a top is more than half a line lower. */
@@ -1143,8 +1150,12 @@ export function measureGlitches(options: {
     const current = control.matches(
       '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]',
     );
+    // The fill of an entry under the pointer or with keyboard focus is a state too: where the
+    // pointer rests after the opening click decides it, not the layout. Its border still counts.
+    const touched = control.matches(":hover, :focus-visible");
+    const edge = (one: Element) => (current ? false : touched ? bordered(one) : framed(one));
     for (let up: Element | null = control; up !== null && up !== stop; up = up.parentElement) {
-      if (up === control ? !current && framed(up) : bordered(up)) return rectOf(up).x;
+      if (up === control ? edge(up) : bordered(up)) return rectOf(up).x;
     }
     return contentLeft(control) ?? rectOf(control).x;
   };

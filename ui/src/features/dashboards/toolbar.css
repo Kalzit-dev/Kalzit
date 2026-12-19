@@ -453,6 +453,7 @@
     width: min(var(--size-time-picker), 100% - 2 * var(--space-4));
     max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -569,6 +570,12 @@
 
     .time-picker__body {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* One column: the lists take their height and the popover is the one scroller. */
+    .time-picker__presets {
+      max-height: none;
+      overflow-y: visible;
     }
   }
 
@@ -728,9 +735,23 @@
     width: calc(var(--size-label) + var(--space-4));
   }
 
-  .dash-filters .variables__item > .select:focus-visible,
-  .dash-filters .variables__item > .input:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
+  /*
+   * Keyboard focus on a variable's value control rings the variable's whole box, its label
+   * included; the control draws no ring of its own (the base ring reads --focus-outline). Boxes
+   * with several controls (the ad hoc filters) ring the focused control, as before.
+   */
+  .dash-filters
+    .variables__item:has(
+      > :is(.select, .input):focus-visible,
+      > .variables__anchor > .variables__picker:focus-visible
+    ) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .dash-filters .variables__item > :is(.select, .input):focus-visible,
+  .dash-filters .variables__item > .variables__anchor > .variables__picker:focus-visible {
+    --focus-outline: none;
   }
 
   .dash-filters .variables__item > .field__hint,
@@ -770,10 +791,6 @@
   .variables__picker:hover,
   .variables__picker[aria-expanded="true"] {
     background: var(--bg-hover);
-  }
-
-  .variables__picker:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .variables__summary {

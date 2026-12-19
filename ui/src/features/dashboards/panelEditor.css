@@ -110,6 +110,11 @@
     border-bottom: 0;
   }
 
+  /* Closed, a group is its heading's row on the hairline: no room for options it hides. */
+  .option-group:has(> .option-group__body[hidden]) {
+    padding-block-end: 0;
+  }
+
   .option-group__heading {
     margin: 0;
     font-size: var(--font-size-sm);
@@ -222,7 +227,9 @@
     background: var(--bg-surface);
   }
 
+  /* Positioned: the visually hidden legends inside stay in this scroller, not against the page. */
   .lower-pane__panel {
+    position: relative;
     flex: 1;
     min-height: 0;
     padding: var(--space-3);
@@ -485,7 +492,9 @@
     white-space: nowrap;
   }
 
+  /* Positioned: the visually hidden legends inside stay in this scroller, not against the page. */
   .options-pane__body {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow: auto;

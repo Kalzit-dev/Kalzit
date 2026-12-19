@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -71,6 +72,11 @@ interface TimeRangePickerProps {
   showZone?: boolean;
   /** The dashboard's now delay ("1m"): the preview of a typed range resolves with it. */
   nowDelay?: string | undefined;
+  /**
+   * A frame like the secondary buttons beside it, for a row of framed buttons (a saved
+   * analysis' toolbar): where the row wraps, its frame starts on the text's edge above it.
+   */
+  framed?: boolean;
 }
 
 /**
@@ -86,6 +92,7 @@ export function TimeRangePicker({
   dashboardZone = false,
   showZone = false,
   nowDelay,
+  framed = false,
 }: TimeRangePickerProps) {
   const { dateLocale, t, timeZone } = useI18n();
   const [open, setOpen] = useState(false);
@@ -106,7 +113,10 @@ export function TimeRangePicker({
         <button
           ref={buttonRef}
           type="button"
-          className="button button--ghost time-picker__button"
+          className={buttonClass({
+            variant: framed ? "secondary" : "ghost",
+            className: "time-picker__button",
+          })}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? popoverId : undefined}
