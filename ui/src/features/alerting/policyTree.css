@@ -83,9 +83,18 @@
   }
 
   .policy-tree__row[data-depth="4"] .policy-tree__name,
-  .policy-tree__row[data-depth="5"] .policy-tree__name,
-  .policy-tree__row[data-depth="6"] .policy-tree__name {
+  .policy-tree__row[data-depth="5"] .policy-tree__name {
     padding-inline-start: calc(var(--space-5) * 4);
+  }
+
+  /*
+   * A policy deeper than four levels keeps the fourth level's indent; its way down stands as a
+   * line ("Standard › … › Name") under its name instead (PolicyTree.tsx, pathLine).
+   */
+  .policy-tree__path {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
   }
 
   /* One line: the name wraps inside it, so its tags never fall below the name's start. */
@@ -188,6 +197,24 @@
       content: attr(data-label) " ";
       color: var(--text-muted);
       font-size: var(--font-size-sm);
+    }
+
+    /* 18 px a level on a phone (frame 18), at most four levels deep. */
+    .policy-tree__row[data-depth="1"] .policy-tree__name {
+      padding-inline-start: var(--space-tree-step-phone);
+    }
+
+    .policy-tree__row[data-depth="2"] .policy-tree__name {
+      padding-inline-start: calc(var(--space-tree-step-phone) * 2);
+    }
+
+    .policy-tree__row[data-depth="3"] .policy-tree__name {
+      padding-inline-start: calc(var(--space-tree-step-phone) * 3);
+    }
+
+    .policy-tree__row[data-depth="4"] .policy-tree__name,
+    .policy-tree__row[data-depth="5"] .policy-tree__name {
+      padding-inline-start: calc(var(--space-tree-step-phone) * 4);
     }
   }
 }

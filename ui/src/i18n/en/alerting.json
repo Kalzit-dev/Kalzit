@@ -815,6 +815,7 @@
   "alerting.policyTree.placeholder": "team=warehouse, severity=critical",
   "alerting.policyTree.checking": "Checking the route…",
   "alerting.policyTree.noWay": "No policy takes these labels.",
+  "alerting.policyTree.firstOf": "First of {count} instances.",
   "alerting.policyTree.stepRoot": "takes everything.",
   "alerting.policyTree.stepRootOn": "takes everything, checks the policies below.",
   "alerting.policyTree.stepMatch": "matches {matchers}.",

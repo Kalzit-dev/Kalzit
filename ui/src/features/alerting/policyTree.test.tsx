@@ -5,7 +5,7 @@ import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
-import { timingSentence } from "./PolicyTree";
+import { pathLine, timingSentence } from "./PolicyTree";
 import { buildTree, findNode, type Policy } from "./policyModel";
 import { FAKE_STATUS_ROUTING, fakePolicy, fakeRoot } from "./test/fakeAlerting";
 
@@ -139,6 +139,58 @@ describe("the policy tree's second line (board Redesign089, frame 16)", () => {
   });
 });
 
+describe("a policy deeper than the tree indents (board Redesign089, frames 16 and 18)", () => {
+  it("shows its way down as a line from the fifth level on", () => {
+    const deep = [
+      fakeRoot({}),
+      fakePolicy("p1", "org-root", 0, { name: "Lager" }),
+      fakePolicy("p2", "p1", 0, { name: "Nord" }),
+      fakePolicy("p3", "p2", 0, { name: "Halle 2" }),
+      fakePolicy("p4", "p3", 0, { name: "Kühlung" }),
+      fakePolicy("p5", "p4", 0, { name: "Nachts" }),
+      fakePolicy("p6", "p5", 0, { name: "Wochenende" }),
+    ];
+    const root = buildTree(deep as unknown as Policy[]);
+    const at = (id: string) => {
+      const node = findNode(root, id);
+      if (node === undefined) throw new Error(id);
+      return node;
+    };
+    expect(pathLine(at("org-root"))).toBeNull();
+    expect(pathLine(at("p4"))).toBeNull();
+    expect(pathLine(at("p5"))).toBe("Standard › … › Kühlung › Nachts");
+    expect(pathLine(at("p6"))).toBe("Standard › … › Nachts › Wochenende");
+  });
+
+  it("keeps the fourth level's indent below it, with the line in the row", async () => {
+    open("/alerting/policies", "admin", (s) => {
+      s.areas.alerting.policies = [
+        fakeRoot({}),
+        fakePolicy("p1", "org-root", 0, { name: "Lager" }),
+        fakePolicy("p2", "p1", 0, { name: "Nord" }),
+        fakePolicy("p3", "p2", 0, { name: "Halle 2" }),
+        fakePolicy("p4", "p3", 0, { name: "Kühlung" }),
+        fakePolicy("p5", "p4", 0, { name: "Nachts" }),
+      ];
+    });
+    const tree = await screen.findByRole("tree");
+    const rows = await within(tree).findAllByRole("treeitem");
+    expect(rows.map((row) => row.getAttribute("data-depth"))).toEqual([
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+    ]);
+    const nachts = within(tree).getByRole("treeitem", { name: "Nachts" });
+    expect(within(nachts).getByText("Standard › … › Kühlung › Nachts")).toBeTruthy();
+    expect(
+      within(within(tree).getByRole("treeitem", { name: "Kühlung" })).queryByText(/›/),
+    ).toBeNull();
+  });
+});
+
 describe("the policies with the alerting switch (board Redesign089, frame 16)", () => {
   it("shows the tree with what each policy matches and whom it notifies", async () => {
     open("/alerting/policies", "admin");
@@ -201,6 +253,26 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
       ),
     );
     expect(await within(check).findByText(/The route ends here\./)).toBeTruthy();
+    // One instance: no word about which one is shown.
+    expect(within(check).queryByText(/^First of/)).toBeNull();
+  });
+
+  it("says that it shows the first of several instances", async () => {
+    open("/alerting/policies?check=r1", "admin", (s) => {
+      s.areas.alerting.ruleInstanceLabels = {
+        r1: [
+          { alertname: "Lager-API Latenz p95", team: "lager", region: "nord" },
+          { alertname: "Lager-API Latenz p95", team: "lager", region: "ost" },
+          { alertname: "Lager-API Latenz p95", team: "lager", region: "west" },
+        ],
+      };
+    });
+    const check = await screen.findByRole("region", { name: t("alerting.policyTree.check") });
+    expect(
+      await within(check).findByText(t("alerting.policyTree.firstOf", { count: 3 })),
+    ).toBeTruthy();
+    expect(within(check).getByText("region=nord")).toBeTruthy();
+    expect(de("alerting.policyTree.firstOf", { count: 3 })).toBe("Erste von 3 Instanzen.");
   });
 
   it("shows editors the tree to read, without the new policy and the row menus", async () => {
