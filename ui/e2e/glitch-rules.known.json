@@ -5944,13 +5944,6 @@
   },
   {
     "page": "reports",
-    "width": 390,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); the focus ring leaves out svg.icon beside it: left (20 px) (light)"
-  },
-  {
-    "page": "reports",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
