@@ -30,6 +30,7 @@
   }
 
   .segmented-control__option {
+    min-width: var(--size-tap);
     min-height: var(--control-height);
     padding: 0 var(--space-3);
     border: 0;

@@ -718,6 +718,8 @@
    * width that shows a short value whole ("Nord") where the row is tight.
    */
   .dash-filters .variables__item > .select {
+    /* On touch the select is the touch target high inside the chip's border (D6). */
+    min-height: var(--size-tap);
     min-width: var(--size-variable-chip);
     max-width: var(--size-column);
     padding-inline-end: var(--space-8);

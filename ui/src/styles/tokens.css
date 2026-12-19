@@ -1285,6 +1285,8 @@
       --control-height: var(--size-touch-target);
       --size-target-min: var(--size-touch-target);
       --size-tap: var(--size-touch-target);
+      /* The sign-in pages' fields and main buttons (42 px on a phone) reach it too. */
+      --size-access-field: var(--size-touch-target);
       /* The smallest text (counts, mono tags) is 12 px on touch, as the smallest readable (M-22). */
       --font-size-2xs: var(--font-size-xs);
     }
