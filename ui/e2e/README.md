@@ -89,6 +89,10 @@ tests in `support/glitch-rules.test.ts`):
 | `stray-close`      | A "Close" below a dialog's or pane's title row: the X belongs in the title, footers hold real actions (owner decision of 2026-12-04).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `controls-wrap`    | At 768 px and wider: two to four buttons of a group broken over lines, or a short button label on two lines.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+`glitch-edges.spec.ts` (`@smoke`, no server) measures `edge-misaligned` on small fixed pages: a
+hovered button whose label starts 8 px right of the text, and a framed part 8 px inside it, still
+report; a hovered fill past the text and a logo's tile on the text's edge do not.
+
 `glitch-rules.spec.ts` runs them on every page of the sweep's list and on the opened states of
 `support/glitch-states.ts` (the dashboard Add pane, the graph canvas and its "Most important
 nodes" pane, the command palette), at 360, 900, 1280, 1500 and 2560 px, light and dark. On each
