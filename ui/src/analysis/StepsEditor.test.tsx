@@ -182,6 +182,33 @@ describe("steps editor", () => {
     expect(names).not.toContain("Project into a table");
   });
 
+  it("says how many documents a query brought and where they become a table", () => {
+    const documents = (count: number) => ({
+      documents: Array.from({ length: count }, (_, i) => ({ nr: i })),
+      schema: [],
+      notices: [],
+    });
+    render(
+      <StepsEditor
+        steps={[calc("c", "x", "1")]}
+        onChange={() => {}}
+        refIds={["A", "B"]}
+        inputs={[
+          { name: "A", documents: documents(48) },
+          { name: "B", documents: documents(1) },
+        ]}
+      />,
+    );
+    const preview = screen.getByRole("region", { name: "Results of the queries" });
+    expect(
+      within(preview).getByText(
+        "Documents A: 48 documents. “Project into a table” in the query’s editor shows them here as a table.",
+      ),
+    ).toBeTruthy();
+    expect(within(preview).getByText(/^Documents B: one document\./)).toBeTruthy();
+    expect(within(preview).queryByText("There is nothing to show yet.")).toBeNull();
+  });
+
   it("keeps focus and the preview with a moved step and says where it went", async () => {
     const { user, seen } = setup([
       calc("s1", "a", "1"),

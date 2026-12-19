@@ -282,6 +282,12 @@ describe("trace panel: waterfall", () => {
     expect(failed.querySelector(".trace-row__span--error")).not.toBeNull();
     const fine = container.querySelector('[data-span="a1cart0000000001"]') as HTMLElement;
     expect(within(fine).queryByText("Error")).toBeNull();
+    // The word sits after the name, in room the name column keeps for it on a trace with errors.
+    const grid = screen.getByRole("treegrid", { name: "Checkout" });
+    expect(grid.hasAttribute("data-errors")).toBe(true);
+    const flag = within(failed).getByText("Error");
+    expect(flag.closest(".trace-row__name")).not.toBeNull();
+    expect(flag.previousElementSibling?.className).toBe("trace-row__operation");
     // Bars carry no colour per service: one neutral class, one for errors.
     const classes = new Set(
       [...container.querySelectorAll(".trace-row__span")].map((bar) => bar.className),

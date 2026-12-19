@@ -35,7 +35,7 @@
   }
 
   /* A dialog that fills a phone's screen (`fillPhone`): no frame, no corners, the whole window. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dialog-backdrop.dialog-backdrop--fill-phone {
       padding: 0;
     }

@@ -6,7 +6,7 @@ import { t } from "./support/i18n";
 import { selectOption } from "./support/select";
 import { boltTarget, GRAPH_FIXTURE, serviceAddress } from "./support/services";
 import { expect, signInOwner, test } from "./support/test";
-import { fillQuery } from "./support/ui";
+import { fillQuery, openTopNodes } from "./support/ui";
 
 /**
  * Explore's result takes the room the window leaves below the query, down to the bottom of the
@@ -289,7 +289,12 @@ test.describe("Explore result height and the graph's floating parts", () => {
       await expect(
         quick.getByRole("button", { name: t("graphCanvas.quick.findPath") }),
       ).toBeVisible();
-      await quick.getByRole("button", { name: t("graphCanvas.quick.top"), exact: true }).click();
+      // "Most important nodes" is in the toolbar row (folded into More tools at this width),
+      // not in the selection bar.
+      await expect(
+        quick.getByRole("button", { name: t("graphCanvas.quick.top"), exact: true }),
+      ).toHaveCount(0);
+      await openTopNodes(result);
       const answer = result.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true });
       await expect(answer).toBeVisible({ timeout: STEP_MS });
 
