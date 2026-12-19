@@ -234,6 +234,14 @@
       "x": 28880,
       "y": 0
     },
+    "SignIn09.dc.html": {
+      "expand": "fill",
+      "h": 14700,
+      "title": "More freedom for the sign-in page (0.9, draft for approval)",
+      "w": 1440,
+      "x": 72960,
+      "y": 0
+    },
     "Themes.dc.html": {
       "expand": "fill",
       "h": 14100,
@@ -507,6 +515,7 @@
     "Icons.dc.html",
     "Shortcuts.dc.html",
     "Auth.dc.html",
+    "SignIn09.dc.html",
     "Themes.dc.html",
     "Mails.dc.html",
     "ParityEditors.dc.html",
