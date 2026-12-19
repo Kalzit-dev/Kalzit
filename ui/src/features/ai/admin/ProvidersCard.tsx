@@ -183,8 +183,13 @@ export function ProvidersCard({
                       </span>
                     </td>
                     <td>{kindLabel(t, provider.kind)}</td>
-                    <td>
-                      <span className="ai-mono ai-muted" translate="no">
+                    {/* Cut with the whole address in its tooltip: Edit always stays in view. */}
+                    <td className="ai-table__url">
+                      <span
+                        className="ai-mono ai-muted truncate"
+                        translate="no"
+                        title={provider.baseUrl}
+                      >
                         {provider.baseUrl}
                       </span>
                     </td>
