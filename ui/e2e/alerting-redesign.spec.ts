@@ -552,15 +552,10 @@ for (const width of [360, 390, 1280]) {
   });
 }
 
-/** A mail contact point through the API. */
-async function createMailPoint(name: string): Promise<string> {
+/** A webhook contact point through the API (the e2e server has no mail server). */
+async function createContactPoint(name: string): Promise<string> {
   const answer = await owner.context.post(`/api/orgs/${owner.orgId}/alerting/contact-points`, {
-    data: {
-      name,
-      kind: "mail",
-      language: "de",
-      recipients: ["bereitschaft@mousewerk.test", "j.berger@mousewerk.test"],
-    },
+    data: { name, kind: "webhook", language: "de", url: "http://127.0.0.1:9/kalzit" },
   });
   expect(answer.status()).toBe(201);
   return ((await answer.json()) as { id: string }).id;
@@ -584,7 +579,7 @@ test("a contact point opens on its own page, is tested before saving and saved t
   await page.getByLabel(t("alerting.editor.name")).fill(name);
   await page.getByLabel(t("alerting.contact.url")).fill("https://127.0.0.1:9/kalzit");
   // The test goes to the form as it stands; nothing is stored by it (D14).
-  await page.getByRole("button", { name: t("alerting.contactPage.runTest") }).click();
+  await page.getByRole("button", { name: t("alerting.contactPage.runTest"), exact: true }).click();
   await expect(page.getByText(t("alerting.contactPage.notSaved"), { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: t("alerting.contactPage.again") })).toBeVisible();
   await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
@@ -620,7 +615,7 @@ test("a contact point opens on its own page, is tested before saving and saved t
 
 test("an editor reads a contact point on its page without the bar", async ({ pageAs }) => {
   const name = unique("Bereitschaft Lager");
-  const id = await createMailPoint(name);
+  const id = await createContactPoint(name);
   const editor = await owner.createMember(unique("Eda Kontakt"), "editor");
   const page = await pageAs(editor.email, editor.password);
   await enableSwitches(page, "alerting");
@@ -637,7 +632,7 @@ test("an editor reads a contact point on its page without the bar", async ({ pag
 test("without the switch the contact points keep their dialog and the new addresses lead back", async ({
   page,
 }) => {
-  const id = await createMailPoint(unique("Ohne Schalter"));
+  const id = await createContactPoint(unique("Ohne Schalter"));
   await signInOwner(page);
   await page.goto(`/alerting/contact-points/${id}`);
   await expect(page).toHaveURL(/\/alerting\/contact-points$/);
@@ -653,7 +648,7 @@ for (const width of [360, 390, 1280]) {
 
     test("fit the window, the list and a contact point's page with its bar", async ({ page }) => {
       const name = unique("Bereitschaft Telefon");
-      const id = await createMailPoint(name);
+      const id = await createContactPoint(name);
       await enableSwitches(page, "alerting");
       await signInOwner(page);
       await page.goto("/alerting/contact-points");
