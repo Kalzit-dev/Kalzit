@@ -108,4 +108,15 @@ describe("Drawer", () => {
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(within(drawer).getByText("Erweitert"));
   });
+
+  it("comes in from below as a sheet across the width when asked", () => {
+    render(
+      <Drawer title="Ergebnis" edge="bottom" className="result" onClose={() => {}}>
+        <p>2 Serien</p>
+      </Drawer>,
+    );
+    const drawer = screen.getByRole("dialog", { name: "Ergebnis" });
+    expect(drawer.className).toBe("drawer drawer--bottom result");
+    expect(within(drawer).getAllByRole("button", { name: "Close" })).toHaveLength(1);
+  });
 });

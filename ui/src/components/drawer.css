@@ -26,6 +26,25 @@
     box-shadow: var(--shadow-menu);
   }
 
+  /*
+   * From below: a sheet across the width, as tall as its content up to most of the window, the
+   * page's top still in sight. Its top corners round; only the edge to the page shows.
+   */
+  .drawer--bottom {
+    inset-block: auto 0;
+    inset-inline: 0;
+    width: 100%;
+    max-height: calc(100dvh - var(--space-16));
+    border-block-end: 0;
+    border-inline: 0;
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+  }
+
+  .drawer--bottom .drawer__body {
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
   .drawer__header {
     display: flex;
     align-items: center;

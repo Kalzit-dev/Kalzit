@@ -14,6 +14,11 @@ export interface DrawerProps {
   open?: boolean;
   /** Further classes on the drawer, for the content's own layout. */
   className?: string | undefined;
+  /**
+   * The edge it comes in from: the end edge (default), or the bottom as a sheet across the width,
+   * for a result on a phone that belongs under the form it came from (board Redesign089, D17).
+   */
+  edge?: "end" | "bottom";
   children: ReactNode;
 }
 
@@ -24,7 +29,14 @@ export interface DrawerProps {
  * topmost layer), a click on the dimmed page and the browser's Back button too, which then leaves
  * the page behind where it is; Tab stays inside, and focus returns to where it was when it opened.
  */
-export function Drawer({ title, onClose, open = true, className, children }: DrawerProps) {
+export function Drawer({
+  title,
+  onClose,
+  open = true,
+  className,
+  edge = "end",
+  children,
+}: DrawerProps) {
   const { t } = useI18n();
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -87,7 +99,9 @@ export function Drawer({ title, onClose, open = true, className, children }: Dra
       <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
       <div
         ref={ref}
-        className={className === undefined ? "drawer" : `drawer ${className}`}
+        className={["drawer", edge === "bottom" ? "drawer--bottom" : null, className ?? null]
+          .filter((part) => part !== null)
+          .join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
