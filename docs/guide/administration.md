@@ -26,8 +26,8 @@ Open your name at the bottom of the sidebar, then **Your account** (it opens **A
 
 - **Profile**: your name (applies when you leave the field, with undo); the email address is
   changed by a server admin.
-- **Language and region**: **Language**, **Regional format**, **Time zone** (all times in Kalzit
-  follow it) and **Week starts on**. A regional format of your own is marked as changed, names
+- **Language and region**: **Language**, **Regional format**, **Time zone** (for axes, tables and
+  schedules) and **Week starts on**. A regional format of your own is marked as changed, names
   your organization's default and has **Reset**.
 - **Password**: **Current password**, **New password**, **Repeat new password**. Changing it signs
   you out everywhere else.

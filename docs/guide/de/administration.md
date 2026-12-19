@@ -26,8 +26,8 @@ Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen 
 
 - **Profil**: dein Name (gilt, sobald du das Feld verlässt, mit Rückgängig); die E-Mail-Adresse
   ändert ein Server-Admin.
-- **Sprache und Region**: **Sprache**, **Regionales Format**, **Zeitzone** (alle Zeiten in Kalzit
-  richten sich danach) und **Woche beginnt am**. Ein eigenes regionales Format ist als geändert
+- **Sprache und Region**: **Sprache**, **Regionales Format**, **Zeitzone** (für Achsen, Tabellen
+  und Zeitpläne) und **Woche beginnt am**. Ein eigenes regionales Format ist als geändert
   markiert, nennt die Vorgabe deiner Organisation und hat **Zurücksetzen**.
 - **Passwort**: **Aktuelles Passwort**, **Neues Passwort**, **Neues Passwort wiederholen**. Eine
   Änderung meldet dich überall sonst ab.

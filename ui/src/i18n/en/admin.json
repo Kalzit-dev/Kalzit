@@ -453,7 +453,6 @@
   "admin.instances.hint.postgres": "To add a server, start Kalzit on another machine with the same database and the same secrets key behind your load balancer. The leader runs the jobs that must run once; if it stops, another server takes over.",
   "admin.instances.hint.sqlite": "SQLite serves one Kalzit server. To run several servers behind a load balancer, move to PostgreSQL.",
   "admin.serverAudit.org": "In {name}",
-  "admin.account.lead": "Your name, password, sessions and permissions.",
   "admin.account.profile": "Profile",
   "admin.account.name": "Name",
   "admin.account.nameHint": "How others on this server see you.",

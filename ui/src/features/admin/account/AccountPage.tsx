@@ -10,11 +10,9 @@ import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Input } from "../../../components/Field";
 import { List, Row, useRowKeys } from "../../../components/List";
-import { Page } from "../../../components/Page";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
-import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { useTeamContext } from "../../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
 import { PreferencesSection } from "../../../preferences/PreferencesSection";
@@ -47,18 +45,6 @@ import { EmailConfirmation } from "./EmailConfirmation";
 import "./permissions.css";
 
 const appRoute = getRouteApi("/_app");
-
-/** The signed-in user's own account: name, password, sessions and permissions. */
-export function AccountPage() {
-  const { t } = useI18n();
-  useDocumentTitle("admin.account.title");
-  return (
-    <Page title={t("admin.account.title")} lead={t("admin.account.lead")}>
-      <ProfileCard />
-      <AccountSections />
-    </Page>
-  );
-}
 
 /**
  * The account's parts below the cards of Konto > Profil und Sprache, until they get Konto areas of
