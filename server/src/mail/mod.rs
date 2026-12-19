@@ -351,7 +351,7 @@ pub fn notify_break_glass(state: &AppState, user_id: &str, address: std::net::Ip
             let now = background.clock.now_ms();
             let zone = time_zone(&background, None).await?;
             let brand = brand(&background).await?;
-            let audit = public_url(&background).map(|p| format!("{p}/admin/audit"));
+            let audit = public_url(&background).map(|p| format!("{p}/admin/server/audit"));
             for (admin_id, email) in admins {
                 let lang = language(&background, Some(&admin_id)).await?;
                 let at = templates::moment(now, zone.as_deref(), lang);
@@ -386,7 +386,7 @@ pub fn notify_ldap_sync_halted(state: &AppState, provider: &str, would: usize, a
                     .fetch_all(&background.db)
                     .await?;
             let brand = brand(&background).await?;
-            let sign_in = public_url(&background).map(|p| format!("{p}/settings/signin"));
+            let sign_in = public_url(&background).map(|p| format!("{p}/admin/server/signin"));
             for (admin_id, email) in admins {
                 let lang = language(&background, Some(&admin_id)).await?;
                 let content = templates::ldap_sync_halted(
