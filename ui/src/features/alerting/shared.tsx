@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -175,6 +176,23 @@ const TABS: readonly { id: Tab; to: string; label: MessageKey }[] = [
   { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
 ];
 
+/**
+ * The tabs with the alerting switch on (board Redesign089, frame 10, D8): first what is used
+ * daily, then after a divider the setup of the delivery.
+ */
+const GROUPED_TABS: readonly { id: Tab; to: string; label: MessageKey; divider?: boolean }[] = [
+  { id: "rules", to: "/alerting", label: "alerting.tab.rules" },
+  { id: "silences", to: "/alerting/silences", label: "alerting.tab.silences" },
+  { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
+  {
+    id: "contactPoints",
+    to: "/alerting/contact-points",
+    label: "alerting.tab.contactPoints",
+    divider: true,
+  },
+  { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
+];
+
 const CRUMBS: Record<Tab, MessageKey> = {
   rules: "alerting.tab.rules",
   policies: "alerting.tab.policies",
@@ -237,21 +255,19 @@ export function AlertingLayout({
     <Page title={t("alerting.title")} lead={lead}>
       <Breadcrumbs crumbs={crumbs} />
       {actions}
-      <nav className="alert-tabs tabs" aria-label={t("alerting.tabs")}>
-        {TABS.filter((item) => item.id !== "policies" || routing).map((item) => (
-          <Link
-            key={item.id}
-            to={item.to}
-            className="tabs__tab"
-            activeOptions={{ exact: true, includeSearch: false }}
-          >
-            {t(item.label)}
-            {counts[item.id] === undefined ? null : (
-              <span className="tabs__count">{counts[item.id]}</span>
-            )}
-          </Link>
-        ))}
-      </nav>
+      <TabLinks
+        label={t("alerting.tabs")}
+        className="alert-tabs"
+        items={(switchOn("alerting") ? GROUPED_TABS : TABS)
+          .filter((item) => item.id !== "policies" || routing)
+          .map((item) => ({
+            key: item.id,
+            label: t(item.label),
+            to: item.to,
+            count: counts[item.id],
+            divider: "divider" in item && item.divider === true,
+          }))}
+      />
       {status !== undefined && !status.enabled ? (
         <p className="alert-note" role="status">
           {t(status.serverEnabled ? "alerting.off.org" : "alerting.off.server")}
