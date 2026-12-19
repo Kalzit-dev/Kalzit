@@ -136,7 +136,7 @@ longer retention, a shorter interval) is stored but has no effect; the stricter 
   "version": 3,
   "createdBy": "…", "createdAt": 0, "updatedBy": "…", "updatedByName": "Lea Hoffmann", "updatedAt": 0,
   "lastEvaluatedAt": null, "lastDurationMs": null, "lastError": null, "skippedEvaluations": 0,
-  "state": "firing",
+  "state": "firing", "stateSince": 0, "pendingSince": null,
   "instanceCounts": { "firing": 1, "ok": 1 }
 }
 ```
@@ -220,6 +220,10 @@ longer retention, a shorter interval) is stored but has no effect; the stricter 
   dashboard.
 - `state`: the most severe state of the instances (`firing`, `error`, `no_data`, `pending`,
   `ok`), `null` while there are none (not evaluated yet, or paused).
+- `stateSince` (since 0.8.9): since when the rule is in `state`, the earliest `stateSince` of its
+  instances in that state; `null` without a state. `pendingSince`: for a `pending` rule the
+  earliest `pendingSince` of its pending instances (it fires at this plus `forSecs`), `null`
+  otherwise. Both are times only and are there with `dataHidden` too.
 
 | Route | Permission | Answer |
 |---|---|---|
