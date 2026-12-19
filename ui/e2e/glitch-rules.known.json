@@ -9915,13 +9915,6 @@
     "page": "trace span events",
     "width": 360,
     "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (115 px) inside the page, which scrolls the same way (744 px); the page grows by body > div (light, opened \"Add step\")"
-  },
-  {
-    "page": "trace span events",
-    "width": 360,
-    "rule": "scroll-in-scroll",
     "element": "section.time-picker__quick > ul.time-picker__presets",
     "reason": "seed 2026-12-15 (GS-41); scrolls down (544 px) inside body > div.time-picker, a scrolling box (with nothing to scroll now)"
   },
@@ -10001,13 +9994,6 @@
     "rule": "scroll-in-scroll",
     "element": "body > div.time-picker",
     "reason": "seed 2026-12-15 (GS-32); scrolls down (82 px) inside the page, which scrolls the same way (805 px); the page grows by body > div"
-  },
-  {
-    "page": "trace waterfall",
-    "width": 360,
-    "rule": "scroll-in-scroll",
-    "element": "div.dialog.dialog--large > div.dialog__body",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); scrolls down (115 px) inside the page, which scrolls the same way (744 px); the page grows by body > div (light, opened \"Add step\")"
   },
   {
     "page": "trace waterfall",
