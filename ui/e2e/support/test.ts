@@ -24,6 +24,7 @@ import {
 } from "./glitches";
 import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
+import { reportResizeLoops } from "./resizeLoops";
 
 interface Observed {
   text: string;
@@ -233,21 +234,6 @@ export interface ConsoleGuard {
 
 function observe(message: ConsoleMessage): Observed {
   return { text: `${message.type()}: ${message.text()}`, url: message.location().url };
-}
-
-/**
- * Charts measure their box in a ResizeObserver callback and render in it (useElementSize). A
- * render that changes the size again makes the browser report "ResizeObserver loop ..." as an
- * error event on the window, which no console listener sees; this turns it into a console error,
- * so the guard fails the test.
- */
-function reportResizeLoops(): void {
-  window.addEventListener("error", (event) => {
-    if (typeof event.message === "string" && event.message.includes("ResizeObserver loop")) {
-      // biome-ignore lint/suspicious/noConsole: the guard fails the test on console errors.
-      console.error(`uncaught: ${event.message}`);
-    }
-  });
 }
 
 /**

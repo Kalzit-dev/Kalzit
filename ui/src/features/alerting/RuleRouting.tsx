@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Button } from "../../components/Button";
+import { Field, FieldError } from "../../components/Field";
 import { TableScroll } from "../../components/Table";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
 import { checkRoutes, policyKeys } from "./policies";
@@ -59,18 +62,18 @@ export function PolicyRoutes({
   const check = useRouteCheck(orgId, sets, draft.name.trim() !== "");
   const repeat = check.data?.items[0]?.routes[0]?.repeatIntervalSecs;
   return (
-    <div className="field">
-      <span className="field__label">
-        {t(
-          instances === undefined
-            ? "alerting.routing.tableLabels"
-            : "alerting.routing.tableInstances",
-        )}
-      </span>
+    <Field
+      readOnlyValue
+      label={t(
+        instances === undefined
+          ? "alerting.routing.tableLabels"
+          : "alerting.routing.tableInstances",
+      )}
+    >
       {draft.name.trim() === "" ? (
         <p className="alert-hint">{t("alerting.routing.nameFirst")}</p>
       ) : check.isError ? (
-        <p className="field__error">{alertingErrorText(t, check.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, check.error)}</FieldError>
       ) : (
         <div className="alert-table-wrap">
           <TableScroll title={t("alerting.routing.label")}>
@@ -137,7 +140,7 @@ export function PolicyRoutes({
           </>
         ) : null}
       </p>
-    </div>
+    </Field>
   );
 }
 
@@ -174,9 +177,9 @@ export function DirectNote({
             })}
       </span>
       {readOnly ? null : (
-        <button type="button" className="button button--secondary button--small" onClick={onSwitch}>
+        <Button size="small" onClick={onSwitch}>
           {t("alerting.routing.switch")}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -209,9 +212,9 @@ export function RouteCell({ rule }: { rule: Rule }) {
     >
       {first.path.map((step) => step.name).join(" › ")}
       {more === 0 ? null : (
-        <span className="alert-chip">
+        <Tag>
           {more === 1 ? t("alerting.routing.moreOne") : t("alerting.routing.more", { count: more })}
-        </span>
+        </Tag>
       )}
       {routes.some((route) => !route.delivers) ? (
         <span className="alert-warn-text"> {t("alerting.policies.notDeliveredShort")}</span>
