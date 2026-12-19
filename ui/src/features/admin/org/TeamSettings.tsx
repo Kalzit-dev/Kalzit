@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Card } from "../../../components/Card";
 import { Input } from "../../../components/Field";
@@ -7,7 +7,7 @@ import { Select } from "../../../components/Select";
 import { useI18n } from "../../../i18n/i18n";
 import { timeZones } from "../../../lib/timeSettings";
 import { search } from "../../../shell/homeApi";
-import { RowFrame } from "../../settings/rows";
+import { LabelledRow } from "../../settings/LabelledRow";
 import { type Team, type TeamPatch, updateTeam } from "../api";
 import type { useNotice } from "../components/Notice";
 import { errorText } from "../errors";
@@ -128,7 +128,7 @@ export function TeamSettingsCard({
         busy={change.isPending}
         onCommit={(email) => apply({ contactEmail: email === "" ? null : email })}
       />
-      <SettingRow
+      <LabelledRow
         label={t("admin.teams.settings.startDashboard")}
         hint={t("admin.teams.settings.forMembers")}
         error={errors.startDashboardId}
@@ -156,8 +156,8 @@ export function TeamSettingsCard({
             ))}
           </Select>
         )}
-      </SettingRow>
-      <SettingRow
+      </LabelledRow>
+      <LabelledRow
         label={t("admin.teams.settings.timeZone")}
         hint={t("admin.teams.settings.forMembers")}
         error={errors.timeZone}
@@ -180,57 +180,8 @@ export function TeamSettingsCard({
             ))}
           </Select>
         )}
-      </SettingRow>
+      </LabelledRow>
     </Card>
-  );
-}
-
-/** What a setting's control carries: its name (the row's title), hint and error, and validity. */
-interface Labelled {
-  "aria-labelledby": string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: true;
-}
-
-/**
- * One setting of the card as a row of the settings pages: the title names the control, the hint
- * and an error describe it.
- */
-function SettingRow({
-  label,
-  hint,
-  error,
-  children,
-}: {
-  label: string;
-  hint?: string | undefined;
-  error: string | undefined;
-  children: (labelled: Labelled) => ReactNode;
-}) {
-  const id = useId();
-  const titleId = `${id}-title`;
-  const errorId = `${id}-error`;
-  const described = [
-    hint === undefined ? null : `${titleId}-description`,
-    error === undefined ? null : errorId,
-  ].filter((part): part is string => part !== null);
-  const labelled: Labelled = {
-    "aria-labelledby": titleId,
-    ...(described.length === 0 ? {} : { "aria-describedby": described.join(" ") }),
-    ...(error === undefined ? {} : { "aria-invalid": true }),
-  };
-  return (
-    <RowFrame
-      id={id}
-      title={label}
-      titleId={titleId}
-      description={hint ?? null}
-      error={error}
-      errorId={errorId}
-      found={false}
-    >
-      {children(labelled)}
-    </RowFrame>
   );
 }
 
@@ -264,7 +215,7 @@ function TextSetting({
     if (!busy && next !== value) onCommit(next);
   };
   return (
-    <SettingRow label={label} hint={hint} error={error}>
+    <LabelledRow label={label} hint={hint} error={error}>
       {(labelled) => (
         <form
           className="settings-field"
@@ -283,6 +234,6 @@ function TextSetting({
           />
         </form>
       )}
-    </SettingRow>
+    </LabelledRow>
   );
 }

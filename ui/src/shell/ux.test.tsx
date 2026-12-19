@@ -747,11 +747,14 @@ describe("preferences", () => {
   it("chooses time zone, week start and start dashboard", async () => {
     const server = setup();
     const { user } = renderApp("/account");
-    const section = await screen.findByRole("region", { name: "Preferences" });
-    await pickOption(user, await within(section).findByLabelText("Time zone"), "UTC");
+    // Time zone and week start are rows of the card "Language and region" (board
+    // SettingsRedesign2, frame 12); the start dashboard stays with the other preferences.
+    const region = await screen.findByRole("region", { name: "Language and region" });
+    await pickOption(user, await within(region).findByLabelText("Time zone"), "UTC");
     await waitFor(() => expect(server.state.preferences.timeZone).toBe("UTC"));
-    await pickOption(user, within(section).getByLabelText("First day of the week"), "sunday");
+    await pickOption(user, within(region).getByLabelText("Week starts on"), "sunday");
     await waitFor(() => expect(server.state.preferences.weekStart).toBe("sunday"));
+    const section = await screen.findByRole("region", { name: "Preferences" });
     const start = within(section).getByLabelText("Start dashboard");
     await waitForOption(start, "Operations / Sales overview");
     await pickOption(user, start, "d-sales");
