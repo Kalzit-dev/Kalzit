@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { Field, FieldError, FieldGroup, Input } from "../../components/Field";
@@ -11,8 +11,9 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { TableScroll } from "../../components/Table";
 import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
-import { fromWall, wallInput } from "../../lib/zonedTime";
+import { wallInput } from "../../lib/zonedTime";
 import {
   ALERTING_KEY,
   createSilence,
@@ -26,26 +27,21 @@ import {
 } from "./api";
 import { alertingErrorText } from "./reasons";
 import type { SilencesSearch } from "./routes";
-import { labelNameValid, labelPairs } from "./ruleModel";
+import { labelPairs } from "./ruleModel";
+import { SilenceDialogRedesign, SilenceList } from "./SilenceList";
 import { AlertingLayout, Segmented, StateLabel, useAlerting, useAlertTime } from "./shared";
-
-const MAX_MATCHERS = 20;
-const MAX_DAYS = 90;
-const MAX_COMMENT = 500;
-
-const OP_TEXT: Record<MatcherOp, string> = { "=": "=", "!=": "≠", "=~": "=~" };
-
-/** A matcher as written in the list: `team=lager`, `instance=~lager-api-[23]`. */
-export function matcherText(matcher: Matcher): string {
-  return `${matcher.label}${OP_TEXT[matcher.op]}${matcher.value}`;
-}
-
-/** What the dialog starts with. */
-interface DialogStart {
-  matchers: Matcher[];
-  /** The instance the conditions come from, as `key=value` text. */
-  from?: string | undefined;
-}
+import {
+  type DialogStart,
+  DURATIONS,
+  inputTime,
+  MAX_COMMENT,
+  MAX_DAYS,
+  MAX_MATCHERS,
+  matcherProblem,
+  matcherText,
+  PREVIEW_DELAY_MS,
+  useDebounced,
+} from "./silenceModel";
 
 /**
  * "Alerting > Stummschaltungen" (board frame 9): active and planned silences, or the expired
@@ -109,6 +105,72 @@ export function SilencesPage() {
   const all = silences.data ?? [];
   const shown = all.filter((silence) => (silence.status === "expired") === expired);
   const affected = useAffectedCounts(orgId, expired ? [] : shown, canWrite);
+  const endDialog = (
+    <ConfirmDialog
+      open={ending !== null}
+      title={t("alerting.silences.endTitle")}
+      confirmLabel={t("alerting.silences.end")}
+      busy={end.isPending}
+      error={end.isError ? alertingErrorText(t, end.error) : null}
+      onConfirm={() => ending !== null && end.mutate(ending)}
+      onCancel={() => {
+        setEnding(null);
+        end.reset();
+      }}
+    >
+      {t("alerting.silences.endText")}
+    </ConfirmDialog>
+  );
+
+  if (switchOn("alerting")) {
+    // The rebuilt list and dialog (board Redesign089, frame 14, D15).
+    return (
+      <AlertingLayout
+        tab="silences"
+        lead={t("alerting.silences.leadRedesign")}
+        actions={
+          canWrite ? (
+            <PageActions>
+              <Button
+                variant="primary"
+                onClick={() => setAgain({ matchers: [{ label: "", op: "=", value: "" }] })}
+              >
+                <Icon name="bellOff" />
+                {t("alerting.silences.add")}
+              </Button>
+            </PageActions>
+          ) : null
+        }
+      >
+        <SilenceList
+          load={{
+            pending: silences.isPending,
+            error: silences.isError ? silences.error : null,
+            retry: () => void silences.refetch(),
+          }}
+          expired={expired}
+          shown={shown}
+          canWrite={canWrite}
+          affected={affected}
+          onFilter={(next) =>
+            void navigate({ to: "/alerting/silences", search: next ? { expired: true } : {} })
+          }
+          onAdd={() => setAgain({ matchers: [{ label: "", op: "=", value: "" }] })}
+          onAgain={(silence) => setAgain({ matchers: silence.matchers })}
+          onEnd={setEnding}
+        />
+        {start === null ? null : (
+          <SilenceDialogRedesign
+            key={JSON.stringify(start)}
+            orgId={orgId}
+            start={start}
+            onClose={closeDialog}
+          />
+        )}
+        {endDialog}
+      </AlertingLayout>
+    );
+  }
 
   return (
     <AlertingLayout
@@ -259,20 +321,7 @@ export function SilencesPage() {
           onClose={closeDialog}
         />
       )}
-      <ConfirmDialog
-        open={ending !== null}
-        title={t("alerting.silences.endTitle")}
-        confirmLabel={t("alerting.silences.end")}
-        busy={end.isPending}
-        error={end.isError ? alertingErrorText(t, end.error) : null}
-        onConfirm={() => ending !== null && end.mutate(ending)}
-        onCancel={() => {
-          setEnding(null);
-          end.reset();
-        }}
-      >
-        {t("alerting.silences.endText")}
-      </ConfirmDialog>
+      {endDialog}
     </AlertingLayout>
   );
 }
@@ -282,7 +331,7 @@ export function SilencesPage() {
  * so only those who may write see the numbers; one query for the list, its previews one after
  * the other, so the page does not send a burst of requests.
  */
-function useAffectedCounts(
+export function useAffectedCounts(
   orgId: string,
   silences: readonly Silence[],
   enabled: boolean,
@@ -304,58 +353,6 @@ function useAffectedCounts(
 }
 
 const NO_COUNTS: ReadonlyMap<string, number> = new Map();
-
-/** The value after it stopped changing for a moment, so typing does not ask on every key. */
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(value), ms);
-    return () => window.clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
-
-/** How long typing pauses before the affected instances are asked for. */
-const PREVIEW_DELAY_MS = 300;
-
-const DURATIONS = [
-  { value: "3600", key: "alerting.silences.duration.hour" },
-  { value: "14400", key: "alerting.silences.duration.hours4" },
-  { value: "86400", key: "alerting.silences.duration.day" },
-  { value: "until", key: "alerting.silences.duration.until" },
-] as const;
-
-/** A datetime-local value in the person's time zone, as Unix milliseconds (NaN when empty). */
-function inputTime(text: string): number {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(text);
-  if (match === null) return Number.NaN;
-  const [year, month, day, hour, minute] = match.slice(1).map(Number) as [
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
-  return fromWall({ year, month, day, hour, minute, second: 0, millisecond: 0 });
-}
-
-/** Whether a matcher can be sent: a label name as for rules (`alertname` too), a value. */
-function matcherProblem(matcher: Matcher): boolean {
-  const name = matcher.label.trim();
-  return (
-    !(name === "alertname" || labelNameValid(name)) ||
-    (matcher.op === "=~" && !regexValid(matcher.value))
-  );
-}
-
-function regexValid(value: string): boolean {
-  try {
-    new RegExp(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * "Stummschalten" (board frame 9, dialog): conditions that all must match, a duration (1 hour,

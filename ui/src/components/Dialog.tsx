@@ -35,6 +35,11 @@ export interface DialogProps {
   footer?: ReactNode;
   size?: DialogSize;
   /**
+   * On a phone (below 48rem) the dialog fills the screen instead of floating: for a form whose
+   * questions need the whole width (board Redesign089, frame 18, "Stummschalten").
+   */
+  fillPhone?: boolean | undefined;
+  /**
    * What receives focus on open. Otherwise the first element with `data-autofocus`, else the
    * first control in the body or the footer; the close button only when there is nothing else.
    */
@@ -72,6 +77,7 @@ export function Dialog({
   open = true,
   footer,
   size = "small",
+  fillPhone = false,
   initialFocus,
   describedBy,
   alert = false,
@@ -149,7 +155,12 @@ export function Dialog({
   if (!open) {
     return null;
   }
-  const classes = ["dialog", `dialog--${size}`, className ?? null]
+  const classes = [
+    "dialog",
+    `dialog--${size}`,
+    fillPhone ? "dialog--fill-phone" : null,
+    className ?? null,
+  ]
     .filter((part) => part !== null)
     .join(" ");
   // Footers are for real actions only: nothing to draw (no footer, null, false) means no bar.
@@ -160,7 +171,7 @@ export function Dialog({
       </div>
     );
   return createPortal(
-    <div className="dialog-backdrop">
+    <div className={fillPhone ? "dialog-backdrop dialog-backdrop--fill-phone" : "dialog-backdrop"}>
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles are dialogs and take aria-modal */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a dialog in either role, which keeps Tab inside */}
       <div

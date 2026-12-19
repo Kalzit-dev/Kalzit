@@ -429,3 +429,116 @@ for (const width of [360, 390]) {
     });
   });
 }
+
+/** A silence through the API, active for two hours from now. */
+async function createSilence(comment: string, value: string): Promise<string> {
+  const answer = await owner.context.post(`/api/orgs/${owner.orgId}/alerting/silences`, {
+    data: {
+      matchers: [{ label: "team", op: "=", value }],
+      endsAt: Date.now() + 2 * 3_600_000 + 10 * 60_000,
+      comment,
+    },
+  });
+  expect(answer.status()).toBe(201);
+  return ((await answer.json()) as { id: string }).id;
+}
+
+test("the silences say what, why and how long, and the dialog asks three questions", async ({
+  page,
+}) => {
+  const comment = unique("Wartung am Lagerserver");
+  const value = unique("lager").replaceAll(" ", "-");
+  await createSilence(comment, value);
+  await enableSwitches(page, "alerting");
+  await signInOwner(page);
+  await page.goto("/alerting/silences");
+
+  await expect(page.getByText(t("alerting.silences.leadRedesign"))).toBeVisible();
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText([
+    t("alerting.silences.column.status"),
+    t("alerting.silences.column.what"),
+    t("alerting.silences.column.window"),
+    t("alerting.silences.column.affects"),
+    t("alerting.silences.column.by"),
+    t("alerting.rules.column.actions"),
+  ]);
+  const row = page.getByRole("row").filter({ hasText: comment });
+  await expect(row).toContainText(`team=${value}`);
+  await expect(row).toContainText(/\d+ h \d+ min left|\d+ h left/);
+
+  // The dialog: what, how long, why; one close in the title, one action in the footer (D15).
+  await page
+    .getByRole("button", { name: t("alerting.silences.add") })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog", { name: t("alerting.silences.dialogTitle") });
+  await expect(dialog.getByRole("group", { name: t("alerting.silences.q.what") })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: t("alerting.silences.q.howLong") })).toBeVisible();
+  await expect(dialog.locator(".dialog__footer").getByRole("button")).toHaveText([
+    t("alerting.silences.save"),
+  ]);
+  await dialog.getByLabel(t("alerting.silences.labelNamed", { index: 1 })).fill("team");
+  const newValue = unique("umzug").replaceAll(" ", "-");
+  await dialog.getByLabel(t("alerting.silences.valueNamed", { index: 1 })).fill(newValue);
+  await dialog.getByRole("button", { name: t("alerting.silences.save") }).click();
+  await expect(dialog.getByText(t("alerting.reason.alerts.comment_required"))).toBeVisible();
+  const newComment = unique("Umzug Lager Nord");
+  await dialog
+    .getByRole("textbox", { name: new RegExp(`^${t("alerting.silences.q.why")}`) })
+    .fill(newComment);
+  await dialog.getByRole("button", { name: t("alerting.silences.save") }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: newComment })).toContainText(
+    `team=${newValue}`,
+  );
+});
+
+test("a viewer reads the silences with a note and no actions", async ({ pageAs }) => {
+  const comment = unique("Wartung Betrachter");
+  await createSilence(comment, "betrachter");
+  const viewer = await owner.createMember(unique("Vera Stumm"), "viewer");
+  const page = await pageAs(viewer.email, viewer.password);
+  await enableSwitches(page, "alerting");
+  await page.goto("/alerting/silences");
+  await expect(page.getByText(t("alerting.silences.readOnly"))).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: comment })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("alerting.silences.add") })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t("alerting.silences.end") })).toHaveCount(0);
+});
+
+test("without the switch the silences keep their dialog with Cancel", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto("/alerting/silences?create=true");
+  const dialog = page.getByRole("dialog", { name: t("alerting.silences.dialogTitle") });
+  await expect(dialog.getByRole("button", { name: t("alerting.editor.cancel") })).toBeVisible();
+  await expect(page.getByText(t("alerting.silences.lead"))).toBeVisible();
+});
+
+for (const width of [360, 390, 1280]) {
+  test.describe(`the silences at ${width} px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+
+    test("fit the window, the list and the open dialog", async ({ page }) => {
+      await createSilence(unique("Wartung am Lagerserver, Ticket BETR-212"), "lager-telefon");
+      await enableSwitches(page, "alerting");
+      await signInOwner(page);
+      await page.goto("/alerting/silences");
+      await expect(page.getByRole("table")).toBeVisible();
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await expectPhoneClean(page, width);
+      await page
+        .getByRole("button", { name: t("alerting.silences.add") })
+        .first()
+        .click();
+      const dialog = page.getByRole("dialog", { name: t("alerting.silences.dialogTitle") });
+      await expect(dialog).toBeVisible();
+      if (width < 768) {
+        // On a phone the dialog fills the screen (frame 18).
+        const box = await dialog.boundingBox();
+        expect(box?.width).toBe(width);
+      }
+      await expectPhoneClean(page, width);
+    });
+  });
+}

@@ -1,0 +1,92 @@
+@layer features {
+  /*
+   * The silences of board Redesign089 (frame 14 and the states of frame 17, SilenceList.tsx):
+   * the kit's table, tags and dialog; this places the lines of a cell and the parts of a
+   * condition. The comment and the time left are the second line in the muted text color.
+   * Tokens only.
+   */
+  .silence-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .silence-list__loading {
+    padding: var(--space-4);
+  }
+
+  /* Inline, so a stacked row on a phone keeps it on the line of its column name. */
+  .silence-list__lines {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+    vertical-align: top;
+  }
+
+  .silence-list__matchers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .silence-list__sub {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* A condition: label, comparison, value and its remove button on one line. */
+  .silence-matcher {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    grid-template-areas: "label op value remove";
+    gap: var(--space-2);
+    align-items: center;
+    width: 100%;
+  }
+
+  .silence-matcher__label {
+    grid-area: label;
+  }
+
+  .silence-matcher__op {
+    grid-area: op;
+  }
+
+  .silence-matcher__value {
+    grid-area: value;
+  }
+
+  .silence-matcher__remove {
+    grid-area: remove;
+  }
+
+  .silence-dialog__until {
+    max-width: var(--size-field);
+  }
+
+  .silence-dialog__affected {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .silence-dialog__heading {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* On a phone a condition takes two lines: label and comparison, then the value. */
+  @media (max-width: 48rem) {
+    .silence-matcher {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "label op"
+        "value remove";
+    }
+  }
+}
