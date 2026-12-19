@@ -252,8 +252,6 @@
     margin-block-end: var(--space-3);
   }
 
-
-
   .query-options__pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--size-label), 1fr));
