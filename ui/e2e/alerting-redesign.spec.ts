@@ -315,8 +315,9 @@ async function expectPhoneClean(page: Page, width: number): Promise<void> {
       wrapShortLabel: WRAP_SHORT_LABEL,
     }),
   );
-  // The sidebar's pin button (GS-26 in docs/quality/ui/glitch-sweep-2026-12-15.md, tracked as
-  // FB-7) shows at desktop widths on every page; it is the shell's, not these screens'.
+  // The sidebar's pin button edge (GS-26 in docs/quality/ui/glitch-sweep-2026-12-15.md) shows on
+  // every page; it is the shell's, not these screens', and is fixed by FB-7 (#725). Remove this
+  // exclusion when #725 lands.
   const own = glitches.filter(
     (finding) =>
       !(

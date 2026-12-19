@@ -50,6 +50,27 @@ export function useDebounced<T>(value: T, ms: number): T {
   return settled;
 }
 
+/**
+ * The current time, new every minute: the dialog's "Von jetzt … bis …" stays true while it is
+ * open, and the relative durations count from the moment of saving (`silenceEndsAt`).
+ */
+export function useMinuteClock(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/**
+ * When a new silence ends: a relative duration ("3600") counts from `from`, the moment of saving;
+ * "until" is the typed end (NaN when empty).
+ */
+export function silenceEndsAt(duration: string, until: number, from: number): number {
+  return duration === "until" ? until : from + Number(duration) * 1000;
+}
+
 /** A datetime-local value in the person's time zone, as Unix milliseconds (NaN when empty). */
 export function inputTime(text: string): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(text);
