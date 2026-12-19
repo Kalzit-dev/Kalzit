@@ -1,5 +1,6 @@
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
+import { switchOn } from "../../lib/switches";
 import { ALERT_STATES, type AlertState } from "./api";
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
@@ -71,10 +72,68 @@ const newRuleRoute = createRoute({
   component: lazyRouteComponent(() => import("./RuleEditorPage"), "NewRulePage"),
 });
 
+export type RuleHistorySearch = Omit<HistorySearch, "rule">;
+
+function historySearch(search: Record<string, unknown>): HistorySearch {
+  const hours = Number(search.hours);
+  return {
+    rule: text(search.rule),
+    kind: search.kind === "transition" || search.kind === "delivery" ? search.kind : undefined,
+    state: isState(search.state) ? search.state : undefined,
+    label: text(search.label),
+    hours: Number.isInteger(hours) && hours > 0 && hours <= 24 * 90 ? hours : undefined,
+  };
+}
+
+// The screens of one rule (board Redesign089, frame 11 and route table 19, D9). With the alerting
+// switch on, a rule's address shows its overview, the editor moves to `/edit` and the rule's
+// history is a tab of its own; with it off, the address shows the editor as before and the two
+// new addresses lead to it and to the organization's history. Read at each render, so a test or
+// the development tools may change the switch without a new module.
+const RuleOverview = lazyRouteComponent(() => import("./RuleOverviewPage"), "RuleOverviewPage");
+const RuleHistory = lazyRouteComponent(() => import("./RuleOverviewPage"), "RuleHistoryPage");
+const RuleEditor = lazyRouteComponent(() => import("./RuleEditorPage"), "EditRulePage");
+
+function RulePage() {
+  return switchOn("alerting") ? <RuleOverview /> : <RuleEditor />;
+}
+// The router loads a route's code before it draws it; this loads the screen the switch picks.
+RulePage.preload = () => (switchOn("alerting") ? RuleOverview : RuleEditor).preload?.();
+
 const editRuleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/rules/$ruleId",
-  component: lazyRouteComponent(() => import("./RuleEditorPage"), "EditRulePage"),
+  component: RulePage,
+});
+
+const ruleEditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/alerting/rules/$ruleId/edit",
+  beforeLoad: ({ params }) => {
+    if (!switchOn("alerting")) {
+      throw redirect({ to: "/alerting/rules/$ruleId", params, replace: true });
+    }
+  },
+  component: RuleEditor,
+});
+
+const ruleHistoryRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/alerting/rules/$ruleId/history",
+  validateSearch: (search: Record<string, unknown>): RuleHistorySearch => {
+    const { rule: _rule, ...rest } = historySearch(search);
+    return rest;
+  },
+  beforeLoad: ({ params, search }) => {
+    if (!switchOn("alerting")) {
+      throw redirect({
+        to: "/alerting/history",
+        search: { ...search, rule: params.ruleId },
+        replace: true,
+      });
+    }
+  },
+  component: RuleHistory,
 });
 
 const contactPointsRoute = createRoute({
@@ -137,15 +196,18 @@ const newSilenceRoute = createRoute({
 const historyRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/history",
-  validateSearch: (search: Record<string, unknown>): HistorySearch => {
-    const hours = Number(search.hours);
-    return {
-      rule: text(search.rule),
-      kind: search.kind === "transition" || search.kind === "delivery" ? search.kind : undefined,
-      state: isState(search.state) ? search.state : undefined,
-      label: text(search.label),
-      hours: Number.isInteger(hours) && hours > 0 && hours <= 24 * 90 ? hours : undefined,
-    };
+  validateSearch: historySearch,
+  // One rule's history is the rule's own tab with the switch on (route table 19).
+  beforeLoad: ({ search }) => {
+    if (switchOn("alerting") && search.rule !== undefined) {
+      const { rule, ...rest } = search;
+      throw redirect({
+        to: "/alerting/rules/$ruleId/history",
+        params: { ruleId: rule },
+        search: rest,
+        replace: true,
+      });
+    }
   },
   component: lazyRouteComponent(() => import("./HistoryPage"), "HistoryPage"),
 });
@@ -154,6 +216,8 @@ export const alertingRoutes = [
   rulesRoute,
   newRuleRoute,
   editRuleRoute,
+  ruleEditRoute,
+  ruleHistoryRoute,
   contactPointsRoute,
   policiesRoute,
   newPolicyRoute,
