@@ -88,6 +88,7 @@
     "documents",
     "panels"
   ],
+  "features/alerting/RuleOverviewPage.tsx": ["alerting", "core"],
   "features/alerting/RulesPage.tsx": ["alerting", "core", "datasources"],
   "features/alerting/SilencesPage.tsx": ["alerting", "core"],
   "features/analyses/AnalysesPage.tsx": [

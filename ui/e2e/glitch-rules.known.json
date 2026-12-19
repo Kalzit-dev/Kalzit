@@ -365,6 +365,13 @@
   },
   {
     "page": "alert history",
+    "width": 360,
+    "rule": "scroll-in-scroll",
+    "element": "div.page > nav.tabs.alert-tabs",
+    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (149 px) inside the page, which scrolls the same way (49 px); the page grows by div.alert-timeline__axis > span (light)"
+  },
+  {
+    "page": "alert history",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
