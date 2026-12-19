@@ -457,6 +457,14 @@
       "w": 1440,
       "x": 69920,
       "y": 0
+    },
+    "ChartPicker09.dc.html": {
+      "expand": "fill",
+      "h": 18500,
+      "title": "Chart picker with live previews, variants, new panel types (0.9, draft for approval)",
+      "w": 1440,
+      "x": 71440,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -534,7 +542,8 @@
     "Redesign089.dc.html",
     "Start089.dc.html",
     "Kubernetes.dc.html",
-    "GraphTouch.dc.html"
+    "GraphTouch.dc.html",
+    "ChartPicker09.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
