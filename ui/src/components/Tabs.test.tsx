@@ -6,10 +6,12 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "../styles/breakpoints";
+import { chooseOption } from "../test/select";
 import { revealInRow, TabLinks, TabPanel, Tabs } from "./Tabs";
 
 const TABS = [
@@ -174,5 +176,115 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Fehler 0" }).getAttribute("aria-selected")).toBe(
       "true",
     );
+  });
+});
+
+describe("Tabs on a phone (phone audit D1)", () => {
+  /** How wide the tabs are on one line against the 200 px of their row. */
+  let needed = 400;
+  // Every observer the row and the select set up: a resize calls them all.
+  const observers: ((entries: ResizeObserverEntry[]) => void)[] = [];
+  const resized = () => {
+    act(() => {
+      for (const callback of observers) callback([]);
+    });
+  };
+
+  function onAPhone() {
+    needed = 400;
+    observers.length = 0;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("tabs") ? 200 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("tabs") ? needed : 0;
+    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: ResizeObserverEntry[]) => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("becomes one select named as the tab set where the row is cut, and tabs again where it fits", () => {
+    onAPhone();
+    render(<Harness />);
+    const select = screen.getByRole("combobox", { name: "Parts" });
+    expect(select.textContent).toContain("One");
+    expect(document.querySelector(".tabs")?.hasAttribute("data-collapsed")).toBe(true);
+    // A choice in the select is a choice of tab: its panel shows.
+    chooseOption(select, "Three");
+    expect(screen.getByText("Panel three")).toBeTruthy();
+    // Room for the row again: the tabs come back and the select goes.
+    needed = 150;
+    resized();
+    expect(screen.queryByRole("combobox", { name: "Parts" })).toBeNull();
+    expect(document.querySelector(".tabs")?.hasAttribute("data-collapsed")).toBe(false);
+    expect(screen.getByRole("tab", { name: "Three" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("keeps the tabs where they fit on a phone", () => {
+    onAPhone();
+    needed = 150;
+    render(<Harness />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("tablist", { name: "Parts" })).toBeTruthy();
+  });
+
+  it("takes the page links' select from the current address and opens the chosen page", async () => {
+    onAPhone();
+    const router = renderTabLinks();
+    const select = await screen.findByRole("combobox", { name: "Bereiche" });
+    expect(select.textContent).toContain("Regeln (4)");
+    chooseOption(select, "Läufe");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/reports/r1/runs"));
+  });
+
+  it("marks the most specific page in the select where pages below a tab count too", async () => {
+    onAPhone();
+    function Below() {
+      return (
+        <TabLinks
+          label="Verwaltung"
+          exact={false}
+          items={[
+            { key: "admin", label: "Übersicht", to: "/admin" },
+            { key: "users", label: "Benutzer", to: "/admin/users" },
+          ]}
+        />
+      );
+    }
+    const root = createRootRoute({ component: Outlet });
+    const pages = ["/admin", "/admin/users"].map((path) =>
+      createRoute({ getParentRoute: () => root, path, component: Below }),
+    );
+    const router = createRouter({
+      routeTree: root.addChildren(pages),
+      history: createMemoryHistory({ initialEntries: ["/admin/users"] }),
+    });
+    render(<RouterProvider router={router} />);
+    const select = await screen.findByRole("combobox", { name: "Verwaltung" });
+    expect(select.textContent).toContain("Benutzer");
   });
 });

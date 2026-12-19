@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { STACK_ROLES } from "../components/stackTable";
 import type { Block, Inline } from "../handbook/markdown";
 import { parseBlocks } from "../handbook/markdown";
 import { safeHref } from "../panels/text/markdown";
@@ -106,26 +107,28 @@ function Blocks({ blocks }: { blocks: readonly Block[] }): ReactNode {
             <Blocks blocks={block.children} />
           </blockquote>
         );
+      // The roles are spelled out: on a phone a two-column table stacks (its display changes), and
+      // some browsers then drop the implicit table semantics (stackTable.ts).
       case "table":
         return (
-          <table key={key}>
-            <thead>
-              <tr>
+          <table key={key} {...STACK_ROLES.table}>
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
                 {block.head.map((cell, n) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                  <th key={n} scope="col">
+                  <th key={n} scope="col" {...STACK_ROLES.columnheader}>
                     <InlineNodes nodes={cell} />
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody {...STACK_ROLES.rowgroup}>
               {block.rows.map((row, r) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
-                <tr key={r}>
+                <tr key={r} {...STACK_ROLES.row}>
                   {block.head.map((_, c) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                    <td key={c}>
+                    <td key={c} {...STACK_ROLES.cell}>
                       <InlineNodes nodes={row[c] ?? []} />
                     </td>
                   ))}

@@ -87,6 +87,42 @@ describe("Table", () => {
     expect(cells.map((cell) => cell.getAttribute("data-label"))).toEqual([null, "Rolle", null]);
   });
 
+  it("stacks on a phone by default, and a data grid keeps its columns (phone audit D2)", () => {
+    const rows = (
+      <>
+        <TableHead>
+          <TableRow>
+            <TableHeader>Name</TableHeader>
+            <TableHeader>Wert</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>cpu</TableCell>
+            <TableCell label="Wert">0.4</TableCell>
+          </TableRow>
+        </TableBody>
+      </>
+    );
+    const { unmount } = render(<Table aria-label="Liste">{rows}</Table>);
+    let table = screen.getByRole("table", { name: "Liste" });
+    expect(table.className).toBe("table table--stack");
+    expect(table.getAttribute("role")).toBe("table");
+    expect(table.hasAttribute("data-grid")).toBe(false);
+    unmount();
+
+    render(
+      <Table grid aria-label="Ergebnis">
+        {rows}
+      </Table>,
+    );
+    table = screen.getByRole("table", { name: "Ergebnis" });
+    expect(table.className).toBe("table");
+    expect(table.hasAttribute("data-grid")).toBe(true);
+    expect(table.getAttribute("role")).toBeNull();
+    expect(table.querySelector("[data-label]")).toBeNull();
+  });
+
   it("has a compact size", () => {
     render(<People compact />);
     expect(screen.getByRole("table").className).toBe("table table--compact");

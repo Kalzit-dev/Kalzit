@@ -195,9 +195,16 @@ export function TabLinks({
   );
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
-  const current = items.find(
-    (item) => matchRoute({ to: item.to, params: item.params ?? {}, fuzzy: !exact }) !== false,
-  );
+  // The tab of the current page; where the pages below one tab also count (`exact` off), the
+  // most specific match: the longest address that matches wins over a tab above it.
+  const current = items
+    .filter(
+      (item) => matchRoute({ to: item.to, params: item.params ?? {}, fuzzy: !exact }) !== false,
+    )
+    .reduce<TabLinkItem | undefined>(
+      (best, item) => (best === undefined || item.to.length > best.to.length ? item : best),
+      undefined,
+    );
   return (
     <>
       <nav

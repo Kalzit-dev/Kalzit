@@ -141,28 +141,29 @@ export function SegmentedControl<V extends string>({
       })}
     </div>
   );
-  if (narrow !== "phone") {
-    return group;
-  }
+  // One cell for the group and the select a phone shows instead (segmented.css): no box of its
+  // own while the group shows, the select below the hidden group while it does not fit.
   return (
-    <>
+    <div className="segmented-fit" data-collapsed={narrow === "phone" ? "" : undefined}>
       {group}
-      <div className="segmented-select">
-        <Select
-          value={value}
-          disabled={disabled}
-          aria-label={label}
-          aria-labelledby={labelledBy}
-          onChange={(next) => onChange(next as V)}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value} disabled={option.disabled === true}>
-              {option.name ?? textOf(option.label)}
-            </option>
-          ))}
-        </Select>
-      </div>
-    </>
+      {narrow !== "phone" ? null : (
+        <div className="segmented-select">
+          <Select
+            value={value}
+            disabled={disabled}
+            aria-label={label}
+            aria-labelledby={labelledBy}
+            onChange={(next) => onChange(next as V)}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value} disabled={option.disabled === true}>
+                {option.name ?? textOf(option.label)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -181,7 +182,8 @@ function roomOf(element: HTMLElement): number {
  * goes back to a row as soon as there is room again. Measured when the parent's size or the
  * loaded fonts change, and when the options change.
  *
- * The room is the parent's whole content width, so the parent must be the group's own cell: a
+ * The room is the whole content width of the cell around the control (the parent of its
+ * `segmented-fit` wrapper), so that cell must be the control's own: a
  * wrapper or grid cell with nothing else beside the group, which may shrink (`min-width: 0` in a
  * flex or grid row). A sibling beside it in the same parent would take room the check does not
  * see; in development that is reported in the console.
@@ -194,14 +196,12 @@ function useStackWhenNarrow(
   // biome-ignore lint/correctness/useExhaustiveDependencies: new options are measured anew
   useLayoutEffect(() => {
     const group = groupRef.current;
-    const parent = group?.parentElement;
-    if (group === null || group === undefined || parent === null || parent === undefined) {
+    const fit = group?.parentElement;
+    const parent = fit?.parentElement;
+    if (group === null || group === undefined || fit == null || parent == null) {
       return;
     }
-    // The select a phone shows instead stands beside the group; it is not a sibling that takes room.
-    const others = [...parent.children].filter(
-      (child) => child !== group && !child.classList.contains("segmented-select"),
-    );
+    const others = [...parent.children].filter((child) => child !== fit);
     if (import.meta.env.DEV && others.length > 0) {
       // biome-ignore lint/suspicious/noConsole: a note for developers only, never in a build
       console.warn(
