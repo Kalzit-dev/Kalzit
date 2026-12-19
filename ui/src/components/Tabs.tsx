@@ -281,22 +281,54 @@ export function TabsSelect({
 }
 
 /**
- * Whether a row of tabs is cut on a phone: its tabs on one line need more room than the row has.
- * The row stays in the layout while it is a select (`data-collapsed` hides it but keeps its
+ * Whether a tab of `row` reaches past what a person sees of it: its own box, the boxes around it
+ * that clip sideways, and the window.
+ */
+function tabsCut(row: HTMLElement): boolean {
+  if (row.scrollWidth > row.clientWidth + 1) {
+    return true;
+  }
+  const rect = row.getBoundingClientRect();
+  let left = Math.max(0, rect.left);
+  let right = Math.min(document.documentElement.clientWidth || window.innerWidth, rect.right);
+  for (let up = row.parentElement; up !== null && up !== document.body; up = up.parentElement) {
+    if (getComputedStyle(up).overflowX === "visible") {
+      continue;
+    }
+    const box = up.getBoundingClientRect();
+    left = Math.max(left, box.left + up.clientLeft);
+    right = Math.min(right, box.left + up.clientLeft + up.clientWidth);
+  }
+  return [...row.children].some((tab) => {
+    const box = tab.getBoundingClientRect();
+    return box.width > 0 && (box.left < left - 1 || box.right > right + 1);
+  });
+}
+
+/**
+ * Whether a row of tabs is cut on a phone: its tabs on one line need more room than a person sees
+ * of the row. The row stays in the layout while it is a select (`data-collapsed` hides it but keeps its
  * width), so it is measured the same way both times and turns back into tabs once they fit:
  * when the window turns, the row's size or the fonts change, or the tabs change.
  */
 export function useCollapseWhenCut(rowRef: RefObject<HTMLElement | null>, key: string): boolean {
   const [collapsed, setCollapsed] = useState(false);
+  // The row itself, followed after every render: a page that shows its tabs only once its data
+  // arrived mounts the row later than the hook.
+  const [row, setRow] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (rowRef.current !== row) {
+      setRow(rowRef.current);
+    }
+  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: other tabs are measured anew
   useLayoutEffect(() => {
-    const row = rowRef.current;
     if (row === null || typeof window === "undefined" || typeof window.matchMedia !== "function") {
       return;
     }
     const phone = window.matchMedia(PHONE_QUERY);
     const check = () => {
-      setCollapsed(phone.matches && row.scrollWidth > row.clientWidth + 1);
+      setCollapsed(phone.matches && tabsCut(row));
     };
     check();
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
@@ -309,7 +341,7 @@ export function useCollapseWhenCut(rowRef: RefObject<HTMLElement | null>, key: s
       phone.removeEventListener("change", check);
       fonts?.removeEventListener("loadingdone", check);
     };
-  }, [rowRef, key]);
+  }, [row, key]);
   return collapsed;
 }
 

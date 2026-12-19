@@ -123,21 +123,20 @@
   /*
    * On phones a stacking table shows each row as a small card of lines (name, then the other
    * cells), instead of columns so narrow that words break letter by letter (phone audit D2): the
-   * kit's Table by default, and every list table inside a TableScroll, which TableScroll marks
-   * `data-stack` and labels from its header row. A data grid (`data-grid`, as query results)
-   * keeps its columns and scrolls sideways.
+   * kit's Table by default. A data grid (`grid`, as query results) keeps its columns and scrolls
+   * sideways.
    */
   @media (width < 48rem) {
-    :is(.table--stack, .table-scroll > table[data-stack]),
-    :is(.table--stack, .table-scroll > table[data-stack]) tbody {
+    .table--stack,
+    .table--stack tbody {
       display: block;
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) thead {
+    .table--stack thead {
       display: block;
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) tr {
+    .table--stack tr {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-1);
@@ -145,13 +144,13 @@
       border-bottom: var(--border-width) solid var(--border);
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) thead tr {
+    .table--stack thead tr {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-1) var(--space-3);
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) th {
+    .table--stack th {
       height: auto;
       padding: 0;
       border-bottom: 0;
@@ -163,8 +162,8 @@
      * it stays as one quiet line of sort buttons above the cards, the other headers hidden, so
      * no button that Tab reaches is out of sight.
      */
-    :is(.table--stack, .table-scroll > table[data-stack]) thead:not(:has(.table__sort)),
-    :is(.table--stack, .table-scroll > table[data-stack]) th:not(:has(.table__sort)) {
+    .table--stack thead:not(:has(.table__sort)),
+    .table--stack th:not(:has(.table__sort)) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -173,15 +172,15 @@
       white-space: nowrap;
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) tbody tr:last-child {
+    .table--stack tbody tr:last-child {
       border-bottom: 0;
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) tbody tr:hover {
+    .table--stack tbody tr:hover {
       background: var(--bg-hover);
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) td {
+    .table--stack td {
       height: auto;
       padding: 0;
       border-bottom: 0;
@@ -193,16 +192,16 @@
      * text, so it is left out of the accessible text: the cell's column header already says it.
      * A hanging indent: a value that wraps continues under itself, not under the label.
      */
-    :is(.table--stack, .table-scroll > table[data-stack]) td[data-label] {
+    .table--stack td[data-label] {
       padding-inline-start: var(--space-stack-label);
       text-indent: calc(-1 * var(--space-stack-label));
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) td[data-label] > * {
+    .table--stack td[data-label] > * {
       text-indent: 0;
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) td[data-label]::before {
+    .table--stack td[data-label]::before {
       content: attr(data-label) / "";
       display: inline-block;
       min-width: var(--size-label);
@@ -213,11 +212,11 @@
     }
 
     /* An optional value (a dashboard outside any folder) leaves no empty line. */
-    :is(.table--stack, .table-scroll > table[data-stack]) .table__optional:empty {
+    .table--stack .table__optional:empty {
       display: none;
     }
 
-    :is(.table--stack, .table-scroll > table[data-stack]) .table__actions {
+    .table--stack .table__actions {
       white-space: normal;
       text-align: start;
     }

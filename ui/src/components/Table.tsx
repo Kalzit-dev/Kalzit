@@ -222,15 +222,11 @@ export function TableScroll({ title, children }: TableScrollProps) {
       resize.observe(box);
       for (const child of box.children) {
         resize.observe(child);
-        if (child instanceof HTMLTableElement) {
-          stackOnPhones(child);
-        }
       }
       check();
     };
     const added = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(watch);
-    // Rows that come and go are labelled too.
-    added?.observe(box, { childList: true, subtree: true });
+    added?.observe(box, { childList: true });
     watch();
     return () => {
       resize.disconnect();
@@ -247,54 +243,4 @@ export function TableScroll({ title, children }: TableScrollProps) {
       {children}
     </section>
   );
-}
-
-/** A table that stacks on its own (a `--stack` class of its area) or keeps its columns. */
-const OWN_LAYOUT = /--stack\b/;
-
-/**
- * A list table in a TableScroll stacks on phones like the kit's Table (phone audit D2, table.css):
- * marked `data-stack`, each cell after the first named by its column's header (`data-label`),
- * and the table roles spelled out, since a stacked table loses them in some browsers. A data grid
- * (`data-grid`), a table that stacks by its own rules and a cell that names itself are left as
- * they are; a header without text (the actions) names no cell. Only attributes React does not
- * set are written, so a render keeps them.
- */
-export function stackOnPhones(table: HTMLTableElement): void {
-  if (table.hasAttribute("data-grid") || OWN_LAYOUT.test(table.className)) {
-    return;
-  }
-  const head = table.tHead?.rows[0];
-  if (head === undefined) {
-    return;
-  }
-  const names: string[] = [];
-  for (const cell of head.cells) {
-    const name = (cell.textContent ?? "").replace(/\s+/g, " ").trim();
-    for (let i = 0; i < cell.colSpan; i += 1) names.push(name);
-  }
-  const set = (element: Element, name: string, value: string) => {
-    if (!element.hasAttribute(name)) element.setAttribute(name, value);
-  };
-  table.setAttribute("data-stack", "");
-  set(table, "role", "table");
-  for (const group of [table.tHead, ...table.tBodies]) {
-    if (group !== null) set(group, "role", "rowgroup");
-  }
-  for (const row of table.rows) {
-    set(row, "role", "row");
-    let column = 0;
-    for (const cell of row.cells) {
-      if (cell.tagName === "TH") {
-        set(cell, "role", cell.closest("thead") === null ? "rowheader" : "columnheader");
-      } else {
-        set(cell, "role", "cell");
-        const name = names[column] ?? "";
-        if (column > 0 && name !== "" && !cell.hasAttribute("data-label")) {
-          cell.setAttribute("data-label", name);
-        }
-      }
-      column += cell.colSpan;
-    }
-  }
 }
