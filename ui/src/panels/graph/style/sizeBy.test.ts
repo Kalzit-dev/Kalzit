@@ -101,4 +101,25 @@ describe("size by value", () => {
     expect(second.style.nodes.map((r) => r.when.kind)).toEqual(["always", "values"]);
     expect(second.style.nodes[0]?.id).not.toBe(second.style.nodes[1]?.id);
   });
+
+  it("adds each size and color rule only once when a step's result is used again", () => {
+    const size = withResultRule(EMPTY_STYLE, "size", "pagerank");
+    const groups = withResultRule(size.style, "groups", "community");
+    const sizeAgain = withResultRule(groups.style, "size", "pagerank");
+    expect(sizeAgain.style).toBe(groups.style);
+    expect(sizeAgain.number).toBe(1);
+    const groupsAgain = withResultRule(sizeAgain.style, "groups", "community");
+    expect(groupsAgain.number).toBe(2);
+    expect(groupsAgain.style.nodes).toHaveLength(2);
+    // Another property is another rule.
+    expect(withResultRule(groups.style, "size", "degree").style.nodes).toHaveLength(3);
+    // A rule that was turned off is turned on again instead of added twice.
+    const off = {
+      ...groups.style,
+      nodes: groups.style.nodes.map((r, i) => (i === 0 ? { ...r, on: false } : r)),
+    };
+    const on = withResultRule(off, "size", "pagerank");
+    expect(on.style.nodes).toHaveLength(2);
+    expect(on.style.nodes[0]?.on).toBe(true);
+  });
 });

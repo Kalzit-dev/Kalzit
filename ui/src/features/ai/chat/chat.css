@@ -738,6 +738,11 @@
     font-variant-ligatures: none;
   }
 
+  .ask-context__endpoint,
+  .ask-context__endpoint > .truncate {
+    min-width: 0;
+  }
+
   .ask-context__link {
     color: var(--text);
     text-decoration: underline;
@@ -767,15 +772,19 @@
     background: var(--bg-active);
   }
 
+  /* The name gives way to the note, but never below a few letters. */
   .ask-source__name {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 6rem;
+    min-width: min(100%, 6rem);
   }
 
-  /* "AI may not read" stays on one line; the name gives way (board DataChat.dc.html). */
+  /*
+   * "AI may not read" stays on one line where it fits (board DataChat.dc.html); where it does
+   * not, it wraps in its own room beside the name instead of squeezing the name to a letter.
+   */
   .ask-source .ask-result__note {
-    flex: none;
-    white-space: nowrap;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .ask-rights {

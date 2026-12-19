@@ -81,7 +81,7 @@
   }
 
   /* On a phone a condition takes two lines: label and comparison, then the value. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .silence-matcher {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
