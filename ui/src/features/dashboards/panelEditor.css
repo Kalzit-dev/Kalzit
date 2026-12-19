@@ -222,7 +222,9 @@
     background: var(--bg-surface);
   }
 
+  /* Positioned: the visually hidden legends inside stay in this scroller, not against the page. */
   .lower-pane__panel {
+    position: relative;
     flex: 1;
     min-height: 0;
     padding: var(--space-3);
@@ -243,6 +245,11 @@
      names its values while closed. */
   .query-options {
     margin-block-end: var(--space-3);
+  }
+
+  /* Closed, it is one row on its hairline: no room under the heading for options it hides. */
+  .query-options:has(> .option-group__body[hidden]) {
+    padding-block-end: 0;
   }
 
   .query-options__pair {
@@ -471,6 +478,11 @@
   }
 
   /* Folded away: only the toggle stays, the heading remains its name for screen readers. */
+  /* Folded, the options pane holds only its button and is as tall as that. */
+  .editor-splits--collapsed .editor-splits__options {
+    align-self: start;
+  }
+
   .editor-splits--collapsed .options-pane__header {
     padding: var(--space-2);
     border-bottom: 0;
@@ -485,7 +497,9 @@
     white-space: nowrap;
   }
 
+  /* Positioned: the visually hidden legends inside stay in this scroller, not against the page. */
   .options-pane__body {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow: auto;

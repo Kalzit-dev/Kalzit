@@ -351,7 +351,12 @@ function SectionList({
           </label>
         </div>
       </div>
-      <ul className="settings-nav__list" ref={listRef} onKeyDown={onListKey}>
+      <ul
+        className="settings-nav__list"
+        ref={listRef}
+        onKeyDown={onListKey}
+        data-scroll-nested="the section list stays beside the section and scrolls its groups on its own (D4); the page scrolls the section"
+      >
         {groups.map(({ group, sections: inGroup }, index) => {
           const headingId = `settings-group-${level}-${index}`;
           const links = inGroup.map((section) => {

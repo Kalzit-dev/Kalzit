@@ -59,6 +59,18 @@
     border-color: var(--text-muted);
   }
 
+  /* Keyboard focus rings the whole frame, label included; the select inside draws none. */
+  .labelled-select:has(:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .labelled-select .labelled-select__select:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
   .labelled-select__label {
     flex: none;
     padding-inline: var(--space-3) var(--space-2);
