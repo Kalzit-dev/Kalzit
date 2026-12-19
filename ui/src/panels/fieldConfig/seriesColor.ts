@@ -97,13 +97,14 @@ export function seriesColor(
 
 /**
  * Whether a panel that colours each value (the bar chart) takes the threshold steps: the scheme
- * "thresholds", or no scheme at all while thresholds are set, as such panels were drawn before
- * the choice existed. Any other stored scheme keeps the series' colour.
+ * "thresholds", or any other scheme but "palette" while thresholds are set, as such panels were
+ * drawn before the choice existed (a scheme carried over from a time series included). Only the
+ * stored "palette", which "Color by: Series color" writes, keeps the series' colour then.
  */
 export function colorsByThresholds(options: FieldOptions): boolean {
   return (
     options.colorScheme === "thresholds" ||
-    (options.colorScheme === undefined && options.thresholds !== undefined)
+    (options.colorScheme !== "palette" && options.thresholds !== undefined)
   );
 }
 

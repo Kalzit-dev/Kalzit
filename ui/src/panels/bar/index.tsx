@@ -27,6 +27,7 @@ import {
 } from "../fieldConfig/legendOptions";
 import {
   type ColorLook,
+  colorLook,
   colorsByThresholds,
   seriesColor,
   stepColor,
@@ -314,7 +315,8 @@ export function barData(
 
 /**
  * How one series' bars are coloured. By thresholds, every bar takes the colour of the step its
- * value falls in, and the legend shows the base step's colour; otherwise every bar takes the
+ * value falls in, and the legend shows the series' own colour where it has one (an override),
+ * else the base step's colour; otherwise every bar takes the
  * series' colour, and a value mapping's colour still wins for its values.
  */
 export function barColors(
@@ -324,7 +326,10 @@ export function barColors(
 ): { display: FieldOptions; look: ColorLook } {
   const base = options.thresholds?.steps[0];
   if (colorsByThresholds(options) && base !== undefined) {
-    return { display: options, look: stepColor(base) };
+    return {
+      display: options,
+      look: options.color === undefined ? stepColor(base) : colorLook(options.color),
+    };
   }
   const { thresholds: _steps, ...display } = options;
   return {

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { Frame } from "../api/generated/shapes";
+import { type MessageKey, translate } from "../i18n/i18n";
 import { chooseOption } from "../test/select";
 import { barColors, barData } from "./bar";
 import { FieldConfigEditor } from "./fieldConfig/FieldConfigEditor";
@@ -14,6 +15,13 @@ import {
 import { colorLook, colorsByThresholds, FREE_CLASS, seriesColor } from "./fieldConfig/seriesColor";
 import { getPanel } from "./registry";
 import type { AnyPanelPlugin } from "./types";
+
+/** A text in English, as the tests render. */
+const en = (key: MessageKey) => translate("en", key);
+const LEGEND = en("panels.section.legend");
+const LEGEND_VALUES = en("panels.legend.values");
+const COLOR_BY = en("panels.colorBy");
+const SERIES_COLOR = en("panels.fixedColor");
 
 /** The panels that draw a legend of series and set it in the shared group "Legend". */
 const LEGEND_PANELS = [
@@ -58,17 +66,17 @@ describe("the legend options of every panel with a legend", () => {
     );
     expect(labels.length).toBeGreaterThan(0);
     for (const label of labels) {
-      expect([label.textContent, sectionOf(label)]).toEqual([label.textContent, "Legend"]);
+      expect([label.textContent, sectionOf(label)]).toEqual([label.textContent, LEGEND]);
     }
   });
 
   it("puts the pie chart's value and percent under Legend values in the group Legend", () => {
     const { container } = renderEditor("piechart");
     const group = [...container.querySelectorAll("fieldset")].find(
-      (f) => f.querySelector("legend")?.textContent === "Legend values",
+      (f) => f.querySelector("legend")?.textContent === LEGEND_VALUES,
     );
     expect(group).toBeDefined();
-    expect(sectionOf(group as Element)).toBe("Legend");
+    expect(sectionOf(group as Element)).toBe(LEGEND);
     expect(within(group as HTMLElement).getAllByRole("checkbox")).toHaveLength(2);
   });
 
@@ -77,7 +85,7 @@ describe("the legend options of every panel with a legend", () => {
       const { container, unmount } = renderEditor(type);
       const values = [...container.querySelectorAll(".legend-values")];
       expect(values).toHaveLength(1);
-      expect(sectionOf(values[0] as Element)).toBe("Legend");
+      expect(sectionOf(values[0] as Element)).toBe(LEGEND);
       unmount();
     }
   });
@@ -136,6 +144,28 @@ describe("the bar chart's colour by thresholds", () => {
     expect(colorsByThresholds({ thresholds: STEPS })).toBe(true);
     expect(colorsByThresholds({ colorScheme: "palette", thresholds: STEPS })).toBe(false);
     expect(colorsByThresholds({})).toBe(false);
+  });
+
+  it("keeps the steps for a scheme carried over from the time series; only palette turns them off", () => {
+    for (const scheme of ["single", "greenYellowRed", "blues", "grays"] as const) {
+      expect(colorsByThresholds({ colorScheme: scheme, thresholds: STEPS })).toBe(true);
+      expect(colorsByThresholds({ colorScheme: scheme })).toBe(false);
+    }
+    const { container } = renderBar({ colorScheme: "blues", thresholds: STEPS });
+    expect(barClasses(container)[1]).toBe(colorLook("warn").colorClass);
+  });
+
+  it("keeps a series' own colour for its legend swatch by thresholds, as before", () => {
+    const options: FieldOptions = {
+      colorScheme: "thresholds",
+      thresholds: STEPS,
+      color: "#2a9d8f",
+    };
+    const { look, display } = barColors(options, 0, 2);
+    expect(look).toEqual(colorLook("#2a9d8f"));
+    // The bars still follow the steps.
+    expect(display.thresholds).toEqual(STEPS);
+    expect(barColors({ ...options, color: "chart-3" }, 0, 2).look).toEqual(colorLook("chart-3"));
   });
 
   it("colours each bar by the step its value falls in", () => {
@@ -200,17 +230,17 @@ describe("the bar chart's Color by option", () => {
   it("switches between the series colour and the threshold steps", () => {
     render(<BarFieldOptions initial={{ defaults: {}, overrides: [] }} />);
     const stored = () => JSON.parse(screen.getByTestId("stored").textContent ?? "{}");
-    const colorBy = screen.getByRole("combobox", { name: "Color by" });
-    expect(colorBy.textContent).toContain("Series color");
-    expect(screen.getByText("Series color", { selector: ".color-field__legend" })).toBeDefined();
+    const colorBy = screen.getByRole("combobox", { name: COLOR_BY });
+    expect(colorBy.textContent).toContain(en("panels.colorBy.series"));
+    expect(screen.getByText(SERIES_COLOR, { selector: ".color-field__legend" })).toBeDefined();
 
     chooseOption(colorBy, "thresholds");
     // Thresholds start with the default steps, so the choice shows right away.
     expect(stored()).toEqual({ colorScheme: "thresholds", thresholds: DEFAULT_THRESHOLDS });
     // The series colour does nothing by thresholds and is not offered.
-    expect(screen.queryByText("Series color", { selector: ".color-field__legend" })).toBeNull();
+    expect(screen.queryByText(SERIES_COLOR, { selector: ".color-field__legend" })).toBeNull();
 
-    chooseOption(screen.getByRole("combobox", { name: "Color by" }), "series");
+    chooseOption(screen.getByRole("combobox", { name: COLOR_BY }), "series");
     // The thresholds stay, the scheme says they no longer colour the bars.
     expect(stored()).toEqual({ colorScheme: "palette", thresholds: DEFAULT_THRESHOLDS });
   });
@@ -224,6 +254,6 @@ describe("the bar chart's Color by option", () => {
         }}
       />,
     );
-    expect(screen.getAllByLabelText("Color by")).toHaveLength(1);
+    expect(screen.getAllByLabelText(COLOR_BY)).toHaveLength(1);
   });
 });
