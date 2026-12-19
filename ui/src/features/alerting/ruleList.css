@@ -68,6 +68,39 @@
     display: inline;
   }
 
+  /*
+   * A rule on a phone (frame 18): state and since, the name, the sentence, one under the other.
+   * A touch anywhere on the text opens the overview: the name's link covers the block.
+   */
+  .rule-list__phone {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--space-half);
+    min-width: 0;
+  }
+
+  .rule-list__phone-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .rule-list__phone-name {
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .rule-list__phone-name::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
   .rule-list__expand svg {
     transition: rotate var(--duration-fast) ease;
   }

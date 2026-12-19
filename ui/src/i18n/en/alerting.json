@@ -5,6 +5,8 @@
   "alerting.tab.contactPoints": "Contact points",
   "alerting.tab.silences": "Silences",
   "alerting.tab.history": "History",
+  "alerting.tab.short.silences": "Silenced",
+  "alerting.tab.short.contactPoints": "Contacts",
   "alerting.forbidden.title": "No access to alerting",
   "alerting.forbidden.text": "Your role in this organization cannot see alert rules. Ask an admin of your organization if you need them.",
   "alerting.off.server": "Alerting is off on this server: rules are kept but not evaluated.",

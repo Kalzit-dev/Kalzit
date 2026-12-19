@@ -22,6 +22,7 @@ import { policiesQuery, routingAvailable } from "./policies";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
+import { usePhone } from "../../lib/usePhone";
 
 export interface AlertingContext {
   orgId: string;
@@ -180,14 +181,27 @@ const TABS: readonly { id: Tab; to: string; label: MessageKey }[] = [
  * The tabs with the alerting switch on (board Redesign089, frame 10, D8): first what is used
  * daily, then after a divider the setup of the delivery.
  */
-const GROUPED_TABS: readonly { id: Tab; to: string; label: MessageKey; divider?: boolean }[] = [
+const GROUPED_TABS: readonly {
+  id: Tab;
+  to: string;
+  label: MessageKey;
+  /** The name on a phone, where the row scrolls sideways (frame 18). */
+  short?: MessageKey;
+  divider?: boolean;
+}[] = [
   { id: "rules", to: "/alerting", label: "alerting.tab.rules" },
-  { id: "silences", to: "/alerting/silences", label: "alerting.tab.silences" },
+  {
+    id: "silences",
+    to: "/alerting/silences",
+    label: "alerting.tab.silences",
+    short: "alerting.tab.short.silences",
+  },
   { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
   {
     id: "contactPoints",
     to: "/alerting/contact-points",
     label: "alerting.tab.contactPoints",
+    short: "alerting.tab.short.contactPoints",
     divider: true,
   },
   { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
@@ -219,6 +233,7 @@ export function AlertingLayout({
   const { t } = useI18n();
   useDocumentTitle(CRUMBS[tab]);
   const { orgId, permissions, status } = useAlerting();
+  const phone = usePhone();
   const readable = permissions.has("alerts:read");
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: readable && orgId !== "" });
   const silences = useQuery({
@@ -262,7 +277,7 @@ export function AlertingLayout({
           .filter((item) => item.id !== "policies" || routing)
           .map((item) => ({
             key: item.id,
-            label: t(item.label),
+            label: t(phone && "short" in item && item.short !== undefined ? item.short : item.label),
             to: item.to,
             count: counts[item.id],
             divider: "divider" in item && item.divider === true,

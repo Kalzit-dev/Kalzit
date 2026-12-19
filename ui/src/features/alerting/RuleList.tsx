@@ -24,6 +24,7 @@ import {
 import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import { usePhone } from "../../lib/usePhone";
 import { ManagedBadge, type useManagedOf } from "../provisioning/Managed";
 import {
   type AlertingSource,
@@ -84,6 +85,7 @@ export interface RuleListProps {
 export function RuleList(props: RuleListProps) {
   const { t } = useI18n();
   const { load, total, shown } = props;
+  const phone = usePhone();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   function toggle(id: string) {
     const next = new Set(open);
@@ -149,6 +151,15 @@ export function RuleList(props: RuleListProps) {
             {t("alerting.list.reset")}
           </Button>
         </p>
+      ) : phone ? (
+        <>
+          <ContextMenu {...props.rowMenu.props} />
+          <List label={t("alerting.tab.rules")} {...props.rowMenu.trigger}>
+            {shown.map((rule) => (
+              <PhoneRuleRow key={rule.id} rule={rule} {...props} />
+            ))}
+          </List>
+        </>
       ) : (
         <TableScroll title={t("alerting.tab.rules")}>
           <ContextMenu {...props.rowMenu.props} />
@@ -319,6 +330,74 @@ function RuleRow({
         </TableRow>
       ) : null}
     </Fragment>
+  );
+}
+
+/**
+ * A rule on a phone (board Redesign089, frame 18): one column, the state and since when on top,
+ * the name under it and then the rule as a sentence, or the reason of an error; how many series
+ * fire, until when it is silenced and when a pending rule fires go before the sentence. The name
+ * opens the overview, and the touch on the row's text does too; the menu stays at the end.
+ */
+function PhoneRuleRow({ rule, ...props }: RuleListProps & { rule: Rule }) {
+  const { t, language } = useI18n();
+  const time = useAlertTime();
+  const end = useShortEnd();
+  const since = stateSince(rule);
+  const until = silenceEnd(props.silences, rule.name, rule.labels);
+  const total = Object.values(rule.instanceCounts).reduce((a, b) => a + (b ?? 0), 0);
+  const firing = rule.instanceCounts.firing ?? 0;
+  const facts = [
+    firing > 0 && total > 1
+      ? rule.dataHidden
+        ? t("alerting.list.instances", { count: firing })
+        : t("alerting.rules.seriesFiring", { firing, total })
+      : null,
+    until === null ? null : t("alerting.rules.silencedUntil", { at: end(until) }),
+    listSentence(t, language, rule),
+    since?.firesAt === undefined || since.firesAt === null
+      ? null
+      : t("alerting.list.firesAt", { at: time(since.firesAt) }),
+  ].filter((part): part is string => part !== null);
+  const problem =
+    rule.lastError === null || rule.paused
+      ? null
+      : evalErrorText(t, rule.lastError, rule.dataHidden);
+  return (
+    <Row
+      {...props.rowMenu.row(rule.id)}
+      interactive
+      actions={
+        <ToolbarMenu label={props.menuLabel(rule)} icon="more" entries={props.entries(rule)} />
+      }
+    >
+      <div className="rule-list__phone">
+        <span className="rule-list__phone-state">
+          {rule.paused ? (
+            <StateLabel state="paused" />
+          ) : rule.state === null ? (
+            <span className="rule-list__sub">{t("alerting.rules.notEvaluated")}</span>
+          ) : (
+            <>
+              <StateLabel state={rule.state} />
+              {since === null ? null : (
+                <span className="rule-list__sub">
+                  {t("alerting.rules.since", { since: time(since.since) })}
+                </span>
+              )}
+            </>
+          )}
+        </span>
+        <Link
+          to="/alerting/rules/$ruleId"
+          params={{ ruleId: rule.id }}
+          className="rule-list__phone-name"
+        >
+          {rule.name}
+        </Link>
+        <span className="rule-list__sub">{problem ?? facts.join(" · ")}</span>
+      </div>
+    </Row>
   );
 }
 

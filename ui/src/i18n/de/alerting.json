@@ -5,6 +5,8 @@
   "alerting.tab.contactPoints": "Kontaktpunkte",
   "alerting.tab.silences": "Stummschaltungen",
   "alerting.tab.history": "Verlauf",
+  "alerting.tab.short.silences": "Stumm",
+  "alerting.tab.short.contactPoints": "Kontakte",
   "alerting.forbidden.title": "Kein Zugriff auf Alerting",
   "alerting.forbidden.text": "Deine Rolle in dieser Organisation sieht keine Alert-Regeln. Frag einen Admin deiner Organisation, wenn du sie brauchst.",
   "alerting.off.server": "Alerting ist auf diesem Server aus: Regeln bleiben erhalten, werden aber nicht ausgewertet.",
