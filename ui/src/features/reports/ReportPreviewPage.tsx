@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { saveFile } from "../../analysis/api";
 import { isApiError } from "../../api/client";
@@ -12,7 +12,6 @@ import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
-import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../lib/usePhone";
@@ -38,7 +37,7 @@ import "./reportPreview.css";
  * browser's own viewer, the files next to it with their size against the largest mail, what each
  * panel brings into the report where the server says so (D5), and "Nur an mich senden" where the
  * server offers it (D6). It draws the state in the form, unsaved changes included, with the data
- * of now and the person's own rights; nothing is sent or stored. Behind the reports switch.
+ * of now and the person's own rights; nothing is sent or stored.
  */
 export function ReportPreviewPage() {
   const { reportId } = useParams({ from: "/_app/reports/$reportId/preview" });
@@ -47,9 +46,6 @@ export function ReportPreviewPage() {
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
   const leave = useKeptDraftGuard(reportId);
-  if (!switchOn("reports")) {
-    return <Navigate to="/reports/$reportId" params={{ reportId }} replace />;
-  }
   if (report.isPending) {
     return <Skeleton lines={4} />;
   }
@@ -83,9 +79,6 @@ export function NewReportPreviewPage() {
   const { orgId } = useReports();
   const leave = useKeptDraftGuard("new");
   const kept = keptDraft("new");
-  if (!switchOn("reports")) {
-    return <Navigate to="/reports/new" replace />;
-  }
   const title = t("reports.preview");
   return (
     <ReportsFrame

@@ -7,7 +7,6 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
-import { switchOn } from "../../lib/switches";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -169,19 +168,11 @@ export function useAgo(): (ms: number) => string {
 
 type Tab = "rules" | "policies" | "contactPoints" | "silences" | "history";
 
-const TABS: readonly { id: Tab; to: string; label: MessageKey }[] = [
-  { id: "rules", to: "/alerting", label: "alerting.tab.rules" },
-  { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
-  { id: "contactPoints", to: "/alerting/contact-points", label: "alerting.tab.contactPoints" },
-  { id: "silences", to: "/alerting/silences", label: "alerting.tab.silences" },
-  { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
-];
-
 /**
- * The tabs with the alerting switch on (board Redesign089, frame 10, D8): first what is used
- * daily, then after a divider the setup of the delivery.
+ * The tabs (board Redesign089, frame 10, D8): first what is used daily, then after a divider the
+ * setup of the delivery.
  */
-const GROUPED_TABS: readonly {
+const TABS: readonly {
   id: Tab;
   to: string;
   label: MessageKey;
@@ -278,15 +269,13 @@ export function AlertingLayout({
       <TabLinks
         label={t("alerting.tabs")}
         className="alert-tabs"
-        items={(switchOn("alerting") ? GROUPED_TABS : TABS)
-          .filter((item) => item.id !== "policies" || routing)
-          .map((item) => ({
-            key: item.id,
-            label: t(tabLabel(item, phone)),
-            to: item.to,
-            count: counts[item.id],
-            divider: "divider" in item && item.divider === true,
-          }))}
+        items={TABS.filter((item) => item.id !== "policies" || routing).map((item) => ({
+          key: item.id,
+          label: t(tabLabel(item, phone)),
+          to: item.to,
+          count: counts[item.id],
+          divider: item.divider === true,
+        }))}
       />
       {status !== undefined && !status.enabled ? (
         <p className="alert-note" role="status">

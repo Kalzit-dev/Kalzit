@@ -266,28 +266,3 @@ export function Segmented<Value extends string>({
     </div>
   );
 }
-
-/** The pages of one report as links: its settings and its runs. */
-export function ReportTabs({ reportId }: { reportId: string }) {
-  const { t } = useI18n();
-  return (
-    <nav className="alert-tabs tabs" aria-label={t("reports.tabs")}>
-      <Link
-        to="/reports/$reportId"
-        params={{ reportId }}
-        className="tabs__tab"
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.tab.settings")}
-      </Link>
-      <Link
-        to="/reports/$reportId/runs"
-        params={{ reportId }}
-        className="tabs__tab"
-        activeOptions={{ exact: true, includeSearch: false }}
-      >
-        {t("reports.tab.runs")}
-      </Link>
-    </nav>
-  );
-}

@@ -3,7 +3,6 @@ import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { PHONE_CONTEXT } from "./support/layout-rules";
 import { expectPhoneClean } from "./support/phoneClean";
-import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
@@ -54,7 +53,6 @@ test("the list shows five columns, the content under the name and a pause as a w
   const recipient = await owner.createMember(unique("Rita Liste"), "viewer");
   const name = unique("Lager täglich");
   await createReport(name, dashboardId, recipient.id);
-  await enableSwitches(page, "reports");
   await signInOwner(page);
   await page.goto("/reports");
 
@@ -87,22 +85,12 @@ test("the list shows five columns, the content under the name and a pause as a w
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("without the switch the list stays as it was", async ({ page }) => {
-  await signInOwner(page);
-  await page.goto("/reports");
-  await expect(page.getByRole("heading", { level: 1, name: t("reports.title") })).toBeVisible();
-  await expect(page.getByRole("radio", { name: new RegExp(t("reports.filter.mine")) })).toHaveCount(
-    0,
-  );
-});
-
 test("the editor: one form, the report as a sentence, the save bar and the question on leaving", async ({
   page,
 }) => {
   const title = unique("Umsatz nach Region");
   const dashboardId = await salesDashboard(title);
   const recipient = await owner.createMember(unique("Rita Editor"), "viewer");
-  await enableSwitches(page, "reports");
   await signInOwner(page);
   await page.goto(`/reports/new?dashboard=${dashboardId}`);
 
@@ -148,7 +136,6 @@ test("the preview is a tab with the PDF on the page, and the runs keep the form'
   const recipient = await owner.createMember(unique("Rita Vorschau"), "viewer");
   const name = unique("Wochenumsatz Vorschau");
   const reportId = await createReport(name, dashboardId, recipient.id);
-  await enableSwitches(page, "reports");
   await signInOwner(page);
   await page.goto(`/reports/${reportId}`);
 
@@ -191,7 +178,6 @@ for (const width of [360, 390]) {
       const recipient = await owner.createMember(unique("Rita Telefon"), "viewer");
       const name = unique("Wochenumsatz Telefon");
       const reportId = await createReport(name, dashboardId, recipient.id);
-      await enableSwitches(page, "reports");
       await signInOwner(page);
 
       // Frame 9: one column of reports, no table.

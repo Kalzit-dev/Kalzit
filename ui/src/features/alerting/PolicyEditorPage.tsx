@@ -17,7 +17,6 @@ import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
-import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
@@ -221,19 +220,15 @@ function PolicyEditor({
   const [draft, setDraft] = useState(initial);
   // Where the bar counts changes from: the policy as loaded, then as last saved.
   const [base, setBase] = useState(initial);
-  const redesign = switchOn("alerting");
   const [shown, setShown] = useState<PolicyErrors>({});
   const [conflict, setConflict] = useState<Policy | null>(null);
   const [deleting, setDeleting] = useState(false);
   const isRoot = node !== undefined && node.parent === null;
   const readOnly = !canContacts;
   const changes = changedPolicyParts(base, draft);
-  // With the alerting switch on (board Redesign089, frame 16): the bar to save and the question
-  // before leaving, as the rule editor.
-  const leave = useLeaveGuard(
-    redesign && !readOnly && changes.length > 0,
-    unsavedText(t, changes.length),
-  );
+  // The bar to save and the question before leaving, as the rule editor (board Redesign089,
+  // frame 16).
+  const leave = useLeaveGuard(!readOnly && changes.length > 0, unsavedText(t, changes.length));
   const title = node?.policy.name ?? t("alerting.policies.newTitle");
   useDocumentTitle(node === undefined ? "alerting.policies.newTitle" : "alerting.tab.policies");
 
@@ -350,22 +345,13 @@ function PolicyEditor({
             {t("alerting.policies.menu.delete")}
           </Button>
         )}
-        {redesign && !readOnly ? null : (
+        {readOnly ? (
           <Link to="/alerting/policies" className={buttonClass({ variant: "secondary" })}>
-            {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
+            {t("alerting.editor.back")}
           </Link>
-        )}
-        {readOnly || redesign ? null : (
-          <Button
-            variant="primary"
-            aria-disabled={save.isPending || undefined}
-            onClick={() => !save.isPending && submit()}
-          >
-            {t("alerting.editor.save")}
-          </Button>
-        )}
+        ) : null}
       </PageActions>
-      <div className={redesign ? "policy-editor" : "alert-editor"}>
+      <div className="policy-editor">
         <div className="alert-editor__form">
           <FormAlert>{formError}</FormAlert>
           {readOnly ? (
@@ -769,7 +755,7 @@ function PolicyEditor({
       >
         {node === undefined ? null : deleteText(t, node)}
       </ConfirmDialog>
-      {redesign && !readOnly ? (
+      {!readOnly ? (
         <SaveBar
           changes={changes.map((part) => t(POLICY_PART_LABELS[part]))}
           always={node === undefined}

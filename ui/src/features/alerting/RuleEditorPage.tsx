@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Navigate, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import { kindLabel, StepsEditor } from "../../analysis/StepsEditor";
 import { asSteps, type StepsRun } from "../../analysis/steps";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button, buttonClass } from "../../components/Button";
+import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
 import { Drawer } from "../../components/Drawer";
@@ -21,7 +21,6 @@ import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { fill } from "../../lib/sentence";
-import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../lib/usePhone";
@@ -83,7 +82,6 @@ import {
   REMINDER_CHOICES,
   type RuleDraft,
   reduceOf,
-  type Shape,
   shapeForKind,
   stepProperties,
   stepTypeFor,
@@ -136,9 +134,9 @@ export function NewRulePage() {
 }
 
 /**
- * An existing rule: its fields, version and the panel it was made from. With the alerting switch
- * on it stands under `/alerting/rules/$ruleId/edit` (board Redesign089, D9), and without
- * `alerts:write` that address leads to the rule's overview.
+ * An existing rule: its fields, version and the panel it was made from. It stands under
+ * `/alerting/rules/$ruleId/edit` (board Redesign089, D9); without `alerts:write` that address
+ * leads to the rule's overview.
  */
 export function EditRulePage() {
   const { ruleId = "" } = useParams({ strict: false });
@@ -150,7 +148,7 @@ export function EditRulePage() {
     rule.data?.dashboardId ?? undefined,
     rule.data?.panelId ?? undefined,
   );
-  if (switchOn("alerting") && permissions.loaded && !canWrite) {
+  if (permissions.loaded && !canWrite) {
     return <Navigate to="/alerting/rules/$ruleId" params={{ ruleId }} replace />;
   }
   if (rule.isPending) {
@@ -254,7 +252,6 @@ function RuleEditor({
   const [ranSteps, setRanSteps] = useState<Preview["steps"]>([]);
   // The whole last preview, for the chart of the condition (D12).
   const [lastPreview, setLastPreview] = useState<Preview | undefined>(undefined);
-  const redesign = switchOn("alerting");
   // On a phone the preview is a sheet from below, opened from the bar at the lower edge (D17).
   const phone = usePhone();
   const [sheet, setSheet] = useState(false);
@@ -288,10 +285,7 @@ function RuleEditor({
   const sourceOptedIn =
     sources.data?.some((item) => item.datasourceId === draft.datasourceId) ?? true;
   const changes = changedRuleParts(initial, draft);
-  const leave = useLeaveGuard(
-    redesign && !readOnly && changes.length > 0,
-    unsavedText(t, changes.length),
-  );
+  const leave = useLeaveGuard(!readOnly && changes.length > 0, unsavedText(t, changes.length));
 
   const save = useMutation({
     mutationFn: async (overwrite: Rule | null) => {
@@ -346,7 +340,6 @@ function RuleEditor({
     // The shape follows the answer, not a choice (D11): what the query gave is what is reduced.
     const answered = preview.shape;
     if (
-      redesign &&
       !readOnly &&
       (answered === "frame" || answered === "documents" || answered === "graph") &&
       answered !== draft.shape
@@ -380,9 +373,6 @@ function RuleEditor({
       : null;
 
   const title = stored === undefined ? t("alerting.editor.newTitle") : stored.name;
-  // With the alerting switch on a rule has its overview (board Redesign089, D9): the way back.
-  const overview = switchOn("alerting");
-  const shapeLabel = draft.shape;
   const panelTitle = panel?.dashboardTitle;
 
   const queryFields = (
@@ -525,30 +515,20 @@ function RuleEditor({
     <>
       {draft.shape === "frame" ? (
         <>
-          {redesign ? (
-            <Field id={`${ids}-frameFunction`} label={t("alerting.editor.fromEach")}>
-              <Select
-                id={`${ids}-frameFunction`}
-                value={draft.frameFunction}
-                disabled={readOnly}
-                onChange={(fn) => update({ frameFunction: fn as RuleDraft["frameFunction"] })}
-              >
-                {FRAME_FUNCTIONS.map((fn) => (
-                  <option key={fn} value={fn}>
-                    {t("alerting.editor.fnWithName", { word: t(functionKey(fn)), fn })}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ) : (
-            <Segmented
-              label={t("alerting.editor.function")}
+          <Field id={`${ids}-frameFunction`} label={t("alerting.editor.fromEach")}>
+            <Select
+              id={`${ids}-frameFunction`}
               value={draft.frameFunction}
               disabled={readOnly}
-              options={FRAME_FUNCTIONS.map((fn) => ({ value: fn, label: fn, mono: true }))}
               onChange={(fn) => update({ frameFunction: fn as RuleDraft["frameFunction"] })}
-            />
-          )}
+            >
+              {FRAME_FUNCTIONS.map((fn) => (
+                <option key={fn} value={fn}>
+                  {t("alerting.editor.fnWithName", { word: t(functionKey(fn)), fn })}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <p className="alert-hint">{t(`alerting.editor.frameHint.${draft.frameFunction}`)}</p>
         </>
       ) : null}
@@ -593,9 +573,7 @@ function RuleEditor({
                 >
                   {FIELD_FUNCTIONS.map((fn) => (
                     <option key={fn} value={fn}>
-                      {redesign
-                        ? t("alerting.editor.fnWithName", { word: t(functionKey(fn)), fn })
-                        : fn}
+                      {t("alerting.editor.fnWithName", { word: t(functionKey(fn)), fn })}
                     </option>
                   ))}
                 </Select>
@@ -732,8 +710,8 @@ function RuleEditor({
         </Field>
         <Field
           id={`${ids}-forSecs`}
-          label={t(redesign ? "alerting.editor.notifyAfter" : "alerting.editor.for")}
-          hint={t(redesign ? "alerting.editor.notifyAfterHint" : "alerting.editor.forHint")}
+          label={t("alerting.editor.notifyAfter")}
+          hint={t("alerting.editor.notifyAfterHint")}
           error={fieldError("forSecs")}
         >
           <Select
@@ -955,272 +933,80 @@ function RuleEditor({
     </>
   );
 
-  if (redesign) {
-    const fires = ruleSentenceParts(t, language, {
-      reduce: reduceOf(draft),
-      condition: conditionOf(draft),
-      forSecs: draft.forSecs,
-    });
-    const checks = checkSentenceParts(t, {
-      intervalSecs: draft.intervalSecs,
-      rangeSecs: draft.rangeSecs,
-      source: source?.name ?? t("alerting.editor.noSourceYet"),
-      forSecs: draft.forSecs,
-    });
-    const answered = lastPreview?.shape ?? null;
-    const lead =
-      stored === undefined
-        ? t("alerting.editor.newLead")
-        : `${t("alerting.editor.editing")} · ${t("alerting.editor.version", {
-            version,
-            name: stored.updatedByName ?? "",
-            at: time(stored.updatedAt),
-          })}`;
-    // Beside the form on a wide screen; on a phone in the sheet, where it runs at once.
-    const preview = (
-      <RulePreview
-        orgId={orgId}
-        draft={draft}
-        canRun={source !== undefined && !readOnly}
-        contactPoints={points.data ?? []}
-        routing={routingOn ? draft.routing : "direct"}
-        onPreview={onPreview}
-        runAtOnce={phone}
-      />
-    );
-    return (
-      <Page title={title} lead={lead}>
-        <Breadcrumbs
-          crumbs={[
-            { label: t("alerting.title"), link: { to: "/alerting" } },
-            { label: t("alerting.tab.rules"), link: { to: "/alerting" } },
-            ...(stored === undefined
-              ? [{ label: title }]
-              : [
-                  {
-                    label: title,
-                    link: { to: "/alerting/rules/$ruleId" as const, params: { ruleId: stored.id } },
-                  },
-                  { label: t("alerting.overview.edit") },
-                ]),
-          ]}
-        />
-        {stored === undefined ? null : (
-          <PageActions>
-            {/* Acts at once, as everything in the header (D3); saving is the bar below. */}
-            <label className="alert-switch-row">
-              <Switch
-                checked={!paused}
-                disabled={readOnly}
-                onChange={(event) => !pause.isPending && pause.mutate(!event.currentTarget.checked)}
-              />
-              {t("alerting.editor.active")}
-            </label>
-          </PageActions>
-        )}
-        <div className="rule-editor__top">
-          <p className="rule-editor__sentence" aria-live="polite">
-            {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}{" "}
-            {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}
-          </p>
-          <FormAlert>{formError}</FormAlert>
-          {conflict === null ? null : (
-            <Notice
-              tone="danger"
-              role="alert"
-              actions={
-                <>
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setDraft(draftFromRule(conflict));
-                      setConflict(null);
-                      save.reset();
-                    }}
-                  >
-                    {t("alerting.editor.conflictLoad")}
-                  </Button>
-                  <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
-                    {t("alerting.editor.conflictOverwrite")}
-                  </Button>
-                </>
-              }
-            >
-              {t("alerting.editor.conflict", {
-                name: conflict.updatedByName ?? "",
-                version: conflict.version,
-              })}
-            </Notice>
-          )}
-          {stored?.queryHidden === true ? (
-            <Notice>{t("alerting.editor.queryHidden")}</Notice>
-          ) : null}
-          {canWrite ? null : <Notice>{t("alerting.list.readOnly")}</Notice>}
-          <ManagedBadge record={managed} name={title} />
-        </div>
-        <div className="rule-editor">
-          <div className="rule-editor__form">
-            <Card title={t("alerting.editor.generalShort")} titleAs="h2" padded>
-              <div className="rule-editor__fields">
-                <Field
-                  id={`${ids}-name`}
-                  label={t("alerting.editor.name")}
-                  error={fieldError("name")}
-                >
-                  <Input
-                    id={`${ids}-name`}
-                    value={draft.name}
-                    maxLength={200}
-                    readOnly={readOnly}
-                    aria-invalid={fieldError("name") === undefined ? undefined : true}
-                    onChange={(event) => update({ name: event.target.value })}
-                  />
-                </Field>
-                <Field id={`${ids}-description`} label={t("alerting.editor.description")}>
-                  <Input
-                    id={`${ids}-description`}
-                    value={draft.description}
-                    readOnly={readOnly}
-                    onChange={(event) => update({ description: event.target.value })}
-                  />
-                </Field>
-              </div>
-            </Card>
-            <Card title={t("alerting.editor.q.when")} titleAs="h2" padded>
-              <ol className="rule-editor__steps">
-                <RuleStep
-                  number={1}
-                  title={t("alerting.editor.step.query")}
-                  extra={
-                    <span className="rule-editor__muted">
-                      {t("alerting.editor.yields", {
-                        what: t(`alerting.editor.shapeWord.${draft.shape}`),
-                      })}{" "}
-                      <Tag mono>{draft.shape}</Tag>
-                    </span>
-                  }
-                >
-                  {queryFields}
-                  {answered === "trace" ? (
-                    <Notice tone="warning">{t("alerting.evalError.trace_needs_table")}</Notice>
-                  ) : null}
-                </RuleStep>
-                <RuleStep
-                  number={2}
-                  title={t("alerting.editor.step.reduce")}
-                  extra={
-                    <span className="rule-editor__muted">
-                      {t(`alerting.editor.reduceLead.${draft.shape}`)}
-                    </span>
-                  }
-                >
-                  {reduceFields}
-                </RuleStep>
-                <RuleStep number={3} title={t("alerting.editor.step.condition")}>
-                  {conditionFields}
-                  <ConditionChart preview={lastPreview} condition={conditionOf(draft)} />
-                </RuleStep>
-              </ol>
-            </Card>
-            <Card title={t("alerting.editor.q.often")} titleAs="h2" padded>
-              {evaluationFields}
-            </Card>
-            <Card title={t("alerting.editor.q.where")} titleAs="h2" padded>
-              <div className="rule-editor__fields">{notifyFields}</div>
-            </Card>
-          </div>
-          {phone ? null : preview}
-        </div>
-        {phone && sheet ? (
-          <Drawer title={t("alerting.preview.title")} edge="bottom" onClose={() => setSheet(false)}>
-            {preview}
-          </Drawer>
-        ) : null}
-        {readOnly ? null : (
-          <SaveBar
-            changes={changes.map((part) => t(PART_LABELS[part]))}
-            // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
-            always={stored === undefined || phone}
-            extra={
-              phone ? (
-                <Button
-                  aria-disabled={source === undefined || undefined}
-                  onClick={() => source !== undefined && setSheet(true)}
-                >
-                  {t("alerting.preview.run")}
-                </Button>
-              ) : undefined
-            }
-            extraOnPhone
-            saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
-            saving={save.isPending}
-            onSave={() => !save.isPending && submit()}
-            // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
-            onDiscard={
-              stored === undefined || phone
-                ? undefined
-                : () => {
-                    setDraft(initial);
-                    setShown({});
-                    setConflict(null);
-                    save.reset();
-                  }
-            }
-          />
-        )}
-        {leave.dialog}
-      </Page>
-    );
-  }
-
+  const fires = ruleSentenceParts(t, language, {
+    reduce: reduceOf(draft),
+    condition: conditionOf(draft),
+    forSecs: draft.forSecs,
+  });
+  const checks = checkSentenceParts(t, {
+    intervalSecs: draft.intervalSecs,
+    rangeSecs: draft.rangeSecs,
+    source: source?.name ?? t("alerting.editor.noSourceYet"),
+    forSecs: draft.forSecs,
+  });
+  const answered = lastPreview?.shape ?? null;
+  const lead =
+    stored === undefined
+      ? t("alerting.editor.newLead")
+      : `${t("alerting.editor.editing")} · ${t("alerting.editor.version", {
+          version,
+          name: stored.updatedByName ?? "",
+          at: time(stored.updatedAt),
+        })}`;
+  // Beside the form on a wide screen; on a phone in the sheet, where it runs at once.
+  const preview = (
+    <RulePreview
+      orgId={orgId}
+      draft={draft}
+      canRun={source !== undefined && !readOnly}
+      contactPoints={points.data ?? []}
+      routing={routingOn ? draft.routing : "direct"}
+      onPreview={onPreview}
+      runAtOnce={phone}
+    />
+  );
   return (
-    <Page title={title}>
+    <Page title={title} lead={lead}>
       <Breadcrumbs
         crumbs={[
           { label: t("alerting.title"), link: { to: "/alerting" } },
           { label: t("alerting.tab.rules"), link: { to: "/alerting" } },
-          ...(overview && stored !== undefined
-            ? [
+          ...(stored === undefined
+            ? [{ label: title }]
+            : [
                 {
                   label: title,
                   link: { to: "/alerting/rules/$ruleId" as const, params: { ruleId: stored.id } },
                 },
                 { label: t("alerting.overview.edit") },
-              ]
-            : [{ label: title }]),
+              ]),
         ]}
       />
-      <PageActions>
-        <Link
-          {...(overview && stored !== undefined
-            ? { to: "/alerting/rules/$ruleId", params: { ruleId: stored.id } }
-            : { to: "/alerting" })}
-          className={buttonClass()}
-        >
-          {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
-        </Link>
-        {readOnly ? null : (
-          <Button
-            variant="primary"
-            aria-disabled={save.isPending || undefined}
-            onClick={() => !save.isPending && submit()}
-          >
-            {t("alerting.editor.save")}
-          </Button>
-        )}
-      </PageActions>
-      <div className="alert-editor">
-        <div className="alert-editor__form">
-          <FormAlert>{formError}</FormAlert>
-          {conflict === null ? null : (
-            <Notice tone="danger" role="alert">
-              <p>
-                {t("alerting.editor.conflict", {
-                  name: conflict.updatedByName ?? "",
-                  version: conflict.version,
-                })}
-              </p>
-              <div className="alert-row-actions">
+      {stored === undefined ? null : (
+        <PageActions>
+          {/* Acts at once, as everything in the header (D3); saving is the bar below. */}
+          <label className="alert-switch-row">
+            <Switch
+              checked={!paused}
+              disabled={readOnly}
+              onChange={(event) => !pause.isPending && pause.mutate(!event.currentTarget.checked)}
+            />
+            {t("alerting.editor.active")}
+          </label>
+        </PageActions>
+      )}
+      <div className="rule-editor__top">
+        <p className="rule-editor__sentence" aria-live="polite">
+          {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}{" "}
+          {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}
+        </p>
+        <FormAlert>{formError}</FormAlert>
+        {conflict === null ? null : (
+          <Notice
+            tone="danger"
+            role="alert"
+            actions={
+              <>
                 <Button
                   size="small"
                   onClick={() => {
@@ -1234,108 +1020,130 @@ function RuleEditor({
                 <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
                   {t("alerting.editor.conflictOverwrite")}
                 </Button>
-              </div>
-            </Notice>
-          )}
-          {stored?.queryHidden === true ? (
-            <p className="alert-note">{t("alerting.editor.queryHidden")}</p>
-          ) : null}
-          <ManagedBadge record={managed} name={title} />
-          <section
-            className="alert-card alert-pad alert-head-fields"
-            aria-label={t("alerting.editor.general")}
-          >
-            <Field id={`${ids}-name`} label={t("alerting.editor.name")} error={fieldError("name")}>
-              <Input
-                id={`${ids}-name`}
-                value={draft.name}
-                maxLength={200}
-                readOnly={readOnly}
-                aria-invalid={fieldError("name") === undefined ? undefined : true}
-                onChange={(event) => update({ name: event.target.value })}
-              />
-            </Field>
-            <Field id={`${ids}-description`} label={t("alerting.editor.description")}>
-              <Input
-                id={`${ids}-description`}
-                value={draft.description}
-                readOnly={readOnly}
-                onChange={(event) => update({ description: event.target.value })}
-              />
-            </Field>
-            {stored === undefined ? null : (
-              <div className="alert-head-fields__meta">
-                <label className="alert-switch-row">
-                  <Switch
-                    checked={!paused}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                      !pause.isPending && pause.mutate(!event.currentTarget.checked)
-                    }
-                  />
-                  {t("alerting.editor.active")}
-                </label>
-                <span className="alert-muted">
-                  {t("alerting.editor.version", {
-                    version,
-                    name: stored.updatedByName ?? "",
-                    at: time(stored.updatedAt),
-                  })}
-                </span>
-              </div>
-            )}
-          </section>
-
-          <Step
-            number={1}
-            title={t("alerting.editor.step.query")}
-            extra={<Tag mono>{shapeLabel}</Tag>}
-          >
-            {queryFields}
-          </Step>
-
-          <Step
-            number={2}
-            title={t("alerting.editor.step.reduce")}
-            extra={
-              <span className="alert-muted">{t(`alerting.editor.reduceLead.${draft.shape}`)}</span>
+              </>
             }
           >
-            <Segmented
-              label={t("alerting.editor.shape")}
-              value={draft.shape}
-              disabled={readOnly}
-              options={(["frame", "documents", "graph"] as const).map((shape) => ({
-                value: shape,
-                label: shape,
-                mono: true,
-              }))}
-              onChange={(shape) => update({ shape: shape as Shape })}
-            />
-            {reduceFields}
-          </Step>
-
-          <Step number={3} title={t("alerting.editor.step.condition")}>
-            {conditionFields}
-          </Step>
-
-          <Step number={4} title={t("alerting.editor.step.evaluation")}>
-            {evaluationFields}
-          </Step>
-
-          <Step number={5} title={t("alerting.editor.step.notify")}>
-            {notifyFields}
-          </Step>
-        </div>
-        <RulePreview
-          orgId={orgId}
-          draft={draft}
-          canRun={source !== undefined && !readOnly}
-          contactPoints={points.data ?? []}
-          routing={routingOn ? draft.routing : "direct"}
-          onPreview={onPreview}
-        />
+            {t("alerting.editor.conflict", {
+              name: conflict.updatedByName ?? "",
+              version: conflict.version,
+            })}
+          </Notice>
+        )}
+        {stored?.queryHidden === true ? <Notice>{t("alerting.editor.queryHidden")}</Notice> : null}
+        {canWrite ? null : <Notice>{t("alerting.list.readOnly")}</Notice>}
+        <ManagedBadge record={managed} name={title} />
       </div>
+      <div className="rule-editor">
+        <div className="rule-editor__form">
+          <Card title={t("alerting.editor.generalShort")} titleAs="h2" padded>
+            <div className="rule-editor__fields">
+              <Field
+                id={`${ids}-name`}
+                label={t("alerting.editor.name")}
+                error={fieldError("name")}
+              >
+                <Input
+                  id={`${ids}-name`}
+                  value={draft.name}
+                  maxLength={200}
+                  readOnly={readOnly}
+                  aria-invalid={fieldError("name") === undefined ? undefined : true}
+                  onChange={(event) => update({ name: event.target.value })}
+                />
+              </Field>
+              <Field id={`${ids}-description`} label={t("alerting.editor.description")}>
+                <Input
+                  id={`${ids}-description`}
+                  value={draft.description}
+                  readOnly={readOnly}
+                  onChange={(event) => update({ description: event.target.value })}
+                />
+              </Field>
+            </div>
+          </Card>
+          <Card title={t("alerting.editor.q.when")} titleAs="h2" padded>
+            <ol className="rule-editor__steps">
+              <RuleStep
+                number={1}
+                title={t("alerting.editor.step.query")}
+                extra={
+                  <span className="rule-editor__muted">
+                    {t("alerting.editor.yields", {
+                      what: t(`alerting.editor.shapeWord.${draft.shape}`),
+                    })}{" "}
+                    <Tag mono>{draft.shape}</Tag>
+                  </span>
+                }
+              >
+                {queryFields}
+                {answered === "trace" ? (
+                  <Notice tone="warning">{t("alerting.evalError.trace_needs_table")}</Notice>
+                ) : null}
+              </RuleStep>
+              <RuleStep
+                number={2}
+                title={t("alerting.editor.step.reduce")}
+                extra={
+                  <span className="rule-editor__muted">
+                    {t(`alerting.editor.reduceLead.${draft.shape}`)}
+                  </span>
+                }
+              >
+                {reduceFields}
+              </RuleStep>
+              <RuleStep number={3} title={t("alerting.editor.step.condition")}>
+                {conditionFields}
+                <ConditionChart preview={lastPreview} condition={conditionOf(draft)} />
+              </RuleStep>
+            </ol>
+          </Card>
+          <Card title={t("alerting.editor.q.often")} titleAs="h2" padded>
+            {evaluationFields}
+          </Card>
+          <Card title={t("alerting.editor.q.where")} titleAs="h2" padded>
+            <div className="rule-editor__fields">{notifyFields}</div>
+          </Card>
+        </div>
+        {phone ? null : preview}
+      </div>
+      {phone && sheet ? (
+        <Drawer title={t("alerting.preview.title")} edge="bottom" onClose={() => setSheet(false)}>
+          {preview}
+        </Drawer>
+      ) : null}
+      {readOnly ? null : (
+        <SaveBar
+          changes={changes.map((part) => t(PART_LABELS[part]))}
+          // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
+          always={stored === undefined || phone}
+          extra={
+            phone ? (
+              <Button
+                aria-disabled={source === undefined || undefined}
+                onClick={() => source !== undefined && setSheet(true)}
+              >
+                {t("alerting.preview.run")}
+              </Button>
+            ) : undefined
+          }
+          extraOnPhone
+          saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
+          saving={save.isPending}
+          onSave={() => !save.isPending && submit()}
+          // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
+          onDiscard={
+            stored === undefined || phone
+              ? undefined
+              : () => {
+                  setDraft(initial);
+                  setShown({});
+                  setConflict(null);
+                  save.reset();
+                }
+          }
+        />
+      )}
+      {leave.dialog}
     </Page>
   );
 }
@@ -1590,34 +1398,6 @@ export function contactSummary(t: ReturnType<typeof useI18n>["t"], point: Contac
     return parts.filter((part) => part !== "").join(" · ");
   }
   return t("alerting.contact.webhookSummary", { host: point.host ?? "" });
-}
-
-function Step({
-  number,
-  title,
-  extra,
-  children,
-}: {
-  number: number;
-  title: string;
-  extra?: ReactNode;
-  children: ReactNode;
-}) {
-  const id = useId();
-  return (
-    <section className="alert-step" aria-labelledby={id}>
-      <header className="alert-step__head">
-        <span className="alert-step__num" aria-hidden="true">
-          {number}
-        </span>
-        <h2 id={id} className="alert-step__title">
-          {title}
-        </h2>
-        {extra}
-      </header>
-      <div className="alert-step__body">{children}</div>
-    </section>
-  );
 }
 
 /**

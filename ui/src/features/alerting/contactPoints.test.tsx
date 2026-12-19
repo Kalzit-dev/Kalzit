@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { FAKE_STATUS_ON } from "./test/fakeAlerting";
@@ -56,7 +55,6 @@ function open(
   return { server, ...renderApp(path) };
 }
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the contact points with the alerting switch (board Redesign089, frame 15)", () => {
@@ -173,13 +171,5 @@ describe("the contact points with the alerting switch (board Redesign089, frame 
     expect(
       screen.getByRole("link", { name: t("alerting.contactPage.toList") }).getAttribute("href"),
     ).toBe("/alerting/contact-points");
-  });
-
-  it("keeps the dialog and leads the new addresses back without the switch", async () => {
-    overrideSwitch("alerting", false);
-    const { user, location } = open("/alerting/contact-points/new", "admin");
-    await waitFor(() => expect(location().pathname).toBe("/alerting/contact-points"));
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    expect(await screen.findByRole("dialog", { name: "New contact point" })).toBeTruthy();
   });
 });

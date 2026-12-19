@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -115,7 +114,6 @@ function open(
   return { server, ...renderApp(path) };
 }
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the policy tree's second line (board Redesign089, frame 16)", () => {
@@ -304,13 +302,5 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
       }),
     );
     await waitFor(() => expect(screen.queryByRole("region", { name: "Save" })).toBeNull());
-  });
-
-  it("keeps the old tree and editor without the switch", async () => {
-    overrideSwitch("alerting", false);
-    open("/alerting/policies/p-vertrieb", "admin");
-    await screen.findByDisplayValue("Vertrieb");
-    expect(screen.getByRole("link", { name: t("alerting.editor.cancel") })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   });
 });

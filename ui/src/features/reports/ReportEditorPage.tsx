@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { cloneElement, isValidElement, type ReactNode, useEffect, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { appRoute } from "../../app/baseRoutes";
-import { Button, buttonClass } from "../../components/Button";
+import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
@@ -11,13 +11,12 @@ import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
-import { Page, PageActions } from "../../components/Page";
+import { Page } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { fill } from "../../lib/sentence";
-import { switchOn } from "../../lib/switches";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -26,16 +25,7 @@ import { dashboardQuery, fetchDashboards } from "../dashboards/api";
 import { ALL_VALUE, optionChoices, readingOrder, type VariableModel } from "../dashboards/model";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { PRESETS } from "../dashboards/timeRange";
-import {
-  createReport,
-  REPORTS_KEY,
-  type Report,
-  type ReportInput,
-  reportQuery,
-  sendNow,
-  setReportPaused,
-  updateReport,
-} from "./api";
+import { createReport, REPORTS_KEY, type Report, reportQuery, updateReport } from "./api";
 import {
   changedParts,
   type DraftErrors,
@@ -44,23 +34,18 @@ import {
   draftFromReport,
   emptyDraft,
   type FormatChoice,
-  formatsText,
   inputOf,
   nextRuns,
   type ReportDraft,
   reachable,
-  recipientsText,
   SCHEDULE_KINDS,
   scheduleOf,
-  scheduleText,
   validateDraft,
   WEEKDAYS,
   weekdayName,
 } from "./model";
-import { PreviewDialog } from "./PreviewDialog";
 import { RecipientsField } from "./RecipientsField";
-import { SendDialog } from "./ReportsPage";
-import { codeText, errorField, errorRecipient, reportErrorText } from "./reasons";
+import { errorField, errorRecipient, reportErrorText } from "./reasons";
 import {
   EditorNotices,
   keepDraft,
@@ -71,7 +56,7 @@ import {
 } from "./reportPage";
 import type { NewReportSearch } from "./routes";
 import { REPORT_SENTENCE_STRONG, reportSentenceValues } from "./sentence";
-import { ReportsFrame, ReportTabs, Segmented, useReports, useReportTime } from "./shared";
+import { ReportsFrame, Segmented, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
 import "./reportEditor.css";
@@ -199,16 +184,11 @@ function ReportEditor({
   useDocumentTitle(stored === undefined ? "reports.new" : "reports.title");
   // The rebuilt editor (board Redesign089, frames 4, 5 and 8) behind the reports switch. Its
   // unsaved changes stay while the person looks at the report's preview or runs.
-  const redesign = switchOn("reports");
   const draftKey = stored?.id ?? "new";
-  const [draft, setDraft] = useState(
-    () => (redesign ? keptDraft(draftKey)?.draft : undefined) ?? initial,
-  );
+  const [draft, setDraft] = useState(() => keptDraft(draftKey)?.draft ?? initial);
   const [shown, setShown] = useState<DraftErrors>({});
   const { me } = appRoute.useRouteContext();
   const changes = changedParts(initial, draft);
-  const [previewing, setPreviewing] = useState<ReportInput | null>(null);
-  const [sending, setSending] = useState(false);
   // Pausing and resuming raise the stored version; a later Save sends the one they answered, so
   // it does not conflict with the person's own change. The draft stays as it is.
   const [version, setVersion] = useState(stored?.version);
@@ -218,7 +198,7 @@ function ReportEditor({
   const owns = stored === undefined || manages(stored);
   const readOnly = !canWrite || !owns;
   const leave = useLeaveGuard(
-    redesign && !readOnly && changes.length > 0,
+    !readOnly && changes.length > 0,
     unsavedText(t, changes.length),
     undefined,
     staysOnReport(draftKey),
@@ -247,11 +227,11 @@ function ReportEditor({
     "";
   // What the tabs keep: the changes while there are some, nothing once they are saved or undone.
   useEffect(() => {
-    if (redesign && !readOnly) {
+    if (!readOnly) {
       keepDraft(draftKey, { draft, parts: changes.length, input: inputOf(draft, multi) });
     }
-  }, [redesign, readOnly, draftKey, draft, changes.length, multi]);
-  useDropDraftOnLeave(redesign ? draftKey : null);
+  }, [readOnly, draftKey, draft, changes.length, multi]);
+  useDropDraftOnLeave(draftKey);
   const zoneTime = useReportTime(draft.timeZone);
   const schedule = scheduleOf(draft);
   const upcoming = nextRuns(schedule, draft.timeZone, Date.now());
@@ -282,30 +262,6 @@ function ReportEditor({
       } else {
         onReload?.();
       }
-    },
-  });
-  const pause = useMutation({
-    mutationFn: (paused: boolean) => {
-      if (stored === undefined) throw new Error("no stored report");
-      return setReportPaused(orgId, stored.id, version ?? stored.version, paused);
-    },
-    onSuccess: async (saved) => {
-      setVersion(saved.version);
-      setPaused(saved.paused);
-      setDraft((current) => ({ ...current, paused: saved.paused }));
-      showToast({
-        message: t(saved.paused ? "reports.paused" : "reports.resumed", { name: saved.name }),
-      });
-      await refreshOthers();
-    },
-    onError: (error) => showToast({ message: reportErrorText(t, error), error: true }),
-  });
-  const send = useMutation({
-    mutationFn: () => sendNow(orgId, stored?.id ?? ""),
-    onSuccess: async () => {
-      setSending(false);
-      showToast({ message: t("reports.queued", { name: stored?.name ?? "" }) });
-      await refreshOthers();
     },
   });
 
@@ -365,29 +321,9 @@ function ReportEditor({
   // Members who left the organization: in no run, and gone from the report with the next save.
   const gone = (stored?.recipients ?? []).filter((recipient) => !reachable(recipient)).length;
   const zones = timeZones();
-  const sendBlocked = status === undefined || !status.enabled || !status.mailConfigured;
   const csvChosen = draft.format !== "pdf";
   const previewBlocked = draft.dashboardId === "" || status?.enabled === false;
 
-  const conflictNotice = conflict ? (
-    <div className="notice notice--danger" role="alert">
-      <Icon name="alert" />
-      <div>
-        <p>{t("reports.conflict")}</p>
-        <Button
-          size="small"
-          onClick={() => {
-            if (stored === undefined) return;
-            void queryClient
-              .refetchQueries({ queryKey: [REPORTS_KEY, orgId, "one", stored.id] })
-              .then(() => onReload?.());
-          }}
-        >
-          {t("reports.conflictLoad")}
-        </Button>
-      </div>
-    </div>
-  ) : null;
   const nameFields = (
     <>
       <Field id={`${ids}-name`} label={t("reports.name")} error={fieldError("name")}>
@@ -722,467 +658,218 @@ function ReportEditor({
     </>
   );
 
-  if (redesign) {
-    const missing = FIELD_ORDER.filter((field) => shown[field] !== undefined);
-    const sentence = reportSentenceValues(t, language, dateLocale, {
-      schedule,
-      timeZone: draft.timeZone,
-      dashboard: dashboardTitle,
-      panels: draft.allPanels ? null : draft.panelIds.length,
-      format: draft.format,
-      recipients: draft.recipients.length,
-      range: rangeText,
-    });
-    const body = (
-      <>
-        {conflict ? (
-          <Notice
-            tone="warning"
-            role="alert"
-            actions={
-              <Button
-                size="small"
-                onClick={() => {
-                  if (stored === undefined) return;
-                  keepDraft(stored.id, null);
-                  void queryClient
-                    .refetchQueries({ queryKey: [REPORTS_KEY, orgId, "one", stored.id] })
-                    .then(() => onReload?.());
-                }}
-              >
-                {t("reports.conflictLoad")}
-              </Button>
-            }
-          >
-            {t("reports.editor.conflict")}
-          </Notice>
-        ) : null}
-        <FormAlert className="live-region">{formError}</FormAlert>
-        <div className="report-editor">
-          <fieldset className="report-form report-editor__form" disabled={readOnly}>
-            <legend className="visually-hidden">{t("reports.tab.settings")}</legend>
-            {missing.length === 0 ? null : (
-              <Notice tone="danger" className="report-editor__missing">
-                <p className="report-editor__missing-title">
-                  {missing.length === 1
-                    ? t("reports.editor.missingOne")
-                    : t("reports.editor.missingMany", { count: missing.length })}
-                </p>
-                <ul className="report-editor__missing-list">
-                  {missing.map((field) => (
-                    <li key={field}>
-                      <Button
-                        variant="link"
-                        onClick={() => document.getElementById(`${ids}-${field}`)?.focus()}
-                      >
-                        {t(FIELD_LABELS[field])}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </Notice>
-            )}
-            <Card title={t("reports.editor.general")} titleAs="h2" padded>
-              <div className="report-editor__fields">{nameFields}</div>
-            </Card>
-            <Card title={t("reports.step.content")} titleAs="h2" padded>
-              <div className="report-editor__fields">{contentFields}</div>
-            </Card>
-            <Card title={t("reports.step.range")} titleAs="h2" padded>
-              <div className="report-editor__fields">{rangeFields}</div>
-            </Card>
-            <Card title={t("reports.col.schedule")} titleAs="h2" padded>
-              <div className="report-editor__fields">{scheduleFields}</div>
-            </Card>
-            <Card
-              title={t("reports.col.recipients")}
-              titleAs="h2"
-              padded
-              headerEnd={
-                <span className="report-editor__count">
-                  {t("reports.recipients.count", {
-                    count: draft.recipients.length,
-                    max: maxRecipients,
-                  })}
-                </span>
-              }
+  const missing = FIELD_ORDER.filter((field) => shown[field] !== undefined);
+  const sentence = reportSentenceValues(t, language, dateLocale, {
+    schedule,
+    timeZone: draft.timeZone,
+    dashboard: dashboardTitle,
+    panels: draft.allPanels ? null : draft.panelIds.length,
+    format: draft.format,
+    recipients: draft.recipients.length,
+    range: rangeText,
+  });
+  const body = (
+    <>
+      {conflict ? (
+        <Notice
+          tone="warning"
+          role="alert"
+          actions={
+            <Button
+              size="small"
+              onClick={() => {
+                if (stored === undefined) return;
+                keepDraft(stored.id, null);
+                void queryClient
+                  .refetchQueries({ queryKey: [REPORTS_KEY, orgId, "one", stored.id] })
+                  .then(() => onReload?.());
+              }}
             >
-              <div className="report-editor__fields">{recipientFields}</div>
-            </Card>
-            <Card title={t("reports.editor.formatMail")} titleAs="h2" padded>
-              <div className="report-editor__fields">{formatFields}</div>
-            </Card>
-          </fieldset>
-          <aside className="report-editor__side" aria-label={t("reports.editor.arrives")}>
-            <Card title={t("reports.editor.arrives")} titleAs="h2" padded>
-              <div className="report-editor__summary">
-                <p className="report-editor__sentence">
-                  {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
-                </p>
-                {upcoming.length === 0 ? null : (
-                  <>
-                    <h3 className="report-editor__subtitle">{t("reports.editor.nextRuns")}</h3>
-                    <ul className="report-editor__runs">
-                      {upcoming.map((at) => (
-                        <li key={at}>{zoneTime.dayTime(at)}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <p className="report-editor__note">
-                  {status === undefined
-                    ? null
-                    : `${t("reports.editor.limit", {
-                        size: formatBytes(status.limits.maxAttachmentBytes, language),
-                      })} `}
-                  {stored === undefined || stored.ownerId === me.id
-                    ? t("reports.rights.yours")
-                    : t("reports.rights.owner", {
-                        name: stored.ownerName ?? t("reports.ownerGone"),
-                      })}
-                </p>
-                {readOnly ? null : (
-                  <Button
-                    icon="eye"
-                    aria-disabled={previewBlocked || undefined}
-                    aria-describedby={previewBlocked ? `${ids}-preview-why` : undefined}
-                    onClick={() => {
-                      if (previewBlocked) return;
-                      // The preview tab draws the form as it stands, saved or not (frame 6).
-                      keepDraft(draftKey, {
-                        draft,
-                        parts: Math.max(changes.length, stored === undefined ? 1 : 0),
-                        input: inputOf(draft, multi),
-                      });
-                      void (stored === undefined
-                        ? navigate({ to: "/reports/new/preview" })
-                        : navigate({
-                            to: "/reports/$reportId/preview",
-                            params: { reportId: stored.id },
-                          }));
-                    }}
-                  >
-                    {t("reports.preview")}
-                  </Button>
-                )}
-                {!readOnly && draft.dashboardId === "" ? (
-                  <Hint id={`${ids}-preview-why`}>{t("reports.dashboardPick")}</Hint>
-                ) : null}
-                {stored === undefined && !readOnly ? <Hint>{t("reports.tip")}</Hint> : null}
-              </div>
-            </Card>
-          </aside>
-        </div>
-        {readOnly ? null : (
-          <SaveBar
-            changes={changes.map((part) => t(PART_LABELS[part]))}
-            always={stored === undefined}
-            saveLabel={stored === undefined ? t("reports.editor.create") : undefined}
-            saving={save.isPending}
-            onSave={() => !save.isPending && submit()}
-            onDiscard={
-              stored === undefined
-                ? undefined
-                : () => {
-                    keepDraft(draftKey, null);
-                    setDraft(initial);
-                    setShown({});
-                    save.reset();
-                  }
-            }
-          />
-        )}
-        {leave.dialog}
-      </>
-    );
-    if (stored === undefined) {
-      return (
-        <ReportsFrame
-          title={title}
-          crumbs={[{ label: t("reports.title"), link: { to: "/reports" } }, { label: title }]}
+              {t("reports.conflictLoad")}
+            </Button>
+          }
         >
-          <EditorNotices
-            stored={undefined}
-            copiedFrom={copiedFrom}
-            paused={false}
-            canWrite={canWrite}
-            owns
-            meId={me.id}
-            full={status !== undefined && status.reports >= status.limits.maxReportsPerOrg}
-            max={status?.limits.maxReportsPerOrg ?? 0}
-            onResume={() => undefined}
-          />
-          {body}
-        </ReportsFrame>
-      );
-    }
-    return (
-      <ReportPageFrame
-        stored={stored}
-        paused={paused}
-        version={version}
-        draftDashboardId={draft.dashboardId}
-        onPaused={(saved) => {
-          setVersion(saved.version);
-          setPaused(saved.paused);
-          setDraft((current) => ({ ...current, paused: saved.paused }));
-        }}
-        onOnlyPdf={() => update({ format: "pdf" })}
-        onLeave={() => {
-          keepDraft(draftKey, null);
-          leave.release();
-        }}
-      >
-        {body}
-      </ReportPageFrame>
-    );
-  }
-
-  return (
-    <ReportsFrame
-      title={title}
-      crumbs={[{ label: t("reports.title"), link: { to: "/reports" } }, { label: title }]}
-      actions={
-        <PageActions>
-          <Link to="/reports" className={buttonClass()}>
-            {t("admin.common.cancel")}
-          </Link>
-          {stored === undefined || !canWrite || (!owns && paused) ? null : (
-            <Button
-              aria-disabled={pause.isPending || undefined}
-              onClick={() => !pause.isPending && pause.mutate(!paused)}
-            >
-              {t(paused ? "reports.menu.resume" : "reports.menu.pause")}
-            </Button>
-          )}
-          {readOnly ? null : (
-            <Button
-              variant="primary"
-              aria-disabled={save.isPending || undefined}
-              onClick={() => !save.isPending && submit()}
-            >
-              {t("admin.common.save")}
-            </Button>
-          )}
-        </PageActions>
-      }
-    >
-      {stored === undefined ? null : <ReportTabs reportId={stored.id} />}
-      {stored !== undefined && stored.suspended !== null ? (
-        <p className="alert-alarm" role="status">
-          <Icon name="alert" />
-          <span>
-            <strong>{t("reports.suspended.name", { name: stored.name })}</strong>{" "}
-            {codeText(t, stored.suspended)} {t("reports.suspended.hint")}
-          </span>
-        </p>
+          {t("reports.editor.conflict")}
+        </Notice>
       ) : null}
-      {paused ? (
-        <p className="alert-note" role="status">
-          <Icon name="info" />
-          {t("reports.pausedNote")}
-        </p>
-      ) : null}
-      {readOnly ? <p className="alert-note">{t("reports.readOnly")}</p> : null}
-      {/* Without an error the region takes no row of the page, so no gap opens above the form. */}
       <FormAlert className="live-region">{formError}</FormAlert>
-      <div className="alert-editor">
-        <fieldset className="report-form alert-editor__form" disabled={readOnly}>
+      <div className="report-editor">
+        <fieldset className="report-form report-editor__form" disabled={readOnly}>
           <legend className="visually-hidden">{t("reports.tab.settings")}</legend>
-          {conflictNotice}
-          <div className="alert-card alert-pad report-head">{nameFields}</div>
-
-          <Step
-            number={1}
-            title={t("reports.step.content")}
-            extra={
-              draft.allPanels || panels.length === 0
-                ? undefined
-                : t("reports.panels.count", { count: draft.panelIds.length, all: panels.length })
+          {missing.length === 0 ? null : (
+            <Notice tone="danger" className="report-editor__missing">
+              <p className="report-editor__missing-title">
+                {missing.length === 1
+                  ? t("reports.editor.missingOne")
+                  : t("reports.editor.missingMany", { count: missing.length })}
+              </p>
+              <ul className="report-editor__missing-list">
+                {missing.map((field) => (
+                  <li key={field}>
+                    <Button
+                      variant="link"
+                      onClick={() => document.getElementById(`${ids}-${field}`)?.focus()}
+                    >
+                      {t(FIELD_LABELS[field])}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          )}
+          <Card title={t("reports.editor.general")} titleAs="h2" padded>
+            <div className="report-editor__fields">{nameFields}</div>
+          </Card>
+          <Card title={t("reports.step.content")} titleAs="h2" padded>
+            <div className="report-editor__fields">{contentFields}</div>
+          </Card>
+          <Card title={t("reports.step.range")} titleAs="h2" padded>
+            <div className="report-editor__fields">{rangeFields}</div>
+          </Card>
+          <Card title={t("reports.col.schedule")} titleAs="h2" padded>
+            <div className="report-editor__fields">{scheduleFields}</div>
+          </Card>
+          <Card
+            title={t("reports.col.recipients")}
+            titleAs="h2"
+            padded
+            headerEnd={
+              <span className="report-editor__count">
+                {t("reports.recipients.count", {
+                  count: draft.recipients.length,
+                  max: maxRecipients,
+                })}
+              </span>
             }
           >
-            {contentFields}
-          </Step>
-
-          <Step number={2} title={t("reports.step.range")}>
-            {rangeFields}
-          </Step>
-
-          <Step number={3} title={t("reports.col.schedule")}>
-            {scheduleFields}
-          </Step>
-
-          <Step
-            number={4}
-            title={t("reports.col.recipients")}
-            extra={t("reports.recipients.count", {
-              count: draft.recipients.length,
-              max: maxRecipients,
-            })}
-          >
-            {recipientFields}
-          </Step>
-
-          <Step number={5} title={t("reports.col.format")}>
-            {formatFields}
-          </Step>
+            <div className="report-editor__fields">{recipientFields}</div>
+          </Card>
+          <Card title={t("reports.editor.formatMail")} titleAs="h2" padded>
+            <div className="report-editor__fields">{formatFields}</div>
+          </Card>
         </fieldset>
-
-        <aside className="alert-editor__side" aria-label={t("reports.summary")}>
-          <section className="alert-card alert-pad">
-            <h2 className="alert-step__title">{t("reports.summary")}</h2>
-            <dl className="report-summary">
-              <dt>{t("reports.step.content")}</dt>
-              <dd>
-                {draft.dashboardId === ""
-                  ? "–"
-                  : draft.allPanels
-                    ? t("reports.content.all", { dashboard: dashboardTitle })
-                    : t("reports.content.panels", {
-                        dashboard: dashboardTitle,
-                        count: draft.panelIds.length,
-                      })}
-              </dd>
-              <dt>{t("reports.range")}</dt>
-              <dd>{rangeText}</dd>
-              <dt>{t("reports.summary.when")}</dt>
-              <dd>
-                {scheduleText(t, dateLocale, schedule)}, {draft.timeZone}
-              </dd>
-              <dt>{t("reports.summary.to")}</dt>
-              <dd>{draft.recipients.length === 0 ? "–" : recipientsText(t, draft.recipients)}</dd>
-              <dt>{t("reports.col.format")}</dt>
-              <dd>
-                {formatsText(draft.format === "both" ? ["pdf", "csv"] : [draft.format])}
-                {status === undefined
-                  ? null
-                  : ` · ${t("reports.summary.limit", {
-                      size: formatBytes(status.limits.maxAttachmentBytes, language),
-                    })}`}
-              </dd>
-              {stored === undefined || stored.nextRunAt === null ? null : (
+        <aside className="report-editor__side" aria-label={t("reports.editor.arrives")}>
+          <Card title={t("reports.editor.arrives")} titleAs="h2" padded>
+            <div className="report-editor__summary">
+              <p className="report-editor__sentence">
+                {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
+              </p>
+              {upcoming.length === 0 ? null : (
                 <>
-                  <dt>{t("reports.col.next")}</dt>
-                  <dd>{zoneTime.dayTime(stored.nextRunAt)}</dd>
+                  <h3 className="report-editor__subtitle">{t("reports.editor.nextRuns")}</h3>
+                  <ul className="report-editor__runs">
+                    {upcoming.map((at) => (
+                      <li key={at}>{zoneTime.dayTime(at)}</li>
+                    ))}
+                  </ul>
                 </>
               )}
-            </dl>
-            {readOnly ? null : (
-              <div className="alert-row-actions">
+              <p className="report-editor__note">
+                {status === undefined
+                  ? null
+                  : `${t("reports.editor.limit", {
+                      size: formatBytes(status.limits.maxAttachmentBytes, language),
+                    })} `}
+                {stored === undefined || stored.ownerId === me.id
+                  ? t("reports.rights.yours")
+                  : t("reports.rights.owner", {
+                      name: stored.ownerName ?? t("reports.ownerGone"),
+                    })}
+              </p>
+              {readOnly ? null : (
                 <Button
+                  icon="eye"
                   aria-disabled={previewBlocked || undefined}
                   aria-describedby={previewBlocked ? `${ids}-preview-why` : undefined}
-                  onClick={() =>
-                    !previewBlocked &&
-                    setPreviewing({
-                      ...inputOf(draft, multi),
-                      name: draft.name.trim() === "" ? t("reports.new") : draft.name.trim(),
-                    })
-                  }
+                  onClick={() => {
+                    if (previewBlocked) return;
+                    // The preview tab draws the form as it stands, saved or not (frame 6).
+                    keepDraft(draftKey, {
+                      draft,
+                      parts: Math.max(changes.length, stored === undefined ? 1 : 0),
+                      input: inputOf(draft, multi),
+                    });
+                    void (stored === undefined
+                      ? navigate({ to: "/reports/new/preview" })
+                      : navigate({
+                          to: "/reports/$reportId/preview",
+                          params: { reportId: stored.id },
+                        }));
+                  }}
                 >
-                  <Icon name="eye" />
                   {t("reports.preview")}
                 </Button>
-                {stored === undefined ? null : (
-                  <Button
-                    aria-disabled={sendBlocked || undefined}
-                    aria-describedby={sendBlocked ? `${ids}-send-why` : undefined}
-                    onClick={() => !sendBlocked && setSending(true)}
-                  >
-                    {t("reports.menu.send")}
-                  </Button>
-                )}
-              </div>
-            )}
-            {!readOnly && draft.dashboardId === "" ? (
-              <p className="alert-hint" id={`${ids}-preview-why`}>
-                {t("reports.dashboardPick")}
-              </p>
-            ) : null}
-            {!readOnly && stored !== undefined && sendBlocked && status !== undefined ? (
-              <p className="alert-hint" id={`${ids}-send-why`}>
-                {t(
-                  status.enabled ? "reports.reason.mail_not_configured" : "reports.reason.disabled",
-                )}
-              </p>
-            ) : null}
-          </section>
-          <p className="alert-note report-note">
-            <Icon name="info" />
-            <span>
-              {stored === undefined
-                ? t("reports.rights.yours")
-                : t("reports.rights.owner", {
-                    name: stored.ownerName ?? t("reports.ownerGone"),
-                  })}
-            </span>
-          </p>
-          {stored !== undefined && canWrite && !owns ? (
-            <p className="alert-hint">
-              {stored.ownerName === null
-                ? t("reports.reason.not_owner")
-                : t(paused ? "reports.rights.notOwnerPaused" : "reports.rights.notOwner", {
-                    name: stored.ownerName,
-                  })}
-            </p>
-          ) : null}
-          {stored === undefined && !readOnly ? (
-            <p className="alert-hint">{t("reports.tip")}</p>
-          ) : null}
+              )}
+              {!readOnly && draft.dashboardId === "" ? (
+                <Hint id={`${ids}-preview-why`}>{t("reports.dashboardPick")}</Hint>
+              ) : null}
+              {stored === undefined && !readOnly ? <Hint>{t("reports.tip")}</Hint> : null}
+            </div>
+          </Card>
         </aside>
       </div>
-      {previewing === null ? null : (
-        <PreviewDialog
-          orgId={orgId}
-          input={previewing}
-          maxBytes={status?.limits.maxAttachmentBytes}
-          onClose={() => setPreviewing(null)}
+      {readOnly ? null : (
+        <SaveBar
+          changes={changes.map((part) => t(PART_LABELS[part]))}
+          always={stored === undefined}
+          saveLabel={stored === undefined ? t("reports.editor.create") : undefined}
+          saving={save.isPending}
+          onSave={() => !save.isPending && submit()}
+          onDiscard={
+            stored === undefined
+              ? undefined
+              : () => {
+                  keepDraft(draftKey, null);
+                  setDraft(initial);
+                  setShown({});
+                  save.reset();
+                }
+          }
         />
       )}
-      <SendDialog
-        report={sending && stored !== undefined ? stored : null}
-        busy={send.isPending}
-        error={send.isError ? reportErrorText(t, send.error) : null}
-        onConfirm={() => send.mutate()}
-        onClose={() => {
-          setSending(false);
-          send.reset();
-        }}
-      />
-    </ReportsFrame>
+      {leave.dialog}
+    </>
   );
-}
-
-function Step({
-  number,
-  title,
-  extra,
-  children,
-}: {
-  number: number;
-  title: string;
-  extra?: string | undefined;
-  children: ReactNode;
-}) {
-  const id = useId();
+  if (stored === undefined) {
+    return (
+      <ReportsFrame
+        title={title}
+        crumbs={[{ label: t("reports.title"), link: { to: "/reports" } }, { label: title }]}
+      >
+        <EditorNotices
+          stored={undefined}
+          copiedFrom={copiedFrom}
+          paused={false}
+          canWrite={canWrite}
+          owns
+          meId={me.id}
+          full={status !== undefined && status.reports >= status.limits.maxReportsPerOrg}
+          max={status?.limits.maxReportsPerOrg ?? 0}
+          onResume={() => undefined}
+        />
+        {body}
+      </ReportsFrame>
+    );
+  }
   return (
-    <section className="alert-step" aria-labelledby={id}>
-      <div className="alert-step__head">
-        <span className="alert-step__num" aria-hidden="true">
-          {number}
-        </span>
-        <h2 className="alert-step__title" id={id}>
-          {title}
-        </h2>
-        {extra === undefined ? null : (
-          <>
-            <span className="alert-spacer" />
-            <span className="alert-muted">{extra}</span>
-          </>
-        )}
-      </div>
-      <div className="alert-step__body">{children}</div>
-    </section>
+    <ReportPageFrame
+      stored={stored}
+      paused={paused}
+      version={version}
+      draftDashboardId={draft.dashboardId}
+      onPaused={(saved) => {
+        setVersion(saved.version);
+        setPaused(saved.paused);
+        setDraft((current) => ({ ...current, paused: saved.paused }));
+      }}
+      onOnlyPdf={() => update({ format: "pdf" })}
+      onLeave={() => {
+        keepDraft(draftKey, null);
+        leave.release();
+      }}
+    >
+      {body}
+    </ReportPageFrame>
   );
 }
 

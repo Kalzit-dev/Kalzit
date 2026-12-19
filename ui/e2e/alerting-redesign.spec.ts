@@ -4,7 +4,6 @@ import { Api, fixturesDir, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { PHONE_CONTEXT } from "./support/layout-rules";
 import { expectPhoneClean } from "./support/phoneClean";
-import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
@@ -62,7 +61,6 @@ test("the tabs come in two groups and the list has four columns with the rule as
   const sourceId = await optedInSource(sourceName);
   const name = unique("Umsatz West über Ziel");
   await createRule(name, sourceId, 300);
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting");
 
@@ -115,7 +113,6 @@ test("a viewer reads the list with a note and no actions to change", async ({ pa
   await createRule(name, sourceId, 0);
   const viewer = await owner.createMember(unique("Vera Liste"), "viewer");
   const page = await pageAs(viewer.email, viewer.password);
-  await enableSwitches(page, "alerting");
   await page.goto("/alerting");
   await expect(page.getByText(t("alerting.list.readOnly"))).toBeVisible();
   await expect(page.getByRole("link", { name: t("alerting.rules.add") })).toHaveCount(0);
@@ -131,7 +128,6 @@ test("without rules the list shows the first steps with their state", async ({ p
       ? route.fulfill({ json: { items: [], nextCursor: null } })
       : route.fallback(),
   );
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting");
   const steps = page.getByRole("list", { name: t("alerting.list.firstSteps") });
@@ -151,21 +147,10 @@ test("a list that does not load says so and offers a retry", async ({ page, cons
       ? route.fulfill({ status: 500, json: { error: { code: "internal", message: "internal" } } })
       : route.fallback(),
   );
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting");
   await expect(page.getByRole("heading", { name: t("alerting.list.loadFailed") })).toBeVisible();
   await expect(page.getByRole("button", { name: t("common.retry") })).toBeVisible();
-});
-
-test("without the switch the rule list stays as it was", async ({ page }) => {
-  await signInOwner(page);
-  await page.goto("/alerting");
-  await expect(page.getByRole("heading", { level: 1, name: t("alerting.title") })).toBeVisible();
-  await expect(page.getByText(t("alerting.rules.lead"))).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: t("alerting.list.col.checked") }),
-  ).toHaveCount(0);
 });
 
 /**
@@ -212,7 +197,6 @@ test("a rule opens to its overview, with its history as a tab and the editor und
   const name = unique("Umsatz je Region über Plan");
   const ruleId = await createRule(name, sourceId, 300);
   await withInstances(page, ruleId);
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting");
   await page.getByRole("searchbox", { name: t("alerting.rules.search") }).fill(name);
@@ -264,25 +248,11 @@ test("a viewer reads the overview without edit and is led there from the editor'
   const ruleId = await createRule(name, sourceId, 0);
   const viewer = await owner.createMember(unique("Vera Übersicht"), "viewer");
   const page = await pageAs(viewer.email, viewer.password);
-  await enableSwitches(page, "alerting");
   await page.goto(`/alerting/rules/${ruleId}/edit`);
   await expect(page).toHaveURL(new RegExp(`/alerting/rules/${ruleId}$`));
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByRole("link", { name: t("alerting.overview.edit") })).toHaveCount(0);
   await expect(page.getByRole("link", { name: t("alerting.rules.silence") })).toHaveCount(0);
-});
-
-test("without the switch a rule's address keeps the editor and the new ones lead back", async ({
-  page,
-}) => {
-  const sourceId = await optedInSource(unique("Alerting ohne Schalter"));
-  const ruleId = await createRule(unique("Umsatz ohne Schalter"), sourceId, 0);
-  await signInOwner(page);
-  await page.goto(`/alerting/rules/${ruleId}/edit`);
-  await expect(page).toHaveURL(new RegExp(`/alerting/rules/${ruleId}$`));
-  await expect(page.getByRole("button", { name: t("alerting.editor.save") })).toBeVisible();
-  await page.goto(`/alerting/rules/${ruleId}/history`);
-  await expect(page).toHaveURL(new RegExp(`/alerting/history\\?rule=${ruleId}$`));
 });
 
 /**
@@ -302,7 +272,6 @@ for (const width of [360, 390]) {
       const sourceId = await optedInSource(unique("Alerting Telefon"));
       const ruleId = await createRule(unique("Umsatz je Region über Plan, Telefon"), sourceId, 300);
       await withInstances(page, ruleId);
-      await enableSwitches(page, "alerting");
       await signInOwner(page);
       await page.goto(`/alerting/rules/${ruleId}`);
       await expect(page.getByText("485.01")).toBeVisible();
@@ -320,7 +289,6 @@ for (const width of [360, 390]) {
       const sourceId = await optedInSource(unique("Alerting Telefon Liste"));
       const name = unique("Umsatz West, Telefon");
       const ruleId = await createRule(name, sourceId, 300);
-      await enableSwitches(page, "alerting");
       await signInOwner(page);
 
       // Frame 18: one column, no table; the row opens the overview.
@@ -361,7 +329,6 @@ test("the editor asks three questions and saves through the bar at the lower edg
   const sourceId = await optedInSource(unique("Alerting Editor"));
   const name = unique("Umsatz West, Mittel über Ziel");
   const ruleId = await createRule(name, sourceId, 300);
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto(`/alerting/rules/${ruleId}/edit`);
 
@@ -413,7 +380,6 @@ test("the editor asks three questions and saves through the bar at the lower edg
 
 test("a new rule has the bar from the start with “Regel anlegen”", async ({ page }) => {
   await optedInSource(unique("Alerting Neue Regel"));
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting/rules/new");
   const bar = page.getByRole("region", { name: t("common.saveBar.label") });
@@ -436,7 +402,6 @@ for (const width of [360, 390]) {
         sourceId,
         300,
       );
-      await enableSwitches(page, "alerting");
       await signInOwner(page);
       await page.goto(`/alerting/rules/${ruleId}/edit`);
       await expect(page.getByRole("heading", { name: t("alerting.editor.q.when") })).toBeVisible();
@@ -468,7 +433,6 @@ test("the silences say what, why and how long, and the dialog asks three questio
   const comment = unique("Wartung am Lagerserver");
   const value = unique("lager").replaceAll(" ", "-");
   await createSilence(comment, value);
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting/silences");
 
@@ -518,20 +482,11 @@ test("a viewer reads the silences with a note and no actions", async ({ pageAs }
   await createSilence(comment, "betrachter");
   const viewer = await owner.createMember(unique("Vera Stumm"), "viewer");
   const page = await pageAs(viewer.email, viewer.password);
-  await enableSwitches(page, "alerting");
   await page.goto("/alerting/silences");
   await expect(page.getByText(t("alerting.silences.readOnly"))).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: comment })).toBeVisible();
   await expect(page.getByRole("button", { name: t("alerting.silences.add") })).toHaveCount(0);
   await expect(page.getByRole("button", { name: t("alerting.silences.end") })).toHaveCount(0);
-});
-
-test("without the switch the silences keep their dialog with Cancel", async ({ page }) => {
-  await signInOwner(page);
-  await page.goto("/alerting/silences?create=true");
-  const dialog = page.getByRole("dialog", { name: t("alerting.silences.dialogTitle") });
-  await expect(dialog.getByRole("button", { name: t("alerting.editor.cancel") })).toBeVisible();
-  await expect(page.getByText(t("alerting.silences.lead"))).toBeVisible();
 });
 
 for (const width of [360, 390, 1280]) {
@@ -544,7 +499,6 @@ for (const width of [360, 390, 1280]) {
 
     test("fit the window, the list and the open dialog", async ({ page }) => {
       await createSilence(unique("Wartung am Lagerserver, Ticket BETR-212"), "lager-telefon");
-      await enableSwitches(page, "alerting");
       await signInOwner(page);
       await page.goto("/alerting/silences");
       await expect(page.getByRole("table")).toBeVisible();
@@ -579,7 +533,6 @@ test("a contact point opens on its own page, is tested before saving and saved t
   page,
 }) => {
   const name = unique("Lager-Webhook");
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting/contact-points");
   await page
@@ -632,7 +585,6 @@ test("an editor reads a contact point on its page without the bar", async ({ pag
   const id = await createContactPoint(name);
   const editor = await owner.createMember(unique("Eda Kontakt"), "editor");
   const page = await pageAs(editor.email, editor.password);
-  await enableSwitches(page, "alerting");
   await page.goto("/alerting/contact-points");
   await expect(page.getByText(t("alerting.contactPage.readOnly"))).toBeVisible();
   await expect(page.getByRole("link", { name: t("alerting.contact.newTitle") })).toHaveCount(0);
@@ -641,19 +593,6 @@ test("an editor reads a contact point on its page without the bar", async ({ pag
   await expect(page.getByText(t("alerting.contactPage.readOnly"))).toBeVisible();
   await expect(page.getByLabel(t("alerting.editor.name"))).toHaveCount(0);
   await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toHaveCount(0);
-});
-
-test("without the switch the contact points keep their dialog and the new addresses lead back", async ({
-  page,
-}) => {
-  const id = await createContactPoint(unique("Ohne Schalter"));
-  await signInOwner(page);
-  await page.goto(`/alerting/contact-points/${id}`);
-  await expect(page).toHaveURL(/\/alerting\/contact-points$/);
-  await page.goto("/alerting/contact-points/new");
-  await expect(page).toHaveURL(/\/alerting\/contact-points$/);
-  await page.getByRole("button", { name: t("alerting.contact.add") }).click();
-  await expect(page.getByRole("dialog", { name: t("alerting.contact.newTitle") })).toBeVisible();
 });
 
 for (const width of [360, 390, 1280]) {
@@ -667,7 +606,6 @@ for (const width of [360, 390, 1280]) {
     test("fit the window, the list and a contact point's page with its bar", async ({ page }) => {
       const name = unique("Bereitschaft Telefon");
       const id = await createContactPoint(name);
-      await enableSwitches(page, "alerting");
       await signInOwner(page);
       await page.goto("/alerting/contact-points");
       await expect(page.getByRole("table")).toBeVisible();
@@ -704,7 +642,6 @@ test("the policies stand as a tree with the route check beside it", async ({ pag
   const name = unique("Lager");
   const team = unique("lager").replaceAll(" ", "-");
   await createPolicy(name, team);
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto("/alerting/policies");
   const tree = page.getByRole("tree", { name: t("alerting.policies.treeLabel") });
@@ -735,7 +672,6 @@ test("a rule's way leads to the route check with the rule filled in", async ({ p
   const sourceId = await optedInSource(unique("Alerting Weg"));
   const ruleName = unique("Umsatz Weg");
   const ruleId = await createRule(ruleName, sourceId, 0);
-  await enableSwitches(page, "alerting");
   await signInOwner(page);
   await page.goto(`/alerting/rules/${ruleId}`);
   await page.getByRole("link", { name: t("alerting.overview.checkWay") }).click();
@@ -759,7 +695,6 @@ for (const width of [360, 390, 1280]) {
       const name = unique("Telefon");
       const team = unique("telefon").replaceAll(" ", "-");
       const id = await createPolicy(name, team);
-      await enableSwitches(page, "alerting");
       await signInOwner(page);
       await page.goto("/alerting/policies");
       await expect(page.getByRole("tree")).toBeVisible();

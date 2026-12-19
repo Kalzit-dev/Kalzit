@@ -478,6 +478,8 @@ function RouteLine({ rule, points }: { rule: Rule; points: readonly ContactPoint
         ]
       : []),
     to.length === 0 ? t("alerting.policies.notDeliveredShort") : to.join(", "),
+    // Without the source's data the way follows only the rule's own labels.
+    ...(rule.dataHidden ? [t("alerting.routing.hiddenWayShort")] : []),
   ];
   return <CutText className="rule-list__sub" text={parts.join(" · ")} />;
 }

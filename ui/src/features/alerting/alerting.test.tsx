@@ -28,7 +28,6 @@ import {
   type RuleDraft,
   rangeSecsOf,
   reduceText,
-  scheduleText,
   silenceEnd,
   sortRules,
   stepProperties,
@@ -533,6 +532,26 @@ function open(
   return { server, ...renderApp(path) };
 }
 
+/** A contact point's own page, once its form stands (board Redesign089, frame 15). */
+async function contactPage(stored?: string): Promise<HTMLElement> {
+  if (stored === undefined) await screen.findByLabelText("Name");
+  else await screen.findByDisplayValue(stored);
+  return document.body;
+}
+
+/** A button of the bar at the lower edge, once it stands. */
+async function barButton(name: string): Promise<HTMLElement> {
+  const bar = await screen.findByRole("region", { name: "Save" });
+  return within(bar).getByRole("button", { name });
+}
+
+/** Save in the bar at the lower edge. */
+function saveButton(): HTMLElement {
+  return within(screen.getByRole("region", { name: "Save" })).getByRole("button", {
+    name: /^(Save|Create contact point)$/,
+  });
+}
+
 describe("Alerting pages", () => {
   it("shows the entry with the number of firing rules, and the rules with their instances", async () => {
     const { user, server } = open("/alerting", "editor", (s) => {
@@ -619,36 +638,7 @@ describe("Alerting pages", () => {
     });
     expect(await screen.findByRole("link", { name: "Lager-API Latenz p95" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /New rule/ })).toBeNull();
-    expect(screen.getByText(t("alerting.rules.footerReadOnly"))).toBeTruthy();
-  });
-
-  it("holds a rule's shape and interval twice: as columns, and folded for less room", async () => {
-    open("/alerting", "viewer", (s) => {
-      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
-    });
-    const name = await screen.findByRole("link", { name: "Lager-API Latenz p95" });
-    const row = name.closest("tr");
-    if (row === null) throw new Error("the rule's row");
-    const schedule = scheduleText(t, RULE.intervalSecs, RULE.forSecs);
-    // The style sheet shows one of the two (layout.test.ts); a row never says it twice or not at all.
-    for (const text of [RULE.reduce.shape, schedule]) {
-      const places = within(row).getAllByText(text);
-      expect(places).toHaveLength(2);
-      expect(places.filter((place) => place.closest(".alert-rules__wide") !== null)).toHaveLength(
-        1,
-      );
-      expect(places.filter((place) => place.closest(".alert-rules__fold") !== null)).toHaveLength(
-        1,
-      );
-    }
-    // As a card on a phone the header row is hidden: a value that needs it names its column.
-    expect(
-      [...row.querySelectorAll("td[data-label]")].map((cell) => cell.getAttribute("data-label")),
-    ).toEqual([t("alerting.rules.column.contactPoints")]);
-    // The source's name may be cut in the folded line, so it is also the line's title.
-    expect(row.querySelector(".alert-rules__fold .alert-source")?.getAttribute("title")).toBe(
-      row.querySelector(".alert-rules__fold .alert-source__name")?.textContent,
-    );
+    expect(screen.getByText(t("alerting.list.readOnly"))).toBeTruthy();
   });
 
   it("shows an empty history as one line, without a table header over nothing", async () => {
@@ -672,7 +662,7 @@ describe("Alerting pages", () => {
   });
 
   it("saves after pausing in the editor without a conflict with itself", async () => {
-    const { user, server } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Sales DB", kind: "postgres" }];
     });
@@ -737,17 +727,15 @@ describe("Alerting pages", () => {
   });
 
   it("lets an admin add a webhook and shows its secret once", async () => {
-    const { user, server, app } = open("/alerting/contact-points", "admin");
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    const dialog = await screen.findByRole("dialog", { name: "New contact point" });
-    await user.click(within(dialog).getByRole("radio", { name: "Webhook" }));
+    const { user, server, app } = open("/alerting/contact-points/new?kind=webhook", "admin");
+    const dialog = await contactPage();
     await user.type(within(dialog).getByLabelText("Name"), "Lager-Webhook");
     await user.type(within(dialog).getByLabelText("URL"), "https://hooks.lager.test/kalzit");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     const secret = await screen.findByRole("dialog", { name: "Secret of “Lager-Webhook”" });
     expect(within(secret).getByText("ab".repeat(32))).toBeTruthy();
     await user.click(within(secret).getByRole("button", { name: "I have stored it" }));
-    expect(await screen.findByText("hooks.lager.test")).toBeTruthy();
+    expect(await screen.findByText(t("alerting.contactPage.kindFixed"))).toBeTruthy();
     expect(server.areas.alerting.contactPoints).toHaveLength(1);
     // Closed, the secret is nowhere: not on the page, not in a kept answer.
     expect(screen.queryByText("ab".repeat(32))).toBeNull();
@@ -764,24 +752,25 @@ describe("Alerting pages", () => {
   });
 
   it("warns while a webhook skips the certificate check and tags it in the list", async () => {
-    const { user, server } = open("/alerting/contact-points", "admin");
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    const dialog = await screen.findByRole("dialog", { name: "New contact point" });
-    await user.click(within(dialog).getByRole("radio", { name: "Webhook" }));
+    const { user, server } = open("/alerting/contact-points/new?kind=webhook", "admin");
+    const dialog = await contactPage();
     await user.type(within(dialog).getByLabelText("Name"), "Lager-Webhook");
     await user.type(within(dialog).getByLabelText("URL"), "https://hooks.lager.test/kalzit");
     expect(within(dialog).queryByText(t("alerting.contact.tlsSkipWarning"))).toBeNull();
     await user.click(within(dialog).getByLabelText(t("alerting.contact.tlsSkip")));
     expect(within(dialog).getByText(t("alerting.contact.tlsSkipWarning"))).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     const secret = await screen.findByRole("dialog", { name: "Secret of “Lager-Webhook”" });
     await user.click(within(secret).getByRole("button", { name: "I have stored it" }));
-    expect(await screen.findByText(t("alerting.contact.tlsSkipBadge"))).toBeTruthy();
+    await screen.findByText(t("alerting.contactPage.kindFixed"));
     expect(server.areas.alerting.contactPoints[0]?.tlsSkipVerify).toBe(true);
+    // The list tags it.
+    await user.click(screen.getByRole("link", { name: t("alerting.tab.contactPoints") }));
+    expect(await screen.findByText(t("alerting.contact.tlsSkipBadge"))).toBeTruthy();
   });
 
   it("asks for a channel's URL again when its certificate check changes", async () => {
-    const { user, server } = open("/alerting/contact-points", "admin", (s) => {
+    const { user, server } = open("/alerting/contact-points/cp1", "admin", (s) => {
       s.areas.alerting.contactPoints = [
         {
           id: "cp1",
@@ -796,9 +785,7 @@ describe("Alerting pages", () => {
         },
       ];
     });
-    await user.click(await screen.findByRole("button", { name: /Actions for/ }));
-    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await contactPage();
     const tls = within(dialog).getByLabelText(t("alerting.contact.tlsSkip"));
     await user.click(tls);
     expect(within(dialog).getByLabelText(/URL/)).toBeTruthy();
@@ -808,7 +795,7 @@ describe("Alerting pages", () => {
     await user.click(tls);
     const url = within(dialog).getByLabelText(/URL/);
     await user.type(url, "https://hooks.slack.com/services/T0/B0/x9Z1");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     await waitFor(() => expect(server.areas.alerting.contactPoints[0]?.tlsSkipVerify).toBe(true));
     expect(server.areas.alerting.contactPoints[0]?.url).toBe(
       "https://hooks.slack.com/services/T0/B0/x9Z1",
@@ -816,15 +803,13 @@ describe("Alerting pages", () => {
   });
 
   it("shows a refused certificate switch at the switch", async () => {
-    const { user, server } = open("/alerting/contact-points", "admin");
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    const dialog = await screen.findByRole("dialog", { name: "New contact point" });
-    await user.click(within(dialog).getByRole("radio", { name: "Webhook" }));
+    const { user, server } = open("/alerting/contact-points/new?kind=webhook", "admin");
+    const dialog = await contactPage();
     await user.type(within(dialog).getByLabelText("Name"), "Klartext");
     await user.type(within(dialog).getByLabelText("URL"), "http://hooks.lager.test/kalzit");
     const tls = within(dialog).getByLabelText(t("alerting.contact.tlsSkip"));
     await user.click(tls);
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     expect(
       await within(dialog).findByText(t("alerting.reason.alerts.tls_skip_needs_https")),
     ).toBeTruthy();
@@ -834,7 +819,7 @@ describe("Alerting pages", () => {
 
   it("trusts the certificate a failed test read, saved at once without the URL", async () => {
     const sha = "9b".repeat(32);
-    const { user, server } = open("/alerting/contact-points", "admin", (s) => {
+    const { user, server } = open("/alerting/contact-points/cp1", "admin", (s) => {
       s.areas.alerting.contactPoints = [
         {
           id: "cp1",
@@ -861,10 +846,10 @@ describe("Alerting pages", () => {
         },
       };
     });
-    await user.click(await screen.findByRole("button", { name: /Actions for/ }));
-    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog", { name: "Kanal Lager" });
-    await user.click(within(dialog).getByRole("button", { name: "Send test" }));
+    const dialog = await contactPage();
+    await user.click(
+      within(dialog).getByRole("button", { name: t("alerting.contactPage.runTest") }),
+    );
     await user.click(
       await within(dialog).findByRole("button", { name: "Trust this certificate…" }),
     );
@@ -873,20 +858,23 @@ describe("Alerting pages", () => {
     expect(within(trust).getByText("CN=Lager Root CA")).toBeTruthy();
     expect(within(trust).getByText(/accepts exactly this certificate/)).toBeTruthy();
     await user.click(within(trust).getByRole("button", { name: "Trust" }));
+    // On the page the trust is part of the form: it goes with the next save, without the URL.
+    expect(await within(dialog).findByText(`${sha.slice(0, 16)}…`)).toBeTruthy();
+    expect(server.areas.alerting.contactSaves).toHaveLength(0);
+    await user.click(saveButton());
     await waitFor(() => expect(server.areas.alerting.contactSaves).toHaveLength(1));
     const body = server.areas.alerting.contactSaves[0];
     expect(body).toMatchObject({ tlsPinSha256: sha, version: 1, kind: "slack" });
     expect(body?.url).toBeUndefined();
-    // The form shows the trusted certificate; its own save goes against the new version.
-    expect(await within(dialog).findByText(`${sha.slice(0, 16)}…`)).toBeTruthy();
+    // Removed again, the next save goes against the new version.
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     await waitFor(() => expect(server.areas.alerting.contactSaves).toHaveLength(2));
     expect(server.areas.alerting.contactSaves[1]).toMatchObject({ tlsPinSha256: null, version: 2 });
   });
 
   it("names alerting's own profile when a contact point follows it", async () => {
-    const { user } = open("/alerting/contact-points", "admin", (s) => {
+    open("/alerting/contact-points/new?kind=webhook", "admin", (s) => {
       s.areas.network.overview.profiles.push(
         profileView({
           id: "firma",
@@ -899,14 +887,12 @@ describe("Alerting pages", () => {
         route.route === "alerting" ? { ...route, profile: "firma", origin: "stored" } : route,
       );
     });
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    const dialog = await screen.findByRole("dialog", { name: "New contact point" });
-    await user.click(within(dialog).getByRole("radio", { name: "Webhook" }));
+    const dialog = await contactPage();
     expect(await within(dialog).findByText("Same as Alerting (Firma-Gateway)")).toBeTruthy();
   });
 
   it("names alerting's profile neutrally when it is not released for the organization", async () => {
-    const { user } = open("/alerting/contact-points", "admin", (s) => {
+    open("/alerting/contact-points/new?kind=webhook", "admin", (s) => {
       s.areas.network.overview.profiles.push(
         profileView({ id: "firma", name: "Firma-Gateway", proxyUrl: "https://gw.firma.example" }),
       );
@@ -914,18 +900,14 @@ describe("Alerting pages", () => {
         route.route === "alerting" ? { ...route, profile: "firma", origin: "stored" } : route,
       );
     });
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    const dialog = await screen.findByRole("dialog", { name: "New contact point" });
-    await user.click(within(dialog).getByRole("radio", { name: "Webhook" }));
+    const dialog = await contactPage();
     expect(await within(dialog).findByText("Same as Alerting (Server default)")).toBeTruthy();
     expect(within(dialog).queryByText(/Firma-Gateway/)).toBeNull();
   });
 
   it("sends a Jira contact point's certificate switch with its token", async () => {
-    const { user, server } = open("/alerting/contact-points", "admin");
-    await user.click(await screen.findByRole("button", { name: "Contact point" }));
-    const dialog = await screen.findByRole("dialog", { name: "New contact point" });
-    await user.click(within(dialog).getByRole("radio", { name: "Jira" }));
+    const { user, server } = open("/alerting/contact-points/new?kind=jira", "admin");
+    const dialog = await contactPage();
     await user.click(await within(dialog).findByRole("radio", { name: "Data Center / Server" }));
     await user.type(within(dialog).getByLabelText("Name"), "Jira Lager");
     await user.type(within(dialog).getByLabelText("Address"), "https://jira.lager.test");
@@ -934,7 +916,7 @@ describe("Alerting pages", () => {
     await user.type(within(dialog).getByLabelText("Issue type (id)"), "10001");
     await user.click(within(dialog).getByLabelText(t("alerting.contact.tlsSkip")));
     expect(within(dialog).getByText(t("alerting.contact.tlsSkipWarning"))).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     await waitFor(() => expect(server.areas.alerting.contactPoints).toHaveLength(1));
     const saved = server.areas.alerting.contactPoints[0];
     expect(saved?.kind).toBe("jira");
@@ -943,7 +925,7 @@ describe("Alerting pages", () => {
   });
 
   it("asks for a Jira contact point's token again when its certificate check changes", async () => {
-    const { user } = open("/alerting/contact-points", "admin", (s) => {
+    const { user } = open("/alerting/contact-points/cp1", "admin", (s) => {
       s.areas.alerting.contactPoints = [
         {
           id: "cp1",
@@ -965,9 +947,7 @@ describe("Alerting pages", () => {
         },
       ];
     });
-    await user.click(await screen.findByRole("button", { name: /Actions for/ }));
-    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await contactPage("Jira Lager");
     await within(dialog).findByLabelText("Address");
     const tokenHint = t("jira.contact.tokenForTlsSkip");
     expect(within(dialog).queryByText(tokenHint)).toBeNull();
@@ -997,9 +977,9 @@ describe("Alerting pages", () => {
       ];
     });
     expect(await screen.findByText("Bereitschaft Lager")).toBeTruthy();
-    expect(screen.getByText(t("alerting.contact.readOnly"))).toBeTruthy();
-    expect(screen.getByText("2 recipients · German")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Contact point" })).toBeNull();
+    expect(screen.getByText(t("alerting.contactPage.readOnly"))).toBeTruthy();
+    expect(screen.getByText(/2 recipients/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /New contact point/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Actions for/ })).toBeNull();
   });
 
@@ -1007,8 +987,7 @@ describe("Alerting pages", () => {
     const { user, server } = open("/alerting/rules/new", "editor", (s) => {
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Sales DB", kind: "postgres" }];
     });
-    const save = await screen.findByRole("button", { name: "Save" });
-    await user.click(save);
+    await user.click(await barButton("Create rule"));
     expect(await screen.findByText(t("alerting.editor.error.nameRequired"))).toBeTruthy();
     expect(screen.getByText(t("alerting.editor.error.sourceRequired"))).toBeTruthy();
     expect(server.areas.alerting.saved).toHaveLength(0);
@@ -1020,7 +999,7 @@ describe("Alerting pages", () => {
     await user.click(query);
     await user.keyboard("SELECT 1");
     await user.type(screen.getByLabelText("Threshold"), "1000");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barButton("Create rule"));
     await waitFor(() => expect(server.areas.alerting.saved).toHaveLength(1));
     expect(server.areas.alerting.saved[0]).toMatchObject({
       name: "Umsatz unter Plan",
@@ -1036,7 +1015,7 @@ describe("Alerting pages", () => {
       query: { query: { cypher: "MATCH (k)-[z]->(m) RETURN k, z, m" }, steps: [], variables: {} },
       reduce: { shape: "graph", count: "nodes" },
     };
-    const { user, server } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [graphRule as unknown as Record<string, unknown>];
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Konten", kind: "neo4j" }];
     });
@@ -1053,7 +1032,7 @@ describe("Alerting pages", () => {
     await user.click(screen.getByRole("button", { name: t("alerting.measure.insert", { name }) }));
     expect(screen.queryByText(t("alerting.measure.missing", { name }))).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barButton("Save"));
     await waitFor(() => expect(server.areas.alerting.saved).toHaveLength(1));
     const saved = server.areas.alerting.saved[0] as {
       query: { steps: { id: string; type: string }[] };
@@ -1070,7 +1049,7 @@ describe("Alerting pages", () => {
 
   it("shows a graph measure in the preview with the step it read and where that ran", async () => {
     const steps = [{ id: "s1", type: "communities", frame: "A", algorithm: "louvain" }];
-    const { user } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [
         {
           ...RULE,
@@ -1110,21 +1089,22 @@ describe("Alerting pages", () => {
   });
 
   it("shows a newer saved version instead of overwriting it", async () => {
-    const { user, server } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Sales DB", kind: "postgres" }];
     });
-    await screen.findByDisplayValue("Lager-API Latenz p95");
+    const name = await screen.findByDisplayValue("Lager-API Latenz p95");
+    await user.type(name, " neu");
     // Someone else saves meanwhile.
     server.areas.alerting.rules[0] = { ...RULE, version: 4, updatedByName: "Lea Hoffmann" };
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barButton("Save"));
     expect(await screen.findByText(/Lea Hoffmann, version 4/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Save mine anyway" }));
     await waitFor(() => expect(server.areas.alerting.rules[0]?.version).toBe(5));
   });
 
   it("says when the server has no preview yet", async () => {
-    const { user } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Sales DB", kind: "postgres" }];
     });
@@ -1133,7 +1113,7 @@ describe("Alerting pages", () => {
   });
 
   it("shows the preview's instances with their state", async () => {
-    const { user } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Sales DB", kind: "postgres" }];
       s.areas.alerting.preview = {
@@ -1237,25 +1217,6 @@ describe("Alerting pages", () => {
     expect(
       await screen.findByRole("menuitem", { name: "Create alert rule from “API-Latenz”" }),
     ).toBeTruthy();
-  });
-
-  it("silences an instance with a comment", async () => {
-    const { user, server } = open("/alerting/silences?create=true", "editor");
-    const dialog = await screen.findByRole("dialog", { name: "Silence" });
-    await user.type(within(dialog).getByLabelText("Label of condition 1"), "team");
-    await user.type(within(dialog).getByLabelText("Value of condition 1"), "lager");
-    await user.click(within(dialog).getByRole("button", { name: "Silence" }));
-    expect(
-      await within(dialog).findByText(t("alerting.reason.alerts.comment_required")),
-    ).toBeTruthy();
-    await user.type(within(dialog).getByLabelText("Comment (required)"), "Umzug");
-    await user.click(within(dialog).getByRole("button", { name: "Silence" }));
-    await waitFor(() => expect(server.areas.alerting.silences).toHaveLength(1));
-    expect(server.areas.alerting.silences[0]).toMatchObject({
-      matchers: [{ label: "team", op: "=", value: "lager" }],
-      comment: "Umzug",
-    });
-    expect(await screen.findByText("team=lager")).toBeTruthy();
   });
 });
 

@@ -1,6 +1,5 @@
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { appRoute } from "../../app/baseRoutes";
-import { switchOn } from "../../lib/switches";
 import { ALERT_STATES, type AlertState, CONTACT_KINDS, type ContactKind } from "./api";
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
@@ -95,36 +94,18 @@ function historySearch(search: Record<string, unknown>): HistorySearch {
   };
 }
 
-// The screens of one rule (board Redesign089, frame 11 and route table 19, D9). With the alerting
-// switch on, a rule's address shows its overview, the editor moves to `/edit` and the rule's
-// history is a tab of its own; with it off, the address shows the editor as before and the two
-// new addresses lead to it and to the organization's history. Read at each render, so a test or
-// the development tools may change the switch without a new module.
-const RuleOverview = lazyRouteComponent(() => import("./RuleOverviewPage"), "RuleOverviewPage");
-const RuleHistory = lazyRouteComponent(() => import("./RuleOverviewPage"), "RuleHistoryPage");
-const RuleEditor = lazyRouteComponent(() => import("./RuleEditorPage"), "EditRulePage");
-
-function RulePage() {
-  return switchOn("alerting") ? <RuleOverview /> : <RuleEditor />;
-}
-// The router loads a route's code before it draws it; this loads the screen the switch picks.
-RulePage.preload = () => (switchOn("alerting") ? RuleOverview : RuleEditor).preload?.();
-
+// The screens of one rule (board Redesign089, frame 11 and route table 19, D9): a rule's address
+// shows its overview, the editor is under `/edit` and the rule's history is a tab of its own.
 const editRuleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/rules/$ruleId",
-  component: RulePage,
+  component: lazyRouteComponent(() => import("./RuleOverviewPage"), "RuleOverviewPage"),
 });
 
 const ruleEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/rules/$ruleId/edit",
-  beforeLoad: ({ params }) => {
-    if (!switchOn("alerting")) {
-      throw redirect({ to: "/alerting/rules/$ruleId", params, replace: true });
-    }
-  },
-  component: RuleEditor,
+  component: lazyRouteComponent(() => import("./RuleEditorPage"), "EditRulePage"),
 });
 
 const ruleHistoryRoute = createRoute({
@@ -134,16 +115,7 @@ const ruleHistoryRoute = createRoute({
     const { rule: _rule, ...rest } = historySearch(search);
     return rest;
   },
-  beforeLoad: ({ params, search }) => {
-    if (!switchOn("alerting")) {
-      throw redirect({
-        to: "/alerting/history",
-        search: { ...search, rule: params.ruleId },
-        replace: true,
-      });
-    }
-  },
-  component: RuleHistory,
+  component: lazyRouteComponent(() => import("./RuleOverviewPage"), "RuleHistoryPage"),
 });
 
 const contactPointsRoute = createRoute({
@@ -152,30 +124,19 @@ const contactPointsRoute = createRoute({
   component: lazyRouteComponent(() => import("./ContactPointsPage"), "ContactPointsPage"),
 });
 
-// A contact point's own page (board Redesign089, frame 15, D13, route table 19), behind the
-// alerting switch; with it off both addresses lead to the list and its dialog, as before.
+// A contact point's own page (board Redesign089, frame 15, D13, route table 19).
 const contactPointNewRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/contact-points/new",
   validateSearch: (search: Record<string, unknown>): NewContactPointSearch => ({
     kind: CONTACT_KINDS.find((kind) => kind === search.kind),
   }),
-  beforeLoad: () => {
-    if (!switchOn("alerting")) {
-      throw redirect({ to: "/alerting/contact-points", replace: true });
-    }
-  },
   component: lazyRouteComponent(() => import("./ContactPointEditorPage"), "NewContactPointPage"),
 });
 
 const contactPointRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/contact-points/$contactPointId",
-  beforeLoad: () => {
-    if (!switchOn("alerting")) {
-      throw redirect({ to: "/alerting/contact-points", replace: true });
-    }
-  },
   component: lazyRouteComponent(() => import("./ContactPointEditorPage"), "ContactPointPage"),
 });
 
@@ -237,9 +198,9 @@ const historyRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/history",
   validateSearch: historySearch,
-  // One rule's history is the rule's own tab with the switch on (route table 19).
+  // One rule's history is the rule's own tab (route table 19).
   beforeLoad: ({ search }) => {
-    if (switchOn("alerting") && search.rule !== undefined) {
+    if (search.rule !== undefined) {
       const { rule, ...rest } = search;
       throw redirect({
         to: "/alerting/rules/$ruleId/history",

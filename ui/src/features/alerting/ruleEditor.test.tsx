@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
@@ -96,7 +95,6 @@ function open(
 /** The rule as a sentence on top of the editor. */
 const sentence = () => document.querySelector(".rule-editor__sentence")?.textContent ?? "";
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the parts of the rebuilt editor (board Redesign089, frames 12 and 13)", () => {

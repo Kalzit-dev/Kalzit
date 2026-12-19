@@ -1,81 +1,53 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { CertificateOffer } from "../../api/generated/shapes";
-import { Button, buttonClass } from "../../components/Button";
-import { Checkbox } from "../../components/Checkbox";
-import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
-import { ConfirmDialog, Dialog } from "../../components/Dialog";
-import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
+import { buttonClass } from "../../components/Button";
+import { useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
-import { LazyPiece } from "../../components/LazyPiece";
-import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
-import { Select } from "../../components/Select";
-import { STACK_ROLES } from "../../components/stackTable";
-import { TableScroll } from "../../components/Table";
-import { Tag } from "../../components/Tag";
-import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
+import type { ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
-import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
-import { useCurrentOrg } from "../../org/useOrg";
-import { TrustCertificateDialog, TrustedCertificateRow } from "../datasources/TrustCertificate";
+import { TrustCertificateDialog } from "../datasources/TrustCertificate";
 import {
   ALERTING_KEY,
-  CONTACT_KINDS,
-  type ContactKind,
   type ContactPoint,
-  type ContactPointInput,
   contactPointsQuery,
-  createContactPoint,
   deleteContactPoint,
-  type JiraContactSettings,
   rotateSecret,
   testContactPoint,
   updateContactPoint,
 } from "./api";
-import { ContactNetworkField } from "./ContactNetworkField";
 import { ContactPointList } from "./ContactPointList";
 import {
   deleteErrorText,
-  JIRA_FORM,
-  MAX_RECIPIENTS,
   SecretDialog,
   testErrorText,
   testText,
-  tlsReason,
   trustInput,
   trustOffer,
-  urlReason,
 } from "./contactParts";
-import { GroupedMessage, sampleGroup } from "./GroupedMessage";
-import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
-import { chatUrlText, contactSummary } from "./RuleEditorPage";
-import { alertingErrorText, deliveryResultText } from "./reasons";
-import { AlertingLayout, Segmented, useAlerting, useAlertTime } from "./shared";
-
-/** The editor of one contact point: a new one of either kind, or an existing one. */
-type Editing = { point: ContactPoint | null };
+import { alertingErrorText } from "./reasons";
+import { AlertingLayout, useAlerting } from "./shared";
 
 /**
- * "Alerting > Kontaktpunkte" (board frames 8A and 8B): where notifications go. Organization
- * admins (`alerts:contacts`) add, change, test and delete them and renew a webhook's secret;
- * everyone else sees the list read-only with recipients as a count and webhooks by host.
+ * "Alerting > Kontaktpunkte" (board Redesign089, frame 15): where notifications go. Organization
+ * admins (`alerts:contacts`) add, test and delete them and renew a webhook's secret; a contact
+ * point opens on its own page. Everyone else sees the list read-only with recipients as a count
+ * and webhooks by host.
  */
 export function ContactPointsPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { orgId, canContacts, status } = useAlerting();
+  const { orgId, canContacts } = useAlerting();
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
-  const redesign = switchOn("alerting");
-  const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<ContactPoint | null>(null);
   const [secret, setSecret] = useState<{ name: string; secret: string } | null>(null);
   // A Jira test opens a real issue: it asks first (D19).
   const [confirmTest, setConfirmTest] = useState<ContactPoint | null>(null);
-  const time = useAlertTime();
 
   const remove = useMutation({
     mutationFn: (point: ContactPoint) => deleteContactPoint(orgId, point.id),
@@ -137,24 +109,12 @@ export function ContactPointsPage() {
       label: t("alerting.contact.menu.edit"),
       icon: "edit",
       onSelect: () =>
-        redesign
-          ? void navigate({
-              to: "/alerting/contact-points/$contactPointId",
-              params: { contactPointId: point.id },
-            })
-          : setEditing({ point }),
+        void navigate({
+          to: "/alerting/contact-points/$contactPointId",
+          params: { contactPointId: point.id },
+        }),
     },
-    // With the switch on, "Testen" stands in the row itself (frame 15).
-    ...(redesign
-      ? []
-      : [
-          {
-            key: "test",
-            label: t("alerting.contact.test"),
-            icon: "upload" as const,
-            onSelect: () => (point.kind === "jira" ? setConfirmTest(point) : test.mutate(point)),
-          },
-        ]),
+    // "Testen" stands in the row itself (frame 15).
     ...(point.kind === "webhook"
       ? [
           {
@@ -180,7 +140,6 @@ export function ContactPointsPage() {
       ? null
       : { title: point.name, entries: entriesOf(point) };
   });
-  const failed = list.filter((point) => point.lastDelivery !== null && !point.lastDelivery.ok);
   const dialogs = (
     <>
       <ConfirmDialog
@@ -232,717 +191,40 @@ export function ContactPointsPage() {
     </>
   );
 
-  if (redesign) {
-    // The rebuilt list (board Redesign089, frame 15); a contact point opens on its own page.
-    return (
-      <AlertingLayout
-        tab="contactPoints"
-        lead={t("alerting.contactPage.lead")}
-        actions={
-          canContacts ? (
-            <PageActions>
-              <Link
-                to="/alerting/contact-points/new"
-                search={{}}
-                className={buttonClass({ variant: "primary" })}
-              >
-                <Icon name="plus" />
-                {t("alerting.contact.newTitle")}
-              </Link>
-            </PageActions>
-          ) : null
-        }
-      >
-        <ContactPointList
-          load={{
-            pending: points.isPending,
-            error: points.isError ? points.error : null,
-            retry: () => void points.refetch(),
-          }}
-          points={list}
-          canContacts={canContacts}
-          testing={test.isPending ? (test.variables?.id ?? null) : null}
-          onTest={(point) => (point.kind === "jira" ? setConfirmTest(point) : test.mutate(point))}
-          entries={entriesOf}
-          rowMenu={rowMenu}
-        />
-        {dialogs}
-      </AlertingLayout>
-    );
-  }
-
+  // The rebuilt list (board Redesign089, frame 15); a contact point opens on its own page.
   return (
     <AlertingLayout
       tab="contactPoints"
-      lead={t(canContacts ? "alerting.contact.leadAdmin" : "alerting.contact.lead")}
+      lead={t("alerting.contactPage.lead")}
       actions={
         canContacts ? (
           <PageActions>
-            <Button variant="primary" onClick={() => setEditing({ point: null })}>
+            <Link
+              to="/alerting/contact-points/new"
+              search={{}}
+              className={buttonClass({ variant: "primary" })}
+            >
               <Icon name="plus" />
-              {t("alerting.contact.add")}
-            </Button>
+              {t("alerting.contact.newTitle")}
+            </Link>
           </PageActions>
         ) : null
       }
     >
-      {canContacts ? null : (
-        <p className="alert-note">
-          <Icon name="lock" />
-          <span>{t("alerting.contact.readOnly")}</span>
-        </p>
-      )}
-      {points.isError ? (
-        <FieldError announce={false}>{alertingErrorText(t, points.error)}</FieldError>
-      ) : null}
-      {failed.map((point) => (
-        <p key={point.id} className="alert-alarm" role="status">
-          <span>
-            <strong>{point.name}</strong>:{" "}
-            {t("alerting.contact.failed", {
-              error: deliveryResultText(t, point.lastDelivery?.error ?? "failed"),
-              rules: point.rules,
-            })}{" "}
-            <Link to="/alerting/history" search={{ kind: "delivery" }}>
-              {t("alerting.contact.toHistory")}
-            </Link>
-          </span>
-        </p>
-      ))}
-      {points.isSuccess && list.length === 0 ? (
-        <p className="alert-card alert-pad alert-muted">{t("alerting.contact.empty")}</p>
-      ) : null}
-      {list.length === 0 ? null : (
-        <div className="alert-card alert-table-wrap">
-          <TableScroll title={t("alerting.tab.contactPoints")}>
-            <ContextMenu {...rowMenu.props} />
-            <table
-              className="alert-table alert-table--stack"
-              {...STACK_ROLES.table}
-              {...rowMenu.trigger}
-            >
-              <thead {...STACK_ROLES.rowgroup}>
-                <tr {...STACK_ROLES.row}>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("alerting.contact.column.name")}
-                  </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
-                    {t("alerting.contact.column.kind")}
-                  </th>
-                  {canContacts ? (
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      {t("alerting.contact.column.delivery")}
-                    </th>
-                  ) : null}
-                  <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
-                    {t("alerting.contact.column.rules")}
-                  </th>
-                  {canContacts ? (
-                    <th scope="col" {...STACK_ROLES.columnheader}>
-                      <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody {...STACK_ROLES.rowgroup}>
-                {list.map((point) => {
-                  const entries = entriesOf(point);
-                  return (
-                    <tr key={point.id} {...STACK_ROLES.row} {...rowMenu.row(point.id)}>
-                      <td className="alert-table__lead alert-contact__name" {...STACK_ROLES.cell}>
-                        <span className="alert-rule-name">{point.name}</span>
-                        <span className="alert-sub">{contactSummary(t, point)}</span>
-                      </td>
-                      <td {...STACK_ROLES.cell} data-label={t("alerting.contact.column.kind")}>
-                        <Tag>{t(`alerting.contact.kind.${point.kind}`)}</Tag>
-                        {point.tlsSkipVerify === true ? (
-                          <Tag title={t("alerting.contact.tlsSkipBadgeTitle")}>
-                            {t("alerting.contact.tlsSkipBadge")}
-                          </Tag>
-                        ) : null}
-                      </td>
-                      {/* The last delivery is answered with `alerts:contacts` only. */}
-                      {canContacts ? (
-                        <td
-                          {...STACK_ROLES.cell}
-                          data-label={t("alerting.contact.column.delivery")}
-                        >
-                          {point.lastDelivery === null ? (
-                            <span className="alert-muted">{t("alerting.contact.never")}</span>
-                          ) : point.lastDelivery.ok ? (
-                            t("alerting.contact.delivered", { at: time(point.lastDelivery.at) })
-                          ) : (
-                            <span className="alert-warn-text">
-                              {t("alerting.contact.deliveryFailed", {
-                                at: time(point.lastDelivery.at),
-                                error: deliveryResultText(t, point.lastDelivery.error ?? "failed"),
-                              })}
-                            </span>
-                          )}
-                        </td>
-                      ) : null}
-                      <td
-                        className="alert-num"
-                        {...STACK_ROLES.cell}
-                        data-label={t("alerting.contact.column.rules")}
-                      >
-                        {point.rules}
-                      </td>
-                      {canContacts ? (
-                        <td
-                          className="alert-table__tool alert-table__tool--end"
-                          {...STACK_ROLES.cell}
-                        >
-                          <ToolbarMenu
-                            label={t("alerting.contact.menu.label", { name: point.name })}
-                            icon="more"
-                            entries={entries}
-                          />
-                        </td>
-                      ) : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableScroll>
-        </div>
-      )}
-      <p className="alert-hint">
-        {t(canContacts ? "alerting.contact.footerAdmin" : "alerting.contact.footer")}
-      </p>
-      {editing === null ? null : (
-        <ContactPointDialog
-          key={editing.point?.id ?? "new"}
-          orgId={orgId}
-          point={editing.point}
-          mailConfigured={status?.mailConfigured ?? true}
-          onClose={() => setEditing(null)}
-          onCreated={(name, value) => {
-            setEditing(null);
-            if (value !== null) setSecret({ name, secret: value });
-          }}
-          onRotate={(point) => rotate.mutate(point)}
-        />
-      )}
+      <ContactPointList
+        load={{
+          pending: points.isPending,
+          error: points.isError ? points.error : null,
+          retry: () => void points.refetch(),
+        }}
+        points={list}
+        canContacts={canContacts}
+        testing={test.isPending ? (test.variables?.id ?? null) : null}
+        onTest={(point) => (point.kind === "jira" ? setConfirmTest(point) : test.mutate(point))}
+        entries={entriesOf}
+        rowMenu={rowMenu}
+      />
       {dialogs}
     </AlertingLayout>
-  );
-}
-
-/**
- * Adds or changes a contact point (board frame 8A): mail with up to 20 recipients, or a webhook
- * with its URL, the signing secret (renewable) and how a receiver checks the signature. One
- * explicit save; the kind is fixed once saved.
- */
-function ContactPointDialog({
-  orgId,
-  point,
-  mailConfigured,
-  onClose,
-  onCreated,
-  onRotate,
-}: {
-  orgId: string;
-  point: ContactPoint | null;
-  mailConfigured: boolean;
-  onClose: () => void;
-  onCreated: (name: string, secret: string | null) => void;
-  onRotate: (point: ContactPoint) => void;
-}) {
-  const { t } = useI18n();
-  const ids = useId();
-  const queryClient = useQueryClient();
-  const [kind, setKind] = useState<ContactKind>(
-    point?.kind ?? (mailConfigured ? "mail" : "webhook"),
-  );
-  const [name, setName] = useState(point?.name ?? "");
-  const [language, setLanguage] = useState<"de" | "en">(point?.language ?? "de");
-  const [recipients, setRecipients] = useState((point?.recipients ?? []).join("\n"));
-  const [url, setUrl] = useState(point?.url ?? "");
-  const [tlsSkipVerify, setTlsSkipVerify] = useState(point?.tlsSkipVerify === true);
-  const [networkProfile, setNetworkProfile] = useState(point?.networkProfile ?? "");
-  // The trusted certificate (D12): what the form holds, and what is stored with the version the
-  // next save goes against ("Vertrauen" from a test saves at once).
-  const [tlsPin, setTlsPin] = useState(point?.tlsPinSha256 ?? "");
-  const [stored, setStored] = useState({
-    pin: point?.tlsPinSha256 ?? "",
-    version: point?.version ?? 0,
-  });
-  const [offer, setOffer] = useState<CertificateOffer | null>(null);
-  const [trusting, setTrusting] = useState(false);
-  // Slack and Teams: the stored URL is never shown again; "Ersetzen" asks for a new one.
-  const [replacing, setReplacing] = useState(point === null);
-  // The URL was asked for again only because the certificate switch changed.
-  const [replacingForTls, setReplacingForTls] = useState(false);
-  const [tlsProblem, setTlsProblem] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  // A problem with the URL shows at its field.
-  const [urlProblem, setUrlProblem] = useState<string | null>(null);
-  const chat = kind === "slack" || kind === "teams";
-  const { language: uiLanguage } = useI18n();
-  const org = useCurrentOrg();
-  const [tested, setTested] = useState<string | null>(null);
-  const [testedUrl, setTestedUrl] = useState<string | null>(null);
-  const [jira, setJira] = useState<JiraContactSettings>(
-    point?.jira ?? newJiraSettings(point?.language ?? "de"),
-  );
-  const [token, setToken] = useState("");
-  const [confirmTest, setConfirmTest] = useState(false);
-
-  const list = recipients
-    .split(/[\s,;]+/)
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== "");
-
-  // Sent with every save but mail's: left out, the server would drop a trusted certificate.
-  const pin = tlsPin === "" ? null : tlsPin;
-  const save = useMutation({
-    gcTime: 0,
-    mutationFn: async () => {
-      const input: ContactPointInput =
-        kind === "mail"
-          ? { name: name.trim(), kind, language, recipients: list }
-          : kind === "jira"
-            ? {
-                name: name.trim(),
-                kind,
-                language,
-                jira: cleanJiraSettings(jira),
-                tlsSkipVerify,
-                networkProfile,
-                tlsPinSha256: pin,
-                ...(token.trim() === "" ? {} : { token: token.trim() }),
-              }
-            : chat && !replacing
-              ? {
-                  name: name.trim(),
-                  kind,
-                  language,
-                  tlsSkipVerify,
-                  networkProfile,
-                  tlsPinSha256: pin,
-                }
-              : {
-                  name: name.trim(),
-                  kind,
-                  language,
-                  url: url.trim(),
-                  tlsSkipVerify,
-                  networkProfile,
-                  tlsPinSha256: pin,
-                };
-      if (point === null) return createContactPoint(orgId, input);
-      return {
-        point: await updateContactPoint(orgId, point.id, { ...input, version: stored.version }),
-        secret: null,
-      };
-    },
-    onSuccess: async (answer) => {
-      showToast({ message: t("alerting.contact.saved", { name: answer.point.name }) });
-      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
-      if (point === null) onCreated(answer.point.name, answer.secret);
-      else onClose();
-    },
-    onError: (error) => {
-      if (tlsReason(error)) setTlsProblem(alertingErrorText(t, error));
-      else if (urlReason(error)) setUrlProblem(alertingErrorText(t, error));
-      else setProblem(alertingErrorText(t, error));
-    },
-  });
-  const test = useMutation({
-    mutationFn: () => testContactPoint(orgId, point?.id ?? ""),
-    onMutate: () => setOffer(null),
-    onSuccess: (result) => {
-      setTested(testText(t, result, point?.name ?? ""));
-      setTestedUrl(result.issueUrl);
-      // The test ran with what is stored: offer only against the stored certificate check.
-      setOffer(
-        point === null ? null : trustOffer(result, point.tlsSkipVerify === true, stored.pin),
-      );
-    },
-    onError: (error) => {
-      setTested(testErrorText(t, error));
-      setTestedUrl(null);
-    },
-  });
-  // "Vertrauen" saves the stored contact point with the certificate at once (D12); what the form
-  // holds besides stays for its own save.
-  const trust = useMutation({
-    mutationFn: (sha256: string) => {
-      if (point === null) throw new Error("no contact point");
-      return updateContactPoint(orgId, point.id, trustInput(point, sha256, stored.version));
-    },
-    onSuccess: async (saved, sha256) => {
-      setStored({ pin: sha256, version: saved.version });
-      setTlsPin(sha256);
-      setTrusting(false);
-      setOffer(null);
-      showToast({ message: t("alerting.contact.trustSaved", { name: saved.name }) });
-      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
-    },
-  });
-
-  function submit() {
-    if (name.trim() === "") {
-      setProblem(t("alerting.contact.nameRequired"));
-      return;
-    }
-    if (kind === "mail" && (list.length === 0 || list.length > MAX_RECIPIENTS)) {
-      setProblem(t("alerting.reason.alerts.recipients_invalid", { max: MAX_RECIPIENTS }));
-      return;
-    }
-    if (kind === "webhook" && !/^https?:\/\//i.test(url.trim())) {
-      setProblem(t("alerting.reason.alerts.webhook_url_invalid"));
-      return;
-    }
-    if (kind === "jira") {
-      const clean = cleanJiraSettings(jira);
-      const missing =
-        !/^https?:\/\//i.test(clean.url) ||
-        clean.project === "" ||
-        clean.issueType === "" ||
-        clean.summary === "" ||
-        (clean.deployment === "cloud" && (clean.email ?? "") === "") ||
-        (point === null && token.trim() === "");
-      if (missing) {
-        setProblem(t("alerting.jira.incomplete"));
-        return;
-      }
-    }
-    if (chat && replacing && !/^https:\/\/[^/\s]+/i.test(url.trim())) {
-      setProblem(null);
-      setUrlProblem(t("alerting.reason.alerts.chat_url_invalid"));
-      document.getElementById(`${ids}-url`)?.focus();
-      return;
-    }
-    setProblem(null);
-    setUrlProblem(null);
-    setTlsProblem(null);
-    save.mutate();
-  }
-
-  return (
-    <Dialog
-      open
-      size="medium"
-      title={point === null ? t("alerting.contact.newTitle") : point.name}
-      onClose={onClose}
-      footer={
-        <>
-          {point === null ? null : (
-            <Button
-              aria-disabled={test.isPending || undefined}
-              onClick={() =>
-                !test.isPending && (kind === "jira" ? setConfirmTest(true) : test.mutate())
-              }
-            >
-              {t(
-                kind === "mail"
-                  ? "alerting.contact.testMail"
-                  : kind === "jira"
-                    ? "alerting.jira.test"
-                    : "alerting.contact.test",
-              )}
-            </Button>
-          )}
-          <span className="alert-spacer" />
-          <Button onClick={onClose}>{t("alerting.editor.cancel")}</Button>
-          <Button
-            variant="primary"
-            aria-disabled={save.isPending || undefined}
-            onClick={() => !save.isPending && submit()}
-          >
-            {t("alerting.editor.save")}
-          </Button>
-        </>
-      }
-    >
-      <div className="alert-dialog-body">
-        {point === null ? (
-          <Segmented
-            label={t("alerting.contact.column.kind")}
-            value={kind}
-            options={CONTACT_KINDS.map((value) => ({
-              value,
-              label: t(`alerting.contact.kind.${value}`),
-            }))}
-            onChange={(value) => setKind(value as ContactKind)}
-          />
-        ) : null}
-        <ConfirmDialog
-          open={confirmTest}
-          title={t("alerting.jira.testTitle", { name: point?.name ?? "" })}
-          confirmLabel={t("alerting.jira.testConfirm")}
-          onConfirm={() => {
-            setConfirmTest(false);
-            test.mutate();
-          }}
-          onCancel={() => setConfirmTest(false)}
-        >
-          {t("alerting.jira.testText")}
-        </ConfirmDialog>
-        {kind === "mail" && !mailConfigured ? (
-          <p className="alert-note">
-            <span>
-              {t("alerting.contact.noMail")}{" "}
-              <Link to="/admin/server/$section" params={{ section: "email" }}>
-                {t("alerting.contact.toMail")}
-              </Link>
-            </span>
-          </p>
-        ) : null}
-        <Field id={`${ids}-name`} label={t("alerting.editor.name")}>
-          <Input value={name} onChange={(event) => setName(event.target.value)} />
-        </Field>
-        {kind === "mail" ? (
-          <Field
-            id={`${ids}-recipients`}
-            label={t("alerting.contact.recipients", { max: MAX_RECIPIENTS })}
-            hint={t("alerting.contact.recipientsHint")}
-          >
-            <Textarea
-              mono
-              className="alert-textarea"
-              rows={4}
-              value={recipients}
-              disabled={!mailConfigured}
-              spellCheck={false}
-              onChange={(event) => setRecipients(event.target.value)}
-            />
-          </Field>
-        ) : kind === "jira" ? (
-          <LazyPiece
-            source={JIRA_FORM}
-            props={{
-              orgId,
-              pointId: point?.id ?? null,
-              value: jira,
-              onChange: setJira,
-              token,
-              onToken: setToken,
-              tokenStored: point !== null && point.kind === "jira",
-              tlsSkipVerify,
-              tlsChanged:
-                point !== null &&
-                point.kind === "jira" &&
-                (point.tlsSkipVerify === true) !== tlsSkipVerify,
-              networkProfile,
-              tlsPinSha256: tlsPin,
-            }}
-          />
-        ) : chat ? (
-          <Field
-            id={`${ids}-url`}
-            label={t("alerting.contact.url")}
-            hint={t("alerting.contact.chatSecretHint")}
-            error={urlProblem ?? undefined}
-          >
-            <FieldHint>{t(`alerting.contact.${kind}Hint`)}</FieldHint>
-            {replacing ? (
-              <Input
-                mono
-                type="url"
-                value={url}
-                placeholder="https://"
-                spellCheck={false}
-                autoComplete="off"
-                onChange={(event) => setUrl(event.target.value)}
-              />
-            ) : (
-              <div className="alert-row-actions">
-                <Tag mono id={`${ids}-url`} translate="no">
-                  {chatUrlText(point)}
-                </Tag>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setUrl("");
-                    setReplacing(true);
-                  }}
-                >
-                  {t("alerting.contact.replace")}
-                </Button>
-              </div>
-            )}
-          </Field>
-        ) : (
-          <>
-            <Field
-              id={`${ids}-url`}
-              label={t("alerting.contact.url")}
-              hint={t("alerting.contact.urlHint")}
-              error={urlProblem ?? undefined}
-            >
-              <Input
-                mono
-                type="url"
-                value={url}
-                placeholder="https://"
-                spellCheck={false}
-                onChange={(event) => setUrl(event.target.value)}
-              />
-              {url.trim().toLowerCase().startsWith("http://") ? (
-                <FieldHint>{t("alerting.contact.insecure")}</FieldHint>
-              ) : null}
-            </Field>
-            {point === null ? (
-              <FieldHint>{t("alerting.contact.secretAfterSave")}</FieldHint>
-            ) : (
-              <Field
-                readOnlyValue
-                label={t("alerting.contact.secret")}
-                hint={t("alerting.contact.secretHint")}
-              >
-                <div className="alert-row-actions">
-                  <Tag mono>••••••••</Tag>
-                  <Button size="small" onClick={() => onRotate(point)}>
-                    {t("alerting.contact.rotate")}
-                  </Button>
-                </div>
-              </Field>
-            )}
-          </>
-        )}
-        {kind === "mail" ? null : (
-          <ContactNetworkField orgId={orgId} value={networkProfile} onChange={setNetworkProfile} />
-        )}
-        {kind === "mail" ? null : (
-          <div className="alert-tls">
-            <Checkbox
-              id={`${ids}-tls-skip`}
-              checked={tlsSkipVerify}
-              aria-invalid={tlsProblem === null ? undefined : true}
-              aria-describedby={tlsProblem === null ? undefined : `${ids}-tls-error`}
-              onChange={(event) => {
-                const next = event.currentTarget.checked;
-                setTlsSkipVerify(next);
-                setTlsProblem(null);
-                if (!chat || point === null) return;
-                const stored = point.tlsSkipVerify === true;
-                // Slack and Teams keep their URL as the secret: changing the check needs it again,
-                // and back at the stored value it does not.
-                if (!replacing && next !== stored) {
-                  setUrl("");
-                  setReplacing(true);
-                  setReplacingForTls(true);
-                } else if (replacingForTls && next === stored) {
-                  setUrl("");
-                  setReplacing(false);
-                  setReplacingForTls(false);
-                  setUrlProblem(null);
-                }
-              }}
-              label={t("alerting.contact.tlsSkip")}
-              description={t(
-                chat ? "alerting.contact.tlsSkipHintChat" : "alerting.contact.tlsSkipHint",
-              )}
-            />
-            {tlsProblem === null ? null : (
-              <Notice tone="danger" id={`${ids}-tls-error`} role="alert">
-                {tlsProblem}
-              </Notice>
-            )}
-            <div role="status">
-              {tlsSkipVerify ? (
-                <Notice tone="warning">{t("alerting.contact.tlsSkipWarning")}</Notice>
-              ) : null}
-            </div>
-            <TrustedCertificateRow
-              value={tlsPin}
-              stored={stored.pin}
-              onChange={(next) => {
-                setTlsPin(next);
-                setTlsProblem(null);
-              }}
-            />
-          </div>
-        )}
-        <Field id={`${ids}-language`} label={t("alerting.contact.language")}>
-          <Select value={language} onChange={(value) => setLanguage(value === "en" ? "en" : "de")}>
-            <option value="de">{t("alerting.contact.german")}</option>
-            <option value="en">{t("alerting.contact.english")}</option>
-          </Select>
-        </Field>
-        {kind === "jira" ? (
-          <p className="alert-sub">{t("alerting.jira.content")}</p>
-        ) : kind === "mail" || chat ? (
-          <Field
-            readOnlyValue
-            label={t("alerting.contact.content")}
-            hint={t(
-              kind === "mail"
-                ? "alerting.contact.sender"
-                : kind === "slack"
-                  ? "alerting.contact.slackContent"
-                  : "alerting.contact.teamsContent",
-            )}
-          >
-            <GroupedMessage
-              kind={kind === "mail" ? "mail" : kind}
-              group={sampleGroup(t, org?.name ?? "", uiLanguage)}
-            />
-          </Field>
-        ) : (
-          <Field
-            readOnlyValue
-            label={t("alerting.contact.verify")}
-            hint={t("alerting.contact.verifyHint")}
-          >
-            <pre className="alert-code" translate="no">
-              {[
-                "POST /… HTTP/1.1",
-                "Content-Type: application/json",
-                "Kalzit-Event: firing",
-                "Kalzit-Delivery: 01JCF3Q8W2…",
-                "Kalzit-Signature: t=<unix>,v1=<hex>",
-                "",
-                `// v1 = HMAC-SHA256(secret, t + "." + body)`,
-              ].join("\n")}
-            </pre>
-          </Field>
-        )}
-        {tested === null ? null : (
-          <p className="alert-note" role="status">
-            {tested}
-            {testedUrl === null ? null : (
-              <>
-                {" "}
-                <a href={testedUrl} target="_blank" rel="noreferrer noopener">
-                  {t("alerting.jira.openIssue")}
-                </a>
-              </>
-            )}
-          </p>
-        )}
-        {offer === null ? null : (
-          <div className="trust-cert-offer">
-            <Button onClick={() => setTrusting(true)}>{t("datasources.tlsTrust.offer")}</Button>
-          </div>
-        )}
-        {offer === null || !trusting ? null : (
-          <TrustCertificateDialog
-            offer={offer}
-            busy={trust.isPending}
-            error={trust.isError ? alertingErrorText(t, trust.error) : null}
-            onConfirm={() => trust.mutate(offer.sha256)}
-            onClose={() => {
-              setTrusting(false);
-              trust.reset();
-            }}
-          />
-        )}
-        {chat ? (
-          <FieldHint>
-            {t(
-              point === null
-                ? "alerting.contact.testAfterSave"
-                : `alerting.contact.${kind}TestHint`,
-            )}
-          </FieldHint>
-        ) : null}
-        {problem === null ? null : <FieldError>{problem}</FieldError>}
-      </div>
-    </Dialog>
   );
 }

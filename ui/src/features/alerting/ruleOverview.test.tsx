@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
@@ -130,7 +129,6 @@ function open(
   return { server, ...renderApp(path) };
 }
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the parts of a rule's overview (board Redesign089, frame 11)", () => {
@@ -292,23 +290,6 @@ describe("a rule's overview with the alerting switch on (board Redesign089, fram
     expect(
       await screen.findByRole("heading", { name: t("alerting.editor.notFound") }),
     ).toBeTruthy();
-  });
-});
-
-describe("with the alerting switch off", () => {
-  beforeEach(() => overrideSwitch("alerting", false));
-
-  it("keeps the editor on the rule's address and leads the new ones there", async () => {
-    const { location } = open("/alerting/rules/r1/edit", "editor");
-    await waitFor(() => expect(location().pathname).toBe("/alerting/rules/r1"));
-    expect(await screen.findByRole("button", { name: t("alerting.editor.save") })).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: t("alerting.overview.tabs") })).toBeNull();
-  });
-
-  it("leads the rule's history tab to the organization's history", async () => {
-    const { location } = open("/alerting/rules/r1/history", "editor");
-    await waitFor(() => expect(location().pathname).toBe("/alerting/history"));
-    expect(location().search).toEqual({ rule: "r1" });
   });
 });
 

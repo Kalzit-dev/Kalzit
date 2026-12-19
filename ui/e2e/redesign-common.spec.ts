@@ -1,5 +1,4 @@
-import { enableSwitches } from "./support/switches";
-import { expect, signInOwner, test } from "./support/test";
+import { expect, test } from "./support/test";
 import { GALLERY_PATH } from "./visual/kitGallery";
 
 /**
@@ -39,12 +38,4 @@ test("the state strip says every stretch in words", async ({ page }) => {
       { exact: false },
     ),
   ).toBeAttached();
-});
-
-test("a feature switch is off on main and the e2e flows can turn it on", async ({ page }) => {
-  await signInOwner(page);
-  expect(await page.evaluate(() => window.localStorage.getItem("kalzit.switches"))).toBeNull();
-  await enableSwitches(page, "reports");
-  await page.goto("/reports");
-  expect(await page.evaluate(() => window.localStorage.getItem("kalzit.switches"))).toBe("reports");
 });

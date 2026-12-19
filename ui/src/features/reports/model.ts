@@ -326,20 +326,6 @@ export function recipientsText(
     : t("reports.recipients.mixed", { count: members, external });
 }
 
-export function formatsText(formats: readonly ReportFormat[]): string {
-  return formats.map((format) => format.toUpperCase()).join(", ");
-}
-
-/** A run that went wrong, or did not happen although it should have. */
-export function runFailed(run: ReportRun | null): boolean {
-  return run !== null && (run.status === "failed" || run.status === "suspended");
-}
-
-/** Suspended, or the last run failed: what "Mit Problemen" lists. */
-export function hasProblem(report: Report): boolean {
-  return report.suspended !== null || runFailed(report.lastRun);
-}
-
 /** How long a finished run took, in seconds with one decimal; null while it runs. */
 export function runSeconds(run: ReportRun): number | null {
   if (run.startedAt === null || run.finishedAt === null) return null;

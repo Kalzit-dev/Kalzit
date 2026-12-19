@@ -1,7 +1,6 @@
 import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { leftText, silenceEndsAt, spanParts, startsInText, useMinuteClock } from "./silenceModel";
@@ -48,7 +47,6 @@ function open(
   return { server, ...renderApp(path) };
 }
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the time left of a silence (board Redesign089, frame 14)", () => {
@@ -201,13 +199,5 @@ describe("the silences with the alerting switch (board Redesign089, frame 14)", 
     const endsAt = server.areas.alerting.silences[0]?.endsAt as number;
     expect(endsAt - later).toBeGreaterThanOrEqual(HOUR);
     expect(endsAt - later).toBeLessThan(HOUR + 5_000);
-  });
-
-  it("keeps the old list and dialog without the switch", async () => {
-    overrideSwitch("alerting", false);
-    open("/alerting/silences?create=true", "editor");
-    const dialog = await screen.findByRole("dialog", { name: t("alerting.silences.dialogTitle") });
-    expect(within(dialog).getByRole("button", { name: t("alerting.editor.cancel") })).toBeTruthy();
-    expect(screen.getByText(t("alerting.silences.lead"))).toBeTruthy();
   });
 });

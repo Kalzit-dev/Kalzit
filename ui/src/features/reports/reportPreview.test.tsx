@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
@@ -30,7 +29,6 @@ function open(path: string, setup?: (s: ReturnType<typeof installFakeServer>) =>
 
 const urls = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
 beforeEach(() => {
-  overrideSwitch("reports", true);
   URL.createObjectURL = () => "blob:kalzit-preview";
   URL.revokeObjectURL = () => undefined;
 });
@@ -148,14 +146,6 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
-  });
-
-  it("leads back to the settings without the switch", async () => {
-    overrideSwitch("reports", false);
-    const { location } = open("/reports/r1/preview", (s) => {
-      s.areas.reports.reports = [fakeReport("r1")];
-    });
-    await waitFor(() => expect(location().pathname).toBe("/reports/r1"));
   });
 
   it("draws unsaved changes from the form and says so", async () => {

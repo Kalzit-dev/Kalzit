@@ -1,12 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
-import { Field, FieldError, Textarea } from "../../components/Field";
-import { Select } from "../../components/Select";
+import { useEffect, useState } from "react";
 import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
-import { errorReason } from "../datasources/reasons";
 import type { ContactKind, ContactPoint, Rule } from "./api";
-import { checkRoutes, policyKeys } from "./policies";
 import {
   blockedBy,
   EACH_INSTANCE,
@@ -21,9 +16,6 @@ import {
   shortDuration,
   walk,
 } from "./policyModel";
-import { alertingErrorText } from "./reasons";
-import { labelPairs } from "./ruleModel";
-import { Segmented } from "./shared";
 
 /**
  * Pieces the policy pages, the rule editor and the rules list share: a contact point as a chip,
@@ -76,18 +68,6 @@ export function matcherText(matcher: PolicyMatcher): string {
   return `${matcher.label} ${matcher.op} ${matcher.value}`;
 }
 
-export function MatcherChips({ matchers }: { matchers: readonly PolicyMatcher[] }) {
-  return (
-    <span className="alert-labels">
-      {matchers.map((matcher) => (
-        <Tag mono key={matcherText(matcher)} translate="no">
-          {matcherText(matcher)}
-        </Tag>
-      ))}
-    </span>
-  );
-}
-
 /** "Standard › Lager › Lager kritisch". */
 export function wayText(node: PolicyNode): string {
   return pathOf(node)
@@ -133,78 +113,6 @@ export function effectiveTimesText(t: Translate, node: PolicyNode): string {
     timeText(t, effectiveValue(node, "groupIntervalSecs").value),
     timeText(t, effectiveValue(node, "repeatIntervalSecs").value, true),
   ].join(" · ");
-}
-
-/**
- * What a policy sets itself of grouping and the three times, as the tree's last column says it.
- * All four: the bare values in the column's order ("alertname", "30 s", "5 min", "4 h"). Only
- * some: each time with its name, since its place no longer tells which one it is ("Wiederholen
- * 12 h"), and `inherits` for the rest. None: no parts, `inherits` alone. `named` holds the same
- * parts with every time named, for where the column's heading is not shown (a phone); `grouping`
- * says whether the first part is the grouping.
- */
-export function ownSettings(
-  t: Translate,
-  policy: Pick<Policy, "groupBy" | "groupWaitSecs" | "groupIntervalSecs" | "repeatIntervalSecs">,
-): { parts: string[]; named: string[]; inherits: boolean; grouping: boolean } {
-  const times = [
-    { value: policy.groupWaitSecs, named: "alerting.policies.own.wait", repeat: false },
-    { value: policy.groupIntervalSecs, named: "alerting.policies.own.interval", repeat: false },
-    { value: policy.repeatIntervalSecs, named: "alerting.policies.own.repeat", repeat: true },
-  ] as const;
-  const inherits = policy.groupBy === null || times.some((time) => time.value === null);
-  const grouping = policy.groupBy !== null;
-  const parts = policy.groupBy === null ? [] : [groupByText(t, policy.groupBy)];
-  const named = [...parts];
-  for (const time of times) {
-    if (time.value !== null) {
-      const value = timeText(t, time.value, time.repeat);
-      named.push(t(time.named, { value }));
-      parts.push(inherits ? t(time.named, { value }) : value);
-    }
-  }
-  return { parts, named, inherits, grouping };
-}
-
-/**
- * The tree's last column on one line: own values, and the word "geerbt" once for all the policy
- * leaves to the one above. A part never breaks inside; the dot stays at the end of its part, so
- * a line that wraps never starts with one. A time that stands bare under the column's heading
- * is there a second time with its name; the style sheet shows that one where the heading is
- * hidden (the narrow tree), so a phone never reads bare numbers.
- */
-export function OwnSettings({ policy }: { policy: Policy }) {
-  const { t } = useI18n();
-  const { parts, named, inherits, grouping } = ownSettings(t, policy);
-  const last = parts.length - 1;
-  return (
-    <span className="alert-times">
-      {parts.map((part, index) => (
-        <span
-          // Each part is another setting, so its named form is its own.
-          key={named[index] ?? part}
-          className="alert-times__part"
-          // Label names are data: a translating browser leaves the grouping alone.
-          translate={grouping && index === 0 ? "no" : undefined}
-        >
-          {part === named[index] ? (
-            part
-          ) : (
-            <>
-              <span className="alert-times__bare">{part}</span>
-              <span className="alert-times__named">{named[index]}</span>
-            </>
-          )}
-          {index < last || inherits ? " · " : null}
-        </span>
-      ))}
-      {inherits ? (
-        <span className="alert-times__part alert-inherited">
-          {t(parts.length === 0 ? "alerting.policies.inherited" : "alerting.policies.own.rest")}
-        </span>
-      ) : null}
-    </span>
-  );
 }
 
 /** What a way delivers: contact points, group, times, escalation. */
@@ -346,160 +254,5 @@ export function Ways({
         </p>
       ))}
     </div>
-  );
-}
-
-/**
- * "Weg prüfen" (board frame 1): labels typed in, or a rule with its instances, and the ways they
- * take with contact points and times. Everyone who sees the tree may use it.
- */
-export function RouteChecker({
-  orgId,
-  root,
-  points,
-  rules,
-  id,
-}: {
-  orgId: string;
-  root: PolicyNode;
-  points: readonly ContactPoint[];
-  rules: readonly Rule[];
-  id?: string;
-}) {
-  const { t } = useI18n();
-  const ids = useId();
-  const [mode, setMode] = useState<"labels" | "rule">("labels");
-  const [text, setText] = useState("");
-  const [ruleId, setRuleId] = useState("");
-  const chosen = rules.find((rule) => rule.id === ruleId);
-  // A stored rule's instances are checked on the server, which has their labels.
-  const checked = useQuery({
-    queryKey: [...policyKeys.list(orgId), "route", ruleId],
-    queryFn: ({ signal }) => checkRoutes(orgId, { ruleId }, signal),
-    enabled: chosen !== undefined,
-  });
-  // Typed labels go to the server's route check too, once typing pauses: one judge of the ways.
-  const labels = useDebounced(parseLabelText(text), 300);
-  const typed = Object.keys(labels).length > 0;
-  const fromLabels = useQuery({
-    queryKey: [...policyKeys.list(orgId), "route-typed", JSON.stringify(labels)],
-    queryFn: ({ signal }) => checkRoutes(orgId, { labels: [labels] }, signal),
-    enabled: mode === "labels" && typed,
-    staleTime: 10_000,
-  });
-  const typedWays = fromLabels.data?.items[0];
-  const labelsError =
-    fromLabels.isError && errorReason(fromLabels.error) !== undefined
-      ? alertingErrorText(t, fromLabels.error)
-      : null;
-  return (
-    <section
-      className="alert-card alert-pad alert-checker"
-      aria-labelledby={`${ids}-title`}
-      id={id}
-      tabIndex={-1}
-    >
-      <header className="alert-preview__head">
-        <h2 className="alert-step__title" id={`${ids}-title`}>
-          {t("alerting.policies.check.title")}
-        </h2>
-        <Segmented
-          label={t("alerting.policies.check.mode")}
-          value={mode}
-          options={[
-            { value: "labels", label: t("alerting.policies.check.labels") },
-            { value: "rule", label: t("alerting.policies.check.rule") },
-          ]}
-          onChange={(value) => setMode(value === "rule" ? "rule" : "labels")}
-        />
-      </header>
-      <div className="alert-checker__body">
-        <div className="alert-checker__input">
-          {mode === "labels" ? (
-            <Field
-              id={`${ids}-labels`}
-              label={t("alerting.policies.check.labels")}
-              hint={t("alerting.policies.check.labelsHint")}
-              error={labelsError ?? undefined}
-            >
-              <Textarea
-                mono
-                className="alert-textarea"
-                rows={5}
-                spellCheck={false}
-                value={text}
-                placeholder={t("alerting.policies.check.placeholder")}
-                onChange={(event) => setText(event.target.value)}
-              />
-            </Field>
-          ) : (
-            <Field
-              id={`${ids}-rule`}
-              label={t("alerting.policies.check.rule")}
-              hint={t("alerting.policies.check.ruleHint")}
-            >
-              <Select value={ruleId} onChange={(value) => setRuleId(value)}>
-                <option value="">{t("alerting.policies.check.pickRule")}</option>
-                {rules.map((rule) => (
-                  <option key={rule.id} value={rule.id}>
-                    {rule.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )}
-        </div>
-        <div className="alert-checker__result" aria-live="polite">
-          {mode === "labels" ? (
-            !typed ? (
-              <p className="alert-hint">{t("alerting.policies.check.empty")}</p>
-            ) : fromLabels.isError ? (
-              labelsError === null ? (
-                <FieldError announce={false}>{alertingErrorText(t, fromLabels.error)}</FieldError>
-              ) : null
-            ) : typedWays === undefined ? null : (
-              // One label set was sent, so there is one answer.
-              <Ways
-                root={root}
-                labels={typedWays.labels}
-                points={points}
-                ends={typedWays.routes.map((route) => route.policyId)}
-              />
-            )
-          ) : chosen === undefined ? (
-            <p className="alert-hint">{t("alerting.policies.check.emptyRule")}</p>
-          ) : checked.isError ? (
-            <FieldError announce={false}>{alertingErrorText(t, checked.error)}</FieldError>
-          ) : (
-            <>
-              {chosen.routing === "direct" ? (
-                <p className="alert-note">{t("alerting.policies.check.direct")}</p>
-              ) : null}
-              {(checked.data?.items ?? []).some((item) => item.dataHidden) ? (
-                <p className="alert-note">{t("alerting.policies.check.hidden")}</p>
-              ) : null}
-              {(checked.data?.items ?? []).map((item, index) => (
-                <div
-                  key={item.fingerprint ?? `${index}:${labelPairs(item.labels).join(",")}`}
-                  className="alert-checker__instance"
-                >
-                  <p className="alert-mono-cell">{labelPairs(item.labels).join(", ")}</p>
-                  <Ways
-                    root={root}
-                    labels={item.labels}
-                    points={points}
-                    ends={item.routes.map((route) => route.policyId)}
-                    explain={!item.dataHidden}
-                  />
-                </div>
-              ))}
-              {checked.data?.truncated === true ? (
-                <p className="alert-hint">{t("alerting.routing.truncated")}</p>
-              ) : null}
-            </>
-          )}
-        </div>
-      </div>
-    </section>
   );
 }

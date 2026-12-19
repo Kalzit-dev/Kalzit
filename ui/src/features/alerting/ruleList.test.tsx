@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
@@ -82,7 +81,6 @@ function open(
   return { server, ...renderApp(path) };
 }
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the rule as a short sentence (board Redesign089, frame 10)", () => {
@@ -348,15 +346,6 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Instances of “Umsatz West über Ziel”" })).toBeNull();
     expect(server.calls.filter((call) => call.path.endsWith("/alerting/rules/r1"))).toHaveLength(1);
-  });
-
-  it("keeps the old list without the switch", async () => {
-    overrideSwitch("alerting", false);
-    open("/alerting", "editor", (s) => {
-      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
-    });
-    expect(await screen.findByText(t("alerting.rules.lead"))).toBeTruthy();
-    expect(screen.queryByRole("columnheader", { name: t("alerting.list.col.checked") })).toBeNull();
   });
 });
 

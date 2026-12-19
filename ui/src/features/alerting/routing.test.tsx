@@ -22,7 +22,6 @@ import {
   validatePolicy,
   visibleRows,
 } from "./policyModel";
-import { ownSettings } from "./policyParts";
 import { emptyDraft, inputOf } from "./ruleModel";
 import { FAKE_STATUS_ON, FAKE_STATUS_ROUTING, fakePolicy, fakeRoot } from "./test/fakeAlerting";
 
@@ -127,45 +126,6 @@ describe("policy tree logic", () => {
     const nacht = node("nacht");
     expect(effectiveValue(nacht, "repeatIntervalSecs").value).toBe(14_400);
     expect(effectiveValue(nacht, "repeatIntervalSecs").from?.id).toBe("root");
-  });
-
-  it("says what a policy sets itself on one line, and inherited once for the rest", () => {
-    // All four: the bare values, in the order of the column's heading.
-    expect(ownSettings(t, node("root").policy)).toEqual({
-      parts: ["alertname", "30 s", "5 min", "4 h"],
-      // Where the heading is hidden (a phone) the times say which one they are.
-      named: ["alertname", "wait 30 s", "interval 5 min", "repeat 4 h"],
-      inherits: false,
-      grouping: true,
-    });
-    // Nothing of its own: no parts, the one word.
-    expect(ownSettings(t, node("vertrieb").policy)).toEqual({
-      parts: [],
-      named: [],
-      inherits: true,
-      grouping: false,
-    });
-    // Some: a time says which one it is, since its place no longer does.
-    expect(ownSettings(t, node("lager").policy)).toEqual({
-      parts: ["alertname, team"],
-      named: ["alertname, team"],
-      inherits: true,
-      grouping: true,
-    });
-    expect(ownSettings(t, node("kritisch").policy)).toEqual({
-      parts: ["wait 0 s", "interval 2 min", "repeat 1 h"],
-      named: ["wait 0 s", "interval 2 min", "repeat 1 h"],
-      inherits: true,
-      grouping: false,
-    });
-    expect(
-      ownSettings(t, { ...node("nacht").policy, groupBy: [EACH_INSTANCE], repeatIntervalSecs: 0 }),
-    ).toEqual({
-      parts: [t("alerting.policies.group.each"), "repeat off"],
-      named: [t("alerting.policies.group.each"), "repeat off"],
-      inherits: true,
-      grouping: true,
-    });
   });
 
   it("inherits contact points only while a policy has none of its own", () => {
@@ -339,39 +299,23 @@ function open(
   return { server, ...renderApp(path) };
 }
 
+/** Save in the bar at the lower edge, once it stands. */
+async function barSave(name: string | RegExp = "Save"): Promise<HTMLElement> {
+  const bar = await screen.findByRole("region", { name: "Save" });
+  return within(bar).getByRole("button", { name });
+}
+
 describe("Policies page", () => {
-  it("shows admins the tree with inherited values as a word, and moves by keyboard with undo", async () => {
+  it("shows admins the tree and moves by keyboard with undo", async () => {
     const { server, user } = open("/alerting/policies", "admin");
     const tree = await screen.findByRole("tree", { name: t("alerting.policies.treeLabel") });
     const rows = await within(tree).findAllByRole("treeitem");
     expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual(["1", "2", "2"]);
-    const vertrieb = within(tree).getByRole("treeitem", {
-      name: /^Vertrieb, under “Standard”, position 2 of 2/,
-    });
-    // What it does not set reads "inherited", never only paler: once for the contact points and
-    // once for grouping and the three times together, not once per value.
-    expect(within(vertrieb).getAllByText(t("alerting.policies.inherited"))).toHaveLength(2);
-    // The root sets all four: the bare values in the column's order, each part unbroken.
-    const standard = within(tree).getByRole("treeitem", { name: /^Standard, / });
-    const own = [...standard.querySelectorAll(".alert-times__part")];
-    const texts = (hidden: string) =>
-      own.map((part) => {
-        const copy = part.cloneNode(true) as Element;
-        for (const twin of copy.querySelectorAll(hidden)) twin.remove();
-        return copy.textContent;
-      });
-    expect(texts(".alert-times__named")).toEqual(["alertname · ", "30 s · ", "5 min · ", "4 h"]);
-    // Each bare time has a named twin for the narrow tree, where the heading is hidden.
-    expect(texts(".alert-times__bare")).toEqual([
-      "alertname · ",
-      "wait 30 s · ",
-      "interval 5 min · ",
-      "repeat 4 h",
-    ]);
-    // Label names are data, not words to translate.
-    expect(own.map((part) => part.getAttribute("translate"))).toEqual(["no", null, null, null]);
-    expect(within(vertrieb).getByText(t("alerting.policies.stepsOne"))).toBeTruthy();
-    expect(screen.getByRole("link", { name: t("alerting.policies.add") })).toBeTruthy();
+    const vertrieb = within(tree).getByRole("treeitem", { name: "Vertrieb" });
+    expect(vertrieb.getAttribute("aria-posinset")).toBe("2");
+    expect(vertrieb.getAttribute("aria-setsize")).toBe("2");
+    // What each policy sets itself and what it inherits: policyTree.test.tsx (frame 16).
+    expect(screen.getByRole("link", { name: t("alerting.policies.newTitle") })).toBeTruthy();
 
     vertrieb.focus();
     fireEvent.keyDown(vertrieb, { key: "ArrowUp", altKey: true });
@@ -398,7 +342,7 @@ describe("Policies page", () => {
       );
     });
     // The row to delete holds the tree's tab stop.
-    const lager = await screen.findByRole("treeitem", { name: /^Lager, / });
+    const lager = await screen.findByRole("treeitem", { name: "Lager" });
     act(() => lager.focus());
     await waitFor(() => expect(lager.getAttribute("tabindex")).toBe("0"));
     await user.click(screen.getByRole("button", { name: "Actions for “Lager”" }));
@@ -416,9 +360,7 @@ describe("Policies page", () => {
     );
     // The tab stop moves to the parent, so the tree stays reachable by keyboard.
     await waitFor(() =>
-      expect(screen.getByRole("treeitem", { name: /^Standard, / }).getAttribute("tabindex")).toBe(
-        "0",
-      ),
+      expect(screen.getByRole("treeitem", { name: "Standard" }).getAttribute("tabindex")).toBe("0"),
     );
     // One call: the server deletes the policies below with it.
     const deletes = server.areas.alerting.policyRequests.filter((r) => r.method === "DELETE");
@@ -427,7 +369,7 @@ describe("Policies page", () => {
 
   it("opens a policy's menu on a right click and from the keyboard, for that row (D5)", async () => {
     const { server, user } = open("/alerting/policies", "admin");
-    const lager = await screen.findByRole("treeitem", { name: /^Lager, / });
+    const lager = await screen.findByRole("treeitem", { name: "Lager" });
     expect(fireEvent.contextMenu(lager, { clientX: 20, clientY: 20 })).toBe(false);
     const menu = await screen.findByRole("menu", { name: /^Lager/ });
     expect(lager.hasAttribute("data-menu-open")).toBe(true);
@@ -440,7 +382,7 @@ describe("Policies page", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
     // Shift+F10 on Vertrieb: Move up runs for Vertrieb, not for the row clicked before.
-    const vertrieb = screen.getByRole("treeitem", { name: /^Vertrieb, / });
+    const vertrieb = screen.getByRole("treeitem", { name: "Vertrieb" });
     act(() => vertrieb.focus());
     await user.keyboard("{Shift>}{F10}{/Shift}");
     const keyMenu = await screen.findByRole("menu", { name: /^Vertrieb/ });
@@ -458,28 +400,24 @@ describe("Policies page", () => {
 
   it("leaves the browser's menu on the tree to those who only read it", async () => {
     open("/alerting/policies", "editor");
-    const lager = await screen.findByRole("treeitem", { name: /^Lager, / });
+    const lager = await screen.findByRole("treeitem", { name: "Lager" });
     expect(fireEvent.contextMenu(lager, { clientX: 20, clientY: 20 })).toBe(true);
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("shows editors the tree read-only, with the checker", async () => {
-    const { user } = open("/alerting/policies", "editor");
+  it("shows editors the tree read-only", async () => {
+    open("/alerting/policies", "editor");
     const tree = await screen.findByRole("tree");
     await within(tree).findAllByRole("treeitem");
     expect(screen.getByText(/^View only\./)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: t("alerting.policies.add") })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("alerting.policies.newTitle") })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
     expect(screen.queryByTitle(t("alerting.policies.drag"))).toBeNull();
     // Contact points by name and kind; no recipients or URLs.
     expect(within(tree).getAllByText("#lager-alerts").length).toBeGreaterThan(0);
     expect(screen.queryByText(/hooks\.slack\.com/)).toBeNull();
 
-    const labels = screen.getByLabelText(t("alerting.policies.check.labels"));
-    await user.type(labels, "team=lager");
-    const result = await screen.findByText(t("alerting.policies.check.ways", { count: 1 }));
-    expect(result).toBeTruthy();
-    expect(screen.getAllByText("Lager").length).toBeGreaterThan(1);
+    // The route check beside the tree: policyTree.test.tsx (frame 16).
   });
 
   it("lets the root set everything itself, without inheriting or conditions", async () => {
@@ -491,11 +429,19 @@ describe("Policies page", () => {
     ).toBeNull();
     expect(screen.getByText(t("alerting.policies.rootMatchesAll"))).toBeTruthy();
     expect(screen.queryByRole("switch", { name: t("alerting.policies.continueLabel") })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    // The root's name stays; a change to whom it notifies brings the bar.
+    await user.click(screen.getByRole("checkbox", { name: /#lager-alerts/ }));
+    await user.click(await barSave());
     await waitFor(() =>
       expect(server.areas.alerting.policyRequests.at(-1)).toMatchObject({
         method: "PUT",
-        body: { name: "Standard", matchers: [], continue: false, groupBy: ["alertname"] },
+        body: {
+          name: "Standard",
+          matchers: [],
+          continue: false,
+          groupBy: ["alertname"],
+          contactPointIds: ["mailbox", "slack"],
+        },
       }),
     );
   });
@@ -540,9 +486,6 @@ describe("Policies page", () => {
     );
     expect(screen.queryByRole("link", { name: /^Policies/ })).toBeNull();
     expect(server.calls.some((call) => call.path.includes("/alerting/policies"))).toBe(false);
-    expect(
-      screen.getByRole("columnheader", { name: t("alerting.rules.column.contactPoints") }),
-    ).toBeTruthy();
   });
 });
 
@@ -619,21 +562,26 @@ describe("Routing in rules", () => {
         },
       ];
     });
+    const first = await screen.findByRole("row", { name: /Lager-API Latenz p95/ });
     expect(
-      await screen.findByRole("columnheader", { name: t("alerting.routing.way") }),
+      within(first).getByText(
+        [
+          t("alerting.list.viaPolicy", { name: "Lager" }),
+          t("alerting.routing.moreOne"),
+          "#lager-alerts",
+        ].join(" · "),
+      ),
     ).toBeTruthy();
-    const first = (await screen.findByRole("link", { name: "Lager-API Latenz p95" })).closest("tr");
-    expect(within(first as HTMLElement).getByText("Standard › Lager")).toBeTruthy();
-    expect(within(first as HTMLElement).getByText(t("alerting.routing.moreOne"))).toBeTruthy();
-    const second = screen.getByRole("link", { name: "Direkte Regel" }).closest("tr");
-    expect(within(second as HTMLElement).getByText(t("alerting.routing.directShort"))).toBeTruthy();
+    const second = screen.getByRole("row", { name: /Direkte Regel/ });
     expect(
-      within(second as HTMLElement).getByText(t("alerting.routing.contacts", { count: 2 })),
+      within(second).getByText(
+        [t("alerting.list.direct"), "Team-Postfach, #lager-alerts"].join(" · "),
+      ),
     ).toBeTruthy();
   });
 
   it("hides the rule's contact points and reminder through policies, and shows the ways", async () => {
-    const { user, server } = open("/alerting/rules/r1", "editor", (s) => {
+    const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {
       s.areas.alerting.rules = [RULE];
       s.areas.alerting.sources = [{ datasourceId: PG_ID, name: "Sales DB", kind: "postgres" }];
     });
@@ -654,7 +602,7 @@ describe("Routing in rules", () => {
       await screen.findByText(/Switched to “Through policies” it would go to: #lager-alerts/),
     ).toBeTruthy();
     await user.click(screen.getByRole("checkbox", { name: /Team-Postfach/ }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barSave());
     await waitFor(() =>
       expect(server.areas.alerting.saved.at(-1)).toMatchObject({
         routing: "direct",
@@ -669,7 +617,7 @@ describe("Review changes of the server (0.7.2)", () => {
     const { server, user } = open("/alerting/policies/new", "admin");
     const name = await screen.findByLabelText(t("alerting.editor.name"), { exact: true });
     await user.type(name, "lager");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barSave(/^(Save|Create policy)$/));
     // Checked before sending, as the server does, without regard to case.
     expect(
       await screen.findByText(t("alerting.policies.error.nameTaken", { name: "lager" })),
@@ -810,16 +758,17 @@ describe("Groups and deliveries with hidden data", () => {
     open("/alerting", "viewer", (s) => {
       s.areas.alerting.rules = [{ ...RULE, dataHidden: true }];
     });
-    expect(await screen.findByText(t("alerting.routing.hiddenWayShort"))).toBeTruthy();
+    expect(
+      await screen.findByText(new RegExp(`${t("alerting.routing.hiddenWayShort")}$`)),
+    ).toBeTruthy();
   });
 });
 
 describe("Slack and Teams contact points", () => {
   it("refuses a URL that is not https at the field and saves a Slack channel", async () => {
-    const { server, user } = open("/alerting/contact-points", "admin");
-    await user.click(await screen.findByRole("button", { name: t("alerting.contact.add") }));
-    const dialog = await screen.findByRole("dialog", { name: t("alerting.contact.newTitle") });
-    await user.click(within(dialog).getByRole("radio", { name: "Slack" }));
+    const { server, user } = open("/alerting/contact-points/new?kind=slack", "admin");
+    await screen.findByRole("region", { name: "Save" });
+    const dialog = document.body;
     expect(within(dialog).getByText(/In Slack, add the app “Incoming Webhooks”/)).toBeTruthy();
     await user.type(
       within(dialog).getByLabelText(t("alerting.editor.name"), { exact: true }),
@@ -827,14 +776,14 @@ describe("Slack and Teams contact points", () => {
     );
     const url = within(dialog).getByLabelText(t("alerting.contact.url"));
     await user.type(url, "http://hooks.slack.com/services/T0");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(await barSave(/^(Save|Create contact point)$/));
     expect(
       await within(dialog).findByText(t("alerting.reason.alerts.chat_url_invalid")),
     ).toBeTruthy();
     expect(url.getAttribute("aria-invalid")).toBe("true");
     await user.clear(url);
     await user.type(url, "https://hooks.slack.com/services/T0/B1/9Qx2");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(await barSave(/^(Save|Create contact point)$/));
     await waitFor(() =>
       expect(server.areas.alerting.contactPoints.at(-1)).toMatchObject({
         kind: "slack",
@@ -844,14 +793,12 @@ describe("Slack and Teams contact points", () => {
   });
 
   it("shows a stored URL only by host and end, and keeps it unless replaced", async () => {
-    const { server, user } = open("/alerting/contact-points", "admin");
-    await user.click(await screen.findByRole("button", { name: "Actions for “#lager-alerts”" }));
-    await user.click(
-      await screen.findByRole("menuitem", { name: t("alerting.contact.menu.edit") }),
-    );
-    const dialog = await screen.findByRole("dialog", { name: "#lager-alerts" });
-    expect(within(dialog).getByText("hooks.slack.com/…/…9Qx2")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    const { server, user } = open("/alerting/contact-points/slack", "admin");
+    const name = await screen.findByDisplayValue("#lager-alerts");
+    expect(screen.getByText("hooks.slack.com/…/…9Qx2")).toBeTruthy();
+    // Another change saves the point; the stored URL stays.
+    await user.type(name, " Nord");
+    await user.click(await barSave());
     await waitFor(() => expect(server.areas.alerting.contactPoints[1]?.version).toBe(2));
     expect(server.areas.alerting.contactPoints[1]).not.toHaveProperty("url");
   });
