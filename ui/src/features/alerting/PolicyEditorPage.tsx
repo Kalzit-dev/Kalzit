@@ -3,17 +3,21 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { type ReactNode, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
-import { Input } from "../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
+import { Switch } from "../../components/Switch";
+import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { errorReason } from "../datasources/reasons";
 import { ALERTING_KEY, type ContactPoint, contactPointsQuery } from "./api";
 import { deleteText } from "./PoliciesPage";
@@ -281,26 +285,21 @@ function PolicyEditor({
       />
       <PageActions>
         {readOnly || node === undefined || isRoot ? null : (
-          <button
-            type="button"
-            className="button button--secondary alert-danger-text"
-            onClick={() => setDeleting(true)}
-          >
+          <Button className="alert-danger-text" onClick={() => setDeleting(true)}>
             {t("alerting.policies.menu.delete")}
-          </button>
+          </Button>
         )}
-        <Link to="/alerting/policies" className="button button--secondary">
+        <Link to="/alerting/policies" className={buttonClass({ variant: "secondary" })}>
           {t(readOnly ? "alerting.editor.back" : "alerting.editor.cancel")}
         </Link>
         {readOnly ? null : (
-          <button
-            type="button"
-            className="button button--primary"
+          <Button
+            variant="primary"
             aria-disabled={save.isPending || undefined}
             onClick={() => !save.isPending && submit()}
           >
             {t("alerting.editor.save")}
-          </button>
+          </Button>
         )}
       </PageActions>
       <div className="alert-editor">
@@ -313,37 +312,29 @@ function PolicyEditor({
             </p>
           ) : null}
           {conflict === null ? null : (
-            <div className="notice notice--danger" role="alert">
-              <Icon name="alert" />
-              <div>
-                <p>
-                  {t("alerting.policies.conflict", {
-                    name: conflict.updatedByName ?? "",
-                    version: conflict.version,
-                  })}
-                </p>
-                <div className="alert-row-actions">
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
-                    onClick={() => {
-                      setDraft(draftOf(conflict));
-                      setConflict(null);
-                      save.reset();
-                    }}
-                  >
-                    {t("alerting.editor.conflictLoad")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--danger button--small"
-                    onClick={() => save.mutate(conflict)}
-                  >
-                    {t("alerting.editor.conflictOverwrite")}
-                  </button>
-                </div>
+            <Notice tone="danger" role="alert">
+              <p>
+                {t("alerting.policies.conflict", {
+                  name: conflict.updatedByName ?? "",
+                  version: conflict.version,
+                })}
+              </p>
+              <div className="alert-row-actions">
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setDraft(draftOf(conflict));
+                    setConflict(null);
+                    save.reset();
+                  }}
+                >
+                  {t("alerting.editor.conflictLoad")}
+                </Button>
+                <Button variant="danger" size="small" onClick={() => save.mutate(conflict)}>
+                  {t("alerting.editor.conflictOverwrite")}
+                </Button>
               </div>
-            </div>
+            </Notice>
           )}
           <section
             className="alert-card alert-pad alert-head-fields"
@@ -430,37 +421,33 @@ function PolicyEditor({
                       {readOnly ? (
                         <span />
                       ) : (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           aria-label={t("alerting.policies.removeMatcher", { index: index + 1 })}
                           onClick={() =>
                             update({ matchers: draft.matchers.filter((_, i) => i !== index) })
                           }
                         >
                           <Icon name="close" />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   ))}
                 </div>
                 {readOnly || draft.matchers.length >= limits.maxMatchers ? null : (
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     onClick={() =>
                       update({ matchers: [...draft.matchers, { label: "", op: "=", value: "" }] })
                     }
                   >
                     <Icon name="plus" />
                     {t("alerting.policies.addMatcher")}
-                  </button>
+                  </Button>
                 )}
                 {fieldError("matchers") === undefined ? null : (
-                  <p className="field__error" id={`${ids}-matchers-error`} role="alert">
-                    <Icon name="alert" />
-                    <span>{fieldError("matchers")}</span>
-                  </p>
+                  <FieldError id={`${ids}-matchers-error`}>{fieldError("matchers")}</FieldError>
                 )}
                 <p className="alert-hint">
                   {inheritedConditions.length === 0
@@ -536,18 +523,15 @@ function PolicyEditor({
                 />
               ) : null}
               {fieldError("groupBy") === undefined ? null : (
-                <p className="field__error" role="alert">
-                  <Icon name="alert" />
-                  <span>{fieldError("groupBy")}</span>
-                </p>
+                <FieldError>{fieldError("groupBy")}</FieldError>
               )}
-              <p className="field__hint">
+              <FieldHint>
                 {draft.groupMode === "inherit" && inherited.groupBy !== null
                   ? t("alerting.policies.groupInherit", {
                       value: groupByText(t, inherited.groupBy.value),
                     })
                   : t("alerting.policies.groupHint")}
-              </p>
+              </FieldHint>
             </div>
             <div className="alert-grid3">
               <TimeField
@@ -592,12 +576,8 @@ function PolicyEditor({
           {isRoot ? null : (
             <Step number={4} title={t("alerting.policies.continue")}>
               <label className="alert-switch-row">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="settings-switch"
+                <Switch
                   checked={draft.continue}
-                  aria-checked={draft.continue}
                   disabled={readOnly}
                   onChange={(event) => update({ continue: event.currentTarget.checked })}
                 />
@@ -614,7 +594,7 @@ function PolicyEditor({
           <Step
             number={isRoot ? 4 : 5}
             title={t("alerting.policies.step.escalation")}
-            extra={<span className="alert-chip">{t("alerting.policies.notInherited")}</span>}
+            extra={<Tag>{t("alerting.policies.notInherited")}</Tag>}
           >
             <div id={`${ids}-escalations`} tabIndex={-1} className="alert-card alert-escs">
               {draft.escalations.length === 0 ? (
@@ -662,25 +642,24 @@ function PolicyEditor({
                     {readOnly ? (
                       <span />
                     ) : (
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("alerting.policies.removeStep", { level: index + 1 })}
                         onClick={() =>
                           update({ escalations: draft.escalations.filter((_, i) => i !== index) })
                         }
                       >
                         <Icon name="close" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 ))
               )}
             </div>
             {readOnly || draft.escalations.length >= limits.maxEscalations ? null : (
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 onClick={() => {
                   const last = draft.escalations.at(-1)?.waitSecs ?? 0;
                   const next = ESCALATION_CHOICES.find((secs) => secs > last) ?? 86_400;
@@ -691,13 +670,10 @@ function PolicyEditor({
               >
                 <Icon name="plus" />
                 {t("alerting.policies.addStep")}
-              </button>
+              </Button>
             )}
             {fieldError("escalations") === undefined ? null : (
-              <p className="field__error" role="alert">
-                <Icon name="alert" />
-                <span>{fieldError("escalations")}</span>
-              </p>
+              <FieldError>{fieldError("escalations")}</FieldError>
             )}
             <p className="alert-hint">{t("alerting.policies.escalationHint")}</p>
           </Step>
@@ -723,7 +699,7 @@ function PolicyEditor({
         busy={remove.isPending}
         error={remove.isError ? alertingErrorText(t, remove.error) : null}
         onConfirm={() => remove.mutate()}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(false);
           remove.reset();
         }}
@@ -895,12 +871,7 @@ function ContactPicker({
           ))}
         </ul>
       )}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
+      {error === undefined ? null : <FieldError id={`${id}-error`}>{error}</FieldError>}
     </fieldset>
   );
 }
@@ -1017,7 +988,7 @@ function ActiveGroups({ orgId, policyId }: { orgId: string; policyId: string }) 
         {t("alerting.policies.groups")} <span className="tabs__count">{list.length}</span>
       </h2>
       {groups.isError ? (
-        <p className="field__error">{alertingErrorText(t, groups.error)}</p>
+        <FieldError announce={false}>{alertingErrorText(t, groups.error)}</FieldError>
       ) : list.length === 0 ? (
         <p className="alert-hint">{t("alerting.policies.noGroups")}</p>
       ) : (
@@ -1082,39 +1053,5 @@ function Step({
       </header>
       <div className="alert-step__body">{children}</div>
     </section>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {children}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
   );
 }

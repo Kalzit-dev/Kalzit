@@ -1,0 +1,157 @@
+@layer features {
+  /*
+   * The rule list of board Redesign089 (frame 10 and the states of frame 17, RuleList.tsx): the
+   * kit's toolbar, tags and table; this places the lines of a row. The state is a word with its
+   * dot, the reason of an error a sentence in the muted text color; the chosen filter is the
+   * kit's neutral tint, never a frame. Tokens only.
+   */
+  .rule-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .rule-list__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .rule-list__count,
+  .rule-list__sub,
+  .rule-list__none,
+  .rule-list__problem {
+    color: var(--text-muted);
+  }
+
+  .rule-list__count {
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rule-list__none,
+  .rule-list__lead {
+    margin: 0;
+  }
+
+  .rule-list__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .rule-list__sub {
+    display: block;
+    font-size: var(--font-size-sm);
+  }
+
+  .rule-list__problem {
+    display: block;
+    max-width: var(--size-text-max);
+    margin-block-start: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  /* Inline, so a stacked row on a phone keeps it on the line of its column name. */
+  .rule-list__lines {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  .rule-list__lines .rule-list__sub {
+    display: inline;
+  }
+
+  .rule-list__expand svg {
+    transition: rotate var(--duration-fast) ease;
+  }
+
+  .rule-list__expand[aria-expanded="true"] svg {
+    rotate: 90deg;
+  }
+
+  /*
+   * The instances of an opened rule line up in columns: state, labels, value, since and
+   * "Stummschalten"; each instance is a row of the list's grid. A phone wraps each one instead.
+   */
+  .rule-list__instances {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content max-content;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rule-list__instance {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  @media (max-width: 40rem) {
+    .rule-list__instances {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rule-list__instance {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+    }
+  }
+
+  .rule-list__instance .rule-list__sub {
+    display: inline;
+  }
+
+  .rule-list__value {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rule-list__loading {
+    padding: var(--space-4);
+  }
+
+  .rule-list__first {
+    max-width: var(--size-text-max);
+  }
+
+  .rule-list__first > * + * {
+    margin-block-start: var(--space-3);
+  }
+
+  .rule-list__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--bg-active);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rule-list__step--done {
+    color: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rule-list__expand svg {
+      transition: none;
+    }
+  }
+}

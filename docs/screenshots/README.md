@@ -73,7 +73,7 @@ WebP (quality 90), mostly in dark and light:
 | `graph-path-*` | a shortest path between two servers, with the path sheet |
 | `trace-waterfall-*` | a 22-span trace as a waterfall next to the service map step |
 | `documents-projection-*` | MongoDB documents next to their projection to a table |
-| `explore-projection-*` | Explore on MongoDB with the projection step |
+| `explore-projection-*` | Explore on MongoDB: the projection step and the table it makes |
 | `explore-table-*` | Explore with a SQL result in the table view |
 | `alerting-rules-*` | the alert rule list with one firing rule expanded |
 | `alerting-rule-*` | the firing rule's page with its preview |
@@ -81,9 +81,9 @@ WebP (quality 90), mostly in dark and light:
 | `reports-editor-*` | the editor of a daily report with its summary |
 | `dashboard-edit-*` | a dashboard in edit mode with the panel side sheet |
 | `data-sources-*` | the data source list, every source connected |
-| `sharing-*` | the share dialog of a dashboard |
-| `roles-*` | Organization > Roles |
-| `server-settings-*` | Server settings |
+| `sharing-*` | the share dialog of a dashboard, its link on the site's address |
+| `roles-*` | Administration > Organization > Roles |
+| `server-settings-*` | Administration > Server > General |
 | `phone-dashboard-*` | the site overview at 390 x 844 (three times the device scale, 1170 x 2532 pixels) |
 | `phone-graph-*` | the topology graph at 390 x 844 |
 
@@ -112,11 +112,14 @@ The browser sees run addresses and moments the way a real site would show them: 
 data source list and of the AI settings replace the run's local addresses and paths with
 `*.basalt.example` names (the model server shows as `ollama.basalt.example:11434`, the gateway
 as `llm-gateway.basalt.example:4000`), and times of runs, rules, reports and chats are shifted to
-the gallery's fixed moment (20 Oct 2026, 14:00 UTC). The server itself is not changed.
+the gallery's fixed moment (20 Oct 2026, 14:00 UTC), including the moments a rule's message
+preview spells out. The share dialog builds its links from the browser's own address, so the
+sharing scene opens the app as `http://kalzit.basalt.example` and passes every request on to the
+run's server. The server itself is not changed.
 
 Every shot waits until the page stopped changing instead of a fixed pause: requests done, fonts
 loaded, nothing busy, no running finite animation, no graph layout settling, and two captures two
-frames apart that are equal.
+frames apart that are equal. A shot fails when the page shows "Page not found".
 
 The README and the gallery page of the website show the same files: the WebP renders live in
 `gallery/` here, and the website keeps copies of them in `src/assets/gallery/`. After a rerun, copy
@@ -154,7 +157,7 @@ crop is measured from the element on the page when the shot is taken, so it move
 layout; a run fails when a crop's element is missing or the crop gets smaller than 200 x 120
 pixels. Crops: `node-details`, `path-panel`, `stage-preview`, `result-steps`, `algorithm-steps`,
 `pattern-builder`, `time-bar`, `path-sheet`, `waterfall`, `service-map`, `document-types`,
-`projection-table`, `projection-step`, `explore-table`, `alert-rules`, `alert-rule-sentence`,
+`projection-table`, `projection-result`, `explore-table`, `alert-rules`, `alert-rule-sentence`,
 `report-sentence`, `edit-sheet`, `source-list`, each in dark and light.
 
 ### Each release

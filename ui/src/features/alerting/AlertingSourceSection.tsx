@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { Field, FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { Switch } from "../../components/Switch";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { ALERTING_KEY, type SourceAlerting, saveSourceAlerting, sourceAlertingQuery } from "./api";
@@ -10,7 +12,7 @@ import "../datasources/datasources.css";
 import "../settings/settings.css";
 import "./alerting.css";
 
-type Input = { enabled: boolean; maxConcurrent: number | null };
+type SourceInput = { enabled: boolean; maxConcurrent: number | null };
 
 /**
  * "Alerting" of one data source (board Alerting.dc.html, frame 13): the opt-in that lets the
@@ -34,7 +36,7 @@ export function AlertingSourceSection({
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (input: Input & { previous?: SourceAlerting; undoable: boolean }) =>
+    mutationFn: (input: SourceInput & { previous?: SourceAlerting; undoable: boolean }) =>
       saveSourceAlerting(orgId, datasourceId, {
         enabled: input.enabled,
         maxConcurrent: input.maxConcurrent,
@@ -69,7 +71,7 @@ export function AlertingSourceSection({
   const busy = save.isPending;
   const titleId = `${ids}-title`;
 
-  function apply(next: Input) {
+  function apply(next: SourceInput) {
     save.mutate({ ...next, previous: current, undoable: true });
   }
 
@@ -112,12 +114,8 @@ export function AlertingSourceSection({
               {t("alerting.source.optInText")}
             </p>
           </div>
-          <input
-            type="checkbox"
-            role="switch"
-            className="settings-switch"
+          <Switch
             checked={current.enabled}
-            aria-checked={current.enabled}
             disabled={!canWrite}
             aria-disabled={busy || undefined}
             aria-labelledby={`${ids}-enabled`}
@@ -131,28 +129,24 @@ export function AlertingSourceSection({
             }}
           />
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-limit`}>
-            {t("alerting.source.concurrent")}
-          </label>
-          <input
-            id={`${ids}-limit`}
-            className="input alert-narrow"
+        <Field
+          id={`${ids}-limit`}
+          label={t("alerting.source.concurrent")}
+          hint={t("alerting.source.concurrentHint")}
+        >
+          <Input
+            className="alert-narrow"
             inputMode="numeric"
             value={draft ?? (current.maxConcurrent === null ? "" : String(current.maxConcurrent))}
             placeholder={t("alerting.source.concurrentDefault")}
             readOnly={!canWrite}
-            aria-describedby={`${ids}-limit-hint`}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={commitLimit}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) commitLimit();
             }}
           />
-          <p className="field__hint" id={`${ids}-limit-hint`}>
-            {t("alerting.source.concurrentHint")}
-          </p>
-        </div>
+        </Field>
         <p className="alert-muted">
           {current.rules === 0
             ? t("alerting.source.noRules")
@@ -169,12 +163,7 @@ export function AlertingSourceSection({
         {current.enabled && current.rules > 0 ? (
           <p className="alert-note">{t("alerting.source.revokeHint", { count: current.rules })}</p>
         ) : null}
-        {problem === null ? null : (
-          <p className="field__error" role="alert">
-            <Icon name="alert" />
-            <span>{problem}</span>
-          </p>
-        )}
+        {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
     </section>
   );
