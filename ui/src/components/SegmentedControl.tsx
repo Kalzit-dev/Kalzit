@@ -61,9 +61,11 @@ export function SegmentedControl<V extends string>({
           options.findIndex((o) => o.disabled !== true),
         );
   // Keyed on the values, not the array: callers pass their options inline, a new array per render.
+  // The chosen value is in the key too: the chosen part is drawn heavier, so a choice can widen
+  // the row without its cell changing size.
   const narrow = useStackWhenNarrow(
     groupRef,
-    JSON.stringify(options.map((option) => option.value)),
+    JSON.stringify([value, options.map((option) => option.value)]),
   );
 
   function move(from: number, step: 1 | -1) {
