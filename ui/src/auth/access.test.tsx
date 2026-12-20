@@ -620,7 +620,7 @@ describe("setup, step 3 and the finish", () => {
     expect(screen.getByText("Müller & Söhne")).toBeTruthy();
     expect(screen.getByText("Zoë Ångström · zoe@example.com")).toBeTruthy();
     expect(screen.getByText(/Deutsch · Darstellung Hoher Kontrast/)).toBeTruthy();
-    const toStart = screen.getByRole("link", { name: "Zu Start" });
+    const toStart = screen.getByRole("link", { name: "Zur Startseite" });
     expect(toStart.getAttribute("href")).toBe("/");
     expect(toStart.classList.contains("button--primary")).toBe(true);
     expect(
