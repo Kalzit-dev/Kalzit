@@ -805,13 +805,6 @@
     "reason": "seed 2026-12-18 (M-20); 217 px x 22 px (\"Search the catalog\"), under 24 x 24 px (light)"
   },
   {
-    "page": "plugins",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.plugins-name__link",
-    "reason": "seed 2026-12-18 (M-19); 79 px x 39 px (\"E2E glitch graph\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "provisioning",
     "width": 360,
     "rule": "table-sideways",
