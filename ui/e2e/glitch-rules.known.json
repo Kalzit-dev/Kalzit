@@ -5197,13 +5197,6 @@
     "page": "plugin trust",
     "width": 1280,
     "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (26 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
     "element": "nav.settings-nav > ul.settings-nav__list",
     "reason": "seed 2026-12-15 (GS-39); scrolls down (486 px) inside div.shell > main.shell__main, which scrolls the same way (3018 px)"
   },
@@ -5285,13 +5278,6 @@
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
   },
   {
-    "page": "plugin trust",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (142 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
     "page": "plugins",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -5311,13 +5297,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "plugins",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (114 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
   },
   {
     "page": "plugins",
@@ -5402,13 +5381,6 @@
     "rule": "ring-partial",
     "element": "label.settings-search__field > input.settings-search__input",
     "reason": "seed 2026-12-15 (GS-31); the focus ring leaves out part of the field div.settings-search > label.settings-search__field: left (33 px), right (9 px)"
-  },
-  {
-    "page": "plugins",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (494 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
   },
   {
     "page": "provisioning",
