@@ -168,13 +168,13 @@ decision D9); `src/styles/breakpoints.test.ts` holds the other spellings that st
 on 18 Dec as a baseline that only shrinks (`npm run breakpoints:baseline` after a rewrite).
 
 A full sweep with pictures writes every finding and a screenshot with the found elements outlined
-(`<kz-ci>` is the local CI folder outside the repository; the findings file names screenshots by
+(`<ci-folder>` is the local CI folder outside the repository; the findings file names screenshots by
 that placeholder):
 
 ```sh
-KALZIT_GLITCH_SWEEP=<kz-ci>/glitch-sweep npx playwright test \
+KALZIT_GLITCH_SWEEP=<ci-folder>/glitch-sweep npx playwright test \
   -c e2e/playwright.config.ts --project chromium --grep @glitch
-node e2e/tools/glitch-sweep-report.mjs <kz-ci>/glitch-sweep \
+node e2e/tools/glitch-sweep-report.mjs <ci-folder>/glitch-sweep \
   ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
 ```
 
