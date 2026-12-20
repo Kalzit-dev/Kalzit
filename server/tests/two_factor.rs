@@ -790,7 +790,7 @@ async fn check_organization_rules_never_lock_everyone_out(t: TestApp) {
     // The owner has no second factor: a rule that would refuse them is not saved.
     let r = t.put_setting(&owner, &path("security.two_factor_required"), json!("admins")).await;
     assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "second_factor.setup_first"), "{}", r.body);
-    assert_eq!(r.body["error"]["params"]["setupPath"], "/settings/account-security");
+    assert_eq!(r.body["error"]["params"]["setupPath"], "/account/security");
     let batch = json!({ "changes": [{ "key": "security.two_factor_required", "value": "everyone", "version": 0 }] });
     let r = t.post(&format!("/api/orgs/{org}/settings/batch"), batch, &owner).await;
     assert_eq!(r.reason(), "second_factor.setup_first", "{}", r.body);
