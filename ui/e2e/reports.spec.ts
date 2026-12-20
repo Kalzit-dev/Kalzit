@@ -73,28 +73,28 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
     page.getByRole("button", { name: t("reports.recipients.remove", { name: recipient.name }) }),
   ).toBeVisible();
 
-  // The preview: the server draws the PDF with the same renderer as a run and sends nothing.
-  await page.getByRole("button", { name: t("reports.preview"), exact: true }).click();
-  const preview = page.getByRole("dialog", { name: t("reports.preview.title", { name }) });
-  await expect(preview.getByText(/\.pdf$/)).toBeVisible({ timeout: 30_000 });
-  await expect(preview.getByText(t("reports.preview.note"))).toBeVisible();
+  // The preview (board Redesign089, frame 7): a page of the draft, drawn by the server with the
+  // same renderer as a run, sending nothing.
+  await page.getByRole("link", { name: t("reports.preview"), exact: true }).click();
+  await expect(page).toHaveURL(/\/reports\/new\/preview/);
+  await expect(page.getByText(/Nothing was sent\./)).toBeVisible({ timeout: 30_000 });
   const download = page.waitForEvent("download");
-  await preview.getByRole("button", { name: t("reports.preview.download") }).click();
+  await page.getByRole("button", { name: t("reports.preview.download") }).click();
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
   // "Open in a new tab" leads to the file itself, a PDF of this page's origin, in a tab of its
   // own. The headless browser of the test runs has no PDF viewer (the tab never finishes
   // loading there), so the link is read instead of followed; the unit tests check
   // that the file behind it is typed as a PDF.
-  const open = preview.getByRole("link", { name: t("reports.preview.open") });
+  const open = page.getByRole("link", { name: t("reports.preview.open") });
   await expect(open).toHaveAttribute("href", /^blob:http/);
   await expect(open).toHaveAttribute("target", "_blank");
-  // One Close, in the title line; the footer holds only the file's actions.
-  const closes = preview.getByRole("button", { name: t("common.dialog.close") });
-  await expect(closes).toHaveCount(1);
-  await closes.click();
-  await expect(preview).toBeHidden();
+  await page.getByRole("link", { name: t("reports.tab.settings"), exact: true }).click();
+  await expect(page.getByLabel(t("reports.name"), { exact: true })).toHaveValue(name);
 
-  await page.getByRole("button", { name: t("admin.common.save"), exact: true }).click();
+  await page
+    .getByRole("region", { name: t("common.saveBar.label"), exact: true })
+    .getByRole("button", { name: t("reports.editor.create") })
+    .click();
   await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText(t("reports.rights.owner", { name: OWNER.name }))).toBeVisible();
@@ -106,7 +106,7 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
     "true",
   );
   await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
-  await expect(page.getByText(/^No run yet/)).toBeVisible();
+  await expect(page.getByText(t("reports.runs.none"), { exact: true })).toBeVisible();
 
   // The list, reached through the entry in the navigation, right after "Alerting" where that
   // is on and before the data sources.
@@ -116,7 +116,7 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
   await nav.getByRole("link", { name: t("shell.nav.reports"), exact: true }).click();
   await expect(page).toHaveURL(/\/reports$/);
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name }) });
-  await expect(row).toContainText(t("reports.content.all", { dashboard: title }));
+  await expect(row).toContainText(`${title} · ${t("reports.list.whole")}`);
   await expect(row).toContainText(t("reports.schedule.dailyAt", { time: "07:00" }));
 
   // The dashboard knows its reports.

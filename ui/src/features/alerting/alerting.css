@@ -10,8 +10,7 @@
    * The blocks of a list page (tabs, notices, the toolbar, the explanation, the table, the
    * footnote) are one step apart: the page's own gap. None adds a margin of its own to it.
    */
-  .page
-    > :is(.alert-tabs, .alert-note, .alert-alarm, .alert-hint, .alert-toolbar, .alert-timeline) {
+  .page > :is(.alert-tabs, .alert-note, .alert-hint, .alert-toolbar, .alert-timeline) {
     margin: 0;
   }
 
@@ -34,10 +33,6 @@
     container: alert-list / inline-size;
     /* The card's rounded corners clip the table's header row; the kit's box inside scrolls. */
     overflow: clip;
-  }
-
-  .alert-nowrap {
-    white-space: nowrap;
   }
 
   .alert-muted,
@@ -63,8 +58,7 @@
     color: var(--warning-text);
   }
 
-  .alert-note,
-  .alert-alarm {
+  .alert-note {
     display: flex;
     gap: var(--space-2);
     align-items: center;
@@ -81,20 +75,11 @@
     justify-content: space-between;
   }
 
-  .alert-alarm {
-    background: var(--danger-bg);
-    color: var(--text);
-  }
-
   .alert-row-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
-  }
-
-  .alert-spacer {
-    flex: 1;
   }
 
   /* States: a dot and the word; the pill's tint is only a hint next to the text. */
@@ -154,13 +139,6 @@
     box-shadow: 0 0 0 var(--border-width-strong) var(--text-muted);
   }
 
-  .alert-state-cell {
-    display: inline-flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    align-items: flex-start;
-  }
-
   .alert-labels {
     display: inline-flex;
     flex-wrap: wrap;
@@ -175,8 +153,7 @@
   }
 
   .alert-mono-cell,
-  .alert-code,
-  .alert-tl-name {
+  .alert-code {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
   }
@@ -194,12 +171,6 @@
 
   .alert-mono-cell {
     font-size: var(--font-size-xs);
-  }
-
-  .alert-source {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
   }
 
   /* The name that opens a row: text color and weight, underlined on hover, as in every list. */
@@ -258,10 +229,6 @@
     max-width: var(--size-column);
   }
 
-  .alert-shape-filter {
-    min-width: var(--size-ai-label);
-  }
-
   /* Tables. */
   .alert-table {
     width: 100%;
@@ -286,201 +253,12 @@
     vertical-align: middle;
   }
 
-  .alert-table__open td {
-    background: var(--bg-hover);
-  }
-
-  .alert-table__sub td {
-    background: var(--bg-surface);
-  }
-
   .alert-table tbody tr:last-child td {
     border-bottom: 0;
   }
 
   .alert-table--compact {
     margin-top: var(--space-3);
-  }
-
-  /* The cells of the row's own buttons (open, menu) are as narrow as their button. */
-  .alert-table__tool {
-    width: var(--control-height);
-  }
-
-  /*
-   * The rule list. Wide, it has the board's columns. With less room (a window of 1440 px with
-   * the sidebar open already) the data source and the shape move under the rule's name and the
-   * interval under the condition, so a row keeps to two lines; a name never gets less than a
-   * column of its own.
-   */
-  .alert-rules__name {
-    min-width: var(--size-field);
-  }
-
-  .alert-rules__condition {
-    min-width: var(--size-label);
-  }
-
-  .alert-rules__fold,
-  .alert-rules__fold-tight {
-    display: none;
-  }
-
-  /*
-   * The state and the evaluation time carry times and counts that change by the minute; with
-   * figures of one width a column is as wide at 11:58 as at 10:11.
-   */
-  .alert-rules :is(.alert-table__lead, .alert-rules__roomy) {
-    font-variant-numeric: tabular-nums;
-  }
-
-  @container alert-list (width < 80rem) {
-    .alert-rules__wide {
-      display: none;
-    }
-
-    /*
-     * One line. It takes the width the name's column has and never sets it (its own width
-     * counts as nothing), so a long source name ends in an ellipsis instead of widening the
-     * table; the shape after it is never cut.
-     */
-    .alert-rules__fold {
-      display: flex;
-      gap: var(--space-2);
-      align-items: center;
-      contain: inline-size;
-    }
-
-    .alert-rules__fold .alert-source {
-      min-width: 0;
-    }
-
-    .alert-rules__fold .alert-source__name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .alert-rules__fold .tag {
-      flex: none;
-    }
-  }
-
-  /* With the least room for a table, when a rule was last evaluated moves under its state. */
-  @container alert-list (width < 56rem) {
-    .alert-rules__roomy {
-      display: none;
-    }
-
-    .alert-rules__fold-tight {
-      display: block;
-    }
-
-    /*
-     * Cells stand a step closer here, and the condition gets the room that frees: it reads
-     * "max je Serie >" and its value on two lines instead of one word per line.
-     */
-    .alert-rules :is(th, td) {
-      padding-inline: var(--space-2);
-    }
-
-    .alert-rules__condition {
-      min-width: var(--size-card-min);
-    }
-
-    /*
-     * The name's column gives a step of its least width for that: the source under the name
-     * ends in an ellipsis anyway, and the table keeps room for a state line at its longest.
-     */
-    .alert-rules__name {
-      min-width: calc(var(--size-field) - var(--space-8));
-    }
-  }
-
-  /*
-   * Narrow (a phone): each row of a list is a small card. The first line holds what the row is
-   * (state or name) with its buttons at the end; the other cells follow, each on a line of its
-   * own, with the column's name in front where the value does not say it itself.
-   */
-  @container alert-list (width < 40rem) {
-    .alert-table--stack,
-    .alert-table--stack tbody {
-      display: block;
-    }
-
-    .alert-table--stack thead {
-      position: absolute;
-      width: var(--space-px);
-      height: var(--space-px);
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    .alert-table--stack tr {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      gap: var(--space-2);
-      align-items: center;
-      padding: var(--space-3) var(--space-4);
-      border-bottom: var(--border-width) solid var(--border);
-    }
-
-    .alert-table--stack tbody tr:last-child {
-      border-bottom: 0;
-    }
-
-    .alert-table--stack tr.alert-table__open {
-      background: var(--bg-hover);
-    }
-
-    .alert-table--stack tr.alert-table__sub {
-      background: var(--bg-surface);
-    }
-
-    .alert-table--stack td {
-      grid-column: 1 / -1;
-      width: auto;
-      min-width: 0;
-      padding: 0;
-      border-bottom: 0;
-      background: transparent;
-      text-align: start;
-    }
-
-    .alert-table--stack .alert-table__lead {
-      grid-row: 1;
-      grid-column: 1;
-    }
-
-    .alert-table--stack .alert-table__tool {
-      grid-row: 1;
-      grid-column: 2;
-      align-self: start;
-    }
-
-    .alert-table--stack .alert-table__tool--end {
-      grid-column: 3;
-    }
-
-    .alert-table--stack .alert-table__gap {
-      display: none;
-    }
-
-    /* The header row is hidden, so a value that needs it carries its column's name. */
-    .alert-table--stack td[data-label] {
-      display: flex;
-      gap: var(--space-2);
-      align-items: baseline;
-    }
-
-    .alert-table--stack td[data-label]::before {
-      content: attr(data-label) / "";
-      flex: none;
-      width: var(--size-label);
-      color: var(--text-muted);
-      font-size: var(--font-size-xs);
-    }
   }
 
   .alert-num {
@@ -495,55 +273,6 @@
   .alert-num-left {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-
-  .alert-expand .icon {
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .alert-expand[aria-expanded="true"] .icon {
-    rotate: 90deg;
-  }
-
-  .alert-instances {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .alert-instance {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    align-items: center;
-  }
-
-  .alert-instance .alert-labels {
-    margin-left: 0;
-  }
-
-  /* The empty list: three steps to the first rule. */
-  .alert-empty {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    align-items: flex-start;
-    padding: var(--space-6);
-  }
-
-  .alert-empty__title {
-    margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .alert-empty__steps {
-    margin: 0;
-    padding-left: var(--space-5);
-    line-height: var(--line-height);
   }
 
   /* The rule editor: steps on the left, the preview on the right. */
@@ -606,14 +335,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: var(--space-3);
-  }
-
-  .alert-head-fields__meta {
-    display: flex;
-    flex-wrap: wrap;
-    grid-column: 1 / -1;
-    gap: var(--space-4);
-    align-items: center;
   }
 
   .alert-switch-row {
@@ -703,17 +424,12 @@
     border: 0;
   }
 
-  .alert-label-row,
-  .alert-matcher-row {
+  .alert-label-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: var(--space-2);
     align-items: center;
     width: 100%;
-  }
-
-  .alert-matcher-row {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
   }
 
   .alert-pick-list {
@@ -877,32 +593,8 @@
     padding-left: var(--space-4);
   }
 
-  /* The certificate switch with its hint, refusal and warning (as a field: label, then notes). */
-  .alert-tls {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .alert-dialog-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .alert-textarea {
-    min-height: var(--size-textarea-min);
-    resize: vertical;
-  }
-
   .alert-narrow {
     max-width: var(--size-field);
-  }
-
-  .alert-affected {
-    display: inline-flex;
-    gap: var(--space-1);
-    align-items: center;
-    margin-right: var(--space-3);
   }
 
   .alert-change {
@@ -1098,198 +790,6 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /*
-   * Notification policies after the board AlertingRouting.dc.html: the tree with its columns, the
-   * route checker, the policy form and grouped messages. The selected or focused row is a quiet
-   * fill, never a frame or a bar; inherited values are the word "geerbt" in the muted color.
-   */
-
-  .alert-ptree {
-    container: alert-tree / inline-size;
-    overflow-x: auto;
-  }
-
-  .alert-prow {
-    display: grid;
-    grid-template-columns:
-      minmax(var(--size-sidebar-min), 1.3fr) minmax(var(--size-card-min), 1fr)
-      minmax(var(--size-card-min), 1fr) minmax(var(--size-card-min), 1.4fr)
-      var(--control-height);
-    gap: var(--space-3);
-    align-items: center;
-    padding: var(--space-2) var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .alert-prow:last-child {
-    border-bottom: 0;
-  }
-
-  .alert-prow--head {
-    padding-block: var(--space-2);
-    background: var(--bg-surface);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-  }
-
-  /*
-   * Narrow: a policy is a small card, its name and menu first, then what it matches, where it
-   * delivers and what it sets itself, each on a line of its own.
-   */
-  @container alert-tree (width < 40rem) {
-    .alert-prow--head {
-      display: none;
-    }
-
-    .alert-times__bare {
-      display: none;
-    }
-
-    /* One class more than the rule further down that hides it under the heading. */
-    .alert-prow .alert-times__named {
-      display: inline;
-    }
-
-    .alert-prow {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: var(--space-2);
-      padding-block: var(--space-3);
-    }
-
-    .alert-prow > * {
-      grid-column: 1 / -1;
-    }
-
-    /* The header row is hidden, so each line carries its column's name. */
-    .alert-prow > [data-label] {
-      flex-wrap: nowrap;
-      align-items: baseline;
-    }
-
-    .alert-prow > [data-label]::before {
-      content: attr(data-label) / "";
-      flex: none;
-      width: var(--size-label);
-      color: var(--text-muted);
-      font-size: var(--font-size-xs);
-    }
-
-    .alert-prow > .alert-pname {
-      grid-row: 1;
-      grid-column: 1;
-    }
-
-    .alert-prow > .alert-row-end {
-      grid-row: 1;
-      grid-column: 2;
-    }
-  }
-
-  .alert-prow[role="treeitem"]:hover {
-    background: var(--bg-hover);
-  }
-
-  .alert-prow[role="treeitem"]:focus-visible {
-    background: var(--bg-hover);
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .alert-prow[data-dragging] {
-    background: var(--bg-active);
-  }
-
-  /* Indentation per level below the root, as the row's name says it in words too. */
-  .alert-pname[data-depth="1"] {
-    padding-inline-start: var(--space-5);
-  }
-
-  .alert-pname[data-depth="2"] {
-    padding-inline-start: calc(var(--space-5) * 2);
-  }
-
-  .alert-pname[data-depth="3"] {
-    padding-inline-start: calc(var(--space-5) * 3);
-  }
-
-  .alert-pname[data-depth="4"] {
-    padding-inline-start: calc(var(--space-5) * 4);
-  }
-
-  .alert-pname[data-depth="5"] {
-    padding-inline-start: calc(var(--space-5) * 5);
-  }
-
-  .alert-pname[data-depth="6"] {
-    padding-inline-start: calc(var(--space-5) * 6);
-  }
-
-  .alert-pname,
-  .alert-pname__line,
-  .alert-cells {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
-    min-width: 0;
-  }
-
-  .alert-pname__line {
-    flex-wrap: nowrap;
-  }
-
-  .alert-grip {
-    display: inline-flex;
-    color: var(--text-muted);
-    cursor: grab;
-  }
-
-  /* The fold button: the chevron as drawn, in a target of 24 px. */
-  .alert-elbow {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--space-6);
-    min-width: var(--space-6);
-    padding: 0;
-  }
-
-  /* One line; where it has to wrap it breaks between two values, never inside one. */
-  .alert-times {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-half) var(--space-1);
-    min-width: 0;
-    color: var(--text);
-    font-size: var(--font-size-xs);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .alert-times__part {
-    white-space: nowrap;
-  }
-
-  /* A bare time needs the column's heading; where that is hidden its named twin stands in. */
-  .alert-times__named {
-    display: none;
-  }
-
-  /* The heading of that column names the four values in their order, and wraps the same way. */
-  .alert-prow--head .alert-times {
-    color: inherit;
-  }
-
-  .alert-inherited {
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-  }
-
-  .alert-row-end {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .alert-kind {
     display: inline-grid;
     place-items: center;
@@ -1307,12 +807,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
-  }
-
-  /* "Direkt" and its count of contact points stay on one line; the column takes their width. */
-  .alert-way--direct {
-    flex-wrap: nowrap;
-    white-space: nowrap;
   }
 
   /* "wird nicht zugestellt" moves to a line of its own before it breaks word by word. */
@@ -1341,30 +835,10 @@
     text-transform: uppercase;
   }
 
-  .alert-checker__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: var(--space-4);
-    margin-top: var(--space-3);
-  }
-
-  @media (max-width: 48rem) {
-    .alert-checker__body {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  .alert-checker__result,
-  .alert-ways,
-  .alert-checker__instance {
+  .alert-ways {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .alert-checker__instance + .alert-checker__instance {
-    padding-top: var(--space-3);
-    border-top: var(--border-width) solid var(--border);
   }
 
   .alert-way-card {

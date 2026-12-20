@@ -170,9 +170,6 @@
   "features/alerting/PanelAlerts.tsx": {
     "button": 1
   },
-  "features/alerting/RulesPage.tsx": {
-    "button": 1
-  },
   "features/analyses/AnalysesPage.tsx": {
     "button": 5,
     "input": 1
@@ -446,10 +443,6 @@
   "features/reports/ReportEditorPage.tsx": {
     "button": 1,
     "input": 6
-  },
-  "features/reports/ReportsPage.tsx": {
-    "button": 1,
-    "input": 1
   },
   "features/reports/shared.tsx": {
     "button": 1

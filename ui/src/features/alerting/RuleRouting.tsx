@@ -9,6 +9,7 @@ import { checkRoutes, policyKeys } from "./policies";
 import { ContactChips, timeText, useDebounced } from "./policyParts";
 import { alertingErrorText } from "./reasons";
 import { labelPairs, type RuleDraft } from "./ruleModel";
+import "./alerting.css";
 
 /**
  * Where a rule goes (board AlertingRouting.dc.html, frame 9): the ways of the instances from

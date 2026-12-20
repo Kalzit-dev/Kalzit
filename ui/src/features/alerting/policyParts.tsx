@@ -16,6 +16,7 @@ import {
   shortDuration,
   walk,
 } from "./policyModel";
+import "./alerting.css";
 
 /**
  * Pieces the policy pages, the rule editor and the rules list share: a contact point as a chip,

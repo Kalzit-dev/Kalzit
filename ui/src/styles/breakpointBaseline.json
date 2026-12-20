@@ -7,7 +7,6 @@
   "components/tabs.css (max-width: 48rem)": 1,
   "components/toast.css (width <= 48rem)": 1,
   "components/toast.css (width > 48rem)": 1,
-  "features/alerting/alerting.css (max-width: 48rem)": 1,
   "features/analyses/analyses.css (width > 48rem)": 1,
   "features/dashboards/dashboards.css (max-width: 48rem)": 1,
   "features/dashboards/dashboards.css (width > 48rem)": 1,

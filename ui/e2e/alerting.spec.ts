@@ -46,19 +46,26 @@ test("an admin adds a webhook and a rule that notifies it", { tag: "@smoke" }, a
 
   // The contact point: its secret is shown once, after saving.
   const pointName = unique("Lager-Webhook");
+  // A contact point has its own page (board Redesign089, frame 15) and saves through the bar.
   await page.goto("/alerting/contact-points");
-  await page.getByRole("button", { name: t("alerting.contact.add") }).click();
-  const dialog = page.getByRole("dialog", { name: t("alerting.contact.newTitle") });
-  await dialog.getByRole("radio", { name: t("alerting.contact.kind.webhook") }).click();
-  await dialog.getByLabel(t("alerting.editor.name"), { exact: true }).fill(pointName);
-  await dialog.getByLabel(t("alerting.contact.url")).fill("http://127.0.0.1:9/kalzit");
-  await dialog.getByRole("button", { name: t("alerting.editor.save") }).click();
+  await page
+    .getByRole("link", { name: t("alerting.contact.newTitle") })
+    .first()
+    .click();
+  await page.getByRole("radio", { name: t("alerting.contact.kind.webhook") }).click();
+  await page.getByLabel(t("alerting.editor.name"), { exact: true }).fill(pointName);
+  await page.getByLabel(t("alerting.contact.url")).fill("http://127.0.0.1:9/kalzit");
+  await page
+    .getByRole("region", { name: t("common.saveBar.label") })
+    .getByRole("button", { name: t("common.saveBar.save") })
+    .click();
   const secret = page.getByRole("dialog", {
     name: t("alerting.contact.secretTitle", { name: pointName }),
   });
   await expect(secret.locator("pre")).toHaveText(/^[0-9a-f]{64}$/);
   await secret.getByRole("button", { name: t("alerting.contact.secretDone") }).click();
-  await expect(page.getByText(pointName, { exact: true })).toBeVisible();
+  await page.goto("/alerting/contact-points");
+  await expect(page.getByRole("link", { name: pointName, exact: true })).toBeVisible();
 
   // The rule: query, reduce, condition and the contact point, saved explicitly.
   const ruleName = unique("Umsatz unter Plan");
@@ -73,7 +80,11 @@ test("an admin adds a webhook and a rule that notifies it", { tag: "@smoke" }, a
   // directly.
   await page.getByRole("radio", { name: t("alerting.routing.directLabel") }).click();
   await page.getByRole("checkbox", { name: new RegExp(pointName) }).check();
-  await page.getByRole("button", { name: t("alerting.editor.save") }).click();
+  // A new rule is created through the bar at the lower edge and opens to its overview.
+  await page
+    .getByRole("region", { name: t("common.saveBar.label") })
+    .getByRole("button", { name: t("alerting.editor.create") })
+    .click();
   await expect(page).toHaveURL(/\/alerting\/rules\/[^/]+$/);
   await expect(page.getByRole("heading", { level: 1, name: ruleName })).toBeVisible();
 
@@ -121,7 +132,7 @@ test("a viewer reads the rules and a panel's badge, but changes nothing", {
   await page.goto("/alerting");
   await expect(page.getByRole("link", { name: ruleName })).toBeVisible();
   await expect(page.getByRole("link", { name: t("alerting.rules.add") })).toHaveCount(0);
-  await expect(page.getByText(t("alerting.rules.footerReadOnly"))).toBeVisible();
+  await expect(page.getByText(t("alerting.list.readOnly"))).toBeVisible();
 
   // The panel the rule was made from carries its badge; the dialog lists the rule.
   await page.goto(`/dashboards/${dashboardId}`);
@@ -151,8 +162,8 @@ test("an editor sees contact points read-only and silences by labels", async ({ 
 
   await page.goto("/alerting/contact-points");
   await expect(page.getByText(pointName)).toBeVisible();
-  await expect(page.getByText(t("alerting.contact.readOnly"))).toBeVisible();
-  await expect(page.getByRole("button", { name: t("alerting.contact.add") })).toHaveCount(0);
+  await expect(page.getByText(t("alerting.contactPage.readOnly"))).toBeVisible();
+  await expect(page.getByRole("link", { name: t("alerting.contact.newTitle") })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: t("alerting.contact.menu.label", { name: pointName }) }),
   ).toHaveCount(0);
@@ -160,11 +171,16 @@ test("an editor sees contact points read-only and silences by labels", async ({ 
   const team = unique("lager").replace(/[^a-z0-9_]/gi, "_");
   await page.goto("/alerting/silences");
   // Exact: "End silence ..." of a silence someone else made holds the same word.
-  await page.getByRole("button", { name: t("alerting.silences.add"), exact: true }).click();
+  await page
+    .getByRole("button", { name: t("alerting.silences.add"), exact: true })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog", { name: t("alerting.silences.dialogTitle") });
   await dialog.getByLabel(t("alerting.silences.labelNamed", { index: 1 })).fill("team");
   await dialog.getByLabel(t("alerting.silences.valueNamed", { index: 1 })).fill(team);
-  await dialog.getByLabel(t("alerting.silences.comment")).fill("Umzug Rechenzentrum");
+  await dialog
+    .getByRole("textbox", { name: new RegExp(`^${t("alerting.silences.q.why")}`) })
+    .fill("Umzug Rechenzentrum");
   await expect(dialog.getByText(t("alerting.silences.affectedZero"))).toBeVisible();
   await dialog.getByRole("button", { name: t("alerting.silences.save") }).click();
   await expect(dialog).toHaveCount(0);
@@ -234,7 +250,10 @@ test("an admin watches the communities of a graph with a step and a measure", {
       .or(page.getByText(t("alerting.preview.measureStep.server", { n: 1 }))),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: t("alerting.editor.save") }).click();
+  await page
+    .getByRole("region", { name: t("common.saveBar.label") })
+    .getByRole("button", { name: t("alerting.editor.create") })
+    .click();
   await expect(page).toHaveURL(/\/alerting\/rules\/[^/]+$/);
   await expect(page.getByRole("heading", { level: 1, name: ruleName })).toBeVisible();
 });
