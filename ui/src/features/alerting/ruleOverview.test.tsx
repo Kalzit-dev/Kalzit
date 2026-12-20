@@ -311,3 +311,19 @@ describe("the overview of a rule on a phone (board Redesign089, frame 18)", () =
     expect(screen.queryByRole("region", { name: t("alerting.overview.actions") })).toBeNull();
   });
 });
+
+describe("a rule's editor address for someone who may not change rules (route table 19)", () => {
+  it("sends a viewer from /edit to the rule's overview", async () => {
+    const { location } = open("/alerting/rules/r1/edit", "viewer");
+    await waitFor(() => expect(location().pathname).toBe("/alerting/rules/r1"));
+    expect(await screen.findByRole("heading", { level: 1, name: RULE.name })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: t("alerting.editor.q.when") })).toBeNull();
+    expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull();
+  });
+
+  it("keeps an editor at /edit", async () => {
+    const { location } = open("/alerting/rules/r1/edit", "editor");
+    expect(await screen.findByRole("heading", { name: t("alerting.editor.q.when") })).toBeTruthy();
+    expect(location().pathname).toBe("/alerting/rules/r1/edit");
+  });
+});
