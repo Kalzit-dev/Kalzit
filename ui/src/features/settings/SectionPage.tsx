@@ -8,9 +8,10 @@ import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { useI18n } from "../../i18n/i18n";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
-import { AccountSections } from "../admin/account/AccountPage";
+import { AccountSections, ProfileCard } from "../admin/account/AccountPage";
 import {
   adminKeys,
   listOrgSettings,
@@ -310,6 +311,8 @@ function SectionBody({ section }: { section: SectionDef }) {
     case "profile":
       return (
         <div className="settings-profile">
+          <ProfileCard />
+          <LanguageRegionCard />
           <AccountSections />
         </div>
       );
