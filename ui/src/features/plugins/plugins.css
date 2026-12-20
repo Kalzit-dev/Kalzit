@@ -807,6 +807,14 @@
       min-width: 0;
     }
 
+    /*
+     * A switch as a value (the organization's Offered) starts where the other values start: its
+     * pointer frame is not pulled back past the value column on this side.
+     */
+    .plugins-table--stack td[data-label] > .settings-switch {
+      margin-inline-start: 0;
+    }
+
     /* A fingerprint breaks between its groups instead of running past the card. */
     .plugins-table--stack .plugins-mono {
       white-space: normal;
