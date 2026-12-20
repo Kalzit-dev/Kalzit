@@ -203,25 +203,18 @@
     "reason": "seed 2026-12-18 (M-19); 256 px x 32 px (\"Label\"), under 44 x 44 px (light)"
   },
   {
-    "page": "alert rule",
+    "page": "alert rule editor",
     "width": 360,
     "rule": "field-zoom",
     "element": "div.cm-content.cm-lineWrapping",
-    "reason": "seed 2026-12-18 (M-21); text of 13 px, under 16 px: iOS zooms in on focus (light)"
+    "reason": "seed 2026-12-18 (M-21), moved with the rule editor to its own address (Redesign089 step 12); text of 13 px, under 16 px: iOS zooms in on focus (light)"
   },
   {
-    "page": "alert rule",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.button.button--secondary",
-    "reason": "seed 2026-12-18 (M-19); 71 px x 32 px (\"Cancel\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "alert rule",
+    "page": "alert rule editor",
     "width": 360,
     "rule": "tap-target",
     "element": "details.query-editor__help > summary",
-    "reason": "seed 2026-12-18 (M-19); 57 px x 24 px (\"Macros\"), under 44 x 44 px (light)"
+    "reason": "seed 2026-12-18 (M-19), moved with the rule editor to its own address (Redesign089 step 12); 57 px x 24 px (\"Macros\"), under 44 x 44 px (light)"
   },
   {
     "page": "alert rules",
@@ -236,20 +229,6 @@
     "rule": "tap-target",
     "element": "a.tabs__tab.active",
     "reason": "seed 2026-12-18 (M-19); 75 px x 29 px (\"Rules3\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "alert rules",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.alert-filter",
-    "reason": "seed 2026-12-18 (M-19); 98 px x 26 px (\"No data1\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "alert rules",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.select.alert-shape-filter",
-    "reason": "seed 2026-12-18 (M-19); 160 px x 32 px (\"Shape\"), under 44 x 44 px (light)"
   },
   {
     "page": "analyses trash",
@@ -777,11 +756,11 @@
     "reason": "seed 2026-12-18 (M-19); 292 px x 36 px (\"Tooltip\"), under 44 x 44 px (light)"
   },
   {
-    "page": "notification policies",
+    "page": "new report preview",
     "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.alert-rule-name",
-    "reason": "seed 2026-12-18 (M-20); 60 px x 21 px (\"Standard\"), under 24 x 24 px (light)"
+    "rule": "tap-target",
+    "element": "a.button.button--secondary",
+    "reason": "M-19 (the kit's buttons are 32 px tall on a phone, as on the other pages): on the new report's preview page, which Redesign089 step 12 adds to the sweep; 328 px x 32 px (\"Back to the form\"), under 44 x 44 px (light)"
   },
   {
     "page": "organization plugins",
@@ -873,6 +852,13 @@
     "rule": "tap-target-tiny",
     "element": "th.prov-name > a",
     "reason": "seed 2026-12-18 (M-20); 73 px x 16 px (\"Aus Dateien\"), under 24 x 24 px (light)"
+  },
+  {
+    "page": "report preview",
+    "width": 360,
+    "rule": "tap-target",
+    "element": "a.button.button--secondary",
+    "reason": "M-19 (the kit's buttons are 32 px tall on a phone, as on the other pages): on the report preview page, which Redesign089 step 12 adds to the sweep; 142 px x 32 px (\"Open in a new tab\"), under 44 x 44 px (light)"
   },
   {
     "page": "role",

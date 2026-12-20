@@ -169,6 +169,22 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * A link that stands alone (in a notice's actions): a pointer target of 24 px, on a phone as
+   * tall as a finger needs.
+   */
+  .policy-tree__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+  }
+
+  @media (width < 48rem) {
+    .policy-tree__link {
+      min-block-size: var(--size-touch-target);
+    }
+  }
+
   /* On a phone a policy takes its lines one under the other, each fact after its name. */
   @media (width < 48rem) {
     .policy-tree__head {

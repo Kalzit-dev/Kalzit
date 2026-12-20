@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Api, fixturesDir, OWNER, regionDashboard, unique } from "./support/api";
+import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
 
@@ -75,7 +75,7 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
 
   // The preview (board Redesign089, frame 7): a page of the draft, drawn by the server with the
   // same renderer as a run, sending nothing.
-  await page.getByRole("link", { name: t("reports.preview"), exact: true }).click();
+  await page.getByRole("button", { name: t("reports.preview"), exact: true }).click();
   await expect(page).toHaveURL(/\/reports\/new\/preview/);
   await expect(page.getByText(/Nothing was sent\./)).toBeVisible({ timeout: 30_000 });
   const download = page.waitForEvent("download");
@@ -88,7 +88,7 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
   const open = page.getByRole("link", { name: t("reports.preview.open") });
   await expect(open).toHaveAttribute("href", /^blob:http/);
   await expect(open).toHaveAttribute("target", "_blank");
-  await page.getByRole("link", { name: t("reports.tab.settings"), exact: true }).click();
+  await page.getByRole("link", { name: t("reports.previewPage.back") }).click();
   await expect(page.getByLabel(t("reports.name"), { exact: true })).toHaveValue(name);
 
   await page
@@ -97,7 +97,8 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
     .click();
   await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByText(t("reports.rights.owner", { name: OWNER.name }))).toBeVisible();
+  // The report runs with its creator's rights; for the creator the form says "your rights".
+  await expect(page.getByText(t("reports.rights.yours"), { exact: false })).toBeVisible();
 
   // Without a mail server nothing can be sent, and the page says so.
   await expect(page.getByRole("heading", { name: t("reports.noMail.title") })).toBeVisible();

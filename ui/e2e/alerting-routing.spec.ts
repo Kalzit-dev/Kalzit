@@ -82,7 +82,7 @@ test("an admin adds a policy, reorders the tree by keyboard and checks a way", {
   await page.getByRole("checkbox", { name: new RegExp(pointName) }).check();
   await page
     .getByRole("region", { name: t("common.saveBar.label") })
-    .getByRole("button", { name: t("common.saveBar.save") })
+    .getByRole("button", { name: t("alerting.policies.create") })
     .click();
   await expect(page).toHaveURL(/\/alerting\/policies\/[^/]+$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();

@@ -149,6 +149,12 @@
       min-block-size: var(--size-touch-target);
     }
 
+    .report-form .alert-filter {
+      justify-content: center;
+      min-block-size: var(--size-touch-target);
+      min-inline-size: var(--size-touch-target);
+    }
+
     .report-chip .alert-chip__remove {
       min-block-size: var(--size-touch-target);
       min-inline-size: var(--size-touch-target);

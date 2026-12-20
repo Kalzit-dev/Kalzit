@@ -67,7 +67,11 @@ export function SaveBar({
     >
       <p className="save-bar__text">
         {changes.length === 0
-          ? null
+          ? // A new item: nothing changed yet, nothing kept yet (and the bar is not a lone button
+            // in a frame on a phone).
+            always
+            ? t("common.saveBar.new")
+            : null
           : changes.length === 1
             ? t("common.saveBar.one", { fields })
             : t("common.saveBar.many", { count: changes.length, fields })}

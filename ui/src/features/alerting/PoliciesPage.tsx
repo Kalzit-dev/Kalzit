@@ -42,6 +42,7 @@ import {
 import { alertingErrorText } from "./reasons";
 import type { PoliciesSearch } from "./routes";
 import { AlertingLayout, useAlerting } from "./shared";
+import "./policyTree.css";
 
 const MOVED: Record<Move | "drag", MessageKey> = {
   up: "alerting.policies.moved.up",
@@ -319,7 +320,11 @@ export function PoliciesPage() {
                 tone="warning"
                 actions={
                   canContacts ? (
-                    <Link to="/alerting/policies/$policyId" params={{ policyId: root.policy.id }}>
+                    <Link
+                      to="/alerting/policies/$policyId"
+                      params={{ policyId: root.policy.id }}
+                      className="policy-tree__link"
+                    >
                       {t("alerting.policies.pickContact")}
                     </Link>
                   ) : undefined

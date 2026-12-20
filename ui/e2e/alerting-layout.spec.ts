@@ -178,7 +178,7 @@ const LISTS: ListPage[] = [
 ];
 
 /** Frames that may scroll sideways when they must; on these pages none has to. */
-const FRAMES = ".table-scroll, .alert-table-wrap, .policy-tree";
+const FRAMES = ".alert-table-wrap, .policy-tree";
 
 async function expectListFits(page: Page): Promise<void> {
   const overflow = await findOverflow(page);
@@ -249,9 +249,20 @@ for (const variant of [
           await signInOwner(page, variant.language);
           await page.clock.setFixedTime(silenceEnds - moment.before);
           await page.goto("/alerting");
-          const row = page
-            .getByRole("row")
-            .filter({ has: page.getByRole("link", { name: ruleName }) });
+          const link = page.getByRole("link", { name: ruleName });
+          if (viewport.width < 768) {
+            // On a phone the rule is a list item of two lines (frame 18): the end of the silence
+            // stands, short, in front of the sentence.
+            const item = page.getByRole("listitem").filter({ has: link });
+            const silenced = t("alerting.rules.silencedUntil", { at: "" }, variant.language);
+            await expect(item.locator(".rule-list__sub").last()).toContainText(silenced.trim());
+            await expect(item.locator(".rule-list__sub").last()).toHaveText(
+              new RegExp(moment.says.source.replace(/\$$/, " · ")),
+            );
+            await expectListFits(page);
+            return;
+          }
+          const row = page.getByRole("row").filter({ has: link });
           // Short on screen; the full moment, with its time, is what a screen reader reads.
           const line = row.locator(".rule-list__sub:has(time)").first();
           await expect(line.locator("time")).toHaveText(moment.says);
@@ -304,7 +315,7 @@ for (const viewport of [
       await signInOwner(page, "de");
       await page.goto("/alerting/policies");
       await expect(page.getByRole("treeitem", { name: ownPolicyName, exact: true })).toBeVisible();
-      // "Gebündelt nach alertname · erste Nachricht nach 1 min, weitere alle 10 min, Wiederholung
+      // "Gebündelt nach Regel · erste Nachricht nach 1 min, weitere alle 10 min, Wiederholung
       // alle 2 h": every value named, never a bare number under a heading.
       const name = (key: "wait" | "interval" | "repeat") =>
         t(`alerting.policyTree.${key}`, { time: "" }, "de").trim();
@@ -312,7 +323,14 @@ for (const viewport of [
       for (const key of ["wait", "interval", "repeat"] as const) {
         expect(own).toContain(name(key));
       }
-      expect(own).toContain("alertname");
+      // Grouped by the rule's name, which the tree says as a word ("Regel"), not as alertname.
+      expect(own).toContain(
+        t(
+          "alerting.policyTree.groupBy",
+          { labels: t("alerting.policyTree.rule", {}, "de") },
+          "de",
+        ).replace(/^./, (c) => c.toLocaleUpperCase()),
+      );
       // The policy that sets nothing itself says once whose times it takes.
       const root = (
         (await (await owner.context.get(org("/alerting/policies"))).json()) as {

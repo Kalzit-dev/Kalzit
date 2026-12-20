@@ -625,7 +625,11 @@ function Recent({
       title={t("alerting.overview.recent")}
       titleAs="h2"
       headerEnd={
-        <Link to="/alerting/rules/$ruleId/history" params={{ ruleId: rule.id }}>
+        <Link
+          to="/alerting/rules/$ruleId/history"
+          params={{ ruleId: rule.id }}
+          className="rule-overview__link"
+        >
           {t("alerting.overview.allHistory")}
         </Link>
       }

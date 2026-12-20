@@ -399,81 +399,81 @@
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "alert rules",
-    "width": 1280,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "alert rules",
+    "page": "alert rule editor",
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
-    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "alert rules",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "alert rules",
-    "width": 1500,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "alert rules",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "alert rules",
-    "width": 2560,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "alert rules",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "alert rules",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "alert rules",
+    "page": "alert rule editor",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
-    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "alert rules",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab.active starts 12 px right of the text p.alert-hint (light)"
-  },
-  {
-    "page": "alert rules",
+    "page": "alert rule editor",
     "width": 900,
     "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "alert rule history",
+    "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "alert rule history",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "alert rule history",
+    "width": 900,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "alert rules",
+    "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "alert rules",
+    "width": 1280,
+    "rule": "scroll-in-scroll",
+    "element": "div.shell > main.shell__main",
+    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "alert rules",
+    "width": 1500,
+    "rule": "scroll-in-scroll",
+    "element": "div.shell > main.shell__main",
+    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "alert rules",
+    "width": 2560,
+    "rule": "scroll-in-scroll",
+    "element": "div.shell > main.shell__main",
+    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
+  },
+  {
+    "page": "alert rules",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
     "page": "alert rules",
@@ -1162,60 +1162,39 @@
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
-    "page": "contact points",
-    "width": 1280,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "contact points",
+    "page": "contact point",
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
-    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "contact points",
-    "width": 1500,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "contact points",
-    "width": 2560,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "contact points",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "contact points",
+    "page": "contact point",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
-    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "contact points",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab starts 12 px right of the text p.alert-hint (light)"
-  },
-  {
-    "page": "contact points",
+    "page": "contact point",
     "width": 900,
     "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "contact points",
+    "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "contact points",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
     "page": "contact points",
@@ -3493,6 +3472,27 @@
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
+    "page": "new contact point",
+    "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "new contact point",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "new contact point",
+    "width": 900,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
     "page": "new data source form",
     "width": 1280,
     "rule": "edge-misaligned",
@@ -3822,60 +3822,39 @@
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
-    "page": "notification policies",
-    "width": 1280,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "notification policies",
+    "page": "new report preview",
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
-    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "notification policies",
-    "width": 1500,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "notification policies",
-    "width": 2560,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "notification policies",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "notification policies",
+    "page": "new report preview",
     "width": 360,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
-    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "notification policies",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab starts 12 px right of the text p.alert-hint (light)"
-  },
-  {
-    "page": "notification policies",
+    "page": "new report preview",
     "width": 900,
     "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "notification policies",
+    "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "notification policies",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
     "page": "notification policies",
@@ -5824,32 +5803,32 @@
     "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
+    "page": "report preview",
+    "width": 1280,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "report preview",
+    "width": 360,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
+    "page": "report preview",
+    "width": 900,
+    "rule": "edge-misaligned",
+    "element": "nav.shell__nav > section.shell__pins",
+    "reason": "seed 2026-12-15 (GS-26), on the pages Redesign089 step 12 adds to the sweep; button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
+  },
+  {
     "page": "report runs",
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "report runs",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "report runs",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "report runs",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "report runs",
@@ -5866,60 +5845,11 @@
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
   },
   {
-    "page": "report runs",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
     "page": "reports",
     "width": 1280,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "reports",
-    "width": 1280,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-15 (GS-23); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "reports",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "reports",
-    "width": 1500,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-15 (GS-23); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "reports",
-    "width": 1500,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
-  },
-  {
-    "page": "reports",
-    "width": 2560,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-15 (GS-23); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "reports",
-    "width": 2560,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "reports",
@@ -5930,38 +5860,10 @@
   },
   {
     "page": "reports",
-    "width": 360,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-15 (GS-23); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "reports",
-    "width": 390,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); the focus ring leaves out svg.icon beside it: left (20 px) (light)"
-  },
-  {
-    "page": "reports",
     "width": 900,
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "reports",
-    "width": 900,
-    "rule": "ring-partial",
-    "element": "label.alert-search.report-search > input.input",
-    "reason": "seed 2026-12-15 (GS-23); the focus ring leaves out svg.icon beside it: left (20 px)"
-  },
-  {
-    "page": "reports",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.shell > main.shell__main",
-    "reason": "seed 2026-12-15 (GS-36); lets a visually hidden text (div.ai-card__head > span.visually-hidden) be placed against the page outside it: as its content grows, they make the page scroll too"
   },
   {
     "page": "role",
@@ -9082,36 +8984,8 @@
     "page": "silences",
     "width": 1280,
     "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "silences",
-    "width": 1280,
-    "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "silences",
-    "width": 1500,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "silences",
-    "width": 2560,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
-  },
-  {
-    "page": "silences",
-    "width": 360,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
   },
   {
     "page": "silences",
@@ -9119,20 +8993,6 @@
     "rule": "edge-misaligned",
     "element": "nav.shell__nav > section.shell__pins",
     "reason": "seed 2026-12-15 (GS-26); button.shell__pin-add starts 8 px left of the text h2.shell__group-heading"
-  },
-  {
-    "page": "silences",
-    "width": 390,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a.tabs__tab starts 12 px right of the text p.alert-hint (light)"
-  },
-  {
-    "page": "silences",
-    "width": 900,
-    "rule": "edge-misaligned",
-    "element": "div.shell__content > div.page",
-    "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
   },
   {
     "page": "silences",

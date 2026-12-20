@@ -38,6 +38,10 @@ describe("SaveBar", () => {
     render(<SaveBar changes={[]} always saveLabel="Bericht anlegen" onSave={() => undefined} />);
     expect(screen.getByRole("button", { name: "Bericht anlegen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Verwerfen" })).toBeNull();
+    // It says that the item is not kept yet, so on a phone the button does not stand alone.
+    expect(screen.getByRole("region", { name: "Speichern" }).textContent).toContain(
+      "Neu, noch nicht gespeichert.",
+    );
   });
 
   it("holds a second save while saving, and marks a phone-only action", () => {
