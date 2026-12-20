@@ -79,9 +79,10 @@ describe("settings shell", () => {
 
   it("names no section in the trail that the person may not open", async () => {
     await openAdmin("/admin/server/general", { isServerAdmin: false, permissions: [] });
-    const trail = await screen.findByRole("navigation", { name: "Breadcrumbs" });
-    expect(within(trail).getByText("Administration")).toBeTruthy();
-    expect(within(trail).queryByText("General")).toBeNull();
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeTruthy();
+    // Nor Verwaltung, which they may not open either (#618 review, L3): no trail at all.
+    expect(screen.queryByRole("navigation", { name: "Breadcrumbs" })).toBeNull();
+    expect(screen.queryByText("General")).toBeNull();
   });
 
   it("refuses server sections to members, with no section list of the administration", async () => {
