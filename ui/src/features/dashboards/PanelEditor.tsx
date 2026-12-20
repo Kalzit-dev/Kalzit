@@ -1467,7 +1467,7 @@ const PREVIEW_MIN = 160;
  * (panelEditor.css); the main area around it scrolls only in a window lower than the editor's
  * least height.
  */
-const LOWER_PANE_NESTED =
+const EDITOR_PANE_NESTED =
   "the editor fills the window and each pane scrolls on its own; the main area scrolls only in a window lower than the editor's least height";
 const FOLDED_OPTIONS_FILL =
   "the folded options pane is a rail as tall as the editor, holding the button that unfolds it";
@@ -1570,7 +1570,12 @@ function EditorSplits({
             <Icon name="sidebar" />
           </button>
         </div>
-        <div className="options-pane__body" id={`${idPrefix}-options-body`} hidden={collapsed}>
+        <div
+          className="options-pane__body"
+          id={`${idPrefix}-options-body`}
+          hidden={collapsed}
+          data-scroll-nested={EDITOR_PANE_NESTED}
+        >
           {options}
         </div>
       </section>
@@ -1638,7 +1643,7 @@ function LowerPane({
       {/* Both stay mounted, so switching tabs keeps the query editors and their undo history. */}
       <div
         className="lower-pane__panel"
-        data-scroll-nested={LOWER_PANE_NESTED}
+        data-scroll-nested={EDITOR_PANE_NESTED}
         role="tabpanel"
         id={`${idPrefix}-queries`}
         aria-labelledby={`${idPrefix}-queries-tab`}
@@ -1649,7 +1654,7 @@ function LowerPane({
       </div>
       <div
         className="lower-pane__panel"
-        data-scroll-nested={LOWER_PANE_NESTED}
+        data-scroll-nested={EDITOR_PANE_NESTED}
         role="tabpanel"
         id={`${idPrefix}-steps`}
         aria-labelledby={`${idPrefix}-steps-tab`}
