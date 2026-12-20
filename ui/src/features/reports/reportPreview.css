@@ -123,6 +123,20 @@
     margin-block-start: var(--space-3);
   }
 
+  .report-preview-page__back {
+    display: flex;
+  }
+
+  /* On a phone the links and buttons here are the touch target high: the row is, and its
+     buttons stretch to it (the kit's own phone size is M-19, #722). */
+  @media (width < 48rem) {
+    .report-preview-page__back,
+    .report-preview-page__actions {
+      align-items: stretch;
+      min-block-size: var(--size-touch-target);
+    }
+  }
+
   @media (max-width: 64rem) {
     .report-preview-page__layout {
       grid-template-columns: minmax(0, 1fr);

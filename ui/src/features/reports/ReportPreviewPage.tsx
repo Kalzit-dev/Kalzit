@@ -89,9 +89,11 @@ export function NewReportPreviewPage() {
         { label: title },
       ]}
       actions={
-        <Link to="/reports/new" className={buttonClass({})}>
-          {t("reports.previewPage.back")}
-        </Link>
+        <span className="report-preview-page__back">
+          <Link to="/reports/new" className={buttonClass({})}>
+            {t("reports.previewPage.back")}
+          </Link>
+        </span>
       }
     >
       {kept === undefined ? (

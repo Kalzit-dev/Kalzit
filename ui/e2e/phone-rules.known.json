@@ -756,13 +756,6 @@
     "reason": "seed 2026-12-18 (M-19); 292 px x 36 px (\"Tooltip\"), under 44 x 44 px (light)"
   },
   {
-    "page": "new report preview",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.button.button--secondary",
-    "reason": "M-19 (the kit's buttons are 32 px tall on a phone, as on the other pages): on the new report's preview page, which Redesign089 step 12 adds to the sweep; 328 px x 32 px (\"Back to the form\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "organization plugins",
     "width": 360,
     "rule": "table-sideways",
@@ -852,13 +845,6 @@
     "rule": "tap-target-tiny",
     "element": "th.prov-name > a",
     "reason": "seed 2026-12-18 (M-20); 73 px x 16 px (\"Aus Dateien\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "report preview",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.button.button--secondary",
-    "reason": "M-19 (the kit's buttons are 32 px tall on a phone, as on the other pages): on the report preview page, which Redesign089 step 12 adds to the sweep; 142 px x 32 px (\"Open in a new tab\"), under 44 x 44 px (light)"
   },
   {
     "page": "role",
