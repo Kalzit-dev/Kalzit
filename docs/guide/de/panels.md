@@ -78,7 +78,7 @@ Unter **Farben** wählst du das **Farbschema**:
 | Palette (Kalzit-Standard) | Eine Palettenfarbe je Reihe, in der Reihenfolge der Reihen |
 | Einzelfarbe | Dieselbe Farbe für jede Reihe |
 | Nach Schwellenwert | Linien und Werte nehmen die Farbe der Schwellenwert-Stufe, in der ihr Wert liegt |
-| Verlauf grün-gelb-rot, blau, grau | Ein Verlauf von der ersten Reihe bis zur letzten |
+| Verlauf Grün-Gelb-Rot, Blauverlauf, Grauverlauf | Ein Verlauf von der ersten Reihe bis zur letzten |
 
 Wähle für jede Reihe (die ersten paar; den Rest über **Abweichungen je Feld**) eine Farbe, eine
 Linienart und eine Deckkraft. Eine Farbe ist eine Palettenfarbe, ein Ton (In Ordnung, Warnung, Kritisch,
@@ -104,7 +104,7 @@ Reihe), **Namen der Reihen** (Label-Namen in doppelten geschweiften Klammern, et
 
 Die Werte der Legende werden über den sichtbaren Zeitraum gerechnet: Letzter, Min, Max, Mittel,
 Summe; Erster, Differenz, Änderung in %, Spanne; Median, jedes Perzentil (p1 bis p99),
-Standardabweichung, Varianz; Anzahl, Eindeutige Werte, Lücken; und Letzter oder Erster als Zeile
+Standardabweichung, Varianz; Anzahl, Verschiedene Werte, Lücken; und Letzter oder Erster als Zeile
 (genau die jüngste oder älteste Zeile, leer bei einer Lücke) und Zeitpunkt des Max. Letzter und
 Erster überspringen Lücken. Die Liste zeigt die ersten zwei, die Tabelle jeden als Spalte und sortiert
 per Klick auf den Spaltenkopf.
@@ -185,15 +185,15 @@ setzt** eine Dashboard-Variable auf den Wert der Zeile in der **Spalte für die 
 Name, den die Kopfzeile zeigt, oder der Feldname; leer nimmt die erste Spalte); diese Zelle wird
 zu einer Schaltfläche, sodass auch die Tastatur sie erreicht.
 
-**Fußzeile** fügt unten eine Zeile an, die beim Scrollen stehen bleibt: eine Rechnung je Spalte,
-etwa **Summe**, **Mittel**, **Anzahl** (als „4 von 2.000 Zeilen“), **Min**, **Max**, **Median**,
+**Fußzeile** fügt unten eine Zeile an, die beim Scrollen stehen bleibt: eine Berechnung je Spalte,
+etwa **Summe**, **Mittelwert**, **Anzahl** (als „4 von 2.000 Zeilen“), **Min**, **Max**, **Median**,
 **p95** oder **Erster** und **Letzter** (die leere Zellen überspringen; **Erste Zeile** und
-**Letzte Zeile** nicht). **Alle Zahlenspalten** setzt eine Rechnung für jede Zahlenspalte, **Je
+**Letzte Zeile** nicht). **Alle Zahlenspalten** setzt eine Berechnung für jede Zahlenspalte, **Je
 Spalte** setzt oder ändert sie für eine Spalte. **Rechnet über** alle Zeilen der Abfrage oder nur
 die Zeilen, die die Spaltenfilter behalten; eine Zeile unter der Tabelle sagt immer, worüber,
 und „über die geladenen N Zeilen“, wenn das Zeilenlimit der Abfrage die Antwort gekürzt hat.
-Summe, Mittel und Perzentile tragen die Einheit der Spalte; Anzahlen und die Varianz sind reine
-Zahlen. Importierte Grafana-Tabellen behalten die erste Rechnung ihrer Fußzeile; wo Grafana anders
+Summe, Mittelwert und Perzentile tragen die Einheit der Spalte; Anzahlen und die Varianz sind reine
+Zahlen. Importierte Grafana-Tabellen behalten die erste Berechnung ihrer Fußzeile; wo Grafana anders
 rechnet (seine Differenz für Zähler, die Streuung der Grundgesamtheit, eine Zeilenzahl), sagt es
 der Import-Bericht.
 
@@ -225,7 +225,7 @@ Anzahl nach der Datenmenge), **Klassenbreite**, **Alle Felder zusammen zählen**
 
 Zwei Zahlfelder gegeneinander, ein Punkt je Zeile: Warenkorb gegen Lieferzeit, Preis gegen
 Losgröße. **Zuordnung**: **Automatisch** nimmt das erste Zahlfeld als X und jedes weitere als
-Y-Reihe; **Von Hand** nimmt das **X-Feld** und **Y-Feld**, das du wählst. **Serie je Wert von**
+Y-Reihe; **Von Hand** nimmt das **X-Feld** und **Y-Feld**, das du wählst. **Reihe je Wert von**
 einem Feld gibt jedem Wert eine eigene Farbe, bis 8; weitere Werte fasst Kalzit als **Weitere**
 zusammen. **Größe nach** einem Zahlfeld skaliert die Punkte zwischen **Punktgröße von** und
 **bis**; **Farbe nach** einem Zahlfeld färbt sie von hell nach dunkel, mit der Skala über dem
@@ -368,7 +368,7 @@ Die Optionen sind wie im Panel-Editor gruppiert:
 
 - **Knoten**: **Property für den Knotennamen**; **Farbe nach** Label (mit **Farbe und Form je
   Label**: eine Palettenfarbe und eine Form für jedes Label), Property (eine Zahl entlang eines
-  **Farbschemas**: Verlauf blau, grün-gelb-rot oder grau, mit einem automatischen oder festen
+  **Farbschemas**: Blauverlauf, Verlauf Grün-Gelb-Rot oder Grauverlauf, mit einem automatischen oder festen
   **Bereich**; oder **Nach Wert (Text)**, eine Palettenfarbe je Wert; Knoten ohne die Property
   sind grau), Community oder Komponente (Communities werden im Browser bis 2.000 Knoten berechnet;
   darüber berechnet sie eine Neo4j-Quelle mit GDS oder eine Memgraph-Quelle mit MAGE, wenn du die
@@ -427,9 +427,9 @@ sie beim nächsten Speichern als Aktionen.
 ### Verknüpfte Panels
 
 Die Panels eines Dashboards können sich eine Auswahl weitergeben (**Verknüpfte Panels** im
-Panel-Editor). **Auswahl geben** gibt weiter, was du in diesem Panel auswählst: Knoten in einem
+Panel-Editor). **Auswahl weitergeben** gibt weiter, was du in diesem Panel auswählst: Knoten in einem
 Graphen, Zeilen in einer Tabelle (Klick, Strg oder Cmd für mehrere, Umschalt für einen Block, oder
-die Kästchen), Balken in einem Balkendiagramm. **Auswahl annehmen** lässt dieses Panel der Auswahl
+die Kästchen), Balken in einem Balkendiagramm. **Auswahl übernehmen** lässt dieses Panel der Auswahl
 eines anderen folgen: Eine Tabelle oder ein Diagramm behält nur ihre geladenen Zeilen mit einem
 ausgewählten Wert, darüber **Auswahl** und „6 von 15 Zeilen · gefiltert durch die Auswahl in …“;
 ein Graph markiert die passenden Knoten (der Rest wird blass) und behält seine eigene Auswahl, mit
@@ -452,7 +452,7 @@ Grundlage oben (Farbe nach Label, Größe nach Grad, Form je Label), die überal
 das Ziel setzt. Jede Regel liest sich als Satz: wann, für welches Label oder welchen Kantentyp,
 dann was.
 
-- **Wann**: **Immer**; eine **Bedingung** auf einer Property (Zahlen: gleich, kleiner, größer, im
+- **Wenn**: **Immer**; eine **Bedingung** auf einer Property (Zahlen: gleich, kleiner, größer, im
   Bereich, vorhanden; Text: gleich, enthält, beginnt mit, vorhanden, ohne Groß- und
   Kleinschreibung, außer **Groß- und Kleinschreibung beachten** ist an; Datum: am, vor, nach,
   zwischen, in den letzten N Tagen; Wahrheitswerte: ist wahr, ist falsch); oder **Je eindeutigem
@@ -540,7 +540,7 @@ einem kurzen Satz dazu, was es tut oder warum es für dieses Ergebnis nicht geht
 um die gewählten Knoten oder, wenn nichts gewählt ist, um den Knoten mit den meisten Kanten),
 **Kreis**, **Raster**, **Koordinaten** (zwei Zahl-Properties oder eine `point`-Property), **Karte**
 (Knoten an ihrem Ort auf derselben Karte wie im Karten-Panel, nach einem `point` oder nach
-**Breite** und **Länge**, ohne Wahl an Namen wie `lat` und `lon` gefunden; Ziehen verschiebt die
+**Breitengrad** und **Längengrad**, ohne Wahl an Namen wie `lat` und `lon` gefunden; Ziehen verschiebt die
 Karte, nicht einen Knoten, und die Stilregeln gelten wie überall) und **Zeitachse** (Knoten nach
 einer Zeit-Property, eine Bahn je Label oder eine für alle). Kreis und
 Raster ordnen die Knoten nach Label, Name oder Anzahl der Kanten. Alle Layouts rechnen in einem

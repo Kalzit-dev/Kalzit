@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
-import { WIDE_QUERY } from "../shell/sidebarState";
+import { WIDE_QUERY } from "../styles/breakpoints";
 
 /**
  * jsdom has no matchMedia, so the shell assumes the wide column layout. This answers the shell's

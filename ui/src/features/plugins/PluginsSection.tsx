@@ -5,6 +5,8 @@ import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { STACK_ROLES } from "../../components/stackTable";
+import { useTabsFit } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
 import { listKeys, type Plugin, type PluginList, pluginKeys } from "./api";
@@ -18,6 +20,7 @@ import {
   PluginMark,
   PluginStatusLabel,
   PublisherBadge,
+  ROW_HEADER,
   SignatureLabel,
   TableScroll,
   UnsignedBanner,
@@ -96,6 +99,12 @@ export function PluginsSection() {
     });
   }
 
+  const fit = useTabsFit({
+    label: t("plugins.tabs"),
+    value: tab,
+    items: PLUGIN_TABS.map((name) => ({ key: name, label: t(TAB_LABEL[name]) })),
+    onChange: (key) => choose(key as PluginTab),
+  });
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     const index = PLUGIN_TABS.indexOf(tab);
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -120,7 +129,13 @@ export function PluginsSection() {
         onTurnOff={() => hostSwitch.mutate({ allowUnsigned: false })}
       />
       <div className="plugins__bar">
-        <div className="tabs" role="tablist" aria-label={t("plugins.tabs")} onKeyDown={onTabKey}>
+        <div
+          className="tabs"
+          role="tablist"
+          aria-label={t("plugins.tabs")}
+          onKeyDown={onTabKey}
+          {...fit.row}
+        >
           {PLUGIN_TABS.map((name) => (
             <button
               key={name}
@@ -148,6 +163,7 @@ export function PluginsSection() {
             </button>
           ))}
         </div>
+        {fit.select}
         <Link
           to="/admin/server/audit"
           search={{ action: "plugins." }}
@@ -408,21 +424,33 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
           </div>
         ) : (
           <TableScroll title={t("plugins.table.label")}>
-            <table className="plugins-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t("plugins.column.plugin")}</th>
-                  <th scope="col">{t("plugins.column.kind")}</th>
-                  <th scope="col">{t("plugins.column.publisher")}</th>
-                  <th scope="col">{t("plugins.column.version")}</th>
-                  <th scope="col">{t("plugins.column.permissions")}</th>
-                  <th scope="col">{t("plugins.column.status")}</th>
-                  <th scope="col" className="plugins-table__actions">
+            <table className="plugins-table plugins-table--stack" {...STACK_ROLES.table}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.column.plugin")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.column.kind")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.column.publisher")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.column.version")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.column.permissions")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.column.status")}
+                  </th>
+                  <th scope="col" className="plugins-table__actions" {...STACK_ROLES.columnheader}>
                     <span className="visually-hidden">{t("plugins.column.actions")}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody {...STACK_ROLES.rowgroup}>
                 {shown.map((plugin) => (
                   <PluginRow key={plugin.id} plugin={plugin} now={now} />
                 ))}
@@ -440,8 +468,8 @@ function PluginRow({ plugin, now }: { plugin: Plugin; now: number }) {
   const { t } = useI18n();
   const permissions = plugin.permissions;
   return (
-    <tr>
-      <th scope="row">
+    <tr {...STACK_ROLES.row}>
+      <th scope="row" {...ROW_HEADER}>
         <span className="plugins-name">
           <PluginMark name={plugin.name} />
           <span className="plugins-name__text">
@@ -456,16 +484,16 @@ function PluginRow({ plugin, now }: { plugin: Plugin; now: number }) {
           </span>
         </span>
       </th>
-      <td>
+      <td data-label={t("plugins.column.kind")} {...STACK_ROLES.cell}>
         <span className="plugins-chip">{t(kindLabel(plugin.kind))}</span>
       </td>
-      <td>
+      <td data-label={t("plugins.column.publisher")} {...STACK_ROLES.cell}>
         <span className="plugins-stack">
           <PublisherBadge publisher={plugin.publisher} />
           <SignatureLabel plugin={plugin} />
         </span>
       </td>
-      <td>
+      <td data-label={t("plugins.column.version")} {...STACK_ROLES.cell}>
         <span className="plugins-stack">
           <span className="plugins-mono">{plugin.version}</span>
           {plugin.pending === undefined ? null : (
@@ -475,7 +503,7 @@ function PluginRow({ plugin, now }: { plugin: Plugin; now: number }) {
           )}
         </span>
       </td>
-      <td>
+      <td data-label={t("plugins.column.permissions")} {...STACK_ROLES.cell}>
         {permissions.length === 0 ? (
           <span className="plugins-muted">{t("plugins.permission.none")}</span>
         ) : (
@@ -493,10 +521,10 @@ function PluginRow({ plugin, now }: { plugin: Plugin; now: number }) {
           </span>
         ) : null}
       </td>
-      <td>
+      <td data-label={t("plugins.column.status")} {...STACK_ROLES.cell}>
         <PluginStatusLabel plugin={plugin} now={now} />
       </td>
-      <td className="plugins-table__actions">
+      <td className="plugins-table__actions" {...STACK_ROLES.cell}>
         <Link
           to="/admin/server/plugins/$pluginId"
           params={{ pluginId: plugin.id }}

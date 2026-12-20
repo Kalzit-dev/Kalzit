@@ -1,6 +1,6 @@
 @layer shell {
   /* Notifications (toast.css): next to the sidebar the stack stands over the content's middle. */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .shell > .toaster {
       inset-inline-start: var(--sidebar-width);
     }
@@ -446,7 +446,7 @@
     gap: var(--space-1);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .palette__backdrop {
       padding: 0;
     }
@@ -1057,7 +1057,7 @@
    * box holds at its scroll container's padding edge, so the bar keeps the room in its own
    * padding and needs no margin to reach the window's top.
    */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .top-bar {
       margin-block-start: 0;
     }
@@ -1072,7 +1072,7 @@
    * button, the mark, the page's title, the search and the account. Its buttons are tap targets
    * of 44 px, the bar itself 48 px high below the device's safe area.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .top-bar {
       gap: 0;
       min-height: calc(var(--space-12) + env(safe-area-inset-top));
@@ -1201,7 +1201,7 @@
     background: var(--bg);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .top-bar__search {
       flex: none;
       justify-content: center;
@@ -1943,7 +1943,7 @@
     display: none;
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     /* Open, the drawer (components.css) is in view; after the peek above, so it wins in focus
        mode too. */
     .shell[data-drawer="open"] > .shell__sidebar {
@@ -2026,7 +2026,7 @@
   }
 
   /* Opening glides in, closing a little quicker; with reduced motion it simply appears. */
-  @media (max-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
     .shell__sidebar {
       transition:
         translate var(--duration-fast) ease-in,
@@ -2054,7 +2054,7 @@
    * Windows contrast themes: a solid veil. The drawer's edge is its own border (components.css),
    * which the system draws in its text color, and the system drops the shadow.
    */
-  @media (max-width: 48rem) and (forced-colors: active) {
+  @media (width < 48rem) and (forced-colors: active) {
     .shell__scrim {
       background: Canvas;
     }

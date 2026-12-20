@@ -9,6 +9,7 @@ import { Hint } from "../../components/Hint";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
+import { isPhone } from "../../styles/breakpoints";
 import { errorMessage } from "../dashboards/ui/errors";
 import { countInSchema, fetchGraphSchema, graphSchemaQuery } from "./api";
 import { KIND_TEXT } from "./ElementPanel";
@@ -48,11 +49,7 @@ export function GraphSchemaView({ orgId, datasource, onUseLabel }: GraphSchemaVi
   const id = useId();
   const client = useQueryClient();
   const schema = useQuery(graphSchemaQuery(orgId, datasource.id));
-  const [view, setView] = useState<"graph" | "list">(() =>
-    typeof window !== "undefined" && window.matchMedia?.("(width < 48rem)").matches === true
-      ? "list"
-      : "graph",
-  );
+  const [view, setView] = useState<"graph" | "list">(() => (isPhone() ? "list" : "graph"));
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<string, number | "busy" | "failed">>({});

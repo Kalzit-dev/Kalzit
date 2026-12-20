@@ -13,10 +13,13 @@ import "../help.css";
 export function Tip({
   tip,
   words,
+  keyboardOnly = false,
   children,
 }: {
   tip: TipState;
   words?: { dismiss: string; turnOff: string };
+  /** A tip about keys only: left out on a touch screen without a keyboard pointer (D10). */
+  keyboardOnly?: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -25,7 +28,11 @@ export function Tip({
   }
   return (
     // A note, not a landmark: it belongs to the work beside it.
-    <div className="help-tip" role="note" aria-label={t("help.tip.label")}>
+    <div
+      className={keyboardOnly ? "help-tip keyboard-only" : "help-tip"}
+      role="note"
+      aria-label={t("help.tip.label")}
+    >
       <Icon name="help" />
       <p className="help-tip__text">
         <span className="help-tip__lead">{t("help.tip.lead")}</span> {children}

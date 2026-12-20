@@ -507,7 +507,7 @@ describe("Share dialog", () => {
       ),
     ).toBeTruthy();
     expect(de("sharing.snapshot.noResultMany", { count: 2, names: "A, ohne Titel" })).toBe(
-      "2 Panels haben gerade kein Ergebnis: A, ohne Titel. Beim Erstellen fragt der Snapshot alle Panels neu ab; was dann immer noch keins hat, bleibt im Snapshot ohne.",
+      "2 Panels haben gerade kein Ergebnis: A, ohne Titel. Beim Erstellen fragt der Snapshot alle Panels neu ab; was dann immer noch keins hat, bleibt im Snapshot leer.",
     );
   });
 

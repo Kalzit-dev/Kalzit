@@ -49,7 +49,7 @@
    * and the level above it small on the line over it, as a link. The levels above that stay on
    * wider windows; a parent that is no link is left out.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .breadcrumbs__list {
       display: grid;
       grid-template-columns: minmax(0, 1fr);

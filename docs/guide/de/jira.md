@@ -19,7 +19,7 @@ Lege unter **Datenquellen** > **Datenquelle hinzufügen** eine Quelle der Art **
 | Wo läuft dein Jira? | **Jira Cloud** (Adressen auf `.atlassian.net`) oder **Data Center / Server** |
 | Adresse | Die Adresse, unter der du Jira öffnest, mit Kontextpfad, falls es einen hat (`https://intern.example/jira`); einfaches `http` funktioniert auch, mit dem Hinweis, dass das Token unverschlüsselt übertragen wird |
 | E-Mail des Jira-Kontos, API-Token | Cloud: die E-Mail des Kontos und ein API-Token aus deinem Atlassian-Konto (**Sicherheit** > **API-Token**); das Passwort funktioniert nicht |
-| API-Token mit Bereichen | Cloud: an für ein Token mit Bereichen. Es braucht `read:jira-work` und `read:jira-user`, für Sprints dazu `read:board-scope:jira-software` und `read:sprint:jira-software`. Solche Tokens funktionieren nur über die API-Adresse von Atlassian; Kalzit schickt seine Anfragen dann an `api.atlassian.com` mit der Cloud-ID deiner Jira-Instanz |
+| API-Token mit Geltungsbereichen | Cloud: an für ein Token mit Geltungsbereichen. Es braucht `read:jira-work` und `read:jira-user`, für Sprints dazu `read:board-scope:jira-software` und `read:sprint:jira-software`. Solche Tokens funktionieren nur über die API-Adresse von Atlassian; Kalzit schickt seine Anfragen dann an `api.atlassian.com` mit der Cloud-ID deiner Jira-Instanz |
 | Persönliches Zugriffstoken | Data Center: in Jira unter **Profil** > **Persönliche Zugriffstoken** (Jira 8.14 und neuer) |
 | CA-Zertifikat | Data Center mit interner Zertifizierungsstelle: ihr Zertifikat als PEM |
 | Zertifikat nicht prüfen | Data Center: nimmt jedes Zertifikat an (standardmäßig aus); siehe unten |
@@ -122,11 +122,11 @@ Ein Kontaktpunkt der Art **Jira** (Alerting > Kontaktpunkte) legt einen Vorgang 
 Alert feuert. Er hat einen eigenen Zugang zum Schreiben: ein Konto, das im Zielprojekt Vorgänge
 anlegen, kommentieren und weiterschalten darf, sonst nichts. Auf Jira Cloud sind das die E-Mail
 des Kontos und ein API-Token, auf Data Center ein persönliches Zugriffstoken. Vorerst braucht der
-Kontaktpunkt ein klassisches API-Token der Jira-Instanz; API-Token mit Bereichen funktionieren für
+Kontaktpunkt ein klassisches API-Token der Jira-Instanz; API-Token mit Geltungsbereichen funktionieren für
 die Datenquelle, hier noch nicht. Die Adresse beginnt mit `https://` (`http://` nur für localhost). **Zertifikat nicht prüfen** gilt
 wie bei Webhooks; zum Ändern gibst du das Token erneut ein. Das Token wird
 verschlüsselt gespeichert und nie wieder angezeigt. **Aus Datenquelle** übernimmt von einer
-Jira-Quelle nur Adresse, Bereitstellung und CA-Zertifikat, nie ihr Token.
+Jira-Quelle nur Adresse, Variante und CA-Zertifikat, nie ihr Token.
 
 1. Gib Adresse und Zugang ein, dann **Aus Jira laden**: Projekte, Vorgangstypen, Prioritäten und
    Status. Ohne Verbindung bleiben gespeicherte Werte stehen und sind als Text änderbar.

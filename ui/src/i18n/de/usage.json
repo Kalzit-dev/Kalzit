@@ -34,7 +34,7 @@
   "usage.failingPanels.lead": "Panels, deren Abfragen fehlschlugen, nach dem Anteil fehlerhafter Läufe.",
   "usage.failingPanels.none": "Im Zeitraum schlug kein Panel fehl.",
   "usage.sources.title": "Datenquellen",
-  "usage.sources.lead": "Alle Abfragen je Datenquelle, auch aus Explore, Variablen, Live-Updates und Exporten. Die Dauer zählt ohne die Antworten aus dem Abfrage-Cache.",
+  "usage.sources.lead": "Alle Abfragen je Datenquelle, auch aus Explore, Variablen, Live-Aktualisierungen und Exporten. Die Dauer zählt ohne die Antworten aus dem Abfrage-Cache.",
   "usage.sources.none": "Im Zeitraum wurde keine Datenquelle abgefragt.",
   "usage.errors.timeout": "Zeitüberschreitungen: {count}",
   "usage.errors.rejected": "Abgelehnt: {count}",

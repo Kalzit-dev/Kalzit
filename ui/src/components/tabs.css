@@ -8,10 +8,12 @@
     gap: var(--space-1);
   }
 
+  /* On touch a tab is at least the touch target high (--size-tap, nothing with a mouse). */
   .tabs__tab {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: var(--size-tap);
     padding: var(--space-1) var(--space-3);
     border: 0;
     border-radius: var(--radius-sm);
@@ -60,19 +62,16 @@
   }
 
   /*
-   * Phones: one row that scrolls sideways instead of wrapping onto a second line. The tabs stay
-   * reachable with the keyboard (the arrow keys move, and the focused tab scrolls into view);
-   * the ring is drawn inside the tab, since the row clips what stands out of it. A scrolling row
-   * loses its automatic least height as a flex item, so a column with little height (the span
-   * detail, a dialog's body) would squeeze it below its tabs and clip them: it keeps the height
-   * of its content (min-height) without giving up shrinking sideways.
+   * Phones (phone audit D1): the tabs stay on one line and never scroll sideways. Where they do
+   * not fit, Tabs.tsx marks the row `data-collapsed` and puts one select after it: the row then
+   * keeps its width (so it is measured the same way and comes back once the tabs fit) but no
+   * height, and nobody sees or reaches it.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .tabs {
       flex-wrap: nowrap;
-      min-height: fit-content;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .tabs__tab {
@@ -83,6 +82,20 @@
     .tabs__tab:focus-visible {
       outline-offset: calc(var(--focus-ring-width) * -1);
     }
+
+    .tabs[data-collapsed] {
+      height: 0;
+      min-height: 0;
+      margin-block: 0;
+      padding-block: 0;
+      visibility: hidden;
+    }
+  }
+
+  /* The select a cut row of tabs becomes: the grid stretches it to the row's whole width. */
+  .tabs-select {
+    display: grid;
+    min-width: 0;
   }
 
   /* Between two groups of tabs: a thin neutral line as tall as a tab's text, never a color. */

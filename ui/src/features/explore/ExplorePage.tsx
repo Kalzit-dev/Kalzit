@@ -1796,7 +1796,7 @@ function Explore({
               id="explore.helpPanel"
             />
           </Tip>
-          <Tip tip={runShortcutTip}>
+          <Tip tip={runShortcutTip} keyboardOnly>
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
           <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
@@ -1812,7 +1812,11 @@ function Explore({
           {submitted === null ? (
             blank ? null : (
               <p className="explore__hint">
-                <KeysInText text={t("explore.hint", { keys: KEYS_SLOT })} id="explore.run" />
+                {/* With a keyboard the sentence names the keys; on a touch screen it does not. */}
+                <span className="keyboard-only">
+                  <KeysInText text={t("explore.hint", { keys: KEYS_SLOT })} id="explore.run" />
+                </span>
+                <span className="touch-only">{t("explore.hintTouch")}</span>
               </p>
             )
           ) : (

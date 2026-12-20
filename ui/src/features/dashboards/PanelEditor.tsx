@@ -12,7 +12,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import type { ResultUse } from "../../analysis/AlgoOutcome";
@@ -115,6 +114,7 @@ import {
 } from "./usePanelResults";
 import "./panelEditor.css";
 import { isInsideSelectPopup, Select } from "../../components/Select";
+import { usePhone } from "../../styles/breakpoints";
 
 /** What the dashboard reads from the open editor when it is left another way than Discard. */
 export interface EditorSnapshot {
@@ -200,19 +200,6 @@ interface PanelEditorProps {
 }
 
 /** The panel without the link to a saved analysis (and a template's inputs with it). */
-const PHONE = "(max-width: 48rem)";
-
-/** True on a phone-width window: the editor from the view keeps only Save beside More there. */
-function usePhone(): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia?.(PHONE);
-      query?.addEventListener("change", notify);
-      return () => query?.removeEventListener("change", notify);
-    },
-    () => window.matchMedia?.(PHONE).matches ?? false,
-  );
-}
 
 function unlinked(panel: PanelModel): PanelModel {
   const {
@@ -1459,16 +1446,16 @@ const OPTIONS_MAX = 640;
 const OPTIONS_DEFAULT = 330;
 const PREVIEW_MIN = 160;
 /**
- * Folded, the options pane is a rail beside the preview and the queries: as tall as the editor,
- * holding only the button that unfolds it: empty below it on purpose (data-layout-fill).
- */
-/**
  * On a desktop the editor fills the window below the header and each pane scrolls on its own
  * (panelEditor.css); the main area around it scrolls only in a window lower than the editor's
  * least height.
  */
 const EDITOR_PANE_NESTED =
-  "the editor fills the window and each pane scrolls on its own; the main area scrolls only in a window lower than the editor's least height";
+  "on a desktop the editor fills the window and each pane scrolls on its own; the main area scrolls only in a window lower than the editor's least height";
+/**
+ * Folded, the options pane is a rail beside the preview and the queries: as tall as the editor,
+ * holding only the button that unfolds it: empty below it on purpose (data-layout-fill).
+ */
 const FOLDED_OPTIONS_FILL =
   "the folded options pane is a rail as tall as the editor, holding the button that unfolds it";
 const LOWER_MIN = 160;
@@ -2452,7 +2439,7 @@ const TargetEditor = memo(function TargetEditor({
           />
         ) : null}
         <div className="target__footer">
-          <span className="target__shortcut">
+          <span className="target__shortcut keyboard-only">
             <KeysInText
               text={t("dashboards.editor.runShortcut", { keys: KEYS_SLOT })}
               id="panelEditor.run"

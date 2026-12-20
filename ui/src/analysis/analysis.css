@@ -456,7 +456,7 @@
   }
 
   /* Narrow: the preview goes under the list. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .step-catalog__columns {
       grid-template-columns: minmax(0, 1fr);
     }
