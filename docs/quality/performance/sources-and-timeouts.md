@@ -109,7 +109,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   10); 10,000 issues in 2.9 s with 10 searches (was 28.1 s, 100), about ten times faster. Cloud
   gains the page size part only (1 request instead of 10 per 1,000 issues where the site
   answers large pages).
-- **Status:** fixed in part in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Not fixed: step 4, counting a Cloud time series per bucket with `/search/approximate-count` (no use in `jira.rs`); a series over very many issues still reads them all; target 0.9 (owner decision 2026-12-20).
+- **Status:** fixed in part in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Not fixed: step 4, counting a Cloud time series per bucket with `/search/approximate-count` (the count endpoint, `Endpoint::Count`, is in `jira.rs` and `jira/api.rs`, but not used per bucket for Cloud time series); a series over very many issues still reads them all; target 0.9 (owner decision 2026-12-20).
 
 ## PERF-T1 One timeout for queueing and running, and an error that does not help
 
@@ -375,9 +375,9 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Reverse proxy timeouts:** documented with 600 s (`docs/guide/reverse-proxy.md:84`), above the
   largest query limit people usually set; a proxy left at nginx's 60 s would cut queries with a
   limit above 60 s, which the guide already covers.
-- **CI logs and `flaky.log`:** the six timeout entries in `C:/Users/klein/kz-ci/flaky.log` are all
+- **CI logs and `flaky.log`:** the six timeout entries in the owner's CI logs (outside the repository) are all
   Vitest waits under CPU load (test harness), none is a query timeout; no `query_timeout` or Jira
-  error appears in `C:/Users/klein/kz-ci/logs/`. Production timeouts are not visible there, so the
+  error appears in the owner's CI logs (outside the repository). Production timeouts are not visible there, so the
   findings above rest on the code and the measurements.
 
 ## Fix plan
