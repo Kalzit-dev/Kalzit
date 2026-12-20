@@ -126,34 +126,6 @@
     "reason": "seed 2026-12-15 (GS-1); a.tabs__tab starts 5 px left of the text p.alert-card.alert-pad"
   },
   {
-    "page": "plugin trust",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (26 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "plugin trust",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (142 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "plugins",
-    "width": 1280,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (114 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
-    "page": "plugins",
-    "width": 900,
-    "rule": "scroll-in-scroll",
-    "element": "div.plugins-table-wrap > section.table-scroll",
-    "reason": "guard seed 2026-12-17 (e2e/README.md, Guard server); scrolls sideways (494 px) inside div.shell > main.shell__main, a scrolling box (with nothing to scroll now) (light)"
-  },
-  {
     "page": "silences",
     "width": 1280,
     "rule": "edge-misaligned",
