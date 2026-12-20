@@ -68,9 +68,10 @@ where it is more specific.
   explorations; 0.8.5 is a TigerGraph patch from main (owner decision 2026-12-06); 0.8.6 is a
   whole-UI fix-and-polish release (owner decision 2026-11-30: every screen, hover and button, no
   new features; released); 0.8.7 network profiles and graph scale (released); 0.8.8 graph alert
-  measures, the second settings board, the About page and the Jira fixes (released; the AI for
-  graphs moved on); 0.8.9 the AI for graphs and the move to CSS layers and the `@kalzit/ui` kit
-  with the German text pass).
+  measures, Konto and Verwaltung, the About page and the Jira speed-ups (released; the UI kit
+  move and the AI for graphs moved on); 0.8.9 a fix release (owner decision 2026-12-14: the move
+  to the `@kalzit/ui` kit with the German text pass, panel fixes, the browser error sweep and the
+  Reports and Alerting redesign); the AI for graphs comes with 0.9).
   Algorithms run in the database's library where there is one (read-only, on the result's
   subgraph), otherwise in Kalzit, with equivalent results; large graphs stay on Sigma with server
   aggregation, streaming and level of detail; no write-back.
@@ -172,8 +173,8 @@ skip or weaken a test.
 ### Milestones
 
 - M8 "Analysis depth": graph analysis first (0.8.1-0.8.4, TigerGraph patch 0.8.5, UI polish
-  0.8.6, 0.8.7 and 0.8.8 (released: network profiles, graph scale, graph alert measures), AI for
-  graphs 0.8.9; PLAN section 15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
+  0.8.6, 0.8.7 and 0.8.8 (released: network profiles, graph scale, graph alert measures), the fix
+  release 0.8.9, AI for graphs 0.9; PLAN section 15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
   steps, MCP server, plus "Performance und Tempo" (measured speed-ups, CI benchmarks) and the
   Grafana settings parity gaps and feature follow-ups deferred from M6 reviews.
 - M9: the community plugin store (registry repo `Kalzit-dev/kalzit-plugins`, website store pages
@@ -182,7 +183,11 @@ skip or weaken a test.
   Apache AGE) and a built-in file data store on top of the file source (upload of CSV, JSON,
   NDJSON, GraphML; offline; Kalzit's own data, queries read-only); no own database engine. Full
   Zabbix support also comes in M11 (owner decision 2026-11-25): metrics, problems, events, hosts
-  and maps through the read-only Zabbix API, in their native shapes.
+  and maps through the read-only Zabbix API, in their native shapes. M11 also gets an optional
+  bundled telemetry store (owner decision 2026-12-19): OTLP ingest into VictoriaMetrics,
+  VictoriaLogs and VictoriaTraces, supervised by Kalzit, off by default, on Windows, Linux and
+  Docker; queries only through the read-only sources; no own storage engine; encryption at rest
+  is the disk's job (documented).
 - Owner goal across milestones: beginners grow into power users (tips, contextual help, guides,
   plain-language errors, the query behind no-code steps), calm and dismissible.
 

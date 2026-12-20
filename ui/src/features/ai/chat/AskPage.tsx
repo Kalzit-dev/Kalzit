@@ -868,7 +868,12 @@ function ContextPane({
           </p>
           <dl className="ask-context__facts">
             <dt>{t("ai.chat.endpoint")}</dt>
-            <dd className="ask-context__mono">{provider.endpoint || provider.host}</dd>
+            {/* One line, never broken inside the host name; the whole value in the tooltip. */}
+            <dd className="ask-context__mono ask-context__endpoint">
+              <span className="truncate" title={provider.endpoint || provider.host}>
+                {provider.endpoint || provider.host}
+              </span>
+            </dd>
             <dt>{t("ai.chat.providerStatus")}</dt>
             <dd>
               <span

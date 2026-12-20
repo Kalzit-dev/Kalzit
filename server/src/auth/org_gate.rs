@@ -212,10 +212,10 @@ pub async fn check_change(
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "conflict",
-            "set up your own second factor first (/settings/account-security); this rule would refuse you",
+            "set up your own second factor first (/account/security); this rule would refuse you",
         )
         .because("second_factor.setup_first")
-        .param("setupPath", "/settings/account-security"));
+        .param("setupPath", "/account/security"));
     }
     Ok(())
 }

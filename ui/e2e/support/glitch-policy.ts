@@ -54,7 +54,7 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
     id: "SEN-2",
     category: "layout-shift",
-    key: "layout-shift /admin/audit div.admin-filters > div.field",
+    key: "layout-shift /admin/org/audit div.admin-filters > div.field",
   },
   {
     id: "SEN-2",
@@ -69,17 +69,17 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
     id: "SEN-3",
     category: "layout-shift",
-    key: "layout-shift /admin/usage div.usage > section.usage-card",
+    key: "layout-shift /admin/org/usage div.usage > section.usage-card",
   },
   {
     id: "SEN-3",
     category: "layout-shift",
-    key: "layout-shift /admin/usage section.admin-section > div.usage",
+    key: "layout-shift /admin/org/usage section.admin-section > div.usage",
   },
   {
     id: "SEN-4",
     category: "layout-shift",
-    key: "layout-shift /admin/service-accounts section.admin-section > div.admin-sa-grid",
+    key: "layout-shift /admin/org/service-accounts section.admin-section > div.admin-sa-grid",
   },
   {
     id: "SEN-5",
@@ -89,22 +89,22 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/datasources section.settings-section > div.card",
+    key: "layout-shift /admin/server/datasources section.settings-section > div.card",
   },
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/organization section.settings-section > section.card.card--padded",
+    key: "layout-shift /admin/org/general section.settings-section > section.card.card--padded",
   },
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/plugins div.plugins > div",
+    key: "layout-shift /admin/server/plugins div.plugins > div",
   },
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/profile div.settings-profile > section.admin-section.admin-account__section",
+    key: "layout-shift /account/profile div.settings-profile > section.admin-section.admin-account__section",
   },
   {
     id: "SEN-7",

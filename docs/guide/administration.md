@@ -90,8 +90,9 @@ Quotas for members, dashboards, data sources, service accounts and tokens are se
   of a sign-in provider) and marks server admins and technical accounts (**Technical**). **With
   removed people** lists people removed by hand who are still in a provider's group, with
   **Readmit**.
-- Editors read the member list and the teams on read-only pages of their own; viewers see the teams
-  and the names of members in their own teams.
+- Editors read the member list and the teams on read-only pages of their own, opened with
+  **Members** in the main navigation; viewers see the teams and the names of members in their
+  own teams.
 
 ### Invitations
 
