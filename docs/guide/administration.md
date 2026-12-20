@@ -24,7 +24,11 @@ opens from the account menu at the bottom of the sidebar.
 Open your name at the bottom of the sidebar, then **Your account** (it opens **Account** >
 **Profile and language**):
 
-- **Profile**: your name; the email address is changed by a server admin.
+- **Profile**: your name (applies when you leave the field, with undo); the email address is
+  changed by a server admin.
+- **Language and region**: **Language**, **Regional format**, **Time zone** (for axes, tables and
+  schedules) and **Week starts on**. A regional format of your own is marked as changed, names
+  your organization's default and has **Reset**.
 - **Password**: **Current password**, **New password**, **Repeat new password**. Changing it signs
   you out everywhere else.
 - **Sessions**: browsers where you are signed in, **End this session** and **Sign out everywhere
@@ -33,11 +37,10 @@ Open your name at the bottom of the sidebar, then **Your account** (it opens **A
 - **Your teams**: the teams you belong to in the current organization, with your role in each
   (member or team admin). Read-only; admins and team admins manage teams.
 - **Your organizations**: the organizations you belong to; **Leave…** takes you out of one.
-- **Preferences**: **Language**, **Theme** (mode System, Light, Dark or High contrast, with a
-  light variant Light, Paper or Calcite and a dark variant Dark, Graphite or Night), **Time zone**
-  (all times in Kalzit follow it), **Start dashboard**, **First day of the week**, **Regional
-  format** and **Tips** (with **Show all tips again**). They apply at once, can be undone, and
-  follow you to every browser.
+- **Preferences**: **Theme** (mode System, Light, Dark or High contrast, with a light variant
+  Light, Paper or Calcite and a dark variant Dark, Graphite or Night), **Start dashboard** and
+  **Tips** (with **Show all tips again**). These and the language and region apply at once, can be
+  undone, and follow you to every browser.
 - **Regional format** decides how dates and times are written, apart from the language: **Like the
   browser** (the default), **ISO 8601** (2026-12-05 14:30), **German** (05.12.2026), **English,
   UK** (05/12/2026) or **English, US** (12/05/2026). Every date and time follows it: chart hover

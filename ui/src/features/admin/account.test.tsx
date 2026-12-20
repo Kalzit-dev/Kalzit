@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TEST_PASSWORD } from "../../test/fakeServer";
+import { pickOption } from "../../test/select";
 import { openAdmin } from "./test/openAdmin";
 
 describe("own account", () => {
@@ -27,6 +28,37 @@ describe("own account", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(server.state.user.name).toBe("Ada Lovelace"));
+  });
+
+  it("shows Profil and Sprache und Region as setting rows (board SettingsRedesign2, frame 12)", async () => {
+    await openAdmin("/account");
+    const profile = await screen.findByRole("region", { name: "Profile" });
+    expect(within(profile).getByLabelText("Name")).toBeTruthy();
+    expect(within(profile).getByText("How others on this server see you.")).toBeTruthy();
+    // The address is shown, not edited here: a server admin changes it.
+    const email = within(profile).getByLabelText("Email address");
+    expect(email.tagName).toBe("OUTPUT");
+    expect(email.textContent).toBe("ada@example.com");
+    const region = screen.getByRole("region", { name: "Language and region" });
+    for (const row of ["Language", "Regional format", "Time zone", "Week starts on"]) {
+      expect(await within(region).findByLabelText(row)).toBeTruthy();
+    }
+    // The other preferences stay below until they get Konto areas of their own.
+    expect(screen.getByRole("region", { name: "Preferences" })).toBeTruthy();
+  });
+
+  it("marks an own regional format as changed and resets it to the default", async () => {
+    const { user, server } = await openAdmin("/account");
+    const region = await screen.findByRole("region", { name: "Language and region" });
+    expect(within(region).queryByRole("button", { name: "Reset" })).toBeNull();
+    await pickOption(user, await within(region).findByLabelText("Regional format"), "iso");
+    await waitFor(() => expect(server.state.preferences.regionalFormat).toBe("iso"));
+    expect(
+      await within(region).findByText(/^changed · default of Analytical Engines: /),
+    ).toBeTruthy();
+    await user.click(within(region).getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(server.state.preferences.regionalFormat).toBeNull());
+    await waitFor(() => expect(within(region).queryByRole("button", { name: "Reset" })).toBeNull());
   });
 
   it("leaves another organization, but not one it is the last owner of", async () => {
