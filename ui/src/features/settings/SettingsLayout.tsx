@@ -31,8 +31,9 @@ import {
 import { isComposingKey } from "../../lib/ime";
 import { revealInside } from "../../lib/revealInside";
 import { readPreference, writePreference } from "../../lib/storage";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { useCrumbTitle } from "../../shell/crumbTitle";
+import { OrgUnavailable } from "../admin/components/OrgUnavailable";
 import { canOpenAdministration } from "../admin/visibility";
 import {
   FRAME_SECTIONS,
@@ -127,6 +128,11 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
   const { pathname } = useLocation();
   const current = frameSectionAt(pathname);
   const administrator = canOpenAdministration(permissions);
+  // The organization's record did not load: its permissions count as none, which would send an
+  // org admin to a read page or show "No access" until a retry answers. A server admin keeps the
+  // administration either way.
+  const orgLoad = useOrgLoadFailure();
+  const orgFailed = place === "admin" && orgLoad.failed && !permissions.isServerAdmin;
   const levelsShown = (place === "account" ? ["account"] : adminLevels(access)).join(" ");
   const wanted = place === "account" ? "account" : levelAt(pathname);
   const levels = useMemo(
@@ -161,7 +167,7 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
 
   // Members and Teams have read pages outside the administration for everyone else (board
   // Access084, D6): a link into the administration leads there instead of to "No access".
-  if (place === "admin" && permissions.loaded && !administrator) {
+  if (place === "admin" && permissions.loaded && !administrator && !orgFailed) {
     const read = readPageOf(pathname);
     if (read !== null) {
       return read;
@@ -171,6 +177,8 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
   let body: ReactNode = null;
   if (!permissions.loaded) {
     // Nothing until the permissions are known, so a permitted person never sees "No access".
+  } else if (orgFailed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (
     place === "admin" &&
     !administrator &&
@@ -479,16 +487,23 @@ function FrameCrumbs({
   if (alone && current !== undefined) {
     return <Breadcrumbs crumbs={[{ label: t(current.label) }]} />;
   }
-  const crumbs: Crumb[] = [
-    place === "account"
-      ? { label: t("settings.frame.account"), link: { to: "/account" } }
-      : { label: t("admin.title"), link: { to: "/admin" } },
-  ];
+  // Who may not open Verwaltung (an editor on a page a permission of its own opens, or anyone
+  // on "No access") gets no crumb that leads there or to a level of it: both would show "No
+  // access". Until the permissions are known, Verwaltung stands as for those who may.
+  const outsider =
+    place === "admin" && access.permissions.loaded && !canOpenAdministration(access.permissions);
+  const crumbs: Crumb[] = outsider
+    ? []
+    : [
+        place === "account"
+          ? { label: t("settings.frame.account"), link: { to: "/account" } }
+          : { label: t("admin.title"), link: { to: "/admin" } },
+      ];
   const named =
     current !== undefined && access.permissions.loaded && mayOpen(current, access)
       ? current
       : undefined;
-  if (place === "admin" && named !== undefined && level === named.level) {
+  if (place === "admin" && !outsider && named !== undefined && level === named.level) {
     crumbs.push({
       label: levelName(t, named.level, orgName),
       link: { to: `/admin/${named.level}` as "/" },
@@ -505,7 +520,8 @@ function FrameCrumbs({
       );
     }
   }
-  // The place alone is the current page when nothing else is named.
+  // The place alone is the current page when nothing else is named; for who may not open the
+  // place, the page's own heading says where they are ("No access").
   if (crumbs.length === 1) {
     const [only] = crumbs;
     return <Breadcrumbs crumbs={only === undefined ? [] : [{ label: only.label }]} />;
@@ -548,8 +564,13 @@ export function AccountStart() {
  */
 export function LegacySettingsStart() {
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   if (!permissions.loaded) {
     return null;
+  }
+  // Without the organization's answer the choice would be a guess that a retry could undo.
+  if (orgLoad.failed && !permissions.isServerAdmin) {
+    return <OrgUnavailable onRetry={orgLoad.retry} />;
   }
   return canOpenAdministration(permissions) ? (
     <Navigate to="/admin" replace />

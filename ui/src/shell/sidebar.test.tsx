@@ -256,6 +256,25 @@ describe("sub-pages in the navigation", () => {
     expect(within(member.nav).queryByRole("link", { name: "Administration" })).toBeNull();
   });
 
+  it("lists Members to read for who reads members without managing the organization", async () => {
+    const editor = await openShell("/", {
+      ...TEST_USER,
+      isServerAdmin: false,
+      orgs: [{ id: "o1", name: "Analytical Engines", role: "editor" }],
+    });
+    const entry = await within(editor.nav).findByRole("link", { name: "Members" });
+    expect(entry.getAttribute("href")).toBe("/members");
+    expect(within(editor.nav).queryByRole("link", { name: "Administration" })).toBeNull();
+    cleanup();
+    // Viewers do not read the members; who manages finds them in the administration.
+    const viewer = await openShell("/", {
+      ...TEST_USER,
+      isServerAdmin: false,
+      orgs: [{ id: "o1", name: "Analytical Engines", role: "viewer" }],
+    });
+    expect(within(viewer.nav).queryByRole("link", { name: "Members" })).toBeNull();
+  });
+
   it("keeps the group as it was left and its chevron when the layout narrows", async () => {
     const layout = stubMatchMedia(true);
     const { user, nav } = await openShell("/explore/saved");

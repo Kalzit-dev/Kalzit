@@ -5,11 +5,12 @@ import { Button } from "../../../components/Button";
 import { Field, Input } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
-import { useOrgPermissions } from "../../../org/useOrg";
+import { useOrgLoadFailure, useOrgPermissions } from "../../../org/useOrg";
 import { useCrumbTitle } from "../../../shell/crumbTitle";
 import { adminKeys, listMembers, listTeams, MAX_PAGE_SIZE, type Member } from "../api";
 import { roleLabel } from "../catalog";
 import { usePagedList } from "../components/lists";
+import { OrgUnavailable } from "../components/OrgUnavailable";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
 import { allowedWhen, useAdminAccess } from "../sections";
@@ -75,8 +76,17 @@ function ReadTabs() {
 /** The frame of a read page: who manages is sent to the administration's own page. */
 function ReadFrame({ manage, children }: { manage: ReactNode; children: ReactNode }) {
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   if (permissions.loaded && canOpenAdministration(permissions)) {
     return manage;
+  }
+  // Without the organization's answer this page cannot tell a reader from a manager.
+  if (orgLoad.failed && !permissions.isServerAdmin) {
+    return (
+      <div className="page">
+        <OrgUnavailable onRetry={orgLoad.retry} />
+      </div>
+    );
   }
   return <div className="page">{children}</div>;
 }
