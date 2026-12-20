@@ -80,11 +80,11 @@ pub fn set_up_required(org_id: &str) -> ApiError {
     ApiError::new(
         StatusCode::FORBIDDEN,
         "server_admin_second_factor_required",
-        "server-admin access to an organization needs a second factor; set one up first (/settings/account-security)",
+        "server-admin access to an organization needs a second factor; set one up first (/account/security)",
     )
     .because("server_admin.set_up_second_factor")
     .param("orgId", org_id)
-    .param("setupPath", "/settings/account-security")
+    .param("setupPath", "/account/security")
 }
 
 /// Whether `e` is one of the refusals of `reach` for a missing second factor.
@@ -98,7 +98,7 @@ pub async fn require_fresh(state: &AppState, user_id: &str, session_hash: &str, 
     if !super::second_factor::methods(&state.db, user_id).await?.any() {
         return Err(ApiError::forbidden("set up your own second factor first")
             .because("second_factor.admin_needs_factor")
-            .param("setupPath", "/settings/account-security"));
+            .param("setupPath", "/account/security"));
     }
     let at: Option<(Option<i64>,)> = sqlx::query_as("SELECT second_factor_at FROM sessions WHERE token_hash = $1")
         .bind(session_hash)

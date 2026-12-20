@@ -88,5 +88,6 @@
   "notFound.home": "Zu Start",
   "home.title": "Start",
   "home.welcome": "Willkommen, {name}",
-  "errors.network_profile_unavailable": "Das Netzwerkprofil lässt sich gerade nicht nutzen. Frag den Server-Admin."
+  "errors.network_profile_unavailable": "Das Netzwerkprofil lässt sich gerade nicht nutzen. Frag den Server-Admin.",
+  "nav.members": "Mitglieder"
 }

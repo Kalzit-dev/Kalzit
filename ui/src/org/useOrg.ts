@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import type { Me, OrgMembership } from "../api/auth";
+import { isApiError } from "../api/client";
 import type { Permission } from "../api/generated/shapes";
 import { orgQuery } from "../api/orgs";
 import { withBase } from "../lib/basePath";
 import { readPreference, writePreference } from "../lib/storage";
+import { isOrgGateCode } from "./gateCodes";
 
 const appRoute = getRouteApi("/_app");
 
@@ -109,6 +111,35 @@ export function useOrgPermissions(): OrgPermissions {
     // wait would unmount and mount again without end.
     org === undefined || query.data !== undefined || query.isError || query.errorUpdateCount > 0,
   );
+}
+
+/**
+ * Whether the current organization's own record failed to load (an error, not a rule that
+ * refuses the session: the shell shows that page itself), with a way to ask again. Its
+ * permissions then count as loaded and empty (`useOrgPermissions`), which is not the same as
+ * having none: a page that decides by them says the organization did not answer instead of
+ * sending the person elsewhere. True from the first failure until an answer arrives, retries
+ * included, so the page does not flash between the two.
+ */
+export function useOrgLoadFailure(): { failed: boolean; retry: () => void } {
+  const { me } = appRoute.useRouteContext();
+  const org = currentOrgOf(me);
+  const query = useQuery({
+    ...orgQuery(org?.id ?? ""),
+    enabled: org !== undefined,
+  });
+  const error = query.error;
+  const gated = isApiError(error) && isOrgGateCode(error.code);
+  return {
+    failed:
+      org !== undefined &&
+      query.data === undefined &&
+      (query.isError || query.errorUpdateCount > 0) &&
+      !gated,
+    retry: () => {
+      void query.refetch();
+    },
+  };
 }
 
 /** The permissions from what `GET /api/orgs/{orgId}` answered (none while it has not). */

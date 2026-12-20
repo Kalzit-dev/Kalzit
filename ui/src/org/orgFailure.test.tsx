@@ -56,3 +56,22 @@ describe("an organization that does not answer", () => {
     }
   }
 });
+
+/**
+ * #618 review, L4: an organization admin (no server admin) whose organization does not answer
+ * stays where they are and is told so, with a way to ask again; the failed answer is no reason
+ * to send them to the read pages or to show "No access" for a moment.
+ */
+describe("an organization admin whose organization does not answer", () => {
+  for (const path of ["/admin/org/members", "/admin/org/roles", "/members"]) {
+    it(`${path} says so calmly and stays`, async () => {
+      const { location } = await openWithOrgFailing(path, 500, "internal");
+      expect(await screen.findByText("The organization is not answering right now")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(location().pathname).toBe(path);
+      expect(screen.queryByText("No access")).toBeNull();
+      // No trail into Verwaltung, which would say the same.
+      expect(screen.queryByRole("link", { name: "Administration" })).toBeNull();
+    }, 15_000);
+  }
+});
