@@ -401,8 +401,11 @@
     min-width: var(--size-label);
   }
 
+  /* The title links to the shared item; on touch it is the touch target high (D6). */
   .share-table__title {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
     color: var(--text);
     font-weight: var(--font-weight-medium);
     overflow-wrap: anywhere;
