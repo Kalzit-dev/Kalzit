@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
 import { useEscapeLayer } from "../lib/layers";
+import { usePhone } from "../styles/breakpoints";
 import { controlId, useFieldControl } from "./Field";
 import { Icon } from "./Icon";
 import { useEllipsisTitle } from "./useEllipsisTitle";
@@ -36,6 +37,12 @@ export interface SelectOption {
 const SEARCH_FROM = 12;
 /** Up to this many options size the closed control to the longest one, as a native select does. */
 const SIZER_MAX = 50;
+/**
+ * A list longer than this opens as a sheet from the bottom edge on a phone (phone audit D4): its
+ * own scroll, rows at the touch size, its end in reach of a thumb. Shorter lists stay by the
+ * control.
+ */
+const SHEET_FROM = 8;
 /** Type-ahead keys typed within this time form one search. */
 const TYPEAHEAD_MS = 500;
 /** Keys that move the active option by a page. */
@@ -169,6 +176,7 @@ export function Select({
     matchIndex !== -1 ? matchIndex : options.findIndex((option) => !option.disabled);
   const shown = options[shownIndex];
   const withSearch = searchable ?? options.length >= SEARCH_FROM;
+  const sheet = usePhone() && options.length >= SHEET_FROM;
   const needle = query.trim().toLocaleLowerCase();
   // Indexes into `options` of what the list offers now.
   const visible = options.flatMap((option, index) =>
@@ -362,6 +370,11 @@ export function Select({
     if (!open || trigger === null || popup === null) {
       return;
     }
+    if (sheet) {
+      // A sheet stands at the bottom edge (select.css); only its least width is the control's.
+      popup.style.setProperty("--select-max-height", "none");
+      return;
+    }
     const box = trigger.getBoundingClientRect();
     const viewWidth = document.documentElement.clientWidth || window.innerWidth;
     const viewHeight = document.documentElement.clientHeight || window.innerHeight;
@@ -378,7 +391,7 @@ export function Select({
     const left = Math.max(Math.min(box.left, viewWidth - width - EDGE_PX), EDGE_PX);
     popup.style.setProperty("--select-top", `${Math.max(top, EDGE_PX)}px`);
     popup.style.setProperty("--select-left", `${left}px`);
-  }, [open, visible.length]);
+  }, [open, visible.length, sheet]);
 
   useEffect(() => {
     if (open && withSearch) {
@@ -529,7 +542,13 @@ export function Select({
       {name === undefined ? null : <input type="hidden" name={name} value={shown?.value ?? ""} />}
       {open
         ? createPortal(
-            <div ref={popupRef} className="select-popup" data-select-popup="" data-layout="popup">
+            <div
+              ref={popupRef}
+              className="select-popup"
+              data-select-popup=""
+              data-layout="popup"
+              data-sheet={sheet ? "" : undefined}
+            >
               {withSearch ? (
                 <input
                   ref={searchRef}
