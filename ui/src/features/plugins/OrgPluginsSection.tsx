@@ -106,16 +106,18 @@ export function OrgPluginsSection() {
                     data-label={t("plugins.org.offered")}
                     {...STACK_ROLES.cell}
                   >
-                    <Switch
-                      aria-label={t("plugins.org.offeredNamed", { name: plugin.name })}
-                      checked={!plugin.blocked}
-                      aria-disabled={block.isPending}
-                      onChange={(event) => {
-                        if (!block.isPending) {
-                          block.mutate({ plugin, blocked: !event.currentTarget.checked });
-                        }
-                      }}
-                    />
+                    <span className="plugins-switch-value">
+                      <Switch
+                        aria-label={t("plugins.org.offeredNamed", { name: plugin.name })}
+                        checked={!plugin.blocked}
+                        aria-disabled={block.isPending}
+                        onChange={(event) => {
+                          if (!block.isPending) {
+                            block.mutate({ plugin, blocked: !event.currentTarget.checked });
+                          }
+                        }}
+                      />
+                    </span>
                   </td>
                 </tr>
               ))}

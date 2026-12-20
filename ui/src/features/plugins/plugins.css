@@ -808,11 +808,11 @@
     }
 
     /*
-     * A switch as a value (the organization's Offered) starts where the other values start: its
-     * pointer frame is not pulled back past the value column on this side.
+     * A switch as a value (the organization's Offered) starts where the other values start: the
+     * switch pulls its pointer frame back past its drawing, its box gives that room back.
      */
-    .plugins-table--stack td[data-label] > .settings-switch {
-      margin-inline-start: 0;
+    .plugins-table--stack .plugins-switch-value {
+      padding-inline-start: var(--space-switch-pad);
     }
 
     /* A fingerprint breaks between its groups instead of running past the card. */
