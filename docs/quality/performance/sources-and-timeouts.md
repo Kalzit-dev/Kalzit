@@ -17,20 +17,20 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 
 | Id | Area | Severity | Status |
 |---|---|---|---|
-| PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4 open |
-| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed |
-| PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | not fixed |
-| PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | not fixed |
-| PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed |
-| PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | not fixed |
+| PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
+| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
-| PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | not fixed |
-| PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | not fixed |
-| PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed |
-| PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed |
-| PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed |
-| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | not fixed |
+| PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
 
 ## Summary
 
@@ -109,7 +109,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   10); 10,000 issues in 2.9 s with 10 searches (was 28.1 s, 100), about ten times faster. Cloud
   gains the page size part only (1 request instead of 10 per 1,000 issues where the site
   answers large pages).
-- **Status:** fixed in part in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Not fixed: step 4, counting a Cloud time series per bucket with `/search/approximate-count` (no use in `jira.rs`); a series over very many issues still reads them all.
+- **Status:** fixed in part in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Not fixed: step 4, counting a Cloud time series per bucket with `/search/approximate-count` (no use in `jira.rs`); a series over very many issues still reads them all; target 0.9 (owner decision 2026-12-20).
 
 ## PERF-T1 One timeout for queueing and running, and an error that does not help
 
@@ -159,7 +159,7 @@ Checked and not a cause: see "Checked without findings" at the end.
      for Jira "raise the time limit of this source or lower its issue limit").
   4. Kind-aware advice in `errors.query_timeout`: time range only for kinds whose queries are
      bound by it.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: the wait for a free slot still counts against the query's timeout (`datasources/mod.rs:2470`) and the timeout error text is unchanged; planned for a later performance release.
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the wait for a free slot still counts against the query's timeout (`datasources/mod.rs:2470`) and the timeout error text is unchanged.
 
 ## PERF-U1 Six panel requests at once for the whole UI
 
@@ -178,7 +178,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   server is reached over HTTP/2 (TLS with ALPN, which the server supports, `http_limits.rs:64`),
   raise the total to the server's per-person limit (8). Unit test: six slow and six fast tasks
   on two sources, the fast ones finish first.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `PANEL_QUERY_CONCURRENCY = 6` with one limiter for all sources (`queryQueue.ts:9, 74`).
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `PANEL_QUERY_CONCURRENCY = 6` with one limiter for all sources (`queryQueue.ts:9, 74`).
 
 ## PERF-U2 Auto refresh cancels and restarts a query that is still running
 
@@ -196,7 +196,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   waits for all panels before it counts the next interval), and the panel shows "refresh skipped,
   last run still running" in its status; optionally warn in the refresh menu when the interval
   is shorter than the dashboard's slowest last run.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: the refresh timer and query key are untouched (`usePanelResults.ts`, `queryQueue.ts` not changed since the audit).
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the refresh timer and query key are untouched (`usePanelResults.ts`, `queryQueue.ts` not changed since the audit).
 
 ## PERF-C1 HTTP API sources start without the query cache; equal queries in flight are not joined
 
@@ -218,7 +218,7 @@ Checked and not a cause: see "Checked without findings" at the end.
      `cache.rs:1-30`, so nothing crosses people). Applies with the cache on or off.
   2. Jira (and Zabbix item lists) on by default with a short TTL (60 s); the source form already
      lets an admin change it. Owner decision: the board for the defaults.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `cache.rs` is unchanged since the audit; Jira and the other HTTP sources are still not in the default-on list and equal in-flight queries are not joined.
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `cache.rs` is unchanged since the audit; Jira and the other HTTP sources are still not in the default-on list and equal in-flight queries are not joined.
 
 ## PERF-U3 Every variable change reruns every panel
 
@@ -234,7 +234,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   dependency graph exists already, `features/dashboards/dependencies.ts`), and leave the range out
   of the key for targets that do not use it (the server already knows which kinds bind the range;
   for Jira, a JQL without `$__timeFilter`/range macros).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `storedQueryVariables` still sends every dashboard variable (`model.ts:496`).
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `storedQueryVariables` still sends every dashboard variable (`model.ts:496`).
 
 ## PERF-J2 Jira worklogs: one more request per issue, one issue after another
 
@@ -284,7 +284,7 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** turn on reqwest's `gzip` (and `http2`) features. The response budget already
   counts the bytes read (`http::read_counted`), which are then the decompressed ones, so a
   compression bomb stays bounded. Needs the security audit run (Cargo.lock change).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `reqwest` still has no `gzip` or `http2` feature (`server/Cargo.toml:64`).
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `reqwest` still has no `gzip` or `http2` feature (`server/Cargo.toml:64`).
 
 ## PERF-Z1 Zabbix: "latest" is one request per item; long ranges read raw history
 
@@ -301,7 +301,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   for all items); for ranges longer than Zabbix's history period or above `maxDataPoints`, read
   `trend.get` (read-only, add it to `READ_METHODS`); sort descending when cutting, so the newest
   rows stay.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `zabbix.rs` is unchanged since the audit.
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `zabbix.rs` is unchanged since the audit.
 
 ## PERF-H2 HTTP backends are not told the deadline
 
@@ -315,7 +315,7 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** send the remaining time as the backend's own timeout parameter where it has
   one (Prometheus and Loki `timeout`, InfluxDB `timeout` for Flux via the HTTP header, Graphite
   none). Small and local per kind.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `prometheus.rs`, `loki.rs` and the other HTTP backends are unchanged since the audit.
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `prometheus.rs`, `loki.rs` and the other HTTP backends are unchanged since the audit.
 
 ## PERF-C2 Source connections are rebuilt every 10 minutes, with their caches
 
@@ -331,7 +331,7 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** for the HTTP kinds, keep the connection while settings, policy and profile are
   the same (the refresh only for socket kinds that pin an address), and read `fields` without
   holding the lock across the request (serve the old list while a new one loads).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `CONNECTION_REFRESH` is still 10 minutes (`datasources/mod.rs:1405`).
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `CONNECTION_REFRESH` is still 10 minutes (`datasources/mod.rs:1405`).
 
 ## PERF-H3 With a network profile every request does its own DNS lookup
 
@@ -343,7 +343,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   resolver, more on a slow corporate one.
 - **Proposed fix:** remember the checked addresses per host for a short time (30 s, the same rule
   set), as the connection pool already reuses the connection.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `http.rs` and `targets.rs` are unchanged in this respect.
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `http.rs` and `targets.rs` are unchanged in this respect.
 
 ## PERF-U4 Large answers: uncompressed and parsed on the main thread
 
@@ -357,7 +357,7 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** a compression layer for JSON answers (gzip, not for streams that must flush
   per line, which already stream); parsing large answers (above 1 MB) in a worker, as the graph
   layouts already do (`ui/src/panels/graph/layout.worker.ts`).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); no fix PR yet. Reason: `server/Cargo.toml` has no `tower-http` compression and `client.ts` still parses large answers on the main thread.
+- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `server/Cargo.toml` has no `tower-http` compression and `client.ts` still parses large answers on the main thread.
 
 ## Checked without findings
 
