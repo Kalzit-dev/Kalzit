@@ -658,6 +658,13 @@
     "reason": "seed 2026-12-18 (M-6); 387 px wide in a 360 px frame, not marked as a data grid (light)"
   },
   {
+    "page": "home",
+    "width": 360,
+    "rule": "tap-target",
+    "element": "a.button.button--secondary",
+    "reason": "M-19 (the kit's buttons are 32 px tall on a phone; #722 gives them the touch size under touch): listed here since the report preview pages, where Redesign089 step 12 met it first, give their links the touch size; 115 px x 32 px (\"Open Explore\"), under 44 x 44 px (light)"
+  },
+  {
     "page": "instances",
     "width": 360,
     "rule": "table-sideways",
