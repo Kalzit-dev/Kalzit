@@ -65,7 +65,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   `old` (the summary's own rule), in the PR split under "Fix plan". The full key list, the 52
   meaning/du-form/untranslated/typo/length entries with their texts, the 5 changed entries and the
   15 gone keys are in the appendix.
-- **Status:** not fixed. `#610` (dbd4a1fda) applied only about 25 of the 608 entries (the decided terms, e.g. Label-Propagation, k-Kern, Badge); no PR applies `changes-ui.json`. Checked on main: e.g. `graphStyle.form.when` is still "Wann". Reason: the UI-catalog fix PRs (fix plan steps 4-6) were never built; no release is assigned yet, they remain open work after 0.8.9.
+- **Status:** not fixed. `#610` (dbd4a1fda) applied only about 25 of the 608 entries (the decided terms, e.g. Label-Propagation, k-Kern, Badge); no PR applies `changes-ui.json`. Checked on main: e.g. `graphStyle.form.when` is still "Wann". The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-02 (high): the approved handbook changes of 2026-11-26 were mostly not applied
 
@@ -124,7 +124,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   anlegen.", "Konten legst du hier nicht selbst an", "Ändern kannst du sie danach wie immer.",
   "… welche Methoden Personen einrichten dürfen …", "Tiefere Spans bleiben zugeklappt, bis du sie
   öffnest.", handbook "mit der Cloud-ID deiner Jira-Instanz".
-- **Status:** partly fixed: the "euer" forms are gone from the catalogs (dbd4a1fda, #610) and the handbook (2f6970aba, #614). Not fixed: five "man" strings on main: `serverAdmin.visitor.closedTitle`, `serverAdmin.reason.domain_not_allowed`, `sharing.org.valuesText`, `security.dialog.settingText`, `traces.option.collapseHint`. Moves with the UI-catalog pass (see DE-01).
+- **Status:** partly fixed: the "euer" forms are gone from the catalogs (dbd4a1fda, #610) and the handbook (2f6970aba, #614). Not fixed: five "man" strings on main: `serverAdmin.visitor.closedTitle`, `serverAdmin.reason.domain_not_allowed`, `sharing.org.valuesText`, `security.dialog.settingText`, `traces.option.collapseHint`. The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-06 (high): meaning errors in strings added since 2026-11-26
 
@@ -159,7 +159,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
     wird"; `graph-filters.md:29` "**Daten** nehmen einen Zeitraum" → "Ein **Datum** nimmt …";
     `administration.md:66` "(ohne einen mit deinem Passwort)" → "(hast du keinen, mit deinem
     Passwort)"; `graph-algorithms.md:113` "zur Zeit" → "jeweils nur".
-- **Status:** not fixed in the UI: all listed catalog strings are unchanged on main (`graphStyle.form.when` "Wann", `graphCanvas.held.rights`, `graphCanvas.filter.timeSummary`, `settings.about.issues`, `panels.xy.twoNumbers`, `panels.legend.moreValues`, `admin.orgs.inTrash`, `datasources.reason.pattern.value_unexpected`, `alerting.reason.alerts.jira.project_missing`, `serverAdmin.outbound.timeout/pinHint`, `graphSteps.algo.op.distinct`). Handbook: fixed in 2f6970aba (#614) except `data-sources.md:553` ("zeigt den Tag, an dem"). Moves with the UI-catalog pass (see DE-01).
+- **Status:** not fixed in the UI: all listed catalog strings are unchanged on main (`graphStyle.form.when` "Wann", `graphCanvas.held.rights`, `graphCanvas.filter.timeSummary`, `settings.about.issues`, `panels.xy.twoNumbers`, `panels.legend.moreValues`, `admin.orgs.inTrash`, `datasources.reason.pattern.value_unexpected`, `alerting.reason.alerts.jira.project_missing`, `serverAdmin.outbound.timeout/pinHint`, `graphSteps.algo.op.distinct`). Handbook: fixed in 2f6970aba (#614) except `data-sources.md:553` ("zeigt den Tag, an dem"). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-07 (high): UI names in the handbook and in mails that do not exist in the UI
 
@@ -176,7 +176,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   - `server/src/mail/templates.rs:1009` "Unter Konto > Anmeldung und Sicherheit" → "Unter
     Einstellungen > Anmeldung und Sicherheit" (L829 already says so); L1556 "unter Konto" → the
     real place ("Einstellungen > Profil und Sprache, Deine Organisationen").
-- **Status:** partly fixed: mails fixed in 1f121f7d9 (#613) ("Einstellungen > Anmeldung und Sicherheit" at `templates.rs:831, 1010`); handbook fixed in 2f6970aba (#614) (no "Inspect", "Anfrage zeigen", "Netzwerk-Panel"; "Startet mit"). Not fixed: `docs/guide/de/explore.md:25` still says "**Konto** >", `docs/guide/de/zabbix.md:49` still lists the history types as "1 · Zeichen … 2 · Protokoll". Moves with the next handbook pass.
+- **Status:** partly fixed: mails fixed in 1f121f7d9 (#613) ("Einstellungen > Anmeldung und Sicherheit" at `templates.rs:831, 1010`); handbook fixed in 2f6970aba (#614) (no "Inspect", "Anfrage zeigen", "Netzwerk-Panel"; "Startet mit"). Not fixed: `docs/guide/de/explore.md:25` still says "**Konto** >", `docs/guide/de/zabbix.md:49` still lists the history types as "1 · Zeichen … 2 · Protokoll". The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-08 (high): English left in German output
 
@@ -193,7 +193,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
     English only, while the provisioning CLI follows the system language (owner rule) → German
     forms ("--map {m}: erwartet GRAFANA=KALZIT_DATENQUELLE", "{n} Datenquellen heißen so ({ids});
     gib die ID an").
-- **Status:** partly fixed: "Label Propagation" fixed in dbd4a1fda (#610); the handbook items (network profiles link, "Override", step names in `grafana-import.md`) in 2f6970aba (#614); the CLI errors have German forms in 1f121f7d9 (#613, `cli.rs:812, 830`). Not fixed: `graphSteps.kind.centrality.harmonic` is still "Harmonic" and `apps.cap.run` still says "Gespeicherte Analysen ausführen". Moves with the UI-catalog pass (see DE-01).
+- **Status:** partly fixed: "Label Propagation" fixed in dbd4a1fda (#610); the handbook items (network profiles link, "Override", step names in `grafana-import.md`) in 2f6970aba (#614); the CLI errors have German forms in 1f121f7d9 (#613, `cli.rs:812, 830`). Not fixed: `graphSteps.kind.centrality.harmonic` is still "Harmonic" and `apps.cap.run` still says "Gespeicherte Analysen ausführen". The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-09 (medium): series is "Serie" in 48 strings, against the glossary's "Reihe"
 
@@ -205,7 +205,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   to 51 "Reihe".
 - **Proposed:** "Reihe"/"Reihen" ("Reihen zu Zeilen", "Reihe je Wert von", "Reihenzuordnung").
   Grafana de-DE says "Reihe".
-- **Status:** not fixed: 53 "Serie" to 80 "Reihe" strings in the catalogs on main (48 to 51 at audit time). Reason: needs the UI-catalog pass (see DE-01).
+- **Status:** not fixed: 53 "Serie" to 80 "Reihe" strings in the catalogs on main (48 to 51 at audit time). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-10 (medium): terms that break the approved glossary
 
@@ -235,7 +235,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
 | `sharing.md:50` | Bibliotheks-Panel, gespeicherte Analyse | Bibliothekspanel, gespeicherte Auswertung (D6) | 2 |
 | `offline.md:52` | Anleitung (the handbook) | Handbuch | 1 |
 
-- **Status:** partly fixed: "Bearbeiten-Modus", "Theme", "Bibliotheks-Panel", "Frame" and the handbook "Tabs" are gone (dbd4a1fda #610, 2f6970aba #614). Not fixed on main: "Release Notes" (`admin.updates.fullNotes`), "Tag/Tags" (`dashboards.tags.label`, `dashboards.column.tags`), "Zeitbereich" (6 strings), "Annotationen" and "Tabs" in `provisioning.json`, "Alarm-Nachrichten", "Vertrautes Zertifikat" (6), "Schnappschuss", "Geheimnisse" (`serverAdmin.auditField.secrets`), "Wochenbeginn", "Binary" (4), "leitende Server" in the handbook, "Anleitung" in `offline.md`. Moves with the UI-catalog pass (see DE-01).
+- **Status:** partly fixed: "Bearbeiten-Modus", "Theme", "Bibliotheks-Panel", "Frame" and the handbook "Tabs" are gone (dbd4a1fda #610, 2f6970aba #614). Not fixed on main: "Release Notes" (`admin.updates.fullNotes`), "Tag/Tags" (`dashboards.tags.label`, `dashboards.column.tags`), "Zeitbereich" (6 strings), "Annotationen" and "Tabs" in `provisioning.json`, "Alarm-Nachrichten", "Vertrautes Zertifikat" (6), "Schnappschuss", "Geheimnisse" (`serverAdmin.auditField.secrets`), "Wochenbeginn", "Binary" (4), "leitende Server" in the handbook, "Anleitung" in `offline.md`. The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-11 (medium): "Mail" as a noun (D4: "E-Mail")
 
@@ -252,7 +252,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
 - **Proposed:** "E-Mail" for the noun ("per E-Mail", "eine E-Mail"), "Mailserver" joined;
   `alerting.contact.kind.mail` "Mail" → "E-Mail" as the contact point kind.
   `admin.invitations.colMail` "Mail" → "Zustellung" (2026-11-26 item 6, EN "Delivery").
-- **Status:** not fixed: "Mail" as a noun is still in the catalogs on main (119 matches for Mail/Mail-Server/per Mail, not all of them defects). Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: "Mail" as a noun is still in the catalogs on main (119 matches for Mail/Mail-Server/per Mail, not all of them defects). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-12 (medium): graph and algorithm wording
 
@@ -295,7 +295,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   - `graphCanvas.layout.reason.tooLarge`, `layout.refused.tooLarge` "Rechnet bis {limit}
     gezeichnete Knoten" → "Ordnet höchstens {limit} gezeichnete Knoten an".
   - `graphSteps.about.cycles` "Kreise", `dependencies.cycle` "Kreis" → "Zyklen", "Zyklus".
-- **Status:** not fixed: still on main (36 "Rechnet im Server" / "im Kalzit-Server" strings, "Weg/Wege" 12, "Kreis" 18, "Breite/Länge" 9, "Rechnung" in `graphSteps.json` 4). Reason: UI-catalog pass (see DE-01). T10 itself is partly applied ("Zusammenhangskomponenten", "k-Kern", "Label-Propagation" in dbd4a1fda).
+- **Status:** not fixed: still on main (36 "Rechnet im Server" / "im Kalzit-Server" strings, "Weg/Wege" 12, "Kreis" 18, "Breite/Länge" 9, "Rechnung" in `graphSteps.json` 4). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20). T10 itself is partly applied ("Zusammenhangskomponenten", "k-Kern", "Label-Propagation" in dbd4a1fda).
 
 ### DE-13 (medium): Jira and network texts against Atlassian's German UI
 
@@ -323,7 +323,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
     `shell.start.change*.alert_contact_point.tls_pin_*`, `alerting.contact.trustSaved` (9 strings)
     "Vertrautes Zertifikat", "einem Zertifikat vertraut" → "Vertrauenswürdiges Zertifikat",
     "ein Zertifikat als vertrauenswürdig hinterlegt" (`settings`, `plugins` already say so).
-- **Status:** partly fixed: "Arbeitsablauf" is gone ("Workflow", T6, dbd4a1fda #610). Not fixed: "freiwillig" (5), "Bereitstellung" (3, T5), "API-Token mit Bereichen" (3, T8), "Jira bremst" (2). Moves with the UI-catalog pass (see DE-01).
+- **Status:** partly fixed: "Arbeitsablauf" is gone ("Workflow", T6, dbd4a1fda #610). Not fixed: "freiwillig" (5), "Bereitstellung" (3, T5), "API-Token mit Bereichen" (3, T8), "Jira bremst" (2). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-14 (medium): ad hoc filters are "Freie Filter" in 15 strings, the glossary says "Ad-hoc-Filter"
 
@@ -333,7 +333,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   already says "Ad-hoc-Filter".
 - **Proposed:** "Ad-hoc-Filter" (glossary, Duden, Grafana de-DE). The capitalised "Freien" mid
   sentence reads as an error either way. Decision T1.
-- **Status:** not fixed: "Freie Filter" is still in 15 strings on main (T1 decided "Ad-hoc-Filter"; the glossary carries it, the catalogs do not). Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: "Freie Filter" is still in 15 strings on main (T1 decided "Ad-hoc-Filter"; the glossary carries it, the catalogs do not). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-15 (medium): literal or colloquial wording in strings added since 2026-11-26
 
@@ -377,7 +377,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
     Variablen"; `graphCanvas.time.diffNote`, `setUpNote`, `ownApply` "nimmt" → "berücksichtigt",
     "verwenden", "übernehmen"; `calculated-fields.md:76` "jeder ändert nur, was er sagt" → "… was
     sein Name sagt"; `grafana-import.md:56` "sofortig" → "Sofortabfragen bleiben Sofortabfragen".
-- **Status:** not fixed: the listed wording is still on main ("ging/geht nicht" 19, "Tippe …" 8). Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: the listed wording is still on main ("ging/geht nicht" 19, "Tippe …" 8). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-16 (medium): grammar in strings added since 2026-11-26
 
@@ -415,7 +415,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
     `query-languages.md:768` "die Treffer zählen ist" → "das Zählen der Treffer ist";
     `grafana-import.md:48` "Perzentilen" → "Perzentile"; `explore.md:93` "Eine Traversal" → "Ein
     Traversal".
-- **Status:** partly fixed: "Es gelten eine der Bedingungen" is gone. Not fixed: the "Höchstens …" labels and "eine von" (`graphPatterns.op.in`, 2). Moves with the UI-catalog pass (see DE-01).
+- **Status:** partly fixed: "Es gelten eine der Bedingungen" is gone. Not fixed: the "Höchstens …" labels and "eine von" (`graphPatterns.op.in`, 2). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-17 (medium): "pro" in limit labels, where the glossary says "je"
 
@@ -431,7 +431,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   page's other labels already say "je".
 - **Proposed:** "je". Units ("Bits pro Sekunde", "Anfragen pro Minute") and "ein Eintrag pro Zeile"
   stay, as in Microsoft and Grafana German.
-- **Status:** not fixed: 24 "pro" matches in `start/admin.json` on main. Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: 24 "pro" matches in `start/admin.json` on main. The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-18 (low): short imperatives of weak verbs (D5)
 
@@ -447,7 +447,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
 - **Proposed:** "-e" forms ("Prüfe", "Wähle", "Versuche", "Lege … an", "Füge … hinzu", "Filtere"
   for "Filter enger" in `datasources.reason.jira.*_limit`). Strong verbs stay ("Gib", "Nimm",
   "Lies", "Sieh", "Lass").
-- **Status:** not fixed: short imperatives are still on main (149 matches of Prüf/Wähl/Versuch/Schreib/Frag; 190 of them were in `changes-ui.json`). Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: short imperatives are still on main (149 matches of Prüf/Wähl/Versuch/Schreib/Frag; 190 of them were in `changes-ui.json`). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-19 (low): compounds written with a hyphen or apart
 
@@ -465,7 +465,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   (`alerting.contact.tlsSkipHint`, `alerting.md:103`, `data-sources.md:74, 77`);
   "Metadaten-Adressen" → "Metadatenadressen" (`arangodb.md:24`); "Untereinander stellen" →
   "Untereinanderstellen"; `analysis.catalog.group.calculate` "Rechnen" → "Berechnen".
-- **Status:** not fixed: "Installations-Zugang/-Passwort/-Benutzer" (7) and "Kanten-Vorhersage" (also `docs/guide/de/graph-algorithms.md:23`) are still on main. Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: "Installations-Zugang/-Passwort/-Benutzer" (7) and "Kanten-Vorhersage" (also `docs/guide/de/graph-algorithms.md:23`) are still on main. The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-20 (low): status texts as statements instead of "Wird …"
 
@@ -475,7 +475,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   "Liest den Graphen", `graphCanvas.reading.label` "Stand des Lesens".
 - **Proposed:** "Wird gespeichert…", "Wird getestet…", "Wird gesucht…", "Wird berechnet…",
   "Graph wird gelesen", "Lesefortschritt".
-- **Status:** not fixed: 7 status strings still on main ("Speichere…", "Teste…", "Sucht…", "Rechnet…"). Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: 7 status strings still on main ("Speichere…", "Teste…", "Sucht…", "Rechnet…"). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-21 (low): numbers in prose without the thousands dot
 
@@ -485,7 +485,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   `datasources.reason.network.password_invalid` "1024", `graphStyle.error.number` "10000".
 - **Proposed:** "4.096", "102.400", "3.650", "1.024", "10.000". Ports (65535, 9000), years, ISO
   numbers and code stay.
-- **Status:** not fixed: the listed numbers (4096, 102400, 3650, 1024, 10000) are still without the dot in 5 strings on main. Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: the listed numbers (4096, 102400, 3650, 1024, 10000) are still without the dot in 5 strings on main. The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-22 (low): a full sentence after a colon starts lower case
 
@@ -495,7 +495,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   `graph-patterns.md:22`, `panels.md:115`.
 - **Proposed:** upper case after the colon when a full sentence follows (Duden rule, and the sibling
   keys already do it).
-- **Status:** not fixed: `analysis.place.algorithm.*` still starts lower case after the colon ("Rechnet im Server: die Datenbank …"). Reason: UI-catalog pass (see DE-01); not every key checked one by one.
+- **Status:** not fixed: `analysis.place.algorithm.*` still starts lower case after the colon ("Rechnet im Server: die Datenbank …"). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-23 (low): UI place names in running text without quotes
 
@@ -505,7 +505,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   `graph-algorithms.md:67` "Einstellungen › Datenquellen und Ziele".
 - **Proposed:** „Ausgehende Verbindungen und Proxys“, „Neueste Daten“, „Trend“, „XY“,
   „Standardoptionen“; the handbook path in bold with ">".
-- **Status:** not fixed: still on main ("unter Trend", "unter XY", "unter Neueste Daten"). Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: still on main ("unter Trend", "unter XY", "unter Neueste Daten"). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-24 (low): labels well over the English length
 
@@ -516,7 +516,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   `dashboards.variables.sort.caseInsensitive(Desc)` "ohne Groß/Klein".
 - **Proposed:** "Layout: {name}", "Exportieren / Importieren" (the section names the settings),
   "CORS-Methoden", "ohne Groß-/Kleinschreibung" (correct form; it fits a select).
-- **Status:** not fixed: `graphCanvas.layout.button`, `settings.section.transfer.label` and `admin.settings.cors.allowed_methods.label` are unchanged on main. Reason: UI-catalog pass (see DE-01).
+- **Status:** not fixed: `graphCanvas.layout.button`, `settings.section.transfer.label` and `admin.settings.cors.allowed_methods.label` are unchanged on main. The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-25 (low): smaller server and CLI points
 
@@ -525,7 +525,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
   "Vorher: {previous}" → "Vorheriger Vorgang: {previous}"; `jira.contact.onResolve.commentHint`
   "38 min" → "38 Min."; `shell.org.allSearchLabel` "Organisation suchen" → "Organisationen suchen";
   `jira.md:29` "Token werden" → "Tokens werden".
-- **Status:** partly fixed: server points fixed in 1f121f7d9 (#613) ("„{title}“" and "Art" in `cli.rs`, "Vorheriger Vorgang" in `alerting/jira.rs`); handbook "Tokens werden" fixed in 2f6970aba (#614). Not fixed: `jira.contact.onResolve.commentHint` ("38 min") and `shell.org.allSearchLabel` ("Organisation suchen"). Moves with the UI-catalog pass (see DE-01).
+- **Status:** partly fixed: server points fixed in 1f121f7d9 (#613) ("„{title}“" and "Art" in `cli.rs`, "Vorheriger Vorgang" in `alerting/jira.rs`); handbook "Tokens werden" fixed in 2f6970aba (#614). Not fixed: `jira.contact.onResolve.commentHint` ("38 min") and `shell.org.allSearchLabel` ("Organisation suchen"). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ## Term table
 
@@ -584,7 +584,7 @@ tokens and "zurückziehen" for invitations, links and snapshots, T15 operator CL
 Status of the decisions on `origin/main` (2026-12-20): applied in the glossary (dbd4a1fda, #610) for
 all T1-T15; applied in the catalogs for T4 "Verknüpfte Panels", T6 "Workflow", T10 in part
 ("Zusammenhangskomponenten", "Label-Propagation"), T11 "Badge", T12 "k-Kern"; T9 and T15 need no
-change (T15 is in the glossary). Not yet applied in the catalogs: T1 (15 "Freie Filter"), T5
+change (T15 is in the glossary). Not yet applied in the catalogs (fix PR for 0.8.9 in progress (owner decision 2026-12-20)): T1 (15 "Freie Filter"), T5
 ("Bereitstellung"), T7, T8 ("Bereichen"), the rest of T10 ("Harmonic") and T13 is not checked.
 
 The options as they were put to the owner:
