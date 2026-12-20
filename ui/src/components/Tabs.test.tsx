@@ -47,6 +47,20 @@ function Nav() {
   );
 }
 
+/** Page links where the pages below a tab count too: `/admin` and the more specific `/admin/users`. */
+function Below() {
+  return (
+    <TabLinks
+      label="Verwaltung"
+      exact={false}
+      items={[
+        { key: "admin", label: "Übersicht", to: "/admin" },
+        { key: "users", label: "Benutzer", to: "/admin/users" },
+      ]}
+    />
+  );
+}
+
 /** `Nav` in a memory router at `/rules`. */
 function renderTabLinks() {
   const root = createRootRoute({ component: Outlet });
@@ -263,18 +277,6 @@ describe("Tabs on a phone (phone audit D1)", () => {
 
   it("marks the most specific page in the select where pages below a tab count too", async () => {
     onAPhone();
-    function Below() {
-      return (
-        <TabLinks
-          label="Verwaltung"
-          exact={false}
-          items={[
-            { key: "admin", label: "Übersicht", to: "/admin" },
-            { key: "users", label: "Benutzer", to: "/admin/users" },
-          ]}
-        />
-      );
-    }
     const root = createRootRoute({ component: Outlet });
     const pages = ["/admin", "/admin/users"].map((path) =>
       createRoute({ getParentRoute: () => root, path, component: Below }),
