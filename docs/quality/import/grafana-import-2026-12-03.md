@@ -15,13 +15,13 @@ File:line references are on `main` at `fd95c1e9`.
 - **Code**: every branch of the converter read against Grafana's published dashboard format, the
   UI's pre-reading of the file (`grafana.ts`) against the server's, and the converted queries
   against what Kalzit's sources actually accept (`datasources/sql.rs`, `datasources/prometheus.rs`).
-- **Grafana 13.0.2** on 127.0.0.1:3300 (the comparison instance, `C:/Users/klein/kz-compare`):
+- **Grafana 13.0.2** on 127.0.0.1:3300 (the comparison instance, a local folder outside the repository):
   every corpus file was saved into it through its API, and the comparison dashboard "Shop
   operations" was exported in every form Grafana 13 offers (the export drawer, the v1beta1 and v2
   resource API).
 - **Kalzit** on localhost:3310 with the comparison data (PostgreSQL, Prometheus, Loki), every
   corpus file imported through the API (dry run and save), the command line and the import
-  screens, and opened next to Grafana. Screenshots: `C:/Users/klein/kz-ci/shots/import-audit/`.
+  screens, and opened next to Grafana. Screenshots: in the local CI working folder (outside the repository).
 
 ## The corpus
 
@@ -706,7 +706,7 @@ six were saved and opened next to Grafana.
 | `transformations-fields.json` | only organize and limit kept | limit silently 10; calculateField, joinByField, groupBy, sortBy `step_dropped` (GI-8, GI-18); overrides by type, query and value `override_matcher`; stat `values: true` dropped silently (GI-21); legend-click override noted as `hide_from` (GI-28) |
 | `legacy-rows-schema-12.json` | converted | row repeat dropped (GI-24); `[[job]]` in titles (GI-42); panel without a data source skipped (GI-45); the old graph's hidden legend shows (GI-22) |
 
-Screenshots in `C:/Users/klein/kz-ci/shots/import-audit/` (outside the repository):
+Screenshots in the local CI working folder (outside the repository):
 `01-grafana-panels-all-types.jpg`, `02-grafana-templating-all.jpg`,
 `03-kalzit-queries-sources.jpg`, `04-kalzit-templating-all.jpg`,
 `05-kalzit-panels-all-types-top.jpg`, `06-kalzit-panels-geomap-timeline.jpg`,
