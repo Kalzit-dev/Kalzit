@@ -268,23 +268,9 @@
   {
     "page": "local sign in",
     "width": 360,
-    "rule": "tap-target",
-    "element": "input.input.password__input",
-    "reason": "seed 2026-12-18 (M-19); 328 px x 42 px, under 44 x 44 px (light)"
-  },
-  {
-    "page": "local sign in",
-    "width": 360,
     "rule": "tap-target-tiny",
     "element": "a.access__quiet-link",
     "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Forgot password?\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "my shares",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.share-table__title",
-    "reason": "seed 2026-12-18 (M-20); 192 px x 20 px (\"Stand für die Filialen im Nord\"), under 24 x 24 px (light)"
   },
   {
     "page": "network settings",
