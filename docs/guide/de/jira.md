@@ -126,7 +126,7 @@ Kontaktpunkt ein klassisches API-Token der Jira-Instanz; API-Token mit Geltungsb
 die Datenquelle, hier noch nicht. Die Adresse beginnt mit `https://` (`http://` nur für localhost). **Zertifikat nicht prüfen** gilt
 wie bei Webhooks; zum Ändern gibst du das Token erneut ein. Das Token wird
 verschlüsselt gespeichert und nie wieder angezeigt. **Aus Datenquelle** übernimmt von einer
-Jira-Quelle nur Adresse, Bereitstellung und CA-Zertifikat, nie ihr Token.
+Jira-Quelle nur Adresse, Variante und CA-Zertifikat, nie ihr Token.
 
 1. Gib Adresse und Zugang ein, dann **Aus Jira laden**: Projekte, Vorgangstypen, Prioritäten und
    Status. Ohne Verbindung bleiben gespeicherte Werte stehen und sind als Text änderbar.
