@@ -190,9 +190,13 @@
     gap: var(--space-1);
   }
 
-  /* Positioned, so visually hidden header text stays inside the scroll box, not past the page. */
+  /*
+   * Positioned, so visually hidden header text stays inside the scroll box, not past the page; a
+   * container, so a stacking table follows the card's width, not the window's.
+   */
   .plugins-table-wrap {
     position: relative;
+    container: plugins-table / inline-size;
   }
 
   .plugins-table {
@@ -256,6 +260,18 @@
   .plugins-name__link:focus-visible {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
+  }
+
+  /*
+   * On touch and on a phone the name is a tap target of its own (44 px): the line keeps its
+   * text size, the link grows to the least tap height around it.
+   */
+  @media (width < 48rem), (pointer: coarse) {
+    .plugins-name__link {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--size-touch-target);
+    }
   }
 
   .plugins-stack {
@@ -723,6 +739,71 @@
 
   .plugin-log__line[data-stream="stderr"] .plugin-log__stream {
     color: var(--warning-text);
+  }
+
+  /*
+   * In a card narrower than a table's columns (the installed plugins need about 52rem, the
+   * trusted keys about 47rem: a 900 or 1280 px window beside the settings list, a phone) each row
+   * is a small card of lines: its name, then each value after its column's name. Measured on the
+   * card, so the table never scrolls sideways inside the scrolling page.
+   */
+  @container plugins-table (max-width: 56rem) {
+    .plugins-table--stack,
+    .plugins-table--stack tbody,
+    .plugins-table--stack tr,
+    .plugins-table--stack th,
+    .plugins-table--stack td {
+      display: block;
+    }
+
+    .plugins-table--stack thead {
+      position: absolute;
+      width: var(--space-px);
+      height: var(--space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .plugins-table--stack tbody tr {
+      padding: var(--space-3) var(--space-4);
+      border-block-end: var(--border-width) solid var(--border);
+    }
+
+    .plugins-table--stack tbody tr:last-child {
+      border-block-end: 0;
+    }
+
+    .plugins-table--stack tbody th,
+    .plugins-table--stack tbody td {
+      padding: var(--space-1) 0;
+      border: 0;
+      text-align: start;
+    }
+
+    .plugins-table--stack td[data-label] {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .plugins-table--stack td[data-label]::before {
+      flex: none;
+      min-width: var(--size-label);
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      content: attr(data-label) / "";
+    }
+
+    .plugins-table--stack td[data-label] > * {
+      min-width: 0;
+    }
+
+    /* A fingerprint breaks between its groups instead of running past the card. */
+    .plugins-table--stack .plugins-mono {
+      white-space: normal;
+    }
   }
 
   /* Narrow by the room the component has, not by the window (the sidebar and panes vary it). */

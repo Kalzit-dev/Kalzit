@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/Switch";
+import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { Dialog } from "../admin/components/Dialog";
@@ -15,7 +16,7 @@ import { addKey, listKeys, type PluginList, pluginKeys, removeKey, type TrustedK
 import { CatalogKeyCell } from "./CatalogKey";
 import { keyBase64, keyIdOf, parsePublicKey } from "./fingerprint";
 import { useHostSwitch } from "./hooks";
-import { TableScroll } from "./parts";
+import { ROW_HEADER, TableScroll } from "./parts";
 import { groupedKeyId } from "./status";
 import "./plugins.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -90,50 +91,89 @@ export function TrustTab({
           </div>
         ) : (
           <TableScroll title={t("plugins.trust.keys.title")}>
-            <table className="plugins-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t("plugins.trust.column.publisher")}</th>
-                  <th scope="col">{t("plugins.trust.column.fingerprint")}</th>
-                  <th scope="col">{t("plugins.trust.column.added")}</th>
-                  <th scope="col">{t("plugins.trust.column.plugins")}</th>
-                  <th scope="col">{t("plugins.trust.column.catalog")}</th>
-                  <th scope="col" className="plugins-table__actions">
+            <table className="plugins-table plugins-table--stack" {...STACK_ROLES.table}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.trust.column.publisher")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.trust.column.fingerprint")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.trust.column.added")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.trust.column.plugins")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("plugins.trust.column.catalog")}
+                  </th>
+                  <th scope="col" className="plugins-table__actions" {...STACK_ROLES.columnheader}>
                     <span className="visually-hidden">{t("plugins.column.actions")}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">{t("plugins.trust.kalzit")}</th>
-                  <td className="plugins-muted">{t("plugins.trust.builtIn")}</td>
-                  <td className="plugins-muted">{t("plugins.trust.builtInAdded")}</td>
-                  <td>{kalzitPlugins}</td>
-                  <td className="plugins-muted">{t("plugins.trust.catalog.always")}</td>
-                  <td className="plugins-table__actions plugins-muted plugins-small">
+              <tbody {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="row" {...ROW_HEADER}>
+                    {t("plugins.trust.kalzit")}
+                  </th>
+                  <td
+                    className="plugins-muted"
+                    data-label={t("plugins.trust.column.fingerprint")}
+                    {...STACK_ROLES.cell}
+                  >
+                    {t("plugins.trust.builtIn")}
+                  </td>
+                  <td
+                    className="plugins-muted"
+                    data-label={t("plugins.trust.column.added")}
+                    {...STACK_ROLES.cell}
+                  >
+                    {t("plugins.trust.builtInAdded")}
+                  </td>
+                  <td data-label={t("plugins.trust.column.plugins")} {...STACK_ROLES.cell}>
+                    {kalzitPlugins}
+                  </td>
+                  <td
+                    className="plugins-muted"
+                    data-label={t("plugins.trust.column.catalog")}
+                    {...STACK_ROLES.cell}
+                  >
+                    {t("plugins.trust.catalog.always")}
+                  </td>
+                  <td
+                    className="plugins-table__actions plugins-muted plugins-small"
+                    {...STACK_ROLES.cell}
+                  >
                     {t("plugins.trust.notRemovable")}
                   </td>
                 </tr>
                 {keys.data.map((key) => (
-                  <tr key={key.keyId}>
-                    <th scope="row">{key.name}</th>
-                    <td>
+                  <tr key={key.keyId} {...STACK_ROLES.row}>
+                    <th scope="row" {...ROW_HEADER}>
+                      {key.name}
+                    </th>
+                    <td data-label={t("plugins.trust.column.fingerprint")} {...STACK_ROLES.cell}>
                       <span className="plugins-mono" translate="no">
                         ed25519 {groupedKeyId(key.keyId)}
                       </span>
                     </td>
-                    <td>{key.addedAt > 0 ? dateFormat.format(key.addedAt) : ""}</td>
-                    <td>
+                    <td data-label={t("plugins.trust.column.added")} {...STACK_ROLES.cell}>
+                      {key.addedAt > 0 ? dateFormat.format(key.addedAt) : ""}
+                    </td>
+                    <td data-label={t("plugins.trust.column.plugins")} {...STACK_ROLES.cell}>
                       {key.plugins.length === 0 ? (
                         <span className="plugins-muted">0</span>
                       ) : (
                         <span title={key.plugins.join(", ")}>{key.plugins.length}</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label={t("plugins.trust.column.catalog")} {...STACK_ROLES.cell}>
                       <CatalogKeyCell trustedKey={key} />
                     </td>
-                    <td className="plugins-table__actions">
+                    <td className="plugins-table__actions" {...STACK_ROLES.cell}>
                       <Button
                         variant="ghost"
                         size="small"
