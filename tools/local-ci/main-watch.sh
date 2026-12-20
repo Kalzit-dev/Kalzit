@@ -47,7 +47,7 @@ set -euo pipefail
 main() {
 
 REPO_SLUG=Kalzit-dev/Kalzit
-CI_HOME=${KALZIT_CI_HOME:-C:/Users/klein/kz-ci}
+CI_HOME=${KALZIT_CI_HOME:-$(cygpath -m "$HOME" 2> /dev/null || printf %s "$HOME")/kz-ci}
 OWNER_NAME="Maurice Kleindienst"
 OWNER_EMAIL="kleindiema@gmail.com"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

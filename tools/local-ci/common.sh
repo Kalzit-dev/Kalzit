@@ -183,8 +183,8 @@ done_once() { [ -e "$STATE_DIR/once-$1" ]; }
 mark_once() { : > "$STATE_DIR/once-$1"; }
 
 # sccache as the compiler cache of every cargo build, when it is installed; without it the builds
-# run as before. Its folder: KALZIT_CI_CACHE/sccache (C:/Users/klein/kz-ci/cache/sccache on
-# Windows, /home/ci/kz-ci/cache/sccache in WSL). KALZIT_CI_SCCACHE=0 turns it off.
+# run as before. Its folder: KALZIT_CI_CACHE/sccache (KALZIT_CI_HOME/cache/sccache on
+# Windows, ~ci/kz-ci/cache/sccache in WSL). KALZIT_CI_SCCACHE=0 turns it off.
 sccache_start() {
   [ "${KALZIT_CI_SCCACHE:-1}" = 1 ] || { echo "sccache: off (KALZIT_CI_SCCACHE=0)"; return 0; }
   if ! command -v sccache > /dev/null; then

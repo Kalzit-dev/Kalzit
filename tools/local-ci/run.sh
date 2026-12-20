@@ -48,8 +48,8 @@
 # but its code (build scripts, tests) runs with this machine's rights, and in WSL as a user with sudo. Run it
 # only for pull requests from the team and Dependabot, never for outside forks.
 #
-# Folders: KALZIT_CI_HOME (default C:/Users/klein/kz-ci) holds the Windows checkout, the caches
-# and the logs (logs/<run>/); the Windows build goes to E:/kz-target/ci-win (the second SSD), the Linux
+# Folders: KALZIT_CI_HOME (default ~/kz-ci, as a Windows path) holds the Windows checkout, the caches
+# and the logs (logs/<run>/); the Windows build to KALZIT_CI_WIN_TARGET (default E:/kz-target/ci-win), the Linux
 # checkout and build to ~ci/kz-ci and ~ci/kz-target/ci inside WSL (the user `ci`). One run at a time: a second
 # run waits for the first.
 
@@ -61,7 +61,7 @@ main() {
 
 REPO_SLUG=Kalzit-dev/Kalzit
 DISTRO=${KALZIT_CI_DISTRO:-Ubuntu}
-CI_HOME=${KALZIT_CI_HOME:-C:/Users/klein/kz-ci}
+CI_HOME=${KALZIT_CI_HOME:-$(cygpath -m "$HOME" 2> /dev/null || printf %s "$HOME")/kz-ci}
 WIN_TARGET=${KALZIT_CI_WIN_TARGET:-E:/kz-target/ci-win}
 
 pr=""

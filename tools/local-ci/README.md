@@ -9,7 +9,7 @@ the reference these scripts mirror and runs only by hand.
 
 | Stage | When | What | Time |
 |---|---|---|---|
-| Fast gate | Before every merge: `run.sh <pr>`, and `merge.sh` when no pass exists | fmt, clippy, the unit tests and the integration tests of the core flows, the UI checks (Biome, lint, types, i18n, Vitest), the production UI build with the bundle budget, sdk/devkit/devgen/roadmap when touched, the security audit (cargo audit, npm audit) when `Cargo.lock` or a `package-lock.json` changed, and the smoke e2e set (30 tests tagged `@smoke`) in Chromium, on Linux and Windows | 30 to 35 minutes when the server crate changed (measured 2026-11-24: 32 minutes; the test build of the server crate takes most of it), less for UI-only changes (no server job) |
+| Fast gate | Before every merge: `run.sh <pr>`, and `merge.sh` when no pass exists | fmt, clippy, the unit tests and the integration tests of the core flows, the UI checks (Biome, lint, types, i18n, Vitest), the production UI build with the bundle budget, sdk/devkit/devgen/roadmap when touched, the security audit (cargo audit, npm audit) when `Cargo.lock` or a `package-lock.json` changed, and the smoke e2e set (every test tagged `@smoke`, 100 on 2026-12-20: 97 in Chromium plus 3 setup steps) in Chromium, on Linux and Windows | 30 to 35 minutes when the server crate changed (measured 2026-11-24: 32 minutes; the test build of the server crate takes most of it), less for UI-only changes (no server job) |
 | Full suite | On `main` after the merges (`main-watch.sh`), and as the release gate (`run.sh --ref origin/main --full`) | Everything: all Rust tests, every e2e test in Chromium plus the engine checks (the query editor under the CSP) in Firefox and WebKit, as `playwright.config.ts` assigns them (in parallel shards, with one merged report), PostgreSQL, LDAP, ACME, the data source containers, plugins, audit, packages, docker and the generators' proof; the MSI only with `--msi` | 70 to 160 minutes |
 
 **Merge policy** (owner decision 2026-11-24): a pass of the fast gate is enough to merge. The
@@ -116,7 +116,7 @@ request's pass.
 status stay failed whatever the second run says, and nothing is retried into a pass. Playwright
 keeps `retries: 0`. A rerun repeats only the failed tests where it can (Playwright
 `--last-failed`; the whole job otherwise). The run's `summary.txt` and
-`C:/Users/klein/kz-ci/flaky.log` (one line per test) record the outcome:
+`KALZIT_CI_HOME/flaky.log` (one line per test) record the outcome:
 
 ```
 2026-11-24T21:03:11Z run 20261124-210002-pr412-1a2b3c4d5 linux/e2e (6dedf534832d): failed, then passed on rerun: [chromium] › flows.spec.ts:8:1 › a time range ...
@@ -141,7 +141,7 @@ its rerun), since a bisect cannot follow it; that failure is reported for a fix 
   budgets (five UI tests failed in the first measurement), so the jobs stay sequential; the two
   legs run at the same time, as before.
 - **sccache** caches the compiler output when it is installed: `KALZIT_CI_CACHE/sccache`
-  (`C:/Users/klein/kz-ci/cache/sccache` on Windows, `/home/ci/kz-ci/cache/sccache` in WSL),
+  (`KALZIT_CI_HOME/cache/sccache` on Windows, `/home/ci/kz-ci/cache/sccache` in WSL),
   40 GB by default (`KALZIT_CI_SCCACHE_SIZE`). Without it the builds run as before;
   `KALZIT_CI_SCCACHE=0` turns it off. Each leg uses a server of its own, on port 4227 (Windows)
   and 4228 (WSL, which forwards localhost to Windows; `KALZIT_CI_SCCACHE_PORT`), so a server of
@@ -171,7 +171,7 @@ runs. It reads the logs and reloads every 3 seconds. In the desktop app it is th
 
 ## Trust
 
-The leg scripts come from `origin/main` (copied to `C:/Users/klein/kz-ci/runner` for each run),
+The leg scripts come from `origin/main` (copied to `KALZIT_CI_HOME/runner` for each run),
 so a pull request cannot change how it is judged. A pull request that changes `tools/local-ci`
 runs with main's scripts until it is reviewed; then `--runner-from-pr` runs its own (needed
 too while main has no local CI yet). The code under test, its build scripts and tests, still
@@ -221,16 +221,28 @@ Windows, so both legs share a lock around those jobs (`services.lock`).
 
 ## Folders
 
+The Windows folders follow two environment variables; unset, they resolve as in the table
+(`~` is the home folder of the Windows user who runs the scripts, `$HOME` in Git Bash, written
+as a Windows path such as `C:/Users/<name>/kz-ci`):
+
+| Variable | Default | Read by |
+|---|---|---|
+| `KALZIT_CI_HOME` | `~/kz-ci` | `run.sh`, `merge.sh`, `gh-run.sh`, `main-watch.sh`, `status.mjs` |
+| `KALZIT_CI_WIN_TARGET` | `E:/kz-target/ci-win` | `run.sh` |
+
+Set them the same way for every script (for example in `~/.bashrc`), since `merge.sh` and
+`main-watch.sh` read the runs and the lock that `run.sh` writes there.
+
 | What | Where |
 |---|---|
-| Windows checkout (a detached worktree), caches, logs | `C:/Users/klein/kz-ci` (`KALZIT_CI_HOME`) |
-| Windows build | `E:/kz-target/ci-win` (second SSD; `KALZIT_CI_WIN_TARGET` overrides) |
+| Windows checkout (a detached worktree), caches, logs | `KALZIT_CI_HOME` (`~/kz-ci`) |
+| Windows build | `KALZIT_CI_WIN_TARGET` (`E:/kz-target/ci-win`, a second SSD) |
 | Linux checkout, caches | `/home/ci/kz-ci` in WSL (the user `ci`) |
 | Linux build | `/home/ci/kz-target/ci` in WSL |
-| Compiler cache | `C:/Users/klein/kz-ci/cache/sccache`, `/home/ci/kz-ci/cache/sccache` |
-| Logs of a run | `C:/Users/klein/kz-ci/logs/<time>-<pr>-<commit>/`: `<leg>.out`, `<leg>-<job>.log`, `<leg>-<job>-rerun.log`, `<leg>.result`, `<leg>.reruns`, `summary.txt`, `areas.txt`, `stage.txt` |
-| Flaky log | `C:/Users/klein/kz-ci/flaky.log` |
-| main-watch state and log | `C:/Users/klein/kz-ci/main-watch/` (`last-good`, `last-tested`, `main-watch.log`) |
+| Compiler cache | `KALZIT_CI_HOME/cache/sccache`, `/home/ci/kz-ci/cache/sccache` |
+| Logs of a run | `KALZIT_CI_HOME/logs/<time>-<pr>-<commit>/`: `<leg>.out`, `<leg>-<job>.log`, `<leg>-<job>-rerun.log`, `<leg>.result`, `<leg>.reruns`, `summary.txt`, `areas.txt`, `stage.txt` |
+| Flaky log | `KALZIT_CI_HOME/flaky.log` |
+| main-watch state and log | `KALZIT_CI_HOME/main-watch/` (`last-good`, `last-tested`, `main-watch.log`) |
 
 The build folders stay between runs, so a run builds only what changed. One run at a time; a
 second waits for the first (`run.lock`), and so does `main-watch.sh`.
@@ -252,7 +264,7 @@ cargo-nextest, in Git Bash:
 
 ```sh
 cargo install --locked sccache cargo-nextest
-mkdir -p C:/Users/klein/kz-ci/cache/sccache
+mkdir -p "${KALZIT_CI_HOME:-$HOME/kz-ci}/cache/sccache"
 ```
 
 (or the prebuilt releases on their GitHub pages, into `%USERPROFILE%\.cargo\bin`). The Windows
