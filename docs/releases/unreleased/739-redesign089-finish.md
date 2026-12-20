@@ -8,6 +8,12 @@
   them opens the right page.
 - The handbook pages on alerting and reports describe the new screens, including the phone views.
 
+## Fixed
+
+- In a policy's grouped alert message (mail, Slack, Teams, webhook), **Show all** opens the
+  alerting page instead of a page that does not exist, and **Silence group** opens a new silence
+  with the group's labels already filled in.
+
 ## Checklist for Windows (manual)
 
 - Open Alerting: the rules show as sentences; open a rule, then **Edit**, change the threshold and
@@ -17,3 +23,4 @@
   tree tints the policies on it.
 - Open Reports, create a report, open **Preview** and **Runs**, then pause and resume it from
   **More**.
+- In a grouped alert mail, open **Silence group**: the new silence holds the group's labels.
