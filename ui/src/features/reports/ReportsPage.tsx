@@ -7,6 +7,7 @@ import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
@@ -255,17 +256,15 @@ export function ReportsPage() {
         </p>
       ) : null}
       <div className="alert-toolbar">
-        <label className="alert-search report-search">
-          <Icon name="search" />
-          <span className="visually-hidden">{t("reports.search")}</span>
-          <input
-            type="search"
-            className="input"
+        {/* The kit's search: the magnifier inside the field, so the focus ring goes round both. */}
+        <div className="report-search">
+          <ListSearch
+            label={t("reports.search")}
             placeholder={t("reports.searchPlaceholder")}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={setText}
           />
-        </label>
+        </div>
         {/* biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a form's field set */}
         <div className="alert-filters" role="group" aria-label={t("reports.filter.label")}>
           {FILTERS.map((f) => (
