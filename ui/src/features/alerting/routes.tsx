@@ -25,6 +25,8 @@ export interface SilencesSearch {
   fingerprint?: string | undefined;
   /** Opens an empty dialog. */
   create?: boolean | undefined;
+  /** Opens the dialog with these `name=value` matchers (a routed group's "Stummschalten"). */
+  label?: string[] | undefined;
   expired?: boolean | undefined;
 }
 
@@ -55,6 +57,15 @@ export interface HistorySearch {
   label?: string | undefined;
   /** Hours back from now. */
   hours?: number | undefined;
+}
+
+/** `label` once or repeated in the address; only `name=value` pairs with a name count. */
+export function labelList(value: unknown): string[] | undefined {
+  const all = Array.isArray(value) ? value : [value];
+  const pairs = all.filter(
+    (item): item is string => typeof item === "string" && item.indexOf("=") > 0,
+  );
+  return pairs.length === 0 ? undefined : pairs;
 }
 
 const isState = (value: unknown): value is AlertState =>
@@ -173,24 +184,35 @@ const silencesRoute = createRoute({
     rule: text(search.rule),
     fingerprint: text(search.fingerprint),
     create: search.create === true || search.create === "true" ? true : undefined,
+    label: labelList(search.label),
     expired: search.expired === true || search.expired === "true" ? true : undefined,
   }),
   component: lazyRouteComponent(() => import("./SilencesPage"), "SilencesPage"),
 });
 
-/** "Stummschalten" in a notification (`/alerting/silences/new?ruleId=`): the dialog for the rule. */
+/** Where "Stummschalten" in a notification leads: the dialog for the rule (`?ruleId=`, a rule's
+ * message) or with the group's labels as matchers (`?label=k=v&label=...`, a routed group's
+ * message), else an empty dialog. */
+export function newSilenceTarget(search: {
+  ruleId?: string | undefined;
+  label?: string[] | undefined;
+}): SilencesSearch {
+  if (search.ruleId !== undefined) return { rule: search.ruleId };
+  if (search.label !== undefined) return { label: search.label };
+  return { create: true };
+}
+
 const newSilenceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/alerting/silences/new",
-  validateSearch: (search: Record<string, unknown>): { ruleId?: string | undefined } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { ruleId?: string | undefined; label?: string[] | undefined } => ({
     ruleId: text(search.ruleId),
+    label: labelList(search.label),
   }),
   beforeLoad: ({ search }) => {
-    throw redirect({
-      to: "/alerting/silences",
-      search: search.ruleId === undefined ? { create: true } : { rule: search.ruleId },
-      replace: true,
-    });
+    throw redirect({ to: "/alerting/silences", search: newSilenceTarget(search), replace: true });
   },
 });
 

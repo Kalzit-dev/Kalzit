@@ -20,7 +20,7 @@ import type { SilencesSearch } from "./routes";
 import { labelPairs } from "./ruleModel";
 import { SilenceDialogRedesign, SilenceList } from "./SilenceList";
 import { AlertingLayout, useAlerting } from "./shared";
-import type { DialogStart } from "./silenceModel";
+import { type DialogStart, labelMatchers } from "./silenceModel";
 
 /**
  * "Alerting > Stummschaltungen" (board frame 9): active and planned silences, or the expired
@@ -68,6 +68,8 @@ export function SilencesPage() {
         ],
         from: instance === undefined ? undefined : labelPairs(instance.labels).join(", "),
       };
+    } else if (search.label !== undefined) {
+      start = { matchers: labelMatchers(search.label) };
     } else if (search.create === true) {
       start = { matchers: [{ label: "", op: "=", value: "" }] };
     }
@@ -75,7 +77,7 @@ export function SilencesPage() {
 
   function closeDialog() {
     setAgain(null);
-    if (search.rule !== undefined || search.create === true) {
+    if (search.rule !== undefined || search.label !== undefined || search.create === true) {
       void navigate({ to: "/alerting/silences", search: expired ? { expired: true } : {} });
     }
   }

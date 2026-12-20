@@ -30,6 +30,15 @@ export interface DialogStart {
   from?: string | undefined;
 }
 
+/** `name=value` pairs from an address (a routed group's "Stummschalten") as equality matchers,
+ * at most [`MAX_MATCHERS`]; the value may itself hold "=". */
+export function labelMatchers(pairs: readonly string[]): Matcher[] {
+  return pairs.slice(0, MAX_MATCHERS).map((pair) => {
+    const at = pair.indexOf("=");
+    return { label: pair.slice(0, at), op: "=", value: pair.slice(at + 1) };
+  });
+}
+
 export const DURATIONS = [
   { value: "3600", key: "alerting.silences.duration.hour" },
   { value: "14400", key: "alerting.silences.duration.hours4" },

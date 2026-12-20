@@ -3,7 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
-import { leftText, silenceEndsAt, spanParts, startsInText, useMinuteClock } from "./silenceModel";
+import { labelList, newSilenceTarget } from "./routes";
+import {
+  labelMatchers,
+  leftText,
+  silenceEndsAt,
+  spanParts,
+  startsInText,
+  useMinuteClock,
+} from "./silenceModel";
 import { FAKE_STATUS_ON } from "./test/fakeAlerting";
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
@@ -199,5 +207,41 @@ describe("the silences with the alerting switch (board Redesign089, frame 14)", 
     const endsAt = server.areas.alerting.silences[0]?.endsAt as number;
     expect(endsAt - later).toBeGreaterThanOrEqual(HOUR);
     expect(endsAt - later).toBeLessThan(HOUR + 5_000);
+  });
+});
+
+describe("Stummschalten from a routed group's message (route table 19)", () => {
+  it("keeps the group's labels through the address", () => {
+    expect(labelList("team=lager")).toEqual(["team=lager"]);
+    expect(labelList(["team=lager", "url=a=b", "=x", "", 3])).toEqual(["team=lager", "url=a=b"]);
+    expect(labelList(undefined)).toBeUndefined();
+    expect(newSilenceTarget({ label: ["team=lager"] })).toEqual({ label: ["team=lager"] });
+    expect(newSilenceTarget({ ruleId: "r1", label: ["team=lager"] })).toEqual({ rule: "r1" });
+    expect(newSilenceTarget({})).toEqual({ create: true });
+    expect(labelMatchers(["team=lager", "url=a=b"])).toEqual([
+      { label: "team", op: "=", value: "lager" },
+      { label: "url", op: "=", value: "a=b" },
+    ]);
+  });
+
+  it("opens the dialog with the labels as conditions", async () => {
+    open(
+      `/alerting/silences/new?label=${encodeURIComponent("team=lager")}&label=${encodeURIComponent("severity=warning")}`,
+      "editor",
+    );
+    const dialog = await screen.findByRole("dialog", { name: t("alerting.silences.dialogTitle") });
+    expect((within(dialog).getByLabelText("Label of condition 1") as HTMLInputElement).value).toBe(
+      "team",
+    );
+    expect((within(dialog).getByLabelText("Value of condition 1") as HTMLInputElement).value).toBe(
+      "lager",
+    );
+    expect((within(dialog).getByLabelText("Label of condition 2") as HTMLInputElement).value).toBe(
+      "severity",
+    );
+    expect((within(dialog).getByLabelText("Value of condition 2") as HTMLInputElement).value).toBe(
+      "warning",
+    );
+    expect(within(dialog).queryByLabelText("Label of condition 3")).toBeNull();
   });
 });
