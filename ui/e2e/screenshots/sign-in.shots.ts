@@ -397,9 +397,11 @@ test("recent sign-ins", async ({ browser }) => {
     );
   await signIn(page);
   await page.goto("/admin/server/users");
+  // The row's actions are in its menu.
   await page
-    .getByRole("button", { name: t("security.signIns.adminShowNamed", { name: DEMO_OWNER.name }) })
+    .getByRole("button", { name: t("admin.users.moreFor", { name: DEMO_OWNER.name }) })
     .click();
+  await page.getByRole("menuitem", { name: t("security.signIns.adminShow") }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("listitem")).toHaveCount(5);
   await shoot(page, "recent-sign-ins-admin");
