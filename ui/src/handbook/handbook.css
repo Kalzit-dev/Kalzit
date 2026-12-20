@@ -723,7 +723,7 @@
   }
 
   /* One column on narrow screens: the contents are a list of their own behind a button. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .hb {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-4);

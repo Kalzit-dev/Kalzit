@@ -185,6 +185,14 @@ Fixes M-24, part of M-16.
 Kit: `Kbd.tsx`, `Hint.tsx`, a `keyboard-only` utility next to them; the editor help texts in the
 i18n catalogs split where needed.
 
+Trade-off, as built (#722): the media query cannot tell a keyboard. A tablet with a Bluetooth
+keyboard and no mouse or trackpad also matches `(pointer: coarse) and (hover: none)` and loses the
+inline hints, though its keys work. The shortcuts stay findable there: the full list opens from
+the top bar's help menu ("Tastenkürzel") and from the command palette, without a key, and neither
+the list nor the palette's entries are hidden. A tablet with a trackpad or mouse reports a fine
+pointer and keeps the hints. Where a sentence only gave a key and said nothing else (Explore's
+empty state), touch screens get the same sentence without the key (`touch-only`).
+
 ## Order of work, once decided
 
 1. D9 (one breakpoint) and D6 (sizes): the base every other pattern measures against.

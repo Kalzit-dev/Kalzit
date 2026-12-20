@@ -156,7 +156,7 @@
    * On a phone a tag's list opens from the start of the links line, not under its own link, so
    * with its width capped at the screen minus the gutters it never runs past the right edge.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-links {
       position: relative;
     }
@@ -254,7 +254,7 @@
   }
 
   /* On a phone the page above it has its own top padding too (components.css). */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dashboard--alone {
       height: calc(
         100dvh -
@@ -589,7 +589,7 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-settings__layout {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-4);

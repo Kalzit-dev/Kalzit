@@ -37,7 +37,7 @@
    * where it sticks: nothing moves before it holds, and the inspector's sheet below it (whose
    * sticky offset counts its height) rests where it sticks too.
    */
-  @media (min-width: 48rem) {
+  @media (width >= 48rem) {
     .dash-toolbar {
       position: sticky;
       inset-block-start: var(--top-bar-height, 0px);
@@ -115,7 +115,7 @@
    * On a phone: the time controls take the first row across the width; the star, refresh,
    * share, the overflow menu and Save follow in the second.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-toolbar {
       justify-content: flex-start;
       /* As between a page's header actions: rows and controls never touch. */
@@ -426,7 +426,7 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-add {
       inset-inline: var(--space-4);
       width: auto;
@@ -561,7 +561,7 @@
     font-size: var(--font-size-xs);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .time-picker {
       inset-inline: var(--space-4);
       width: auto;
@@ -718,6 +718,8 @@
    * width that shows a short value whole ("Nord") where the row is tight.
    */
   .dash-filters .variables__item > .select {
+    /* On touch the select is the touch target high inside the chip's border (D6). */
+    min-height: var(--size-tap);
     min-width: var(--size-variable-chip);
     max-width: var(--size-column);
     padding-inline-end: var(--space-8);
@@ -838,7 +840,7 @@
    * for both, the tools drop to a row of their own, still at the right, and the filters wrap in
    * theirs.
    */
-  @media not (max-width: 48rem) {
+  @media (width >= 48rem) {
     .dash-toolbar {
       align-items: flex-start;
     }
@@ -1404,7 +1406,7 @@
     gap: var(--space-2);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .filter-editor__fields {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1468,7 +1470,7 @@
    * the time range, refresh and the menu; "Bearbeiten" is in the menu. The way back keeps its
    * arrow: the dashboard's name stands right above, in the top bar.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-toolbar--panel .dash-toolbar__start {
       flex: 0 0 auto;
       order: 0;

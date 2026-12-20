@@ -1002,7 +1002,7 @@ export function AnalysisList({
             place: where,
           })}
         </span>
-        <span className="analysis-table__keys">{t("analyses.list.keys")}</span>
+        <span className="analysis-table__keys keyboard-only">{t("analyses.list.keys")}</span>
       </div>
       {list.hasNextPage ? (
         <button

@@ -535,7 +535,7 @@ describe("no accent frames for states", () => {
 });
 
 describe("scrollbars", () => {
-  const WIDE = "@media screen and (width > 48rem)";
+  const WIDE = "@media screen and (width >= 48rem)";
 
   it("gives every box the thin scrollbar from the tokens, stronger under the pointer", () => {
     const base = rulesByFile.find(({ name }) => name === "styles/base.css")?.rules ?? [];
@@ -594,6 +594,68 @@ describe("scrollbars", () => {
   });
 });
 
+describe("touch sizes (phone audit D6, D10)", () => {
+  const inFile = (name: string) => rulesByFile.find((file) => file.name === name)?.rules ?? [];
+  const coarse = (rule: StyleRule) => rule.context.some((at) => at.includes("pointer: coarse"));
+  const value = (rules: StyleRule[], property: string, touch: boolean) =>
+    rules
+      .filter((rule) => coarse(rule) === touch && rule.selector.split(/,\s*/).includes(":root"))
+      .flatMap((rule) => rule.declarations)
+      .filter((d) => d.property === property)
+      .map((d) => d.value);
+  const tokens = inFile(TOKENS_FILE);
+
+  it("gives a tap size of none with a mouse and the 44 px touch target under a coarse pointer", () => {
+    expect(value(tokens, "--size-tap", false)).toEqual(["0rem"]);
+    expect(value(tokens, "--size-tap", true)).toEqual(["var(--size-touch-target)"]);
+    expect(value(tokens, "--size-touch-target", false)).toEqual(["2.75rem"]);
+    // Controls and the least target take it too, only on touch.
+    expect(value(tokens, "--control-height", true)).toEqual(["var(--size-touch-target)"]);
+    expect(value(tokens, "--size-target-min", true)).toEqual(["var(--size-touch-target)"]);
+  });
+
+  it("sets 16 px field text on touch, so iOS does not zoom the page in", () => {
+    expect(value(tokens, "--font-size-field", false)).toEqual(["max(1rem, 16px)"]);
+    const fields = inFile("styles/utilities.css").filter(
+      (rule) =>
+        coarse(rule) &&
+        rule.declarations.some(
+          (d) => d.property === "font-size" && d.value === "var(--font-size-field)",
+        ),
+    );
+    expect(fields).toHaveLength(1);
+    const selector = fields[0]?.selector ?? "";
+    for (const field of ["input:not(", "textarea", "select", '[contenteditable="true"]']) {
+      expect(selector).toContain(field);
+    }
+    // Check boxes and buttons are no text fields and keep their size.
+    expect(selector).toContain('[type="checkbox"]');
+    expect(selector).toContain('[type="submit"]');
+  });
+
+  it("hides keyboard hints only on a touch screen without hover, and shows the touch sentence there", () => {
+    const utilities = inFile("styles/utilities.css");
+    const displayOf = (selector: string, touch: boolean) =>
+      utilities
+        .filter(
+          (rule) =>
+            rule.selector === selector &&
+            (touch
+              ? rule.context.some(
+                  (at) => at.includes("pointer: coarse") && at.includes("hover: none"),
+                )
+              : rule.context.every((at) => !at.includes("pointer"))),
+        )
+        .flatMap((rule) => rule.declarations)
+        .filter((d) => d.property === "display")
+        .map((d) => d.value);
+    expect(displayOf(".keyboard-only", false)).toEqual([]);
+    expect(displayOf(".keyboard-only", true)).toEqual(["none"]);
+    expect(displayOf(".touch-only", false)).toEqual(["none"]);
+    expect(displayOf(".touch-only", true)).toEqual(["revert"]);
+  });
+});
+
 describe("small screens", () => {
   // The shell's two sheets: the open drawer stands in shellUx.css, after the peek it must win
   // over (both in the layer shell, so the file order decides).
@@ -605,7 +667,7 @@ describe("small screens", () => {
       ?.declarations ?? [];
 
   it("turns the sidebar into a drawer from the left, hidden while closed (board MobileNav)", () => {
-    const drawer = inMedia("@media (max-width: 48rem)", ".shell__sidebar");
+    const drawer = inMedia("@media (width < 48rem)", ".shell__sidebar");
     expect(drawer).toContainEqual({ property: "position", value: "fixed" });
     expect(drawer).toContainEqual({ property: "translate", value: "-100% 0" });
     expect(drawer).toContainEqual({ property: "visibility", value: "hidden" });
@@ -613,21 +675,18 @@ describe("small screens", () => {
       property: "width",
       value: "min(20rem, 100% - var(--sidebar-rail-width))",
     });
-    const open = inMedia(
-      "@media (max-width: 48rem)",
-      '.shell[data-drawer="open"] > .shell__sidebar',
-    );
+    const open = inMedia("@media (width < 48rem)", '.shell[data-drawer="open"] > .shell__sidebar');
     expect(open).toContainEqual({ property: "translate", value: "0 0" });
     expect(open).toContainEqual({ property: "visibility", value: "visible" });
     // The navigation keeps the column's own layout in the drawer and scrolls in itself.
-    const nav = inMedia("@media (max-width: 48rem)", ".shell__nav");
+    const nav = inMedia("@media (width < 48rem)", ".shell__nav");
     expect(nav.some((d) => d.property.startsWith("overflow") || d.property === "display")).toBe(
       false,
     );
   });
 
   it("uses the compact page padding for the whole single-column layout", () => {
-    const main = inMedia("@media (max-width: 48rem)", ".shell__main");
+    const main = inMedia("@media (width < 48rem)", ".shell__main");
     expect(main.some((d) => d.property === "padding")).toBe(true);
     // Layout belongs to 48rem: no narrower query hides navigation labels any more.
     const phone = rules
@@ -663,7 +722,7 @@ describe("small screens", () => {
   it("keeps groups and their chevrons in the drawer as in the column", () => {
     const narrow = rules.filter(
       (rule) =>
-        rule.context.includes("@media (max-width: 48rem)") &&
+        rule.context.includes("@media (width < 48rem)") &&
         rule.selector
           .split(",")
           .some((part) =>
@@ -721,7 +780,7 @@ describe("small screens", () => {
 
   it("shows the navigation's labels on phones, where the drawer has room for them", () => {
     expect(inMedia("@media (max-width: 25rem)", ".nav-link__label")).toEqual([]);
-    expect(inMedia("@media (max-width: 48rem)", ".nav-link__label")).toEqual([]);
+    expect(inMedia("@media (width < 48rem)", ".nav-link__label")).toEqual([]);
   });
 });
 

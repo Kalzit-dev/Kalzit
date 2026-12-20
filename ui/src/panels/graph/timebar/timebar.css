@@ -387,7 +387,7 @@
    * A narrow panel (frame 27): the tools in two rows, the playback with the source above, the
    * mode with the table toggle (its icon alone) below; the histogram under them.
    */
-  @container graph (max-width: 48rem) {
+  @container graph (width < 48rem) {
     .graph-timebar__tools {
       display: grid;
       grid-template-areas:
@@ -447,7 +447,7 @@
   }
 
   /* A phone: every target at least the touch size. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .graph-timebar .button,
     .graph-timebar .graph__segment,
     .graph-timebar__popup .button {
