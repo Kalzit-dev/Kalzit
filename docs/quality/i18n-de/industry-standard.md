@@ -15,7 +15,7 @@ Verwaltung). Where this audit proposes a term that is not covered by them, it is
 
 This file changes no product text. Every finding carries its status; statuses were checked against
 `origin/main` on 2026-12-20 (after 0.8.8 and the first 0.8.9 merges) by grep and by reading the files:
-DE-02, DE-03 and DE-04 are fixed (#614, #613, #610); DE-05, DE-07, DE-08, DE-10, DE-13, DE-16 and
+DE-02 and DE-03 are fixed (#614, #613); DE-04, DE-05, DE-07, DE-08, DE-10, DE-13, DE-16 and
 DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
 
 ## How it ran
@@ -56,7 +56,7 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
 
 ### DE-01 (high): the approved UI changes of 2026-11-26 were never applied
 
-- **Where:** `ui/src/i18n/de/**`, the 608 entries of `C:/Users/klein/kz-ci/i18n-de-audit/changes-ui.json`.
+- **Where:** `ui/src/i18n/de/**`, the 608 entries of `changes-ui.json` (the audit's working files, outside the repository).
 - **Current:** 1 entry applied (`ai.chat.excluded`), **587 still have the old text**, 5 changed
   since (re-check), 15 keys no longer exist. Of the 587: wording 284, term 131, grammar 89,
   punctuation 31, meaning 27, du-form 18, length 3, untranslated 2, typo 2; 190 of them are the D5
@@ -94,13 +94,13 @@ DE-25 are partly fixed; the rest, mainly the UI catalogs, is not fixed.
 
 - **Where:** `docs/glossary.md`. It has no row for Dienstkarte, Reiter, Schlagwort, zurückziehen,
   Query-DSL, Versionshinweise, Reihe or Pfad; the 2026-11-26 glossary
-  (`C:/Users/klein/kz-ci/i18n-de-audit/glossary.md`) stayed outside the repository. Its "Avoid"
+  (in the audit's working files) stayed outside the repository. Its "Avoid"
   column is enforced by `i18n.test.ts`, so the decisions are not.
 - **Fix:** move the approved glossary into `docs/glossary.md` and add the rejected forms that can be
   matched safely to "Avoid": "Release Notes", "Zeitbereich", "Bearbeiten-Modus", "Service-Karte",
   "Schnappschuss", "Vertrautes Zertifikat", "euer/eure/eurem/euren", "Rechnet im Server". The test
   then keeps DE-07 to DE-14 from coming back.
-- **Status:** fixed in dbd4a1fda (#610). `docs/glossary.md` carries D1-D17 and T1-T15 (rows Dienstkarte, Reiter, Schlagwort, Reihe, Pfad, Versionshinweise, Query-DSL, Ad-hoc-Filter, "euer" as an avoided word, ...), and `i18n.test.ts` enforces the "Avoid" column. The glossary itself lists the words still open in the catalogs (Schnappschuss, "eure").
+- **Status:** partly fixed in dbd4a1fda (#610). `docs/glossary.md` carries D1-D17 and T1-T15 (rows Dienstkarte, Reiter, Schlagwort, Reihe, Pfad, Versionshinweise, Query-DSL, Ad-hoc-Filter, "euer" as an avoided word, ...), and `i18n.test.ts` enforces the "Avoid" column. Not fixed: the rejected words that were to be added to "Avoid" (e.g. "Release Notes", "Zeitbereich", "Schnappschuss", "Vertrautes Zertifikat", "Rechnet im Server") are not all in the glossary, and the glossary lists words still open in the catalogs (Schnappschuss, "eure"). The rest: fix PR for 0.8.9 in progress (owner decision 2026-12-20).
 
 ### DE-05 (high): "euer" and "man" instead of "du"
 
