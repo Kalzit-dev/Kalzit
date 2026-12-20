@@ -28,7 +28,7 @@ set -euo pipefail
 main() {
 
 REPO_SLUG=Kalzit-dev/Kalzit
-CI_HOME=${KALZIT_CI_HOME:-C:/Users/klein/kz-ci}
+CI_HOME=${KALZIT_CI_HOME:-$(cygpath -m "$HOME" 2> /dev/null || printf %s "$HOME")/kz-ci}
 [ $# -ge 1 ] || { echo "usage: merge.sh PR [PR...]" >&2; exit 2; }
 prs=()
 for n in "$@"; do
