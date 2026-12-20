@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
-import { Icon } from "../../components/Icon";
+import { Field, FieldError, Textarea } from "../../components/Field";
 import { Select } from "../../components/Select";
+import { Tag } from "../../components/Tag";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { errorReason } from "../datasources/reasons";
 import type { ContactKind, ContactPoint, Rule } from "./api";
@@ -42,16 +43,16 @@ const KIND_LETTER: Record<ContactKind, string> = {
 export function ContactChip({ point }: { point: ContactPoint | undefined }) {
   const { t } = useI18n();
   if (point === undefined) {
-    return <span className="alert-chip">{t("alerting.policies.unknownContact")}</span>;
+    return <Tag>{t("alerting.policies.unknownContact")}</Tag>;
   }
   return (
-    <span className="alert-chip" title={t(`alerting.contact.kind.${point.kind}`)}>
+    <Tag title={t(`alerting.contact.kind.${point.kind}`)}>
       <span className="alert-kind" aria-hidden="true">
         {KIND_LETTER[point.kind]}
       </span>
       {point.name}
       <span className="visually-hidden">({t(`alerting.contact.kind.${point.kind}`)})</span>
-    </span>
+    </Tag>
   );
 }
 
@@ -79,9 +80,9 @@ export function MatcherChips({ matchers }: { matchers: readonly PolicyMatcher[] 
   return (
     <span className="alert-labels">
       {matchers.map((matcher) => (
-        <span key={matcherText(matcher)} className="alert-chip alert-chip--mono" translate="no">
+        <Tag mono key={matcherText(matcher)} translate="no">
           {matcherText(matcher)}
-        </span>
+        </Tag>
       ))}
     </span>
   );
@@ -334,9 +335,7 @@ export function Ways({
         <section key={node.policy.id} className="alert-way-card">
           <p className="alert-way-card__head">
             <WayText node={node} />
-            {node.policy.continue ? (
-              <span className="alert-chip">{t("alerting.policies.continue")}</span>
-            ) : null}
+            {node.policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
           </p>
           <WayFacts node={node} points={points} />
         </section>
@@ -417,41 +416,29 @@ export function RouteChecker({
       <div className="alert-checker__body">
         <div className="alert-checker__input">
           {mode === "labels" ? (
-            <div className="field">
-              <label className="field__label" htmlFor={`${ids}-labels`}>
-                {t("alerting.policies.check.labels")}
-              </label>
-              <textarea
-                id={`${ids}-labels`}
-                className="input input--mono alert-textarea"
+            <Field
+              id={`${ids}-labels`}
+              label={t("alerting.policies.check.labels")}
+              hint={t("alerting.policies.check.labelsHint")}
+              error={labelsError ?? undefined}
+            >
+              <Textarea
+                mono
+                className="alert-textarea"
                 rows={5}
                 spellCheck={false}
                 value={text}
                 placeholder={t("alerting.policies.check.placeholder")}
-                aria-invalid={labelsError === null ? undefined : true}
-                aria-describedby={
-                  labelsError === null
-                    ? `${ids}-labels-hint`
-                    : `${ids}-labels-error ${ids}-labels-hint`
-                }
                 onChange={(event) => setText(event.target.value)}
               />
-              {labelsError === null ? null : (
-                <p className="field__error" id={`${ids}-labels-error`} role="alert">
-                  <Icon name="alert" />
-                  <span>{labelsError}</span>
-                </p>
-              )}
-              <p className="field__hint" id={`${ids}-labels-hint`}>
-                {t("alerting.policies.check.labelsHint")}
-              </p>
-            </div>
+            </Field>
           ) : (
-            <div className="field">
-              <label className="field__label" htmlFor={`${ids}-rule`}>
-                {t("alerting.policies.check.rule")}
-              </label>
-              <Select id={`${ids}-rule`} value={ruleId} onChange={(value) => setRuleId(value)}>
+            <Field
+              id={`${ids}-rule`}
+              label={t("alerting.policies.check.rule")}
+              hint={t("alerting.policies.check.ruleHint")}
+            >
+              <Select value={ruleId} onChange={(value) => setRuleId(value)}>
                 <option value="">{t("alerting.policies.check.pickRule")}</option>
                 {rules.map((rule) => (
                   <option key={rule.id} value={rule.id}>
@@ -459,8 +446,7 @@ export function RouteChecker({
                   </option>
                 ))}
               </Select>
-              <p className="field__hint">{t("alerting.policies.check.ruleHint")}</p>
-            </div>
+            </Field>
           )}
         </div>
         <div className="alert-checker__result" aria-live="polite">
@@ -469,7 +455,7 @@ export function RouteChecker({
               <p className="alert-hint">{t("alerting.policies.check.empty")}</p>
             ) : fromLabels.isError ? (
               labelsError === null ? (
-                <p className="field__error">{alertingErrorText(t, fromLabels.error)}</p>
+                <FieldError announce={false}>{alertingErrorText(t, fromLabels.error)}</FieldError>
               ) : null
             ) : typedWays === undefined ? null : (
               // One label set was sent, so there is one answer.
@@ -483,7 +469,7 @@ export function RouteChecker({
           ) : chosen === undefined ? (
             <p className="alert-hint">{t("alerting.policies.check.emptyRule")}</p>
           ) : checked.isError ? (
-            <p className="field__error">{alertingErrorText(t, checked.error)}</p>
+            <FieldError announce={false}>{alertingErrorText(t, checked.error)}</FieldError>
           ) : (
             <>
               {chosen.routing === "direct" ? (

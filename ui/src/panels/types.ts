@@ -76,6 +76,8 @@ export type FieldOptionGroup =
   | "thresholds"
   | "mappings"
   | "color"
+  /** In the colour section, "Color by": the series' colour or the threshold steps (bar chart). */
+  | "colorBy"
   /** The time series' colours: scheme, free colours, per-series rows (`ColorsEditor`). */
   | "colors"
   | "table"
@@ -182,7 +184,7 @@ export interface PanelEditorProps<Options> {
    * The node labels of the preview's graph results with their counts, for options set per label
    * (a graph panel's colors). Absent where there is no preview.
    */
-  graphLabels?: readonly { label: string; count: number }[];
+  graphLabels?: readonly { label: string; count: number; keys?: readonly string[] }[];
   /**
    * The fields of the preview's frames after the steps, each name once, for options that name a
    * field (the XY chart's X and Y). Absent where there is no preview.
@@ -193,6 +195,11 @@ export interface PanelEditorProps<Options> {
    * column (the table footer). Absent where there is no preview.
    */
   tableColumns?: readonly TableColumn[];
+  /**
+   * The slice names of the preview in data order, for the pie chart's own slice order. Absent
+   * where there is no preview or the panel is no pie chart.
+   */
+  sliceNames?: readonly string[];
 }
 
 /** A field of the preview, by name and type. */

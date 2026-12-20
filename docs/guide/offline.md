@@ -40,21 +40,21 @@ Each of these is off, or only used after an administrator configured it:
 | Automatic certificates (ACME, Let's Encrypt) | The certificate authority you enter | Off; use your own certificate files |
 | Plugin catalog | The catalog address you enter | Off, no address by default; installing from a file always works |
 | Update check and download | `api.github.com` and GitHub's file hosts | Check only on request; "Check automatically" is off |
-| Map images | The map image source you enter under Settings > Map; the Kalzit server fetches the pictures, browsers never do | Off; maps draw their places on outlines that ship with Kalzit |
+| Map images | The map image source you enter under Administration > Server > Map; the Kalzit server fetches the pictures, browsers never do | Off; maps draw their places on outlines that ship with Kalzit |
 
-A proxy for these outgoing requests is set under **Settings** > **Outbound connections**
+A proxy for these outgoing requests is set under **Administration** > **Server** > **Outbound connections**
 ([Administration](administration.md#outbound-connections)). Hosts in your own network can be
 listed there as exceptions so they are reached directly.
 
 Two things lead outside. Help links open the built-in handbook, which ships inside Kalzit; only
-when an administrator turns the handbook off (Settings > Appearance and brand) do they open the
+when an administrator turns the handbook off (Administration > Server > Appearance and brand) do they open the
 guide on GitHub, which needs internet access. The About page links the repository, the website and the security policy as external
 links; the license text opens from Kalzit itself.
 
 ## Updating offline
 
 1. On a machine with internet, download `kalzit-<version>-<platform>-<arch>.kalzit-update` from the
-   [GitHub release](https://github.com/MouseWerk/Kalzit/releases) (`windows-x64`, `linux-x64` or
+   [GitHub release](https://github.com/Kalzit-dev/Kalzit/releases) (`windows-x64`, `linux-x64` or
    `linux-arm64`).
 2. Carry it to your network and sign in as a server administrator.
 3. Open Administration, Updates, **Offline update**, drop the package there or choose the file.

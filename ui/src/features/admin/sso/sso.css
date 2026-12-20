@@ -93,10 +93,6 @@
   }
 
   /* Tables inside a settings card: the card draws the frame. */
-  .sso-table-wrap {
-    overflow-x: auto;
-  }
-
   .sso-table {
     width: 100%;
     border-collapse: collapse;

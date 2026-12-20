@@ -26,7 +26,7 @@ oder Kanten passen („Produkt · preis: 25 bis 200 · 4 von 6“). Der Chip öf
   Werte an, die bleiben sollen; zwischen ihnen gilt „oder“. **Alle**, **Keine** und **Umkehren**
   ändern die ganze Liste. Bei vielen Werten zeigt die Liste die häufigsten (standardmäßig 200)
   und die gewählten oben; die Suche findet alle. Ist kein Wert angehakt, passt alles.
-- **Daten** nehmen einen Zeitraum aus Tagen, beide Tage eingeschlossen, in der Zeitzone deines
+- Ein **Datum** nimmt einen Zeitraum aus Tagen, beide Tage eingeschlossen, in der Zeitzone deines
   Kontos. Die Zeitleiste (siehe [Zeit im Graphen](graph-time.md)) setzt denselben Filter.
 
 Jede Karte hat **Knoten ohne „preis“ bleiben** (oder Kanten): angehakt bleiben Knoten des Labels
@@ -85,5 +85,5 @@ es eine Tabelle (**Als Tabelle zeigen**), und jeder Griff nennt seinen Wert.
 ## Grenzen
 
 Eine Ansicht nimmt höchstens 20 Filter und eine Werte-Liste höchstens 200 Werte. Ein Server-Admin
-kann beides unter **Einstellungen > Graph** ändern; eine Organisation kann die Werte unter
-**Einstellungen > Graph der Organisation** nur senken.
+kann beides unter **Verwaltung > Server > Graph** ändern; eine Organisation kann die Werte unter
+**Verwaltung > Organisation > Graph** nur senken.

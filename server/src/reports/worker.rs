@@ -150,15 +150,18 @@ async fn enqueue_due(state: &AppState, now: i64) -> ApiResult<usize> {
     Ok(queued)
 }
 
-/// Runs whose worker stopped mid-run: queued again for their retry, or failed.
+/// Runs whose worker stopped mid-run: queued again for their retry, or failed (a test run always).
 async fn recover_stale(state: &AppState, now: i64) -> ApiResult<()> {
-    let stale: Vec<(String, i64)> =
-        sqlx::query_as("SELECT id, attempt FROM report_runs WHERE status = 'running' AND lease_until < $1")
-            .bind(now)
-            .fetch_all(&state.db)
-            .await?;
-    for (id, attempt) in stale {
-        let (status, finished) = if attempt < 2 { (RunStatus::Queued, None) } else { (RunStatus::Failed, Some(now)) };
+    let stale: Vec<(String, i64, String)> = sqlx::query_as(
+        "SELECT id, attempt, trigger_kind FROM report_runs WHERE status = 'running' AND lease_until < $1",
+    )
+    .bind(now)
+    .fetch_all(&state.db)
+    .await?;
+    for (id, attempt, trigger) in stale {
+        // A test run is never tried again (Redesign089 D6).
+        let again = attempt < 2 && trigger != run::TEST_TRIGGER;
+        let (status, finished) = if again { (RunStatus::Queued, None) } else { (RunStatus::Failed, Some(now)) };
         sqlx::query(
             "UPDATE report_runs SET status = $1, attempt = attempt + 1, not_before = $2, finished_at = $3, \
              lease_until = NULL, error_code = $5, error_message = $6 WHERE id = $4 AND status = 'running'",

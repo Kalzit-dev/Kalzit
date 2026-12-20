@@ -1,13 +1,17 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button } from "../../components/Button";
+import { FieldError, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
+import { StateStrip, type StripTone } from "../../components/StateStrip";
+import { TableScroll } from "../../components/Table";
 import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
 import {
-  ALERTING_KEY,
   type AlertState,
+  alertingKeys,
   type ContactPoint,
   contactPointsQuery,
   fetchHistory,
@@ -62,15 +66,43 @@ export function stageText(t: ReturnType<typeof useI18n>["t"], stage: string): st
  * instance, with the list below as its table view.
  */
 export function HistoryPage() {
-  const { dateLocale, t, language, timeZone } = useI18n();
+  const { t } = useI18n();
   const search = useSearch({ from: "/_app/alerting/history" }) as HistorySearch;
   const navigate = useNavigate();
+  return (
+    <AlertingLayout tab="history" lead={t("alerting.history.lead")}>
+      <HistoryView
+        search={search}
+        onSearch={(patch) =>
+          void navigate({ to: "/alerting/history", search: { ...search, ...patch } })
+        }
+      />
+    </AlertingLayout>
+  );
+}
+
+/**
+ * The filters, the timeline and the list of the history: the organization's on its page, one
+ * rule's on the rule's tab "Verlauf" (board Redesign089, frame 11), where `ruleId` is fixed and
+ * the choice of a rule is left out.
+ */
+export function HistoryView({
+  search,
+  onSearch,
+  ruleId,
+}: {
+  search: HistorySearch;
+  onSearch: (patch: Partial<HistorySearch>) => void;
+  ruleId?: string | undefined;
+}) {
+  const { dateLocale, t, language, timeZone } = useI18n();
   const { orgId, status } = useAlerting();
+  const rule = ruleId ?? search.rule;
   const hours = search.hours ?? 24;
   const [label, setLabel] = useState(search.label ?? "");
   const [to] = useState(() => Date.now());
   const from = to - hours * 3600_000;
-  const rules = useQuery({ ...rulesQuery(orgId), enabled: orgId !== "" });
+  const rules = useQuery({ ...rulesQuery(orgId), enabled: orgId !== "" && ruleId === undefined });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
   // A server with policies names the policy of a group's delivery.
   const policies = useQuery({
@@ -82,13 +114,13 @@ export function HistoryPage() {
     from,
     to,
     limit: PAGE,
-    ...(search.rule === undefined ? {} : { ruleId: search.rule }),
+    ...(rule === undefined ? {} : { ruleId: rule }),
     ...(search.state === undefined ? {} : { state: search.state }),
     ...(search.kind === undefined ? {} : { kind: search.kind }),
     ...(search.label === undefined ? {} : { label: search.label }),
   };
   const history = useInfiniteQuery({
-    queryKey: [ALERTING_KEY, orgId, "history", filter],
+    queryKey: alertingKeys.history(orgId, filter),
     queryFn: ({ pageParam, signal }) =>
       fetchHistory(orgId, pageParam === "" ? filter : { ...filter, cursor: pageParam }, signal),
     initialPageParam: "",
@@ -111,12 +143,10 @@ export function HistoryPage() {
     sameDay.format(ms) === sameDay.format(Date.now()) ? clock.format(ms) : dateClock.format(ms);
   const labelInvalid = label.trim() !== "" && !LABEL_FILTER.test(label.trim());
 
-  function go(patch: Partial<HistorySearch>) {
-    void navigate({ to: "/alerting/history", search: { ...search, ...patch } });
-  }
+  const go = onSearch;
 
   return (
-    <AlertingLayout tab="history" lead={t("alerting.history.lead")}>
+    <>
       <div className="alert-toolbar">
         <Select
           value={String(hours)}
@@ -129,18 +159,20 @@ export function HistoryPage() {
             </option>
           ))}
         </Select>
-        <Select
-          value={search.rule ?? ""}
-          aria-label={t("alerting.history.ruleLabel")}
-          onChange={(value) => go({ rule: value === "" ? undefined : value })}
-        >
-          <option value="">{t("alerting.history.allRules")}</option>
-          {(rules.data ?? []).map((rule) => (
-            <option key={rule.id} value={rule.id}>
-              {rule.name}
-            </option>
-          ))}
-        </Select>
+        {ruleId === undefined ? (
+          <Select
+            value={search.rule ?? ""}
+            aria-label={t("alerting.history.ruleLabel")}
+            onChange={(value) => go({ rule: value === "" ? undefined : value })}
+          >
+            <option value="">{t("alerting.history.allRules")}</option>
+            {(rules.data ?? []).map((one) => (
+              <option key={one.id} value={one.id}>
+                {one.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <Select
           value={search.state ?? ""}
           aria-label={t("alerting.history.stateLabel")}
@@ -171,9 +203,9 @@ export function HistoryPage() {
             if (!labelInvalid) go({ label: label.trim() === "" ? undefined : label.trim() });
           }}
         >
-          <input
+          <Input
             type="search"
-            className="input input--mono"
+            mono
             value={label}
             placeholder={t("alerting.history.labelPlaceholder")}
             aria-label={t("alerting.history.labelLabel")}
@@ -186,11 +218,9 @@ export function HistoryPage() {
         </span>
       </div>
       {labelInvalid ? (
-        <p className="field__error" role="alert">
-          {t("alerting.reason.alerts.label_filter_invalid")}
-        </p>
+        <FieldError>{t("alerting.reason.alerts.label_filter_invalid")}</FieldError>
       ) : null}
-      {history.isError ? <p className="field__error">{t("errors.internal")}</p> : null}
+      {history.isError ? <FieldError announce={false}>{t("errors.internal")}</FieldError> : null}
       <Timeline entries={entries} from={from} to={to} />
       {/* Nothing in the range: the one muted line in the card, no header row over nothing. */}
       {history.isSuccess && entries.length === 0 ? (
@@ -198,91 +228,93 @@ export function HistoryPage() {
       ) : null}
       {entries.length === 0 ? null : (
         <div className="alert-card alert-table-wrap">
-          <table className="alert-table">
-            <caption className="visually-hidden">{t("alerting.history.tableCaption")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("alerting.history.column.time")}</th>
-                <th scope="col">{t("alerting.history.column.rule")}</th>
-                <th scope="col">{t("alerting.history.column.change")}</th>
-                <th scope="col" className="alert-num">
-                  {t("alerting.history.column.value")}
-                </th>
-                <th scope="col">{t("alerting.history.column.delivery")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="alert-num-left">{when(entry.at)}</td>
-                  <td>
-                    <span className="alert-rule-name">{entry.ruleName}</span>{" "}
-                    <span className="alert-mono-cell alert-muted">
-                      {entry.dataHidden === true
-                        ? t("alerting.dataHidden.labels")
-                        : labelPairs(entry.labels).join(", ")}
-                    </span>
-                  </td>
-                  <td>
-                    {entry.reason === "flapping" ? (
-                      t("alerting.history.flapping", { count: entry.attempt ?? 1 })
-                    ) : entry.kind === "transition" ? (
-                      <span className="alert-change">
-                        {entry.fromState === null ? null : (
-                          <StateLabel state={entry.fromState} quiet />
-                        )}
-                        <span aria-hidden="true">→</span>
-                        <span className="visually-hidden">{t("alerting.history.to")}</span>
-                        {entry.toState === null ? null : <StateLabel state={entry.toState} quiet />}
-                      </span>
-                    ) : (
-                      t(EVENT_KEYS[entry.event ?? ""] ?? "alerting.history.event.firing")
-                    )}
-                  </td>
-                  <td className="alert-num">
-                    {entry.value === null ? "" : formatNumber(entry.value, language)}
-                  </td>
-                  <td>
-                    {detailText(t, entry, pointName)}
-                    {entry.issueKey == null ? null : (
-                      <span className="alert-sub">
-                        {entry.issueUrl == null ? (
-                          entry.issueKey
-                        ) : (
-                          <a href={entry.issueUrl} target="_blank" rel="noreferrer noopener">
-                            {t("alerting.jira.issueLink", { key: entry.issueKey })}
-                          </a>
-                        )}
-                        {entry.note == null ? null : ` · ${noteText(t, entry.note)}`}
-                      </span>
-                    )}
-                    {entry.kind === "delivery" && entry.policyId != null ? (
-                      <span className="alert-sub">
-                        {t("alerting.history.viaPolicy", {
-                          name:
-                            policyName.get(entry.policyId) ?? t("alerting.history.deletedPolicy"),
-                          stage: stageText(t, entry.stage ?? "0"),
-                        })}
-                      </span>
-                    ) : null}
-                  </td>
+          <TableScroll title={t("alerting.tab.history")}>
+            <table className="alert-table">
+              <caption className="visually-hidden">{t("alerting.history.tableCaption")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("alerting.history.column.time")}</th>
+                  <th scope="col">{t("alerting.history.column.rule")}</th>
+                  <th scope="col">{t("alerting.history.column.change")}</th>
+                  <th scope="col" className="alert-num">
+                    {t("alerting.history.column.value")}
+                  </th>
+                  <th scope="col">{t("alerting.history.column.delivery")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {entries.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="alert-num-left">{when(entry.at)}</td>
+                    <td>
+                      <span className="alert-rule-name">{entry.ruleName}</span>{" "}
+                      <span className="alert-mono-cell alert-muted">
+                        {entry.dataHidden === true
+                          ? t("alerting.dataHidden.labels")
+                          : labelPairs(entry.labels).join(", ")}
+                      </span>
+                    </td>
+                    <td>
+                      {entry.reason === "flapping" ? (
+                        t("alerting.history.flapping", { count: entry.attempt ?? 1 })
+                      ) : entry.kind === "transition" ? (
+                        <span className="alert-change">
+                          {entry.fromState === null ? null : (
+                            <StateLabel state={entry.fromState} quiet />
+                          )}
+                          <span aria-hidden="true">→</span>
+                          <span className="visually-hidden">{t("alerting.history.to")}</span>
+                          {entry.toState === null ? null : (
+                            <StateLabel state={entry.toState} quiet />
+                          )}
+                        </span>
+                      ) : (
+                        t(EVENT_KEYS[entry.event ?? ""] ?? "alerting.history.event.firing")
+                      )}
+                    </td>
+                    <td className="alert-num">
+                      {entry.value === null ? "" : formatNumber(entry.value, language)}
+                    </td>
+                    <td>
+                      {detailText(t, entry, pointName)}
+                      {entry.issueKey == null ? null : (
+                        <span className="alert-sub">
+                          {entry.issueUrl == null ? (
+                            entry.issueKey
+                          ) : (
+                            <a href={entry.issueUrl} target="_blank" rel="noreferrer noopener">
+                              {t("alerting.jira.issueLink", { key: entry.issueKey })}
+                            </a>
+                          )}
+                          {entry.note == null ? null : ` · ${noteText(t, entry.note)}`}
+                        </span>
+                      )}
+                      {entry.kind === "delivery" && entry.policyId != null ? (
+                        <span className="alert-sub">
+                          {t("alerting.history.viaPolicy", {
+                            name:
+                              policyName.get(entry.policyId) ?? t("alerting.history.deletedPolicy"),
+                            stage: stageText(t, entry.stage ?? "0"),
+                          })}
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
       {history.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
+        <Button
           aria-disabled={history.isFetchingNextPage || undefined}
           onClick={() => !history.isFetchingNextPage && void history.fetchNextPage()}
         >
           {t("alerting.history.more")}
-        </button>
+        </Button>
       ) : null}
-    </AlertingLayout>
+    </>
   );
 }
 
@@ -293,7 +325,7 @@ function noteText(t: ReturnType<typeof useI18n>["t"], note: string): string {
 }
 
 /** The last column: why it changed (an error, a gone series, a silence) or how a send went. */
-function detailText(
+export function detailText(
   t: ReturnType<typeof useI18n>["t"],
   entry: HistoryEntry,
   pointName: ReadonlyMap<string, string>,
@@ -328,6 +360,15 @@ function detailText(
   if (entry.reason === "rerouted") return t("alerting.history.stage.rerouted");
   return "";
 }
+
+/** The tones of the states in the timeline: a state that is fine draws nothing on the track. */
+export const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
+  firing: "danger",
+  pending: "warning",
+  error: "warning",
+  no_data: "muted",
+  ok: "none",
+};
 
 function Timeline({
   entries,
@@ -364,36 +405,20 @@ function Timeline({
         {rows.map((row) => (
           <li key={row.key} className="alert-timeline__row">
             <span className="alert-timeline__name">{row.title}</span>
-            <svg
-              className="alert-tl"
-              viewBox="0 0 1000 10"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              {row.segments.map((segment) => (
-                <rect
-                  key={`${segment.from}`}
-                  className="alert-tl__part"
-                  data-state={segment.state}
-                  x={((segment.from - from) / span) * 1000}
-                  y={0}
-                  width={Math.max(((segment.to - segment.from) / span) * 1000, 1)}
-                  height={10}
-                />
-              ))}
-            </svg>
-            <span className="visually-hidden">
-              {row.segments
-                .map((segment) =>
-                  t("alerting.history.segment", {
-                    state: t(stateKey(segment.state)),
-                    from: clock.format(segment.from),
-                    to: clock.format(segment.to),
-                  }),
-                )
-                .join("; ")}
-            </span>
+            <StateStrip
+              from={from}
+              to={to}
+              segments={row.segments.map((segment) => ({
+                from: segment.from,
+                to: segment.to,
+                tone: STATE_TONES[segment.state],
+                text: t("alerting.history.segment", {
+                  state: t(stateKey(segment.state)),
+                  from: clock.format(segment.from),
+                  to: clock.format(segment.to),
+                }),
+              }))}
+            />
           </li>
         ))}
       </ul>

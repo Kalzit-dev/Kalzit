@@ -21,7 +21,7 @@ die Organisation an ist, mit der Zahl der feuernden Regeln daneben. Es hat fünf
 1. Eine Datenquelle muss für Alerting freigegeben sein: **Für Alerting freigeben** im Abschnitt
    **Alerting** der Quelle. Das darf, wer Datenquellen bearbeiten darf (Admins). Ohne Freigabe
    lässt sich auf dieser Quelle keine Regel speichern.
-2. Ein Kontaktpunkt für die Meldungen (ein Admin der Organisation legt ihn an, siehe unten). Eine
+2. Ein Kontaktpunkt für die Meldungen (ein Org-Admin legt ihn an, siehe unten). Eine
    Regel ohne Kontaktpunkt wird ausgewertet, sendet aber nichts.
 3. Eine Regel: aus einem Panel (Panel-Menü > **Alert-Regel erstellen**), über **Neue Regel** auf
    der Seite Regeln oder durch Duplizieren.
@@ -41,22 +41,51 @@ Eine Regel hat drei Teile, alle als sichtbare Schritte im Editor, wie die Schrit
   Werte, die in der Regel gespeichert sind. Eine Regel hält eine eigene Kopie der Abfrage. Stammt
   sie aus einem Panel und ändert sich dessen Abfrage später, sagt der Editor das und bietet
   **Abfrage übernehmen** an.
-- **Reduzieren**: macht aus dem Ergebnis je nach Datenform eine Zahl je Instanz. Nichts wird
-  stillschweigend umgewandelt: Willst du Dokumente als Tabelle reduzieren, setz zuerst den
+- **Reduzieren**: macht aus dem Ergebnis je nach Form eine Zahl je Instanz. Nichts wird
+  stillschweigend umgewandelt: Willst du Dokumente als Tabelle reduzieren, setze zuerst den
   sichtbaren Schritt **In Tabelle projizieren** davor (siehe
   [Dokumente als Tabelle](calculated-fields.md#dokumente-als-tabelle)).
 - **Bedingung**: vergleicht die Zahl mit festen Werten: größer als, größer gleich, kleiner als,
   kleiner gleich, gleich, ungleich, außerhalb von oder innerhalb von (zwei Grenzen).
 
-| Datenform | Reduzieren | Instanzen |
+| Form | Reduzieren | Instanzen |
 |---|---|---|
-| `frame` | `last`, `min`, `max`, `mean`, `sum` oder `count` je Serie (bei langen Tabellen je Label-Kombination); `last` nimmt den Wert mit dem jüngsten Zeitstempel, ohne Zeitfeld die letzte Zeile | Eine je Serie, mit ihren Labels |
+| `frame` | `last`, `min`, `max`, `mean`, `sum` oder `count` je Reihe (bei langen Tabellen je Label-Kombination); `last` nimmt den Wert mit dem jüngsten Zeitstempel, ohne Zeitfeld die letzte Zeile | Eine je Reihe, mit ihren Labels |
 | `documents` | Die Anzahl der Dokumente oder ein Feldwert über einen Feldpfad wie `$.queue.depth` mit `first`, `min`, `max`, `mean` oder `sum`; Dokumente ohne das Feld zählen nicht mit, ein Feld mit Text ergibt den Zustand Fehler | Eine je Regel |
 | `graph` | Die Anzahl der Knoten, Kanten oder Pfade, optional nur für ein Label oder einen Kantentyp | Eine je Regel |
 
 Bei Dokumenten und Graphen ist 0 ein Wert (also OK), keine fehlenden Daten. Eine Abfrage, die
 einen Trace liefert, braucht zuerst einen Tabellenschritt (**Spans als Tabelle** oder **Traces als Tabelle**); die
 Tabelle wird dann reduziert.
+
+#### Graph-Regeln: Schritte und Messgrößen
+
+Eine Graph-Regel kann mehr als zählen. In Schritt 1 bietet **Schritt hinzufügen** denselben
+Katalog und dieselben Karten wie Explore, mit den Graphschritten, die mit der Abfrage laufen
+(Communities, Zentralität, Grad, Zyklen, Brücken und mehr), höchstens 20. Jede Karte sagt, wo ihr
+Schritt beim letzten **Jetzt auswerten** lief: in der Bibliothek der Datenbank (Neo4j GDS, Memgraph
+MAGE) oder auf dem Kalzit-Server; das Ergebnis ist dasselbe.
+
+In Schritt 2 wählst du die **Messgröße** und bei den meisten den Schritt, den sie liest
+(**Aus Schritt**):
+
+| Messgröße | Liest | Instanzen |
+|---|---|---|
+| Anzahl Knoten, Kanten oder Pfade | den Graphen, optional nur ein Label oder einen Kantentyp | Eine je Regel |
+| Anzahl je Label oder Typ | den Graphen; Labels und Typen aus dem Schema zählen auch mit 0 | Eine je Label oder Typ |
+| Anzahl Communities, Größte Community: Anzahl Knoten | einen Communities-Schritt | Eine je Regel |
+| Anzahl Zyklen, Brücken oder Artikulationspunkte | einen Schritt Zyklen, Brücken oder Artikulationspunkte | Eine je Regel |
+| Zahl an den Knoten (höchste, niedrigste, Mittel oder Summe) | jede Zahl, die ein Schritt an die Knoten schreibt, etwa Grad, PageRank, Kern oder Clustering | Eine je Regel |
+| Knoten über oder unter einer Schwelle | dieselben Zahlen | Eine je Regel |
+
+Hat die Liste keinen Schritt, den die Messgröße lesen kann, sagt der Editor das und bietet
+**Schritt einfügen** an; der fügt einen mit seinen Vorgaben hinzu. Knoten werden nie zu Labels
+einer Instanz. Hat die Quelle den Graphen bei einer ihrer Grenzen gekürzt, misst Kalzit nicht, und
+die Regel geht auf Fehler: Eine Messgröße über einen Teil des Graphen würde täuschen. Nur das
+Zählen behält wie bisher seine Untergrenze; ein Zyklen-Schritt, der bei seiner eigenen Grenze
+aufgehört hat, ergibt ebenfalls eine Untergrenze. **Jetzt auswerten** zeigt die Messgröße, ihren
+Wert, den gelesenen Schritt und wo er lief. Wer die Quelle nicht lesen darf, sieht bei einer
+Graph-Regel die Zustände und Zahlen, nicht ihre Messgröße.
 
 **Auswertung** je Regel: das Intervall (standardmäßig mindestens 30 Sekunden, höchstens ein Tag),
 die Dauer **Feuert nach** („für“; ein Vielfaches des Intervalls, höchstens ein Tag; standardmäßig
@@ -77,30 +106,30 @@ Fortsetzen beginnen sie bei OK.
 | Ausstehend | Die Bedingung ist erfüllt, aber noch nicht so lange wie die „für“-Dauer |
 | Feuert | Die Bedingung ist die „für“-Dauer lang erfüllt; das wird gemeldet |
 | Keine Daten | Die Abfrage lieferte nichts zum Reduzieren (wenn die Regel so eingestellt ist) |
-| Fehler | Die Auswertung ist fehlgeschlagen: Abfragefehler, Zeitlimit, falsche Datenform, ein Feld ohne Zahl, eine Datenquelle ohne Freigabe oder ein von der Quelle abgeschnittenes Ergebnis |
+| Fehler | Die Auswertung ist fehlgeschlagen: Abfragefehler, Zeitlimit, falsche Form, ein Feld ohne Zahl, eine Datenquelle ohne Freigabe oder ein von der Quelle abgeschnittenes Ergebnis |
 
 Pausiert und Stumm erscheinen daneben. Zustände stehen immer als Text, die Farbe ist nur ein
 Zusatz. Kehrt eine feuernde Instanz zu OK zurück, geht das Behoben als eigene Nachricht raus.
 
 ## Kontaktpunkte
 
-Ein Kontaktpunkt sagt, wohin Meldungen gehen. Anlegen und ändern dürfen Organisations-Admins
+Ein Kontaktpunkt sagt, wohin Meldungen gehen. Anlegen und ändern dürfen Org-Admins
 (`alerts:contacts`); alle mit `alerts:read` sehen sie in Kurzform.
 
 | Art | Was sie braucht | Hinweise |
 |---|---|---|
-| Mail | 1 bis 20 Empfänger und eine Sprache (Deutsch oder Englisch) | Braucht einen Mailserver (Einstellungen > E-Mail) |
+| Mail | 1 bis 20 Empfänger und eine Sprache (Deutsch oder Englisch) | Braucht einen Mailserver (Verwaltung > Server > E-Mail) |
 | Webhook | Eine `http://`- oder `https://`-Adresse und eine Sprache | Signiert mit HMAC-SHA256 im Header `Kalzit-Signature`; das Geheimnis für die Signatur wird einmal angezeigt, nach dem Neuerzeugen gilt das alte 24 Stunden weiter; Empfänger sollten Zeitstempel älter als 5 Minuten ablehnen |
 | Slack | Die Webhook-URL des Kanals (nur `https://`) | Die URL ist das Geheimnis: verschlüsselt gespeichert, danach nur Host und Ende sichtbar |
 | Teams | Die URL eines Teams-Workflows, der beim Empfang einer Webhook-Anforderung postet | Wie Slack; gesendet als Adaptive Card |
 
 Adressen von Webhook, Slack und Teams durchlaufen dieselbe Ziel-Prüfung wie Datenquellen: private
-Netze sind erlaubt, Kalzit selbst und Metadaten-Adressen nie, Weiterleitungen werden nicht
+Netze sind erlaubt, Kalzit selbst und Metadatenadressen nie, Weiterleitungen werden nicht
 verfolgt; ist ein Ausgangs-Proxy eingestellt, geht es darüber. **Testsenden** (höchstens 5 je
 Minute und Kontaktpunkt) sendet Beispielinhalt. Ein Kontaktpunkt lässt sich nicht löschen, solange
 Regeln oder Richtlinien ihn verwenden.
 
-Ein Empfänger im Intranet mit selbst signiertem Zertifikat: Webhook, Slack, Teams und Jira haben
+Ein Empfänger im Intranet mit selbstsigniertem Zertifikat: Webhook, Slack, Teams und Jira haben
 **Zertifikat nicht prüfen** (standardmäßig aus). Die Meldung bleibt verschlüsselt, aber Kalzit
 prüft nicht, wer sie empfängt; das Formular warnt, solange der Schalter an ist, die Liste markiert
 den Kontaktpunkt mit **Zertifikat nicht geprüft**, und das Audit-Log hält Ein- und Ausschalten fest.
@@ -161,7 +190,7 @@ Eine Richtlinie hat:
   Änderungen, Erinnerungen und das Behoben. Eine Stummschaltung aller feuernden Instanzen hält die
   Eskalation an.
 
-Admins legen Richtlinien an, bearbeiten, verschieben (Zeilenmenü oder Ziehen), duplizieren und
+Org-Admins legen Richtlinien an, bearbeiten, verschieben (Zeilenmenü oder Ziehen), duplizieren und
 löschen sie. Alle mit `alerts:read` können den Baum öffnen, die aktiven Gruppen jeder Richtlinie
 sehen und **Weg prüfen** nutzen: Gib Labels ein oder wähle eine Regel, um zu sehen, welche Wege
 sie nähmen. Eine Organisation darf bis zu 100 Richtlinien haben, fünf Ebenen tief.
@@ -191,7 +220,7 @@ Zeitraum (letzte Stunde bis letzte 30 Tage), Regel, Zustand, Label und Art (Zust
 Zustellungen). Eine Zustellung zeigt den Kontaktpunkt und das Ergebnis: zugestellt, keine Antwort
 innerhalb von 10 Sekunden, Adresse abgelehnt, keine Verbindung, nicht gesendet, weil die Meldungen
 je Stunde der Organisation aufgebraucht sind, und weitere. Der Verlauf bleibt standardmäßig 90
-Tage. Panels mit Regeln zeigen ein Abzeichen, eine gestrichelte Schwellenwert-Linie und eine
+Tage. Panels mit Regeln zeigen ein Badge, eine gestrichelte Schwellenwert-Linie und eine
 ruhige Fläche für die Zeit, in der eine Regel gefeuert hat; die beiden letzten kannst du im
 Panel-Menü ausblenden.
 
@@ -227,7 +256,7 @@ Kontaktpunkte zeigen Empfänger nur als Anzahl (oder gekürzt) und Webhooks nur 
 Server-Admins setzen die Grenzen unter Alerting in den Servereinstellungen; Organisationen dürfen
 sie nur strenger machen. Standardmäßig: höchstens 500 Regeln und 50 Kontaktpunkte je
 Organisation, 100 Instanzen je Regel, 5 Kontaktpunkte je Regel, 200 aktive und geplante
-Stummschaltungen, 1000 Nachrichten je Stunde und 90 Tage Verlauf. Auf dem Server laufen höchstens
+Stummschaltungen, 1.000 Nachrichten je Stunde und 90 Tage Verlauf. Auf dem Server laufen höchstens
 8 Auswertungen gleichzeitig, 4 je Organisation und 2 je Datenquelle (eine Datenquelle darf in
 ihrem Abschnitt **Alerting** weniger einstellen). Eine Regel, die vor ihrem nächsten Takt nicht
 starten kann, lässt ihn aus; die Regel zeigt „N Auswertungen ausgelassen“.

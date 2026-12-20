@@ -9,8 +9,17 @@ import { Icon, type IconName } from "./Icon";
  * - `danger`: deletes or discards, the danger tint as a fill.
  * - `ghost-danger`: a quiet delete or revoke in a row, its word in the danger tone.
  * - `link`: reads as a link inside running text or a notice ("Warum?", "Rückgängig").
+ * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
+ *   from the content inside (the time bars of the held graph).
  */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "ghost-danger" | "link";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "danger"
+  | "ghost-danger"
+  | "link"
+  | "bar";
 
 export type ButtonSize = "medium" | "small";
 

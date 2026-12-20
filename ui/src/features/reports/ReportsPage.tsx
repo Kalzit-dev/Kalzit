@@ -7,10 +7,13 @@ import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
+import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { browserZone } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -24,11 +27,14 @@ import {
   setLatestPaused,
 } from "./api";
 import { formatsText, hasProblem, reachable, recipientsText, scheduleText } from "./model";
+import { FullNote, hasListProblem, ReportList } from "./ReportList";
+import { useTakeover } from "./ReportTakeover";
 import { codeText, reportErrorText } from "./reasons";
 import { REPORT_FILTERS, type ReportFilter, type ReportsSearch } from "./routes";
 import { ReportsFrame, StateLabel, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
+import { TableScroll } from "../../components/Table";
 
 type Filter = ReportFilter | "all";
 const FILTERS: readonly Filter[] = ["all", ...REPORT_FILTERS];
@@ -88,8 +94,11 @@ export function ReportsPage() {
   });
 
   const all = reports.data ?? [];
+  // The rebuilt list also counts runs that went through only in part (board Redesign089, frame 3).
+  const redesign = switchOn("reports");
+  const problem = redesign ? hasListProblem : hasProblem;
   const matches = (report: Report, f: Filter) =>
-    f === "all" || (f === "mine" ? report.ownerId === me.id : hasProblem(report));
+    f === "all" || (f === "mine" ? report.ownerId === me.id : problem(report));
   const needle = text.trim().toLowerCase();
   const onDashboard = all.filter(
     (report) => search.dashboard === undefined || report.dashboardId === search.dashboard,
@@ -126,6 +135,7 @@ export function ReportsPage() {
   };
 
   const reportEntries = useReportMenuEntries();
+  const takeover = useTakeover();
   const propsOf = (report: Report): ReportMenuProps => ({
     report,
     canWrite,
@@ -143,6 +153,88 @@ export function ReportsPage() {
       ? null
       : { title: report.name, entries: reportEntries(propsOf(report)) };
   });
+
+  const dialogs = (
+    <>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t("reports.delete.title", { name: deleting?.name ?? "" })}
+        confirmLabel={t("admin.common.delete")}
+        busy={remove.isPending}
+        error={remove.isError ? reportErrorText(t, remove.error) : null}
+        onConfirm={() => deleting !== null && remove.mutate(deleting)}
+        onClose={() => {
+          setDeleting(null);
+          remove.reset();
+        }}
+      >
+        <p>{t("reports.delete.text")}</p>
+      </ConfirmDialog>
+      <SendDialog
+        report={sending}
+        busy={send.isPending}
+        error={send.isError ? reportErrorText(t, send.error) : null}
+        onConfirm={() => sending !== null && send.mutate(sending)}
+        onClose={() => {
+          setSending(null);
+          send.reset();
+        }}
+      />
+    </>
+  );
+
+  if (redesign) {
+    return (
+      <ReportsFrame {...frame}>
+        <ReportList
+          load={{
+            pending: reports.isPending && readable,
+            error: reports.isError ? reportErrorText(t, reports.error) : null,
+            retry: () => void reports.refetch(),
+          }}
+          total={onDashboard.length}
+          shown={shown}
+          filters={FILTERS}
+          filter={filter}
+          count={(f) => onDashboard.filter((report) => matches(report, f)).length}
+          onFilter={(f) =>
+            void navigate({
+              to: "/reports",
+              search: { ...search, filter: f === "all" ? undefined : f },
+            })
+          }
+          text={text}
+          onText={setText}
+          zone={timeZone ?? browserZone()}
+          dashboardNote={
+            search.dashboard === undefined ? null : (
+              <Notice>
+                {onDashboard[0] === undefined
+                  ? null
+                  : `${t("reports.onDashboard", { name: onDashboard[0].dashboardTitle })} `}
+                <Link to="/reports" search={{ ...search, dashboard: undefined }}>
+                  {t("reports.allReports")}
+                </Link>
+              </Notice>
+            )
+          }
+          fullNote={
+            full && canWrite ? <FullNote max={status?.limits.maxReportsPerOrg ?? 0} /> : null
+          }
+          add={add}
+          meId={me.id}
+          canWrite={canWrite}
+          full={full}
+          entries={(report) => reportEntries(propsOf(report))}
+          rowMenu={rowMenu}
+          menuLabel={(report) => t("reports.menu.label", { name: report.name })}
+          takeover={(report) => (takeover.can(report) ? () => takeover.start(report) : undefined)}
+        />
+        {dialogs}
+        {takeover.dialog}
+      </ReportsFrame>
+    );
+  }
 
   if (reports.isSuccess && all.length === 0) {
     return (
@@ -164,17 +256,15 @@ export function ReportsPage() {
         </p>
       ) : null}
       <div className="alert-toolbar">
-        <label className="alert-search report-search">
-          <Icon name="search" />
-          <span className="visually-hidden">{t("reports.search")}</span>
-          <input
-            type="search"
-            className="input"
+        {/* The kit's search: the magnifier inside the field, so the focus ring goes round both. */}
+        <div className="report-search">
+          <ListSearch
+            label={t("reports.search")}
             placeholder={t("reports.searchPlaceholder")}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={setText}
           />
-        </label>
+        </div>
         {/* biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a form's field set */}
         <div className="alert-filters" role="group" aria-label={t("reports.filter.label")}>
           {FILTERS.map((f) => (
@@ -227,106 +317,108 @@ export function ReportsPage() {
       ) : null}
       {reports.isSuccess && shown.length > 0 ? (
         <div className="alert-card alert-table-wrap report-list">
-          <ContextMenu {...rowMenu.props} />
-          <table className="alert-table report-table" {...STACK_ROLES.table} {...rowMenu.trigger}>
-            <thead {...STACK_ROLES.rowgroup}>
-              <tr {...STACK_ROLES.row}>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.report")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.schedule")}
-                </th>
-                <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.format")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.recipients")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.next")}
-                </th>
-                <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.last")}
-                </th>
-                <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
-                  {t("reports.col.owner")}
-                </th>
-                {/* Named by its label: a hidden span in the cell would lie outside the table's
+          <TableScroll title={t("reports.title")}>
+            <ContextMenu {...rowMenu.props} />
+            <table className="alert-table report-table" {...STACK_ROLES.table} {...rowMenu.trigger}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.report")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.schedule")}
+                  </th>
+                  <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.format")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.recipients")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.next")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.last")}
+                  </th>
+                  <th scope="col" className="report-table__fold" {...STACK_ROLES.columnheader}>
+                    {t("reports.col.owner")}
+                  </th>
+                  {/* Named by its label: a hidden span in the cell would lie outside the table's
                     scroll box and widen the page. */}
-                <th
-                  scope="col"
-                  aria-label={t("reports.col.actions")}
-                  {...STACK_ROLES.columnheader}
-                />
-              </tr>
-            </thead>
-            <tbody {...STACK_ROLES.rowgroup}>
-              {shown.map((report) => {
-                const quiet = report.paused || report.suspended !== null;
-                return (
-                  <tr
-                    key={report.id}
-                    className={quiet ? "report-row--quiet" : undefined}
-                    {...STACK_ROLES.row}
-                    {...rowMenu.row(report.id)}
-                  >
-                    <td className="report-table__name" {...STACK_ROLES.cell}>
-                      <Link
-                        to="/reports/$reportId"
-                        params={{ reportId: report.id }}
-                        className="alert-rule-name"
+                  <th
+                    scope="col"
+                    aria-label={t("reports.col.actions")}
+                    {...STACK_ROLES.columnheader}
+                  />
+                </tr>
+              </thead>
+              <tbody {...STACK_ROLES.rowgroup}>
+                {shown.map((report) => {
+                  const quiet = report.paused || report.suspended !== null;
+                  return (
+                    <tr
+                      key={report.id}
+                      className={quiet ? "report-row--quiet" : undefined}
+                      {...STACK_ROLES.row}
+                      {...rowMenu.row(report.id)}
+                    >
+                      <td className="report-table__name" {...STACK_ROLES.cell}>
+                        <Link
+                          to="/reports/$reportId"
+                          params={{ reportId: report.id }}
+                          className="alert-rule-name"
+                        >
+                          {report.name}
+                        </Link>
+                        <ReportContent report={report} />
+                      </td>
+                      <td
+                        className={report.schedule.kind === "cron" ? "alert-mono-cell" : undefined}
+                        data-label={t("reports.col.schedule")}
+                        {...STACK_ROLES.cell}
                       >
-                        {report.name}
-                      </Link>
-                      <ReportContent report={report} />
-                    </td>
-                    <td
-                      className={report.schedule.kind === "cron" ? "alert-mono-cell" : undefined}
-                      data-label={t("reports.col.schedule")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {scheduleText(t, dateLocale, report.schedule)}
-                    </td>
-                    <td
-                      className="report-table__fold"
-                      data-label={t("reports.col.format")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {formatsText(report.formats)}
-                    </td>
-                    <td
-                      className="alert-num-left"
-                      data-label={t("reports.col.recipients")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {recipientsText(t, report.recipients)}
-                    </td>
-                    <td
-                      className="alert-num-left"
-                      data-label={t("reports.col.next")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {report.nextRunAt === null || quiet ? "–" : time.dayTime(report.nextRunAt)}
-                    </td>
-                    <td data-label={t("reports.col.last")} {...STACK_ROLES.cell}>
-                      <LastRun report={report} day={time.day} />
-                    </td>
-                    <td
-                      className="report-table__fold"
-                      data-label={t("reports.col.owner")}
-                      {...STACK_ROLES.cell}
-                    >
-                      {report.ownerName ?? t("reports.ownerGone")}
-                    </td>
-                    <td className="report-table__menu" {...STACK_ROLES.cell}>
-                      <ReportMenu {...propsOf(report)} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        {scheduleText(t, dateLocale, report.schedule)}
+                      </td>
+                      <td
+                        className="report-table__fold"
+                        data-label={t("reports.col.format")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {formatsText(report.formats)}
+                      </td>
+                      <td
+                        className="alert-num-left"
+                        data-label={t("reports.col.recipients")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {recipientsText(t, report.recipients)}
+                      </td>
+                      <td
+                        className="alert-num-left"
+                        data-label={t("reports.col.next")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {report.nextRunAt === null || quiet ? "–" : time.dayTime(report.nextRunAt)}
+                      </td>
+                      <td data-label={t("reports.col.last")} {...STACK_ROLES.cell}>
+                        <LastRun report={report} day={time.day} />
+                      </td>
+                      <td
+                        className="report-table__fold"
+                        data-label={t("reports.col.owner")}
+                        {...STACK_ROLES.cell}
+                      >
+                        {report.ownerName ?? t("reports.ownerGone")}
+                      </td>
+                      <td className="report-table__menu" {...STACK_ROLES.cell}>
+                        <ReportMenu {...propsOf(report)} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       ) : null}
       {suspended.map((report) => (
@@ -348,30 +440,7 @@ export function ReportsPage() {
           ) : null}
         </p>
       ))}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t("reports.delete.title", { name: deleting?.name ?? "" })}
-        confirmLabel={t("admin.common.delete")}
-        busy={remove.isPending}
-        error={remove.isError ? reportErrorText(t, remove.error) : null}
-        onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
-          setDeleting(null);
-          remove.reset();
-        }}
-      >
-        <p>{t("reports.delete.text")}</p>
-      </ConfirmDialog>
-      <SendDialog
-        report={sending}
-        busy={send.isPending}
-        error={send.isError ? reportErrorText(t, send.error) : null}
-        onConfirm={() => sending !== null && send.mutate(sending)}
-        onClose={() => {
-          setSending(null);
-          send.reset();
-        }}
-      />
+      {dialogs}
     </ReportsFrame>
   );
 }

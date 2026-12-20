@@ -13,6 +13,7 @@ test("an admin installs a plugin from a file, approves and starts it, and querie
   const file = test.info().outputPath(`${ID}-1.0.0.zip`);
   writePackage(file);
   const source = unique("Zahlen");
+  let sourceId = "";
 
   // A Linux runner without Landlock refuses plugins unless allowed; the server's own tests do
   // the same. Through the API: the switch is not what this test is about.
@@ -31,7 +32,7 @@ test("an admin installs a plugin from a file, approves and starts it, and querie
     await signInOwner(page);
 
     await test.step("allow unsigned plugins after typing the server's name", async () => {
-      await page.goto("/settings/plugins#trust");
+      await page.goto("/admin/server/plugins#trust");
       await page.getByRole("switch", { name: t("plugins.trust.unsigned.title") }).click();
       const dialog = page.getByRole("dialog", { name: t("plugins.risk.unsignedTitle") });
       const name = new URL(page.url()).hostname;
@@ -43,7 +44,7 @@ test("an admin installs a plugin from a file, approves and starts it, and querie
     });
 
     await test.step("install the package: the checks, the permissions, then start", async () => {
-      await page.goto("/settings/plugins");
+      await page.goto("/admin/server/plugins");
       await page.getByRole("button", { name: t("plugins.install.open") }).click();
       const choose = page.getByRole("dialog", { name: t("plugins.install.title") });
       await choose.getByLabel(t("plugins.install.drop")).setInputFiles(file);
@@ -72,10 +73,13 @@ test("an admin installs a plugin from a file, approves and starts it, and querie
       await expect(
         page.getByRole("heading", { level: 1, name: source, exact: true }),
       ).toBeVisible();
+      sourceId = new URL(page.url()).pathname.split("/").pop() ?? "";
+      expect(sourceId).not.toBe("new");
     });
 
     await test.step("run a query through the plugin in Explore", async () => {
-      await page.goto("/explore");
+      // On its own source: plain `/explore` opens the newest one, maybe another worker's.
+      await page.goto(`/explore?source=${sourceId}`);
       await selectOption(page.getByLabel(t("explore.datasource")), { label: source });
       await fillQuery(page, '{"do": "rows", "n": 4}');
       await page.getByRole("button", { name: t("explore.run") }).click();
@@ -87,7 +91,7 @@ test("an admin installs a plugin from a file, approves and starts it, and querie
     });
 
     await test.step("its page shows the last health check and the permissions with limits", async () => {
-      await page.goto("/settings/plugins");
+      await page.goto("/admin/server/plugins");
       await page.getByRole("searchbox", { name: t("plugins.search.label") }).fill(NAME);
       await page.getByRole("link", { name: NAME, exact: true }).click();
       const state = page.getByRole("region", { name: t("plugins.details.state") });
@@ -99,7 +103,7 @@ test("an admin installs a plugin from a file, approves and starts it, and querie
     });
 
     await test.step("the plugin runs, and unsigned plugins are turned off again", async () => {
-      await page.goto("/settings/plugins");
+      await page.goto("/admin/server/plugins");
       const row = page.getByRole("row").filter({ hasText: NAME });
       await expect(row.getByText(t("plugins.status.running"))).toBeVisible();
       await page.getByRole("button", { name: t("plugins.banner.turnOff") }).click();

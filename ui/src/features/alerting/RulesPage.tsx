@@ -1,15 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
+import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog } from "../../components/Dialog";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
+import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
+import { TableScroll } from "../../components/Table";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { datasourcesQuery } from "../datasources/api";
 import { KindMark } from "../datasources/kindMarks";
 import { isLocked, ManagedBadge, useManagedOf } from "../provisioning/Managed";
@@ -17,6 +24,7 @@ import {
   ALERTING_KEY,
   type AlertState,
   alertingSourcesQuery,
+  contactPointsQuery,
   deleteRule,
   type Instance,
   type Rule,
@@ -27,6 +35,7 @@ import {
   silencesQuery,
 } from "./api";
 import { routingAvailable } from "./policies";
+import { RuleList } from "./RuleList";
 import { RouteCell } from "./RuleRouting";
 import { alertingErrorText, evalErrorText } from "./reasons";
 import type { RulesSearch } from "./routes";
@@ -71,7 +80,7 @@ export function RulesPage() {
   const search = useSearch({ from: "/_app/alerting" }) as RulesSearch;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { orgId, permissions, status, canWrite } = useAlerting();
+  const { orgId, permissions, status, canWrite, canContacts } = useAlerting();
   // Rules a provisioning set manages: marked in the list, changed through their files.
   const managed = useManagedOf("alertRule");
   // With policies (0.7.2) the column says the way; before, how many contact points a rule has.
@@ -80,6 +89,7 @@ export function RulesPage() {
   const rules = useQuery({ ...rulesQuery(orgId), enabled: readable && orgId !== "" });
   const sources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const optedIn = useQuery({ ...alertingSourcesQuery(orgId), enabled: readable && orgId !== "" });
+  const points = useQuery({ ...contactPointsQuery(orgId), enabled: readable && orgId !== "" });
   const [text, setText] = useState("");
   const [shape, setShape] = useState("all");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -159,16 +169,125 @@ export function RulesPage() {
 
   const actions = canWrite ? (
     <PageActions>
-      <Link to="/alerting/silences" search={{ create: true }} className="button button--secondary">
+      <Link
+        to="/alerting/silences"
+        search={{ create: true }}
+        className={buttonClass({ variant: "secondary" })}
+      >
         <Icon name="bellOff" />
         {t("alerting.silences.add")}
       </Link>
-      <Link to="/alerting/rules/new" search={{}} className="button button--primary">
+      <Link to="/alerting/rules/new" search={{}} className={buttonClass({ variant: "primary" })}>
         <Icon name="plus" />
         {t("alerting.rules.add")}
       </Link>
     </PageActions>
   ) : null;
+
+  const deleteDialog = (
+    <ConfirmDialog
+      open={deleting !== null}
+      title={t("alerting.rules.deleteTitle", { name: deleting?.name ?? "" })}
+      confirmLabel={t("alerting.rules.delete")}
+      busy={remove.isPending}
+      error={remove.isError ? alertingErrorText(t, remove.error) : null}
+      onConfirm={() => deleting !== null && remove.mutate(deleting)}
+      onCancel={() => {
+        setDeleting(null);
+        remove.reset();
+      }}
+    >
+      <p>
+        {t("alerting.rules.deleteText", {
+          count: Object.values(deleting?.instanceCounts ?? {}).reduce((a, b) => a + (b ?? 0), 0),
+          days: status?.limits.historyRetentionDays ?? 90,
+        })}
+      </p>
+      <p className="alert-muted">{t("alerting.rules.deleteHint")}</p>
+    </ConfirmDialog>
+  );
+
+  if (switchOn("alerting")) {
+    // The rebuilt list (board Redesign089, frame 10): "Stummschalten" moves to the instances, the
+    // row menus and its own tab, so the header holds only "Neue Regel".
+    const sourceName = search.source === undefined ? undefined : sourceOf.get(search.source)?.name;
+    return (
+      <AlertingLayout
+        tab="rules"
+        lead={t("alerting.rules.leadRedesign")}
+        actions={
+          canWrite ? (
+            <PageActions>
+              <Link
+                to="/alerting/rules/new"
+                search={{}}
+                className={buttonClass({ variant: "primary" })}
+              >
+                <Icon name="plus" />
+                {t("alerting.rules.add")}
+              </Link>
+            </PageActions>
+          ) : null
+        }
+      >
+        {live}
+        <RuleList
+          orgId={orgId}
+          load={{
+            pending: rules.isPending,
+            error: rules.isError ? rules.error : null,
+            retry: () => void rules.refetch(),
+          }}
+          total={all.length}
+          shown={shown}
+          filters={FILTERS}
+          filter={filter}
+          count={count}
+          onFilter={(f) =>
+            void navigate({
+              to: "/alerting",
+              search: { ...search, state: f === "all" ? undefined : f },
+            })
+          }
+          text={text}
+          onText={setText}
+          onReset={() => {
+            setText("");
+            void navigate({ to: "/alerting", search: { ...search, state: undefined } });
+          }}
+          sourceNote={
+            search.source === undefined ? null : (
+              <Notice
+                role="status"
+                actions={
+                  <Link
+                    to="/alerting"
+                    search={{ ...search, source: undefined }}
+                    className={buttonClass({ variant: "secondary" })}
+                  >
+                    {t("alerting.rules.allSources")}
+                  </Link>
+                }
+              >
+                {t("alerting.rules.onSource", { name: sourceName ?? "" })}
+              </Notice>
+            )
+          }
+          canWrite={canWrite}
+          canContacts={canContacts}
+          sources={sourceOf}
+          optedIn={optedIn.data}
+          points={points.data}
+          silences={activeSilences.data ?? []}
+          managed={managed}
+          entries={(rule) => ruleEntries(rule, actionsOf(rule))}
+          rowMenu={rowMenu}
+          menuLabel={(rule) => t("alerting.rules.menu.label", { name: rule.name })}
+        />
+        {deleteDialog}
+      </AlertingLayout>
+    );
+  }
 
   if (rules.isSuccess && all.length === 0) {
     return (
@@ -187,7 +306,11 @@ export function RulesPage() {
           {/* Secondary: the page header already holds the primary "Neue Regel" (UIP-19). */}
           {canWrite ? (
             <div className="alert-row-actions">
-              <Link to="/alerting/rules/new" search={{}} className="button button--secondary">
+              <Link
+                to="/alerting/rules/new"
+                search={{}}
+                className={buttonClass({ variant: "secondary" })}
+              >
                 <Icon name="plus" />
                 {t("alerting.rules.add")}
               </Link>
@@ -230,17 +353,8 @@ export function RulesPage() {
             </button>
           ))}
         </div>
-        <label className="alert-search">
-          <Icon name="search" />
-          <span className="visually-hidden">{t("alerting.rules.search")}</span>
-          <input
-            type="search"
-            className="input"
-            placeholder={t("alerting.rules.search")}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
+        {/* The kit's search: its ring goes round the icon too (GS-2 of the glitch sweep). */}
+        <ListSearch label={t("alerting.rules.search")} value={text} onChange={setText} />
         <Select
           value={shape}
           onChange={setShape}
@@ -261,191 +375,181 @@ export function RulesPage() {
           </Link>
         </p>
       )}
-      {rules.isError ? <p className="field__error">{alertingErrorText(t, rules.error)}</p> : null}
+      {rules.isError ? (
+        <FieldError announce={false}>{alertingErrorText(t, rules.error)}</FieldError>
+      ) : null}
       <div className="alert-card alert-table-wrap">
-        <ContextMenu {...rowMenu.props} />
-        <table
-          className="alert-table alert-table--stack alert-rules"
-          {...STACK_ROLES.table}
-          {...rowMenu.trigger}
-        >
-          <thead {...STACK_ROLES.rowgroup}>
-            <tr {...STACK_ROLES.row}>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                <span className="visually-hidden">{t("alerting.rules.column.expand")}</span>
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.state")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.rule")}
-              </th>
-              <th scope="col" className="alert-rules__wide" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.source")}
-              </th>
-              <th scope="col" className="alert-rules__wide" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.shape")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.condition")}
-              </th>
-              <th scope="col" className="alert-rules__wide" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.interval")}
-              </th>
-              {routingOn ? (
+        <TableScroll title={t("alerting.tab.rules")}>
+          <ContextMenu {...rowMenu.props} />
+          <table
+            className="alert-table alert-table--stack alert-rules"
+            {...STACK_ROLES.table}
+            {...rowMenu.trigger}
+          >
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
                 <th scope="col" {...STACK_ROLES.columnheader}>
-                  {t("alerting.routing.way")}
+                  <span className="visually-hidden">{t("alerting.rules.column.expand")}</span>
                 </th>
-              ) : (
-                <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
-                  {t("alerting.rules.column.contactPoints")}
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.state")}
                 </th>
-              )}
-              <th scope="col" className="alert-rules__roomy" {...STACK_ROLES.columnheader}>
-                {t("alerting.rules.column.evaluated")}
-              </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
-                <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody {...STACK_ROLES.rowgroup}>
-            {shown.map((rule) => {
-              const expanded = open.has(rule.id);
-              const source = sourceOf.get(rule.datasourceId);
-              const schedule = scheduleText(t, rule.intervalSecs, rule.forSecs);
-              return (
-                <Fragment key={rule.id}>
-                  <tr
-                    className={expanded ? "alert-table__open" : undefined}
-                    {...STACK_ROLES.row}
-                    {...rowMenu.row(rule.id)}
-                  >
-                    <td className="alert-table__tool" {...STACK_ROLES.cell}>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small alert-expand"
-                        aria-expanded={expanded}
-                        aria-label={t("alerting.rules.instancesOf", { name: rule.name })}
-                        title={t("alerting.rules.instances")}
-                        onClick={() => toggle(rule.id)}
-                      >
-                        <Icon name="chevron" />
-                      </button>
-                    </td>
-                    <td className="alert-table__lead" {...STACK_ROLES.cell}>
-                      <RuleState rule={rule} silences={activeSilences.data ?? []} />
-                      {/* With the least room, when it was last evaluated stands under the state. */}
-                      {rule.paused || rule.lastEvaluatedAt !== null ? (
-                        <span className="alert-sub alert-rules__fold-tight">
-                          <Evaluated rule={rule} />
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.rule")}
+                </th>
+                <th scope="col" className="alert-rules__wide" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.source")}
+                </th>
+                <th scope="col" className="alert-rules__wide" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.shape")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.condition")}
+                </th>
+                <th scope="col" className="alert-rules__wide" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.interval")}
+                </th>
+                {routingOn ? (
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("alerting.routing.way")}
+                  </th>
+                ) : (
+                  <th scope="col" className="alert-num" {...STACK_ROLES.columnheader}>
+                    {t("alerting.rules.column.contactPoints")}
+                  </th>
+                )}
+                <th scope="col" className="alert-rules__roomy" {...STACK_ROLES.columnheader}>
+                  {t("alerting.rules.column.evaluated")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody {...STACK_ROLES.rowgroup}>
+              {shown.map((rule) => {
+                const expanded = open.has(rule.id);
+                const source = sourceOf.get(rule.datasourceId);
+                const schedule = scheduleText(t, rule.intervalSecs, rule.forSecs);
+                return (
+                  <Fragment key={rule.id}>
+                    <tr
+                      className={expanded ? "alert-table__open" : undefined}
+                      {...STACK_ROLES.row}
+                      {...rowMenu.row(rule.id)}
+                    >
+                      <td className="alert-table__tool" {...STACK_ROLES.cell}>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          className="alert-expand"
+                          aria-expanded={expanded}
+                          aria-label={t("alerting.rules.instancesOf", { name: rule.name })}
+                          title={t("alerting.rules.instances")}
+                          onClick={() => toggle(rule.id)}
+                        >
+                          <Icon name="chevron" />
+                        </Button>
+                      </td>
+                      <td className="alert-table__lead" {...STACK_ROLES.cell}>
+                        <RuleState rule={rule} silences={activeSilences.data ?? []} />
+                        {/* With the least room, when it was last evaluated stands under the state. */}
+                        {rule.paused || rule.lastEvaluatedAt !== null ? (
+                          <span className="alert-sub alert-rules__fold-tight">
+                            <Evaluated rule={rule} />
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="alert-rules__name" {...STACK_ROLES.cell}>
+                        <Link
+                          to="/alerting/rules/$ruleId"
+                          params={{ ruleId: rule.id }}
+                          className="alert-rule-name"
+                        >
+                          {rule.name}
+                        </Link>
+                        <ManagedBadge record={managed.get(rule.id)} name={rule.name} compact />
+                        <LabelChips labels={rule.labels} />
+                        {/* Below the wide layout the data source and the shape stand here. */}
+                        <span className="alert-sub alert-rules__fold">
+                          {source === undefined ? null : (
+                            <span className="alert-source" title={source.name}>
+                              <KindMark kind={source.kind} small name={source.name} />
+                              <span className="alert-source__name">{source.name}</span>
+                            </span>
+                          )}
+                          <Tag mono>{rule.reduce.shape}</Tag>
                         </span>
-                      ) : null}
-                    </td>
-                    <td className="alert-rules__name" {...STACK_ROLES.cell}>
-                      <Link
-                        to="/alerting/rules/$ruleId"
-                        params={{ ruleId: rule.id }}
-                        className="alert-rule-name"
-                      >
-                        {rule.name}
-                      </Link>
-                      <ManagedBadge record={managed.get(rule.id)} name={rule.name} compact />
-                      <LabelChips labels={rule.labels} />
-                      {/* Below the wide layout the data source and the shape stand here. */}
-                      <span className="alert-sub alert-rules__fold">
-                        {source === undefined ? null : (
-                          <span className="alert-source" title={source.name}>
+                      </td>
+                      <td className="alert-rules__wide" {...STACK_ROLES.cell}>
+                        {source === undefined ? (
+                          <span className="alert-muted">–</span>
+                        ) : (
+                          <span className="alert-source">
                             <KindMark kind={source.kind} small name={source.name} />
-                            <span className="alert-source__name">{source.name}</span>
+                            {source.name}
                           </span>
                         )}
-                        <span className="alert-chip alert-chip--mono">{rule.reduce.shape}</span>
-                      </span>
-                    </td>
-                    <td className="alert-rules__wide" {...STACK_ROLES.cell}>
-                      {source === undefined ? (
-                        <span className="alert-muted">–</span>
-                      ) : (
-                        <span className="alert-source">
-                          <KindMark kind={source.kind} small name={source.name} />
-                          {source.name}
+                      </td>
+                      <td className="alert-rules__wide" {...STACK_ROLES.cell}>
+                        <Tag mono>{rule.reduce.shape}</Tag>
+                      </td>
+                      <td className="alert-rules__condition" {...STACK_ROLES.cell}>
+                        <span className="alert-mono-cell">
+                          {reduceText(t, rule.reduce, language)}{" "}
+                          {conditionText(t, rule.condition, language)}
                         </span>
+                        {/* And the interval under the condition. */}
+                        <span className="alert-sub alert-rules__fold alert-nowrap">{schedule}</span>
+                      </td>
+                      <td className="alert-rules__wide alert-nowrap" {...STACK_ROLES.cell}>
+                        {schedule}
+                      </td>
+                      {routingOn ? (
+                        <td {...STACK_ROLES.cell} data-label={t("alerting.routing.way")}>
+                          <RouteCell rule={rule} />
+                        </td>
+                      ) : (
+                        <td
+                          className="alert-num"
+                          {...STACK_ROLES.cell}
+                          data-label={t("alerting.rules.column.contactPoints")}
+                        >
+                          {rule.contactPointIds.length}
+                        </td>
                       )}
-                    </td>
-                    <td className="alert-rules__wide" {...STACK_ROLES.cell}>
-                      <span className="alert-chip alert-chip--mono">{rule.reduce.shape}</span>
-                    </td>
-                    <td className="alert-rules__condition" {...STACK_ROLES.cell}>
-                      <span className="alert-mono-cell">
-                        {reduceText(t, rule.reduce)} {conditionText(t, rule.condition, language)}
-                      </span>
-                      {/* And the interval under the condition. */}
-                      <span className="alert-sub alert-rules__fold alert-nowrap">{schedule}</span>
-                    </td>
-                    <td className="alert-rules__wide alert-nowrap" {...STACK_ROLES.cell}>
-                      {schedule}
-                    </td>
-                    {routingOn ? (
-                      <td {...STACK_ROLES.cell} data-label={t("alerting.routing.way")}>
-                        <RouteCell rule={rule} />
+                      <td className="alert-rules__roomy" {...STACK_ROLES.cell}>
+                        <Evaluated rule={rule} />
                       </td>
-                    ) : (
                       <td
-                        className="alert-num"
+                        className="alert-table__tool alert-table__tool--end"
                         {...STACK_ROLES.cell}
-                        data-label={t("alerting.rules.column.contactPoints")}
                       >
-                        {rule.contactPointIds.length}
-                      </td>
-                    )}
-                    <td className="alert-rules__roomy" {...STACK_ROLES.cell}>
-                      <Evaluated rule={rule} />
-                    </td>
-                    <td className="alert-table__tool alert-table__tool--end" {...STACK_ROLES.cell}>
-                      <RuleMenu rule={rule} {...actionsOf(rule)} />
-                    </td>
-                  </tr>
-                  {expanded ? (
-                    <tr className="alert-table__sub" {...STACK_ROLES.row}>
-                      <td className="alert-table__gap" {...STACK_ROLES.cell} />
-                      <td colSpan={9} {...STACK_ROLES.cell}>
-                        <Instances orgId={orgId} rule={rule} canWrite={canWrite} />
+                        <RuleMenu rule={rule} {...actionsOf(rule)} />
                       </td>
                     </tr>
-                  ) : null}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-        {rules.isSuccess && shown.length === 0 ? (
-          <p className="alert-muted alert-pad">{t("alerting.rules.noMatch")}</p>
-        ) : null}
+                    {expanded ? (
+                      <tr className="alert-table__sub" {...STACK_ROLES.row}>
+                        <td className="alert-table__gap" {...STACK_ROLES.cell} />
+                        <td colSpan={9} {...STACK_ROLES.cell}>
+                          <Instances orgId={orgId} rule={rule} canWrite={canWrite} />
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+          {rules.isSuccess && shown.length === 0 ? (
+            <p className="alert-muted alert-pad">{t("alerting.rules.noMatch")}</p>
+          ) : null}
+        </TableScroll>
       </div>
       <p className="alert-hint">
         {t(canWrite ? "alerting.rules.footer" : "alerting.rules.footerReadOnly")}
       </p>
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t("alerting.rules.deleteTitle", { name: deleting?.name ?? "" })}
-        confirmLabel={t("alerting.rules.delete")}
-        busy={remove.isPending}
-        error={remove.isError ? alertingErrorText(t, remove.error) : null}
-        onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
-          setDeleting(null);
-          remove.reset();
-        }}
-      >
-        <p>
-          {t("alerting.rules.deleteText", {
-            count: Object.values(deleting?.instanceCounts ?? {}).reduce((a, b) => a + (b ?? 0), 0),
-            days: status?.limits.historyRetentionDays ?? 90,
-          })}
-        </p>
-        <p className="alert-muted">{t("alerting.rules.deleteHint")}</p>
-      </ConfirmDialog>
+      {deleteDialog}
     </AlertingLayout>
   );
 }
@@ -537,6 +641,13 @@ function useRuleMenuEntries() {
     { canWrite, locked, onPause, onDelete }: RuleMenuActions,
   ): ToolbarMenuEntry[] => {
     const entries: ToolbarMenuEntry[] = [];
+    // With the alerting switch on a rule opens to its overview; the editor and its history have
+    // their own addresses (board Redesign089, D9).
+    const overview = switchOn("alerting");
+    const edit = () =>
+      void (overview
+        ? navigate({ to: "/alerting/rules/$ruleId/edit", params: { ruleId: rule.id } })
+        : navigate({ to: "/alerting/rules/$ruleId", params: { ruleId: rule.id } }));
     // A rule whose data source the person may neither read nor query cannot be changed, paused or
     // deleted by them (alerts.datasource_forbidden): only open, silence and history are offered.
     const changeable = canWrite && !rule.queryHidden;
@@ -554,8 +665,7 @@ function useRuleMenuEntries() {
               key: "edit",
               label: t("alerting.rules.menu.edit"),
               icon: "edit",
-              onSelect: () =>
-                void navigate({ to: "/alerting/rules/$ruleId", params: { ruleId: rule.id } }),
+              onSelect: edit,
             },
         {
           key: "duplicate",
@@ -590,7 +700,10 @@ function useRuleMenuEntries() {
       key: "history",
       label: t("alerting.rules.menu.history"),
       icon: "history",
-      onSelect: () => void navigate({ to: "/alerting/history", search: { rule: rule.id } }),
+      onSelect: () =>
+        void (overview
+          ? navigate({ to: "/alerting/rules/$ruleId/history", params: { ruleId: rule.id } })
+          : navigate({ to: "/alerting/history", search: { rule: rule.id } })),
     });
     if (rule.dashboardId !== null) {
       const dashboardId = rule.dashboardId;
@@ -643,7 +756,7 @@ function Instances({ orgId, rule, canWrite }: { orgId: string; rule: Rule; canWr
     return <p className="loading">{t("common.loading")}</p>;
   }
   if (detail.isError) {
-    return <p className="field__error">{alertingErrorText(t, detail.error)}</p>;
+    return <FieldError announce={false}>{alertingErrorText(t, detail.error)}</FieldError>;
   }
   const instances = [...(detail.data.instances ?? [])].sort(
     (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state),
@@ -692,7 +805,7 @@ function Instances({ orgId, rule, canWrite }: { orgId: string; rule: Rule; canWr
               <Link
                 to="/alerting/silences"
                 search={{ rule: rule.id, fingerprint: instance.fingerprint }}
-                className="button button--ghost button--small"
+                className={buttonClass({ variant: "ghost", size: "small" })}
                 aria-label={t("alerting.rules.silenceInstance", {
                   labels: labelPairs(instance.labels).join(", ") || rule.name,
                 })}

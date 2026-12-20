@@ -134,10 +134,16 @@
     gap: var(--space-2);
   }
 
-  /* The card's own way on (the audit log under the usage), after its content. */
+  /*
+   * A way on from the card (the audit log under the usage), right under what it explains: the
+   * ghost link is pulled back by its inset, so its icon starts on the card's text edge.
+   */
   .ai-card__foot {
-    padding: var(--space-2) var(--space-4) var(--space-3);
-    border-block-start: var(--border-width) solid var(--border);
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .ai-card__foot > :first-child {
+    margin-inline-start: var(--space-ghost-pull);
   }
 
   /* Which provider for what, next to the organizations; one under the other when narrow. */
@@ -203,10 +209,6 @@
   }
 
   /* Tables inside a card: the card draws the frame. */
-  .ai-table-wrap {
-    overflow-x: auto;
-  }
-
   /* A row under a table is set apart like the rows under each other. */
   .ai-table-wrap + .settings-row {
     border-top: var(--border-width) solid var(--border);
@@ -294,6 +296,15 @@
   .ai-table .ai-mono {
     overflow-wrap: normal;
     white-space: nowrap;
+  }
+
+  /* A long base URL is cut, so the table keeps to its card and its actions stay visible. */
+  .ai-table td.ai-table__url {
+    max-width: 20rem;
+  }
+
+  .ai-table__url > .ai-mono {
+    display: block;
   }
 
   .ai-table th.ai-table__label {

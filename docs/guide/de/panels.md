@@ -26,8 +26,8 @@ Rücken umgewandelt. Wie Panels platziert, bearbeitet und gespeichert werden, st
 
 ## Optionen, die jedes Panel hat
 
-**Feldoptionen** (bei Frame-Panels) gelten für alle Felder und lassen sich je Feld oder Reihe
-überschreiben. Sie sind gruppiert als:
+**Feldoptionen** (bei Panels für Tabellen) gelten für alle Felder und lassen sich je Feld oder Reihe
+überschreiben. Sie sind so gruppiert:
 
 - **Einheit und Anzeige**: **Einheit**, **Nachkommastellen**, **Anzeigename**, **Text bei
   fehlendem Wert**.
@@ -41,13 +41,13 @@ Rücken umgewandelt. Wie Panels platziert, bearbeitet und gespeichert werden, st
 ### Einheiten
 
 Das Menü **Einheit** ist gruppiert: Allgemein (Zahl ohne Einheit, kurz, Prozent 0 bis 100,
-Prozent 0 bis 1, Teile pro Million), Daten (Bytes binär und dezimal, Bits), Raten (Bytes, Bits,
-Operationen, Anfragen pro Sekunde, Anfragen pro Minute), Dauern (Nanosekunden bis Tage), Währung,
-Energie und Elektrizität (Watt, Wattstunde, Volt, Ampere, Hertz), Temperatur (Celsius,
+Prozent 0 bis 1, Millionstel), Datenmengen (Bytes binär und dezimal, Bits), Raten (Bytes, Bits,
+Vorgänge, Anfragen pro Sekunde, Anfragen pro Minute), Dauer (Nanosekunden bis Tage), Währung,
+Energie und Strom (Watt, Wattstunde, Volt, Ampere, Hertz), Temperatur (Celsius,
 Fahrenheit, Kelvin) sowie Datum und Uhrzeit (Datum und Uhrzeit, ISO 8601, Zeit ab jetzt). **Von
 der Datenquelle** behält die Einheit, die die Quelle meldet; **Eigenes Suffix…** schreibt deinen
 eigenen Text hinter den Wert. Von Hand eingetippte Einheiten in älteren Panels bleiben ein
-einfaches Suffix. **Nachkommastellen** leer wählt je Wert eine sinnvolle Anzahl.
+einfaches Suffix. Bleibt **Nachkommastellen** leer, wählt Kalzit je Wert eine sinnvolle Anzahl.
 
 ### Schwellenwerte
 
@@ -65,9 +65,13 @@ Ersetzen, was für einen Wert gezeigt wird. **Trifft** nach **Wert**, **Bereich*
 ein Text und eine Farbe. Die erste Zuordnung, die zu einem Wert passt, entscheidet. Ein Dashboard
 mit einem ungültigen Muster wird nicht gespeichert, und die Meldung nennt das Panel.
 
+Überall, wo du eine Farbe wählst (feste Farbe, Reihe, Schwellenwert-Stufe, Wertzuordnung, in jedem
+Panel), nimmt **Eigene Farbe** neben der Palette einen Hex-Code: `#rrggbb` oder kurz `#rgb`, das
+beim Verlassen des Felds als `#rrggbb` gespeichert wird. Jedes Panel zeichnet sie.
+
 ### Farben
 
-Unter **Farben** das **Farbschema**:
+Unter **Farben** wählst du das **Farbschema**:
 
 | Schema | Wirkung |
 |---|---|
@@ -77,7 +81,7 @@ Unter **Farben** das **Farbschema**:
 | Verlauf grün-gelb-rot, blau, grau | Ein Verlauf von der ersten Reihe bis zur letzten |
 
 Wähle für jede Reihe (die ersten paar; den Rest über **Abweichungen je Feld**) eine Farbe, eine
-Linienart und eine Deckkraft. Eine Farbe ist eine Palettenfarbe, ein Ton (OK, Warnung, Kritisch,
+Linienart und eine Deckkraft. Eine Farbe ist eine Palettenfarbe, ein Ton (In Ordnung, Warnung, Kritisch,
 Neutral) oder **Eigene Farbe** als `#rrggbb`; eine eigene Farbe bleibt in heller und dunkler
 Darstellung gleich, und der Editor zeigt ihren Kontrast zum Panel und warnt, wenn er für Linien zu
 gering ist (3:1).
@@ -94,8 +98,8 @@ hätten die Standardwerte sie nicht gesetzt.
 Werte über die Zeit als Linien. Optionen: **Tooltip** (Nächste Reihe, Alle Reihen, Ausgeblendet;
 sortiert nach dem Wert am Zeiger, Nullen ausgeblendet, größte Breite und Höhe), **Legende**
 (gezeigt oder nicht, Liste oder Tabelle, Unten oder Rechts, eine Breite neben dem Diagramm,
-**Höchstens** eine Zahl von Serien mit „alle zeigen“ für den Rest, und bis zu sechs **Werte** je
-Serie), **Namen der Reihen** (Label-Namen in doppelten geschweiften Klammern, etwa
+**Höchstens** eine Zahl von Reihen mit „alle zeigen“ für den Rest, und bis zu sechs **Werte** je
+Reihe), **Namen der Reihen** (Label-Namen in doppelten geschweiften Klammern, etwa
 `{{job}} on {{instance}}`), die **Achsen** und der **Diagrammstil**.
 
 Die Werte der Legende werden über den sichtbaren Zeitraum gerechnet: Letzter, Min, Max, Mittel,
@@ -107,10 +111,10 @@ per Klick auf den Spaltenkopf.
 
 **Achsen**: Platzierung Auto (links; ein Feld mit einer zweiten Einheit bekommt die rechte Achse),
 Links, Rechts oder Aus, eine Beschriftung, eine feste Breite, Gitterlinien (Auto: nur von der
-linken Achse), die Farbe der Achse (Text oder wie die Serie) und die Achsenlinie, die **Skala**
+linken Achse), die Farbe der Achse (Text oder wie die Reihe) und die Achsenlinie, die **Skala**
 linear, logarithmisch (Basis 2 oder 10) oder **Log um null** (nahe null linear, darüber
 logarithmisch, auch negative Werte), Null in der Mitte und eine weiche Unter- und Obergrenze, die
-die Achse mindestens erreicht und über die sie hinauswächst. Ein Override setzt sie für ein Feld,
+die Achse mindestens erreicht und über die sie hinauswächst. Eine Abweichung setzt sie für ein Feld,
 etwa eine zweite Achse rechts. Eine logarithmische Skala kann Werte von null und darunter nicht
 zeichnen: das Diagramm nennt, wie viele Punkte es ausgelassen hat. Balkendiagramm und Histogramm
 nehmen dieselben Achsen-Optionen für ihre Werteachse.
@@ -120,8 +124,8 @@ Der **Diagrammstil**:
 - **Zeichnen als**: Linien, Balken oder Punkte.
 - **Linienverlauf**: linear, geglättet, Stufe davor, Stufe danach. **Linienstärke** (0 bis 10 px)
   und **Linienart** (durchgezogen, gestrichelt, gepunktet).
-- **Fläche**: keine, voll oder schraffiert, mit **Deckkraft der Fläche** und einem
-  **Farbverlauf** (ausblendend, Farbton oder ein Schema aus den Schwellenwerten).
+- **Fläche**: keine, gefüllt oder schraffiert, mit **Deckkraft der Fläche** und einem
+  **Farbverlauf** (auslaufend, Farbton oder ein Schema aus den Schwellenwerten).
 - **Punkte zeigen**: wenn Platz ist, immer, nie, mit einer **Punktgröße**.
 - **Lücken verbinden**: nie, immer oder bis zu einer Dauer; **Linie unterbrechen nach** einer
   Dauer.
@@ -132,8 +136,8 @@ Der **Diagrammstil**:
 
 Jede Diagrammoption lässt sich über eine Abweichung je Reihe setzen. Ein Panel mit einer Reihe
 zeichnet in einem ruhigen Stil: eine helle Linie auf Dunkel (dunkel auf Hell), 2 px, geglättet,
-mit einer ausblendenden Schraffur darunter. Für den älteren Stil (1 px, gerade, ohne Fläche) setze
-Linienstärke 1, linearen Linienverlauf und Fläche keine und wähle unter Farbe eine Farbe für die
+mit einer auslaufenden Schraffur darunter. Für den älteren Stil (1 px, gerade, ohne Fläche) setze
+die Linienstärke auf 1, den Linienverlauf auf linear und die Fläche auf keine und wähle unter Farbe eine Farbe für die
 Reihe. Die Pfeiltasten links und rechts lesen die Werte zu einem Zeitpunkt vor.
 
 ![Diagrammstile der Zeitreihe](../../screenshots/graph-styles-light.png)
@@ -158,9 +162,17 @@ ausgeblendet), **Namen** (vor dem Balken, über dem Balken, ausgeblendet), Ausri
 ## Balkendiagramm
 
 Ein Balken je Zeile, gruppiert nach Feld. Optionen: **Ausrichtung** (Waagerecht, Senkrecht),
-**Kategorienamen** (so viele, wie Platz haben, ausgeblendet), **Werte an den Balken anzeigen**,
-Legende. Ein Balkendiagramm mit einer Reihe nimmt den ruhigen einfarbigen Stil der Zeitreihe an.
-Bei vielen Zeilen werden nur die ersten gezeichnet; das Panel sagt das.
+**Kategorienamen** (so viele, wie Platz haben, ausgeblendet), **Reihen stapeln** (aus: nebeneinander;
+normal: aufeinander, positive Werte nach oben und negative nach unten; Prozent: jede Kategorie auf
+100 %), **Werte an den Balken anzeigen**, Legende. Ein Balkendiagramm mit einer Reihe nimmt den
+ruhigen einfarbigen Stil der Zeitreihe an. Bei vielen Zeilen werden nur die ersten gezeichnet; das
+Panel sagt das.
+
+Werte stehen über ihren Balken (unter negativen), waagerecht, wo sie in die Breite des Balkens
+passen, und hochkant, wo die Balken schmal sind, auch bei mehreren Abfragen; gestapelt steht jeder
+Wert in seinem Teil, und auf 100 % gestapelt zeigt ein Teil seinen Anteil (der Tooltip behält den
+Wert). Ein Wert, der auch so keinen Platz hat (ein Balken schmaler als eine
+Textzeile, ein zu kurzer Teil), fehlt: Das Panel sagt, wie viele, und der Tooltip zeigt sie.
 
 ## Tabelle
 
@@ -191,7 +203,18 @@ der Import-Bericht.
 Beschriftung** Auf den Kreisstücken (ein Stück, das für seine Beschriftung zu klein ist, lässt sie
 weg; Legende und Tooltip zeigen sie trotzdem) oder Neben dem Kreis. Die Legendentabelle kann den
 Wert, den Anteil oder beides listen. **Wert** fasst Felder zu Stücken zusammen, wenn jedes Feld
-eines wird.
+eines wird. Die Farben folgen den Feldoptionen: Eine Abweichung für den Namen eines Stücks (etwa
+`Nord`) färbt dieses Stück, eine Abweichung für das Wertfeld oder eine feste Farbe färbt alle
+seine Stücke, Wertzuordnungen und Schwellenwerte färben einzelne Stücke.
+
+**Reihenfolge der Segmente** legt die Reihenfolge im Uhrzeigersinn ab zwölf Uhr fest: **Wie in den
+Daten** (Standard), **Nach Wert, größtes zuerst**, **Nach Wert, kleinstes zuerst**, **Nach Name**
+(Zahlen in Namen nach ihrem Wert) oder **Eigene Reihenfolge**. Die eigene Reihenfolge listet die
+Segmente der Vorschau: Zieh ein Segment am Griff oder verschieb es mit seinen Pfeilknöpfen. Die
+Liste wird nach dem Namen der Segmente gespeichert; Segmente, die sie nicht nennt, folgen in der
+Reihenfolge der Daten, und Namen, die nicht mehr in den Daten stehen, kannst du herausnehmen. Jedes
+Segment behält in jeder Reihenfolge seine Farbe; das Segment, das die kleinsten zusammenfasst,
+bleibt zuletzt.
 
 ## Histogramm
 
@@ -202,11 +225,11 @@ Anzahl nach der Datenmenge), **Klassenbreite**, **Alle Felder zusammen zählen**
 
 Zwei Zahlfelder gegeneinander, ein Punkt je Zeile: Warenkorb gegen Lieferzeit, Preis gegen
 Losgröße. **Zuordnung**: **Automatisch** nimmt das erste Zahlfeld als X und jedes weitere als
-Y-Serie; **Von Hand** nimmt das **X-Feld** und **Y-Feld**, das du wählst. **Serie je Wert von**
+Y-Reihe; **Von Hand** nimmt das **X-Feld** und **Y-Feld**, das du wählst. **Serie je Wert von**
 einem Feld gibt jedem Wert eine eigene Farbe, bis 8; weitere Werte fasst Kalzit als **Weitere**
 zusammen. **Größe nach** einem Zahlfeld skaliert die Punkte zwischen **Punktgröße von** und
 **bis**; **Farbe nach** einem Zahlfeld färbt sie von hell nach dunkel, mit der Skala über dem
-Diagramm. **Zeigen**: Punkte, Linien (verbinden die Punkte einer Serie in der Reihenfolge von X)
+Diagramm. **Zeigen**: Punkte, Linien (verbinden die Punkte einer Reihe in der Reihenfolge von X)
 oder Beides, dazu die **Deckkraft der Punkte**.
 
 Das Diagramm liest Tabellen, wie sie sind: Dokumente und Graphen brauchen vorher den Schritt **In
@@ -220,7 +243,7 @@ Reihenfolge von X, die Ansage nennt die Felder der Zeile.
 
 Eine Zeitreihe ohne Zeit: die X-Achse ist ein Zahlfeld mit aufsteigenden Werten, etwa das Alter
 eines Kontos in Tagen, eine Stufe, eine Menge oder eine Kalenderwoche. **X-Feld**: Automatisch
-nimmt das erste Zahlfeld, dessen Werte aufsteigen; alle anderen Zahlfelder sind Serien, gezeichnet
+nimmt das erste Zahlfeld, dessen Werte aufsteigen; alle anderen Zahlfelder sind Reihen, gezeichnet
 wie in der Zeitreihe (**Darstellung**, Achsen, Legende und Tooltip). Das Panel sortiert und
 gruppiert nie von selbst. Springt X zurück, sagt es, in welcher Zeile, und bietet den Schritt
 **Sortieren** an; wiederholt sich ein X-Wert, den Schritt **Gruppieren** mit dem Mittel; ist X
@@ -265,7 +288,7 @@ wie sie sind.
   Ausschnitt zurück. Mit dem Fokus auf der Karte lesen die Pfeiltasten die Orte von West nach Ost,
   Plus und Minus zoomen, 0 passt an. **Karte / Tabelle** zeigt dieselben Orte als Tabelle.
 - **Kartenbilder** (Bilder eines Kartendienstes) sind aus, bis ein Server-Admin unter
-  **Einstellungen > Karte** eine Quelle einträgt (siehe [Verwaltung](administration.md#karte)). Dann
+  **Verwaltung > Server > Karte** eine Quelle einträgt (siehe [Verwaltung](administration.md#karte)). Dann
   liegen die Bilder blass unter den Ebenen, und die Quellenangabe steht in der Ecke. Dein Browser
   fragt dafür nur Kalzit, nie den Kartendienst. Laden sie nicht, zeichnet die Karte die Umrisse und
   sagt es; deine Daten sind so oder so vollständig.
@@ -320,15 +343,14 @@ kodiert. Um ein anderes Dashboard mit dem Wert als Variable zu öffnen, schreib
 Startwerte seiner Variablen (eine Variable mit festen Werten nur einen ihrer Werte, eine Variable
 mit einem Wert den ersten von mehreren; eine Konstante behält ihren eigenen) und nimmt sie dann
 aus der Adresse heraus. Der Host einer Webadresse wird ausgeschrieben: Platzhalter und Variablen
-gehören in Pfad, Abfrageteil oder Fragment, nie in den Host. Der Panel-Editor hält
-**Übernehmen** zurück, bis jeder Datenlink ein Feld, einen Titel und eine erlaubte Adresse hat.
+gehören in Pfad, Abfrageteil oder Fragment, nie in den Host. Der Panel-Editor sperrt **Übernehmen**, bis jeder Datenlink ein Feld, einen Titel und eine erlaubte Adresse hat.
 
 Wo Links erscheinen: Der Dokument-Explorer bietet die Links eines Felds an, solange sein Wert
 ausgewählt ist (bei einem ganzen ausgewählten Dokument die Links all seiner Felder), die
 Dokumentkarte unter ihrem Titel und das Panel Pfade mit jedem Knoten und
 jeder Kante eines Pfads. Ein Link erscheint nur, wo das Feld einen einfachen Wert hat. Der Server
 lehnt beim Speichern des Dashboards andere Adressen ab (`javascript:`, `data:`, `mailto:` oder
-eine andere Website ohne Schema), höchstens 20 Links pro Panel, und Links öffnen sich immer mit
+eine andere Website ohne Schema) und erlaubt höchstens 20 Links je Panel; Links öffnen sich immer mit
 `rel="noopener noreferrer"`.
 
 ![Dokumente als Baum, Schema und Verteilung](../../screenshots/dashboard-documents-dark.png)
@@ -366,8 +388,8 @@ Die Optionen sind wie im Panel-Editor gruppiert:
   zusätzlich öffnen**.
 - **Layout** (nur Hierarchie): **Kalzit-Schichten (Standard)** oder **ELK geschichtet**, siehe
   unten.
-- **Explorer**, **Limits und Gruppen** (**Knotenlimit**, **Knoten nach Label gruppieren**) und
-  **Zeit** (eine Kanten-Property mit einem Zeitstempel fügt einen Zeitregler hinzu; getrennt von
+- **Explorer**, **Große Ergebnisse** (Netzwerk; siehe [Große Ergebnisse](#große-ergebnisse)),
+  **Limits und Gruppen** (Hierarchie und Pfade: **Knotenlimit**) und **Zeit** (eine Kanten-Property mit einem Zeitstempel fügt einen Zeitregler hinzu; getrennt von
   der Zeitleiste, siehe [Zeit im Graphen](graph-time.md)).
 - **Aktionen**: ein Dashboard, eine Seite von Kalzit oder eine Adresse, geöffnet mit Werten eines
   Knotens, siehe [Aktionen an Knoten](#aktionen-an-knoten).
@@ -395,16 +417,16 @@ Knoten fehlt customerId.“). Adressen außerhalb von Kalzit sind mit „verläs
 Host markiert und öffnen in einem neuen Tab ohne Weg zurück zur Seite. Kanten bieten die Aktionen
 für jeden Knoten an, die nur Properties lesen, wo die Kante sie hat. In öffentlichen Links
 erscheinen nur Aktionen mit **Auch in öffentlichen Links zeigen**, und nie solche in Kalzit
-hinein; ihre Properties werden Teil der öffentlichen Antwort. Höchstens 20 Aktionen pro Panel, 10
-Parameter pro Aktion.
+hinein; ihre Properties werden Teil der öffentlichen Antwort. Höchstens 20 Aktionen je Panel, 10
+Parameter je Aktion.
 
 Datenlinks, die ein Graph-Panel vor den Aktionen gespeichert hat, erscheinen als Aktionen (ein
 Parameter `__value` liest die Property des Links) und funktionieren weiter; das Panel speichert
 sie beim nächsten Speichern als Aktionen.
 
-### Zusammenspiel
+### Verknüpfte Panels
 
-Die Panels eines Dashboards können sich eine Auswahl weitergeben (**Zusammenspiel** im
+Die Panels eines Dashboards können sich eine Auswahl weitergeben (**Verknüpfte Panels** im
 Panel-Editor). **Auswahl geben** gibt weiter, was du in diesem Panel auswählst: Knoten in einem
 Graphen, Zeilen in einer Tabelle (Klick, Strg oder Cmd für mehrere, Umschalt für einen Block, oder
 die Kästchen), Balken in einem Balkendiagramm. **Auswahl annehmen** lässt dieses Panel der Auswahl
@@ -420,7 +442,7 @@ Dashboards mit dem Feld, das ihn trägt, und schlägt Felder mit ähnlichem Name
 verbunden, ohne dass es dort steht. Das Dashboard zeigt, woher die Auswahl kommt („Auswahl aus …:
 2 Knoten“), mit einem Kreuz zum Aufheben; Esc hebt sie auch auf, nach einem offenen Menü oder
 einer Karte. Alles läuft im Browser auf dem, was die Panels geladen haben, dafür läuft keine
-Abfrage, und die Auswahl steht nicht in der Adresse. Bis zu 1.000 Werte pro Schlüssel werden
+Abfrage, und die Auswahl steht nicht in der Adresse. Bis zu 1.000 Werte je Schlüssel werden
 weitergegeben.
 
 ### Stilregeln
@@ -439,11 +461,11 @@ dann was.
   neutralen Ton. Ein Wert behält seine Farbe, wenn sich das Ergebnis ändert.
 - **Dann** für Knoten: Farbe, Größe, Form (Kreis, Quadrat, Raute, Dreieck, Sechseck), Icon, Rahmen
   (durchgezogen oder gestrichelt, immer neutral), Beschriftung (Text mit `{property}`) und
-  Abzeichen (höchstens sechs Zeichen). Für Kanten: Farbe, Breite, Strichart (durchgezogen,
+  Badge (höchstens sechs Zeichen). Für Kanten: Farbe, Breite, Strichart (durchgezogen,
   gestrichelt, gepunktet), Beschriftung und Pfeil.
 - **Farben** kommen aus der Datenpalette (acht), zwei neutralen Tönen und Gut, Warnung, Kritisch;
   nie die Akzentfarbe. Bei einer Zustandsfarbe bittet der Editor um ein zweites Zeichen
-  (Abzeichen, Form oder Icon).
+  (Badge, Form oder Icon).
 - **Reihenfolge**: Regeln gelten von oben nach unten; setzen zwei dasselbe Ziel, gewinnt die
   untere. Alt+Pfeil hoch und Alt+Pfeil runter verschieben eine Regel. Eine Regel lässt sich
   ausschalten, ruht (und sagt warum), solange ihre Property im Ergebnis fehlt, und nennt die
@@ -453,13 +475,13 @@ dann was.
 
 Die Legende unter der Zeichnung nennt jede Regel in Worten mit ihren Treffern; ein Klick wählt sie
 aus. Der Knopf **Stil** im Panel-Kopf öffnet dieselbe Liste an der Seite: beim Ansehen eines
-Dashboards gilt eine Änderung dort nur für deine Ansicht, gespeichert wird im Bearbeiten-Modus.
-Tabellen aus einem Graphen (Knoten- oder Kanten-Tabellen) nehmen dieselben Regeln: die Farbe als
-Punkt vor dem Wert, der sie bestimmt, Icon und Abzeichen an der Beschriftung, eine
-Beschriftungs-Regel ersetzt den Text; dort gewinnt eine Regel vor Farbschema, Schwellenwerten und
+Dashboards gilt eine Änderung dort nur für deine Ansicht, gespeichert wird im Bearbeitungsmodus.
+Tabellen aus einem Graphen (Knoten- oder Kantentabellen) nehmen dieselben Regeln: die Farbe als
+Punkt vor dem Wert, der sie bestimmt, Icon und Badge an der Beschriftung, eine
+Beschriftungsregel ersetzt den Text; dort gewinnt eine Regel vor Farbschema, Schwellenwerten und
 Wertzuordnungen der Spalte, und das Panel sagt es. Die Icons sind eine Auswahl von rund 360
 [Lucide](https://lucide.dev)-Icons (ISC), aufgeführt in den Hinweisen zu Dritten. Bei erzwungenen
-Farben fallen die Farben der Regeln weg; Form, Rahmen, Icon, Abzeichen und Beschriftung bleiben.
+Farben fallen die Farben der Regeln weg; Form, Rahmen, Icon, Badge und Beschriftung bleiben.
 
 Einen Knoten auszuwählen öffnet seine Details neben der Zeichnung (in schmalen Panels darüber):
 Labels, typisierte Properties, Kanten und Komponente sowie seine Nachbarn, gruppiert nach
@@ -484,8 +506,7 @@ Details.
 Die Werkzeuge der Zeichenfläche in der Kopfzeile des Panels (nach dem Trenner, vor Export; in
 einem schmalen Panel stehen manche unter **Weitere Werkzeuge**) bestimmen, wie der Zeiger wählt (**Zeiger** V,
 **Rechteck** R, **Lasso** L; Umschalt nimmt dazu, Alt nimmt weg, ein Doppelklick hält das
-Werkzeug fest), öffnen die **Suche** (F), tragen **Rückgängig** und **Wiederholen** mit dem
-Verlauf dieser Ansicht und zoomen. Einen Knoten zu ziehen verschiebt ihn und heftet ihn dort an,
+Werkzeug fest), öffnen die **Suche** (F), bieten **Rückgängig** und **Wiederholen** für den Verlauf dieser Ansicht und zoomen. Einen Knoten zu ziehen verschiebt ihn und heftet ihn dort an,
 wo du ihn loslässt; **Lösen** (P) lässt das Layout ihn wieder platzieren. Beim Ansehen merkt sich
 der Server deine angehefteten Knoten, ihre Plätze und was du ausgeblendet hast, für dich; im
 Panel-Editor werden angeheftete Knoten mit dem Panel für alle gespeichert. Bleibt der Zeiger auf
@@ -501,7 +522,7 @@ nicht dazu. Alle Tasten stehen unter **Graph** in der Tastaturhilfe (?).
 
 ![Ein Netzwerk-Panel mit einem ausgewählten Kunden und den Details neben der Zeichnung](../../screenshots/graph-inspector-dark.png)
 
-Der **Explorer** (in der Werkzeugleiste einschaltbar, mit der Panel-Option von Anfang an an) lädt
+Der **Explorer** (in der Werkzeugleiste einschaltbar, mit der Panel-Option von Anfang an eingeschaltet) lädt
 die Nachbarn eines Knotens Schritt für Schritt: Jeder Schritt erscheint in der Zeile **Schritte**,
 ein Klick auf einen früheren Schritt nimmt alle späteren zurück (ab drei mit Rückfrage), ein
 Schritt, der noch lädt, lässt sich abbrechen, und **Rückgängig** (Strg+Z) und **Von vorn** nehmen
@@ -560,6 +581,52 @@ nächstgelegenen Knoten, Eingabe lädt Nachbarn oder öffnet eine Gruppe, Esc he
 | ![Ein Kategorienbaum als Hierarchie in Schichten](../../screenshots/graph-hierarchy-dark.png) | ![Ein kürzester Pfad von einem Kunden zu einem Produkt](../../screenshots/graph-path-dark.png) |
 | Hierarchie | Pfade |
 
+### Große Ergebnisse
+
+Ein Netzwerk, dessen Ergebnis mehr Knoten hat als sein **Knotenlimit** (5.000, wenn nicht anders
+eingestellt, höchstens 20.000), wird als Ganzes auf dem Server gehalten und als Gruppen
+gezeichnet: Eine Gruppe steht für ihre Knoten mit deren Anzahl, und Kanten zwischen Gruppen
+werden als je eine Linie gezeichnet. Eine geöffnete Gruppe zeichnet ihre Knoten oder ihre
+nächste Ebene; **Unterteilen…** teilt eine Gruppe nach einer Property; ein Knoten lässt sich
+neben seiner Gruppe zeigen und mit **Zurück in die Gruppe** wieder einordnen. Gruppieren ist eine
+Ansicht: Das Ergebnis bleibt, wie es ist.
+
+**Große Ergebnisse** im Panel-Editor legt fest, wie ein Netzwerk-Panel das macht:
+
+- **Gruppieren**: **Automatisch** gruppiert erst, wenn das Ergebnis über dem Knotenlimit liegt;
+  **Immer** gruppiert jedes Ergebnis; **Aus** zeigt das Ergebnis bis zum Knotenlimit, wie es ist,
+  und fragt darüber, ob es in Gruppen geteilt oder die am stärksten vernetzten Knoten gezeigt
+  werden.
+- **Ebenen**: bis zu drei Ebenen, von außen nach innen. Die erste gruppiert alle Knoten, nach
+  Label oder nach einer Property; die nächsten nach einer Property, aller Knoten oder der Knoten
+  eines Labels. Ein Property-Name mit mehr als 100 Zeichen kann keine Ebene bilden; das Feld sagt
+  es und lässt die Ebenen, wie sie waren.
+- **Offen beim Laden**: Label-Gruppen, die für alle offen sind, die das Panel öffnen (höchstens
+  20).
+- **Knotenlimit**: wie viele Knoten das Panel höchstens zeichnet.
+- **Kanten bündeln**: Kanten zwischen zwei Gruppen als eine Linie, breiter mit mehr Kanten. Aus:
+  keine Linien zwischen geschlossenen Gruppen.
+
+Was jemand öffnet, bleibt seins: die Ebenen, die offenen und unterteilten Gruppen und die neben
+ihrer Gruppe gezeigten Knoten bleiben für diese Person an diesem Dashboard-Panel, in einem mit
+**Teilen** kopierten Link (innerhalb der Organisation) und in einer gespeicherten
+[Exploration](graph-explorations.md). Hat sich das Ergebnis geändert, sagt das Panel, wie viele
+der gespeicherten Gruppen oder Knoten nicht mehr darin sind.
+
+**Tabelle** in der Werkzeugleiste des Panels zeigt ein großes Ergebnis als Tabellen, auf dem
+Server berechnet und seitenweise gelesen: **Gruppen** (ein Baum mit den Knoten jeder Gruppe,
+ihrem **Anteil**, **Kanten innen** und **Kanten nach außen**; eine Kante zwischen zwei Gruppen
+zählt bei beiden), **Knoten**, **Kanten** und **Bündel**. Knoten und Kanten lassen sich durchsuchen
+und sortieren. **Knoten zeigen** an einer Gruppe und **Kanten zeigen** an einem Bündel öffnen die
+anderen Tabellen eingeschränkt darauf, **Alle zeigen** hebt das wieder auf. Die Tabellen ändern
+nicht, was die Zeichnung zeigt.
+
+Panels eines Dashboards mit derselben Abfrage, denselben Optionen und demselben Zeitraum teilen
+sich einen Lesevorgang und ein gehaltenes Ergebnis; ein Panel, das fragt, während gelesen wird,
+folgt dessen Fortschritt. Ein [Bericht](reports.md) zeichnet ein großes Netzwerk als die
+gespeicherten Gruppen des Panels, mit einer Zeile wie „4 Gruppen für 100.000 Knoten“. Über einen
+[öffentlichen Link](sharing.md) zeigt ein Netzwerk höchstens sein Knotenlimit.
+
 Graph-Schritte (Anzahl je Label, Grad, Top N, gemeinsame Nachbarn, eine Tabelle aus dem Graphen)
 wirken auf das Ergebnis eines Graph-Panels wie in Explore; siehe
 [Graph-Schritte](explore.md#graph-schritte).
@@ -567,7 +634,7 @@ wirken auf das Ergebnis eines Graph-Panels wie in Explore; siehe
 ## Wenn ein Panel einen Fehler zeigt
 
 Ein Panel, dessen Abfrage fehlschlägt, bleibt ruhig: Im Kopf erscheint neben dem Titel ein kleines
-Warnzeichen. Zeig darauf oder klick es an, um zu sehen, was schiefging: zuerst ein Satz in
+Warnzeichen. Zeige darauf oder klicke es an, um zu sehen, was schiefging: zuerst ein Satz in
 einfachen Worten, der Text der Datenquelle selbst unter **Technische Einzelheiten** (mit
 **Einzelheiten kopieren**), dazu **Erneut versuchen**, **Untersuchen** und ein Link zu diesem
 Abschnitt.
@@ -584,14 +651,14 @@ Was die Sätze bedeuten und was meist hilft:
 
 | Das Panel sagt | Was meist hilft |
 |---|---|
-| Kalzit konnte die Abfrage nicht lesen | Prüf die Schreibweise der Abfrage, etwa ein Komma oder eine Klammer zu viel. Die technischen Einzelheiten nennen die Stelle. |
-| Kalzit führt nur lesende Abfragen aus | Entfern Anweisungen, die Daten ändern, und schick eine Anweisung auf einmal; siehe [Nur lesend](data-sources.md#nur-lesend). |
-| Die Datenquelle hat nicht geantwortet | Prüf, ob die Datenbank läuft und vom Kalzit-Server aus erreichbar ist; siehe [Eine Verbindung testen](data-sources.md#eine-verbindung-testen). |
-| Die Abfrage hat zu lange gedauert | Wähl einen kürzeren Zeitraum oder grenz die Abfrage ein. |
-| Die Datenquelle hat die hinterlegte Anmeldung nicht angenommen | Prüf Benutzer und Passwort oder Token der Datenquelle. |
-| Du darfst diese Abfrage nicht ausführen | Bitte eine Administratorin oder einen Administrator um Zugriff auf die Datenquelle. |
-| Die Datenquelle gibt es nicht mehr, oder du darfst sie nicht nutzen | Wähl im Panel-Editor eine andere Datenquelle. |
-| Das Ergebnis ist größer, als der Server erlaubt | Grenz die Abfrage oder den Zeitraum ein. |
+| Kalzit konnte die Abfrage nicht lesen | Prüfe die Schreibweise der Abfrage, etwa ein Komma oder eine Klammer zu viel. Die technischen Einzelheiten nennen die Stelle. |
+| Kalzit führt nur lesende Abfragen aus | Entferne Anweisungen, die Daten ändern, und schicke eine Anweisung auf einmal; siehe [Nur lesend](data-sources.md#nur-lesend). |
+| Die Datenquelle hat nicht geantwortet | Prüfe, ob die Datenbank läuft und vom Kalzit-Server aus erreichbar ist; siehe [Eine Verbindung testen](data-sources.md#eine-verbindung-testen). |
+| Die Abfrage hat zu lange gedauert | Wähle einen kürzeren Zeitraum oder grenze die Abfrage ein. |
+| Die Datenquelle hat die hinterlegte Anmeldung nicht angenommen | Prüfe Benutzer und Passwort oder Token der Datenquelle. |
+| Du darfst diese Abfrage nicht ausführen | Bitte einen Admin um Zugriff auf die Datenquelle. |
+| Die Datenquelle gibt es nicht mehr, oder du darfst sie nicht nutzen | Wähle im Panel-Editor eine andere Datenquelle. |
+| Das Ergebnis ist größer, als der Server erlaubt | Grenze die Abfrage oder den Zeitraum ein. |
 
 Wer eine Datenquelle nicht lesen darf, sieht, dass die Abfrage fehlgeschlagen ist, aber nicht den
 Text der Quelle. Wo der Satz auf die technischen Einzelheiten verweisen würde, sagt das Panel „Die

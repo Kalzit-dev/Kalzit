@@ -436,7 +436,8 @@ export function GraphPanelBody({
   const restoreTimeBar = timeBarState.restore;
   // The bar shows once a source is set up, or as the person opened or closed it (T).
   const [timeBarOpen, setTimeBarOpen] = useState<boolean | null>(null);
-  // A held result has no filters, time bar or data export yet (they work on loaded nodes).
+  // A held result's filters and time bar are its own, worked out on the server (held/HeldFilters):
+  // these bars work on loaded nodes.
   const timeBarShown = held === null && (timeBarOpen ?? timeBarState.bar.sources.length > 0);
   const [timeFocus, setTimeFocus] = useState(0);
   // A range under way (dragging, playing): drawn at once, kept when it ends.
@@ -744,8 +745,22 @@ export function GraphPanelBody({
     // Filters that hide take out what does not match; dimming filters draw it faded (decision 9).
     return filtersHide && filterMatched !== null ? keepMatched(atTimes, filterMatched) : atTimes;
   }, [view, unhidden, hidden, only, selected, filtersHide, filterMatched, diffCodes, onlyChanges]);
+  // A held result's dimming filters name what does not match among the drawn nodes and edges.
+  const heldFaded = held?.view.faded;
   const faded = useMemo(() => {
-    const ofFilters = filterMatched !== null && !filtersHide ? fadedOf(filterMatched) : null;
+    const ofFilters =
+      heldFaded !== undefined
+        ? {
+            nodes: Uint8Array.from(view.nodes, (n) =>
+              n.node >= 0 && heldFaded.nodes.has(model.nodes[n.node]?.id ?? "") ? 1 : 0,
+            ),
+            edges: Uint8Array.from(view.edges, (e) =>
+              e.edge >= 0 && heldFaded.edges.has(model.edges[e.edge]?.id ?? "") ? 1 : 0,
+            ),
+          }
+        : filterMatched !== null && !filtersHide
+          ? fadedOf(filterMatched)
+          : null;
     if (diffCodes === null) return ofFilters;
     // What is gone at B is drawn faded beneath its dashed outline.
     const gone = diffFaded(diffCodes);
@@ -754,7 +769,7 @@ export function GraphPanelBody({
       nodes: gone.nodes.map((v, i) => v | (ofFilters.nodes[i] ?? 0)),
       edges: gone.edges.map((v, i) => v | (ofFilters.edges[i] ?? 0)),
     };
-  }, [filterMatched, filtersHide, diffCodes]);
+  }, [filterMatched, filtersHide, diffCodes, heldFaded, view, model]);
   // The table and "Visible nodes" of the export take what matches, in either mode.
   const matchedVisibility = useMemo(
     () => (filterMatched === null ? visibility : keepMatched(visibility, filterMatched)),
@@ -958,6 +973,8 @@ export function GraphPanelBody({
     const state = kept.state;
     // The panel's own pinned nodes may come from explorer steps too: fetched like the person's.
     const ofPanel = options.pinned.map((place) => place.id);
+    // A held result's open groups: the person's own, else as the panel opens them.
+    if (editOptions === undefined) held?.restore(state?.held ?? null);
     if (state !== null && editOptions === undefined) {
       viewEdits.restore(state);
       restoreFilters(state.filters);
@@ -981,6 +998,7 @@ export function GraphPanelBody({
     editOptions,
     restoreFilters,
     restoreTimeBar,
+    held,
   ]);
   // A pinned node's data, once it is in the model (pinned now, or kept from an earlier visit).
   useEffect(() => {
@@ -1006,6 +1024,7 @@ export function GraphPanelBody({
   const keptEdits = viewEdits.edits;
   const keptFilters = filters.own;
   const keptTimeBar = timeBarState.own;
+  const keptHeld = held?.saved ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `kept.keep` sends; the state decides when
   useEffect(() => {
     if (restoredState && editOptions === undefined) {
@@ -1013,9 +1032,10 @@ export function GraphPanelBody({
         ...stateFromEdits(keptEdits, keptSelection),
         filters: keptFilters,
         timeBar: keptTimeBar,
+        held: keptHeld,
       });
     }
-  }, [restoredState, keptEdits, keptSelection, keptFilters, keptTimeBar]);
+  }, [restoredState, keptEdits, keptSelection, keptFilters, keptTimeBar, keptHeld]);
 
   // The exploration (board Graph084, frames 11 to 13): what saving reads, and the stored steps
   // and view put back when a saved one opens.
@@ -1024,7 +1044,9 @@ export function GraphPanelBody({
     explorer,
     timeRange,
     model,
-    view: () => stateFromEdits(viewEdits.edits, keptSelection),
+    view: () => ({ ...stateFromEdits(viewEdits.edits, keptSelection), held: keptHeld }),
+    datasourceId: graphs[0]?.datasourceId,
+    restoreHeld: held === null ? undefined : (saved, keys) => held.restore(saved, keys),
     apply: (state) => {
       viewEdits.restore(state);
       setSelection(state.selected.map((id) => `n:${id}`));
@@ -1689,6 +1711,8 @@ export function GraphPanelBody({
         ? nextBar
         : beforeBar;
     if (barNow === beforeBar && nextSet === beforeSet) return;
+    // A T still waiting to toggle the bar does not close it after the person set a range in it.
+    cancelTimeToggle();
     // Opened by a change, the bar stays open also when the change takes the range away.
     if (open) setTimeBarOpen(true);
     timeBarState.change(barNow);
@@ -1977,8 +2001,19 @@ export function GraphPanelBody({
   const toggleTimeBar = useEffectEvent(() => {
     timeToggle.current = null;
     if (short) return;
-    if (timeBarShown) setTimeBarOpen(false);
-    else openTime();
+    if (timeBarShown) {
+      // The person went on in the bar meanwhile (the focus is in it): a late T does not pull it
+      // away from under them.
+      const active = document.activeElement;
+      if (
+        active !== null &&
+        rootRef.current?.contains(active) &&
+        active.closest(".graph-timebar")
+      ) {
+        return;
+      }
+      setTimeBarOpen(false);
+    } else openTime();
   });
   function cancelTimeToggle() {
     if (timeToggle.current === null) return;
@@ -1998,6 +2033,9 @@ export function GraphPanelBody({
     if (isComposingKey(event)) return;
     // Any key on the canvas ends a playback, so what it does acts on a graph that holds still.
     if (!MODIFIER_KEYS.has(event.key)) endPlayback();
+    // A key after T: T was not pressed on its own, so it does not toggle the bar (a "t" starts
+    // its own wait again below).
+    if (!MODIFIER_KEYS.has(event.key)) cancelTimeToggle();
     // A held result's keys (board Graph087, frame 25): G opens "Gruppen", B goes to the bundles,
     // Backspace closes the open group the focus is in.
     if (held !== null && heldKey(event)) return;
@@ -2404,14 +2442,10 @@ export function GraphPanelBody({
   const [rowWrap, setRowWrap] = useState(false);
   const { measure: measureTools, width: toolsWidth, height: toolsHeight } = useBoxSize();
   const minimapSize = useBoxSize();
-  // The folded minimap's button, for the corner kept free: in a small panel it sits in the corner
-  // itself, otherwise at the top of the minimap's place. The open minimap has its fixed size.
+  // The folded minimap's button, for the corner kept free: it sits in the corner itself. The open
+  // minimap has its fixed size.
   const foldedWidth = minimapOpen ? 0 : minimapSize.width;
-  const foldedHeight = minimapOpen
-    ? 0
-    : minimapSmall
-      ? minimapSize.height
-      : Math.max(minimapSize.height, MINIMAP_HEIGHT);
+  const foldedHeight = minimapOpen ? 0 : minimapSize.height;
   // No node is placed under the open search box (top left) or the minimap, open or folded to its
   // button (bottom right).
   const keepOut = useMemo<KeepOut[]>(
@@ -2992,10 +3026,12 @@ export function GraphPanelBody({
     };
   }
 
-  // The quick actions: inside the selection bar while two or more are chosen, alone otherwise.
-  const quickBar =
+  // The quick actions for two or more chosen nodes: inside the selection bar while two or more
+  // are chosen, alone otherwise. "Most important nodes" is in the toolbar (RowTools).
+  const quickBar = (floating: boolean) =>
     quick === null ? null : (
       <QuickBar
+        floating={floating}
         quick={quick}
         chosen={chosenIds}
         caption={(id) => {
@@ -3076,6 +3112,14 @@ export function GraphPanelBody({
             onTool={chooseTool}
             searching={search !== null}
             onSearch={() => (search === null ? openSearch() : setSearch(null))}
+            // "Most important nodes" stands in the toolbar (board Graph082, frame 8), never over
+            // the drawing.
+            top={quick === null ? undefined : quick.state?.kind === "top"}
+            onTop={() => {
+              if (quick === null) return;
+              if (quick.state?.kind === "top") quick.close();
+              else quick.top("pageRank");
+            }}
             history={history.history}
             onUndo={() => undo()}
             onRedo={() => redo()}
@@ -3510,20 +3554,19 @@ export function GraphPanelBody({
                   <SelectionBar
                     text={selectionText(selected, selectedEdges.size)}
                     only={only}
-                    quick={quickBar}
+                    quick={quickBar(false)}
                     onInvert={invertSelection}
                     onHide={hideSelection}
                     onOnly={toggleOnly}
                   />
                 ) : (
-                  quickBar
+                  quickBar(true)
                 )}
               </div>
               <Minimap
                 canvas={canvasRef}
                 ready={canvasReady}
                 open={minimapOpen}
-                small={minimapSmall}
                 measure={minimapSize.measure}
                 onToggle={() => setMinimap(!minimapOpen)}
               />
@@ -3576,6 +3619,9 @@ export function GraphPanelBody({
               />
             )}
           </div>
+        ) : held !== null && held.table !== null ? (
+          // A held result's tables are worked out on the server, a page at a time (frame 14).
+          held.table()
         ) : (
           <GraphTable
             model={model}

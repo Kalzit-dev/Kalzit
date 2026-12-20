@@ -3,7 +3,7 @@ import { Api, fixturesDir, SQL, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { selectOption } from "./support/select";
 import { expect, signInOwner, test } from "./support/test";
-import { fillQuery } from "./support/ui";
+import { fillQuery, preferExploreSource } from "./support/ui";
 
 /**
  * CodeMirror's styles would go into a `<style>` element, which the server's CSP
@@ -19,7 +19,7 @@ test("the query editor is styled under the server's Content-Security-Policy", as
 }) => {
   const owner = await Api.owner();
   const name = unique("CSP");
-  await owner.createSqliteSource(name, join(fixturesDir(), "sales.db"));
+  const sourceId = await owner.createSqliteSource(name, join(fixturesDir(), "sales.db"));
   await owner.dispose();
 
   await signInOwner(page);
@@ -31,7 +31,9 @@ test("the query editor is styled under the server's Content-Security-Policy", as
     expect(csp, path).not.toContain("unsafe-inline");
   }
   // Within the app: a full page load here would cancel the start page's requests still under
-  // way, which WebKit reports as console errors ("... due to access control checks").
+  // way, which WebKit reports as console errors ("... due to access control checks"). Explore
+  // opens on this source, so it asks for no other source's schema.
+  await preferExploreSource(page, sourceId);
   await page
     .getByRole("navigation", { name: t("nav.label") })
     .getByRole("link", { name: t("explore.nav"), exact: true })
@@ -46,8 +48,43 @@ test("the query editor is styled under the server's Content-Security-Policy", as
   // through modulepreload links added on the way, which WebKit reports as unused when its
   // timer after the load event runs before the import asked for them (vite.config.ts).
   const html = await (await page.request.get("/explore")).text();
-  // The shell itself keeps its preloads, so the first load still fetches in parallel.
-  expect(html).toContain('rel="modulepreload"');
+  // The shell itself keeps its preloads, so the first load still fetches in parallel: every
+  // chunk the entry script imports statically (named, default, namespace or bare import, or a
+  // re-export) has its link in index.html.
+  // The floor, so this cannot pass on a form it does not know: index.html starts exactly one
+  // module, the entry; the entry names at least one chunk (its lazy routes); and every chunk it
+  // names is either such a static import or a lazy `import(...)` (or an entry of the dependency
+  // list of one). With no static import left, the entry is the whole shell, which needs no
+  // preload.
+  const modules = [...html.matchAll(/<script type="module" crossorigin src="([^"]+)"/g)].map(
+    (match) => match[1] ?? "",
+  );
+  expect(modules).toHaveLength(1);
+  const script = await (await page.request.get(modules[0] ?? "")).text();
+  // A chunk named in any quotes: "./x.js", './x.js' or `./x.js`.
+  const quoted = "[\"'`]\\./([^\"'`]+\\.js)[\"'`]";
+  const staticForms = new RegExp(
+    `\\b(?:import|export)\\s*(?:[\\w$]+\\s*,?\\s*)?(?:\\*\\s*as\\s*[\\w$]+\\s*|\\*\\s*|\\{[^}]*\\}\\s*)?(?:from\\s*)?${quoted}`,
+    "g",
+  );
+  const statics = [...script.matchAll(staticForms)].map((match) => ({
+    file: match[1] ?? "",
+    end: (match.index ?? 0) + match[0].length,
+  }));
+  const named = [...script.matchAll(new RegExp(quoted, "g"))];
+  expect(named.length).toBeGreaterThan(0);
+  const unplaced = named
+    .filter((match) => {
+      const at = match.index ?? 0;
+      const before = script.slice(Math.max(0, at - 16), at);
+      const lazy = /import\(\s*$/.test(before) || /[[,]\s*$/.test(before);
+      return !lazy && !statics.some((one) => one.end === at + match[0].length);
+    })
+    .map((match) => match[0]);
+  expect(unplaced).toEqual([]);
+  for (const { file } of statics) {
+    expect(html).toContain(`<link rel="modulepreload" crossorigin href="/assets/${file}">`);
+  }
   const addedPreloads = await page.evaluate(
     (served) =>
       [...document.querySelectorAll('link[rel="modulepreload"]')]
@@ -187,11 +224,17 @@ const REFUSED_STYLES = {
 for (const [name, { inject, problem }] of Object.entries(REFUSED_STYLES)) {
   test(`the console guard catches ${name} on an admin page`, async ({ page, consoleGuard }) => {
     await signInOwner(page);
-    // Within the app, as above: a full page load would cancel the start page's requests.
+    // Within the app, as above: a full page load would cancel the start page's requests. Members
+    // live in Verwaltung's section list (board SettingsRedesign2).
     await page
       .getByRole("navigation", { name: t("nav.label") })
-      .getByRole("link", { name: t("nav.members"), exact: true })
+      .getByRole("link", { name: t("admin.nav"), exact: true })
       .click();
+    await page
+      .getByRole("navigation", { name: t("settings.frame.adminNav") })
+      .getByRole("link", { name: t("admin.members.title"), exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/org\/members$/);
     // The page heading; the members card has a heading of the same name.
     await expect(
       page.getByRole("heading", { level: 1, name: t("admin.members.title") }),
@@ -226,11 +269,12 @@ test("the console guard catches a style attribute inside the editor", async ({
   test.skip(browserName === "firefox", "the attribute check sees no refused attribute in Firefox");
   const owner = await Api.owner();
   const name = unique("CSP probe");
-  await owner.createSqliteSource(name, join(fixturesDir(), "sales.db"));
+  const sourceId = await owner.createSqliteSource(name, join(fixturesDir(), "sales.db"));
   await owner.dispose();
 
   await signInOwner(page);
   // Within the app, as above: a full page load would cancel the start page's requests.
+  await preferExploreSource(page, sourceId);
   await page
     .getByRole("navigation", { name: t("nav.label") })
     .getByRole("link", { name: t("explore.nav"), exact: true })

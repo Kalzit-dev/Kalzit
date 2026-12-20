@@ -1,5 +1,5 @@
 # The approved baselines of the visual comparison: their repository and the commit Kalzit
 # compares against (e2e/visual/baselines.ts, docs/process.md "Visual comparison"). A baseline
 # change is a pull request there and a new commit here.
-repo=https://github.com/MouseWerk/kalzit-visual.git
-commit=21da2f3cfc29995ad6bb218a56c3e50d7030ff99
+repo=https://github.com/Kalzit-dev/kalzit-visual.git
+commit=2e508cca52a423e1848a169b8338a8d44aafdee4

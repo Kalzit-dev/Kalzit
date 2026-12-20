@@ -59,7 +59,7 @@ Quartal oder Jahr.
 - **Bereich** zeigt, was in einem Zeitraum liegt. Zieh über das Histogramm, um einen Bereich
   aufzuziehen, zieh einen Griff, um ein Ende zu versetzen, zieh die Fläche dazwischen, um den
   ganzen Bereich zu schieben, und doppelklicke einen Balken, um genau ihn zu wählen. Der Bereich
-  rastet auf ganze Schritte. Ein Klick auf den Zeitraum unter dem Histogramm öffnet die genaue
+  rastet an ganzen Schritten ein. Ein Klick auf den Zeitraum unter dem Histogramm öffnet die genaue
   Eingabe mit beliebigen Tagen und schnellen Zeiträumen (alles, letzte 30 Tage, letzte 90 Tage,
   dieses Jahr).
 - **Stichtag** zeigt den Graphen an einem Tag: bei Zeitpunkten alles bis zu diesem Tag, bei
@@ -123,5 +123,5 @@ Sekunden der Stand. **Als Tabelle zeigen** listet die Balken mit ihren Zahlen.
 ## Grenzen
 
 Das Histogramm zeichnet höchstens 400 Balken, und ein Schritt beim Abspielen dauert mindestens
-250 Millisekunden. Der Server-Admin kann beides unter **Einstellungen > Graph** ändern; eine
-Organisation kann sie unter **Einstellungen > Graph der Organisation** nur enger stellen.
+250 Millisekunden. Der Server-Admin kann beides unter **Verwaltung > Server > Graph** ändern; eine
+Organisation kann sie unter **Verwaltung > Organisation > Graph** nur enger stellen.

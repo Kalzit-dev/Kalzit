@@ -5,11 +5,12 @@ import { Button } from "../../../components/Button";
 import { Field, Input } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
-import { useOrgPermissions } from "../../../org/useOrg";
+import { useOrgLoadFailure, useOrgPermissions } from "../../../org/useOrg";
 import { useCrumbTitle } from "../../../shell/crumbTitle";
 import { adminKeys, listMembers, listTeams, MAX_PAGE_SIZE, type Member } from "../api";
 import { roleLabel } from "../catalog";
 import { usePagedList } from "../components/lists";
+import { OrgUnavailable } from "../components/OrgUnavailable";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
 import { allowedWhen, useAdminAccess } from "../sections";
@@ -75,15 +76,24 @@ function ReadTabs() {
 /** The frame of a read page: who manages is sent to the administration's own page. */
 function ReadFrame({ manage, children }: { manage: ReactNode; children: ReactNode }) {
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   if (permissions.loaded && canOpenAdministration(permissions)) {
     return manage;
+  }
+  // Without the organization's answer this page cannot tell a reader from a manager.
+  if (orgLoad.failed && !permissions.isServerAdmin) {
+    return (
+      <div className="page">
+        <OrgUnavailable onRetry={orgLoad.retry} />
+      </div>
+    );
   }
   return <div className="page">{children}</div>;
 }
 
 export function MembersReadPage() {
   return (
-    <ReadFrame manage={<Navigate to="/admin/members" replace />}>
+    <ReadFrame manage={<Navigate to="/admin/org/members" replace />}>
       <ReadCrumbs section="admin.members.title" to="/members" />
       <MembersRead />
     </ReadFrame>
@@ -178,7 +188,7 @@ function MemberFacts({ member }: { member: Member }) {
 
 export function TeamsReadPage() {
   return (
-    <ReadFrame manage={<Navigate to="/admin/teams" replace />}>
+    <ReadFrame manage={<Navigate to="/admin/org/teams" replace />}>
       <ReadCrumbs section="admin.teams.title" to="/teams" />
       <TeamsRead />
     </ReadFrame>
@@ -259,7 +269,7 @@ function TeamsRead() {
 export function TeamReadRoutePage() {
   const { teamId } = teamRoute.useParams();
   return (
-    <ReadFrame manage={<Navigate to="/admin/teams/$teamId" params={{ teamId }} replace />}>
+    <ReadFrame manage={<Navigate to="/admin/org/teams/$teamId" params={{ teamId }} replace />}>
       <ReadCrumbs section="admin.teams.title" to="/teams" />
       <TeamPage key={teamId} teamId={teamId} listPath="/teams" />
     </ReadFrame>

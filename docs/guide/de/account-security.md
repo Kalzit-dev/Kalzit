@@ -7,7 +7,7 @@ steht in [docs/api/access.md](../../api/access.md#second-factor).
 
 ## Dein zweiter Faktor
 
-Öffne **Einstellungen > Anmeldung und Sicherheit**. Mit einem zweiten Faktor meldet dein
+Öffne **Konto > Anmeldung und Sicherheit**. Mit einem zweiten Faktor meldet dein
 Passwort allein niemanden mehr an: Nach dem Passwort fragt Kalzit nach einer dieser Methoden.
 
 - **Passkey** (empfohlen): dein Fingerabdruck, dein Gesicht, die PIN deines Geräts oder ein
@@ -17,19 +17,19 @@ Passwort allein niemanden mehr an: Nach dem Passwort fragt Kalzit nach einer die
   Passkeys funktionieren unter der Adresse, unter der du sie hinzugefügt hast; Kalzit muss über
   einen Hostnamen geöffnet werden, nicht über eine IP-Adresse.
 - **Authenticator-App**: eine App auf deinem Handy, die alle 30 Sekunden einen sechsstelligen
-  Code zeigt. Wähle **Einrichten**, scanne den QR-Code (oder tipp den Schlüssel von Hand ein, oder
+  Code zeigt. Wähle **Einrichten**, scanne den QR-Code (oder gib den Schlüssel von Hand ein, oder
   öffne auf dem Handy den Link in der App) und gib den ersten Code ein. Die Codes wechseln alle
   30 Sekunden; wird einer abgelehnt, warte auf den nächsten und prüfe, ob die Uhrzeit deines
   Handys stimmt.
 - **Wiederherstellungscodes**: zehn Codes, von denen jeder einmal deinen zweiten Faktor ersetzt,
-  zum Beispiel wenn dein Handy verloren ist. Du bekommst sie mit deiner ersten Methode und siehst
+  zum Beispiel wenn du dein Handy verloren hast. Du bekommst sie mit deiner ersten Methode und siehst
   sie nur dann: Lade sie herunter, kopiere oder drucke sie, bewahre sie getrennt von deinem
   Passwort auf und setze den Haken bei „Ich habe die Codes sicher abgelegt“, um weiterzumachen.
   **Neu erstellen** ersetzt den ganzen Satz.
 
-Deine erste Methode fragt zuerst nach deinem Passwort, damit niemand, der einen deiner
+Beim Einrichten deiner ersten Methode fragt Kalzit zuerst nach deinem Passwort, damit niemand, der einen deiner
 angemeldeten Browser übernommen hat, einen eigenen zweiten Faktor einrichten kann. Meldest du dich
-nur über einen Anbieter oder einen Verzeichnisdienst an und hast kein Passwort, bittet sie dich
+nur über einen Anbieter oder einen Verzeichnisdienst an und hast kein Passwort, bittet Kalzit dich
 zuerst, dich erneut anzumelden, außer du hast dich in den letzten fünf Minuten angemeldet. Ist
 dieser Anbieter ein OpenID-Connect-Anbieter (etwa Keycloak, Entra ID oder Authentik), wähle stattdessen
 **Bei … anmelden** mit dem Namen des Anbieters: Der Anbieter fragt erneut nach deiner Anmeldung,
@@ -40,8 +40,8 @@ mit dem neuen zweiten Faktor wieder an.
 
 Gibt jemand in einem angemeldeten Browser dein Passwort dreimal hintereinander falsch ein (beim
 Ändern des Passworts oder beim Bestätigen für einen zweiten Faktor), schreibt Kalzit das ins
-Audit-Log und sagt es dir per Mail, wenn es Mails senden kann. Warst du das nicht, beende unter
-**Einstellungen > Profil und Sprache** (**Sitzungen**; **Alle Sitzungen ansehen** auf dieser Seite
+Audit-Log und sagt es dir per E-Mail, wenn es E-Mails senden kann. Warst du das nicht, beende unter
+**Konto > Profil und Sprache** (**Sitzungen**; **Alle Sitzungen ansehen** auf dieser Seite
 führt dorthin) die Sitzungen, die du nicht kennst, und ändere dein Passwort.
 
 **Letzte Anmeldungen** listet die letzten Anmeldungen an deinem Konto: wann, Browser und Gerät, wie
@@ -82,26 +82,26 @@ angemeldet.
 
 Wo der Server es erlaubt, bietet die Anmeldeseite über dem Formular **Mit Passkey anmelden** an,
 und Browser, die es können, schlagen deine gespeicherten Passkeys auch im Feld für die
-E-Mail-Adresse vor. Wähl den Passkey, bestätige ihn auf deinem Gerät (PIN, Fingerabdruck oder
+E-Mail-Adresse vor. Wähle den Passkey, bestätige ihn auf deinem Gerät (PIN, Fingerabdruck oder
 Gesicht), und du bist angemeldet: Ein Passkey, der prüft, dass du es bist, zählt als beide
 Schritte, ein zweiter Schritt folgt nicht. Schließt du das Fenster des Browsers, passiert nichts;
-versuch es noch einmal oder nimm dein Passwort.
+versuche es noch einmal oder nimm dein Passwort.
 
 Ein Passkey meldet dich nur dort an, wo es auch dein Passwort könnte: nicht, solange die Anmeldung
 mit Passwort für dich aus ist (dann nimm die Anmeldung deiner Organisation), und nicht, wenn dein
 Konto deaktiviert ist. Passkeys, die du vor Kalzit 0.8.2 hinzugefügt hast, bietet nicht jeder
-Browser ohne E-Mail-Adresse an; fehlt deiner, füge ihn unter **Einstellungen > Anmeldung und
+Browser ohne E-Mail-Adresse an; fehlt deiner, füge ihn unter **Konto > Anmeldung und
 Sicherheit** noch einmal hinzu. Admins schalten Passkeys mit der Einstellung der erlaubten
 Methoden für den zweiten Faktor aus; außerdem brauchen Passkeys einen Hostnamen, keine IP-Adresse.
 
 Ein neues Passwort (auch über **Passwort vergessen?**) beendet deine anderen Sitzungen, aber deine
 Passkeys bleiben gültig, und jeder davon meldet dich allein an. Öffne nach einem Zurücksetzen des
 Passworts, oder wenn du vermutest, dass jemand anderes Zugriff auf dein Konto hatte,
-**Einstellungen > Anmeldung und Sicherheit** und entferne jeden Passkey, den du nicht kennst.
+**Konto > Anmeldung und Sicherheit** und entferne jeden Passkey, den du nicht kennst.
 
 ### Geteilter oder fremder Computer
 
-Hak **Geteilter oder fremder Computer** an, bevor du dich an einem Computer anmeldest, der nicht
+Hake **Geteilter oder fremder Computer** an, bevor du dich an einem Computer anmeldest, der nicht
 deiner ist. Kalzit merkt sich den Browser dann nicht, und die Sitzung endet, wenn du den Browser
 schließt, spätestens nach 12 Stunden (statt nach der üblichen Dauer des Servers).
 
@@ -109,7 +109,7 @@ schließt, spätestens nach 12 Stunden (statt nach der üblichen Dauer des Serve
 
 ## Einen zweiten Faktor verlangen (Admins)
 
-Server-Admins legen die Regel für den ganzen Server unter **Einstellungen > Anmeldung** fest:
+Server-Admins legen die Regel für den ganzen Server unter **Verwaltung > Server > Anmeldung** fest:
 
 - **Zweiter Faktor Pflicht**: Aus, Für Admins (Server-Admins und die Admins jeder Organisation)
   oder Für alle. Das ist das Minimum für jede Organisation.
@@ -117,12 +117,12 @@ Server-Admins legen die Regel für den ganzen Server unter **Einstellungen > Anm
   Wiederherstellungscodes gehören immer dazu. Eine abgeschaltete Methode funktioniert weiter für
   alle, die sie haben.
 
-Admins einer Organisation können für ihre Organisation unter **Einstellungen > Organisation**
+Org-Admins können für ihre Organisation unter **Verwaltung > Organisation > Allgemein**
 strenger sein: Wie Server, Für Admins oder Für alle. Lockerer als der Server können sie nicht
 sein. Die Tabelle **Je Organisation** auf der Seite des Servers zeigt für jede Organisation ihre
 Regel, was dort gilt und wie viele Mitglieder noch keinen zweiten Faktor haben.
 
-![Einstellungen, Anmeldung: die Anmeldung mit lokalem Passwort und der Notfall-Admin, dann der zweite Faktor als Pflicht auf dem Server, die erlaubten Methoden und die Regel je Organisation](../../screenshots/two-factor-policy.png)
+![Verwaltung > Server > Anmeldung: die Anmeldung mit lokalem Passwort und der Notfall-Admin, dann der zweite Faktor als Pflicht auf dem Server, die erlaubten Methoden und die Regel je Organisation](../../screenshots/two-factor-policy.png)
 
 Es gibt keine Schonfrist: Wer einen zweiten Faktor haben muss und keinen hat, richtet bei der
 nächsten Anmeldung einen ein, in drei Schritten (Methode, Einrichtung, Wiederherstellungscodes),
@@ -132,7 +132,7 @@ erste Eigentümer richtet einen zweiten Faktor ein, bevor Kalzit sich öffnet.
 
 ## Den zweiten Faktor einer Person zurücksetzen (Admins)
 
-Hat jemand seine Methoden verloren, öffne **Verwaltung > Mitglieder** (oder als Server-Admin
+Hat jemand seine Methoden verloren, öffne **Verwaltung > Organisation > Mitglieder** (oder als Server-Admin
 **Benutzer**) und wähle in der Zeile der Person **Zweiten Faktor zurücksetzen…**. Die Liste zeigt
 die Methoden jeder Person, „Fehlt“, wenn einer Pflicht ist und nicht eingerichtet wurde, und eine
 laufende Pause.
@@ -141,7 +141,7 @@ Ein Zurücksetzen entfernt App, Passkeys und Wiederherstellungscodes der Person 
 überall ab; bei ihrer nächsten Anmeldung richtet sie einen neuen zweiten Faktor ein, wenn einer
 Pflicht ist. Du bestätigst zuerst mit deinem eigenen zweiten Faktor, und du brauchst einen, um
 andere zurückzusetzen. Gib einen Grund für das Audit-Log an. Das Zurücksetzen wird im Audit-Log
-festgehalten, und die Person bekommt eine E-Mail, sobald ein Mailserver eingerichtet ist. Admins
+festgehalten, und die Person bekommt eine E-Mail, wenn ein Mailserver eingerichtet ist. Admins
 einer Organisation können Mitglieder zurücksetzen, die nur zu ihrer Organisation gehören und
 keine Server-Admins sind; für alle anderen braucht es einen Server-Admin. Niemand kann auf diesem
 Weg seinen eigenen zweiten Faktor zurücksetzen.

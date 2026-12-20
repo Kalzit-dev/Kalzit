@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { LAST_DATASOURCE_KEY } from "../../src/features/explore/lastSource";
 import { type Language, t } from "./i18n";
 
 /**
@@ -77,4 +78,51 @@ export async function addPanel(page: Page, language: Language = "en"): Promise<v
     await page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true }).click();
     await page.getByRole("menuitem", { name: t("dashboards.addPanel", {}, language) }).click();
   }
+}
+
+/**
+ * Makes Explore open with `sourceId` when it is next reached within the app (it reads the last
+ * picked source on mount). Otherwise it opens the newest source, which may be one another worker
+ * just made, and asks for that source's schema; one on a port nothing listens on answers 502.
+ */
+export async function preferExploreSource(page: Page, sourceId: string): Promise<void> {
+  await page.evaluate(([key, id]) => window.localStorage.setItem(key, id), [
+    LAST_DATASOURCE_KEY,
+    sourceId,
+  ] as const);
+}
+
+/**
+ * Loads pages of the data source list until `row` is there. The list shows its first page by
+ * name, and other specs add sources to the shared organization as they run, so a source made
+ * for this worker may sit on a later page.
+ */
+export async function loadSourceRow(page: Page, row: Locator, language: Language = "en") {
+  const more = page.getByRole("button", { name: t("datasources.loadMore", {}, language) });
+  await expect(row.or(more).first()).toBeVisible();
+  while ((await row.count()) === 0 && (await more.isVisible())) {
+    await more.click();
+    await expect(row.or(more).first()).toBeVisible();
+  }
+  await expect(row).toBeVisible();
+}
+
+/**
+ * Opens "Most important nodes" of the graph panel in `scope` from its toolbar: the button where
+ * the row has room, else the entry in "More tools", where a tight row folds it with the search.
+ */
+export async function openTopNodes(scope: Locator, language: Language = "en"): Promise<void> {
+  const name = t("graphCanvas.quick.top", {}, language);
+  const button = scope.getByRole("button", { name, exact: true });
+  const more = scope.getByRole("button", {
+    name: t("graphCanvas.tools.more", {}, language),
+    exact: true,
+  });
+  await expect(button.or(more).filter({ visible: true }).first()).toBeVisible();
+  if (await button.isVisible()) {
+    await button.click();
+    return;
+  }
+  await more.click();
+  await scope.page().getByRole("menuitemcheckbox", { name, exact: true }).click();
 }

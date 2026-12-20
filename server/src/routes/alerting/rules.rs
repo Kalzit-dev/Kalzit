@@ -133,7 +133,9 @@ pub(crate) fn check_body(body: RuleBody, min_interval_secs: u64, max_contact_poi
         clean_text(&body.description, "description", MAX_DESCRIPTION_CHARS).map_err(|e| e.with_field("description"))?;
     let runbook_url = check_runbook(body.runbook_url.as_deref())?;
     body.query.check()?;
+    let steps = crate::alerting::rule::rule_steps(&body.query.steps)?;
     let reduce = Reduce::parse(&body.reduce)?;
+    reduce.check_steps(&steps)?;
     let condition = Condition::parse(&body.condition)?;
     let min_interval = i64::try_from(min_interval_secs).unwrap_or(i64::MAX);
     if body.interval_secs < min_interval || body.interval_secs > MAX_INTERVAL_SECS {
@@ -174,6 +176,7 @@ pub(crate) fn check_body(body: RuleBody, min_interval_secs: u64, max_contact_poi
         ));
     }
     check_labels(&body.labels)?;
+    rule::check_instance_labels(&reduce, &body.labels)?;
     let contact_point_ids: Vec<String> =
         body.contact_point_ids.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
     let routing = match body.routing.as_deref() {
@@ -435,6 +438,12 @@ pub struct Rule {
     state: Option<String>,
     /// Instances per state.
     instance_counts: BTreeMap<String, i64>,
+    /// Since when the rule is in `state`: the earliest `stateSince` of its instances in that
+    /// state; `null` without a state. A time only, so also for rules whose data is hidden.
+    state_since: Option<i64>,
+    /// For a `pending` rule, the earliest `pendingSince` of its pending instances (it fires at
+    /// this plus `forSecs`); `null` otherwise.
+    pending_since: Option<i64>,
     /// With `GET /rules/{ruleId}` only.
     #[serde(skip_serializing_if = "Option::is_none")]
     instances: Option<Vec<Instance>>,
@@ -483,6 +492,38 @@ fn worst(counts: &BTreeMap<String, i64>) -> Option<String> {
     SEVERITY.iter().find(|s| counts.get(**s).is_some_and(|n| *n > 0)).map(|s| s.to_string())
 }
 
+/// A rule's instances by state: how many, and the earliest `state_since` and `pending_since`.
+#[derive(Default)]
+struct Tally {
+    counts: BTreeMap<String, i64>,
+    since: BTreeMap<String, (Option<i64>, Option<i64>)>,
+}
+
+impl Tally {
+    fn add(&mut self, state: String, n: i64, state_since: Option<i64>, pending_since: Option<i64>) {
+        self.since.insert(state.clone(), (state_since, pending_since));
+        self.counts.insert(state, n);
+    }
+}
+
+/// Rule, state, count, earliest `state_since`, earliest `pending_since`.
+type TallyRow = (String, String, i64, Option<i64>, Option<i64>);
+
+/// Grouped by rule and state, so the list needs one query for every rule's state and its time.
+const TALLY_COLUMNS: &str =
+    "SELECT rule_id, state, COUNT(*), MIN(state_since), MIN(pending_since) FROM alert_instances";
+
+/// The reduce step as the caller may see it: a graph measure names labels, steps and properties
+/// of the source, so without read or query rights only its shape is left (board Graph088,
+/// frame 9: "Messgröße, Wert, Auslöser nicht sichtbar").
+fn visible_reduce(reduce: Value, data_visible: bool) -> Value {
+    if data_visible || reduce.get("shape").and_then(Value::as_str) != Some("graph") {
+        reduce
+    } else {
+        serde_json::json!({ "shape": "graph" })
+    }
+}
+
 fn parse_json<T: serde::de::DeserializeOwned + Default>(text: &str) -> T {
     serde_json::from_str(text).unwrap_or_default()
 }
@@ -506,7 +547,7 @@ impl Visibility {
         &self,
         row: RuleRow,
         contact_points: Vec<String>,
-        counts: BTreeMap<String, i64>,
+        tally: Tally,
         instances: Option<Vec<Instance>>,
         routes: Vec<RouteSummary>,
     ) -> Rule {
@@ -516,6 +557,7 @@ impl Visibility {
         // Instances come hidden already (`instances_of`).
         let last_error = stored_error(row.last_error.as_deref());
         let last_error = if query_visible { last_error } else { super::error_code_only(last_error) };
+        let state = worst(&tally.counts);
         let dashboard_visible = row.dashboard_id.as_deref().is_some_and(|id| {
             self.index
                 .dashboard(id, row.dashboard_folder_id.as_deref())
@@ -531,7 +573,7 @@ impl Visibility {
             query_hidden: !query_visible,
             data_hidden: !query_visible,
             range_secs: row.range_secs,
-            reduce: parse_json(&row.reduce),
+            reduce: visible_reduce(parse_json(&row.reduce), query_visible),
             condition: parse_json(&row.condition),
             interval_secs: row.interval_secs,
             for_secs: row.for_secs,
@@ -555,8 +597,14 @@ impl Visibility {
             last_duration_ms: row.last_duration_ms,
             last_error,
             skipped_evaluations: row.skipped_evaluations,
-            state: worst(&counts),
-            instance_counts: counts,
+            state_since: state.as_ref().and_then(|s| tally.since.get(s)).and_then(|(since, _)| *since),
+            pending_since: state
+                .as_deref()
+                .filter(|s| *s == "pending")
+                .and_then(|s| tally.since.get(s))
+                .and_then(|(_, pending)| *pending),
+            state,
+            instance_counts: tally.counts,
             instances,
         }
     }
@@ -585,13 +633,17 @@ async fn contact_points_of(db: &sqlx::AnyPool, rule_id: &str) -> ApiResult<Vec<S
     Ok(rows.into_iter().map(|(id,)| id).collect())
 }
 
-async fn counts_of(db: &sqlx::AnyPool, rule_id: &str) -> ApiResult<BTreeMap<String, i64>> {
-    let rows: Vec<(String, i64)> =
-        sqlx::query_as("SELECT state, COUNT(*) FROM alert_instances WHERE rule_id = $1 GROUP BY state")
+async fn tally_of(db: &sqlx::AnyPool, rule_id: &str) -> ApiResult<Tally> {
+    let rows: Vec<TallyRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{TALLY_COLUMNS} WHERE rule_id = $1 GROUP BY rule_id, state")))
             .bind(rule_id)
             .fetch_all(db)
             .await?;
-    Ok(rows.into_iter().collect())
+    let mut tally = Tally::default();
+    for (_, state, n, since, pending) in rows {
+        tally.add(state, n, since, pending);
+    }
+    Ok(tally)
 }
 
 /// The active silences of the organization at `now`, with their matchers.
@@ -689,7 +741,7 @@ async fn rule_view(state: &AppState, ctx: &OrgCtx, rule_id: &str, with_instances
     let row = load_row(&state.db, &ctx.org_id, rule_id).await?;
     let visibility = Visibility::load(state, ctx).await?;
     let contact_points = contact_points_of(&state.db, &row.id).await?;
-    let counts = counts_of(&state.db, &row.id).await?;
+    let tally = tally_of(&state.db, &row.id).await?;
     let visible = super::data_visible(&visibility.datasources, &row.datasource_id);
     let instances = match with_instances {
         true => Some(instances_of(state, &ctx.org_id, &row.id, &row.name, &row.labels, &row.routing, visible).await?),
@@ -706,7 +758,7 @@ async fn rule_view(state: &AppState, ctx: &OrgCtx, rule_id: &str, with_instances
         };
         routes_of(&tree, &row.name, &row.labels, &labels)
     };
-    Ok(visibility.view(row, contact_points, counts, instances, routes))
+    Ok(visibility.view(row, contact_points, tally, instances, routes))
 }
 
 #[derive(Deserialize)]
@@ -752,19 +804,18 @@ pub async fn list(
     .bind(&ctx.org_id)
     .fetch_all(&state.db)
     .await?;
-    let counts: Vec<(String, String, i64)> = sqlx::query_as(
-        "SELECT rule_id, state, COUNT(*) FROM alert_instances WHERE org_id = $1 GROUP BY rule_id, state",
-    )
-    .bind(&ctx.org_id)
-    .fetch_all(&state.db)
-    .await?;
+    let counts: Vec<TallyRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{TALLY_COLUMNS} WHERE org_id = $1 GROUP BY rule_id, state")))
+            .bind(&ctx.org_id)
+            .fetch_all(&state.db)
+            .await?;
     let mut links_by: HashMap<String, Vec<String>> = HashMap::new();
     for (rule_id, cp) in links {
         links_by.entry(rule_id).or_default().push(cp);
     }
-    let mut counts_by: HashMap<String, BTreeMap<String, i64>> = HashMap::new();
-    for (rule_id, s, n) in counts {
-        counts_by.entry(rule_id).or_default().insert(s, n);
+    let mut counts_by: HashMap<String, Tally> = HashMap::new();
+    for (rule_id, s, n, since, pending) in counts {
+        counts_by.entry(rule_id).or_default().add(s, n, since, pending);
     }
     let visibility = Visibility::load(&state, &ctx).await?;
     let tree = tree_of(&state, &ctx.org_id).await?;

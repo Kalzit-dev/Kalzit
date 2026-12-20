@@ -317,16 +317,16 @@
     pointer-events: auto;
   }
 
+  /*
+   * The quick actions draw no box of their own: floating over the canvas (fewer than two chosen)
+   * each button carries its frame (QuickBar), so a lone chip shows one frame, not two; inside the
+   * selection bar they are part of its row.
+   */
   .graph-quick {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-half) var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-menu);
     font-size: var(--font-size-sm);
   }
 
@@ -361,12 +361,6 @@
   .graph-quick__why {
     margin-inline-start: var(--space-1);
     color: var(--text-muted);
-  }
-
-  .graph-quick__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
   }
 
   .graph-quick__sentence {
@@ -411,7 +405,33 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .graph-quick__measures,
+  /*
+   * The measure's segmented choice in a cell of its own, so it sees the room it really has. It
+   * keeps its own width (not stretched to the cell), so a row that does not fit is noticed and the
+   * parts stack instead of being cut off.
+   */
+  .graph-quick__measures {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  /*
+   * The edges of a path: a relationship type or a weight never breaks inside a word ("UPLINK",
+   * not "UPLIN / K"); the edge column gives way, and breaks between its two ends before inside a
+   * node's name.
+   */
+  .graph-quick__details .graph-quick__nowrap {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .graph-quick__end {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .graph-quick__actions {
     display: flex;
     flex-wrap: wrap;
@@ -421,14 +441,6 @@
   .graph-selbar__count {
     padding-inline-end: var(--space-1);
     font-weight: var(--font-weight-medium);
-  }
-
-  /* Inside the selection bar the quick actions are part of its row, not a box of their own. */
-  .graph-selbar > .graph-quick {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
   }
 
   .graph-selbar__divider {
@@ -480,8 +492,9 @@
 
   /* The minimap, bottom right: dots and the visible part in the element's own neutral color. */
   /*
-   * The minimap in the corner, its fold button inside its top right corner; folded, the
-   * "Minimap" button stands in that place (owner decision 2026-11-30).
+   * The minimap in the corner, its fold button inside its top right corner. Folded, the
+   * "Minimap" button sits in the same corner, at the open minimap's inset from the drawing's
+   * right and bottom edge, so opening and closing do not jump (owner, 13 Dec, issue #636).
    */
   .graph-minimap {
     grid-column: 3;
@@ -515,19 +528,6 @@
     min-block-size: var(--size-target-min);
     padding: 0;
     background: var(--bg-surface);
-  }
-
-  /* Folded, the place keeps the minimap's height, so the button stays at its top; the empty
-     rest of it lets the pointer through to the drawing. In a small panel the button sits in
-     the corner itself. */
-  .graph-canvas__bottom > .graph-minimap:not([data-open], [data-small]) {
-    block-size: var(--size-graph-minimap-height);
-    align-content: start;
-    pointer-events: none;
-  }
-
-  .graph-minimap > .tip-anchor {
-    pointer-events: auto;
   }
 
   .graph-minimap__show {

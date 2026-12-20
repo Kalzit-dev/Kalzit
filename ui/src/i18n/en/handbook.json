@@ -58,12 +58,15 @@
   "handbook.off.title": "The handbook is turned off",
   "handbook.off.text": "A server admin turned it off under Settings > Appearance and brand.",
   "handbook.pageStart": "Start of the page",
-  "handbook.releaseNotes.current": "This version: Kalzit {version}",
   "handbook.releaseNotes.version": "Kalzit {version}",
   "handbook.releaseNotes.earlier": "Earlier versions",
   "handbook.releaseNotes.improved": "Improved",
   "handbook.releaseNotes.fixed": "Fixed",
+  "handbook.releaseNotes.thisVersion": "this version",
+  "handbook.releaseNotes.items": "{count} items",
+  "handbook.releaseNotes.itemsOne": "{count} item",
+  "handbook.releaseNotes.older": "Show older versions",
+  "handbook.releaseNotes.offline": "The release notes are part of Kalzit and need no internet.",
   "handbook.releaseNotes.english": "The release notes are written in English.",
-  "handbook.releaseNotes.loading": "Loading the release notes…",
   "handbook.releaseNotes.failed": "The release notes of {version} could not be loaded."
 }

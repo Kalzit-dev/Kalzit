@@ -56,7 +56,7 @@ e2e() {
   local tools data env_file
   tools="$(cygpath -w "$KALZIT_CI_CACHE/e2e-services")"
   data="$(cygpath -w "$KALZIT_CI_CACHE/e2e-data")"
-  env_file="$(mktemp)"
+  env_file="$(scratch)"
   pwsh -NoProfile -File .github/scripts/e2e-services.ps1 install -Tools "$tools" -Data "$data"
   services_lock
   # Only the servers the script started, by their recorded PIDs.
@@ -74,7 +74,7 @@ msi() {
   package_build
   local exe dist logs
   exe="$(cygpath -w "$T/e2e/kalzit.exe")"
-  dist="$(cygpath -w "$(mktemp -d)")"
+  dist="$(cygpath -w "$(scratch -d)")"
   logs="$(cygpath -w "$LOGS/windows-msi-logs")"
   command -v wix > /dev/null || {
     dotnet tool install --global wix --version 5.0.2

@@ -4,6 +4,8 @@ import { isApiError, request } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Hint } from "../../../components/Hint";
+import { IconButton } from "../../../components/IconButton";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { errorReason, reasonText } from "../../../features/datasources/reasons";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
@@ -119,7 +121,16 @@ export function useQuickActions({
   const [directed, setDirectedState] = useState(() => readPreference(DIRECTED_KEY) === "true");
   const run = useRef(0);
   const pendingRequest = useRef<AbortController | null>(null);
+  // What had the focus when the answer opened (its chip, or the drawing for a key), so closing
+  // the answer from inside it gives the focus back there instead of losing it.
+  const opener = useRef<HTMLElement | null>(null);
   if (orgId === undefined) return null;
+
+  const remember = () => {
+    if (state !== null) return;
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+  };
 
   const caption = (id: string) => {
     const at = model.index.get(id);
@@ -171,6 +182,7 @@ export function useQuickActions({
   }
 
   function path(kind: PathKind, from: string, to: string, weight?: string, way = directed) {
+    remember();
     const base = {
       kind: "path" as const,
       pathKind: kind,
@@ -203,6 +215,7 @@ export function useQuickActions({
       return;
     }
     const chosen = [...ids];
+    remember();
     setState({ kind: "connect", ids: chosen, answers: null });
     void ask(connectSteps(chosen)).then((results) => {
       if (results === null) return;
@@ -212,6 +225,7 @@ export function useQuickActions({
   }
 
   function top(measure: TopMeasure) {
+    remember();
     setState({ kind: "top", measure, answer: null });
     void ask([topStep(measure)]).then((results) => {
       const answer = results?.[0];
@@ -290,6 +304,14 @@ export function useQuickActions({
       setPending(false);
       setFailure(null);
       setState(null);
+      // Closed from inside the answer (its X, Escape on one of its controls): the focus goes
+      // back to what opened it. Closed from elsewhere (the drawing, the chip), it stays there.
+      const active = document.activeElement;
+      const inside =
+        active === null || active === document.body || active.closest(".graph-quick__sheet");
+      const back = opener.current;
+      opener.current = null;
+      if (inside && back?.isConnected) back.focus();
     },
   };
 }
@@ -346,7 +368,8 @@ function PathMenu({
     return () => document.removeEventListener("pointerdown", outside);
   }, [onClose]);
   const run = (kind: PathKind, weight?: string) => {
-    onClose(false);
+    // The menu goes: "Pfad finden" takes the focus back and is the answer's opener.
+    onClose(true);
     quick.path(kind, from, to, weight);
   };
   const item = (key: string, label: string, onSelect: () => void, why?: string) => (
@@ -412,17 +435,25 @@ export function useAnswerEscape(focused: boolean, quick: QuickActions | null): v
   useEscapeLayer(focused && quick !== null && quick.state !== null, () => quick?.close());
 }
 
-/** The buttons that start a quick action, by what is chosen (board Graph082, frame 8). */
+/**
+ * The buttons that start a quick action on the chosen nodes (board Graph082, frame 8): "Find path"
+ * for two, "How are these connected?" for three or more. Floating over the canvas each button
+ * carries its own frame and the group none; in the selection bar they are quiet buttons of its
+ * row. "Most important nodes" needs no choice and stands in the toolbar (ToolStrip).
+ */
 export function QuickBar({
   quick,
   chosen,
   caption,
+  floating = false,
 }: {
   quick: QuickActions;
   /** The model ids of the chosen nodes, in the order they were chosen. */
   chosen: readonly string[];
   /** A node's caption by its id. */
   caption: (id: string) => string;
+  /** Over the canvas on its own, not inside the selection bar. */
+  floating?: boolean;
 }) {
   const { t } = useI18n();
   const [menu, setMenu] = useState(false);
@@ -431,13 +462,17 @@ export function QuickBar({
   const two = chosen.length === 2;
   const many = chosen.length >= 3;
   const tooMany = chosen.length > MAX_CONNECT_NODES;
+  const variant = floating ? "secondary" : "ghost";
+  // With fewer than two chosen there is no question to ask here: "Most important nodes" stands
+  // in the toolbar (board Graph082, frame 8), so nothing floats over the drawing.
+  if (!two && !many) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
     <div className="graph-quick" role="group" aria-label={t("graphCanvas.quick.bar")}>
       {two ? (
         <div className="graph-quick__menu" id={menuId}>
           <Button
-            variant="ghost"
+            variant={variant}
             size="small"
             ref={opener}
             aria-expanded={menu}
@@ -460,7 +495,7 @@ export function QuickBar({
       ) : null}
       {many ? (
         <Button
-          variant="ghost"
+          variant={variant}
           size="small"
           aria-disabled={tooMany ? true : undefined}
           aria-describedby={tooMany ? `${menuId}-many` : undefined}
@@ -474,58 +509,24 @@ export function QuickBar({
           {t("graphCanvas.quick.tooMany", { max: String(MAX_CONNECT_NODES) })}
         </span>
       ) : null}
-      <Button
-        variant="ghost"
-        size="small"
-        aria-pressed={quick.state?.kind === "top"}
-        onClick={() => (quick.state?.kind === "top" ? quick.close() : quick.top("pageRank"))}
-      >
-        {t("graphCanvas.quick.top")}
-      </Button>
     </div>
   );
 }
 
-/** The measures of "Wichtigste Knoten": one tab stop, arrow keys move the choice. */
+/**
+ * The measures of "Wichtigste Knoten": the kit's segmented choice (one tab stop, the arrow keys
+ * move the choice), in a cell of its own so it can tell when its row does not fit.
+ */
 function Measures({ quick, measure }: { quick: QuickActions; measure: TopMeasure }) {
   const { t } = useI18n();
-  const group = useRef<HTMLDivElement>(null);
-  const move = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const by =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (by === 0) return;
-    event.preventDefault();
-    const at = (MEASURES.indexOf(measure) + by + MEASURES.length) % MEASURES.length;
-    quick.top(MEASURES[at] as TopMeasure);
-    requestAnimationFrame(() =>
-      group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[at]?.focus(),
-    );
-  };
   return (
-    <div
-      className="graph-quick__measures"
-      role="radiogroup"
-      aria-label={t("graphCanvas.quick.measure")}
-      ref={group}
-    >
-      {MEASURES.map((m) => (
-        <Button
-          key={m}
-          variant="ghost"
-          size="small"
-          role="radio"
-          aria-checked={measure === m}
-          tabIndex={measure === m ? 0 : -1}
-          onClick={() => quick.top(m)}
-          onKeyDown={move}
-        >
-          {t(`graphCanvas.quick.measure.${m}`)}
-        </Button>
-      ))}
+    <div className="graph-quick__measures">
+      <SegmentedControl
+        label={t("graphCanvas.quick.measure")}
+        value={measure}
+        options={MEASURES.map((m) => ({ value: m, label: t(`graphCanvas.quick.measure.${m}`) }))}
+        onChange={(m) => quick.top(m)}
+      />
     </div>
   );
 }
@@ -559,7 +560,7 @@ export function QuickSheet({
     return at === undefined ? id : (model.nodes[at]?.caption ?? id);
   };
   const button = (label: string, onClick: () => void) => (
-    <Button variant="ghost" size="small" onClick={onClick}>
+    <Button variant="secondary" size="small" onClick={onClick}>
       {label}
     </Button>
   );
@@ -638,17 +639,29 @@ export function QuickSheet({
               <thead>
                 <tr>
                   <th scope="col">{t("graphCanvas.quick.edge")}</th>
-                  <th scope="col">{t("graphCanvas.quick.edgeType")}</th>
-                  {state.weight === undefined ? null : <th scope="col">{state.weight}</th>}
+                  <th scope="col" className="graph-quick__nowrap">
+                    {t("graphCanvas.quick.edgeType")}
+                  </th>
+                  {state.weight === undefined ? null : (
+                    <th scope="col" className="graph-quick__nowrap">
+                      {state.weight}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {details.edges.map((e) => (
                   <tr key={e.id}>
-                    <td>{`${e.from} › ${e.to}`}</td>
-                    <td>{e.type}</td>
+                    <td>
+                      <span className="graph-quick__end">{e.from}</span>
+                      {" › "}
+                      <span className="graph-quick__end">{e.to}</span>
+                    </td>
+                    <td className="graph-quick__nowrap">{e.type}</td>
                     {state.weight === undefined ? null : (
-                      <td>{e.weight === null ? "1" : summaryNumber(e.weight, language)}</td>
+                      <td className="graph-quick__nowrap">
+                        {e.weight === null ? "1" : summaryNumber(e.weight, language)}
+                      </td>
                     )}
                   </tr>
                 ))}
@@ -756,23 +769,24 @@ export function QuickSheet({
       aria-labelledby={titleId}
       aria-busy={quick.pending}
     >
-      <h3 className="graph-quick__title" id={titleId}>
-        {title}
-      </h3>
+      {/* One Close, the X in the title row (as every sheet beside the drawing). */}
+      <div className="graph__details-head">
+        <h3 className="graph__details-title" id={titleId}>
+          {title}
+        </h3>
+        <IconButton icon="close" label={t("graphCanvas.quick.close")} onClick={quick.close} />
+      </div>
       {quick.pending ? <Hint>{t("graphCanvas.quick.running")}</Hint> : null}
       {quick.failure === null ? null : <p className="steps__error">{quick.failure}</p>}
       {body}
       <Hint>{t("graphCanvas.quick.honest")}</Hint>
-      <div className="graph-quick__actions">
-        {adopt !== null && onAdopt !== undefined ? (
+      {adopt !== null && onAdopt !== undefined ? (
+        <div className="graph-quick__actions">
           <Button size="small" onClick={() => onAdopt(adopt)}>
             {t("graphCanvas.quick.adopt")}
           </Button>
-        ) : null}
-        <Button variant="ghost" size="small" onClick={quick.close}>
-          {t("graphCanvas.quick.close")}
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

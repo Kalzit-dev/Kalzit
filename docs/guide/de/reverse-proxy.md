@@ -237,7 +237,7 @@ kann.
 - Öffne `https://kalzit.example.com`, melde dich an und öffne ein Dashboard mit eingeschaltetem
   **Live**: Die Panels aktualisieren sich ohne Neuladen. In den Entwicklertools des Browsers
   antwortet die Anfrage an `/api/orgs/.../live` mit `101 Switching Protocols`.
-- Einstellungen > Anmeldung und Sicherheit führt deine Anmeldung unter den letzten Anmeldungen mit
+- Konto > Anmeldung und Sicherheit führt deine Anmeldung unter den letzten Anmeldungen mit
   deiner eigenen Adresse, nicht mit der des Proxys.
 - Eine Einstellung zu speichern funktioniert. „Cross-origin request rejected“ heißt, dass
   `server.public_url` nicht zur Adresse im Browser passt (Schema, Host und Port) oder dass der
@@ -267,7 +267,7 @@ trusted_proxies = ["10.0.0.5/32"]    # the proxy's address
 `base_path` beginnt mit `/`, hat ein oder mehrere Segmente aus Buchstaben, Ziffern, `-`, `_`, `.`
 und `~` und keinen abschließenden Schrägstrich (`/kalzit/` wird als `/kalzit` gelesen; leer oder
 `/` ist die Wurzel). Wie jede Netzwerkeinstellung wird er beim Start gelesen: **Starte Kalzit nach
-einer Änderung neu.** Einstellungen > Netzwerk und HTTPS zeigt ihn schreibgeschützt mit
+einer Änderung neu.** Verwaltung > Server > Netzwerk und HTTPS zeigt ihn schreibgeschützt mit
 seiner Quelle.
 
 Mit einem Unterpfad:
@@ -276,7 +276,7 @@ Mit einem Unterpfad:
   Weboberfläche, die Anmelde-Callbacks von OIDC und SAML (`/kalzit/auth/oidc/<slug>/callback`,
   `/kalzit/auth/saml/<slug>/acs`), SCIM (`/kalzit/scim/v2/...`) und `/kalzit/metrics` unter dem
   Präfix;
-- beginnen Links in Mails (Einladungen, Passwort zurücksetzen, Bestätigung der E-Mail-Adresse) und
+- beginnen Links in E-Mails (Einladungen, Passwort zurücksetzen, Bestätigung der E-Mail-Adresse) und
   der Einrichtungslink mit `public_url` und dem Präfix;
 - tragen Cookies `Path=/kalzit`. Über HTTPS heißen sie `__Secure-kalzit_*` statt `__Host-kalzit_*`,
   da Browser `__Host-`-Cookies nur mit `Path=/` annehmen;
@@ -294,14 +294,14 @@ den Host und seine übergeordnete Domain teilt; sonst gib Kalzit einen eigenen H
   sie nicht: Eine Seite einer anderen Anwendung unter `https://example.com/other/` kann die API von
   Kalzit mit den Cookies der angemeldeten Person aufrufen und die Antworten lesen. Betreibe Kalzit
   nur auf einem Host unter einem Unterpfad, auf dem jeder Anwendung vertraut wird.
-- **Jeder Subdomain der übergeordneten Domain muss vertraut werden.** Anders als `__Host-`-Cookies
+- **Du musst jeder Subdomain der übergeordneten Domain vertrauen.** Anders als `__Host-`-Cookies
   dürfen `__Secure-`-Cookies für die ganze Domain gesetzt werden, sodass `https://other.example.com`
   ein Cookie unterschieben könnte, das wie eines von Kalzit heißt. Kalzit lehnt einen Cookie-Namen
   ab, der doppelt ankommt (diese Anfrage hat dann keine Sitzung), aber eine Subdomain, die Cookies
   setzen kann, kann einen Browser trotzdem abmelden oder von vorn beginnen lassen.
 
 Wenn du einen bestehenden Server auf einen Unterpfad umstellst, aktualisiere bei deinen
-Identitätsanbietern die Redirect-URI (OIDC) sowie ACS und Entity-ID (SAML): Einstellungen >
+Identitätsanbietern die Redirect-URI (OIDC) sowie ACS und Entity-ID (SAML): Verwaltung > Server >
 Anmeldung zeigt die neuen Adressen. Alle melden sich einmal neu an, da ihre Cookies zur Wurzel
 gehörten.
 

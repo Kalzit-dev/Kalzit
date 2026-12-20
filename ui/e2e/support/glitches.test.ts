@@ -5,6 +5,7 @@ import {
   CATEGORIES,
   type Category,
   checkAllowance,
+  chunkName,
   duplicateRequests,
   findGlitches,
   type Glitch,
@@ -107,6 +108,39 @@ describe("page records", () => {
     );
     expect(found.map((one) => one.category)).toEqual(["focus-lost", "scroll-jump", "error-toast"]);
     expect(found[2]?.key).toBe("error-toast /admin/teams/:id Could not save: conflict #");
+  });
+});
+
+describe("failed chunk loads and empty pages", () => {
+  it("names a part without its content hash, so the key repeats across builds", () => {
+    expect(chunkName("404 /assets/SettingsLayout-Ab12_d-4.js")).toBe("SettingsLayout.js");
+    expect(chunkName("preload: Unable to preload CSS for /assets/settings-9fK2aB1c.css")).toBe(
+      "settings.css",
+    );
+    expect(chunkName("Failed to fetch dynamically imported module")).toBe(
+      "Failed to fetch dynamically imported module",
+    );
+  });
+
+  it("reports a part that did not load and a page that shows nothing", () => {
+    const found = findGlitches(
+      [
+        { ...base(0), type: "chunk", text: "404 /assets/BackupsSection-Ab12cd34.js" },
+        { ...base(0), type: "blank", scope: "main" },
+      ],
+      [],
+    );
+    expect(found.map((one) => [one.category, one.key])).toEqual([
+      ["chunk-load-failed", "chunk-load-failed /admin/teams/:id BackupsSection.js"],
+      ["blank-main", "blank-main /admin/teams/:id main"],
+    ]);
+  });
+
+  it("gates failed chunk loads from the start, empty pages only once calibrated", () => {
+    expect(GATING["chunk-load-failed"]).toBe(true);
+    expect(KNOWN_GLITCHES.filter((one) => one.category === "chunk-load-failed")).toEqual([]);
+    expect(GATING["blank-main"]).toBe(false);
+    expect(UNCALIBRATED).toContain("blank-main");
   });
 });
 
@@ -444,6 +478,37 @@ describe("the probe in the page", () => {
     document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     vi.advanceTimersByTime(THRESHOLDS.scrollQuietAfterMs);
     expect(sent).toEqual([]);
+  });
+
+  it("reports Vite's failed preload and a failed import as a chunk that did not load", () => {
+    const preload = new Event("vite:preloadError", { cancelable: true });
+    Object.assign(preload, {
+      payload: new Error("Unable to preload CSS for /assets/a-12345678.css"),
+    });
+    window.dispatchEvent(preload);
+    const rejection = new Event("unhandledrejection");
+    Object.assign(rejection, {
+      reason: new TypeError("Failed to fetch dynamically imported module: /assets/b-12345678.js"),
+    });
+    window.dispatchEvent(rejection);
+    // Other rejections are not the probe's business.
+    const other = new Event("unhandledrejection");
+    Object.assign(other, { reason: new Error("network down") });
+    window.dispatchEvent(other);
+    expect(sent.map((one) => one.type)).toEqual(["chunk", "chunk"]);
+    expect(sent[0]).toMatchObject({ text: expect.stringContaining("Unable to preload CSS") });
+  });
+
+  it("reports main empty a while after a route change, not main with content", () => {
+    document.body.innerHTML = "<main></main>";
+    history.pushState({}, "", "/somewhere");
+    vi.advanceTimersByTime(THRESHOLDS.blankMainMs);
+    expect(sent).toEqual([expect.objectContaining({ type: "blank", scope: "main" })]);
+
+    history.pushState({}, "", "/elsewhere");
+    document.querySelector("main")?.append("Alert rules");
+    vi.advanceTimersByTime(THRESHOLDS.blankMainMs);
+    expect(sent).toHaveLength(1);
   });
 
   it("keeps every record in the page for the end of the test", async () => {

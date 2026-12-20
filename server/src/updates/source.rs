@@ -1,4 +1,4 @@
-//! Where releases come from: the GitHub Releases of MouseWerk/Kalzit. Requests go through the
+//! Where releases come from: the GitHub Releases of Kalzit-dev/Kalzit. Requests go through the
 //! one HTTP client factory (`crate::http`) with timeouts, and reach only the GitHub API and the
 //! hosts GitHub serves release files from, over HTTPS; every redirect is checked against the same
 //! list before it is followed.
@@ -23,7 +23,7 @@ use crate::datasources::detail::Detail;
 use crate::datasources::targets::TargetPolicy;
 use crate::http::{self, HttpClient, HttpError, HttpOptions};
 
-pub const REPOSITORY: &str = "MouseWerk/Kalzit";
+pub const REPOSITORY: &str = "Kalzit-dev/Kalzit";
 /// The only hosts update requests go to: the API, and where release files are served from.
 pub const RELEASE_HOSTS: &[&str] =
     &["api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
@@ -319,7 +319,7 @@ pub(crate) mod tests {
             .collect();
         let release = json!({
             "tag_name": format!("v{version}"), "draft": false, "prerelease": prerelease,
-            "html_url": "https://github.com/MouseWerk/Kalzit/releases", "assets": assets,
+            "html_url": "https://github.com/Kalzit-dev/Kalzit/releases", "assets": assets,
         });
         (release, files)
     }
@@ -350,7 +350,7 @@ pub(crate) mod tests {
         let files = Arc::new(files);
         let app = Router::new()
             .route(
-                "/repos/MouseWerk/Kalzit/releases",
+                "/repos/Kalzit-dev/Kalzit/releases",
                 axum::routing::get(move || {
                     let releases = releases.clone();
                     async move { axum::Json(releases) }

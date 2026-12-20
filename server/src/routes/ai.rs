@@ -16,9 +16,10 @@ use zeroize::Zeroizing;
 use super::clean_name;
 use super::support::QueryParams;
 use super::table::{RouteDef, route};
+use crate::ai::service::Draft;
 use crate::ai::service::{self, AiStatus};
 use crate::ai::store::{self, ProviderRow};
-use crate::ai::{ChatRequest, Message, ProviderKind, TokenLimitField};
+use crate::ai::{ChatRequest, Message, ProviderKind, ProviderTls, TokenLimitField};
 use crate::app::AppState;
 use crate::audit::{AuditEvent, record};
 use crate::auth::SessionUser;
@@ -104,6 +105,11 @@ pub struct ProviderView {
     /// address (`leavesOwnNetworkEstimated`).
     leaves_own_network: bool,
     leaves_own_network_estimated: bool,
+    /// A CA certificate in PEM trusted next to the platform's; not a secret.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ca_cert: Option<String>,
+    /// "Don't verify certificate": any certificate is accepted (shown as a warning).
+    tls_skip_verify: bool,
     created_at: i64,
     updated_at: i64,
     /// The last connection test, if one ran.
@@ -154,6 +160,8 @@ async fn view<'e, E: sqlx::Executor<'e, Database = sqlx::Any>>(db: E, row: Provi
         base_url: row.base_url,
         model: row.model,
         is_default: row.is_default != 0,
+        tls_skip_verify: row.tls_skip_verify != 0,
+        ca_cert: row.ca_cert,
         created_at: row.created_at,
         updated_at: row.updated_at,
     })
@@ -183,6 +191,11 @@ fn patch_value<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Option<Zeroizin
     Option::<Zeroizing<String>>::deserialize(d).map(Some)
 }
 
+/// `caCert`: absent = keep, `null` or empty = remove, text = set.
+fn patch_text<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(d).map(Some)
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct CreateBody {
@@ -196,6 +209,10 @@ struct CreateBody {
     token_limit_field: Option<String>,
     /// `yes`, `no` or `auto` (default).
     leaves_network: Option<String>,
+    /// A CA certificate in PEM (`ProviderTls`).
+    ca_cert: Option<String>,
+    /// "Don't verify certificate"; off by default, only for an `https://` address.
+    tls_skip_verify: Option<bool>,
     /// The connection is tested first and the provider stored only when the test passes
     /// (`ai_provider_error`); `false` stores it untested, for provisioning before the model runs.
     verify: Option<bool>,
@@ -224,6 +241,9 @@ struct PatchBody {
     is_default: Option<bool>,
     token_limit_field: Option<String>,
     leaves_network: Option<String>,
+    #[serde(default, deserialize_with = "patch_text")]
+    ca_cert: Option<Option<String>>,
+    tls_skip_verify: Option<bool>,
     /// The `updatedAt` the client last read; a newer stored provider answers `version_conflict`.
     expected_updated_at: i64,
     /// A change of the connection (address, model, key, token field) is tested first and stored
@@ -234,6 +254,66 @@ struct PatchBody {
 const MAX_URL_CHARS: usize = 2048;
 const MAX_MODEL_CHARS: usize = 200;
 const MAX_KEY_CHARS: usize = 4096;
+/// Room for a CA chain of several certificates, in bytes.
+const MAX_CA_BYTES: usize = 64 * 1024;
+
+/// A CA certificate as stored: `None` when empty, else one or more certificates in PEM.
+fn check_ca(raw: Option<&str>) -> ApiResult<Option<String>> {
+    let Some(pem) = raw.map(str::trim).filter(|p| !p.is_empty()) else { return Ok(None) };
+    let invalid = || {
+        ApiError::validation("caCert must be one or more certificates in PEM format (-----BEGIN CERTIFICATE-----)")
+            .with_field("caCert")
+            .because("ai.ca_cert_invalid")
+    };
+    if pem.len() > MAX_CA_BYTES {
+        return Err(invalid().param("max", MAX_CA_BYTES));
+    }
+    crate::datasources::check_pem("caCert", Some(pem)).map_err(|_| invalid())?;
+    use rustls::pki_types::CertificateDer;
+    use rustls::pki_types::pem::PemObject;
+    // Every certificate must decode and be usable as a root, as the data sources' own TLS reads
+    // them (`datasources::tls::client_config`).
+    let mut roots = rustls::RootCertStore::empty();
+    for cert in CertificateDer::pem_slice_iter(pem.as_bytes()) {
+        let cert = cert.map_err(|_| invalid())?;
+        roots.add(cert).map_err(|_| invalid())?;
+    }
+    if roots.is_empty() {
+        return Err(invalid());
+    }
+    Ok(Some(format!("{pem}\n")))
+}
+
+/// "Don't verify certificate" needs something encrypted to apply to: an `https://` address.
+fn check_tls_skip(skip: bool, base_url: &str) -> ApiResult<()> {
+    if skip && !base_url.trim_start().to_ascii_lowercase().starts_with("https://") {
+        return Err(ApiError::validation("the certificate check can only be turned off for an https:// address")
+            .with_field("tlsSkipVerify")
+            .because("ai.tls_skip_needs_https"));
+    }
+    Ok(())
+}
+
+/// A stored key goes to a server verified another way (the check turned off, another CA) only
+/// when it is sent again.
+fn key_resend_on_tls_change(field: &'static str) -> ApiError {
+    ApiError::validation(format!("apiKey must be sent again (or removed) when {field} changes"))
+        .with_field("apiKey")
+        .because("ai.key_resend_on_tls_change")
+        .param("field", field)
+}
+
+/// The TLS change of `next` over `stored` that needs the key again: the check turned off, or the
+/// CA set, changed or removed. `None` when the key may stay.
+fn tls_change_needing_key(stored: &ProviderTls, next: &ProviderTls) -> Option<&'static str> {
+    if next.skip_verify && !stored.skip_verify {
+        Some("tlsSkipVerify")
+    } else if next.ca_cert != stored.ca_cert {
+        Some("caCert")
+    } else {
+        None
+    }
+}
 
 fn kind_of(raw: &str) -> ApiResult<ProviderKind> {
     ProviderKind::parse(raw).ok_or_else(|| {
@@ -415,15 +495,20 @@ async fn create(state: &AppState, actor: Actor<'_>, body: CreateBody) -> ApiResu
     let leaves = body.leaves_network.as_deref().map(leaves_network).transpose()?.flatten();
     let model = check_model(&body.model)?;
     let url = check_base_url(state, &body.base_url).await?;
+    let tls =
+        ProviderTls { ca_cert: check_ca(body.ca_cert.as_deref())?, skip_verify: body.tls_skip_verify == Some(true) };
+    check_tls_skip(tls.skip_verify, url.as_str())?;
     match body.api_key.as_deref() {
         Some(key) => check_key(key)?,
         None if kind.key_required() => return Err(key_required(kind)),
         None => {}
     }
     let tested = if body.verify != Some(false) {
-        let key = body.api_key.as_ref().map(|key| std::sync::Arc::new(key.clone()));
-        let field = token_field.and_then(TokenLimitField::parse).unwrap_or_default();
-        let provider = service::build_from(state, None, kind, url.clone(), model.clone(), key, field).await?;
+        let api_key = body.api_key.as_ref().map(|key| std::sync::Arc::new(key.clone()));
+        let token_limit_field = token_field.and_then(TokenLimitField::parse).unwrap_or_default();
+        let draft =
+            Draft { kind, base_url: url.clone(), model: model.clone(), api_key, token_limit_field, tls: tls.clone() };
+        let provider = service::build_from(state, None, draft).await?;
         let answer = probe(state, &actor, provider.as_ref()).await?;
         if !answer.ok {
             let now = state.clock.now_ms();
@@ -441,7 +526,8 @@ async fn create(state: &AppState, actor: Actor<'_>, body: CreateBody) -> ApiResu
     let mut tx = crate::db::begin(&state.db).await?;
     sqlx::query(
         "INSERT INTO ai_providers (id, org_id, name, kind, base_url, model, is_default, created_at, updated_at, \
-         updated_by, token_limit_field, leaves_network) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $7, $8, $9, $10)",
+         updated_by, token_limit_field, leaves_network, ca_cert, tls_skip_verify) \
+         VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $7, $8, $9, $10, $11, $12)",
     )
     .bind(&id)
     .bind(actor.org_id)
@@ -453,14 +539,21 @@ async fn create(state: &AppState, actor: Actor<'_>, body: CreateBody) -> ApiResu
     .bind(&actor.user.id)
     .bind(token_field)
     .bind(leaves)
+    .bind(tls.ca_cert.as_deref())
+    .bind(i64::from(tls.skip_verify))
     .execute(&mut *tx)
     .await?;
     if let Some(key) = body.api_key.as_deref() {
         store::set_key(&mut tx, &state.secrets, &id, Some(key)).await?;
     }
     settle_default(&mut tx, actor.org_id, body.is_default.then_some(id.as_str())).await?;
-    let summary = json!({ "kind": kind.as_str(), "model": &model, "apiKeySet": body.api_key.is_some() });
+    let summary = json!({ "kind": kind.as_str(), "model": &model, "apiKeySet": body.api_key.is_some(),
+                          "caCertSet": tls.ca_cert.is_some(), "tlsSkipVerify": tls.skip_verify });
     record(&mut tx, &event(&actor, "ai.provider_created", &id, summary, now)).await?;
+    if tls.skip_verify {
+        record(&mut tx, &event(&actor, "ai.provider_tls_verify_off", &id, json!({ "field": "tlsSkipVerify" }), now))
+            .await?;
+    }
     if let Some(answer) = &tested {
         store::record_test(&mut tx, &id, true, None, now).await?;
         record_probe(&mut tx, &actor, Some(&id), kind.as_str(), &model, answer, now).await?;
@@ -534,16 +627,40 @@ async fn update(state: &AppState, actor: Actor<'_>, id: &str, body: PatchBody) -
     if leaves != row.leaves_network {
         changed.push("leavesNetwork");
     }
+    let stored_tls = row.tls();
+    let tls = ProviderTls {
+        ca_cert: match &body.ca_cert {
+            Some(raw) => check_ca(raw.as_deref())?,
+            None => stored_tls.ca_cert.clone(),
+        },
+        skip_verify: body.tls_skip_verify.unwrap_or(stored_tls.skip_verify),
+    };
+    check_tls_skip(tls.skip_verify, &base_url)?;
+    if tls.ca_cert != stored_tls.ca_cert {
+        changed.push("caCert");
+    }
+    if tls.skip_verify != stored_tls.skip_verify {
+        changed.push("tlsSkipVerify");
+    }
+    if let Some(field) = tls_change_needing_key(&stored_tls, &tls)
+        && had_key
+        && body.api_key.is_none()
+    {
+        return Err(key_resend_on_tls_change(field));
+    }
     let make_default = body.is_default == Some(true) && row.is_default == 0;
     if make_default {
         changed.push("isDefault");
     }
-    let connection = changed.iter().any(|c| matches!(*c, "baseUrl" | "model" | "apiKey" | "tokenLimitField"));
+    let connection = changed
+        .iter()
+        .any(|c| matches!(*c, "baseUrl" | "model" | "apiKey" | "tokenLimitField" | "caCert" | "tlsSkipVerify"));
     let tested = if body.verify == Some(true) || (connection && body.verify != Some(false)) {
-        let key = key_for(state, id, body.api_key.as_ref()).await?;
-        let field = token_limit_field.as_deref().and_then(TokenLimitField::parse).unwrap_or_default();
+        let api_key = key_for(state, id, body.api_key.as_ref()).await?;
+        let token_limit_field = token_limit_field.as_deref().and_then(TokenLimitField::parse).unwrap_or_default();
         let url = url::Url::parse(&base_url).map_err(|e| bad_url(format!("baseUrl is not a URL: {e}")))?;
-        let provider = service::build_from(state, Some(id), kind, url, model.clone(), key, field).await?;
+        let draft = Draft { kind, base_url: url, model: model.clone(), api_key, token_limit_field, tls: tls.clone() };
+        let provider = service::build_from(state, Some(id), draft).await?;
         let answer = probe(state, &actor, provider.as_ref()).await?;
         if !answer.ok {
             let now = state.clock.now_ms();
@@ -576,7 +693,8 @@ async fn update(state: &AppState, actor: Actor<'_>, id: &str, body: PatchBody) -
     let mut tx = crate::db::begin(&state.db).await?;
     let updated = sqlx::query(
         "UPDATE ai_providers SET name = $1, model = $2, base_url = $3, updated_at = $4, updated_by = $5, \
-         token_limit_field = $6, leaves_network = $9 WHERE id = $7 AND updated_at = $8",
+         token_limit_field = $6, leaves_network = $9, ca_cert = $10, tls_skip_verify = $11 \
+         WHERE id = $7 AND updated_at = $8",
     )
     .bind(&name)
     .bind(&model)
@@ -587,6 +705,8 @@ async fn update(state: &AppState, actor: Actor<'_>, id: &str, body: PatchBody) -
     .bind(id)
     .bind(row.updated_at)
     .bind(leaves.as_deref())
+    .bind(tls.ca_cert.as_deref())
+    .bind(i64::from(tls.skip_verify))
     .execute(&mut *tx)
     .await?
     .rows_affected();
@@ -614,6 +734,11 @@ async fn update(state: &AppState, actor: Actor<'_>, id: &str, body: PatchBody) -
         settle_default(&mut tx, actor.org_id, Some(id)).await?;
     }
     record(&mut tx, &event(&actor, "ai.provider_updated", id, json!({ "changed": changed }), now)).await?;
+    // The certificate check turned off or on again has an entry of its own, as for data sources.
+    if tls.skip_verify != stored_tls.skip_verify {
+        let action = if tls.skip_verify { "ai.provider_tls_verify_off" } else { "ai.provider_tls_verify_on" };
+        record(&mut tx, &event(&actor, action, id, json!({ "field": "tlsSkipVerify" }), now)).await?;
+    }
     let saved = store::find(&mut *tx, actor.org_id, id).await?.ok_or_else(ApiError::not_found)?;
     let answer = view(&mut *tx, saved).await?;
     crate::db::commit(tx).await?;
@@ -796,6 +921,11 @@ struct DraftBody {
     #[serde(default, deserialize_with = "patch_value")]
     api_key: Option<Option<Zeroizing<String>>>,
     token_limit_field: Option<String>,
+    /// absent = the stored CA (none for a new provider), `null` or empty = none, text = this CA.
+    #[serde(default, deserialize_with = "patch_text")]
+    ca_cert: Option<Option<String>>,
+    /// absent = as stored (off for a new provider).
+    tls_skip_verify: Option<bool>,
 }
 
 async fn test_draft(state: &AppState, actor: Actor<'_>, body: DraftBody) -> ApiResult<Json<TestAnswer>> {
@@ -807,17 +937,31 @@ async fn test_draft(state: &AppState, actor: Actor<'_>, body: DraftBody) -> ApiR
     if let Some(Some(key)) = &body.api_key {
         check_key(key)?;
     }
-    let (kind, key) = match body.provider_id.as_deref() {
+    let sent_ca = match &body.ca_cert {
+        Some(raw) => Some(check_ca(raw.as_deref())?),
+        None => None,
+    };
+    let (kind, key, tls) = match body.provider_id.as_deref() {
         Some(id) => {
             let row = found(state, actor.org_id, id).await?;
             let kind = kind_of(&row.kind)?;
+            let stored_tls = row.tls();
+            let tls = ProviderTls {
+                ca_cert: sent_ca.unwrap_or_else(|| stored_tls.ca_cert.clone()),
+                skip_verify: body.tls_skip_verify.unwrap_or(stored_tls.skip_verify),
+            };
+            let key_stored = body.api_key.is_none() && store::key_set(&state.db, id).await?;
             // The key stored for one address is not sent to another unless it is sent again.
-            if body.api_key.is_none() && url.as_str() != row.base_url && store::key_set(&state.db, id).await? {
+            if key_stored && url.as_str() != row.base_url {
                 return Err(ApiError::validation("apiKey must be sent again (or removed) when baseUrl changes")
                     .with_field("apiKey")
                     .because("ai.key_resend_on_target_change"));
             }
-            (kind, key_for(state, id, body.api_key.as_ref()).await?)
+            // Nor to a server verified another way.
+            if key_stored && let Some(field) = tls_change_needing_key(&stored_tls, &tls) {
+                return Err(key_resend_on_tls_change(field));
+            }
+            (kind, key_for(state, id, body.api_key.as_ref()).await?, tls)
         }
         None => {
             let kind = kind_of(body.kind.as_deref().unwrap_or_default())?;
@@ -825,14 +969,16 @@ async fn test_draft(state: &AppState, actor: Actor<'_>, body: DraftBody) -> ApiR
                 Some(Some(key)) => Some(std::sync::Arc::new(key)),
                 _ => None,
             };
-            (kind, key)
+            let tls = ProviderTls { ca_cert: sent_ca.flatten(), skip_verify: body.tls_skip_verify == Some(true) };
+            (kind, key, tls)
         }
     };
+    check_tls_skip(tls.skip_verify, url.as_str())?;
     if key.is_none() && kind.key_required() {
         return Err(key_required(kind));
     }
-    let provider =
-        service::build_from(state, body.provider_id.as_deref(), kind, url, model.clone(), key, token_field).await?;
+    let draft = Draft { kind, base_url: url, model: model.clone(), api_key: key, token_limit_field: token_field, tls };
+    let provider = service::build_from(state, body.provider_id.as_deref(), draft).await?;
     let answer = probe(state, &actor, provider.as_ref()).await?;
     let now = state.clock.now_ms();
     let mut tx = crate::db::begin(&state.db).await?;

@@ -13,6 +13,12 @@ export const GATING: Readonly<Record<Category, boolean>> = {
   "scroll-jump": false,
   "error-toast": false,
   "duplicate-request": false,
+  // Gating from the start: a consistent build never misses one of its own files, so any finding
+  // is a broken build or a test that provokes it (stale-chunk.spec.ts declares its own).
+  "chunk-load-failed": true,
+  // Reports first: the time a page may take to show something is not calibrated on the CI
+  // machines yet (THRESHOLDS.blankMainMs).
+  "blank-main": false,
 };
 
 /**
@@ -21,7 +27,7 @@ export const GATING: Readonly<Record<Category, boolean>> = {
  * docs/quality/ui/sentinels.md). An entry leaves this list once its threshold is calibrated on the
  * CI machines, as budget.spec.ts does for its budgets; a unit test holds it.
  */
-export const UNCALIBRATED: readonly Category[] = ["long-frame"];
+export const UNCALIBRATED: readonly Category[] = ["long-frame", "blank-main"];
 
 /**
  * The findings on main when the sentinels came (docs/quality/ui/sentinels.md), by key. The report
@@ -48,7 +54,7 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
     id: "SEN-2",
     category: "layout-shift",
-    key: "layout-shift /admin/audit div.admin-filters > div.field",
+    key: "layout-shift /admin/org/audit div.admin-filters > div.field",
   },
   {
     id: "SEN-2",
@@ -63,17 +69,17 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
     id: "SEN-3",
     category: "layout-shift",
-    key: "layout-shift /admin/usage div.usage > section.usage-card",
+    key: "layout-shift /admin/org/usage div.usage > section.usage-card",
   },
   {
     id: "SEN-3",
     category: "layout-shift",
-    key: "layout-shift /admin/usage section.admin-section > div.usage",
+    key: "layout-shift /admin/org/usage section.admin-section > div.usage",
   },
   {
     id: "SEN-4",
     category: "layout-shift",
-    key: "layout-shift /admin/service-accounts section.admin-section > div.admin-sa-grid",
+    key: "layout-shift /admin/org/service-accounts section.admin-section > div.admin-sa-grid",
   },
   {
     id: "SEN-5",
@@ -83,22 +89,22 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/datasources section.settings-section > div.card",
+    key: "layout-shift /admin/server/datasources section.settings-section > div.card",
   },
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/organization section.settings-section > section.card.card--padded",
+    key: "layout-shift /admin/org/general section.settings-section > section.card.card--padded",
   },
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/plugins div.plugins > div",
+    key: "layout-shift /admin/server/plugins div.plugins > div",
   },
   {
     id: "SEN-6",
     category: "layout-shift",
-    key: "layout-shift /settings/profile div.settings-profile > section.admin-section.admin-account__section",
+    key: "layout-shift /account/profile div.settings-profile > section.admin-section.admin-account__section",
   },
   {
     id: "SEN-7",

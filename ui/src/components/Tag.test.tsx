@@ -26,4 +26,64 @@ describe("Tag", () => {
     await user.keyboard("{Enter}");
     expect(onRemove).toHaveBeenCalledTimes(2);
   });
+
+  it("is a toggle button when it can be chosen, pressed while chosen", async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    const { rerender } = render(
+      <Tag selected={false} onToggle={onToggle}>
+        Nur Fehler
+      </Tag>,
+    );
+    const tag = screen.getByRole("button", { name: "Nur Fehler" });
+    expect(tag.className).toBe("tag tag--selectable");
+    expect(tag.getAttribute("aria-pressed")).toBe("false");
+    await user.click(tag);
+    expect(onToggle).toHaveBeenLastCalledWith(true);
+    rerender(
+      <Tag selected onToggle={onToggle}>
+        Nur Fehler
+      </Tag>,
+    );
+    expect(tag.getAttribute("aria-pressed")).toBe("true");
+    tag.focus();
+    await user.keyboard(" ");
+    expect(onToggle).toHaveBeenLastCalledWith(false);
+  });
+
+  it("answers no press when it cannot be chosen now", async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    render(
+      <Tag selected={false} onToggle={onToggle} disabled>
+        Nur Fehler
+      </Tag>,
+    );
+    const tag = screen.getByRole("button", { name: "Nur Fehler" });
+    expect((tag as HTMLButtonElement).disabled).toBe(true);
+    await user.click(tag);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("passes title, id, data and aria attributes to its button, keeping its own pressed state", () => {
+    render(
+      <Tag
+        selected
+        onToggle={() => undefined}
+        id="only-errors"
+        title="Nur Fehler zeigen"
+        data-filter="errors"
+        aria-describedby="filter-hint"
+        aria-pressed={false}
+      >
+        Nur Fehler
+      </Tag>,
+    );
+    const tag = screen.getByRole("button", { name: "Nur Fehler" });
+    expect(tag.id).toBe("only-errors");
+    expect(tag.getAttribute("title")).toBe("Nur Fehler zeigen");
+    expect(tag.getAttribute("data-filter")).toBe("errors");
+    expect(tag.getAttribute("aria-describedby")).toBe("filter-hint");
+    expect(tag.getAttribute("aria-pressed")).toBe("true");
+  });
 });

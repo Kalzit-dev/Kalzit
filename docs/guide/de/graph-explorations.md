@@ -5,8 +5,8 @@
 Wenn du einen Graphen Schritt für Schritt erkundest, erst die Nachbarn eines Knotens lädst und
 dann die des nächsten, lohnt es sich, diesen Weg zu behalten. Eine **Erkundung** behält ihn unter
 einem Namen: die Abfrage, die Schritte des Explorers und wie die Zeichnung aussah. Du oder eine
-Kollegin öffnet sie später wieder, schreibt Notizen an ihre Knoten, friert sie als Snapshot ein und
-teilt sie. API: [Erkundungen](../../api/explorations.md).
+Kollegin öffnen sie später wieder, schreiben Notizen an ihre Knoten, frieren sie als Snapshot ein und
+teilen sie. API: [Erkundungen](../../api/explorations.md).
 
 Nichts in einer Erkundung schreibt in die Datenquelle. Erkundungen, Notizen und Snapshots liegen in
 Kalzits eigener Datenbank.
@@ -19,8 +19,8 @@ einen Graphen zeigen und erkunden, ihn aber nicht als Erkundung behalten.
 
 ## Eine Erkundung speichern
 
-Führ in [Explore](explore.md) eine Cypher-Abfrage aus, klick Knoten an, um ihre Nachbarn zu laden,
-ordne die Zeichnung, wie du magst, und wähl dann **Erkundung** > **Erkundung speichern**. Der
+Führe in [Explore](explore.md) eine Cypher-Abfrage aus, klicke Knoten an, um ihre Nachbarn zu laden,
+ordne die Zeichnung, wie du magst, und wähle dann **Erkundung** > **Erkundung speichern**. Der
 Dialog zeigt, was gespeichert wird:
 
 - die Abfrage und die **Explorer-Schritte** in ihrer Reihenfolge (welcher Knoten, welche
@@ -37,7 +37,7 @@ Ansicht (Rückgängig) wird nicht gespeichert.
 schlägt eine Property vor, die bei jedem geladenen Knoten eines Labels gesetzt und eindeutig ist
 (**Eindeutig im Ergebnis**). Ohne eine solche werden die Knoten über die interne ID der Datenbank
 gefunden, markiert als **nicht stabil**: Solche IDs können sich ändern, wenn die Datenbank neu
-geladen wird, und dann findet Kalzit diese Knoten nicht wieder. Wähl, wo es geht, eine eindeutige
+geladen wird, und dann findet Kalzit diese Knoten nicht wieder. Wähle, wo es geht, eine eindeutige
 Property.
 
 **Speichern als…** legt eine Kopie unter einem neuen Namen an und fragt, ob die Notizen mitkommen.
@@ -76,7 +76,7 @@ Notizen stehen an Knoten. Eine Notiz findet ihren Knoten über denselben Schlüs
 Erkundung und kommt deshalb wieder, wenn die Erkundung erneut geöffnet wird. Knoten mit Notizen
 tragen eine kleine Markierung mit ihrer Anzahl.
 
-- Schreib eine mit Umschalt+N an einem gewählten Knoten oder mit **Notiz…** im Menü eines Knotens.
+- Schreibe eine mit Umschalt+N an einem gewählten Knoten oder mit **Notiz…** im Menü eines Knotens.
   Eine Notiz ist reiner Text mit höchstens 2.000 Zeichen.
 - Das Blatt des Knotens zeigt seine Notizen; die Tabellenansicht hat eine Spalte **Notiz**.
 - **Erkundung** > **Notizen (N)…** listet alle Notizen mit Verfasser und Zeit, mit einer Suche.
@@ -119,7 +119,7 @@ beenden** geht zurück. Auch die Zeitleiste kann einen Snapshot für ihren Vergl
 
 Öffentliche Links und Snapshots brauchen eine Laufzeit und die Schalter von Server und
 Organisation; jeder nicht verfügbare Link zeigt „Dieser Link ist nicht verfügbar.“.
-**Verwaltung > Freigaben** und **Einstellungen > Meine Freigaben** listen sie neben denen der
+**Verwaltung > Organisation > Freigaben** und **Konto > Meine Freigaben** listen sie neben denen der
 Dashboards. Die Regeln stehen unter [Teilen](sharing.md).
 
 Solange eine Erkundung aktive öffentliche Links hat, braucht das Speichern `dashboards:public`;

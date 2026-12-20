@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "../support/test";
 import { baselineDir } from "./baselines";
+import { KIT_WIDTHS, kitPictures } from "./kitGallery";
 import { SCREENS, type Screen } from "./screens";
 import { readSeed, type Seed } from "./seed";
 import {
@@ -31,7 +32,7 @@ import {
 
 /**
  * Every screen in light and dark at the width of the project (visual.config.ts), compared with
- * its approved baseline (baselines.ts: the commit of MouseWerk/kalzit-visual named in
+ * its approved baseline (baselines.ts: the commit of Kalzit-dev/kalzit-visual named in
  * baselines.lock), once as loaded and once with its style sheets in reverse order (reverseSheets
  * in stage.ts). A difference fails; `npm run visual:update` writes new
  * baselines, which a reviewer looks at in the pull request (docs/process.md, "Visual
@@ -66,7 +67,7 @@ async function shoot(screen: Screen, page: Page, seed: Seed) {
       tab = next;
     }
     await stagePage(tab);
-    await screen.prepare?.(tab);
+    await screen.prepare?.(tab, seed);
     await tab.emulateMedia({ colorScheme: theme });
     await tab.goto(screen.path(seed));
     // The page loads completely before the screen's steps: a click scrolls its target into view,
@@ -174,9 +175,16 @@ test("every baseline of this width belongs to a screen", () => {
     ...SETUP_STEPS,
     ...(width.scale === 1 ? [SETUP_DONE] : []),
   ];
-  const expected = new Set(
-    screens.flatMap((screen) => THEMES.map((theme) => shotName(width, screen, theme)[1])),
-  );
+  // The kit gallery's pictures (kitGallery.visual.ts) share the folders of its widths.
+  const gallery = KIT_WIDTHS.some((candidate) => candidate.name === width.name)
+    ? kitPictures(width).flatMap(({ name, themes }) =>
+        themes.map((theme) => shotName(width, name, theme)[1]),
+      )
+    : [];
+  const expected = new Set([
+    ...screens.flatMap((screen) => THEMES.map((theme) => shotName(width, screen, theme)[1])),
+    ...gallery,
+  ]);
   const present = existsSync(dir) ? readdirSync(dir) : [];
   expect(present.filter((file) => !expected.has(file))).toEqual([]);
 });

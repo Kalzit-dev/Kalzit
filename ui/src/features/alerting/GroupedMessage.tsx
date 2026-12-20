@@ -1,3 +1,4 @@
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { formatNumber } from "./ruleModel";
 import "./alerting.css";
@@ -53,11 +54,9 @@ export function GroupedMessage({ kind, group }: { kind: MessageKind; group: Mess
   const subject = `[${state}] ${what}${title === "" ? "" : ` · ${title}`} · ${group.org}`;
   const buttons = (
     <p className="alert-msg__buttons">
-      <span className="alert-chip">{t("alerting.message.openRule")}</span>
-      <span className="alert-chip">{t("alerting.message.openPanel")}</span>
-      <span className="alert-chip">
-        {t(kind === "mail" ? "alerting.message.silenceGroup" : "alerting.message.silence")}
-      </span>
+      <Tag>{t("alerting.message.openRule")}</Tag>
+      <Tag>{t("alerting.message.openPanel")}</Tag>
+      <Tag>{t(kind === "mail" ? "alerting.message.silenceGroup" : "alerting.message.silence")}</Tag>
     </p>
   );
   const instanceCard = (instance: MessageInstance) => (
@@ -67,9 +66,7 @@ export function GroupedMessage({ kind, group }: { kind: MessageKind; group: Mess
           ? `${instance.rule} · `
           : ""}
         {instance.labels}
-        {instance.isNew && kind !== "mail" ? (
-          <span className="alert-chip">{t("alerting.message.new")}</span>
-        ) : null}
+        {instance.isNew && kind !== "mail" ? <Tag>{t("alerting.message.new")}</Tag> : null}
       </span>
       <span className="alert-msg__value">{instance.value}</span>
       <span className="alert-msg__detail">

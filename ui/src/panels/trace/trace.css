@@ -50,6 +50,14 @@
     flex: 1 1 0;
   }
 
+  /*
+   * On a narrow panel "Open in Explore" goes under the title: pulled back by its inset, its text
+   * starts on the title's edge. On one line the spacer before it takes the difference.
+   */
+  .trace__explore {
+    margin-inline-start: var(--space-ghost-pull);
+  }
+
   .trace-error {
     color: var(--danger-text);
     font-weight: var(--font-weight-medium);
@@ -369,6 +377,19 @@
   }
 
   /* ---- waterfall ---- */
+  /*
+   * The waterfall inside the panel's trace: its facts, bar and body in a column that takes the
+   * rest of the trace's height. Not a scroller of its own: in a low frame the trace around it
+   * scrolls, never a second box for the same direction.
+   */
+  .trace-waterfall {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+  }
+
   /* Never lower than the overview and a few rows of the waterfall. */
   .trace-body {
     container-type: inline-size;
@@ -451,8 +472,15 @@
     fill: var(--bg-active);
   }
 
+  /*
+   * The name column grows with the panel up to a cap, so wide panels show whole operation names
+   * and the lane keeps the rest. A trace with errors gives the column the room of its "Error"
+   * word on top, so the word never takes it from the name.
+   */
   .trace-grid {
     --trace-name: 40%;
+    --trace-name-max: 36rem;
+    --trace-flag: 0rem;
     --trace-row: 1.75rem;
 
     container-type: inline-size;
@@ -465,13 +493,22 @@
   }
 
   .trace-grid--narrow {
-    --trace-name: 32%;
+    --trace-name: 38%;
+  }
+
+  .trace-grid[data-errors] {
+    --trace-flag: 3.5rem;
   }
 
   .trace-grid__head,
   .trace-row {
     display: grid;
-    grid-template-columns: minmax(13rem, var(--trace-name)) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(
+        calc(13rem + var(--trace-flag)),
+        calc(min(var(--trace-name), var(--trace-name-max)) + var(--trace-flag))
+      )
+      minmax(0, 1fr);
     align-items: center;
   }
 
@@ -514,7 +551,12 @@
 
     .trace-grid__head,
     .trace-row {
-      grid-template-columns: minmax(9rem, var(--trace-name)) minmax(0, 1fr);
+      grid-template-columns:
+        minmax(
+          calc(9rem + var(--trace-flag)),
+          calc(min(var(--trace-name), var(--trace-name-max)) + var(--trace-flag))
+        )
+        minmax(0, 1fr);
     }
 
     /* Beside the span's detail the names keep a little more of the narrow lane than in a panel. */
@@ -639,8 +681,11 @@
     font-weight: var(--font-weight-regular);
   }
 
+  /* After the name, in the room the column keeps for it (.trace-grid[data-errors]). */
   .trace-row__flag {
     flex: none;
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-1);
     color: var(--danger-text);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
@@ -726,6 +771,30 @@
     z-index: var(--z-sticky-corner);
     width: min(22rem, 100%);
     box-shadow: var(--shadow-menu);
+  }
+
+  /*
+   * The four tabs stay on one line beside the waterfall: their row is as wide as the tabs, and
+   * the detail at least as wide as that row, taking the difference from the waterfall. Over a
+   * dashboard panel's waterfall and as a sheet over a narrow one (below) the detail keeps its
+   * width and the tabs do what the kit's tabs do there.
+   */
+  .span-detail:not(.span-detail--overlay) {
+    min-width: min-content;
+  }
+
+  .span-detail:not(.span-detail--overlay) > .tabs {
+    width: max-content;
+  }
+
+  @container (width < 40rem) {
+    .span-detail:not(.span-detail--overlay) {
+      min-width: 0;
+    }
+
+    .span-detail:not(.span-detail--overlay) > .tabs {
+      width: auto;
+    }
   }
 
   .span-detail__head {
@@ -859,7 +928,10 @@
     cursor: pointer;
   }
 
+  /* Long lines scroll inside the stack and never widen the detail (width 0, filled by min-width). */
   .span-stack pre {
+    width: 0;
+    min-width: 100%;
     max-height: 14rem;
     margin: var(--space-2) 0 0;
     padding: var(--space-2);

@@ -2,6 +2,7 @@ import { checkoutTrace, searchFrame, TRACE_ID } from "../src/panels/trace/test/f
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
+import { loadSourceRow } from "./support/ui";
 
 /**
  * Kit pieces of the 0.8.6 UI pass (docs/quality/ui/ui-pass-086.md, batch K) on a phone, where
@@ -20,6 +21,7 @@ test.describe("kit pieces on a phone", () => {
     const button = page.getByRole("button", {
       name: t("datasources.menu.label", { name: world.sourceName }, "de"),
     });
+    await loadSourceRow(page, button, "de");
     // The row's "..." about 60 px above the window's lower edge, as in the finding.
     await button.scrollIntoViewIfNeeded();
     await button.evaluate((element) => element.scrollIntoView({ block: "end" }));

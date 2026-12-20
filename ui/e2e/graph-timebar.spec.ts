@@ -5,6 +5,12 @@ import { boltTarget, GRAPH_FIXTURE, serviceAddress } from "./support/services";
 import { expect, signIn, signInOwner, test } from "./support/test";
 
 /**
+ * Past T's wait for a second key (SEQUENCE_MS, 1.5 s, in src/features/dashboards/timeShortcuts.ts,
+ * which the specs cannot import: it brings React and the shortcut registry along).
+ */
+const PAST_SECOND_KEY_MS = 2_000;
+
+/**
  * The time bar of graph panels (board Graph084, frames 2 to 7, 25 to 27), against the shop graph
  * of e2e/fixtures/graph-shop.cypher in Neo4j, whose PLACED edges carry the day of each of the 8
  * orders through 2026: opening the bar with T, a range moved with the keys that is the filter
@@ -213,6 +219,9 @@ test.describe("graph time bar", () => {
   test("a playback ends when the bar closes or the canvas is touched; T waits for a second key", async ({
     page,
   }) => {
+    // The page's timers under the test's control: T's wait for a second key is passed by moving
+    // the clock past it, not by waiting on the wall clock.
+    await page.clock.install();
     await signInOwner(page);
     await page.goto(`/dashboards/${dashboardId}`, { timeout: STEP_MS });
     const panel = card(page);
@@ -238,12 +247,36 @@ test.describe("graph time bar", () => {
       await expect(play()).toHaveAttribute("aria-pressed", "false");
     });
 
+    await test.step("a range set by keyboard after T keeps the bar open", async () => {
+      // T on the drawing while the bar is open, then the range moved in the bar before T's wait
+      // for a second key ends: the late T must not close the bar under the person.
+      // The playback above left a short window at the start: Shift+Right moves its end later.
+      const before = await bar.textContent();
+      await drawing(panel).focus();
+      await page.keyboard.press("t");
+      await histogram(panel).focus();
+      await page.keyboard.press("Shift+ArrowRight");
+      await expect.poll(() => bar.textContent()).not.toBe(before);
+      // Longer than the sequence waits: the bar stayed, with the focus in it.
+      await page.clock.runFor(PAST_SECOND_KEY_MS);
+      await expect(timeBar(panel)).toBeVisible();
+      await expect(histogram(panel)).toBeFocused();
+      // T and then another key on the drawing: T was not on its own, the bar stays too.
+      await drawing(panel).focus();
+      await page.keyboard.press("t");
+      await page.keyboard.press("ArrowDown");
+      await page.clock.runFor(PAST_SECOND_KEY_MS);
+      await expect(timeBar(panel)).toBeVisible();
+      await histogram(panel).focus();
+      await page.keyboard.press("Escape");
+    });
+
     await test.step("T followed by a second key of the time range leaves the bar open", async () => {
       await drawing(panel).focus();
       await page.keyboard.press("t");
       await page.keyboard.press("z");
       // Longer than the sequence waits: the bar stayed.
-      await page.waitForTimeout(2_000);
+      await page.clock.runFor(PAST_SECOND_KEY_MS);
       await expect(timeBar(panel)).toBeVisible();
       await drawing(panel).press("t");
       await expect(timeBar(panel)).toHaveCount(0);

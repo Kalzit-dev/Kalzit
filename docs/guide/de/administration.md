@@ -2,24 +2,26 @@
 
 # Verwaltung
 
-Organisationen, Mitglieder, Teams, Rollen, das Audit-Log, Server-Einstellungen und Updates. Bereiche
-erscheinen nur für die, die sie öffnen dürfen. API: [access](../../api/access.md),
+Organisationen, Mitglieder, Teams, Rollen, das Audit-Log, Server-Einstellungen und Updates. Jeder Bereich erscheint nur für Personen, die ihn öffnen dürfen. API: [access](../../api/access.md),
 [settings and dashboards](../../api/settings-dashboards.md) und [updates](../../api/updates.md).
 
-**Verwaltung** in der Gruppe **Organisation** listet die Bereiche, aufgeteilt in **Organisation**
-(für die Organisation, in der du arbeitest) und **Server** (für Server-Admins). **Mitglieder** hat
-außerdem einen eigenen Eintrag in der Seitenleiste.
+**Verwaltung** in der Gruppe **Organisation** der Seitenleiste hat zwei Ebenen: **Organisation**
+(für die Organisation, in der du arbeitest, `/admin/org/<abschnitt>`) und **Server** (für
+Server-Admins, `/admin/server/<abschnitt>`). Deine eigenen Einstellungen stehen unter **Konto**
+(`/account/<abschnitt>`), das sich über das Kontomenü unten in der Seitenleiste öffnet.
 
-- Organisation: **Mitglieder**, **Teams**, **Rollen**, **Dienstkonten**, **Freigaben**
+- Organisation: **Mitglieder**, **Teams**, **Rollen**, **Dienstkonten**, **Allgemein**,
+  **Teilen**, **Alerting**, **Berichte**, **KI**, **Graph**, **Plugins**, **Apps**, **Freigaben**
   ([Teilen](sharing.md)), **Provisioning** ([Provisioning als Code](provisioning.md)),
-  **Einstellungen**, **Audit-Log** und **Nutzung**.
-- Server: **Benutzer**, **Organisationen**, **Server-Einstellungen**, **Updates**, **Instanzen**
-  ([mehrere Server](../../operations/de/high-availability.md)), **Audit-Log des Servers** und
-  **Nutzung**.
+  **Audit-Log** und **Nutzung**.
+- Server: **Benutzer**, **Organisationen**, die Server-Einstellungen (siehe
+  [Einstellungen](#einstellungen)), **Updates**, **Instanzen**
+  ([mehrere Server](../../operations/de/high-availability.md)), **Audit-Log**, **Nutzung**,
+  **Export und Import** und **Über Kalzit**.
 
 ## Dein Konto
 
-Öffne deinen Namen unten in der Seitenleiste, dann **Dein Konto** (öffnet **Einstellungen** >
+Öffne deinen Namen unten in der Seitenleiste, dann **Dein Konto** (öffnet **Konto** >
 **Profil und Sprache**):
 
 - **Profil**: dein Name; die E-Mail-Adresse ändert ein Server-Admin.
@@ -42,7 +44,7 @@ außerdem einen eigenen Eintrag in der Seitenleiste.
   Sprache: **Wie der Browser** (Standard), **ISO 8601** (2026-12-05 14:30), **Deutsch**
   (05.12.2026), **Englisch, UK** (05/12/2026) oder **Englisch, USA** (12/05/2026). Alle Daten und
   Zeiten folgen ihm: Hover und Achsen in Diagrammen, Tabellen, die Zeitleiste im Graphen, Listen,
-  Annotationen und Audit-Logs. Monats- und Wochentagsnamen bleiben in deiner Sprache, so kann die
+  Anmerkungen und Audit-Logs. Monats- und Wochentagsnamen bleiben in deiner Sprache, so kann die
   englische Oberfläche 05.12.2026 oder 2026-12-05 schreiben. Bleibt es bei **Standard**, gilt das
   Format deiner Organisation.
 
@@ -50,10 +52,10 @@ außerdem einen eigenen Eintrag in der Seitenleiste.
 
 ## Organisationen
 
-Ein Server kann mehrere Organisationen enthalten. Server-Admins legen sie unter **Verwaltung** >
+Ein Server kann mehrere Organisationen enthalten. Server-Admins legen sie unter **Verwaltung** > **Server** >
 **Organisationen** an und benennen sie um (**Neue Organisation…**, mit einem ersten Eigentümer, der
 sie verwaltet). Die Liste sucht, filtert (**Meine**, **Nahe am Kontingent**, **Im Papierkorb**) und
-sortiert. Jede Organisation öffnet sich mit einer Übersicht und den Tabs **Mitglieder**, **Teams**,
+sortiert. Jede Organisation öffnet sich mit einer Übersicht und den Reitern **Mitglieder**, **Teams**,
 **Rollen**, **Einstellungen**, **Kontingente** und **Audit-Log**. Die Organisationskarte oben in
 der Seitenleiste wechselt zwischen den Organisationen, zu denen du gehörst.
 
@@ -62,11 +64,11 @@ Sitzung einen bestätigten zweiten Faktor hat: **Alle Organisationen** in der Or
 öffnet jede davon, ein Band sagt, wenn du dort kein Mitglied bist, und was du dort tust, steht im
 Audit-Log dieser Organisation, markiert als Handlung eines Server-Admins.
 
-Eigentümer und Server-Admins können eine Organisation löschen: Namen eintippen und mit deinem
-zweiten Faktor bestätigen (ohne einen mit deinem Passwort). Sie liegt 30 Tage im Papierkorb
-(**Einstellungen** > **Regeln für Konten**), wo niemand sie erreicht; Server-Admins stellen sie
+Eigentümer und Server-Admins können eine Organisation löschen: Namen eingeben und mit deinem
+zweiten Faktor bestätigen (hast du keinen, mit deinem Passwort). Sie liegt 30 Tage im Papierkorb
+(**Verwaltung** > **Server** > **Regeln für Konten**), wo niemand sie erreicht; Server-Admins stellen sie
 unter **Im Papierkorb** wieder her. Kontingente für Mitglieder, Dashboards, Datenquellen,
-Dienstkonten und Tokens stehen unter **Einstellungen** > **Kontingente** und je Organisation; eine
+Dienstkonten und Tokens stehen unter **Verwaltung** > **Server** > **Kontingente** und je Organisation; eine
 Organisation kann ihre nur senken.
 
 ## Mitglieder
@@ -85,32 +87,32 @@ Organisation kann ihre nur senken.
 - Eine Organisation behält immer mindestens einen Eigentümer. Du kannst eine Rolle nur vergeben und
   ein Mitglied nur ändern oder entfernen, wenn du dessen Rechte selbst hast.
 - Das Menü eines Mitglieds (**Mehr zu …**) hat **Passwort-Link senden**: Das Mitglied bekommt
-  dieselbe Mail wie mit **Passwort vergessen?**. Dafür braucht es einen Mailserver.
+  dieselbe E-Mail wie mit **Passwort vergessen?**. Dafür braucht Kalzit einen Mailserver.
 - Die Liste zeigt, woher jede Mitgliedschaft kommt (eine Einladung, von Hand hinzugefügt, SCIM
   oder eine Gruppe eines Anbieters), und markiert Server-Admins und technische Konten
   (**Technisch**). **Mit Entfernten** listet von Hand entfernte Personen, die noch in einer Gruppe
   eines Anbieters sind, mit **Wieder aufnehmen**.
-- Bearbeiter lesen die Mitgliederliste und die Teams auf eigenen Seiten, nur lesend; Betrachter sehen
-  die Teams und die Namen der Mitglieder ihrer eigenen Teams.
+- Bearbeiter lesen die Mitgliederliste und die Teams auf eigenen Seiten, nur lesend, über
+  **Mitglieder** in der Hauptnavigation; Betrachter sehen die Teams und die Namen der Mitglieder
+  ihrer eigenen Teams.
 
 ### Einladungen
 
 **Einladen** nimmt eine oder mehrere E-Mail-Adressen (getrennt durch Komma, Leerzeichen oder
-Eingabe), eine Rolle und optional ein Team. Jeder Einladungslink gilt sieben Tage und einmal.
+Eingabe), eine Rolle und optional ein Team. Jeder Einladungslink gilt sieben Tage lang und nur einmal.
 
-- Mit einem Mailserver (Einstellungen > E-Mail) schickt Kalzit jeder Person eine Mail in ihrer
+- Mit einem Mailserver (Verwaltung > Server > E-Mail) schickt Kalzit jeder Person eine E-Mail in ihrer
   Sprache (oder der Standardsprache des Servers) mit dem Link; nichts darin verfolgt, wer sie liest.
 - Ohne Mailserver zeigt **Einladung erstellt** jeden Link, damit du ihn selbst weitergibst, zum
   Beispiel in einem Chat.
 - **Offene Einladungen** über den Mitgliedern zeigt jede Einladung, die noch nicht angenommen ist:
-  Rolle und Team, wer eingeladen hat, bis wann sie gilt und wie ihre Mail ankam (**Zugestellt** oder
+  Rolle und Team, wer eingeladen hat, bis wann sie gilt und wie ihre E-Mail ankam (**Zugestellt** oder
   **Abgewiesen** mit der Antwort des Mailservers). **Link kopieren** kopiert einen offenen Link
   erneut; **Erneut senden** erzeugt einen neuen Link (der alte funktioniert nicht mehr) und startet
-  die sieben Tage neu; **Widerrufen** zieht sie zurück. Abgelaufene Einladungen kannst du erneut
-  einladen oder entfernen.
+  die sieben Tage neu; **Widerrufen** zieht sie zurück. Bei abgelaufenen Einladungen kannst du die Person erneut einladen oder die Einladung entfernen.
 - Links zeigen auf die öffentliche Adresse des Servers (`server.public_url` in `kalzit.toml` oder
   `KALZIT_SERVER_PUBLIC_URL`); ohne sie erzeugt Kalzit keine Links und sagt das.
-- Jede Einladung, jedes erneute Senden, jeder Widerruf, jeder kopierte Link, jede abgewiesene Mail
+- Jede Einladung, jedes erneute Senden, jeder Widerruf, jeder kopierte Link, jede abgewiesene E-Mail
   und jede Annahme steht im Audit-Log; die Links selbst nie.
 
 ## Teams
@@ -129,8 +131,7 @@ Eingabe), eine Rolle und optional ein Team. Jeder Einladungslink gilt sieben Tag
   [Dashboards](dashboards.md#team-bereiche-und-eigentümer-teams)). Mitglieder zu so einem Team
   hinzufügen dürfen seine Team-Admins und Admins; tut es ein Admin, steht das im Audit-Log.
 - Beim Löschen eines Teams fragt Kalzit, wer übernimmt, was ihm gehört: ein anderes Team oder die
-  Organisation. Geht es an die Organisation, bleiben Inhalte mit „Nur Team“ für alle außer Admins
-  und Freigaben verborgen, bis ein Admin anders entscheidet.
+  Organisation. Geht es an die Organisation, bleiben Inhalte mit „Nur Team“ für alle außer Admins und Personen mit eigenem Zugriff verborgen, bis ein Admin anders entscheidet.
 
 ## Rollen und Rechte
 
@@ -139,7 +140,7 @@ Eingabe), eine Rolle und optional ein Team. Jeder Einladungslink gilt sieben Tag
 | Rolle | Darf |
 |---|---|
 | Betrachter | Dashboards, Ordner und Auswertungen öffnen und ihre Daten über die gespeicherten Abfragen sehen; Alert-Zustände und Teams sehen |
-| Bearbeiter | Alles, was ein Betrachter darf, und zusätzlich Dashboards anlegen, ändern, löschen und freigeben, Ordner verwalten, eigene Abfragen in Explore ausführen und Datenquellen lesen, Auswertungen speichern, Daten exportieren, Anmerkungen setzen, Alert-Regeln und Stummschaltungen schreiben, Berichte anlegen, Mitglieder sehen |
+| Bearbeiter | Alles, was ein Betrachter darf, und zusätzlich Dashboards anlegen, ändern, löschen und teilen, Ordner verwalten, eigene Abfragen in Explore ausführen und Datenquellen lesen, Auswertungen speichern, Daten exportieren, Anmerkungen setzen, Alert-Regeln und Stummschaltungen schreiben, Berichte anlegen, Mitglieder sehen |
 | Admin | Alles außer die Organisation löschen und API-Tokens Rechte ändern lassen (`rights:automate`) |
 | Eigentümer | Alles |
 
@@ -149,8 +150,7 @@ und Weitere. Beispiele
 für Rechte: `dashboards:read`, `dashboards:write`, `dashboards:share`, `folders:permissions`,
 `datasources:query`, `datasources:write`, `data:export`, `annotations:write`, `audit:read`,
 `settings:write`. Du kannst nur Rechte vergeben, die du selbst hast, und die Rechte, die nur
-Eigentümer haben, können nicht Teil einer eigenen Rolle sein. Eine Rolle, die noch Mitgliedern
-gegeben ist, lässt sich nicht löschen.
+Eigentümer haben, können nicht Teil einer eigenen Rolle sein. Eine Rolle, die noch an Mitglieder vergeben ist, lässt sich nicht löschen.
 
 Über Rollen hinaus gibt **Zugriff…** an einem Ordner, Dashboard oder einer Datenquelle Benutzern,
 Teams oder Rollen **Darf ansehen / Darf bearbeiten / Darf verwalten** (Datenquellen: **Darf abfragen
@@ -191,7 +191,7 @@ kürzeren Zeitraum oder einen Filter.
 
 ## Nutzung
 
-**Verwaltung** > **Nutzung** zeigt, wie deine Organisation Kalzit nutzt, für die letzten 24 Stunden,
+**Verwaltung** > **Organisation** > **Nutzung** zeigt, wie deine Organisation Kalzit nutzt, für die letzten 24 Stunden,
 7, 30 oder 90 Tage:
 
 - **Summen im Zeitraum**: Dashboard-Aufrufe, Panel-Läufe (Laden und Live-Aktualisierungen), Abfragen
@@ -200,7 +200,7 @@ kürzeren Zeitraum oder einen Filter.
 - **Meistgesehene Dashboards**, **Langsamste Panels** (Median und 95. Perzentil ihrer Laufzeit),
   **Fehleranfällige Panels** (nach dem Anteil fehlgeschlagener Läufe) und **Datenquellen** mit ihren
   Abfragen, Fehlern (Zeitüberschreitungen, abgelehnt, Fehler der Quelle), Laufzeiten und
-  Cache-Trefferquote. Jedes Dashboard, Panel und jede Datenquelle verlinkt auf sich selbst.
+  Cache-Trefferquote. Jeder Eintrag verlinkt auf sein Dashboard, Panel oder seine Datenquelle.
 - **Ungenutzte Dashboards**: Dashboards, die in den letzten 30 oder 90 Tagen niemand geöffnet hat,
   nie geöffnete zuerst.
 
@@ -213,13 +213,13 @@ nicht.
 **Datenschutz**: Kalzit zählt nur je Dashboard, Panel und Datenquelle und je Stunde, nie je Person.
 Es speichert zu diesen Zählern keinen Benutzer, keine Sitzung und keine Adresse, also kann niemand,
 auch kein Server-Admin, daraus ablesen, wer was geöffnet oder abgefragt hat. Die Zähler werden
-standardmäßig 90 Tage aufbewahrt. Unter **Einstellungen** > **Speicher und Aufbewahrung** schalten
+standardmäßig 90 Tage aufbewahrt. Unter **Verwaltung** > **Server** > **Speicher und Aufbewahrung** schalten
 Server-Admins **Nutzung aufzeichnen** aus (sofort, mit Rückgängig) und setzen **Aufbewahrung der
 Nutzung (Tage)** (1 bis 90). Details: [usage insights API](../../api/usage.md).
 
 ## Benutzer (Server-Admins)
 
-**Verwaltung** > **Benutzer** listet jedes Konto auf dem Server: Benutzer anlegen, umbenennen, ein
+**Verwaltung** > **Server** > **Benutzer** listet jedes Konto auf dem Server: Benutzer anlegen, umbenennen, ein
 Passwort setzen, einen Benutzer zum Server-Admin machen, **Sperren** und entsperren (ein gesperrter
 Benutzer wird abgemeldet und kann sich nicht anmelden). Der letzte Server-Admin und der letzte
 Eigentümer, der sich anmelden kann, sind geschützt.
@@ -233,14 +233,14 @@ gilt die alte), es als **Technisches Konto** markieren oder **Konto löschen** (
 eintippen und je Organisation wählen, wer seine Inhalte übernimmt). Jemanden zum Server-Admin
 machen, einen Server-Admin anlegen und das Passwort einer anderen Person setzen verlangen deinen
 zweiten Faktor, bestätigt in den letzten 10 Minuten. Neue Konten, die ein Server-Admin anlegt,
-kommen in die Organisation und Rolle aus **Einstellungen** > **Regeln für Konten**.
+kommen in die Organisation und Rolle aus **Verwaltung** > **Server** > **Regeln für Konten**.
 
 ## Einstellungen
 
-**Einstellungen** in der Seitenleiste ist eine Seite mit Abschnitten für den **Server**, deine
-**Organisation** und **Persönlich**, mit einem Feld **Einstellung suchen**, das eine Einstellung
-über ihren deutschen oder englischen Namen, ihre Beschreibung oder ihren Schlüssel findet und zu ihr
-springt; jeder Abschnitt und jede Einstellung hat eine eigene Adresse.
+Die Einstellungen sind Abschnitte der **Verwaltung** (für den **Server** und deine
+**Organisation**) und des **Kontos** (persönlich), mit einem Feld **Einstellung suchen**, das eine
+Einstellung über ihren deutschen oder englischen Namen, ihre Beschreibung oder ihren Schlüssel
+findet und zu ihr springt; jeder Abschnitt und jede Einstellung hat eine eigene Adresse.
 
 - Änderungen gelten sofort und lassen sich rückgängig machen.
 - Werte aus `kalzit.toml` oder der Umgebung erscheinen als **gesperrt** mit ihrer Quelle: Das
@@ -251,23 +251,21 @@ springt; jeder Abschnitt und jede Einstellung hat eine eigene Adresse.
   falscher Wert dich nie aussperren kann.
 - Ein langer Wert in einer Liste (zum Beispiel eine Zeitzone) endet mit „…“, wenn die Liste
   geschlossen ist; zeige darauf, um ihn ganz zu lesen.
-- Abschnitte für den **Server**: Darstellung und Marke, Allgemein, Netzwerk und HTTPS, Ausgehende Verbindungen
-  ([HTTPS](https.md), [Reverse Proxy](reverse-proxy.md)), CORS, Sitzungen und Sicherheit, Teilen,
-  Anmeldung (OpenID Connect, SAML, LDAP, Anmeldung mit Passwort und der zweite Faktor),
-  Registrierung, E-Mail, Datenquellen und Ziele, Karte, Graph, Plugins ([Plugins](plugins.md)), KI
-  ([KI](ai.md)), Alerting, Berichte, Speicher und Aufbewahrung, Regeln für Konten, Kontingente,
-  Sicherungen ([Sichern und wiederherstellen](backup.md)) und Updates. Für die **Organisation**:
-  Diese Organisation, Teilen in der Organisation, KI der Organisation, Alerting der Organisation,
-  Berichte der Organisation, Graph der Organisation, Plugins der Organisation und Apps.
-  **Persönlich**: Profil und Sprache, Anmeldung und Sicherheit ([Anmeldung und
-  Sicherheit](account-security.md)), Meine Freigaben und Tastenkürzel. Am Ende: Einstellungen
-  exportieren / importieren und Über Kalzit.
+- **Verwaltung** > **Server**: Anmeldung (OpenID Connect, SAML, LDAP, Anmeldung mit Passwort und
+  der zweite Faktor), Registrierung, Sitzungen und Sicherheit, Regeln für Konten, Allgemein,
+  Darstellung und Marke, Netzwerk und HTTPS, Ausgehende Verbindungen ([HTTPS](https.md),
+  [Reverse Proxy](reverse-proxy.md)), CORS, E-Mail, Datenquellen und Ziele, Graph, Karte, Teilen,
+  Alerting, Berichte, KI ([KI](ai.md)), Plugins ([Plugins](plugins.md)), Speicher und
+  Aufbewahrung, Kontingente, Sicherungen ([Sichern und wiederherstellen](backup.md)), Updates,
+  Export und Import und Über Kalzit. **Verwaltung** > **Organisation**: Allgemein, Teilen,
+  Alerting, Berichte, KI, Graph, Plugins und Apps. **Konto**: Profil und Sprache, Anmeldung und
+  Sicherheit ([Anmeldung und Sicherheit](account-security.md)), Tastenkürzel und Meine Freigaben.
 
-![Einstellungen: Darstellung und Marke](../../screenshots/settings-dark.png)
+![Verwaltung > Server > Darstellung und Marke](../../screenshots/settings-dark.png)
 
 ### E-Mail (Mailserver)
 
-**Einstellungen** > **E-Mail** legt den Mailserver fest, mit dem Kalzit Einladungen und
+**Verwaltung** > **Server** > **E-Mail** legt den Mailserver fest, mit dem Kalzit Einladungen und
 Passwort-Links verschickt. Ohne ihn erscheinen Einladungen als Links zum Kopieren, und Admins setzen
 Passwörter unter **Benutzer**.
 
@@ -280,7 +278,7 @@ Passwörter unter **Benutzer**.
   unverschlüsselt durchs Netz, mit Benutzer auch das Passwort; die Seite sagt das neben der Wahl.
   Nimm das nur für ein vertrauenswürdiges Relay in deinem eigenen Netz.
 - Die Felder hängen voneinander ab, darum werden sie zusammen gespeichert: **Testmail senden**
-  schickt eine Mail mit den Werten im Formular und zeigt, was der Server geantwortet hat, wie lange
+  schickt eine E-Mail mit den Werten im Formular und zeigt, was der Server geantwortet hat, wie lange
   es gedauert hat, die TLS-Version und bis wann sein Zertifikat gilt. **Speichern** wartet auf eine
   erfolgreiche Testmail mit diesen Werten und prüft dann Verbindung und Anmeldung noch einmal; ein
   Problem erscheint an seinem Feld (zum Beispiel „535: sign-in refused“ bei Passwort oder „port
@@ -289,7 +287,7 @@ Passwörter unter **Benutzer**.
   lass das Feld leer, um es zu behalten. Ein anderer Server oder Benutzer braucht das Passwort
   erneut.
 - Der Mailserver ist ein Ziel wie eine Datenquelle: Die erlaubten Ziele gelten, und
-  Metadaten-Adressen sowie Kalzits eigene Adresse und Datenbank werden abgelehnt. Mit STARTTLS oder
+  Metadatenadressen sowie Kalzits eigene Adresse und Datenbank werden abgelehnt. Mit STARTTLS oder
   TLS gehen Zugangsdaten nur über TLS, und dem Zertifikat des Servers muss der Computer vertrauen,
   auf dem Kalzit läuft.
 - `[smtp]` in `kalzit.toml` oder `KALZIT_SMTP_HOST`, `KALZIT_SMTP_PORT`, `KALZIT_SMTP_SECURITY`,
@@ -304,18 +302,17 @@ Passwörter unter **Benutzer**.
 
 Über geprüfte Optionen, nie eigenes CSS: **Standard-Modus** mit einer hellen und einer dunklen
 Standard-Variante, **Akzentfarbe** (acht geprüfte
-Farben oder **Eigene…** als `#rrggbb`, wenn ihr Kontrast hoch genug ist: 3:1 gegen die helle und
-die dunkle Seite und 4,5:1 für die Beschriftung), **Produktname**, **Logo** (PNG, JPEG oder WebP,
+Farben oder **Eigene…** als `#rrggbb`, wenn ihr Kontrast hoch genug ist: 3:1 gegen den hellen und den dunklen Hintergrund und 4,5:1 für die Beschriftung), **Produktname**, **Logo** (PNG, JPEG oder WebP,
 höchstens 256 KiB; in der Seitenleiste, auf der Anmeldeseite und als Symbol im Browser-Tab;
 Hochladen, Ersetzen und Entfernen lassen sich rückgängig machen), Dichte (Kompakt, Ausgewogen,
 Großzügig), Schriftgröße, Startseite, Zeitzone, erster Wochentag und regionales Format, mit einer
 Live-Vorschau. Eine Organisation kann eigene Akzentfarbe, Dichte, Schriftgröße, Startseite,
-Zeitzone, Wochenbeginn und regionales Format setzen oder dem Server folgen (**Wie der Server**);
-das ändern nur Organisations-Admins, und jede Person kann auf der Kontoseite trotzdem ihr eigenes
+Zeitzone, ersten Wochentag und regionales Format setzen oder dem Server folgen (**Wie der Server**);
+das ändern nur Org-Admins, und jede Person kann auf der Kontoseite trotzdem ihr eigenes
 Format wählen.
 
 Die **Anmeldeseite** kann einen eigenen **Begrüßungstext** (bis zu 280 Zeichen) und einen
-**Hinweis** (bis zu 2000) zeigen, mit fett, kursiv und Links.
+**Hinweis** (bis zu 2.000) zeigen, mit Fett, Kursiv und Links.
 
 Auf Bildschirmen ab 1024 px Breite steht neben dem Anmeldeformular eine Fläche mit einem Bild: ein
 Kalzit-Kristall mit den Linien einer Tabelle, eines Dokuments und eines Graphen. Hinter dem
@@ -326,7 +323,7 @@ Licht über die Kanten des Kristalls; ist im Betriebssystem weniger Bewegung ein
 sich nichts. **Bild neben dem Anmeldeformular** schaltet das Bild ab; die Fläche bleibt dann leer
 und zeigt nur deinen Hinweis oder die Zeile zum Produkt. Die Änderung gilt sofort und lässt sich
 rückgängig machen. Auf einem Server mit eigenem Produktnamen oder Logo ist das Bild blasser
-gezeichnet. Schmale Bildschirme, das Theme „Hoher Kontrast“ und die erzwungenen Farben des
+gezeichnet. Schmale Bildschirme, die Darstellung „Hoher Kontrast“ und die erzwungenen Farben des
 Betriebssystems zeigen es nie.
 
 ### Ausgehende Verbindungen
@@ -398,7 +395,7 @@ sein.
 **Namen auflösen: Proxy.** Für Netze ohne eigenes DNS, in denen nur der Proxy Namen auflöst,
 kann ein Profil den Proxy auflösen lassen. Kalzit prüft dann nur den Namen (Adressliterale,
 erlaubte Ziele nach Namen, Ausnahmen) und gibt ihn dem Proxy, deshalb **muss der Proxy private
-(RFC 1918), Loopback-, Link-Local- und Cloud-Metadaten-Adressen und die eigenen Adressen des
+(RFC 1918), Loopback-, Link-Local- und Cloud-Metadatenadressen und die eigenen Adressen des
 Kalzit-Servers selbst ablehnen**. Die Umstellung steht im Audit-Log. Für squid zum Beispiel:
 
 ```
@@ -412,7 +409,7 @@ http_access deny CONNECT kalzit
 Ein Proxy, der Ziele nur nach Namen erlaubt, sieht eine Adresse, solange Kalzit auflöst; erlaube
 diese Ziele nach Adresse, oder nimm für dieses Profil **Namen auflösen: Proxy**.
 
-Details: [network profiles](../../api/network.md).
+Details: [Netzwerkprofile](../../api/network.md).
 
 ### Karte
 
@@ -429,16 +426,17 @@ den Cache.
 
 Browser fragen immer nur Kalzit (`/api/map/tiles/{z}/{x}/{y}`), mit einer Anmeldung oder einem
 gültigen öffentlichen Link, der eine Karte zeigt; der Kalzit-Server prüft die Zahlen gegen die
-höchste Zoomstufe, nimmt das Bild aus seinem Cache oder holt es, über den
-ihre Zuordnung unter [Ausgehende Verbindungen](#ausgehende-verbindungen), wenn dort ein Proxy steht, und begrenzt, wie viele Bilder
-eine Person oder ein öffentlicher Link ihn holen lassen kann. Fällt die Quelle aus, zeichnen
+höchste Zoomstufe, nimmt das Bild aus seinem Cache oder holt es (über den Proxy, den die Zuordnung unter
+[Ausgehende Verbindungen](#ausgehende-verbindungen) nennt, wenn dort einer steht) und begrenzt, wie viele Bilder
+eine Person oder ein öffentlicher Link holen lassen kann. Fällt die Quelle aus, zeichnen
 Karten die Umrisse und sagen es, und diese Seite zeigt den letzten Fehler. Details:
 [Kartenbilder](../../api/map.md).
 
 ### Einstellungen exportieren und importieren
 
-**Einstellungen exportieren / importieren** lädt die Einstellungen des Servers oder die einer
-Organisation als JSON-Datei herunter; exportiert werden nur Einstellungen, die du ändern darfst, und
+**Verwaltung** > **Server** > **Export und Import** (für Org-Admins ohne
+Server-Rechte: **Verwaltung** > **Organisation** > **Export und Import**) lädt die Einstellungen
+des Servers oder die einer Organisation als JSON-Datei herunter; exportiert werden nur Einstellungen, die du ändern darfst, und
 nie Geheimnisse. **Importieren** zeigt jede Änderung („Wird geändert“, „Unverändert“, „Gesperrt“,
 „Abgelehnt“, „Hier unbekannt“), bevor irgendetwas angewendet wird, wendet alle zusammen an und lässt
 sich rückgängig machen.
@@ -459,7 +457,7 @@ Tage auch für die schon im Papierkorb), ob und wie lange Nutzung aufgezeichnet 
 
 ## Updates
 
-**Verwaltung** > **Updates** (Server-Admins). Kalzit installiert nur Versionen, die mit seinem
+**Verwaltung** > **Server** > **Updates** (Server-Admins). Kalzit installiert nur Versionen, die mit seinem
 eingebauten Schlüssel signiert sind; eine ältere Version, eine veränderte Datei oder ein Paket für
 eine andere Plattform wird abgelehnt. Die vollständige Anleitung für Betreiber, mit dem
 Release-Schlüssel, der Kommandozeile und der Wiederherstellung, steht in der
@@ -470,9 +468,9 @@ Release-Schlüssel, der Kommandozeile und der Wiederherstellung, steht in der
 ### Online
 
 1. **Jetzt suchen** (oder **Automatisch suchen**, täglich, standardmäßig aus; **Kanal** Stabil oder
-   Vorschau). Eine neue Version erscheint mit ihren Release Notes, ihrer Größe und der geprüften
+   Vorschau). Eine neue Version erscheint mit ihren Versionshinweisen, ihrer Größe und der geprüften
    Signatur. Kanal, tägliche Suche und Wartungsfenster werden nur hier gesetzt, gelten sofort und
-   lassen sich rückgängig machen; **Einstellungen** > **Updates** verlinkt hierher und enthält die
+   lassen sich rückgängig machen; die Einstellungen darunter auf derselben Seite enthalten die
    Zahl der behaltenen Versionen und das Zeitlimit für die Gesundheitsprüfung.
 2. **Herunterladen**, dann **Jetzt installieren**, oder plane es: **Heute … planen** oder **Morgen …
    planen** startet im **Wartungsfenster** (02:00 bis 04:00, sofern du es nicht änderst).
@@ -482,14 +480,13 @@ Release-Schlüssel, der Kommandozeile und der Wiederherstellung, steht in der
 
 Die Online-Installation läuft unter Linux mit systemd automatisch (wenn das Dienstkonto die
 Programmdatei ersetzen darf). Anderswo, etwa unter Windows, lädt Kalzit die Version herunter, prüft
-sie und zeigt den Befehl, den du bei gestopptem Kalzit ausführst (`kalzit update apply`); der
-nächste Start prüft sich selbst und kehrt von selbst zurück, wenn er nicht gesund ist. In einem
+sie und zeigt den Befehl, den du bei gestopptem Kalzit ausführst (`kalzit update apply`); beim nächsten Start prüft sich Kalzit selbst und kehrt von selbst zur vorigen Version zurück, wenn es nicht gesund ist. In einem
 Container aktualisierst du das Image.
 
 ### Offline
 
 Für Server ohne Internetzugang: Lade das `.kalzit-update`-Paket aus dem GitHub-Release von
-`MouseWerk/Kalzit` herunter, bring es hinüber und zieh es auf die Seite Updates. Es wird geprüft
+`Kalzit-dev/Kalzit` herunter, bring es hinüber und zieh es auf die Seite Updates. Es wird geprüft
 (Ed25519 gegen den eingebauten Schlüssel, die Version muss neuer sein) und dann wie ein
 Online-Update installiert.
 
@@ -507,7 +504,32 @@ Online-Update installiert.
   (**Erfolgreich**, **Zurückgesetzt** oder **Abgebrochen, nichts geändert**). **Zu dieser Version
   zurückkehren** stellt eine behaltene frühere Version wieder her; hat sich das Datenbankschema
   seitdem geändert, ersetzt die Sicherung, die beim Verlassen dieser Version entstand, die
-  Datenbank, und spätere Änderungen gehen verloren, wonach Kalzit vorher fragt. Auf der
+  Datenbank, und spätere Änderungen gehen verloren; Kalzit fragt vorher nach. Auf der
   Kommandozeile `kalzit update rollback <version>` bei gestopptem Kalzit.
 - Sichere den Secrets-Schlüssel zusammen mit der Datenbank; siehe
   [Sichern und wiederherstellen](backup.md).
+
+## Über Kalzit
+
+**Hilfe** > **Über Kalzit** steht jeder angemeldeten Person offen; Server-Admins finden die Seite
+auch am Ende von **Verwaltung** > **Server**. Sie zeigt:
+
+- Die Version und das Datum des Builds; Server-Admins sehen auch den Build (Commit) und in einer
+  Zeile den Update-Zustand mit **Zu den Updates**. Die Seite liest diesen Zustand nur: Suchen und
+  Installieren bleiben unter [Updates](#updates), und das Öffnen der Seite schickt nichts nach
+  außen.
+- **Versionshinweise** dieser und der früheren Versionen. Sie sind Teil von Kalzit und brauchen
+  kein Internet; die Zusammenfassung dieser Version steht offen, **Verbessert** und **Behoben**
+  öffnen sich mit einem Klick.
+- **Diese Installation**: dein Browser und die Oberfläche (Sprache und Darstellung). Server-Admins sehen
+  auch das System des Servers, Kalzits eigene Datenbank und wo der Datenordner festgelegt ist
+  (Standardort, `kalzit.toml` oder die Umgebung). Der Pfad selbst steht nie auf der Seite.
+- **Hilfe und Links**: das eingebaute Handbuch, die Website, der Quellcode, **Problem melden** und
+  **Sicherheitslücke melden**.
+- **Lizenz** (AGPL-3.0) mit dem, was sie von dir verlangt, und die Pakete der Drittanbieter mit
+  Suche.
+
+**Für Fehlerbericht kopieren** legt einen kurzen englischen Text in die Zwischenablage: die
+Version, was du von dieser Installation siehst, deinen Browser und den Pfad der Seite. **Was
+kopiert wird** zeigt den Text vorher. Kalzit sendet nichts; füge ihn selbst in deinen Bericht ein.
+Er enthält nie die Adresse des Servers, Pfade, Namen oder Einstellungen.

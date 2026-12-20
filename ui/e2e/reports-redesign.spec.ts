@@ -1,0 +1,178 @@
+import { join } from "node:path";
+import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
+import { t } from "./support/i18n";
+import { enableSwitches } from "./support/switches";
+import { expect, signInOwner, test } from "./support/test";
+
+/**
+ * The rebuilt reports (board Redesign089), behind the reports switch until the area is done:
+ * the list with five columns, the state as a word by the name and the problem in the row
+ * (frame 3, D1), and its states (frame 8).
+ */
+
+let owner: Api;
+
+test.beforeAll(async () => {
+  owner = await Api.owner();
+});
+
+test.afterAll(async () => {
+  await owner.dispose();
+});
+
+async function salesDashboard(title: string): Promise<string> {
+  const sourceId = await owner.createSqliteSource(
+    unique("Berichte Verkauf"),
+    join(fixturesDir(), "sales.db"),
+  );
+  return owner.createDashboard(regionDashboard(title, sourceId));
+}
+
+async function createReport(name: string, dashboardId: string, userId: string): Promise<string> {
+  const answer = await owner.context.post(`/api/orgs/${owner.orgId}/reports`, {
+    data: {
+      name,
+      dashboardId,
+      schedule: { kind: "daily", time: "06:30" },
+      timeZone: "Europe/Berlin",
+      formats: ["pdf"],
+      language: "en",
+      recipients: [{ userId }],
+    },
+  });
+  expect(answer.status()).toBe(201);
+  return ((await answer.json()) as { id: string }).id;
+}
+
+test("the list shows five columns, the content under the name and a pause as a word", async ({
+  page,
+}) => {
+  const title = unique("Lagerbestand");
+  const dashboardId = await salesDashboard(title);
+  const recipient = await owner.createMember(unique("Rita Liste"), "viewer");
+  const name = unique("Lager täglich");
+  await createReport(name, dashboardId, recipient.id);
+  await enableSwitches(page, "reports");
+  await signInOwner(page);
+  await page.goto("/reports");
+
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText([
+    t("reports.list.col.report"),
+    t("reports.col.schedule"),
+    t("reports.col.recipients"),
+    t("reports.col.next"),
+    t("reports.col.last"),
+    t("reports.col.actions"),
+  ]);
+  const row = page.getByRole("row").filter({ has: page.getByRole("link", { name }) });
+  await expect(row).toContainText(
+    `${title} · ${t("reports.list.whole")} · PDF · ${t("reports.list.byYou")}`,
+  );
+  await expect(row).toContainText(t("reports.schedule.dailyAt", { time: "06:30" }));
+
+  // Pausing from the row menu: the state is a word next to the name.
+  await page.getByRole("button", { name: t("reports.menu.label", { name }) }).click();
+  await page.getByRole("menuitem", { name: t("reports.menu.pause") }).click();
+  await expect(row.getByText(t("reports.state.paused"))).toBeVisible();
+
+  // The filters are one choice; search narrows the list down to nothing with one line.
+  await page.getByRole("radio", { name: new RegExp(t("reports.filter.mine")) }).click();
+  await expect(page).toHaveURL(/filter=mine/);
+  await expect(row).toBeVisible();
+  await page.getByRole("searchbox", { name: t("reports.search") }).fill("zzz-nothing");
+  await expect(page.getByText(t("reports.noMatch"))).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("without the switch the list stays as it was", async ({ page }) => {
+  await signInOwner(page);
+  await page.goto("/reports");
+  await expect(page.getByRole("heading", { level: 1, name: t("reports.title") })).toBeVisible();
+  await expect(page.getByRole("radio", { name: new RegExp(t("reports.filter.mine")) })).toHaveCount(
+    0,
+  );
+});
+
+test("the editor: one form, the report as a sentence, the save bar and the question on leaving", async ({
+  page,
+}) => {
+  const title = unique("Umsatz nach Region");
+  const dashboardId = await salesDashboard(title);
+  const recipient = await owner.createMember(unique("Rita Editor"), "viewer");
+  await enableSwitches(page, "reports");
+  await signInOwner(page);
+  await page.goto(`/reports/new?dashboard=${dashboardId}`);
+
+  const bar = page.getByRole("region", { name: t("common.saveBar.label"), exact: true });
+  const create = bar.getByRole("button", { name: t("reports.editor.create") });
+  await expect(create).toBeVisible();
+  const name = unique("Wochenumsatz");
+  await page.getByLabel(t("reports.name"), { exact: true }).fill(name);
+  const add = page.getByLabel(t("reports.recipients.add"), { exact: true });
+  await add.fill(recipient.name);
+  await add.press("Enter");
+  const side = page.getByRole("complementary", { name: t("reports.editor.arrives") });
+  await expect(side).toContainText(title);
+  await expect(side).toContainText("1 recipient");
+  await create.click();
+  await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+
+  // A change brings the bar back with what is changed; leaving the report asks first (the
+  // report's own tabs keep the change, see the preview test below).
+  await page.getByLabel(t("reports.description"), { exact: true }).fill("Für die Runde am Montag");
+  await expect(bar).toContainText("1 unsaved change: Description.");
+  await page
+    .getByRole("link", { name: t("reports.title"), exact: true })
+    .first()
+    .click();
+  const question = page.getByRole("dialog", { name: t("dashboards.leave.title") });
+  await expect(question).toBeVisible();
+  await question.getByRole("button", { name: t("common.dialog.cancel") }).click();
+  await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
+  await bar.getByRole("button", { name: t("common.saveBar.save") }).click();
+  await expect(bar).toHaveCount(0);
+  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  await expect(page).toHaveURL(/\/runs$/);
+});
+
+test("the preview is a tab with the PDF on the page, and the runs keep the form's changes", async ({
+  page,
+}) => {
+  const title = unique("Umsatz Vorschau");
+  const dashboardId = await salesDashboard(title);
+  const recipient = await owner.createMember(unique("Rita Vorschau"), "viewer");
+  const name = unique("Wochenumsatz Vorschau");
+  const reportId = await createReport(name, dashboardId, recipient.id);
+  await enableSwitches(page, "reports");
+  await signInOwner(page);
+  await page.goto(`/reports/${reportId}`);
+
+  // A change in the form, then the preview: it draws the change and says so.
+  await page.getByLabel(t("reports.description"), { exact: true }).fill("Mit Vorschau");
+  await page.getByRole("link", { name: t("reports.preview"), exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/reports/${reportId}/preview$`));
+  await expect(page.getByText(t("reports.previewPage.changed"))).toBeVisible();
+  const frame = page.locator("iframe.report-preview-page__frame");
+  await expect(frame).toHaveAttribute("src", /^blob:/);
+  await expect(page.getByText(/Nothing was sent\./)).toBeVisible();
+  await expect(page.getByRole("link", { name: t("reports.preview.open") })).toBeVisible();
+
+  // The runs: none yet; the change is still in the form when coming back.
+  await page.getByRole("link", { name: t("reports.tab.runs"), exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/reports/${reportId}/runs$`));
+  await expect(page.getByText(t("reports.runs.none"), { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: t("reports.tab.settings"), exact: true }).click();
+  await expect(page.getByLabel(t("reports.description"), { exact: true })).toHaveValue(
+    "Mit Vorschau",
+  );
+
+  // Leaving the report asks first.
+  await page
+    .getByRole("link", { name: t("reports.title"), exact: true })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog", { name: t("dashboards.leave.title") })).toBeVisible();
+});

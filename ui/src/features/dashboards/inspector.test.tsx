@@ -208,11 +208,16 @@ describe("selecting a panel while editing", () => {
       window.dispatchEvent(pointer("pointermove", { x: 120, buttons: 1 }));
     });
     expect(card.className).toContain("panel-card--dragging");
+    // Its stand-in names the panel, and nothing else of it is drawn there.
+    const placeholder = document.querySelector(".dash-placeholder");
+    expect(placeholder?.textContent).toBe("Orders");
+    expect(placeholder?.getAttribute("aria-hidden")).toBe("true");
     // The button is up without a pointerup: the drag ends as a cancel.
     act(() => {
       window.dispatchEvent(pointer("pointermove", { x: 130, buttons: 0 }));
     });
     expect(card.className).not.toContain("panel-card--dragging");
+    expect(document.querySelector(".dash-placeholder")).toBeNull();
     // Its listeners are gone: a later move with a button held starts nothing.
     act(() => {
       window.dispatchEvent(pointer("pointermove", { x: 300, buttons: 1 }));
