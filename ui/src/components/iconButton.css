@@ -36,6 +36,13 @@
     min-width: auto;
   }
 
+  /* On touch the menu half is as wide as the touch target too (D6). */
+  @media (pointer: coarse) {
+    .split-control__menu {
+      min-width: var(--size-tap);
+    }
+  }
+
   /*
    * Menus of a toolbar or the sidebar: drawn in the window next to their button (placeMenu). The
    * anchor around the button is a menu anchor like every other (menu.css); areas place it by its
