@@ -67,6 +67,69 @@ test("Verwaltung: level switch, sections by rights and earlier addresses", {
   }
 });
 
+// An editor reads the members without managing them (owner decision of 2026-12-19, #618 review
+// L6): an entry of its own in the main navigation, the read page with no invite, edit or remove
+// actions, and the server refusing those writes; no trail leads into Verwaltung.
+test("an editor with users:read opens Members to read from the navigation", {
+  tag: "@smoke",
+}, async ({ page }) => {
+  const owner = await Api.owner();
+  const editor = await owner.createMember(unique("Edda Reader"), "editor");
+  const viewer = await owner.createMember(unique("Vito Reader"), "viewer");
+  await owner.dispose();
+
+  await signIn(page, editor.email, editor.password);
+  const nav = page.getByRole("navigation", { name: t("nav.label") });
+  await expect(nav.getByRole("link", { name: t("admin.nav"), exact: true })).toHaveCount(0);
+  await nav.getByRole("link", { name: t("nav.members"), exact: true }).click();
+  await expect(page).toHaveURL(/\/members$/);
+  const main = page.locator("#main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: t("admin.members.title") }),
+  ).toBeVisible();
+  await expect(main.getByText(viewer.email)).toBeVisible();
+  // Read-only: nothing to invite, add, change or remove.
+  for (const action of ["admin.members.add", "admin.invitations.invite"]) {
+    await expect(main.getByRole("button", { name: t(action) })).toHaveCount(0);
+  }
+  await expect(
+    main.getByRole("button", { name: t("admin.members.removeNamed", { name: viewer.name }) }),
+  ).toHaveCount(0);
+  await expect(main.getByRole("combobox")).toHaveCount(0);
+  // Teams to read, as the second tab.
+  await main.getByRole("link", { name: t("admin.teams.title"), exact: true }).click();
+  await expect(page).toHaveURL(/\/teams$/);
+  // The administration's address of Members leads to the read page.
+  await page.goto("/admin/org/members");
+  await expect(page).toHaveURL(/\/members$/);
+  // A section of Verwaltung says "No access", with no trail into Verwaltung.
+  await page.goto("/admin/org/roles");
+  await expect(page.getByText(t("admin.forbidden.title"))).toBeVisible();
+  await expect(page.getByRole("navigation", { name: t("shell.breadcrumbs") })).toHaveCount(0);
+
+  // The server refuses the writes the page does not offer.
+  const api = await Api.signIn(editor.email, editor.password);
+  try {
+    const invite = await api.context.post(`/api/orgs/${api.orgId}/invitations`, {
+      data: { email: `${unique("nobody")}@kalzit.test`, role: "viewer" },
+    });
+    expect(invite.status()).toBe(403);
+    const change = await api.context.patch(`/api/orgs/${api.orgId}/members/${viewer.id}`, {
+      data: { role: "editor" },
+    });
+    expect(change.status()).toBe(403);
+    const remove = await api.context.delete(`/api/orgs/${api.orgId}/members/${viewer.id}`);
+    expect(remove.status()).toBe(403);
+  } finally {
+    await api.dispose();
+  }
+
+  // A viewer does not read the members: no entry.
+  await page.context().clearCookies();
+  await signIn(page, viewer.email, viewer.password);
+  await expect(nav.getByRole("link", { name: t("nav.members"), exact: true })).toHaveCount(0);
+});
+
 /** A box as the page lays it out, and the box its focus ring takes (outline width and offset). */
 async function boxes(page: Page, selector: string) {
   return page
