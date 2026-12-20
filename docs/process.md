@@ -146,7 +146,7 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   only when asked (`--msi`). A merge needs the gate only. The gate also runs the security audit
   when a lock file changes.
 - **Failures.** A failed job runs once more, only to diagnose; the status stays failure. Tests
-  that failed and then passed on rerun go to `C:/Users/klein/kz-ci/flaky.log` and the run's
+  that failed and then passed on rerun go to the flaky log in the local CI working folder (outside the repository) and the run's
   summary, which lists those that needed it more than twice in 7 days: they need a root-cause
   fix. A full-suite failure on `main` is bisected to the merge that caused it and reverted
   through a pull request; an intermittent one (every failed job passed on its rerun) is
