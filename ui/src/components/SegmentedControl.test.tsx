@@ -161,6 +161,46 @@ describe("SegmentedControl", () => {
     vi.unstubAllGlobals();
   });
 
+  it("becomes a select on a phone also where its cell squeezes it to the room: its parts' width counts", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("room") ? 292 : 0;
+    });
+    // The box is as wide as the room (a grid cell shrinks it), the parts need 294 px.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return new DOMRect(0, 0, this.classList.contains("segmented-control") ? 292 : 0, 32);
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("segmented-control") ? 294 : 0;
+    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    render(
+      <div className="room">
+        <Harness onChange={vi.fn()} />
+      </div>,
+    );
+    expect(screen.getByRole("combobox", { name: "Farbschema" })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("keeps a tab stop when the chosen part cannot be chosen: the first one that can", () => {
     render(
       <SegmentedControl
