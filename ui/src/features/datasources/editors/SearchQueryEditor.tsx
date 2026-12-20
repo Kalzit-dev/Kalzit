@@ -320,7 +320,7 @@ export function SearchQueryEditor({
         </div>
       )}
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())}{" "}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
         {t(
           mode === "lucene"
             ? "datasources.editor.search.luceneHint"

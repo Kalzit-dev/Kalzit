@@ -1,13 +1,5 @@
 import { type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import type { StepKind } from "../../../analysis/steps";
 import { isRecord } from "../../../api/client";
 import type { GraphSet } from "../../../api/generated/shapes";
@@ -77,6 +69,7 @@ import {
 import { publishHeldInspect } from "./inspectStore";
 import { heldFromLink, showHeld } from "./linkState";
 import "./held.css";
+import { usePhone } from "../../../styles/breakpoints";
 import type { SavedHeld } from "../viewState";
 
 /** At most this many levels (D8). */
@@ -93,23 +86,6 @@ const MAX_EDGES = 100_000;
 /** On phones (the narrow layout) a quarter of the nodes and edges (D13). */
 export const PHONE_NODES = 5_000;
 export const PHONE_EDGES = 25_000;
-const PHONE_QUERY = "(width <= 48rem)";
-
-function subscribePhone(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== "function") return () => undefined;
-  const query = window.matchMedia(PHONE_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function isPhone(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
-}
-
-/** True on the narrow layout of phones. */
-function usePhone(): boolean {
-  return useSyncExternalStore(subscribePhone, isPhone);
-}
 
 function isDefaultLevels(levels: readonly GroupLevel[]): boolean {
   return levels.length === 1 && levels[0]?.by === "label";

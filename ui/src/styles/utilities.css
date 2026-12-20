@@ -22,6 +22,55 @@
   }
 
   /*
+   * Form fields on touch (phone audit D6): 16 px text, so iOS Safari does not zoom the page in
+   * when a field gets the focus. Here, so no area's smaller field text can undo it. Buttons,
+   * check boxes and the like are no text fields and keep their size.
+   */
+  @media (pointer: coarse) {
+    input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="color"],
+        [type="file"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"],
+        [type="hidden"]
+      ),
+    textarea,
+    select,
+    [contenteditable="true"],
+    [contenteditable=""] {
+      font-size: var(--font-size-field);
+    }
+  }
+
+  /*
+   * Keyboard hints (phone audit D10): key caps and sentences that only explain a shortcut, left
+   * out on a touch screen without a mouse or trackpad, where those keys do not exist. Where a
+   * sentence says more than the shortcut, only its shortcut part carries the class. A touch
+   * laptop with a mouse keeps them.
+   */
+  @media (pointer: coarse) and (hover: none) {
+    .keyboard-only {
+      display: none;
+    }
+  }
+
+  /* The counterpart: a short sentence without keys, shown only where the keyboard hints are not. */
+  .touch-only {
+    display: none;
+  }
+
+  @media (pointer: coarse) and (hover: none) {
+    .touch-only {
+      display: revert;
+    }
+  }
+
+  /*
    * A small drawing that is a control (a chip's remove mark, a badge in a title bar) keeps its
    * size and still takes a pointer target of at least 24 px (WCAG 2.2, 2.5.8): a transparent
    * frame around it, pulled back by the same margin, so nothing around it moves. The focus ring

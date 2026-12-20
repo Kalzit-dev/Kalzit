@@ -9,6 +9,7 @@
   "explore.noDatasources.add": "Datenquelle hinzufügen",
   "explore.datasource": "Datenquelle",
   "explore.hint": "Schreibe eine Abfrage und führe sie mit {keys} aus. Das Ergebnis erscheint hier in einer passenden Visualisierung.",
+  "explore.hintTouch": "Schreibe eine Abfrage und führe sie aus. Das Ergebnis erscheint hier in einer passenden Visualisierung.",
   "explore.result": "Ergebnis",
   "explore.tab.logs": "Logs",
   "explore.tab.result": "Ergebnis",

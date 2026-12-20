@@ -6,6 +6,7 @@ import type { BackupRun, BackupsView } from "../../src/features/settings/backups
 import type { MailView } from "../../src/features/settings/mailApi";
 import { checkoutTrace, searchFrame, TRACE_ID } from "../../src/panels/trace/test/fixture";
 import { type Language, t } from "../support/i18n";
+import { chooseTab } from "../support/tabs";
 import { expect } from "../support/test";
 import { panelAction, startEditing } from "../support/ui";
 import type { SweepPage } from "./pages";
@@ -389,9 +390,11 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
     ready: async (page, _world, language) => {
       await traceWaterfall(page, language);
       const detail = page.getByRole("complementary", { name: t("traces.span", {}, language) });
-      await detail
-        .getByRole("tab", { name: new RegExp(t("traces.tab.events", {}, language)) })
-        .click();
+      await chooseTab(
+        detail,
+        t("traces.span", {}, language),
+        new RegExp(t("traces.tab.events", {}, language)),
+      );
       await expect(detail.getByText("connect timeout")).toBeVisible();
     },
   },

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { readPreference, writePreference } from "../lib/storage";
 import { matchesShortcut } from "../shortcuts/registry";
+import { WIDE_QUERY } from "../styles/breakpoints";
 
 /** "true" while the sidebar is collapsed to the icon rail; absent or anything else is expanded. */
 export const SIDEBAR_STORAGE_KEY = "kalzit.sidebar.collapsed";
@@ -14,9 +15,6 @@ export const SIDEBAR_MAX_WIDTH = 384;
 export const SIDEBAR_SNAP_WIDTH = 128;
 /** JSON object of navigation entry path to true (expanded) or false (collapsed by the user). */
 export const NAV_GROUPS_STORAGE_KEY = "kalzit.sidebar.groups";
-
-/** Above this width the sidebar is a column that can collapse; below it, a drawer. */
-export const WIDE_QUERY = "(width > 48rem)";
 
 export function readCollapsed(): boolean {
   return readPreference(SIDEBAR_STORAGE_KEY) === "true";

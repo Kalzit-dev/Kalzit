@@ -19,7 +19,7 @@
    * room left in the window; the page's heading keeps its own height and Explore takes the rest.
    * Taller content grows the page and the main area scrolls, as before.
    */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .shell__main:has(> .shell__content > .page > .explore) {
       display: flex;
       flex-direction: column;
@@ -277,7 +277,7 @@
    * takes the room below the schema's bar and notes, beside the chosen label's details. On a
    * phone it keeps its own height above the details.
    */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .explore__panel > .pattern-schema:not([data-sizing="content"]) {
       display: flex;
       flex-direction: column;
@@ -296,7 +296,7 @@
   }
 
   /* Phone: the natural height, up to one screen; the page scrolls past it. */
-  @media screen and (width <= 48rem) {
+  @media screen and (width < 48rem) {
     .explore__panel:has(
         > .panel-content[data-sizing="content"],
         > :is(
@@ -318,7 +318,7 @@
    * result's box keeps to its content within that room; the column down to the table's own
    * scroller shrinks with it, so the table renders only the rows in view and scrolls inside.
    */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .explore__panels:has(
         > .explore__panel:not([hidden]) > .panel-content[data-sizing="content"],
         > .explore__panel:not([hidden])

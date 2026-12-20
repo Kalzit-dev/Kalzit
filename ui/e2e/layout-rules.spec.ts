@@ -41,14 +41,14 @@ const SMOKE = new Set(["home", "dashboards", "data sources", "members", "organiz
 /**
  * The marks a page has to show at a width, so a mark that went missing fails instead of letting
  * its rules pass with nothing to judge: the dashboard's panels, and in edit mode with a panel
- * selected the inspector's drawer, which lies over the canvas on wide screens (above 48rem,
+ * selected the inspector's drawer, which lies over the canvas on wide screens (from 48rem,
  * WIDE_QUERY in src/shell/sidebarState.ts).
  */
 const WIDE_PX = 768;
 const MUST_MEASURE: Readonly<Record<string, (width: number) => readonly MeasuredKind[]>> = {
   dashboard: () => ["panel"],
   "dashboard editing, panel selected": (width) =>
-    width > WIDE_PX ? ["panel", "sheet"] : ["panel"],
+    width >= WIDE_PX ? ["panel", "sheet"] : ["panel"],
 };
 
 /** Settled: two measurements, a frame apart, agree. At most this many tries, 100 ms apart. */

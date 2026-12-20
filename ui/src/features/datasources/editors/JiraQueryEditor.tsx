@@ -269,7 +269,8 @@ export function JiraQueryEditor({
         {...(onRun === undefined ? {} : { onRun })}
       />
       <Hint id={`${id}-hint`}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("jira.editor.hint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("jira.editor.hint")}
         {schemaResult.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </Hint>
       {value.result === "links" ? (

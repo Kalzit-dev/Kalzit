@@ -191,7 +191,7 @@ export function TopBar({
         >
           <Icon name="search" />
           <span className="top-bar__search-label">{t("shell.top.searchPlaceholder")}</span>
-          <span className="top-bar__search-key" aria-hidden="true">
+          <span className="top-bar__search-key keyboard-only" aria-hidden="true">
             <Keys id="palette.key" />
           </span>
         </button>

@@ -39,7 +39,14 @@ export function PluginId({ id, muted = false }: { id: string; muted?: boolean })
   );
 }
 
-/** A table that scrolls sideways when the card is narrower than its columns (the kit's box). */
+/** The name cell of a row in a stacking plugin table, as `STACK_ROLES` spells out the others. */
+export const ROW_HEADER = { role: "rowheader" } as const;
+
+/**
+ * The box of a plugin table (the kit's TableScroll). A card narrower than the table's columns
+ * shows each row as a small card of lines instead (`plugins-table--stack`), so the table does not
+ * scroll sideways inside the scrolling page; the box still scrolls when a single value is wider.
+ */
 export function TableScroll({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="plugins-table-wrap">

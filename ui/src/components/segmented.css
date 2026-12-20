@@ -30,6 +30,7 @@
   }
 
   .segmented-control__option {
+    min-width: var(--size-tap);
     min-height: var(--control-height);
     padding: 0 var(--space-3);
     border: 0;
@@ -51,7 +52,7 @@
 
   /* The small size for a dense toolbar, as small buttons: a shorter part in smaller text. */
   .segmented-control--small .segmented-control__option {
-    min-height: calc(var(--control-height) - var(--space-2));
+    min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
     padding: 0 var(--space-2);
     font-size: var(--font-size-sm);
   }
@@ -96,5 +97,47 @@
       background: Highlight;
       color: HighlightText;
     }
+  }
+
+  /* The control's own cell for the group and its select: no box of its own on a wide screen. */
+  .segmented-fit {
+    display: contents;
+  }
+
+  /*
+   * Phones (phone audit D1): a group that does not fit on one line is one select instead
+   * (SegmentedControl.tsx). The group keeps its width, so it is measured as before and comes back
+   * once it fits, but no height, and nobody sees or reaches it.
+   */
+  @media (width < 48rem) {
+    .segmented-control[data-collapsed] {
+      height: 0;
+      min-height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+  }
+
+  /*
+   * While the group is a select, the cell is a one-column grid: the hidden group above (at its own
+   * width, so it is measured as a row) and the select below at the cell's whole width, also in a
+   * flex row.
+   */
+  @media (width < 48rem) {
+    .segmented-fit[data-collapsed] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+    }
+
+    .segmented-fit[data-collapsed] > .segmented-control {
+      justify-self: start;
+    }
+  }
+
+  /* The select a phone shows instead: the grid stretches it to the group's room. */
+  .segmented-select {
+    display: grid;
+    min-width: 0;
   }
 }

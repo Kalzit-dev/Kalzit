@@ -980,7 +980,7 @@
    * On phones and narrow windows every field of the toolbar takes the whole width, one under the
    * other, and "Alle testen" joins them as the last row (UIP-18).
    */
-  @media (max-width: 47.99rem) {
+  @media (width < 48rem) {
     .ds-toolbar > :is(.list-toolbar__search, .labelled-select, .list-toolbar__end) {
       flex: 1 1 100%;
       max-width: none;
@@ -1088,14 +1088,17 @@
   /*
    * Fixed columns (UIP-2): the table is as wide as its frame, the name column takes what the
    * others leave, and a long name or path is cut with its whole text in the title. With the side
-   * panel open the columns keep a least width and the frame scrolls instead.
+   * panel open the columns keep a least width and the frame scrolls instead; on a phone the rows
+   * stack, with the panel open as well (phone audit M-5).
    */
   .ds-table {
     table-layout: fixed;
   }
 
-  .ds-layout--drawer .ds-table {
-    min-width: calc(var(--size-form) + var(--size-field));
+  @media (width >= 48rem) {
+    .ds-layout--drawer .ds-table {
+      min-width: calc(var(--size-form) + var(--size-field));
+    }
   }
 
   .ds-table__col-check {

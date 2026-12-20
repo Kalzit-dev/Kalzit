@@ -294,7 +294,7 @@ describe("editing a panel from the normal view", () => {
   it("keeps only Save beside More on a phone, with Discard in More", async () => {
     // A phone-width window: the editor's narrow query matches (and the shell's wide one not).
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(max-width: 48rem)",
+      matches: query === "(width < 48rem)",
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,

@@ -1266,6 +1266,33 @@
   }
 
   /*
+   * Touch (phone audit D6): when the main pointer is a finger, every control is at least 44 px
+   * high and every target at least 44 px in both directions, whatever the density or the font
+   * size; a narrow desktop window keeps the desktop sizes. --size-tap is the least size of a
+   * control that does not take the control height (a tab, a small button, a breadcrumb); it is
+   * nothing with a mouse. Form fields get 16 px text, so iOS does not zoom in when one gets the
+   * focus (the page may still be zoomed by hand: no maximum-scale).
+   */
+  :root,
+  [data-density] {
+    --size-tap: 0rem;
+    --font-size-field: max(1rem, 16px);
+  }
+
+  @media (pointer: coarse) {
+    :root,
+    [data-density] {
+      --control-height: var(--size-touch-target);
+      --size-target-min: var(--size-touch-target);
+      --size-tap: var(--size-touch-target);
+      /* The sign-in pages' fields and main buttons (42 px on a phone) reach it too. */
+      --size-access-field: var(--size-touch-target);
+      /* The smallest text (counts, mono tags) is 12 px on touch, as the smallest readable (M-22). */
+      --font-size-2xs: var(--font-size-xs);
+    }
+  }
+
+  /*
    * Base font size: body text is 14 px at 100 %; the root scales so that every rem follows, as the
    * browser's own text zoom does (which still applies on top).
    */
@@ -1314,6 +1341,14 @@
     --size-logo-tile: 2.5rem;
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
+  }
+
+  /* On touch the swatches' 44 px targets stand side by side instead of overlapping (D6). */
+  @media (pointer: coarse) {
+    :root,
+    [data-density] {
+      --space-swatch-squeeze: 0rem;
+    }
   }
 }
 

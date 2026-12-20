@@ -11,6 +11,7 @@ import { imageUrl, resolveLink } from "./content";
 import type { Block, CalloutKind, Inline } from "./markdown";
 import { plainText } from "./markdown";
 import "./handbook.css";
+import { STACK_ROLES } from "../components/stackTable";
 
 /**
  * A handbook page drawn from its Markdown tree (src/handbook/markdown.ts) as React elements, never
@@ -370,6 +371,8 @@ export function Blocks({
             <Blocks blocks={block.children} context={context} />
           </Callout>
         );
+      // The roles are spelled out: on a phone a two-column table stacks (its display changes), and
+      // some browsers then drop the implicit table semantics (stackTable.ts).
       case "table":
         return (
           <section
@@ -381,24 +384,24 @@ export function Blocks({
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table scrolls in its frame
             tabIndex={0}
           >
-            <table>
-              <thead>
-                <tr>
+            <table {...STACK_ROLES.table}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
                   {block.head.map((cell, n) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                    <th key={n} scope="col">
+                    <th key={n} scope="col" {...STACK_ROLES.columnheader}>
                       <InlineNodes nodes={cell} context={context} />
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody {...STACK_ROLES.rowgroup}>
                 {block.rows.map((row, r) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
-                  <tr key={r}>
+                  <tr key={r} {...STACK_ROLES.row}>
                     {block.head.map((_, c) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                      <td key={c}>
+                      <td key={c} {...STACK_ROLES.cell}>
                         <InlineNodes nodes={row[c] ?? []} context={context} />
                       </td>
                     ))}

@@ -195,7 +195,8 @@ export function GraphiteQueryEditor({
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.graphiteHint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.graphiteHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
       <MacroHelp macros={GRAPHITE_MACROS} lead="datasources.editor.promMacrosLead" />
@@ -230,7 +231,8 @@ export function RedisQueryEditor({
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.redisHint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.redisHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
       <MacroHelp macros={REDIS_MACROS} lead="datasources.editor.promMacrosLead" />

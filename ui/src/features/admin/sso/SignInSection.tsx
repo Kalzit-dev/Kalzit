@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
+import { useTabsFit } from "../../../components/Tabs";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { fetchOverview, type Requirement, securityKeys } from "../../security/api";
 import { SectionActions } from "../../settings/SectionActions";
@@ -78,6 +79,12 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
     });
   }
 
+  const fit = useTabsFit({
+    label: t("sso.tabs"),
+    value: tab,
+    items: SIGN_IN_TABS.map((name) => ({ key: name, label: t(TAB_LABEL[name]) })),
+    onChange: (key) => choose(key as (typeof SIGN_IN_TABS)[number]),
+  });
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     const index = SIGN_IN_TABS.indexOf(tab);
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -138,7 +145,13 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
           </Button>
         )}
       </SectionActions>
-      <div className="tabs" role="tablist" aria-label={t("sso.tabs")} onKeyDown={onTabKey}>
+      <div
+        className="tabs"
+        role="tablist"
+        aria-label={t("sso.tabs")}
+        onKeyDown={onTabKey}
+        {...fit.row}
+      >
         {SIGN_IN_TABS.map((name) => (
           <button
             key={name}
@@ -156,6 +169,7 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
           </button>
         ))}
       </div>
+      {fit.select}
       {tab === "providers" ? (
         <dl className="sso-strip">
           <div className="sso-strip__cell">

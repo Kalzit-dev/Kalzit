@@ -31,7 +31,7 @@
   }
 
   /* Next to the sidebar the shell moves the stack over the content (shellUx.css). */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .toaster {
       inset-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
       padding-inline: var(--space-4);
@@ -58,7 +58,7 @@
   }
 
   /* On a phone every toast takes the full width between the margins. */
-  @media screen and (width <= 48rem) {
+  @media screen and (width < 48rem) {
     .toast {
       width: 100%;
     }

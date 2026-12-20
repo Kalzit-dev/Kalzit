@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "../styles/breakpoints";
 import { SegmentedControl } from "./SegmentedControl";
 
 const THEMES = [
@@ -101,6 +102,99 @@ describe("SegmentedControl", () => {
     room = 400;
     resized();
     expect(group?.hasAttribute("data-stacked")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("becomes one select on a phone where its row does not fit, and a row again where it does", async () => {
+    let room = 200;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("room") ? room : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const width = this.hasAttribute("data-stacked") ? room : 320;
+      return new DOMRect(0, 0, this.classList.contains("segmented-control") ? width : 0, 32);
+    });
+    // The group's observer and the select's: a resize calls them all.
+    const observers: ((entries: ResizeObserverEntry[]) => void)[] = [];
+    const resized = () => {
+      for (const callback of observers) callback([]);
+    };
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: ResizeObserverEntry[]) => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const onChange = vi.fn();
+    const { container } = render(
+      <div className="room">
+        <Harness onChange={onChange} />
+      </div>,
+    );
+    const group = container.querySelector(".segmented-control");
+    expect(group?.hasAttribute("data-collapsed")).toBe(true);
+    const select = screen.getByRole("combobox", { name: "Farbschema" });
+    expect(select.textContent).toContain("Hell");
+    await userEvent.click(select);
+    await userEvent.click(screen.getByRole("option", { name: "Dunkel" }));
+    expect(onChange).toHaveBeenCalledWith("dark");
+    // Room for the row again: the parts come back and the select goes.
+    room = 400;
+    act(() => resized());
+    expect(group?.hasAttribute("data-collapsed")).toBe(false);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("becomes a select on a phone also where its cell squeezes it to the room: its parts' width counts", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains("room") ? 292 : 0;
+    });
+    // Squeezed by its cell the box is as wide as the room; at its natural size (the width the
+    // check sets for its reading) the parts need 296 px.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!this.classList.contains("segmented-control")) return new DOMRect(0, 0, 0, 32);
+      return new DOMRect(0, 0, this.style.width === "max-content" ? 296 : 292, 32);
+    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    render(
+      <div className="room">
+        <Harness onChange={vi.fn()} />
+      </div>,
+    );
+    expect(screen.getByRole("combobox", { name: "Farbschema" })).toBeTruthy();
     vi.unstubAllGlobals();
   });
 

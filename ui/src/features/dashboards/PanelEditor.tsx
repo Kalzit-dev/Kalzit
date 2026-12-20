@@ -12,7 +12,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import type { ResultUse } from "../../analysis/AlgoOutcome";
@@ -115,6 +114,7 @@ import {
 } from "./usePanelResults";
 import "./panelEditor.css";
 import { isInsideSelectPopup, Select } from "../../components/Select";
+import { usePhone } from "../../styles/breakpoints";
 
 /** What the dashboard reads from the open editor when it is left another way than Discard. */
 export interface EditorSnapshot {
@@ -200,19 +200,6 @@ interface PanelEditorProps {
 }
 
 /** The panel without the link to a saved analysis (and a template's inputs with it). */
-const PHONE = "(max-width: 48rem)";
-
-/** True on a phone-width window: the editor from the view keeps only Save beside More there. */
-function usePhone(): boolean {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia?.(PHONE);
-      query?.addEventListener("change", notify);
-      return () => query?.removeEventListener("change", notify);
-    },
-    () => window.matchMedia?.(PHONE).matches ?? false,
-  );
-}
 
 function unlinked(panel: PanelModel): PanelModel {
   const {
@@ -2431,7 +2418,7 @@ const TargetEditor = memo(function TargetEditor({
           />
         ) : null}
         <div className="target__footer">
-          <span className="target__shortcut">
+          <span className="target__shortcut keyboard-only">
             <KeysInText
               text={t("dashboards.editor.runShortcut", { keys: KEYS_SLOT })}
               id="panelEditor.run"

@@ -510,7 +510,7 @@
   }
 
   /* Desktop: the result beside the template's inputs is as tall as the room; the inputs keep theirs. */
-  @media screen and (width > 48rem) {
+  @media screen and (width >= 48rem) {
     .analysis-template {
       align-items: stretch;
     }

@@ -1,5 +1,7 @@
-import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { PHONE_QUERY } from "../styles/breakpoints";
 import { WithTooltip } from "./IconButton";
+import { Select, textOf } from "./Select";
 import "./segmented.css";
 
 export interface SegmentedOption<V extends string> {
@@ -19,7 +21,8 @@ export interface SegmentedOption<V extends string> {
  * with a quiet fill and weight, never the accent. A `radiogroup` of radio buttons: the arrow keys
  * move and choose, Tab leaves the group. Where the row is wider than the room it stands in, the
  * parts become a full-width list, one under the other, instead of wrapping into a grid with an
- * empty cell. Name it with `label` or `labelledBy`.
+ * empty cell; on a phone they become one select with the chosen part instead (phone audit D1),
+ * which takes no more room than one control. Name it with `label` or `labelledBy`.
  */
 export function SegmentedControl<V extends string>({
   label,
@@ -58,7 +61,12 @@ export function SegmentedControl<V extends string>({
           options.findIndex((o) => o.disabled !== true),
         );
   // Keyed on the values, not the array: callers pass their options inline, a new array per render.
-  useStackWhenNarrow(groupRef, JSON.stringify(options.map((option) => option.value)));
+  // The chosen value is in the key too: the chosen part is drawn heavier, so a choice can widen
+  // the row without its cell changing size.
+  const narrow = useStackWhenNarrow(
+    groupRef,
+    JSON.stringify([value, options.map((option) => option.value)]),
+  );
 
   function move(from: number, step: 1 | -1) {
     for (let i = 1; i <= options.length; i += 1) {
@@ -84,7 +92,7 @@ export function SegmentedControl<V extends string>({
     }
   }
 
-  return (
+  const group = (
     <div
       ref={groupRef}
       className={[
@@ -98,6 +106,7 @@ export function SegmentedControl<V extends string>({
       aria-label={label}
       aria-labelledby={labelledBy}
       aria-disabled={disabled ? true : undefined}
+      data-collapsed={narrow === "phone" ? "" : undefined}
     >
       {options.map((option, index) => {
         const radio = (
@@ -134,6 +143,30 @@ export function SegmentedControl<V extends string>({
       })}
     </div>
   );
+  // One cell for the group and the select a phone shows instead (segmented.css): no box of its
+  // own while the group shows, the select below the hidden group while it does not fit.
+  return (
+    <div className="segmented-fit" data-collapsed={narrow === "phone" ? "" : undefined}>
+      {group}
+      {narrow !== "phone" ? null : (
+        <div className="segmented-select">
+          <Select
+            value={value}
+            disabled={disabled}
+            aria-label={label}
+            aria-labelledby={labelledBy}
+            onChange={(next) => onChange(next as V)}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value} disabled={option.disabled === true}>
+                {option.name ?? textOf(option.label)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** The inner width of an element: its content box, without padding. */
@@ -151,41 +184,59 @@ function roomOf(element: HTMLElement): number {
  * goes back to a row as soon as there is room again. Measured when the parent's size or the
  * loaded fonts change, and when the options change.
  *
- * The room is the parent's whole content width, so the parent must be the group's own cell: a
+ * The room is the whole content width of the cell around the control (the parent of its
+ * `segmented-fit` wrapper), so that cell must be the control's own: a
  * wrapper or grid cell with nothing else beside the group, which may shrink (`min-width: 0` in a
  * flex or grid row). A sibling beside it in the same parent would take room the check does not
  * see; in development that is reported in the console.
  */
-function useStackWhenNarrow(groupRef: { current: HTMLDivElement | null }, optionsKey: string) {
+function useStackWhenNarrow(
+  groupRef: { current: HTMLDivElement | null },
+  optionsKey: string,
+): "row" | "stacked" | "phone" {
+  const [narrow, setNarrow] = useState<"row" | "stacked" | "phone">("row");
   // biome-ignore lint/correctness/useExhaustiveDependencies: new options are measured anew
   useLayoutEffect(() => {
     const group = groupRef.current;
-    const parent = group?.parentElement;
-    if (group === null || group === undefined || parent === null || parent === undefined) {
+    const fit = group?.parentElement;
+    const parent = fit?.parentElement;
+    if (group === null || group === undefined || fit == null || parent == null) {
       return;
     }
-    if (import.meta.env.DEV && parent.childElementCount > 1) {
+    const others = [...parent.children].filter((child) => child !== fit);
+    if (import.meta.env.DEV && others.length > 0) {
       // biome-ignore lint/suspicious/noConsole: a note for developers only, never in a build
       console.warn(
         "SegmentedControl: its parent holds other elements too; wrap it in a cell of its own, so its width check sees the room it really has.",
         parent,
       );
     }
+    const phone = typeof window.matchMedia === "function" ? window.matchMedia(PHONE_QUERY) : null;
     const check = () => {
       group.removeAttribute("data-stacked");
+      // The row's own width, read at its natural size: a cell that squeezes the group would
+      // otherwise hide the parts it cuts off.
+      const width = group.style.width;
+      group.style.width = "max-content";
       const row = group.getBoundingClientRect().width;
-      if (row > roomOf(parent) + 0.5) {
+      group.style.width = width;
+      const cut = row > roomOf(parent) + 0.5;
+      if (cut) {
         group.setAttribute("data-stacked", "");
       }
+      setNarrow(!cut ? "row" : phone?.matches === true ? "phone" : "stacked");
     };
     check();
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
     observer?.observe(parent);
     const fonts = typeof document === "undefined" ? undefined : document.fonts;
     fonts?.addEventListener("loadingdone", check);
+    phone?.addEventListener("change", check);
     return () => {
       observer?.disconnect();
       fonts?.removeEventListener("loadingdone", check);
+      phone?.removeEventListener("change", check);
     };
   }, [groupRef, optionsKey]);
+  return narrow;
 }
