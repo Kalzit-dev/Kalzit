@@ -88,5 +88,6 @@
   "notFound.home": "Go to Home",
   "home.title": "Home",
   "home.welcome": "Welcome, {name}",
-  "errors.network_profile_unavailable": "The network profile cannot be used right now. Ask the server administrator."
+  "errors.network_profile_unavailable": "The network profile cannot be used right now. Ask the server administrator.",
+  "nav.members": "Members"
 }

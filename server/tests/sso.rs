@@ -1733,7 +1733,7 @@ async fn the_first_factor_needs_a_sign_in_again_at_the_provider() {
         status.body
     );
     assert_eq!(status.body["providerConfirmedUntil"], Value::Null);
-    let back = "/settings/account-security";
+    let back = "/account/security";
 
     // Started right after the sign-in, a provider that ignores `max_age` answers the time of that
     // sign-in: within the clock skew of the start, but not after the session's sign-in.

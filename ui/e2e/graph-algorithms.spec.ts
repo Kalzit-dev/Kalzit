@@ -4,7 +4,7 @@ import { seriousViolations } from "./support/axe";
 import { t } from "./support/i18n";
 import { boltTarget, GRAPH_FIXTURE, serviceAddress } from "./support/services";
 import { expect, signIn, signInOwner, test } from "./support/test";
-import { panelAction, startEditing } from "./support/ui";
+import { openTopNodes, panelAction, startEditing } from "./support/ui";
 
 /**
  * Graph algorithms and paths (board Graph082, docs/guide/graph-algorithms.md), against the shop
@@ -263,9 +263,8 @@ test.describe("graph algorithms", () => {
     });
 
     await test.step("the most important nodes by another measure", async () => {
-      await bar(panel)
-        .getByRole("button", { name: t("graphCanvas.quick.top") })
-        .click();
+      // In the toolbar row (board Graph082, frame 8), never floating over the drawing.
+      await openTopNodes(panel);
       const top = panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true });
       await expect(top.getByRole("listitem").first()).toBeVisible({ timeout: STEP_MS });
       // Every measure is whole inside the sheet: a row that does not fit stacks, never clips.

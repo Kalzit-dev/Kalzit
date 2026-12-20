@@ -472,8 +472,15 @@
     fill: var(--bg-active);
   }
 
+  /*
+   * The name column grows with the panel up to a cap, so wide panels show whole operation names
+   * and the lane keeps the rest. A trace with errors gives the column the room of its "Error"
+   * word on top, so the word never takes it from the name.
+   */
   .trace-grid {
     --trace-name: 40%;
+    --trace-name-max: 36rem;
+    --trace-flag: 0rem;
     --trace-row: 1.75rem;
 
     container-type: inline-size;
@@ -486,13 +493,22 @@
   }
 
   .trace-grid--narrow {
-    --trace-name: 32%;
+    --trace-name: 38%;
+  }
+
+  .trace-grid[data-errors] {
+    --trace-flag: 3.5rem;
   }
 
   .trace-grid__head,
   .trace-row {
     display: grid;
-    grid-template-columns: minmax(13rem, var(--trace-name)) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(
+        calc(13rem + var(--trace-flag)),
+        calc(min(var(--trace-name), var(--trace-name-max)) + var(--trace-flag))
+      )
+      minmax(0, 1fr);
     align-items: center;
   }
 
@@ -535,7 +551,12 @@
 
     .trace-grid__head,
     .trace-row {
-      grid-template-columns: minmax(9rem, var(--trace-name)) minmax(0, 1fr);
+      grid-template-columns:
+        minmax(
+          calc(9rem + var(--trace-flag)),
+          calc(min(var(--trace-name), var(--trace-name-max)) + var(--trace-flag))
+        )
+        minmax(0, 1fr);
     }
 
     /* Beside the span's detail the names keep a little more of the narrow lane than in a panel. */
@@ -660,8 +681,11 @@
     font-weight: var(--font-weight-regular);
   }
 
+  /* After the name, in the room the column keeps for it (.trace-grid[data-errors]). */
   .trace-row__flag {
     flex: none;
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-1);
     color: var(--danger-text);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);

@@ -1731,16 +1731,16 @@ mod tests {
             {
                 out.push(("second-factor", second_factor_notice(lang, brand, notice, "5. November 2026, 14:20")));
             }
-            let audit = format!("{PUBLIC}/admin/audit");
+            let audit = format!("{PUBLIC}/admin/server/audit");
             out.push(("break-glass", break_glass_sign_in(lang, brand, "not<fall>", "198.51.100.7", "x", Some(&audit))));
-            let signin = format!("{PUBLIC}/settings/signin");
+            let signin = format!("{PUBLIC}/admin/server/signin");
             out.push(("ldap", ldap_sync_halted(lang, brand, "Zentrale & <Co>", 212, 342, 20, Some(&signin))));
             let confirm = format!("{PUBLIC}/confirm-email#tok");
             out.push(("confirm", confirm_email(lang, brand, &confirm, "6. November 2026, 14:20", "24 Stunden")));
             let register = format!("{PUBLIC}/register#tok");
             out.push(("register", registration_confirm(lang, brand, &register, "x", "24 Stunden", true)));
             out.push(("approved", registration_approved(lang, brand, &format!("{PUBLIC}/login"))));
-            out.push(("pending", registration_pending(lang, brand, &format!("{PUBLIC}/admin/members"), 14)));
+            out.push(("pending", registration_pending(lang, brand, &format!("{PUBLIC}/admin/org/members"), 14)));
             let test = TestServer { server: "smtp.example.com:587, STARTTLS", sender: "Ops <Team>", sent: "x" };
             out.push(("test", test_mail(lang, brand, &test)));
             for granted in [true, false] {
@@ -1958,9 +1958,9 @@ mod tests {
             "rescue",
             "198.51.100.7",
             "x",
-            Some("https://kalzit.example.com/admin/audit"),
+            Some("https://kalzit.example.com/admin/server/audit"),
         );
-        assert!(c.text.contains("Open the audit log:\nhttps://kalzit.example.com/admin/audit"), "{}", c.text);
+        assert!(c.text.contains("Open the audit log:\nhttps://kalzit.example.com/admin/server/audit"), "{}", c.text);
         let c = break_glass_sign_in(Lang::En, &brand(), "rescue", "198.51.100.7", "x", None);
         assert!(!c.text.contains("http"));
     }

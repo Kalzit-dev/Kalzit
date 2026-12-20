@@ -566,4 +566,8 @@ export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
   // here; with the switch off, as on main, both addresses lead to the report's settings.
   "/reports/$reportId/preview": "the report preview page, behind the reports switch until it is on",
   "/reports/new/preview": "the new report's preview page, behind the reports switch until it is on",
+  // Behind the alerting switch until its step 12 (board Redesign089, route table 19); with the
+  // switch off, as on main, they lead to the rule's editor and to the organization's history.
+  "/alerting/rules/$ruleId/edit": "the rule editor's own address, behind the alerting switch",
+  "/alerting/rules/$ruleId/history": "a rule's history tab, behind the alerting switch",
 };

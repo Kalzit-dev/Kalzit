@@ -134,7 +134,10 @@ describe("Fragen", () => {
     expect(await within(nav).findByRole("link", { name: "Ask Beta" })).toBeTruthy();
     const pane = await screen.findByRole("complementary", { name: "Context and controls" });
     expect(within(pane).getByText("Lokal · modell-1")).toBeTruthy();
-    expect(within(pane).getByText("llm.intern:11434")).toBeTruthy();
+    // The endpoint is one line, never broken inside the host; the whole value in its tooltip.
+    const endpoint = within(pane).getByText("llm.intern:11434");
+    expect(endpoint.classList).toContain("truncate");
+    expect(endpoint.getAttribute("title")).toBe("llm.intern:11434");
     expect(within(pane).getByText("Last check passed")).toBeTruthy();
     expect(
       within(pane).getByText("By its address in the own network; a gateway there may forward"),
