@@ -160,7 +160,11 @@ export function TrustTab({
                         ed25519 {groupedKeyId(key.keyId)}
                       </span>
                     </td>
-                    <td data-label={t("plugins.trust.column.added")} {...STACK_ROLES.cell}>
+                    {/* No date known: no label either, so a stacked card has no empty line. */}
+                    <td
+                      data-label={key.addedAt > 0 ? t("plugins.trust.column.added") : undefined}
+                      {...STACK_ROLES.cell}
+                    >
                       {key.addedAt > 0 ? dateFormat.format(key.addedAt) : ""}
                     </td>
                     <td data-label={t("plugins.trust.column.plugins")} {...STACK_ROLES.cell}>

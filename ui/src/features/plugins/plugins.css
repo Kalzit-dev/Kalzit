@@ -271,6 +271,7 @@
       display: inline-flex;
       align-items: center;
       min-height: var(--size-touch-target);
+      min-inline-size: var(--size-touch-target);
     }
   }
 
@@ -743,7 +744,8 @@
 
   /*
    * In a card narrower than a table's columns (the installed plugins need about 52rem, the
-   * trusted keys about 47rem: a 900 or 1280 px window beside the settings list, a phone) each row
+   * trusted keys about 47rem, the organization's plugins less: a 900 or 1280 px window beside
+   * the settings list, a phone) each row
    * is a small card of lines: its name, then each value after its column's name. Measured on the
    * card, so the table never scrolls sideways inside the scrolling page.
    */
@@ -779,6 +781,11 @@
       padding: var(--space-1) 0;
       border: 0;
       text-align: start;
+    }
+
+    /* An empty value (a key without a known date) takes no line of its own. */
+    .plugins-table--stack td:empty {
+      display: none;
     }
 
     .plugins-table--stack td[data-label] {
