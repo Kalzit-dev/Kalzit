@@ -217,6 +217,7 @@ test.describe("the sweep itself", () => {
           teamId: "t",
           roleId: "r",
           ruleId: "a",
+          contactPointId: "c",
           policyId: "p",
           rootPolicyId: "p0",
           analysisId: "e",

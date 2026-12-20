@@ -21,6 +21,7 @@ export interface Extras {
   teamId: string;
   roleId: string;
   ruleId: string;
+  contactPointId: string;
   policyId: string;
   rootPolicyId: string;
   analysisId: string;
@@ -87,7 +88,7 @@ export async function seedExtras(
     await owner.context.put(org(`/datasources/${world.sourceId}/alerting`), {
       data: { enabled: true },
     });
-    await created(
+    const contactPointId = await created(
       await owner.context.post(org("/alerting/contact-points"), {
         data: {
           name: unique("Bereitschaft Lager"),
@@ -266,6 +267,7 @@ export async function seedExtras(
       teamId,
       roleId,
       ruleId,
+      contactPointId,
       policyId,
       rootPolicyId,
       analysisId,
@@ -398,6 +400,12 @@ const app: SweepPage[] = [
   { name: "report", path: (_w, x) => `/reports/${x.reportId}`, ready: anyHeading },
   { name: "report runs", path: (_w, x) => `/reports/${x.reportId}/runs`, ready: anyHeading },
   {
+    name: "report preview",
+    path: (_w, x) => `/reports/${x.reportId}/preview`,
+    ready: anyHeading,
+  },
+  { name: "new report preview", path: () => "/reports/new/preview", ready: anyHeading },
+  {
     name: "alert rules",
     path: () => "/alerting",
     ready: async (page) => {
@@ -410,12 +418,28 @@ const app: SweepPage[] = [
   { name: "new alert rule", path: () => "/alerting/rules/new", ready: anyHeading },
   { name: "alert rule", path: (_w, x) => `/alerting/rules/${x.ruleId}`, ready: anyHeading },
   {
+    name: "alert rule editor",
+    path: (_w, x) => `/alerting/rules/${x.ruleId}/edit`,
+    ready: anyHeading,
+  },
+  {
+    name: "alert rule history",
+    path: (_w, x) => `/alerting/rules/${x.ruleId}/history`,
+    ready: anyHeading,
+  },
+  {
     name: "contact points",
     path: () => "/alerting/contact-points",
     ready: async (page) => {
       await anyHeading(page);
       await expect(page.getByText(/Bereitschaft Lager/).first()).toBeVisible();
     },
+  },
+  { name: "new contact point", path: () => "/alerting/contact-points/new", ready: anyHeading },
+  {
+    name: "contact point",
+    path: (_w, x) => `/alerting/contact-points/${x.contactPointId}`,
+    ready: anyHeading,
   },
   {
     name: "notification policies",
@@ -562,15 +586,4 @@ function uniqueNames(pages: SweepPage[]): SweepPage[] {
 export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
   "/anmelden/sso-test":
     "the end of a test sign-in through an identity provider, which the e2e server has none of",
-  // Behind the reports switch (board Redesign089, D19) until its step 12, which gives them pages
-  // here; with the switch off, as on main, both addresses lead to the report's settings.
-  "/reports/$reportId/preview": "the report preview page, behind the reports switch until it is on",
-  "/reports/new/preview": "the new report's preview page, behind the reports switch until it is on",
-  // Behind the alerting switch until its step 12 (board Redesign089, route table 19); with the
-  // switch off, as on main, they lead to the rule's editor and to the organization's history.
-  "/alerting/rules/$ruleId/edit": "the rule editor's own address, behind the alerting switch",
-  "/alerting/rules/$ruleId/history": "a rule's history tab, behind the alerting switch",
-  // A contact point's own pages (frame 15, D13): with the switch off they lead to the list.
-  "/alerting/contact-points/new": "a new contact point's page, behind the alerting switch",
-  "/alerting/contact-points/$contactPointId": "a contact point's page, behind the alerting switch",
 };

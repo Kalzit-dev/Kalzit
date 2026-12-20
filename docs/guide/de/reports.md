@@ -9,35 +9,46 @@ Browser und ohne externen Dienst; sie sieht dem Dashboard ähnlich, ist ihm aber
 ## In der Oberfläche
 
 **Berichte** in der Hauptnavigation, nach Alerting, listet die Berichte der Organisation: was
-jeder sendet, seinen Zeitplan, Format und Empfänger, den nächsten und den letzten Lauf und die
-Person, mit deren Rechten er läuft. Filtere nach „Meine“ und „Mit Problemen“ (ausgesetzt oder
-letzter Lauf fehlgeschlagen) oder suche nach Bericht und Dashboard. Ausgesetzte und pausierte
-Berichte sind gedämpft und sagen das in Worten; ein ausgesetzter nennt seinen Grund unter der
-Liste. Im Zeilenmenü kannst du bearbeiten, pausieren, jetzt senden, duplizieren und löschen. Der Eintrag
-erscheint mit `reports:read`, solange Berichte für den Server und die Organisation an sind.
+jeder sendet, seinen Zeitplan, seine Empfänger und sein Format, mit dem Zustand als Wort beim Namen
+und dem Grund eines Problems in der Zeile, zusammen mit dem Schritt, der hilft. Filtere nach
+„Meine“ und „Mit Problemen“ (ausgesetzt, oder der letzte Lauf ist fehlgeschlagen oder hat nur
+einen Teil der Empfänger erreicht) oder suche nach Bericht und Dashboard. Im Zeilenmenü kannst du
+bearbeiten, pausieren, jetzt senden, duplizieren und löschen. Der Eintrag erscheint mit
+`reports:read`, solange Berichte für den Server und die Organisation an sind.
 
-- **Neuer Bericht** öffnet den Editor: Name, Dashboard und Panels, Zeitraum und Variablen,
-  Zeitplan mit seiner Zeitzone (die nächsten Läufe erscheinen, während du wählst), Empfänger,
-  Format und Sprache. Die Zusammenfassung rechts folgt dem Formular. Vor **Speichern** gilt
-  nichts; was fehlt oder abgelehnt wird, steht an seinem Feld, ein abgelehnter Empfänger bei der
-  Person, die er nennt.
+- **Neuer Bericht** öffnet den Editor als ein Formular: Name, Dashboard und Panels, Zeitraum und
+  Variablen, Zeitplan mit seiner Zeitzone, Empfänger, Format und Sprache. **So kommt er an** neben
+  dem Formular sagt den Bericht als Satz und listet die nächsten Läufe. Vor dem Speichern gilt
+  nichts: Einen neuen Bericht legst du mit **Bericht anlegen** in der Leiste am unteren Rand an; bei
+  einem gespeicherten nennt die Leiste die Änderungen und speichert oder verwirft sie, und wer mit
+  Änderungen geht, wird erst gefragt. Was fehlt, steht über dem Formular, jeder Eintrag ein Weg zu
+  seinem Feld; ein abgelehnter Empfänger ist bei der Person markiert, die er nennt.
+- Ein gespeicherter Bericht hat drei Reiter: **Einstellungen**, **Vorschau** und **Läufe**.
+  Ungespeicherte Änderungen bleiben, während du zwischen ihnen wechselst. Im Kopf stehen
+  **Jetzt senden** und **Mehr** (pausieren oder fortsetzen, duplizieren, Dashboard öffnen, löschen).
 - **Bericht anlegen…** im Menü eines Dashboards öffnet denselben Editor für dieses Dashboard, mit
   dem dort gewählten Zeitraum und den Werten der Variablen. Das Menü führt auch zu den Berichten,
   die das Dashboard schon hat.
 - **Empfänger** fügst du über Name oder Adresse hinzu: Mitglieder der Organisation und Adressen
   außerhalb, wo die Organisation sie erlaubt. Dafür liest Kalzit die Mitgliederliste, was
   `users:read` braucht.
-- **Vorschau** zeichnet den Entwurf als PDF mit demselben Renderer wie ein Lauf, mit den Daten von
-  jetzt und deinen eigenen Rechten, und sendet nichts. Lade sie herunter oder öffne sie in einem
-  neuen Tab; ihre Größe steht neben der größten erlaubten E-Mail.
-- **Jetzt senden** bei einem gespeicherten Bericht fragt vorher nach: Der Bericht geht an alle
-  Empfänger, nicht nur an dich. Es wird ohne Mailserver oder bei ausgeschalteten Berichten nicht
-  angeboten.
-- **Läufe** neben den Details eines Berichts listet jeden Lauf mit seinem Auslöser, seiner Dauer,
-  der Zahl der Empfänger, die ihn bekommen haben, der Größe der Dateien und dem Ergebnis mit
-  Grund. Läufe, die noch unterwegs sind, aktualisieren sich selbst.
-- **Duplizieren** legt eine Kopie an, die mit deinen Rechten läuft; so übernimmst du einen
-  Bericht, dessen Ersteller ein Recht verloren hat oder gegangen ist.
+- **Vorschau** zeichnet das Formular, wie es gerade steht, als PDF, mit demselben Renderer wie ein
+  Lauf, den Daten von jetzt und deinen eigenen Rechten, und sendet nichts. Sie zeigt die Datei neben
+  der größten erlaubten E-Mail und je Panel, ob es in der PDF und in den CSV-Dateien steht.
+  **Nur an mich senden** schickt einen Testlauf nur an dich, wenn du das Dashboard lesen darfst wie
+  jeder Empfänger.
+- **Jetzt senden** fragt vorher nach: Der Bericht geht an alle Empfänger, nicht nur an dich. Ohne
+  Mailserver, bei ausgeschalteten Berichten oder solange der Bericht pausiert oder ausgesetzt ist,
+  ist es aus, mit dem Grund.
+- **Läufe** zählt die Probleme der letzten 30 Tage und listet jeden Lauf mit seinem Auslöser und
+  dem Ergebnis in Worten; ein Lauf öffnet sich mit dem, was passiert ist, und dem, was du tun
+  kannst. Läufe, die noch unterwegs sind, aktualisieren sich selbst.
+- **Übernehmen** im Hinweis eines ausgesetzten Berichts einer anderen Person macht ihn zu deinem:
+  Er läuft dann mit deinen Rechten. **Duplizieren** legt eine Kopie an, die mit deinen Rechten
+  läuft.
+- Auf dem Telefon zeigt die Liste zwei Zeilen je Bericht, die Läufe öffnen sich unter sich selbst,
+  und die Vorschau listet die Dateien mit **In neuem Tab öffnen**, statt die PDF in der Seite zu
+  zeigen.
 
 Ohne Mailserver sagen die Seiten das, mit dem Weg zu Verwaltung > Server > E-Mail für Server-Admins. Die
 Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltung > Organisation > Berichte. Die API (`/api/orgs/{orgId}/reports`) steht weiter unten.

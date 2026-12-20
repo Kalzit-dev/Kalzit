@@ -8,8 +8,9 @@ webhook, Slack, Microsoft Teams), directly or through a tree of notification pol
 them and escalates them. The HTTP API is in [docs/api/alerting.md](../api/alerting.md).
 
 **Alerting** in the sidebar shows with `alerts:read` while alerting is on for the server and the
-organization, with the number of firing rules next to it. It has five pages: **Rules**,
-**Contact points**, **Silences**, **History** and **Policies**.
+organization, with the number of firing rules next to it. It has five pages in two groups: first
+what you use daily, **Rules**, **Silences** and **History**, then the setup of the delivery,
+**Contact points** and **Policies**.
 
 > [!NOTE]
 > If alerting is off for the server or the organization, rules are kept but not evaluated. The
@@ -31,6 +32,15 @@ limits. A rule therefore does not depend on a person's account staying active. E
 read the query cache.
 
 ## Rules
+
+The list shows each rule as a sentence (what it checks, the condition and how long it must hold),
+where it notifies, its state with since when, and how many of its series fire; an error says its
+reason in the row. A row opens to the rule's instances, each with **Silence**.
+
+A rule opens to its **Overview**: the rule as a sentence, its instances with their states over
+time, what happened lately and where it goes. **History** next to it is the history of this rule
+alone. **Edit** opens the editor at the rule's own address (`…/edit`); without `alerts:write` that
+address leads back to the overview.
 
 A rule has three parts, all visible as steps in the editor, like the steps in
 [Explore](explore.md):
@@ -87,8 +97,10 @@ default), what happens **When no data comes** (state No data, OK or Firing) and 
 fails** (state Error or Keep the last state). Under **Labels and notification** a rule has labels
 (`team=warehouse`, at most 20), a description, an optional runbook link, a **Reminder while firing**
 and its notification route (see below). **Evaluate now** shows the result of every step and the
-state each instance would have, with your rights. Nothing is saved before **Save**. A rule can be
-paused; pausing ends its instances without a message, and resuming starts them at OK.
+state each instance would have, with your rights. Nothing is saved until you save: changes are
+named in the bar at the lower edge, which saves or discards them, and leaving with unsaved changes
+asks first. A new rule is saved with **Create rule**. A rule can be paused; pausing ends its
+instances without a message, and resuming starts them at OK.
 
 ### States
 
@@ -106,7 +118,9 @@ When a firing instance returns to OK, its resolve goes out as its own message.
 ## Contact points
 
 A contact point says where messages go. Organization admins (`alerts:contacts`) add and change
-them; everyone with `alerts:read` sees them in a short form.
+them; everyone with `alerts:read` sees them in a short form. The list shows each one with its kind
+and target, the last delivery in words, who uses it and **Test** in its row. A contact point opens
+on its own page; **Test** there sends the form as it stands, before anything is saved.
 
 | Kind | What it needs | Notes |
 |---|---|---|
@@ -176,9 +190,13 @@ A policy has:
   and the resolve. A silence on every firing instance holds the escalation.
 
 Admins add, edit, move (row menu or drag), duplicate and delete policies. Everyone with
-`alerts:read` can open the tree, see the active groups of each policy and use **Check way**: enter
-labels or choose a rule to see which ways they would take. An organization may have up to 100
-policies, five levels deep.
+`alerts:read` can open the tree, see the active groups of each policy and use **Check route**
+beside it: choose a rule or type labels, and the route shows as numbered sentences while the
+policies on it are tinted in the tree, the last one marked **Destination**. A rule with several
+instances is checked with the first one, and the check says so. **Check route** in a rule opens
+it with that rule filled in. Each policy row says what it matches and whom it notifies; times and
+grouping read as a sentence where a policy sets its own. Below the fourth level a row also shows
+its way down as a line. An organization may have up to 100 policies, five levels deep by default.
 
 > [!TIP]
 > Give your rules labels such as `team` and `severity`, then let policies route on them. A rule
@@ -188,7 +206,8 @@ policies, five levels deep.
 ## Silences
 
 A silence holds back messages, never the evaluation: matching instances are still evaluated and
-recorded, they are only not reported. **New silence** creates one from conditions on labels (all must
+recorded, they are only not reported. The list shows what each one holds back and why, the time
+left or until it starts, and who made it. **New silence** creates one from conditions on labels (all must
 match; `=`, `≠`, `=~`; `alertname` is the rule's name), a duration (1 hour, 4 hours, 1 day or until
 a time, at most 90 days) and a required comment. The dialog shows which instances it affects now;
 a silence that affects none can still be saved, for planned work. You can also start one from a
@@ -209,7 +228,7 @@ quiet area for the time a rule fired; you can hide the last two in the panel men
 
 | Permission | Built-in roles | Allows |
 |---|---|---|
-| `alerts:read` | Viewer and up | See rules with their states, silences, history, contact points in their short form, the policy tree with its groups, and **Check way** |
+| `alerts:read` | Viewer and up | See rules with their states, silences, history, contact points in their short form, the policy tree with its groups, and **Check route** |
 | `alerts:write` | Editor and up | Create, change, pause, resume and delete rules; create and end silences |
 | `alerts:contacts` | Admin and up | Create, change and delete contact points and policies; renew webhook secrets; see contact point details and the last delivery |
 
@@ -226,10 +245,17 @@ query a rule's data source:
 - The rule's query is hidden and the rule can only be viewed.
 - Groups on the Policies page show no id, policy, contact point or position among a policy's
   groups; they are counted as hidden groups.
-- **Check way** and the route of a rule follow only the rule's own labels and `alertname`; the real
+- **Check route** and the route of a rule follow only the rule's own labels and `alertname`; the real
   way can differ.
 
 Contact points show recipients only as a count (or shortened) and webhooks only with their host.
+
+## On a phone
+
+On a phone the rule list is one column: state and since when, the name, and the sentence or the
+error's reason. A rule's **Silence** and **Edit** stand in a bar at the lower edge, and the editor
+has **Evaluate now** next to saving there; the result opens as a sheet from below. The tabs scroll
+sideways with shorter names.
 
 ## Limits and settings
 
