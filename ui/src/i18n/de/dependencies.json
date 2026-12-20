@@ -13,7 +13,7 @@
   "dependencies.annotation": "Anmerkung „{name}“",
   "dependencies.link": "Link „{name}“",
   "dependencies.andMore": "{names} und {count} weitere",
-  "dependencies.cycle": "Kreis: {names}. Keine dieser Variablen kann zuerst laden. Nimm eine davon aus der Abfrage der anderen.",
+  "dependencies.cycle": "Zyklus: {names}. Keine dieser Variablen kann zuerst laden. Nimm eine davon aus der Abfrage der anderen.",
   "dependencies.unknown": "Unbekannt: {places} nennt {name}, aber diese Variable gibt es nicht.",
   "dependencies.create": "Variable {name} anlegen"
 }

@@ -73,7 +73,7 @@ Fehler nennt die Stelle (`unexpected input at 4`).
 
 ## Tabellen ordnen
 
-Diese Schritte ändern die Form einer Tabelle ohne neue Rechnung; jeder ändert nur, was sein Name sagt.
+Diese Schritte ändern die Form einer Tabelle ohne neue Berechnung; jeder ändert nur, was sein Name sagt.
 
 - **Felder ordnen und umbenennen**: Reihenfolge, ausblenden, was niemand braucht, und lesbare
   Namen. Namen, die kein Feld hat, werden übergangen; ein Feld, das später in der Abfrage
@@ -89,9 +89,9 @@ Diese Schritte ändern die Form einer Tabelle ohne neue Rechnung; jeder ändert 
   erfüllen: gleich, größer als, zwischen, enthält, passt auf ein Muster, ist leer. Ein leerer
   Wert ist keinem Wert gleich, „ungleich“ behält ihn also.
 - **Begrenzen**: nur die ersten oder letzten N Zeilen.
-- **Untereinander stellen**: die Zeilen mehrerer Abfragen untereinander; Felder mit gleichem
+- **Untereinanderstellen**: die Zeilen mehrerer Abfragen untereinander; Felder mit gleichem
   Namen werden ein Feld, fehlt einer Tabelle ein Feld, bleibt es dort leer.
-- **Serien zu Zeilen**: jedes Zahlenfeld neben dem ersten Zeitfeld seiner Tabelle als lange
+- **Reihen zu Zeilen**: jedes Zahlenfeld neben dem ersten Zeitfeld seiner Tabelle als lange
   Tabelle mit `time`, `metric` (Name und Labels des Felds) und `value`, nach Zeit geordnet.
 - **Reduzieren**: jede Reihe (jedes Zahlenfeld) auf einen Wert je Berechnung, etwa den letzten
   Wert oder die Summe: eine Zeile je Reihe oder eine Zeile mit einem Feld je Reihe und Berechnung.
@@ -143,11 +143,11 @@ Veränderung 100 %.
 ## Gruppieren und Pivotieren
 
 - **Gruppieren**: eine Zeile je unterschiedlicher Kombination der Felder unter **Gruppieren nach**,
-  mit **Zusammenfassungen** (Feld, Rechnung, optionaler Name): Anzahl, Summe, Mittelwert, Median,
+  mit **Zusammenfassungen** (Feld, Berechnung, optionaler Name): Anzahl, Summe, Mittelwert, Median,
   Minimum, Maximum, Standardabweichung, erster, letzter Wert. Eine Zusammenfassung heißt
   `sum(betrag)`, wenn du sie nicht benennst.
 - **Pivotieren**: eine Zeile je Wert aus **Zeilen aus**, ein Feld je Wert aus **Spalten aus**
-  (höchstens 500), gefüllt aus **Werte aus** mit einer Rechnung.
+  (höchstens 500), gefüllt aus **Werte aus** mit einer Berechnung.
 - **Sortieren**: die Zeilen nach bis zu fünf Feldern geordnet, jedes **Aufsteigend** oder
   **Absteigend**; Zeilen mit gleichen Werten behalten ihre Reihenfolge, leere Zellen kommen
   zuletzt. Zahlen, Zeiten, Text (nach Zeichencode) und Wahr/Falsch lassen sich sortieren,

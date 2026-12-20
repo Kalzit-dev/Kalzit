@@ -245,7 +245,7 @@ Verfügung, sobald ein Schritt eine Tabelle erzeugt hat. Die Zeichnung zeigt wei
 Graphen der Abfrage.
 
 Der Katalog enthält auch die Graph-Algorithmen: Zentralität, Communities, Ähnlichkeit, Pfade,
-Strukturen, Kanten-Vorhersage, Knoten zusammenfassen und Entlang aggregieren. Sie rechnen in der
+Strukturen, Kantenvorhersage, Knoten zusammenfassen und Entlang aggregieren. Sie rechnen in der
 Bibliothek der Datenbank oder im Kalzit-Server, sagen wo, und fassen ihr Ergebnis in einem Satz
 zusammen; siehe [Graph-Algorithmen und Pfade](graph-algorithms.md).
 

@@ -101,8 +101,8 @@ Alerts, Benutzer, Datenquellen und anderer Inhalt aus Grafana werden nicht impor
 - **Transformationen** mit einem Kalzit-Schritt: `organize` (**Felder ordnen und umbenennen**),
   `filterFieldsByName` (**Felder nach Name filtern**), `filterByValue` (**Zeilen filtern**),
   `limit` (**Begrenzen**), `convertFieldType` (**Typ umwandeln**), `reduce` (**Reduzieren**),
-  `merge` (**Untereinander stellen**: Zeilen mit gleichen Werten werden nicht zusammengefasst),
-  `seriesToRows` (**Serien zu Zeilen**), `calculateField` (Rechnungen mit zwei Werten und
+  `merge` (**Untereinanderstellen**: Zeilen mit gleichen Werten werden nicht zusammengefasst),
+  `seriesToRows` (**Reihen zu Zeilen**), `calculateField` (Berechnungen mit zwei Werten und
   Zeilensumme, -mittelwert, -minimum und -maximum, als **Berechnetes Feld**), `joinByField` (als
   **Abfragen verknüpfen**), `groupBy` (**Gruppieren**) und `sortBy` (**Sortieren**). Ein Schritt, den eine Variable
   steuert, wird weggelassen und gemeldet, denn Schritte in Kalzit nehmen feste Namen und Zahlen.
