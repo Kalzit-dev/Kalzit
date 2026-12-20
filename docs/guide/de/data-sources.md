@@ -145,7 +145,7 @@ und Databricks für eine API- oder Workspace-Adresse hinter einem Intranet-Gatew
 | HTTP JSON | URL, Basic Auth oder Bearer-Token, Header und Wert für einen API-Schlüssel, CA-Zertifikat, Pfad zu den Dokumenten in der Antwort | documents |
 | MongoDB | Hosts (durch Kommas getrennt), „Server im DNS nachschlagen (mongodb+srv)“, Replica Set, Datenbank, Benutzername, Passwort, Datenbank für die Anmeldung, TLS verwenden, CA-Zertifikat, Größengrenze einer Antwort | documents |
 | Neo4j, Memgraph (Cypher über Bolt) | Host, Port (7687), Datenbank, Benutzername, Passwort, Verbindung verschlüsseln, Vertrauens- und CA-Einstellungen, Knotenlimit (10.000), Kantenlimit (50.000) | graph |
-| TigerGraph 3.10+ und 4.x (GSQL) | URL des GSQL-Servers, REST++-URL, Graph, Benutzername, Passwort, REST++-Secret, CA-Zertifikat, Freigegebene installierte Abfragen, Knoten- und Kantenlimits, Algorithmus-Abfragen installieren, Installations-Benutzer, Installations-Passwort | graph |
+| TigerGraph 3.10+ und 4.x (GSQL) | URL des GSQL-Servers, REST++-URL, Graph, Benutzername, Passwort, REST++-Secret, CA-Zertifikat, Freigegebene installierte Abfragen, Knoten- und Kantenlimits, Algorithmus-Abfragen installieren, Installationsbenutzer, Installationspasswort | graph |
 | Graphite (graphite-web, carbonapi) | URL, Benutzername und Passwort für Basic Auth, Bearer-Token, CA-Zertifikat | frame |
 | Redis, Valkey (auch Redis Stack: JSON, Suche, Zeitreihen) | Host, Port (6379), Datenbanknummer (0), Benutzername (ein ACL-Benutzer, optional), Passwort, TLS verwenden, CA-Zertifikat | frame, documents (Streams, JSON, Suchtreffer) |
 | Oracle Database | Host, Port (1521), Dienstname, Benutzername, Passwort, TLS verwenden, CA-Zertifikat | frame |
@@ -384,10 +384,10 @@ Kalzit-Server, und sein Ort sagt warum. Ohne sie funktioniert alles wie bisher, 
 
 Es gibt zwei Wege, sie zu installieren:
 
-- **Kalzit installiert sie (Installations-Zugang).** Schalte an der Datenquelle **Algorithmus-
+- **Kalzit installiert sie (Installationszugang).** Schalte an der Datenquelle **Algorithmus-
   Abfragen installieren** ein und gib einen zweiten TigerGraph-Benutzer unter **Installations-
-  Benutzer** und **Installations-Passwort** an. Nur Admins der Datenquelle können das setzen, das
-  Passwort wird wie jedes Geheimnis verschlüsselt gespeichert, und der Installations-Zugang dient
+  Benutzer** und **Installationspasswort** an. Nur Admins der Datenquelle können das setzen, das
+  Passwort wird wie jedes Geheimnis verschlüsselt gespeichert, und der Installationszugang dient
   nur dazu, Kalzits Abfragen zu installieren, zu aktualisieren, zu entfernen und ihre Texte zu
   lesen; der normale Benutzer bleibt `queryreader` und führt sie aus. Installieren, Aktualisieren
   und Entfernen laufen über die API, nicht über eine Schaltfläche in der Oberfläche:
@@ -404,14 +404,14 @@ Es gibt zwei Wege, sie zu installieren:
   nichts von selbst ersetzt: Abfragen einer älteren Version rechnen auf dem Server, bis ein Admin
   das Update über die API bestätigt (Abfragen, die Kalzit 0.8.3 oder 0.8.4 installiert hat, stehen
   als `older`). Jede Installation, Aktualisierung und Entfernung steht im Audit-Log, ebenso
-  das Speichern des Installations-Zugangs und das Ein- und Ausschalten des Schalters.
+  das Speichern des Installationszugangs und das Ein- und Ausschalten des Schalters.
 - **Ein Administrator installiert sie.** Ersetze `MyGraph` in `algorithms.gsql` (im Kalzit-
   Repository, `server/src/datasources/tigergraph/`), führe die Datei mit `gsql` aus und dann
   `INSTALL QUERY kalzit_pagerank, kalzit_wcc, kalzit_kcore, kalzit_triangles, kalzit_reachable`.
   Weil ein `queryreader` Abfragetexte nicht lesen kann, trage die fünf Namen unter **Freigegebene
   installierte Abfragen** ein; TigerGraph muss melden, dass sie keine Daten ändern.
 
-Der Installations-Zugang muss ein anderer Benutzer sein, der `CREATE_QUERY` und `READ_DATA` hat
+Der Installationszugang muss ein anderer Benutzer sein, der `CREATE_QUERY` und `READ_DATA` hat
 (und höchstens `READ_SCHEMA`, `READ_QUERY`, `DROP_QUERY` und `INSTALL_QUERY`); Kalzit prüft seine
 Rechte vor jeder Nutzung und lehnt einen ab, der mehr hat (auch Abfragen ausführen oder Daten oder
 das Schema schreiben), eine eingebaute Rolle wie `designer` oder `admin` oder Superuser ist
@@ -419,7 +419,7 @@ das Schema schreiben), eine eingebaute Rolle wie `designer` oder `admin` oder Su
 darf sie installieren und entfernen; dafür reicht `CREATE_QUERY` auf dem Graphen. Um eine Abfrage
 anzulegen, die Vertices jedes Typs liest, verlangt TigerGraph außerdem `READ_DATA` auf dem Graphen
 (READ auf einzelnen Vertextypen reicht nicht). Als Besitzer dürfte dieser Benutzer laut TigerGraph
-auch Kalzits fünf lesende Abfragen ausführen; Kalzit führt mit dem Installations-Zugang nie eine
+auch Kalzits fünf lesende Abfragen ausführen; Kalzit führt mit dem Installationszugang nie eine
 Abfrage aus. Für den Graphen `social`:
 
 ```

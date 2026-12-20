@@ -28,7 +28,7 @@ import { initialVariables, withDefaults } from "./Variables";
 
 /**
  * The variable kinds of board ParityEditors, frames 10 and 11: data source variables, ad hoc
- * filters ("Freie Filter") and switches in the bar and in the editor, and the dependencies tab.
+ * filters ("Ad-hoc-Filter") and switches in the bar and in the editor, and the dependencies tab.
  */
 
 const level = { key: "level", operator: "=", value: "error" } as const;

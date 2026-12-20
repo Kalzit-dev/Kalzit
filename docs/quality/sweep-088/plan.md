@@ -67,7 +67,7 @@ Principles for every detector below:
 | Route coverage | every route of the router is in the sweep or in `UNVISITED_ROUTES` | `ui/e2e/support/routes.ts`, `sweep/pages.ts` | on demand (sweep) |
 | Editing budgets | typing p95, longest task, drag without long tasks, calibrated against the machine | `ui/e2e/budget.spec.ts` | full |
 | Graph and map benchmarks | first draw, settled layout, force iteration at 5k/20k | `ui/e2e/bench/graph.bench.ts`, `map.bench.ts` | on demand (`--bench`) |
-| External test kit | `ui-testkit` (horizontal scroll, overlap, truncation, fixed bar, overlay, touch target, hover, focus walk, scroll, transitions, CLS, motion, theme, axe, console) at 360-1920 x light/dark | `C:/Users/klein/ui-testkit`, reports `docs/quality/ui/ui-testkit-2026-11-30.md`, `...-interactions-2026-12-01.md` | on demand, report first |
+| External test kit | `ui-testkit` (horizontal scroll, overlap, truncation, fixed bar, overlay, touch target, hover, focus walk, scroll, transitions, CLS, motion, theme, axe, console) at 360-1920 x light/dark | a local checkout of the kit (outside the repository), reports `docs/quality/ui/ui-testkit-2026-11-30.md`, `...-interactions-2026-12-01.md` | on demand, report first |
 | Ultrawide | audits at large widths | `docs/quality/ultrawide/` | manual audit |
 
 ### 1.3 Gaps

@@ -16,7 +16,7 @@
   "shortcuts.clearSearch": "Suche leeren",
   "shortcuts.searchPalette": "In der Befehlspalette suchen",
   "shortcuts.footToggle": "öffnet und schließt",
-  "shortcuts.footEscape": "leert die Suche, dann schließen",
+  "shortcuts.footEscape": "leert die Suche, schließt dann",
   "shortcuts.settings": "Einstellungen für Tastenkürzel",
   "shortcuts.oneAfterOther": "eine Taste nach der anderen"
 }

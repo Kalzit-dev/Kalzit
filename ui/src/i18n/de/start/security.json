@@ -12,11 +12,11 @@
   "security.factor.backApp": "Zurück zur App",
   "security.factor.backPasskey": "Zurück zum Passkey",
   "security.factor.wrong": "Der Code stimmt nicht.",
-  "security.factor.wrongDetail": "Codes wechseln alle 30 Sekunden; prüf auch die Uhrzeit deines Telefons.",
+  "security.factor.wrongDetail": "Codes wechseln alle 30 Sekunden; prüfe auch die Uhrzeit deines Telefons.",
   "security.factor.recoveryWrong": "Dieser Wiederherstellungscode gilt nicht.",
-  "security.factor.recoveryWrongDetail": "Prüf die Schreibweise; jeder Code gilt nur einmal.",
+  "security.factor.recoveryWrongDetail": "Prüfe die Schreibweise; jeder Code gilt nur einmal.",
   "security.factor.passkeyCancelled": "Kein Passkey bestätigt.",
-  "security.factor.passkeyCancelledDetail": "Der Dialog wurde geschlossen oder auf diesem Gerät gibt es keinen passenden Passkey. Versuch es erneut oder nimm den Code.",
+  "security.factor.passkeyCancelledDetail": "Der Dialog wurde geschlossen oder auf diesem Gerät gibt es keinen passenden Passkey. Versuche es erneut oder nimm den Code.",
   "security.factor.passkeyUnavailable": "Dieser Browser kann hier keine Passkeys verwenden.",
   "security.factor.locked": "Zu viele falsche Codes. Du kannst es um {time} wieder versuchen.",
   "security.factor.lockedDetail": "Danach geht es wieder. Hast du keinen Zugriff mehr auf die App, kann ein Admin deinen zweiten Faktor zurücksetzen.",
@@ -34,5 +34,5 @@
   "security.dialog.cancel": "Abbrechen",
   "security.dialog.confirmFirst": "Bestätige zuerst mit deinem zweiten Faktor.",
   "security.dialog.confirmTitle": "Mit dem zweiten Faktor bestätigen",
-  "security.dialog.settingText": "Wer einen zweiten Faktor braucht und welche Methoden man einrichten darf, ändert sich für alle auf einmal; deshalb fragt Kalzit zuerst nach deinem eigenen zweiten Faktor."
+  "security.dialog.settingText": "Wer einen zweiten Faktor braucht und welche Methoden Personen einrichten dürfen, ändert sich für alle auf einmal; deshalb fragt Kalzit zuerst nach deinem eigenen zweiten Faktor."
 }
