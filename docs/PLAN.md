@@ -678,8 +678,9 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      06.12.2026), 0.8.6 als Feinschliff der ganzen Oberfläche (Entscheidung des Inhabers vom
      30.11.2026; veröffentlicht), 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe Größe und
      Tempo (veröffentlicht), 0.8.8 mit den Messgrößen für Graph-Alerts, Konto und Verwaltung, der
-     Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht) und danach 0.8.9 mit der KI
-     für Graphen; die übrigen Punkte von M8 folgen ab 0.8.9 oder laufen nebenher.
+     Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
+     dem Umzug auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026) und danach 0.9 mit der
+     KI für Graphen; die übrigen Punkte von M8 folgen ab 0.8.9 oder laufen nebenher.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
    - Performance und Tempo: gemessene Beschleunigung über die Performance-Prüfung in M6 hinaus:
@@ -1510,13 +1511,13 @@ Teil des Baukastens: die heutigen 113 Icons auf das 16-px-Pixelraster und die Fa
 korrigiert, je Bedeutung ein Icon, 84 neue Icons je Bereich, Graph-Knoten-Icons aus Lucide mit
 Strich 1,5, eingeführt in eigenen Icon-PRs vor dem Umzug des jeweiligen Bereichs. Gebaut nach dem Tag von 0.8.6.
 
-### 0.8.8 Graph-Alerts und KI
+### 0.8.8 Graph-Alerts
 
 Veröffentlicht: Graph-Alert-Regeln mit Schritten und Messgrößen (Anzahl je Label oder Typ,
 Communities, Zyklen, Brücken, Artikulationspunkte, Werte der Schritte), die zweite
 Einstellungs-Stufe mit Konto und Verwaltung, die neu gestaltete Seite „Über Kalzit“, schnellere
-Jira-Panels und die deutschen Begriffe. Die KI für Graphen kommt mit 0.8.9, der Umzug auf
-CSS-Layer und den Baukasten ebenfalls.
+Jira-Panels und die deutschen Begriffe. Der Umzug auf CSS-Layer und den Baukasten kommt mit 0.8.9,
+die KI für Graphen (der zweite Punkt unten) mit 0.9.
 
 - Alert-Regeln auf Graph-Ergebnissen über den bestehenden Reduzier-Schritt (Abschnitt 13) und die
   neuen Algorithmus- und Pfad-Schritte: Pfad vorhanden oder Anzahl Pfade, Anzahl Communities,
@@ -1525,10 +1526,19 @@ CSS-Layer und den Baukasten ebenfalls.
   gespeicherten Zustand der vorigen Auswertung; das erweitert Abschnitt 13 mit eigenem Board und
   eigener Entscheidung des Inhabers. Die Regeln für verborgene Labels aus Abschnitt 13 gelten auch
   für Knoten-Ids und Eigenschaften in Graph-Alerts.
-- KI (nur lesend, mit den Rechten der Person, Abfrage immer sichtbar): Muster aus Sprache in den
-  Baukasten, „Warum ist dieser Knoten wichtig“, Pfad oder Community erklären; nur bei Freigabe
-  der Quelle für KI, ausgeschlossene Felder erreichen kein Modell, ohne Anbieter keine KI
-  (Abschnitt 12, M4).
+- KI, verschoben auf 0.9 (nur lesend, mit den Rechten der Person, Abfrage immer sichtbar): Muster
+  aus Sprache in den Baukasten, „Warum ist dieser Knoten wichtig“, Pfad oder Community erklären;
+  nur bei Freigabe der Quelle für KI, ausgeschlossene Felder erreichen kein Modell, ohne Anbieter
+  keine KI (Abschnitt 12, M4).
+
+### 0.8.9 Fix-Version
+
+Entscheidung des Inhabers vom 14.12.2026: 0.8.9 bringt keine neue Graph-Stufe, sondern
+Behebungen: der Umzug der ganzen Oberfläche auf den Baukasten mit der Durchsicht der deutschen
+Texte, die Fehler der Panels (Balken, Torte, Farben, mehrere Abfragen), das Einrasten im Raster
+als Schalter, die Suche nach Fehlern im Browser über alle Seiten und die Neugestaltung von
+Berichten und Alerting (Board `Redesign089.dc.html`, hinter je einem Bereichsschalter). Die KI für
+Graphen rückt auf 0.9.
 
 ### Danach in M8
 

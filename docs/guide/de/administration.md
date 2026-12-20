@@ -92,8 +92,9 @@ Organisation kann ihre nur senken.
   oder eine Gruppe eines Anbieters), und markiert Server-Admins und technische Konten
   (**Technisch**). **Mit Entfernten** listet von Hand entfernte Personen, die noch in einer Gruppe
   eines Anbieters sind, mit **Wieder aufnehmen**.
-- Bearbeiter lesen die Mitgliederliste und die Teams auf eigenen Seiten, nur lesend; Betrachter sehen
-  die Teams und die Namen der Mitglieder ihrer eigenen Teams.
+- Bearbeiter lesen die Mitgliederliste und die Teams auf eigenen Seiten, nur lesend, über
+  **Mitglieder** in der Hauptnavigation; Betrachter sehen die Teams und die Namen der Mitglieder
+  ihrer eigenen Teams.
 
 ### Einladungen
 
