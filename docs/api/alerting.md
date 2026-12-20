@@ -540,7 +540,7 @@ dashboard; `404 not_found` otherwise): the rules made from the dashboard's panel
         "links": { "rule": "https://kalzit.example/alerting/rules/…", "panel": null, "silence": "…" } }
     ],
     "links": { "silence": "https://kalzit.example/alerting/silences/new?label=alertname%3DLager-API+Latenz+p95&label=team%3Dlager",
-               "alerts": "https://kalzit.example/alerting/rules" },
+               "alerts": "https://kalzit.example/alerting" },
     "sentAt": 0
   }
   ```

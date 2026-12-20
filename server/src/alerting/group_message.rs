@@ -95,7 +95,7 @@ impl GroupLinks {
                 query.append_pair("label", &format!("{k}={v}"));
             }
         }
-        GroupLinks { silence: silence.map(|u| u.to_string()), alerts: Some(format!("{public}/alerting/rules")) }
+        GroupLinks { silence: silence.map(|u| u.to_string()), alerts: Some(format!("{public}/alerting")) }
     }
 }
 
@@ -726,6 +726,21 @@ pub(crate) mod tests {
         assert!(de.text.contains("Du bekommst diese Mail über die Eskalationsstufe 1."));
         let en = escalated.mail(Lang::En, None, "h");
         assert_eq!(en.subject, "[Escalated, step 1] 3 instances · Lager-API Latenz p95 · MouseWerk");
+    }
+
+    /// Route table 19 (board Redesign089): the links of a group's message are addresses the UI
+    /// has; "Alle anzeigen" leads to the alerting start, there is no `/alerting/rules` page.
+    #[test]
+    fn group_links_lead_to_pages_the_ui_has() {
+        let mut m = sample();
+        assert_eq!(m.links.alerts.as_deref(), Some("https://kalzit.example/alerting"));
+        let body: serde_json::Value = serde_json::from_slice(&m.webhook_body(256 * 1024)).unwrap();
+        assert_eq!(body["links"]["alerts"], "https://kalzit.example/alerting");
+        m.omitted_alerts = 4;
+        let de = m.mail(Lang::De, None, "kalzit.example").text;
+        let all = de.lines().find(|line| line.starts_with("Alle anzeigen"));
+        assert_eq!(all, Some("Alle anzeigen: https://kalzit.example/alerting"), "{de}");
+        assert_eq!(GroupLinks::new(None, &Labels::new()), GroupLinks::default());
     }
 
     #[test]
