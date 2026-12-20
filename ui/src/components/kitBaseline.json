@@ -22,7 +22,7 @@
   "documents/DocumentTree.tsx": 5,
   "documents/ProjectionEditor.tsx": 16,
   "features/admin/access/AccessDialog.tsx": 7,
-  "features/admin/account/AccountPage.tsx": 4,
+  "features/admin/account/AccountPage.tsx": 3,
   "features/admin/account/EmailConfirmation.tsx": 3,
   "features/admin/components/AuditExport.tsx": 3,
   "features/admin/components/AuditLog.tsx": 8,

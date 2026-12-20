@@ -13,7 +13,7 @@ import { expect, signInOwner, test } from "./support/test";
 /** UNDO_TOAST_MS in src/lib/toasts.ts. */
 const UNDO_TOAST_MS = 10_000;
 
-const weekStart = (page: Page) => page.getByLabel(t("shell.preferences.weekStart"));
+const weekStart = (page: Page) => page.getByLabel(t("shell.preferences.weekStartsOn"));
 
 async function box(locator: Locator) {
   const found = await locator.boundingBox();
