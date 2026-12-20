@@ -7,8 +7,9 @@ Pagination, Progress, Avatar, Kbd, …)? Measured on `c091cd26b` (`origin/main`,
 the tags `v0.8.4`, `v0.8.5` and `v0.8.6`. Board 577 (KitCss087: cascade layers, kit move) is the
 approved target.
 
-Nothing is changed here. Every finding has the status "not fixed (proposed)" until a fix PR names
-its commit.
+This file changes no code. Every finding carries its status; statuses were checked against
+`origin/main` on 2026-12-20 by grep and by reading the files: KIT-01 is fixed in part (#611), the rest
+is not fixed and moves with the per-area kit migration.
 
 ## How it ran
 
@@ -108,7 +109,7 @@ numbers are an upper bound for migration work, not a count of defects.
   `-chip`, `__chip`, `__tabs`, `__popup`, `-badge`, `__badge`. Shrink only, like the class
   baseline; explicit exemptions with a reason (canvas hit targets, chart tooltips, the command
   palette's combobox).
-- **Status:** not fixed (proposed).
+- **Status:** fixed in part in cab39513b (#611): `rawBaseline.json` and `rawElements.test.ts` count raw `<button>`, `<input>`, `<textarea>` and `role=dialog|menu|listbox` per file, shrink only (467 buttons, 163 inputs, 25 textareas, 13 dialogs, 9 listboxes, 6 menus at this commit). Not fixed: the class-name families (`__segment`, chips, `__popup`, badges) and literal colours in TS are not scanned. Moves with the kit migration (0.8.9 and later).
 
 ### KIT-02 (medium): the migration to the kit stalls
 
@@ -122,7 +123,7 @@ numbers are an upper bound for migration work, not a count of defects.
   `analysis/TableStepForms.tsx` 22.
 - **Fix:** migrate by area in PRs of one area each (see the fix plan), each lowering the baseline
   with `npm run kit:baseline`.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: the hand-written kit classes fell from 1,474 to 1,332 on main (-142, 9.6 %), so the migration continues, but most of it is open. Reason: the migration goes area by area; the 0.8.9 kit migration PRs lower the baseline step by step (`kitBaseline.json`).
 
 ### KIT-03 (medium): the graph panel restyles kit elements and builds its own controls
 
@@ -143,7 +144,7 @@ numbers are an upper bound for migration work, not a count of defects.
 - **Fix:** after #602 and #604 merge: SegmentedControl for `graph__segment`, Popover for the two
   popups, ToolbarMenu for the time bar and quick menus, Tag for the chips, Badge for the style
   badge; then lower both baselines.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: still on main (`graph__segment` 28 uses, `graph-style__badge` 23, `graph-filterbar__popup`). Reason: graph kit migration is not done; moves to the kit migration after 0.8.9.
 
 ### KIT-04 (medium): local chips instead of the kit's Tag
 
@@ -154,7 +155,7 @@ numbers are an upper bound for migration work, not a count of defects.
   `analysis-picker__chips`), datasources 4 (`ds-chip`), pages 4 (`HomePage.tsx`), 8 more.
 - **Fix:** `Tag` (with its removable and selectable variants) per area; colour swatches in
   fieldConfig may stay as a kit-styled swatch inside a Tag.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: local chips are still on main (`alert-chip`, `ai-chip`/`ask-chip`, ...). Reason: per-area kit migration.
 
 ### KIT-05 (medium): own dialogs, popovers and menus
 
@@ -175,7 +176,7 @@ numbers are an upper bound for migration work, not a count of defects.
   reason in the new baseline of KIT-01): the command palette and the code editor's completion list
   (comboboxes), the sidebar peek (shell flyout), the shortcuts sheet if it stays a full-screen
   overlay.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: own `role=dialog`/`menu`/`listbox` are counted by `rawBaseline.json` (13 + 6 + 9) and not lowered; `plugin-dialog` is still used. Reason: per-area kit migration.
 
 ### KIT-06 (medium): local tabs instead of the kit's Tabs
 
@@ -184,21 +185,21 @@ numbers are an upper bound for migration work, not a count of defects.
   (alerting 2), `ds-drawer__tabs` (datasources 2), `code-where__tab(s)`, `help__tab`, `thumb__tab`,
   `tabs__tab`.
 - **Fix:** `Tabs` from the kit (keyboard handling and the neutral current state come with it).
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: local tabs classes (`lower-pane__tabs`, `share__tabs`, `alert-tabs`, `ds-drawer__tabs`) are still on main. Reason: per-area kit migration (the alerting tabs were reworked in b5f8ac693 #709 behind the area switch; the classes remain).
 
 ### KIT-07 (low): local segmented controls outside the graph
 
 - **Where:** `outbound__segment` (`features/settings`, 3 uses, new in #574 network profiles),
   `map-panel__segment` (`panels/map`, 1).
 - **Fix:** `SegmentedControl`. The settings use conflicts with the settings builder; do it there.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: `outbound__segment` and `map-panel__segment` are still on main. Reason: per-area kit migration.
 
 ### KIT-08 (low): local badges
 
 - **Where:** `panel-card__badge`, `alert-badge`, `ds-badge`, `settings-badge`, `nav-link__badge`,
   `picker__badge`, `panel-interplay__badge`, `target__badge`, `graph-style__badge` (14 uses).
 - **Fix:** `Badge`.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: local badge classes (`graph-style__badge`, `alert-badge`, `ds-badge`, `settings-badge`, ...) are still on main. Reason: per-area kit migration.
 
 ### KIT-09 (low): one hand-made tooltip
 
@@ -206,7 +207,7 @@ numbers are an upper bound for migration work, not a count of defects.
   `role="tooltip"`), and `shell` `rail-tooltip`.
 - **Fix:** `FloatingTooltip`. The chart tooltips (`ts__tooltip*` in `panels/timeseries`, readout
   tooltips in `panels`) are chart overlays and stay.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: `panel-card__about-text` (`role=tooltip`) is still on main. Reason: per-area kit migration.
 
 ### KIT-10 (low): literal colours in TS/TSX
 
@@ -219,7 +220,7 @@ numbers are an upper bound for migration work, not a count of defects.
   (`getComputedStyle` as the graph colours already do); the `<input type="color">` fallback and the
   canvas mask colours are technical and may stay with a comment. No guard covers TS; add the case
   to KIT-01's scan.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed: `#2563eb` and `#6aa3d8` are still in the TS sources. Reason: needs the TS case in the raw guard (KIT-01 remainder).
 
 ### KIT-11 (low): pixel values in CSS outside the tokens
 
@@ -227,7 +228,7 @@ numbers are an upper bound for migration work, not a count of defects.
   of the animated icons), `panels/trace/trace.css:645` (`2px` minimum bar width).
 - **Fix:** none needed for the icon transforms (they belong to the 24-unit icon grid); the trace
   bar may use the hairline token if one is added. Listed for completeness.
-- **Status:** not fixed (proposed).
+- **Status:** not fixed (no change needed): the icon-animation transforms and the 2 px trace bar width are unchanged; listed for completeness only.
 
 ## Fix plan
 
