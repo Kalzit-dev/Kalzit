@@ -78,9 +78,11 @@ mongosh_root() {
 # MongoDB is ready once its final server answers. The image first runs a temporary server for its
 # init scripts (bound to 127.0.0.1 inside the container), then stops it and starts the final one
 # with --bind_ip_all; a plain ping can reach the temporary one, so the check asks for that option.
+# It reads argv, the options as given: mongod 8.2 parses --bind_ip_all into net.bindIp "*" and
+# reports no net.bindIpAll. The temporary server's argv has --bind_ip 127.0.0.1 instead.
 mongo_ready() {
   mongosh_root --eval \
-    'const o = db.adminCommand({ getCmdLineOpts: 1 }); quit(o.ok === 1 && o.parsed.net && o.parsed.net.bindIpAll === true ? 0 : 1)' \
+    'const o = db.adminCommand({ getCmdLineOpts: 1 }); quit(o.ok === 1 && o.argv.includes("--bind_ip_all") ? 0 : 1)' \
     > /dev/null 2>&1
 }
 
