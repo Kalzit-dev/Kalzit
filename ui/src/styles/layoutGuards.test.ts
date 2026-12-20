@@ -71,7 +71,7 @@ describe("layout guards", () => {
   });
 
   it("stacks only fields in a narrow settings section; switches stay beside their text", () => {
-    expect(value("features/settings/settings.css", ".settings-main", "container")).toContain(
+    expect(value("features/settings/settings.css", ".settings-column", "container")).toContain(
       "settings-main / inline-size",
     );
     const narrow = rules("features/settings/settings.css").filter((rule) =>
@@ -106,6 +106,14 @@ describe("layout guards", () => {
         /not \(max-width: 64rem\)/,
       ),
     ).toContain("auto");
+    // The main area does not scroll behind the panes where the page fits (GS-13), and the page
+    // keeps a least height, below which a short window scrolls it again.
+    expect(
+      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height: 32rem/),
+    ).toContain("hidden");
+    expect(
+      value("features/ai/chat/chat.css", ".ask", "min-height", /not \(max-width: 64rem\)/),
+    ).toContain("var(--size-result)");
   });
 
   it("keeps ids and keys in the plugin table on one line instead of crushing the name column", () => {
@@ -126,6 +134,25 @@ describe("layout guards", () => {
         "border-radius",
       ),
     ).toContain("var(--radius-md-inner) 0 0 var(--radius-md-inner)");
+  });
+
+  it("keeps the hidden texts of a sidebar row inside the scrolling navigation", () => {
+    // `.visually-hidden` and the rail's hidden labels are absolute: the row is their frame.
+    expect(value("styles/components.css", ".nav-link", "position")).toContain("relative");
+    // The Pinned heading is hidden in the rail: its section is its frame.
+    expect(value("shell/shellUx.css", ".shell__pins", "position")).toContain("relative");
+  });
+
+  it("draws the First steps check inside its circle", () => {
+    const css = "shell/shellUx.css";
+    // A 1rem circle with a border on each side leaves less than 1rem for the icon: the circle is
+    // a step larger, the check keeps the full size (12 px only for icons drawn for it).
+    expect(value(css, ".setup__mark", "width")).toContain("var(--space-5)");
+    expect(value(css, ".setup__mark", "border")).toContain(
+      "var(--border-width) solid var(--border-strong)",
+    );
+    expect(value(css, ".setup__mark .icon", "width")).toEqual(["var(--icon-size)"]);
+    expect(value(css, ".setup__mark .icon", "height")).toEqual(["var(--icon-size)"]);
   });
 
   it("drops the catalog status separators where the line wraps", () => {

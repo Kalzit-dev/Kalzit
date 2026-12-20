@@ -9,7 +9,7 @@ name: Visual
 #
 # The comparison also runs in ci.yml's Linux e2e job and in tools/local-ci/linux.sh. This
 # workflow is for writing baselines on Linux without a Linux machine at hand: with `update` it
-# checks out MouseWerk/kalzit-visual at the commit ui/e2e/visual/baselines.lock names, writes the
+# checks out Kalzit-dev/kalzit-visual at the commit ui/e2e/visual/baselines.lock names, writes the
 # changed pictures into it, and the artifact `visual-baselines` holds its whole `baselines`
 # folder, to copy into a branch of kalzit-visual for a pull request there (docs/process.md,
 # "Visual comparison"). It never commits or pushes anything itself.
@@ -66,8 +66,11 @@ jobs:
           save-if: false
       - run: npm ci
         working-directory: ui
+      # With the kit gallery (ui/scripts/kit-gallery.mjs), which the comparison takes pictures of.
       - run: npm run build
         working-directory: ui
+        env:
+          KALZIT_KIT_GALLERY: "1"
       - run: cargo build --profile e2e --locked -p kalzit
       - name: Playwright version
         id: playwright

@@ -29,5 +29,13 @@
   "contextMenu.kind.panel": "Panel · {type}",
   "contextMenu.kind.row": "Zeile · {count} Panels",
   "contextMenu.kind.rowOne": "Zeile · 1 Panel",
-  "contextMenu.kind.dashboard": "Dashboard · {folder}"
+  "contextMenu.kind.dashboard": "Dashboard · {folder}",
+  "common.table.scrollLabel": "{title}, Tabelle",
+  "common.saveBar.label": "Speichern",
+  "common.saveBar.one": "1 Änderung nicht gespeichert: {fields}.",
+  "common.saveBar.many": "{count} Änderungen nicht gespeichert: {fields}.",
+  "common.saveBar.discard": "Verwerfen",
+  "common.saveBar.save": "Speichern",
+  "common.leave.lostOne": "Deine Änderung ist noch nicht gespeichert und geht verloren.",
+  "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren."
 }

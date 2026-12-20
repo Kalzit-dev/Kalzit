@@ -474,9 +474,11 @@ pub(crate) fn split_host_port(authority: &str) -> Option<(String, Option<u16>)> 
 }
 
 // Inline scripts and styles are not allowed; React sets styles through the CSSOM, which CSP permits.
+// Frames may show the page's own files and blobs it made itself: the PDF of a report's preview
+// opens in the browser's own viewer from a blob (board Redesign089, D4).
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; \
-font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; \
-form-action 'self'; frame-ancestors 'none'";
+font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; \
+base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 pub async fn security_headers(State(state): State<AppState>, req: Request, next: Next) -> Response {
     let https = req.extensions().get::<RequestInfo>().is_some_and(|i| i.https);
@@ -521,7 +523,9 @@ mod tests {
             })
             .collect();
         let allowed = ["'self'", "data:", "blob:"];
-        for name in ["default-src", "script-src", "style-src", "img-src", "font-src", "connect-src", "worker-src"] {
+        for name in
+            ["default-src", "script-src", "style-src", "img-src", "font-src", "connect-src", "worker-src", "frame-src"]
+        {
             let sources = directives.get(name).unwrap_or_else(|| panic!("the CSP has no {name} directive"));
             assert!(!sources.is_empty(), "{name} is empty");
             for source in sources {
@@ -534,6 +538,8 @@ mod tests {
         assert_eq!(directives["connect-src"], ["'self'"]);
         assert_eq!(directives["font-src"], ["'self'"]);
         assert_eq!(directives["object-src"], ["'none'"]);
+        // Frames: the page's own and its blobs (the report preview), never another site.
+        assert_eq!(directives["frame-src"], ["'self'", "blob:"]);
     }
 
     #[test]

@@ -19,7 +19,7 @@ Du musst nicht mit einem leeren Editor anfangen:
 - **Spickzettel** (Umschalt+F1 überall, oder Strg+/ / Cmd+/ außerhalb des Editors, wo diese Tasten
   Zeilen auskommentieren) öffnet eine kurze Referenz der aktuellen Sprache: die gängigen Klauseln,
   die Makros und wie Variablen geschrieben werden.
-- Schlägt eine Abfrage fehl, kommt der Fehler mit einem **Hinweis** in einfachen Worten: was die
+- Schlägt eine Abfrage fehl, zeigt Kalzit zum Fehler einen **Hinweis** in einfachen Worten: was die
   Quelle nicht angenommen hat und was du stattdessen versuchen kannst.
 - **Abfrage zeigen** neben einem Einstieg oder einem Schritt zeigt die Abfrage dahinter, damit
   du lesen kannst, wie sie geschrieben ist, und die Sprache an deinen eigenen Daten lernst.
@@ -27,7 +27,7 @@ Du musst nicht mit einem leeren Editor anfangen:
 Jedes Ergebnis behält seine eigene Form: ein `frame` (Zeilen und Spalten), `documents` (so, wie die
 Datenbank sie speichert) oder ein `graph` (Knoten und Kanten). Kalzit wandelt nie eine Form
 heimlich in eine andere um; eine Umwandlung ist ein Schritt, den du hinzufügst. Datenquellen sind
-nur lesend: Eine Abfrage, die die Datenbank beschreiben, löschen oder ändern würde, wird
+nur lesend: Eine Abfrage, die in die Datenbank schreiben, darin löschen oder etwas ändern würde, wird
 abgewiesen, bevor sie die Quelle erreicht (siehe [Datenquellen](data-sources.md#nur-lesend)).
 
 ## Wie Zeitraum und Variablen wirken
@@ -263,10 +263,10 @@ Tabellenfunktionen, die Dateien oder andere Server lesen, werden abgewiesen. Die
 
 ## BigQuery
 
-BigQuery hält große Tabellen in Datasets eines Google-Cloud-Projekts. Du liest sie mit GoogleSQL,
+BigQuery speichert große Tabellen in Datasets eines Google-Cloud-Projekts. Du liest sie mit GoogleSQL,
 einer `SELECT`- oder `WITH`-Anweisung; Tabellen heißen `dataset.tabelle`, oder nur `tabelle`, wenn
 die Datenquelle ein Standard-Dataset hat. Jede Abfrage liest (und kostet) die Spalten, die sie
-nennt, nenn bei großen Tabellen also die Spalten statt `*`.
+nennt, nenne bei großen Tabellen also die Spalten statt `*`.
 
 ```sql
 SELECT order_id, amount, created_at FROM sales.orders ORDER BY created_at DESC LIMIT 100
@@ -284,7 +284,7 @@ Umsatz je Intervall im gewählten Zeitraum.
 
 ## Snowflake
 
-Snowflake hält Tabellen in Datenbanken und Schemas, gerechnet wird auf einem Warehouse. Namen ohne
+Snowflake speichert Tabellen in Datenbanken und Schemas, gerechnet wird auf einem Warehouse. Namen ohne
 Anführungszeichen sind großgeschrieben (`ORDERS`); `v:customer.city::string` liest ein Feld einer
 `VARIANT`-Spalte.
 
@@ -363,8 +363,7 @@ histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[
 
 Das 95. Perzentil der Anfragedauer.
 
-**Zeitraum und Variablen:** Jede Abfrage deckt den gewählten Zeitraum ab; schalte **Sofortabfrage**
-ein für einen einzelnen Wert an seinem Ende. `$__rate_interval` ist ein sicheres Fenster für
+**Zeitraum und Variablen:** Jede Abfrage deckt den gewählten Zeitraum ab; schalte für einen einzelnen Wert an seinem Ende **Sofortabfrage** ein. `$__rate_interval` ist ein sicheres Fenster für
 `rate()`; `$__interval`, `$__interval_ms`, `$__range`, `$__timeFrom` und `$__timeTo`
 (Unix-Sekunden) gibt es ebenfalls. Variablen funktionieren nur innerhalb von Zeichenketten in
 Anführungszeichen, etwa `job="$job"`; eine Variable mit mehreren Werten wird zu `a|b`, verwende sie
@@ -485,8 +484,7 @@ Traces, in denen ein Span des Dienstes `shop` länger als 500 ms gedauert hat.
 { "traceId": "4bf92f3577b34da6a3ce929d0e0e4736" }
 ```
 
-Ein ganzer Trace in der Form `trace`; [Traces](traces.md) zeigt, wie er zur Tabelle oder zur
-Service-Karte wird.
+Ein ganzer Trace in der Form `trace`; [Traces](traces.md) zeigt, wie er zur Tabelle oder zur Dienstkarte wird.
 
 **Zeitraum und Variablen:** Eine Suche deckt den gewählten Zeitraum ab; ein Trace über seine ID wird
 unabhängig vom Zeitraum gefunden. Variablen funktionieren nur innerhalb von Zeichenketten in
@@ -516,7 +514,7 @@ Textfeld den Wert einer Variablen an.
 
 Elasticsearch und OpenSearch enthalten JSON-Dokumente in Indizes, oft ein Index je Tag
 (`logs-2026.11.02`), erfasst durch ein Muster wie `logs-*`. Du durchsuchst sie mit einer
-**Lucene**-Suchzeichenkette oder mit **JSON-DSL** (einem JSON-Suchkörper). Setze die **Anzahl
+**Lucene**-Suchzeichenkette oder mit **Query-DSL** (einem JSON-Suchkörper). Setze die **Anzahl
 Treffer**, damit die Antwort klein bleibt (500, wenn leer).
 
 ```text
@@ -541,24 +539,24 @@ Lucene: Fehler aller Dienste außer einem.
 { "query": { "range": { "duration_ms": { "gte": 1000 } } }, "sort": [{ "@timestamp": "desc" }], "size": 100 }
 ```
 
-JSON-DSL: die 100 neuesten Dokumente, die eine Sekunde oder länger gedauert haben.
+Query-DSL: die 100 neuesten Dokumente, die eine Sekunde oder länger gedauert haben.
 
 ```json
 { "aggs": { "per_status": { "terms": { "field": "status", "size": 10 } } } }
 ```
 
-JSON-DSL: die Anzahl der Dokumente je Status, als Tabelle mit einer Zeile je Wert.
+Query-DSL: die Anzahl der Dokumente je Status, als Tabelle mit einer Zeile je Wert.
 
 ```json
 { "aggs": { "time": { "date_histogram": { "field": "@timestamp", "fixed_interval": "$__interval" } } } }
 ```
 
-JSON-DSL: die Anzahl der Dokumente je Intervall, eine Zeitreihe.
+Query-DSL: die Anzahl der Dokumente je Intervall, eine Zeitreihe.
 
 **Zeitraum und Variablen:** Wenn **Nach dem Zeitraum filtern** eingeschaltet ist, wird der gewählte
 Zeitraum immer als Filter auf das **Zeitfeld** angehängt, du schreibst ihn also nicht selbst.
 `$__timeFrom` und `$__timeTo` (Unix-ms), `$__interval` und `$__interval_ms` gibt es auch. In Lucene
-wird eine Variable wie `country:$country` zu einer Phrase in Anführungszeichen; in JSON-DSL ist
+wird eine Variable wie `country:$country` zu einer Phrase in Anführungszeichen; in Query-DSL ist
 eine Variable oder ein Makro eine ganze Zeichenkette wie `"$country"` oder `"$__interval"`. **Mit
 einer Vorlage beginnen** in Explore setzt die gängigen Formen ein.
 
@@ -617,8 +615,7 @@ Wert der Variable; eine Variable mit mehreren Werten wiederholt den Parameter
 
 MongoDB enthält Dokumente (verschachtelte, JSON-ähnliche Einträge) in Collections. Du liest eine
 Collection mit einer **Aggregations-Pipeline** (einer Liste von Stufen, von denen jede mit der
-Ausgabe der vorigen arbeitet) oder mit **Find** (ein Filter, eine Projektion, eine Sortierung und
-ein Limit). Wähle die **Collection** in Explore; die Beispiele unten schreiben sie der
+Ausgabe der vorigen arbeitet) oder mit **Find** (einem Filter, einer Projektion, einer Sortierung und einem Limit). Wähle die **Collection** in Explore; die Beispiele unten schreiben sie der
 Vollständigkeit halber neben die Pipeline (die API nimmt die Pipeline als Text).
 
 ```json
@@ -677,7 +674,7 @@ geschrieben, `"${status}"`; eine Variable mit mehreren Werten wird zu einem Arra
 ## Neo4j und Memgraph
 
 Neo4j und Memgraph enthalten einen Graphen: Knoten mit Labels (etwa `Person`) und Beziehungen mit
-Typen (etwa `KNOWS`), beide mit Eigenschaften. Du liest sie mit Cypher, das mit `MATCH` das Muster
+Typen (etwa `KNOWS`), beide mit Properties. Du liest sie mit Cypher, das mit `MATCH` das Muster
 beschreibt, nach dem du suchst, und mit `RETURN`, was zurückkommt. Jede Abfrage läuft in einer
 lesenden Transaktion.
 
@@ -729,12 +726,12 @@ projiziert hat); siehe [Graphalgorithmen](data-sources.md#graphalgorithmen-neo4j
 **Zeitraum und Variablen:** `$__timeFrom` und `$__timeTo` sind DateTime-Werte in UTC,
 `$__timeFromMs`, `$__timeToMs` und `$__interval_ms` ganze Zahlen in Millisekunden. Variablen sind
 Cypher-Parameter, etwa `WHERE p.name = $name` oder `WHERE p.id IN $ids`. Ein auf einem Dashboard
-gewählter Wert ist Text: Vergleiche mit `toInteger($id)`, wenn die Eigenschaft Zahlen enthält.
+gewählter Wert ist Text: Vergleiche mit `toInteger($id)`, wenn die Property Zahlen enthält.
 
 ## Graph-Muster, Suchvorlagen und Abfragepläne
 
 Neo4j, Memgraph und TigerGraph nehmen statt Abfragetext auch ein **Muster**: die Knoten, die du
-suchst (mit Labels und Bedingungen auf ihre Eigenschaften), die Kanten dazwischen (Typen,
+suchst (mit Labels und Bedingungen auf ihre Properties), die Kanten dazwischen (Typen,
 Richtung, wie viele Schritte, optionale Teile) und wie viele Treffer kommen sollen. Kalzit schreibt
 das Cypher oder GSQL dazu und zeigt es immer beim Ergebnis; die Datenbank führt genau diesen Text
 aus, nur lesend wie jede Abfrage. In Explore zeichnest du ein Muster im Muster-Baukasten
@@ -755,22 +752,22 @@ JSON (docs/api/datasources.md, „Graph patterns“).
 Die Kunden einer Firma. Werte in einem Muster werden nie Abfragetext: Jeder geht als typisierter
 Parameter an die Datenbank, ein Wert kann also nicht ändern, was die Abfrage tut. Mehrere Labels
 an einem Knoten heißen „eines von“; die Bedingungen eines Knotens gelten alle oder es reicht eine.
-Um viele Knoten auf einmal zu suchen, gib einem Knoten `ids` (die Ids der Datenbank) oder nimm
+Um viele Knoten auf einmal zu suchen, gib einem Knoten `ids` (die IDs der Datenbank) oder nimm
 eine `in`-Bedingung und füge die Werte in einen Listen-Parameter ein: einen pro Zeile oder
-getrennt durch Kommas, Semikolons oder Tabs (Ids auch durch Leerzeichen). Doppelte und leere
+getrennt durch Kommas, Semikolons oder Tabs (IDs auch durch Leerzeichen). Doppelte und leere
 Einträge werden entfernt und genannt, und nach dem Lauf sagt Kalzit, wie viele der Werte es
 gefunden hat („9 von 12 gefunden“). Eine Liste fasst bis zu 10.000 Werte; ein Admin stellt das in
-**Einstellungen** > **Datenquellen und Ziele** ein, neben dem längsten Pfad, den ein Muster verlangen darf
+**Verwaltung** > **Server** > **Datenquellen und Ziele** ein, neben dem längsten Pfad, den ein Muster verlangen darf
 (6 Schritte, solange nichts geändert ist).
 
 Ein Muster zeigt höchstens 500 Treffer, solange du nichts änderst, und nie mehr, als die
-Datenquelle an Zeilen erlaubt. Ist die Grenze erreicht, sagt Kalzit das, ohne zu zählen; die
-Treffer zählen ist eine zweite Abfrage, die du selbst startest.
+Datenquelle an Zeilen erlaubt. Ist die Grenze erreicht, sagt Kalzit das, ohne zu zählen; das
+Zählen der Treffer ist eine zweite Abfrage, die du selbst startest.
 
 **Suchvorlagen:** Speichere eine Auswertung, deren Abfrage Parameter hat, etwa „Kunden von
 $firma“. Alle, die die Auswertung lesen dürfen, auch Betrachter, können sie mit ihrem eigenen Wert für
 `firma` ausführen; sie führen nur die gespeicherte Abfrage aus, nie eine eigene. Eine Eingabe kann
-auch eine Auswahl aus den Werten einer Eigenschaft anbieten (höchstens 200, mit Suche).
+auch eine Auswahl aus den Werten einer Property anbieten (höchstens 200, mit Suche).
 
 **Zurück aus Cypher oder GSQL:** Eine Abfrage in der einfachen Form, die ein Muster erzeugt (ein
 `MATCH` mit `WHERE`-Bedingungen, verbunden mit `AND`, `OPTIONAL MATCH`, `RETURN`, `LIMIT`; in GSQL
@@ -779,7 +776,7 @@ Funktionen oder Sortieren) ergibt „nicht als Muster darstellbar“ statt eines
 fehlt.
 
 **Schema und Pläne:** Für eine Graph-Quelle liest Kalzit die Labels und Kantentypen mit ihren
-Anzahlen und Eigenschaften als Graphen, welches Label über welchen Typ mit welchem verbunden ist,
+Anzahlen und Properties als Graphen, welches Label über welchen Typ mit welchem verbunden ist,
 die größten zuerst. Memgraph liefert genaue Anzahlen, wenn es mit `--schema-info-enabled` läuft,
 sonst liest Kalzit eine Stichprobe von 10.000 Knoten und Kanten; wo eine Anzahl fehlt, lässt sich
 ein Label auf Wunsch zählen. `EXPLAIN` und `PROFILE` einer Cypher-Abfrage kommen
@@ -1002,7 +999,7 @@ Alle, die Ada kennt, ein oder zwei Schritte entfernt; Pfade als Ergebnis ergeben
 ## Gremlin
 
 Eine Gremlin-Datenquelle enthält einen Graphen aus Knoten und Kanten, jeweils mit Label und
-Eigenschaften. Ein Traversal beginnt bei `g.V()` (alle Knoten) oder `g.E()` (alle Kanten) und geht
+Properties. Ein Traversal beginnt bei `g.V()` (alle Knoten) oder `g.E()` (alle Kanten) und geht
 Schritt für Schritt. Verbindung und Nur-Lese-Regeln stehen unter [Gremlin](gremlin.md).
 
 ```groovy

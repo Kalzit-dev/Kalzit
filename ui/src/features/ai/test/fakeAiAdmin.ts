@@ -21,6 +21,8 @@ export interface WireAiProvider {
   leavesOwnNetwork?: boolean;
   leavesOwnNetworkEstimated?: boolean;
   apiKeySet: boolean;
+  caCert?: string;
+  tlsSkipVerify?: boolean;
   createdAt: number;
   updatedAt: number;
   lastTest?: { ok: boolean; reason?: string; at: number };
@@ -252,6 +254,31 @@ function providerRoutes(
           reason: "ai.model_invalid",
           params: { max: "200" },
         });
+  const checkTls = (url: unknown, skip: unknown, ca: unknown) => {
+    if (typeof ca === "string" && !ca.includes("-----BEGIN CERTIFICATE-----")) {
+      return refusal(422, "validation", { field: "caCert", reason: "ai.ca_cert_invalid" });
+    }
+    if (skip === true && !(typeof url === "string" && url.startsWith("https://"))) {
+      return refusal(422, "validation", {
+        field: "tlsSkipVerify",
+        reason: "ai.tls_skip_needs_https",
+      });
+    }
+    return undefined;
+  };
+  /** The stored key goes to a server verified another way only when it is sent again. */
+  const tlsNeedsKey = (stored: WireAiProvider, change: Record<string, unknown>) => {
+    if (!stored.apiKeySet || "apiKey" in change) return undefined;
+    const skipOn = change.tlsSkipVerify === true && stored.tlsSkipVerify !== true;
+    const caChanged = "caCert" in change && (change.caCert ?? undefined) !== stored.caCert;
+    return skipOn || caChanged
+      ? refusal(422, "validation", {
+          field: "apiKey",
+          reason: "ai.key_resend_on_tls_change",
+          params: { field: skipOn ? "tlsSkipVerify" : "caCert" },
+        })
+      : undefined;
+  };
   if (id === "provider-test" && method === "POST") {
     const bad = checkUrl(body.baseUrl) ?? checkModel(body.model);
     if (bad !== undefined) {
@@ -263,6 +290,12 @@ function providerRoutes(
         field: "apiKey",
         reason: "ai.key_resend_on_target_change",
       });
+    }
+    const tls =
+      checkTls(body.baseUrl, body.tlsSkipVerify ?? stored?.tlsSkipVerify, body.caCert) ??
+      (stored === undefined ? undefined : tlsNeedsKey(stored, body));
+    if (tls !== undefined) {
+      return tls;
     }
     return json(200, state.testAnswers.draft ?? PASS);
   }
@@ -277,7 +310,10 @@ function providerRoutes(
         params: { kind: String(body.kind) },
       });
     }
-    const bad = checkUrl(body.baseUrl) ?? checkModel(body.model);
+    const bad =
+      checkUrl(body.baseUrl) ??
+      checkModel(body.model) ??
+      checkTls(body.baseUrl, body.tlsSkipVerify, body.caCert);
     if (bad !== undefined) {
       return bad;
     }
@@ -299,6 +335,8 @@ function providerRoutes(
       tokenLimitField: typeof body.tokenLimitField === "string" ? body.tokenLimitField : "auto",
       leavesNetwork: typeof body.leavesNetwork === "string" ? body.leavesNetwork : "auto",
       apiKeySet: typeof body.apiKey === "string",
+      ...(typeof body.caCert === "string" ? { caCert: body.caCert } : {}),
+      ...(body.tlsSkipVerify === true ? { tlsSkipVerify: true } : {}),
       createdAt: T0 + list.length + 1,
       updatedAt: T0 + list.length + 1,
     });
@@ -347,9 +385,23 @@ function providerRoutes(
         reason: "ai.key_resend_on_target_change",
       });
     }
-    const connection = ["baseUrl", "model", "apiKey", "tokenLimitField"].some(
-      (field) => field in body,
-    );
+    const tls =
+      checkTls(
+        body.baseUrl ?? provider.baseUrl,
+        body.tlsSkipVerify ?? provider.tlsSkipVerify,
+        body.caCert,
+      ) ?? tlsNeedsKey(provider, body);
+    if (tls !== undefined) {
+      return tls;
+    }
+    const connection = [
+      "baseUrl",
+      "model",
+      "apiKey",
+      "tokenLimitField",
+      "caCert",
+      "tlsSkipVerify",
+    ].some((field) => field in body);
     const verify = body.verify === true || (connection && body.verify !== false);
     if (verify) {
       const answer = state.testAnswers[provider.id] ?? state.testAnswers.draft ?? PASS;
@@ -363,6 +415,11 @@ function providerRoutes(
     if (typeof body.tokenLimitField === "string") provider.tokenLimitField = body.tokenLimitField;
     if (typeof body.leavesNetwork === "string") provider.leavesNetwork = body.leavesNetwork;
     if ("apiKey" in body) provider.apiKeySet = typeof body.apiKey === "string";
+    if ("caCert" in body) {
+      if (typeof body.caCert === "string") provider.caCert = body.caCert;
+      else delete provider.caCert;
+    }
+    if (typeof body.tlsSkipVerify === "boolean") provider.tlsSkipVerify = body.tlsSkipVerify;
     if (body.isDefault === true) {
       for (const other of list) other.isDefault = other === provider;
     }

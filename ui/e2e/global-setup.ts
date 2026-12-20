@@ -55,6 +55,8 @@ function locateBinary(): string {
 }
 
 const PID_FILE = "kalzit.pid";
+/** The guard server's PID (support/guard-server.ts), in the same run folder. */
+const GUARD_PID_FILE = "kalzit-guard.pid";
 const RUN_FOLDER = /^run-\d+-(\d+)$/;
 
 function isAlive(pid: number): boolean {
@@ -102,12 +104,14 @@ function sweepOldRuns(base: string): void {
       continue;
     }
     const folder = join(base, name);
-    const pidFile = join(folder, PID_FILE);
-    if (existsSync(pidFile)) {
-      const pid = Number(readFileSync(pidFile, "utf8").trim());
-      const exe = Number.isSafeInteger(pid) && pid > 0 ? executableOf(pid) : undefined;
-      if (exe !== undefined && isInside(exe, folder)) {
-        process.kill(pid, "SIGKILL");
+    for (const file of [PID_FILE, GUARD_PID_FILE]) {
+      const pidFile = join(folder, file);
+      if (existsSync(pidFile)) {
+        const pid = Number(readFileSync(pidFile, "utf8").trim());
+        const exe = Number.isSafeInteger(pid) && pid > 0 ? executableOf(pid) : undefined;
+        if (exe !== undefined && isInside(exe, folder)) {
+          process.kill(pid, "SIGKILL");
+        }
       }
     }
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -234,6 +238,99 @@ async function closePipes(child: ChildProcess): Promise<void> {
   child.stderr?.destroy();
 }
 
+/**
+ * The fixture database and files of one server below `dir`. The screenshots fix the clock, so
+ * their data lies around that moment instead of now. CSV and JSON files live in a folder of their
+ * own: the server keeps the SQLite and the file folders apart, so a folder allowed for one does
+ * not open the other.
+ */
+function writeFixtures(dir: string): { fixtures: string; files: string } {
+  const fixtures = join(dir, "fixtures");
+  mkdirSync(fixtures, { mode: 0o700 });
+  const fixedNow = Number(process.env.KALZIT_E2E_FIXTURE_NOW ?? "");
+  writeSalesDatabase(
+    join(fixtures, "sales.db"),
+    Number.isFinite(fixedNow) && fixedNow > 0 ? fixedNow : Date.now(),
+  );
+  const files = join(dir, "files");
+  mkdirSync(files, { mode: 0o700 });
+  writeRegionsCsv(join(files, "regions.csv"));
+  return { fixtures, files };
+}
+
+/** The environment of a test server whose folder is `dir`. */
+function serverVars(
+  dir: string,
+  fixtures: string,
+  files: string,
+  setupToken: string,
+): Record<string, string> {
+  return {
+    KALZIT_SERVER_HTTP_ADDR: "127.0.0.1:0",
+    KALZIT_PATHS_DATA_DIR: join(dir, "data"),
+    KALZIT_SETUP_TOKEN: setupToken,
+    KALZIT_SECRETS_KEY: randomBytes(32).toString("base64"),
+    KALZIT_SETTING_DATASOURCES_SQLITE_DIRS: JSON.stringify([fixtures]),
+    KALZIT_SETTING_DATASOURCES_FILE_DIRS: JSON.stringify([files]),
+    // Accounts without a language of their own read English; the German runs sign in as an
+    // account whose preference is German (support/api.ts, OWNER_DE).
+    KALZIT_SETTING_APPEARANCE_DEFAULT_LANGUAGE: "en",
+    KALZIT_LOG_LEVEL: "info",
+  };
+}
+
+/**
+ * Starts the guard server (support/guard-server.ts) beside the run's server: the same binary and
+ * settings, a folder, data directory and fixtures of its own below the run folder. Only the
+ * setup project's guard seed and the guard specs use it, so nothing another spec does reaches
+ * the pages they measure. Answers its stop.
+ */
+export async function startGuardServer(): Promise<() => Promise<void>> {
+  const run = process.env.KALZIT_E2E_RUN;
+  const exe = process.env.KALZIT_E2E_EXE;
+  if (run === undefined || exe === undefined) {
+    throw new Error("the guard server starts after the run's server (global-setup.ts)");
+  }
+  const dir = join(run, "guard");
+  mkdirSync(dir, { mode: 0o700 });
+  const { fixtures, files } = writeFixtures(dir);
+  const setupToken = randomBytes(12).toString("hex");
+  const logPath = join(OUTPUT_DIR, "server-guard.log");
+  const logFile = createWriteStream(logPath);
+  const child = spawn(exe, ["serve"], {
+    cwd: dir,
+    env: serverEnv(serverVars(dir, fixtures, files, setupToken)),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const cleanUp = async () => {
+    await stop(child);
+    const flushed = new Promise<void>((done) => logFile.end(done));
+    if (!(await settlesWithin(flushed, LOG_FLUSH_TIMEOUT_MS))) {
+      note(`the server log ${logPath} was not written out within ${LOG_FLUSH_TIMEOUT_MS / 1000} s`);
+    }
+  };
+  try {
+    const address = waitForAddress(child, (text) => logFile.write(text));
+    if (child.pid !== undefined) {
+      writeFileSync(join(run, GUARD_PID_FILE), `${child.pid}\n`);
+    }
+    const url = await address.catch((error: Error) => {
+      throw new Error(`${error.message} (${logPath})`);
+    });
+    process.env.KALZIT_E2E_GUARD_URL = url;
+    process.env.KALZIT_E2E_GUARD_SETUP_TOKEN = setupToken;
+    process.env.KALZIT_E2E_GUARD_FIXTURES = fixtures;
+    process.env.KALZIT_E2E_GUARD_FILES = files;
+    process.env.KALZIT_E2E_GUARD_DATA_DIR = join(dir, "data");
+    process.env.KALZIT_E2E_GUARD_RUN = dir;
+    process.stdout.write(`kalzit e2e guard server on ${url}\n`);
+  } catch (error) {
+    await cleanUp();
+    throw error;
+  }
+  return cleanUp;
+}
+
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const binary = locateBinary();
   const run = prepareRunDir();
@@ -256,35 +353,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   try {
     const exe = join(run, EXE);
     copyFileSync(binary, exe);
-    const fixtures = join(run, "fixtures");
-    mkdirSync(fixtures, { mode: 0o700 });
-    // The screenshots fix the clock, so their data lies around that moment instead of now.
-    const fixedNow = Number(process.env.KALZIT_E2E_FIXTURE_NOW ?? "");
-    writeSalesDatabase(
-      join(fixtures, "sales.db"),
-      Number.isFinite(fixedNow) && fixedNow > 0 ? fixedNow : Date.now(),
-    );
-    // CSV and JSON files live in a folder of their own: the server keeps the SQLite and the file
-    // folders apart, so a folder allowed for one does not open the other.
-    const files = join(run, "files");
-    mkdirSync(files, { mode: 0o700 });
-    writeRegionsCsv(join(files, "regions.csv"));
-
+    const { fixtures, files } = writeFixtures(run);
     const setupToken = randomBytes(12).toString("hex");
     child = spawn(exe, ["serve"], {
       cwd: run,
-      env: serverEnv({
-        KALZIT_SERVER_HTTP_ADDR: "127.0.0.1:0",
-        KALZIT_PATHS_DATA_DIR: join(run, "data"),
-        KALZIT_SETUP_TOKEN: setupToken,
-        KALZIT_SECRETS_KEY: randomBytes(32).toString("base64"),
-        KALZIT_SETTING_DATASOURCES_SQLITE_DIRS: JSON.stringify([fixtures]),
-        KALZIT_SETTING_DATASOURCES_FILE_DIRS: JSON.stringify([files]),
-        // Accounts without a language of their own read English; the German runs sign in as an
-        // account whose preference is German (support/api.ts, OWNER_DE).
-        KALZIT_SETTING_APPEARANCE_DEFAULT_LANGUAGE: "en",
-        KALZIT_LOG_LEVEL: "info",
-      }),
+      env: serverEnv(serverVars(run, fixtures, files, setupToken)),
       stdio: ["ignore", "pipe", "pipe"],
     });
     const address = waitForAddress(child, (text) => logFile.write(text));

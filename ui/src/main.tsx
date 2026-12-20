@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { App, createApp } from "./app/app";
 import { dismissBootWhenRendered } from "./app/boot";
 import { loadInitialLanguage, loadLanguage } from "./i18n/i18n";
+import { hasUnsavedChanges, installStaleBuildReload } from "./lib/staleBuild";
 import { removeRetiredPreferences } from "./lib/storage";
 
 const container = document.getElementById("root");
@@ -17,6 +18,8 @@ if (container === null) {
 
 removeRetiredPreferences();
 const app = createApp();
+// A tab opened before an update: a page whose code is gone loads the new version (lib/staleBuild.ts).
+installStaleBuildReload(() => app.router.state.isLoading && !hasUnsavedChanges(app.router.history));
 const root = createRoot(container);
 // The boot state of index.html stays over the page until the first page has rendered.
 dismissBootWhenRendered(app.router);

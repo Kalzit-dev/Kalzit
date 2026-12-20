@@ -24,7 +24,7 @@ name: kalzit
 
 services:
   kalzit:
-    image: ${KALZIT_IMAGE:-ghcr.io/mousewerk/kalzit}:${KALZIT_VERSION:-latest}
+    image: ${KALZIT_IMAGE:-ghcr.io/kalzit-dev/kalzit}:${KALZIT_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       postgres:

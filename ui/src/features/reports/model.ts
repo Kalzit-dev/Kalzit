@@ -357,3 +357,73 @@ export function initials(name: string): string {
     (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
   ).toUpperCase();
 }
+
+/** The parts of the editor a change is counted in, from the top of the form down. */
+export const DRAFT_PARTS = [
+  "name",
+  "description",
+  "content",
+  "range",
+  "variables",
+  "schedule",
+  "recipients",
+  "format",
+  "language",
+] as const;
+export type DraftPart = (typeof DRAFT_PARTS)[number];
+
+const PART_FIELDS: Readonly<Record<DraftPart, readonly (keyof ReportDraft)[]>> = {
+  name: ["name"],
+  description: ["description"],
+  content: ["dashboardId", "panelIds", "allPanels"],
+  range: ["range"],
+  variables: ["variables"],
+  schedule: ["kind", "time", "weekdays", "day", "cron", "timeZone"],
+  recipients: ["recipients"],
+  format: ["format"],
+  language: ["language"],
+};
+
+/**
+ * The parts of a draft that differ from where it started, in the form's order: what the save bar
+ * names ("2 Änderungen nicht gespeichert: Zeitraum, Empfänger"). Whitespace around a name or a
+ * description is no change, as the server trims it; the order of the weekdays is none either.
+ */
+export function changedParts(initial: ReportDraft, draft: ReportDraft): DraftPart[] {
+  const same = (key: keyof ReportDraft) => {
+    const a = initial[key];
+    const b = draft[key];
+    if (typeof a === "string" && typeof b === "string") {
+      return key === "name" || key === "description" ? a.trim() === b.trim() : a === b;
+    }
+    if (key === "weekdays") {
+      return [...(a as Weekday[])].sort().join() === [...(b as Weekday[])].sort().join();
+    }
+    return JSON.stringify(a) === JSON.stringify(b);
+  };
+  return DRAFT_PARTS.filter((part) => !PART_FIELDS[part].every(same));
+}
+
+/** A stored report as the input its preview draws: the saved state, without the form. */
+export function storedInput(report: Report): ReportInput {
+  return {
+    name: report.name,
+    description: report.description,
+    dashboardId: report.dashboardId,
+    ...(report.panelIds === null ? {} : { panelIds: report.panelIds }),
+    ...(report.timeRange === null ? {} : { timeRange: report.timeRange }),
+    variables: report.variables,
+    schedule: report.schedule,
+    timeZone: report.timeZone,
+    formats: report.formats,
+    language: report.language,
+    recipients: report.recipients.flatMap((recipient): Recipient[] =>
+      recipient.userId !== undefined
+        ? [{ userId: recipient.userId }]
+        : recipient.email === null
+          ? []
+          : [{ email: recipient.email }],
+    ),
+    paused: report.paused,
+  };
+}

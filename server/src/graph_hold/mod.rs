@@ -23,6 +23,9 @@
 
 pub mod frozen;
 pub mod groups;
+pub mod rows;
+pub mod saved;
+pub mod share;
 pub mod tap;
 
 use std::collections::HashMap;
@@ -63,6 +66,12 @@ pub const DEFAULT_IDLE_MINUTES: u64 = 15;
 pub const IDLE_MINUTES_CEILING: u64 = 240;
 pub const DEFAULT_MAX_SERVER_BYTES: usize = 2_000_000_000;
 pub const MAX_SERVER_BYTES_CEILING: usize = 256_000_000_000;
+
+/// Panels one held result is shared with at most, besides the one that read it.
+const MAX_VIEWS: usize = 100;
+/// Community and component levels one held result keeps worked out (board Graph087, frame 5: at
+/// most 3 levels, and a person tries another one now and then).
+pub const MAX_PARTITIONS: usize = 4;
 
 /// How often expired results are dropped even when nobody asks for them.
 const SWEEP_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
@@ -198,11 +207,26 @@ pub struct Held {
     /// When it was read (the wall clock) and how long that took.
     pub read_at_ms: i64,
     pub read_ms: u64,
+    /// The data source its query read, where community levels may run in its library (D10);
+    /// `None` for a public link's result, whose levels run here.
+    pub source: Option<String>,
+    /// What a panel's result was read for (`request_key`): a snapshot keeps the levels worked
+    /// out on it only for the same range and values.
+    pub request: Option<String>,
+    /// The community and component levels worked out on it, by `Level::partition_key`, at most
+    /// `MAX_PARTITIONS`; 4 bytes per node each, counted in `bytes` from the start.
+    partitions: Mutex<Vec<(String, Arc<groups::Partition>)>>,
+    /// Held while a level's partition is worked out, so a second request waits for it instead of
+    /// working it out again.
+    pub computing: tokio::sync::Mutex<()>,
     idle_ms: i64,
     created: i64,
     /// The order it was held in, for the oldest of a person when the clock stands still.
     seq: u64,
     last_access: AtomicI64,
+    /// Other panels of the dashboard that show it (`share`): a panel's result may be read with
+    /// the right to any of them.
+    views: Mutex<Vec<String>>,
 }
 
 impl Held {
@@ -217,7 +241,8 @@ impl Held {
         read_ms: u64,
     ) -> Self {
         let index = Index::of(&graph);
-        let bytes = graph_size(&graph) + index.size();
+        // The room its partitions may take is counted from the start (`MAX_PARTITIONS`).
+        let bytes = graph_size(&graph) + index.size() + MAX_PARTITIONS * graph.nodes.len() * 4;
         Self {
             id,
             ref_id,
@@ -229,11 +254,56 @@ impl Held {
             complete,
             read_at_ms: 0,
             read_ms,
+            source: None,
+            request: None,
+            partitions: Mutex::default(),
+            computing: tokio::sync::Mutex::new(()),
             idle_ms: 0,
             created: 0,
             seq: 0,
             last_access: AtomicI64::new(0),
+            views: Mutex::default(),
         }
+    }
+
+    /// Adds a panel that shows this result too (`share`).
+    pub fn add_view(&self, panel_id: &str) {
+        let mut views = self.views.lock_or_recover();
+        if views.len() < MAX_VIEWS && !views.iter().any(|v| v == panel_id) {
+            views.push(panel_id.to_string());
+        }
+    }
+
+    /// The other panels that show it.
+    pub fn views(&self) -> Vec<String> {
+        self.views.lock_or_recover().clone()
+    }
+
+    /// The data source its query read (`source`).
+    pub fn with_source(mut self, source: Option<String>) -> Self {
+        self.source = source;
+        self
+    }
+
+    /// What it was read for (`request`).
+    pub fn with_request(mut self, request: Option<String>) -> Self {
+        self.request = request;
+        self
+    }
+
+    /// A level's partition worked out before.
+    pub fn partition(&self, key: &str) -> Option<Arc<groups::Partition>> {
+        self.partitions.lock_or_recover().iter().find(|(k, _)| k == key).map(|(_, p)| p.clone())
+    }
+
+    /// Keeps a level's partition; the oldest goes beyond `MAX_PARTITIONS`.
+    pub fn keep_partition(&self, key: String, part: Arc<groups::Partition>) {
+        let mut kept = self.partitions.lock_or_recover();
+        kept.retain(|(k, _)| *k != key);
+        if kept.len() >= MAX_PARTITIONS {
+            kept.remove(0);
+        }
+        kept.push((key, part));
     }
 
     /// Milliseconds until it is dropped when nobody asks for it, at `now` (the monotonic clock).
@@ -244,6 +314,20 @@ impl Held {
     fn expired(&self, now: i64) -> bool {
         now - self.last_access.load(Ordering::Relaxed) >= self.idle_ms
     }
+}
+
+/// What a panel's query is read for: what the panel reads (its kind, queries, steps and time
+/// overrides), its range and the values of the dashboard's variables
+/// (`sharing::current_variables`), as one key.
+pub fn request_key(
+    panel: &crate::dashboards::model::Panel,
+    range: &crate::shapes::TimeRange,
+    variables: &std::collections::BTreeMap<String, serde_json::Value>,
+) -> String {
+    use sha2::Digest;
+    let reads = (&panel.kind, &panel.targets, &panel.transformations, &panel.time_from, &panel.time_shift);
+    let content = serde_json::to_vec(&(reads, range.from, range.to, variables)).unwrap_or_default();
+    hex::encode(sha2::Sha256::digest(&content))
 }
 
 /// The memory a graph takes, as `GraphBuilder` counts it while reading.
@@ -358,12 +442,14 @@ pub struct HeldResults {
     /// The first characters of a hash of this process's cluster id: in every result id.
     tag: String,
     inner: Mutex<Inner>,
+    /// Reads shared by the panels of a dashboard (`share`).
+    pub shares: Arc<share::Shares>,
 }
 
 impl HeldResults {
     pub fn new(instance_id: &str) -> Self {
         let tag = hex::encode(Sha256::digest(instance_id.as_bytes()))[..8].to_string();
-        Self { tag, inner: Mutex::default() }
+        Self { tag, inner: Mutex::default(), shares: Arc::default() }
     }
 
     /// A new result id: `r_<server tag>_<random>`, long and random, but never the key to it.
@@ -576,9 +662,11 @@ impl HeldResults {
         remove_locked(&mut self.inner.lock_or_recover(), id)
     }
 
-    /// Drops what expired by `now`.
+    /// Drops what expired by `now`, and the shared reads whose results are gone.
     pub fn sweep(&self, now: i64) {
-        sweep(&mut self.inner.lock_or_recover(), now);
+        let mut inner = self.inner.lock_or_recover();
+        sweep(&mut inner, now);
+        self.shares.retain_held(|id| inner.entries.contains_key(id));
     }
 
     /// The memory held now, and how many results.

@@ -80,7 +80,11 @@ async function setServerSetting(api: Api, key: string, value: unknown): Promise<
 
 test("an admin connects a provider and turns AI on; Explore explains a query and summarizes its result", async ({
   pageAs,
+  consoleGuard,
 }) => {
+  // The server refuses "Don't verify certificate" for an http:// address with 422, which the
+  // browser logs.
+  consoleGuard.allow(/status of 422 .*\/ai\/provider-test\)?$/);
   const mock = await mockProvider();
   // A server admin with an organization of their own: only this organization gets a provider,
   // so while AI is on here, the organizations of the other tests still show nothing of it.
@@ -108,14 +112,14 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     const page = await pageAs(email, password);
 
     // Off: Explore has no AI buttons.
-    await page.goto("/explore");
+    await page.goto(`/explore?source=${sourceId}`);
     await selectOption(page.getByLabel(t("explore.datasource")), { label: sourceName });
     await fillQuery(page, SQL.regions);
     await expect(page.getByRole("button", { name: t("ai.call.explain") })).toHaveCount(0);
 
     // The organization's own provider: entered, tested (which stores nothing), saved after the
     // server's own test passed.
-    await page.goto("/settings/org-ai");
+    await page.goto("/admin/org/ai");
     await page
       .getByRole("button", { name: t("ai.admin.providers.add") })
       .first()
@@ -124,13 +128,23 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     await dialog.getByLabel(t("ai.admin.dialog.name")).fill("Lokal");
     await dialog.getByLabel(t("ai.admin.dialog.baseUrl")).fill(mock.baseUrl);
     await dialog.getByLabel(t("ai.admin.dialog.model"), { exact: true }).fill("modell-1");
+    // "Don't verify certificate" is off; on, it warns, and the server refuses it for http://.
+    const skip = dialog.getByRole("checkbox", { name: t("datasources.settings.tlsSkipVerify") });
+    await expect(skip).not.toBeChecked();
+    await skip.check();
+    await expect(dialog.getByText(t("ai.admin.dialog.tlsSkipWarning"))).toBeVisible();
+    await dialog.getByRole("button", { name: t("ai.admin.dialog.test") }).click();
+    await expect(dialog.getByText(t("ai.reason.ai.tls_skip_needs_https"))).toBeVisible();
+    await expect(skip).toHaveAttribute("aria-invalid", "true");
+    await skip.uncheck();
+    await expect(dialog.getByText(t("ai.admin.dialog.tlsSkipWarning"))).toHaveCount(0);
     await dialog.getByRole("button", { name: t("ai.admin.dialog.test") }).click();
     await expect(dialog.getByText(t("ai.admin.dialog.testOk"))).toBeVisible();
     await dialog.getByRole("button", { name: t("ai.admin.dialog.save") }).click();
     await expect(dialog).toBeHidden();
 
     // The server switch turns on now that a provider in effect passed its test.
-    await page.goto("/settings/ai");
+    await page.goto("/admin/server/ai");
     const enabled = page.getByRole("switch", { name: t("admin.settings.ai.enabled.label") });
     // The row applies on the server's answer, so the box turns on after it, not on the click.
     await enabled.click();
@@ -145,7 +159,7 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     await expect(access).toBeChecked();
 
     // Explain: the first call shows the notice, then the answer streams in.
-    await page.goto("/explore");
+    await page.goto(`/explore?source=${sourceId}`);
     await selectOption(page.getByLabel(t("explore.datasource")), { label: sourceName });
     await fillQuery(page, SQL.regions);
     await page.getByRole("button", { name: t("ai.call.explain") }).click();

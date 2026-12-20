@@ -832,7 +832,6 @@ const NOT_PLACED_YET: Readonly<Partial<Record<IconName, string>>> = {
   webhook: "a webhook contact point in alerting",
   cloud: "a cloud deployment (Jira Cloud) next to a data centre one",
   server: "the server-wide sections of Verwaltung",
-  report: "reports in the main navigation and their list",
   schedule: "the schedule of a report",
   tab: "the tabs of a dashboard",
 };

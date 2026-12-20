@@ -24,6 +24,13 @@ export interface ToolStripProps {
   onTool: (tool: CanvasTool, lock: boolean) => void;
   searching: boolean;
   onSearch: () => void;
+  /**
+   * "Most important nodes" (board Graph082, frame 8: with nothing chosen it stands in the
+   * toolbar, not over the drawing): whether its answer is open, or undefined where the panel
+   * offers no quick actions.
+   */
+  top?: boolean | undefined;
+  onTop?: (() => void) | undefined;
   history: History;
   onUndo: () => void;
   onRedo: () => void;
@@ -53,6 +60,8 @@ export function ToolStrip({
   onTool,
   searching,
   onSearch,
+  top,
+  onTop,
   history,
   onUndo,
   onRedo,
@@ -97,6 +106,17 @@ export function ToolStrip({
           checked: searching,
           onSelect: onSearch,
         },
+        ...(top === undefined
+          ? []
+          : [
+              {
+                kind: "checkbox" as const,
+                key: "top",
+                label: t("graphCanvas.quick.top"),
+                checked: top,
+                onSelect: () => onTop?.(),
+              },
+            ]),
         { kind: "separator", key: "s0" },
       ]
     : [];
@@ -165,6 +185,16 @@ export function ToolStrip({
             disabled={disabled}
             onClick={onSearch}
           />
+          {top === undefined ? null : (
+            <IconButton
+              icon="barChart"
+              label={t("graphCanvas.quick.top")}
+              shortcut="graph.top"
+              aria-pressed={top}
+              disabled={disabled}
+              onClick={() => onTop?.()}
+            />
+          )}
         </>
       )}
       <span className="graph-tools__rule" aria-hidden="true" />

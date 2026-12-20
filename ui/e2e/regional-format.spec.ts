@@ -39,8 +39,13 @@ test("a person's regional format writes every date, apart from the language", as
   await page.getByRole("button", { name: t("common.undo") }).click();
   await expect(sessions(page)).toContainText(US);
 
+  // The choice is stored when its request has answered: only then a reload reads it back.
+  const stored = page.waitForResponse(
+    (r) => r.url().includes("/api/me/preferences") && r.request().method() === "PATCH",
+  );
   await selectOption(personal(page), { label: choice("de", "05.12.2026, 14:30") });
   await expect(sessions(page)).toContainText(GERMAN);
+  expect((await stored).ok()).toBe(true);
   // The text around the dates stays English.
   await expect(sessions(page)).toContainText(t("admin.account.thisBrowser"));
 
@@ -57,7 +62,7 @@ test("a person's regional format writes every date, apart from the language", as
 
 test("an organization's default applies to everyone without a choice", async ({ page }) => {
   await signInOwner(page);
-  await page.goto("/settings/organization");
+  await page.goto("/admin/org/general");
   const row = page.getByLabel(t("admin.settings.appearance.regional_format.label"));
   await selectOption(row, { label: choice("en-GB", "05/12/2026, 14:30") });
   // The change applies with its save; a page load before the save has answered may cancel it.
@@ -71,7 +76,7 @@ test("an organization's default applies to everyone without a choice", async ({ 
     // British, as the sessions' medium dates write it: 8 Dec 2026, 09:30.
     await expect(sessions(page)).toContainText(/\b\d{1,2} [A-Z][a-z]{2} 20\d\d, \d\d:\d\d\b/);
   } finally {
-    await page.goto("/settings/organization");
+    await page.goto("/admin/org/general");
     await selectOption(page.getByLabel(t("admin.settings.appearance.regional_format.label")), {
       label: t("settings.inherit"),
     });

@@ -15,6 +15,7 @@ import type { Me } from "../../api/auth";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { optionLabels, pickOption } from "../../test/select";
 import { AccessDialog, type AccessResource } from "./access";
+import { InviteDialog } from "./org/Invitations";
 import { fakeAdmin } from "./test/fakeAdmin";
 import { ALL_PERMISSIONS } from "./test/openAdmin";
 
@@ -37,12 +38,20 @@ function titleClose(dialog: HTMLElement): HTMLElement {
  */
 function Harness({ resource }: { resource: AccessResource }) {
   const [open, setOpen] = useState(false);
+  const [inviting, setInviting] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
         Access…
       </button>
+      {/* Another dialog with a team picker, sharing the query cache as in the app. */}
+      <button type="button" onClick={() => setInviting(true)}>
+        Invite…
+      </button>
       <AccessDialog open={open} onClose={() => setOpen(false)} resource={resource} />
+      {inviting ? (
+        <InviteDialog orgId="o1" onClose={() => setInviting(false)} onCreated={() => undefined} />
+      ) : null}
     </>
   );
 }
@@ -88,6 +97,7 @@ function renderHarness(permissions: string[], resource: AccessResource, managesR
 }
 
 const DASHBOARD: AccessResource = { type: "dashboard", id: "d1", name: "Revenue" };
+const FOLDER: AccessResource = { type: "folder", id: "f1", name: "Finance" };
 
 describe("access dialog", () => {
   it("lists the grants of a resource and returns focus when closed", async () => {
@@ -146,6 +156,49 @@ describe("access dialog", () => {
     const list = within(dialog).getByRole("list", { name: "Granted access" });
     expect(await within(list).findByText("Can manage")).toBeTruthy();
     expect(admin.grants.filter((grant) => grant.subjectId === "t1")).toHaveLength(1);
+  });
+
+  it("offers the teams after the invitation dialog loaded its team picker", async () => {
+    // Both pickers read the same cached list; it once came as a plain answer from the invitation
+    // dialog and as pages here, and the access dialog failed on the plain one.
+    const { user } = renderHarness(ALL_PERMISSIONS, DASHBOARD);
+    await user.click(await screen.findByRole("button", { name: "Invite…" }));
+    const invite = screen.getByRole("dialog", { name: "Invite people" });
+    const inviteTeam = await within(invite).findByRole("combobox", { name: "Team" });
+    await waitFor(() => expect(optionLabels(inviteTeam)).toContain("Analysts"));
+    await user.click(titleClose(invite));
+
+    await user.click(screen.getByRole("button", { name: "Access…" }));
+    const dialog = screen.getByRole("dialog", { name: "Access to “Revenue”" });
+    await pickOption(user, await within(dialog).findByLabelText("Give access to"), "team");
+    const team = await within(dialog).findByRole("combobox", { name: "Team" });
+    expect(optionLabels(team)).toContain("Analysts");
+
+    // And the other way round: the invitation dialog reads the pages the access dialog loaded.
+    await user.click(titleClose(dialog));
+    await user.click(screen.getByRole("button", { name: "Invite…" }));
+    const again = screen.getByRole("dialog", { name: "Invite people" });
+    const againTeam = await within(again).findByRole("combobox", { name: "Team" });
+    expect(optionLabels(againTeam)).toEqual(["No team", "Analysts"]);
+  });
+
+  it("opens a folder's access after the invitation dialog, before any team is picked", async () => {
+    // The crash reported on 0.8.8 from the dashboards page: the picker's query is off while the
+    // dialog offers users, but its cached answer is still read, and only had to be the wrong shape.
+    const { user } = renderHarness(ALL_PERMISSIONS, FOLDER);
+    await user.click(await screen.findByRole("button", { name: "Invite…" }));
+    const invite = screen.getByRole("dialog", { name: "Invite people" });
+    const inviteTeam = await within(invite).findByRole("combobox", { name: "Team" });
+    await waitFor(() => expect(optionLabels(inviteTeam)).toContain("Analysts"));
+    await user.click(titleClose(invite));
+
+    await user.click(screen.getByRole("button", { name: "Access…" }));
+    const dialog = screen.getByRole("dialog", { name: "Access to “Finance”" });
+    expect(await within(dialog).findByRole("button", { name: "Give access" })).toBeTruthy();
+    await pickOption(user, within(dialog).getByLabelText("Give access to"), "team");
+    expect(optionLabels(await within(dialog).findByRole("combobox", { name: "Team" }))).toContain(
+      "Analysts",
+    );
   });
 
   it("offers query instead of view for data sources", async () => {

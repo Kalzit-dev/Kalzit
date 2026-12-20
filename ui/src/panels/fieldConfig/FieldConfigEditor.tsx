@@ -20,13 +20,11 @@ import {
   THRESHOLD_DISPLAYS,
   type ThresholdDisplay,
   type Thresholds,
-  TONES,
-  type Tone,
   type ValueMapping,
 } from "./fieldConfig";
 import { GraphStyleEditor } from "./GraphStyleEditor";
 import { patternStatus, usePatternEngine } from "./pattern";
-import { toneLabel } from "./toneLabel";
+import { colorsByThresholds } from "./seriesColor";
 import { CUSTOM_PREFIX, isKnownUnit, UNIT_GROUPS, UNITS } from "./units";
 import "../viz.css";
 import { Button } from "../../components/Button";
@@ -59,6 +57,9 @@ function without<K extends keyof FieldOptions>(options: FieldOptions, key: K): F
   delete next[key];
   return next;
 }
+
+/** What the values of a panel with "Color by" take their colour from. */
+type ColorBy = "series" | "thresholds";
 
 function set<K extends keyof FieldOptions>(
   options: FieldOptions,
@@ -98,32 +99,6 @@ export function Section({
         </OptionFilterContext>
       </div>
     </details>
-  );
-}
-
-function ToneSelect({
-  label,
-  value,
-  onChange,
-  optional,
-}: {
-  label: string;
-  value: Tone | undefined;
-  onChange: (tone: Tone | undefined) => void;
-  optional?: boolean;
-}) {
-  const { t } = useI18n();
-  const choices: (readonly [string, string])[] = [
-    ...(optional === true ? [["", t("panels.tone.none")] as const] : []),
-    ...TONES.map((tone) => [tone, toneLabel(t, tone)] as const),
-  ];
-  return (
-    <SelectField
-      label={label}
-      value={value ?? ""}
-      choices={choices}
-      onChange={(next) => onChange(next === "" ? undefined : (next as Tone))}
-    />
   );
 }
 
@@ -199,13 +174,10 @@ export function UnitPicker({
 function ThresholdsEditor({
   value,
   onChange,
-  allowFree = false,
   display,
 }: {
   value: Thresholds | undefined;
   onChange: (thresholds: Thresholds | undefined) => void;
-  /** Steps may take free colours (the time series draws them). */
-  allowFree?: boolean;
   /** Whether and how the chart draws the steps; only the time series offers it. */
   display?: { value: ThresholdDisplay; onChange: (display: ThresholdDisplay) => void } | undefined;
 }) {
@@ -253,7 +225,6 @@ function ThresholdsEditor({
               label={index === 0 ? t("panels.thresholds.baseColor") : t("panels.color")}
               value={step.color ?? step.tone}
               compact
-              allowFree={allowFree}
               onChange={(color) => {
                 if (color === undefined) return;
                 if (isHexColor(color)) {
@@ -329,7 +300,7 @@ function MappingEditor({
           ["regex", t("panels.mappings.type.regex")],
         ]}
         onChange={(type) => {
-          const shown = { text: mapping.text, tone: mapping.tone };
+          const shown = { text: mapping.text, tone: mapping.tone, color: mapping.color };
           onChange(JSON.parse(JSON.stringify({ ...newMapping(type), ...shown })) as ValueMapping);
         }}
       />
@@ -387,13 +358,21 @@ function MappingEditor({
           onChange(text === "" ? rest : { ...rest, text });
         }}
       />
-      <ToneSelect
+      <ColorField
         label={t("panels.color")}
-        value={mapping.tone}
+        value={mapping.color ?? mapping.tone}
         optional
-        onChange={(tone) => {
-          const { tone: _old, ...rest } = mapping;
-          onChange(tone === undefined ? rest : { ...rest, tone });
+        compact
+        onChange={(color) => {
+          // One colour per mapping: a tone or a free colour.
+          const { tone: _tone, color: _free, ...rest } = mapping;
+          onChange(
+            color === undefined
+              ? rest
+              : isHexColor(color)
+                ? { ...rest, color }
+                : { ...rest, tone: color },
+          );
         }}
       />
       <Button variant="ghost" size="small" onClick={onRemove}>
@@ -489,7 +468,6 @@ function OptionsFields({
           <ThresholdsEditor
             value={options.thresholds}
             onChange={(thresholds) => onChange(set(options, "thresholds", thresholds))}
-            allowFree={groups.includes("colors")}
             display={
               groups.includes("colors")
                 ? {
@@ -540,13 +518,38 @@ function OptionsFields({
       ) : null}
       {groups.includes("color") || (groups.includes("colors") && !colorsAbove) ? (
         <Section title={t("panels.section.color")}>
-          <ColorField
-            label={t("panels.fixedColor")}
-            value={options.color}
-            optional
-            allowFree={groups.includes("colors")}
-            onChange={(color) => onChange(set(options, "color", color))}
-          />
+          {groups.includes("colorBy") ? (
+            <SelectField<ColorBy>
+              label={t("panels.colorBy")}
+              hint={t("panels.colorByHint")}
+              value={colorsByThresholds(options) ? "thresholds" : "series"}
+              choices={[
+                ["series", t("panels.colorBy.series")],
+                ["thresholds", t("panels.colors.scheme.thresholds")],
+              ]}
+              onChange={(by) =>
+                onChange(
+                  by === "thresholds"
+                    ? // Steps to colour by right away: the ones a new gauge starts with.
+                      {
+                        ...options,
+                        colorScheme: "thresholds",
+                        thresholds: options.thresholds ?? DEFAULT_THRESHOLDS,
+                      }
+                    : // Stored, so thresholds set for other uses no longer colour the values.
+                      { ...options, colorScheme: "palette" },
+                )
+              }
+            />
+          ) : null}
+          {groups.includes("colorBy") && colorsByThresholds(options) ? null : (
+            <ColorField
+              label={t("panels.fixedColor")}
+              value={options.color}
+              optional
+              onChange={(color) => onChange(set(options, "color", color))}
+            />
+          )}
           {groups.includes("colors") ? (
             <NumberField
               label={t("panels.option.opacity")}
@@ -645,7 +648,8 @@ function OverrideEditor({
       ) : null}
       <OptionsFields
         options={setOptions(override.properties)}
-        groups={groups.filter((g) => g !== "overrides")}
+        // "Color by" is the panel's choice; a series' own colour is set in its override.
+        groups={groups.filter((g) => g !== "overrides" && g !== "colorBy")}
         onChange={(next) => {
           // Cleared properties stay cleared unless the editor set them again.
           const properties: OverrideProperties = { ...next };

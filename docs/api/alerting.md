@@ -136,7 +136,7 @@ longer retention, a shorter interval) is stored but has no effect; the stricter 
   "version": 3,
   "createdBy": "…", "createdAt": 0, "updatedBy": "…", "updatedByName": "Lea Hoffmann", "updatedAt": 0,
   "lastEvaluatedAt": null, "lastDurationMs": null, "lastError": null, "skippedEvaluations": 0,
-  "state": "firing",
+  "state": "firing", "stateSince": 0, "pendingSince": null,
   "instanceCounts": { "firing": 1, "ok": 1 }
 }
 ```
@@ -153,7 +153,35 @@ longer retention, a shorter interval) is stored but has no effect; the stricter 
     `{ "shape": "documents", "mode": "field", "path": "$.queue.depth", "function": "first|min|max|mean|sum" }`:
     one instance per rule.
   - `{ "shape": "graph", "count": "nodes|edges|paths", "label": "Dienst" }` (`label` optional, not
-    for paths): one instance per rule.
+    for paths): one instance per rule. This is the measure `count`; since 0.8.8 a graph rule may
+    name another `measure` (the "Messgröße"):
+
+    | `measure` | Fields | Value | Instances |
+    |---|---|---|---|
+    | `count` (default) | `count`, `label` | nodes, edges or paths, of one label or type | one per rule |
+    | `countPerLabel` | `count`: `nodes` or `edges` | nodes per label, edges per type; labels and types of the schema count with 0 | one per label (`label`) or type (`type`) |
+    | `communities` | `step` | the number of distinct communities of a `communities` step | one per rule |
+    | `largestCommunityNodes` | `step` | the nodes of the largest of them | one per rule |
+    | `nodeValue` | `step`, `function`: `max`, `min`, `mean` or `sum`, `property` | that function over a number the step attaches to the nodes; nodes without it do not count | one per rule |
+    | `nodesBeyond` | `step`, `beyond`: `above` or `below`, `threshold`, `property` | the nodes whose number is above (or below) the threshold | one per rule |
+    | `cycles` | `step` | the cycles a `cycles` step found | one per rule |
+    | `bridges` | `step` | the edges a `bridges` step marked | one per rule |
+    | `articulationPoints` | `step` | the nodes an `articulationPoints` step marked | one per rule |
+
+    `step` is the `id` of an enabled step in the rule's `query.steps` whose result the measure
+    reads; it may run in the database's library or on the server, with the same result.
+    `nodeValue` and `nodesBeyond` read `degree`, `centrality`, `kCore`, `triangles`, `reachable`,
+    `paths` and `aggregateAlong` (neighbours) steps; `property` picks one of the step's numbers
+    (its own name if set, for example `clustering` of `triangles`; default the step's first). A
+    graph rule's `query.steps` hold only graph and trace steps that run with the query (refused
+    with `alerts.steps_invalid` otherwise). A missing or disabled step is refused with
+    `alerts.measure_step_missing`, one of another kind with `alerts.measure_step_invalid`, a field
+    the measure does not take (or one it lacks) with `alerts.reduce_invalid`. At evaluation a
+    step that is gone gives no data. Nodes never become instance labels. Every measure but
+    `count` refuses to measure a graph the source cut (`alerting.truncated`, the state Error); a
+    `cycles` step stopped at its own limit gives a lower bound (`reason: "cycles.limit"`), decided
+    as for counts. Measures against a baseline (new nodes, new communities) come with a later
+    release and are refused until then.
 - `condition`: `{ "op": "gt|gte|lt|lte|eq|ne", "value": n }` or
   `{ "op": "outside|inside", "low": n, "high": n }` with `low < high`; `inside` includes both
   bounds.
@@ -192,6 +220,10 @@ longer retention, a shorter interval) is stored but has no effect; the stricter 
   dashboard.
 - `state`: the most severe state of the instances (`firing`, `error`, `no_data`, `pending`,
   `ok`), `null` while there are none (not evaluated yet, or paused).
+- `stateSince` (since 0.8.9): since when the rule is in `state`, the earliest `stateSince` of its
+  instances in that state; `null` without a state. `pendingSince`: for a `pending` rule the
+  earliest `pendingSince` of its pending instances (it fires at this plus `forSecs`), `null`
+  otherwise. Both are times only and are there with `dataHidden` too.
 
 | Route | Permission | Answer |
 |---|---|---|
@@ -254,7 +286,8 @@ empty `labels`, `lastValue: null` and a `fingerprint` that is only an id within 
 (`hidden-0`, ...), and `lastError` of the rule and its instances is `{ code }` without `params`
 (except `alerting.label_too_long`, whose parameters are the server's limits). `silencedBy` then
 lists only silences that match the rule's name (`alertname`), so it tells nothing about hidden
-labels. States, counts and times stay. The same holds for panel badges, the history and the
+labels. A graph rule's `reduce` is then only `{ "shape": "graph" }`: neither the measure nor the
+step, label or property it reads. States, counts and times stay. The same holds for panel badges, the history and the
 silence preview.
 
 ### Preview
@@ -285,6 +318,7 @@ message preview. Other fields of a draft are ignored. The same checks and reason
     { "labels": { "instance": "lager-api-1" }, "field": "p95", "value": 1.84, "conditionMet": true }
   ],
   "valueFields": ["p95"], "labelFields": ["instance"], "skippedDocuments": 0,
+  "graph": null, "steps": [], "measureStep": null,
   "maxInstances": 100,
   "instances": [
     { "fingerprint": "…", "labels": { "instance": "lager-api-1" }, "state": "pending",
@@ -304,6 +338,10 @@ message preview. Other fields of a draft are ignored. The same checks and reason
   field it came from (empty for documents and graphs); `value` and `conditionMet` are `null` for a
   series without a value. `valueFields` and `labelFields` name the frame fields that became series
   and the text fields that labelled them; `skippedDocuments` counts documents without the field.
+- `graph`: `{ nodes, edges }` of a graph result after its steps, `null` for the other shapes.
+  `steps`: where each graph step ran (`{ id, ranIn: "database|server", summary?, reason? }`, as
+  `POST /query` answers it). `measureStep`: the step a graph measure read, `{ id, position, ranIn }`
+  with its place in the list from 1, `null` for measures that read none.
 - `instances`: the state each instance would have now, starting from nothing: with a `forSecs`
   above 0 a met condition is `pending` with its `pendingTarget`, with 0 it is `firing` at once. No
   data and errors as the rule's `noDataState` and `errorState` say.
@@ -964,6 +1002,41 @@ contact point's `lastDelivery`, a history entry of kind `delivery` with `event: 
 empty `ruleId`, and the audit entry `alert_contact_point.tested` (with `ok` and `result`, the
 recipients shortened, the URL as its host).
 
+### Test before saving
+
+`POST /orgs/{orgId}/alerting/contact-points/test` (`alerts:contacts`, Redesign089 D14) sends the
+same example message with the values of the form, before they are saved:
+
+```json
+{ "contactPointId": null, "contactPoint": { "name": "Lager Webhook", "kind": "webhook", "url": "https://hooks.lager.example/kalzit", "language": "de" } }
+```
+
+`contactPoint` is the body of `POST /contact-points` (a `version` in it is ignored). The values
+are checked exactly as a save checks them, with the same reasons at the same fields (the target
+check, Kalzit itself and metadata addresses, the network profile, "Don't verify certificate" only
+for an `https://` address and only when the form has it, Jira's settings). The message goes the
+same way as every message: through the network profile or alerting's outbound proxy, within the
+largest webhook payload. A form that does not pass these checks is refused before any limit
+counts it. The same limits apply: 5 per minute and contact point (for a new one, per
+person), 20 per minute and organization (`429 rate_limited`), and no test while the organization
+sent its `alerting.max_messages_per_org_hour` messages for the hour (`429`, reason
+`alerts.messages_per_hour`, param `max`); the test itself does not count towards that limit.
+
+Secrets typed into the form (a Slack or Teams URL, a Jira token) are used for this one send and
+never stored, logged or answered. With `contactPointId` (the form edits a saved contact point of
+the same kind) a secret field left empty uses the stored secret under the rules of saving: a
+Slack or Teams URL must be sent again when "Don't verify certificate" changed
+(`alerts.chat_url_resend`), a Jira token when the address, deployment, email or the certificate
+check changed (`alerts.jira.token_required`). A saved webhook signs with its stored secrets; a new
+webhook has no secret before it is saved, so its test is signed with a one-time secret the
+receiver cannot check.
+
+The answer is that of the test send above (`ok`, `result`, `durationMs`, `retryAfterSecs`, a Jira
+test's `issueKey` and `issueUrl`, a `certificate` to trust). Nothing is written to the contact
+point: no `lastDelivery`, no history entry. The audit entry `alert_contact_point.tested_unsaved`
+holds the contact point's id (empty for a new one), `saved`, the name, kind, host or shortened
+recipients, `ok` and `result`, never a secret or content.
+
 ## Silences
 
 `Silence`:
@@ -1090,6 +1163,10 @@ sources' own.
 | `alerts.too_many_silences` | `max` | `409 conflict`: the organization has as many active and planned silences as it may |
 | `alerts.query_invalid` | | the query is missing, has too many steps or variables, or is larger than 64 KB |
 | `alerts.reduce_invalid` | | the reduce step does not fit its shape |
+| `alerts.steps_invalid` | | a step of the rule's query is not a graph or trace step that runs with the query, or reads another query than `A` |
+| `alerts.measure_step_missing` | | a graph measure names a step that is not in the rule's query, or is disabled |
+| `alerts.measure_step_invalid` | | a graph measure names a step whose result it cannot read |
+| `alerts.label_reserved` | `name` | a rule label `label` or `type` on a count per label or type, whose instances carry that label |
 | `alerts.reduce_path_invalid` | | a documents field path is not like `$.queue.depth` |
 | `alerts.condition_invalid` | | a comparison without one finite value, or `outside`/`inside` without `low < high` |
 | `alerts.interval_invalid` | `min`, `max` | `intervalSecs` outside the organization's bounds |
@@ -1103,6 +1180,7 @@ sources' own.
 | `alerts.too_many_contact_points` | `max` | more contact points than the organization allows per rule |
 | `alerts.too_many_contact_points_in_org` | `max` | `409 conflict`: the organization has as many contact points as it may |
 | `alerts.too_many_rules` | `max` | `409 conflict`: the organization has as many rules as it may |
+| `alerts.messages_per_hour` | `max` | `429 rate_limited`: a contact point test while the organization sent its `max` messages for the hour |
 | `alerts.version_required` | | `PUT` without `version` |
 | `alerts.version_unexpected` | | `POST` with `version` |
 | `alerts.kind_invalid` | | a contact point kind that is not `mail`, `webhook`, `slack` or `teams`, or a changed kind |

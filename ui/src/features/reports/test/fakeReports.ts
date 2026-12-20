@@ -4,7 +4,7 @@ import {
   type FakeRequest,
   json,
 } from "../../../test/fakeServer";
-import type { Report, ReportInput, ReportRun, ReportsStatus } from "../api";
+import type { PanelOutcome, Report, ReportInput, ReportRun, ReportsStatus } from "../api";
 
 /**
  * The report routes of docs/api/reports.md for tests: status, the reports with their runs, the
@@ -29,9 +29,23 @@ export interface FakeReportsState {
   /** The bodies of saves, previews and what was sent, for checking what the UI asked for. */
   saved: ReportInput[];
   previews: ReportInput[];
+  /** "Nur an mich senden" is refused: the caller may not read the dashboard (Redesign089 D6). */
+  testRefused: boolean;
+  /** How many runs one page holds; the rest come with `nextCursor`, as on the server. */
+  runsPageSize: number;
+  /** The reason of that refusal; the caller's missing read access to the dashboard by default. */
+  testRefusedReason: string;
+  /** What each panel comes to in a preview with `?outcome=true` (Redesign089 D5). */
+  outcome: PanelOutcome[];
   sent: string[];
   /** The pause and resume requests, with the version each named. */
   paused: { id: string; paused: boolean; version: number }[];
+  /** The takeover requests, with the version each named. */
+  takenOver: { id: string; version: number }[];
+  /** How many recipients the next takeover drops. */
+  takeoverRemoves: number;
+  /** Someone changes the report just before the next takeover arrives (a new version). */
+  changeBeforeTakeover: boolean;
 }
 
 export const FAKE_REPORTS_ON: ReportsStatus = {
@@ -47,6 +61,9 @@ export const FAKE_REPORTS_ON: ReportsStatus = {
     historyRetentionDays: 90,
   },
   reports: 0,
+  panelOutcome: true,
+  testRun: true,
+  takeover: true,
 };
 
 /** A run as the server answers it; `patch` sets what a test is about. */
@@ -68,6 +85,7 @@ export function fakeRun(id: string, patch: Partial<ReportRun> = {}): ReportRun {
     csvWithheld: 0,
     attachmentBytes: 214_000,
     pages: 3,
+    outcome: null,
     ...patch,
   };
 }
@@ -116,8 +134,15 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     refuse: null,
     saved: [],
     previews: [],
+    outcome: [],
+    testRefused: false,
+    runsPageSize: 200,
+    testRefusedReason: "reports.test_no_dashboard",
     sent: [],
     paused: [],
+    takenOver: [],
+    takeoverRemoves: 0,
+    changeBeforeTakeover: false,
   };
 
   function stored(input: ReportInput, base: Report | undefined): Report {
@@ -165,7 +190,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
 
   return {
     state,
-    handle: ({ method, route, body, permissions }: FakeRequest) => {
+    handle: ({ method, route, search, body, permissions }: FakeRequest) => {
       const parts = route.split("/").slice(4);
       if (parts[0] !== "reports") return undefined;
       const [, id, sub] = parts;
@@ -189,6 +214,20 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       if (id === "preview") {
         state.previews.push(input);
         if (!state.status.enabled) return refusal(409, "conflict", "reports.disabled");
+        // With the outcome per panel (Redesign089 D5): JSON with the PDF as base64.
+        if (search.get("outcome") === "true") {
+          return json(200, {
+            pdf: btoa("%PDF-1.7 fake"),
+            pages: 1,
+            attachmentBytes: 18,
+            outcome: {
+              made: true,
+              pdfFile: "wochenbericht.pdf",
+              csvFile: null,
+              panels: state.outcome,
+            },
+          });
+        }
         return new Response(new Blob(["%PDF-1.7 fake"], { type: "application/pdf" }), {
           status: 200,
           headers: {
@@ -200,7 +239,22 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       const report = state.reports.find((item) => item.id === id);
       if (report === undefined) return refusal(404, "not_found");
       if (sub === "runs") {
-        return json(200, { items: state.runs[id] ?? [], nextCursor: null });
+        const all = state.runs[id] ?? [];
+        const from = Number(search.get("cursor") ?? "0");
+        const to = from + state.runsPageSize;
+        return json(200, {
+          items: all.slice(from, to),
+          nextCursor: to < all.length ? String(to) : null,
+        });
+      }
+      if (sub === "test") {
+        if (state.testRefused) return refusal(403, "forbidden", state.testRefusedReason);
+        const run = fakeRun(`run-${next++}`, {
+          trigger: "test" as ReportRun["trigger"],
+          status: "queued",
+        });
+        state.runs[id] = [run, ...(state.runs[id] ?? [])];
+        return json(202, { run });
       }
       if (sub === "send") {
         if (!state.status.mailConfigured) {
@@ -218,6 +272,47 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
         });
         state.runs[id] = [run, ...(state.runs[id] ?? [])];
         return json(202, { run });
+      }
+      if (sub === "takeover") {
+        state.takenOver.push({ id, version: Number(body.version) });
+        if (state.changeBeforeTakeover) {
+          state.changeBeforeTakeover = false;
+          const changed: Report = {
+            ...report,
+            name: `${report.name} (neu)`,
+            version: report.version + 1,
+          };
+          state.reports = state.reports.map((item) => (item === report ? changed : item));
+          return json(409, {
+            error: { code: "version_conflict", message: "changed meanwhile" },
+            current: changed,
+          });
+        }
+        if (body.version !== report.version) {
+          return json(409, {
+            error: { code: "version_conflict", message: "changed meanwhile" },
+            current: report,
+          });
+        }
+        if (state.refuse !== null) {
+          const { status, ...error } = state.refuse;
+          state.refuse = null;
+          return json(status, {
+            error: { message: `server message for ${error.reason}`, ...error },
+          });
+        }
+        const kept = report.recipients.slice(0, report.recipients.length - state.takeoverRemoves);
+        const changed: Report = {
+          ...report,
+          ownerId: "u1",
+          ownerName: "Ada Lovelace",
+          createdBy: "u1",
+          suspended: null,
+          recipients: kept,
+          version: report.version + 1,
+        };
+        state.reports = state.reports.map((item) => (item === report ? changed : item));
+        return json(200, { report: changed, recipientsRemoved: state.takeoverRemoves });
       }
       if (sub === "pause" || sub === "resume") {
         // Already in that state: answered as it is, whatever version was named.

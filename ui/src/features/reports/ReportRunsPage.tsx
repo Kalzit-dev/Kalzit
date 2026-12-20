@@ -7,6 +7,7 @@ import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
+import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
@@ -18,11 +19,13 @@ import {
   setLatestPaused,
 } from "./api";
 import { runSeconds } from "./model";
+import { ReportRunList } from "./ReportRunList";
 import { SendDialog } from "./ReportsPage";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportsFrame, ReportTabs, StateLabel, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
+import { TableScroll } from "../../components/Table";
 
 /** A run still on its way: the list reads again until it is done. */
 const active = (run: ReportRun) => run.status === "queued" || run.status === "running";
@@ -35,6 +38,15 @@ const POLL_MS = 5000;
  */
 export function ReportRunsPage() {
   const { reportId } = useParams({ from: "/_app/reports/$reportId/runs" });
+  // The rebuilt runs (board Redesign089, frame 7) behind the reports switch.
+  return switchOn("reports") ? (
+    <ReportRunList reportId={reportId} />
+  ) : (
+    <ClassicRunsPage reportId={reportId} />
+  );
+}
+
+function ClassicRunsPage({ reportId }: { reportId: string }) {
   const { t, language } = useI18n();
   useDocumentTitle("reports.tab.runs");
   const queryClient = useQueryClient();
@@ -158,67 +170,69 @@ export function ReportRunsPage() {
       ) : null}
       {items.length === 0 ? null : (
         <div className="alert-card alert-table-wrap">
-          <table className="alert-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("reports.runs.time")}</th>
-                <th scope="col">{t("reports.runs.trigger")}</th>
-                <th scope="col" className="alert-num">
-                  {t("reports.runs.duration")}
-                </th>
-                <th scope="col">{t("reports.runs.delivered")}</th>
-                <th scope="col" className="alert-num">
-                  {t("reports.runs.size")}
-                </th>
-                <th scope="col">{t("reports.runs.result")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((run) => {
-                const took = runSeconds(run);
-                return (
-                  <tr key={run.id}>
-                    <td className="alert-num-left">
-                      {time.clock(run.scheduledFor ?? run.createdAt)}
-                    </td>
-                    <td>
-                      {t(run.trigger === "manual" ? "reports.menu.send" : "reports.col.schedule")}
-                      {run.attempt > 1 ? (
-                        <span className="alert-sub">{t("reports.runs.retry")}</span>
-                      ) : null}
-                    </td>
-                    <td className="alert-num">{took === null ? "–" : seconds.format(took)}</td>
-                    <td className="alert-num-left">
-                      {active(run) || run.status === "skipped" || run.status === "suspended"
-                        ? "–"
-                        : t("reports.runs.sent", { sent: run.sent, all: run.recipients })}
-                      {run.skippedRecipients > 0 ? (
-                        <span className="alert-sub">
-                          {t("reports.runs.skipped", { count: run.skippedRecipients })}
-                        </span>
-                      ) : null}
-                      {run.csvWithheld > 0 ? (
-                        <span className="alert-sub">
-                          {t("reports.runs.pdfOnly", { count: run.csvWithheld })}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="alert-num">
-                      {run.attachmentBytes === null
-                        ? "–"
-                        : formatBytes(run.attachmentBytes, language)}
-                    </td>
-                    <td>
-                      <StateLabel state={run.status} quiet={run.status === "ok"} />
-                      {run.error === null ? null : (
-                        <span className="alert-sub">{codeText(t, run.error)}</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <TableScroll title={stored.name}>
+            <table className="alert-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("reports.runs.time")}</th>
+                  <th scope="col">{t("reports.runs.trigger")}</th>
+                  <th scope="col" className="alert-num">
+                    {t("reports.runs.duration")}
+                  </th>
+                  <th scope="col">{t("reports.runs.delivered")}</th>
+                  <th scope="col" className="alert-num">
+                    {t("reports.runs.size")}
+                  </th>
+                  <th scope="col">{t("reports.runs.result")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((run) => {
+                  const took = runSeconds(run);
+                  return (
+                    <tr key={run.id}>
+                      <td className="alert-num-left">
+                        {time.clock(run.scheduledFor ?? run.createdAt)}
+                      </td>
+                      <td>
+                        {t(run.trigger === "manual" ? "reports.menu.send" : "reports.col.schedule")}
+                        {run.attempt > 1 ? (
+                          <span className="alert-sub">{t("reports.runs.retry")}</span>
+                        ) : null}
+                      </td>
+                      <td className="alert-num">{took === null ? "–" : seconds.format(took)}</td>
+                      <td className="alert-num-left">
+                        {active(run) || run.status === "skipped" || run.status === "suspended"
+                          ? "–"
+                          : t("reports.runs.sent", { sent: run.sent, all: run.recipients })}
+                        {run.skippedRecipients > 0 ? (
+                          <span className="alert-sub">
+                            {t("reports.runs.skipped", { count: run.skippedRecipients })}
+                          </span>
+                        ) : null}
+                        {run.csvWithheld > 0 ? (
+                          <span className="alert-sub">
+                            {t("reports.runs.pdfOnly", { count: run.csvWithheld })}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="alert-num">
+                        {run.attachmentBytes === null
+                          ? "–"
+                          : formatBytes(run.attachmentBytes, language)}
+                      </td>
+                      <td>
+                        <StateLabel state={run.status} quiet={run.status === "ok"} />
+                        {run.error === null ? null : (
+                          <span className="alert-sub">{codeText(t, run.error)}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       )}
       {runs.hasNextPage ? (

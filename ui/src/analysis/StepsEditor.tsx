@@ -1,6 +1,7 @@
 import { type ReactNode, useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import type { Field, Frame, GraphSet, RanIn } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
+import { Hint } from "../components/Hint";
 import { LazyPiece, pieceSource } from "../components/LazyPiece";
 import { reasonText } from "../features/datasources/reasons";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
@@ -50,6 +51,7 @@ import {
   MAX_SORT_KEYS,
   MAX_STEPS,
   MAX_WINDOW,
+  type NamedDocuments,
   type NamedFrame,
   type NamedGraph,
   type NamedInput,
@@ -105,6 +107,14 @@ interface StepsEditorProps {
    * value, a color per community); absent where the screen draws no graph.
    */
   onUseResult?: ((use: ResultUse, property: string, step: Step) => void) | undefined;
+  /**
+   * The steps of an alert rule (board Graph088, frame 3): nothing runs in the browser, the query
+   * answers this shape on the server, and only the steps that run there with it and keep it are
+   * offered. The data preview is left out; `run` may carry where the steps ran last.
+   */
+  ruleShape?: "graph" | undefined;
+  /** Steps the list may hold; `MAX_STEPS` when absent. */
+  maxSteps?: number | undefined;
 }
 
 /** Graph steps the graph databases run themselves (server/src/analysis/pushdown.rs). */
@@ -184,7 +194,7 @@ function shapesOf(step: StepKind): [ShapeName, ShapeName] {
 }
 
 /** The step's name: a projection of a graph is "In Tabelle umwandeln". */
-function kindLabel(t: Translate, step: StepKind): string {
+export function kindLabel(t: Translate, step: StepKind): string {
   if (isAlgoStep(step)) {
     const variant = variantOf(step as unknown as { type: string } & Record<string, unknown>);
     return graphWords.current?.kind(t, variant?.key ?? step.type) ?? step.type;
@@ -318,11 +328,16 @@ export function StepsEditor({
   kindOf = () => undefined,
   compact = false,
   onUseResult,
+  ruleShape,
+  maxSteps = MAX_STEPS,
 }: StepsEditorProps) {
   const { t, language } = useI18n();
   // The algorithm steps' words and forms, a deferred area loaded once a graph is there.
   const [words, setWords] = useState<GraphWords | null>(graphWords.current);
-  const wantsWords = inputs.some((i) => "graph" in i) || steps.some((s) => isAlgoType(s.type));
+  const wantsWords =
+    ruleShape === "graph" ||
+    inputs.some((i) => "graph" in i) ||
+    steps.some((s) => isAlgoType(s.type));
   useEffect(() => {
     if (!wantsWords || words !== null) return;
     let current = true;
@@ -356,6 +371,7 @@ export function StepsEditor({
   const frames = inputs.flatMap((i) => ("frame" in i ? [i] : []));
   const graphInputs = inputs.flatMap((i) => ("graph" in i ? [i] : []));
   const traceInputs = inputs.flatMap((i) => ("trace" in i ? [i] : []));
+  const documentInputs = inputs.flatMap((i) => ("documents" in i ? [i] : []));
   // Typing stays quick: the steps run on the deferred list, a moment behind the keystrokes.
   const deferred = useDeferredValue(steps);
   const calendar = useAnalysisCalendar();
@@ -468,6 +484,10 @@ export function StepsEditor({
     previewAt < 0 ? frames : (outcomeAt(previewAt)?.frames ?? inputOf(previewAt + 1));
   const previewGraphs =
     previewAt < 0 ? graphInputs : (outcomeAt(previewAt)?.graphs ?? graphsOf(previewAt + 1));
+  // Documents stay documents until a projection step makes a table of them: the queries' results
+  // hold them, and after the last step those no step projected.
+  const previewDocuments =
+    previewAt < 0 ? documentInputs : previewAt === steps.length - 1 ? run.documents : [];
   /**
    * Where a graph step runs: as the server said for the last run, else as it will: the first
    * graph step of a Neo4j or Memgraph query in the database, the others on the server.
@@ -495,10 +515,12 @@ export function StepsEditor({
   };
   // What may be added: graph steps while a graph is left, table steps once there is a table
   // (or before the queries ran, when nothing is known yet).
-  const graphsLeft = hasData ? run.graphs.length > 0 : false;
+  // A rule's graph steps are offered before anything ran: its query answers a graph.
+  const graphsLeft = hasData ? run.graphs.length > 0 : ruleShape === "graph";
   // Trace steps while a trace is left; one the server has not answered yet may still make one.
   const tracesLeft = hasData ? run.traces.length > 0 : false;
-  const tablesThere = !hasData || run.frames.length > 0 || frames.length > 0;
+  const tablesThere =
+    ruleShape === undefined && (!hasData || run.frames.length > 0 || frames.length > 0);
   const offered: StepType[] = [
     ...(tracesLeft ? TRACE_STEP_TYPES : []),
     ...(graphsLeft ? GRAPH_STEP_TYPES : []),
@@ -605,8 +627,8 @@ export function StepsEditor({
     ...(graphsLeft ? GRAPH_VARIANTS : [])
       .filter((v) => words !== null || !isAlgoType(v.type))
       .map(graphEntryOf),
-    ...tableOrder.map(entryOf),
-  ];
+    ...(ruleShape === undefined ? tableOrder.map(entryOf) : []),
+  ].filter((entry) => ruleShape === undefined || entry.to === ruleShape);
   const catalogShapes: ShapeName[] = [
     ...(tablesThere || (!graphsLeft && !tracesLeft) ? (["frame"] as const) : []),
     ...(graphsLeft ? (["graph"] as const) : []),
@@ -787,15 +809,17 @@ export function StepsEditor({
                       }}
                     />
                     <div className="step__actions">
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
-                        aria-pressed={previewAt === index}
-                        aria-label={t("analysis.steps.previewNamed", { n })}
-                        onClick={() => setPreviewAt(previewAt === index ? -1 : index)}
-                      >
-                        {t("analysis.steps.preview")}
-                      </button>
+                      {ruleShape === undefined ? (
+                        <button
+                          type="button"
+                          className="button button--ghost button--small"
+                          aria-pressed={previewAt === index}
+                          aria-label={t("analysis.steps.previewNamed", { n })}
+                          onClick={() => setPreviewAt(previewAt === index ? -1 : index)}
+                        >
+                          {t("analysis.steps.preview")}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="button button--ghost button--small"
@@ -883,7 +907,8 @@ export function StepsEditor({
       {steps.some(isGraphStep) ? (
         <ShapeChain steps={steps} graphs={graphInputs} outcomeOf={(id) => byId.get(id)} />
       ) : null}
-      {steps.length < MAX_STEPS && offered.length > 0 ? (
+      {steps.length >= maxSteps ? <Hint>{t("analysis.steps.max", { max: maxSteps })}</Hint> : null}
+      {steps.length < maxSteps && offered.length > 0 ? (
         <StepCatalog
           entries={catalog}
           shapes={catalogShapes}
@@ -893,9 +918,10 @@ export function StepsEditor({
           onAdd={add}
         />
       ) : null}
-      {steps.length > 0 ? (
+      {steps.length > 0 && ruleShape === undefined ? (
         <Preview
           graphs={previewGraphs}
+          documents={previewDocuments}
           frames={previewFrames}
           title={
             previewAt < 0
@@ -2060,11 +2086,13 @@ export { Checks, Choice, Text };
 function Preview({
   frames,
   graphs,
+  documents,
   title,
   onShowInput,
 }: {
   frames: readonly NamedFrame[];
   graphs: readonly NamedGraph[];
+  documents: readonly NamedDocuments[];
   title: string;
   onShowInput: (() => void) | undefined;
 }) {
@@ -2104,8 +2132,18 @@ function Preview({
           })}
         </p>
       ))}
+      {documents.map(({ name, documents: set }) => (
+        <Hint key={name}>
+          {t(
+            set.documents.length === 1
+              ? "analysis.preview.documentsOne"
+              : "analysis.preview.documents",
+            { name, count: set.documents.length, step: t("analysis.kind.toFrame") },
+          )}
+        </Hint>
+      ))}
       {current === undefined ? (
-        graphs.length > 0 ? null : (
+        graphs.length > 0 || documents.length > 0 ? null : (
           <p className="field__hint">{t("analysis.preview.none")}</p>
         )
       ) : (

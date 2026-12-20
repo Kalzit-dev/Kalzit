@@ -62,14 +62,14 @@ What exists today and stays valid (details in docs/api/plugins.md and docs/plugi
   namespaces; Windows: AppContainer, restricted token, job object) and reach only declared
   targets through Kalzit's connector. Panels and app pages run in `sandbox="allow-scripts"`
   iframes without network. App backends are not part of manifest version 1 yet.
-- **Registry repository** `MouseWerk/kalzit-plugins`. Plugins stay in their authors' repositories;
+- **Registry repository** `Kalzit-dev/kalzit-plugins`. Plugins stay in their authors' repositories;
   a pull request adds `plugins/<id>/plugin.toml` with release URL, SHA-256, size, key id and
   network targets. CI checks every new package without running it; `pull_request_target` flags
   what needs the owner's eye; the owner reviews and merges; the catalog is built key-free, signed
   in the protected `catalog-signing` environment after the owner approves the run, verified with
   Kalzit's own parser and published on GitHub Pages together with `store.json`. The catalog key
   itself is still an owner to-do.
-- **Website.** `MouseWerk/kalzit-website` builds store pages (`src/store-routes`, `src/lib/store.ts`)
+- **Website.** `Kalzit-dev/kalzit-website` builds store pages (`src/store-routes`, `src/lib/store.ts`)
   from `store.json` at build time, now visible with an "Im Aufbau" note.
 - **SDKs.** Rust (`kalzit-plugin-sdk`), TypeScript and Go, all `AGPL-3.0-only` today. The UI kit
   is to be published as `@kalzit/ui` in M9 so app plugins look like Kalzit.
@@ -411,7 +411,7 @@ color. New targets or capabilities wait for an administrator's approval as today
 
 | Option | What | Effort (builder weeks, rough) | Running cost | Trade-offs |
 |---|---|---|---|---|
-| **A: Own service in front, Git registry as the public ledger behind it (recommended)** | A Rust service (axum, sqlx, PostgreSQL, Kalzit's plugin crates) for accounts, uploads, scans, review queue, pages and API. Approved state is written as commits to `MouseWerk/kalzit-plugins` (one file per version with hashes, review and attestation); the existing publish workflow signs from there. | 10 to 14 | small VPS plus object storage | Everything the owner asked for; signing and public history stay where they are proven today; every approval is a public, append-only Git record anyone can audit. Two moving parts. |
+| **A: Own service in front, Git registry as the public ledger behind it (recommended)** | A Rust service (axum, sqlx, PostgreSQL, Kalzit's plugin crates) for accounts, uploads, scans, review queue, pages and API. Approved state is written as commits to `Kalzit-dev/kalzit-plugins` (one file per version with hashes, review and attestation); the existing publish workflow signs from there. | 10 to 14 | small VPS plus object storage | Everything the owner asked for; signing and public history stay where they are proven today; every approval is a public, append-only Git record anyone can audit. Two moving parts. |
 | B: Own service as the only source of truth | Same service; it keeps the state in its database and triggers signing with an export. The registry repository is archived after the migration. | 9 to 12 | same | One system less; loses the public audit trail unless the service builds its own transparency log. |
 | C: Adapt an existing platform | Modrinth's backend (Labrinth, Rust, AGPL) or Open VSX (Java, Eclipse license). | 12+ and ongoing merges | larger (search and analytics services) | Mature features, but built for other packages and much heavier (separate search engine, cache, analytics database); every Kalzit specific is a fork. |
 | D: Stay with the Git registry and static pages | Today's model plus nicer pages. | 2 to 3 | none | No accounts, uploads, queue or counts: does not meet the owner's decision. |

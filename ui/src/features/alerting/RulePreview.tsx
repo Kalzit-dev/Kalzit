@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
+import { FieldError } from "../../components/Field";
+import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -141,9 +142,23 @@ function PreviewResult({
   const summary =
     shape === "frame"
       ? t("alerting.preview.count.series", { count: preview.series.length })
-      : preview.skippedDocuments > 0
-        ? t("alerting.preview.skipped", { count: preview.skippedDocuments })
-        : "";
+      : preview.graph !== null
+        ? t("alerting.preview.graphSize", {
+            nodes: formatNumber(preview.graph.nodes, language),
+            edges: formatNumber(preview.graph.edges, language),
+          })
+        : preview.skippedDocuments > 0
+          ? t("alerting.preview.skipped", { count: preview.skippedDocuments })
+          : "";
+  const reduce = reduceOf(draft);
+  // A graph measure says which step it read and where that step ran (board Graph088, frame 5).
+  const measureStep = preview.measureStep;
+  const readFrom =
+    measureStep === null
+      ? ""
+      : t(`alerting.preview.measureStep.${measureStep.ranIn ?? "unknown"}`, {
+          n: measureStep.position,
+        });
   const instances = [...preview.instances].sort(
     (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state),
   );
@@ -157,15 +172,18 @@ function PreviewResult({
         <li>
           <span className="alert-step__num">1</span>
           <span>{t("alerting.editor.step.query")}</span>
-          {preview.shape === null ? null : (
-            <span className="alert-chip alert-chip--mono">{preview.shape}</span>
-          )}
+          {preview.shape === null ? null : <Tag mono>{preview.shape}</Tag>}
           <span className="alert-muted">{summary}</span>
         </li>
         <li>
           <span className="alert-step__num">2</span>
           <span>{t("alerting.editor.step.reduce")}</span>
-          <span className="alert-muted">{reduceText(t, reduceOf(draft))}</span>
+          <span className="alert-muted">
+            {reduce.shape === "graph"
+              ? t("alerting.preview.measure", { measure: reduceText(t, reduce, language) })
+              : reduceText(t, reduce, language)}
+          </span>
+          {readFrom === "" ? null : <span className="alert-muted">{readFrom}</span>}
           {preview.valueFields.length === 0 ? null : (
             <span className="alert-muted alert-mono-cell">{preview.valueFields.join(", ")}</span>
           )}
@@ -177,17 +195,9 @@ function PreviewResult({
         </li>
       </ol>
       {preview.queryError === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{errorBodyMessage(t, preview.queryError)}</span>
-        </p>
+        <FieldError>{errorBodyMessage(t, preview.queryError)}</FieldError>
       )}
-      {preview.error === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{evalErrorText(t, preview.error)}</span>
-        </p>
-      )}
+      {preview.error === null ? null : <FieldError>{evalErrorText(t, preview.error)}</FieldError>}
       {preview.truncated === null ? null : (
         <p className="alert-note">{evalErrorText(t, preview.truncated)}</p>
       )}

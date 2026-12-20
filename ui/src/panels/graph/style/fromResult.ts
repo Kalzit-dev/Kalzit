@@ -14,6 +14,19 @@ export function withResultRule(
   property: string,
 ): { style: GraphStyle; number: number } {
   const base = readableStyle(style);
+  // The same use of the same property again (a second click, a step taken over twice) adds no
+  // second rule: the one there is turned on and answered.
+  const same = base.nodes.findIndex((r) => r.scope === "" && sameUse(r, use, property));
+  if (same >= 0) {
+    const found = base.nodes[same] as NodeRule;
+    const nodes = found.on
+      ? base.nodes
+      : base.nodes.map((r, i) => (i === same ? { ...r, on: true } : r));
+    return {
+      style: found.on ? style : { version: STYLE_VERSION, nodes, edges: base.edges },
+      number: same + 1,
+    };
+  }
   const id = newRuleId(base);
   const always = { id, on: true, scope: "", when: { kind: "always" as const } };
   const rule: NodeRule =
@@ -26,4 +39,15 @@ export function withResultRule(
     style: { version: STYLE_VERSION, nodes: [...base.nodes, rule], edges: base.edges },
     number: base.nodes.length + base.edges.length + 1,
   };
+}
+
+/** Whether a rule already is what `use` would add for `property`. */
+function sameUse(rule: NodeRule, use: ResultRule, property: string): boolean {
+  if (use === "groups") return rule.when.kind === "values" && rule.when.property === property;
+  if (rule.when.kind !== "always") return false;
+  const set = Object.entries(rule.set).filter(([, value]) => value !== undefined);
+  if (set.length !== 1) return false;
+  return use === "size"
+    ? rule.set.sizeBy?.property === property
+    : rule.set.colorBy?.property === property;
 }

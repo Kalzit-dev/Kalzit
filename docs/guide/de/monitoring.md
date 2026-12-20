@@ -28,7 +28,7 @@ Das Token braucht mindestens 16 Zeichen, davon 8 verschiedene; erzeuge eines mit
 `openssl rand -hex 32`.
 
 Die Einstellungen werden beim Start gelesen; starte Kalzit nach einer Änderung neu.
-Einstellungen > Allgemein zeigt sie schreibgeschützt. Ein Token in `kalzit.toml` funktioniert,
+Verwaltung > Server > Allgemein zeigt sie schreibgeschützt. Ein Token in `kalzit.toml` funktioniert,
 schreibt aber beim Start eine Warnung ins Log, da jeder, der die Datei lesen darf, es sieht; gib es
 stattdessen in die Umgebung des Dienstes (systemd `Environment=` in einem Drop-in, das nur root
 lesen kann, Docker Secrets als Umgebungsvariable, die Umgebung des Windows-Dienstes).
@@ -67,7 +67,7 @@ scrape_configs:
 | `process_start_time_seconds` | gauge | Start des Prozesses (Unix-Zeit) |
 | `process_cpu_seconds_total` | counter | CPU-Zeit des Prozesses (Linux, Windows) |
 | `process_resident_memory_bytes` | gauge | Speicher im RAM (Linux: Resident Set, Windows: Working Set) |
-| `kalzit_http_requests_total{code}` | counter | Beantwortete Anfragen nach Statusklasse (`2xx`, `4xx`, ...) |
+| `kalzit_http_requests_total{code}` | counter | Beantwortete Anfragen nach Statusklasse (`2xx`, `4xx`, …) |
 | `kalzit_http_requests_in_flight` | gauge | Anfragen, die gerade beantwortet werden |
 | `kalzit_http_request_duration_seconds` | histogram | Zeit, um eine Anfrage zu beantworten |
 | `kalzit_query_duration_seconds{kind,outcome}` | histogram | Abfragen an Datenquellen nach Art der Quelle (`postgres`, `neo4j`, die Art eines Plugins) und `ok`, `error` oder `timeout`; Antworten aus dem Cache zählen nicht mit |

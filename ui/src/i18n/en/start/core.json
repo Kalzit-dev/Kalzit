@@ -11,7 +11,6 @@
   "common.skipToContent": "Skip to content",
   "nav.label": "Main navigation",
   "nav.home": "Home",
-  "nav.members": "Members",
   "nav.group.org": "Organization",
   "nav.sidebar": "Sidebar",
   "nav.sidebarHint": "Collapse or expand the sidebar ({shortcut}), hide it completely ({focus})",
@@ -81,10 +80,14 @@
   "errors.download_interrupted": "The download was interrupted before the end of the file, so nothing was saved. Try again; for a very large export, filter or group in the query first.",
   "errors.invalid_response": "The server sent an unexpected response. Check that the versions of the UI and the server match.",
   "errorPage.title": "{product} could not load",
+  "errorPage.updated.title": "{product} was updated",
+  "errorPage.updated.text": "This tab is older than the server, and part of the page belongs to the old version. Reload to run the new version.",
+  "errorPage.updated.reload": "Reload",
   "notFound.title": "Page not found",
   "notFound.text": "This address does not exist. It may have moved or been mistyped.",
   "notFound.home": "Go to Home",
   "home.title": "Home",
   "home.welcome": "Welcome, {name}",
-  "errors.network_profile_unavailable": "The network profile cannot be used right now. Ask the server administrator."
+  "errors.network_profile_unavailable": "The network profile cannot be used right now. Ask the server administrator.",
+  "nav.members": "Members"
 }

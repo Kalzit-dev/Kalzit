@@ -77,6 +77,7 @@ import {
 import { formatNumber } from "../alerting/ruleModel";
 import { reasonText } from "../datasources/reasons";
 import { clampSize } from "./gridEngine";
+import { dragCells, freeResizeSize, readSnap, swallowAltRelease } from "./gridSnap";
 import { linkHref } from "./links";
 import {
   clampGrid,
@@ -293,8 +294,10 @@ export function PanelCard({
   const handleRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const keepHandleFocus = useRef(false);
-  // While the pointer drags or resizes: the card follows through a transform and a placeholder
-  // shows the cell it will land in; both are styled through the CSSOM, without a render per move.
+  // While the pointer drags or resizes: a placeholder shows the cell the panel will land in, and
+  // the card keeps its old size with its content hidden (it follows the pointer through a
+  // transform when moved, and is hidden whole when resized), so nothing is drawn at a size it
+  // will not keep. Both are styled through the CSSOM, without a render per move.
   const [dragging, setDragging] = useState<"move" | "resize" | null>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   // Where the dragged panel would land now, as the grid answered for the last target cell.
@@ -303,6 +306,24 @@ export function PanelCard({
   // press and when the card goes, so no listener outlives the drag.
   const endPress = useRef<(() => void) | null>(null);
   useEffect(() => () => endPress.current?.(), []);
+  // The element inside the card that had focus when a drag began: a resized card is hidden until
+  // the release and a hidden element loses focus, so it takes focus back once the card shows
+  // again. Kept until the dashboard holds the drop (the grid differs from `from`, where the drag
+  // began), which may move the card in the document once more; null for a drag that changed
+  // nothing.
+  const refocusAfterDrag = useRef<{ element: HTMLElement; from: string | null } | null>(null);
+  useEffect(() => {
+    const pending = refocusAfterDrag.current;
+    if (dragging !== null || pending === null) return;
+    const active = document.activeElement;
+    if (pending.element.isConnected && (active === null || active === document.body)) {
+      pending.element.focus({ preventScroll: true });
+    }
+    const { x, y, w, h } = panel.grid;
+    if (pending.from === null || pending.from !== `${x},${y},${w},${h}`) {
+      refocusAfterDrag.current = null;
+    }
+  });
 
   // A keyboard move can change the panel's place in reading order, and moving a focused element
   // in the document drops its focus; the handle takes it back so arrow keys keep working.
@@ -410,6 +431,17 @@ export function PanelCard({
     "--w": panel.grid.w,
     "--h": panel.grid.h,
   });
+  // A resized card is hidden, so the page carries its cursor (dashboards.css) until the release.
+  // An attribute on the root, set once per resize: `html:has(.panel-card--resizing)` restyled the
+  // whole page on every node a key added anywhere, such as in a query's editor.
+  useLayoutEffect(() => {
+    if (dragging !== "resize") {
+      return;
+    }
+    const root = document.documentElement;
+    root.toggleAttribute("data-panel-resizing", true);
+    return () => root.removeAttribute("data-panel-resizing");
+  }, [dragging]);
   // The placeholder starts where the panel is.
   useLayoutEffect(() => {
     if (dragging !== null) {
@@ -469,6 +501,11 @@ export function PanelCard({
     const cell = edit.cellSize();
     const key = (g: GridPos) => `${g.x},${g.y},${g.w},${g.h}`;
     let pointer = { x: start.x, y: start.y };
+    // Snapping is the person's setting; Alt turns it around while the pointer moves.
+    const snap = readSnap();
+    let alt = event.altKey;
+    let altUsed = alt;
+    const startSize = { width: card?.offsetWidth ?? 0, height: card?.offsetHeight ?? 0 };
     let next = start.grid;
     let placed = key(start.grid);
     let frame = 0;
@@ -478,6 +515,11 @@ export function PanelCard({
     const begin = () => {
       started = true;
       landingRef.current = null;
+      const active = document.activeElement;
+      refocusAfterDrag.current =
+        active instanceof HTMLElement && card?.contains(active) === true
+          ? { element: active, from: null }
+          : null;
       try {
         target.setPointerCapture(pointerId);
       } catch {
@@ -491,8 +533,7 @@ export function PanelCard({
       frame = 0;
       const dxPx = pointer.x - start.x;
       const dyPx = pointer.y - start.y;
-      const dx = Math.round(dxPx / cell.width);
-      const dy = Math.round(dyPx / cell.height);
+      const { dx, dy } = dragCells(dxPx, dyPx, cell, snap, alt);
       const g = start.grid;
       // A resize keeps the panel's corner: the width ends at the last column.
       next =
@@ -503,6 +544,15 @@ export function PanelCard({
       // restyle everything inside the card on every frame.
       if (mode === "move") {
         card?.style.setProperty("translate", `${dxPx}px ${dyPx}px`);
+      } else if (snap === alt) {
+        // Without snapping the card's edge follows the pointer, the cell it lands in follows
+        // after a whole cell.
+        const size = freeResizeSize({ ...startSize, cells: g }, dxPx, dyPx, cell);
+        card?.style.setProperty("width", `${size.width}px`);
+        card?.style.setProperty("height", `${size.height}px`);
+      } else {
+        card?.style.removeProperty("width");
+        card?.style.removeProperty("height");
       }
       // The grid lays out again only when the target cell changes, not on every move: the other
       // panels make room, and the placeholder shows where this one lands.
@@ -520,10 +570,12 @@ export function PanelCard({
       // The button is up, but its release never reached the page (let go outside the window,
       // or taken by a dialog): the press ends here, as a cancel.
       if ((move.buttons & 1) === 0) {
-        finish(false);
+        finish(false, move.altKey);
         return;
       }
       pointer = { x: move.clientX, y: move.clientY };
+      alt = move.altKey;
+      if (alt) altUsed = true;
       if (!started) {
         if (!pastThreshold(start, pointer)) {
           return;
@@ -536,7 +588,7 @@ export function PanelCard({
     };
     const onUp = (up: globalThis.PointerEvent) => {
       if (up.pointerId === pointerId) {
-        finish(up.type === "pointerup");
+        finish(up.type === "pointerup", up.altKey);
       }
     };
     // Escape during a drag puts every panel back; it ends nothing else (edit mode, a drawer).
@@ -544,11 +596,13 @@ export function PanelCard({
       if (started && press.key === "Escape" && !isComposingKey(press)) {
         press.preventDefault();
         press.stopImmediatePropagation();
-        finish(false);
+        finish(false, press.altKey);
+        // The button is still down: its release would click the card and select the panel.
+        swallowReleaseClick(pointerId);
       }
     };
     /** Ends the press: a drop where the pointer is (`drop`), else back where it started. */
-    const finish = (drop: boolean) => {
+    const finish = (drop: boolean, altHeld = false) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -561,6 +615,8 @@ export function PanelCard({
         return;
       }
       cancelAnimationFrame(frame);
+      // Only while Alt is still down: its release is coming, and nothing else's.
+      if (altUsed && altHeld) swallowAltRelease();
       if (drop) {
         follow();
       } else {
@@ -568,10 +624,12 @@ export function PanelCard({
       }
       swallowClick();
       setDragging(null);
-      // A dragged panel is the selected one. Selected here, with the drop, not by the click the
+      // A dropped panel is the selected one. Selected here, with the drop, not by the click the
       // browser sends after the release: that click came while the drop's transition was still
       // pending, so React drew the whole dashboard for it at once (one long task per drop,
-      // 52 to 68 ms at 4x CPU throttling).
+      // 52 to 68 ms at 4x CPU throttling). A drag cancelled with Escape or dropped back where it
+      // started changes nothing, the selection included: selecting would dock the sheet and
+      // narrow the grid.
       const select = edit.selected ? undefined : edit.onSelect;
       const landing = landingRef.current ?? next;
       landingRef.current = null;
@@ -579,16 +637,21 @@ export function PanelCard({
       // nothing, so the other panels go back to their places too (a section with old gaps is
       // compacted only by a change that is kept).
       if (key(next) === key(start.grid) || key(landing) === key(start.grid)) {
+        if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = null;
         edit.onPreview?.(null);
         card?.style.removeProperty("translate");
-        select?.();
+        card?.style.removeProperty("width");
+        card?.style.removeProperty("height");
         return;
       }
       // The card stands in its new cell in this frame (the drop's offset goes with it) and the
       // other panels already stand where the drop puts them; the dashboard follows as a
       // transition, in slices that leave the main thread free, so it makes no long task.
+      if (refocusAfterDrag.current !== null) refocusAfterDrag.current.from = key(start.grid);
       placeAt(card, landing);
       card?.style.removeProperty("translate");
+      card?.style.removeProperty("width");
+      card?.style.removeProperty("height");
       edit.onDrop?.();
       startTransition(() => {
         edit.onGrid(next, false);
@@ -1052,13 +1115,21 @@ export function PanelCard({
     <>
       {inRow}
       {dragging === null ? null : (
-        <div className="dash-placeholder" ref={placeholderRef} aria-hidden="true" />
+        // The panel's stand-in while it is dragged: the cell it lands in, with its title only.
+        // The content is drawn again once, at the size it has after the release.
+        <div className="dash-placeholder" ref={placeholderRef} aria-hidden="true">
+          <span className="dash-placeholder__title truncate" title={title}>
+            {title}
+          </span>
+        </div>
       )}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter or Space on the arrange handle selects the panel from the keyboard */}
       <article
         ref={cardRef}
         className={className}
         data-panel-id={panel.id}
+        // The layout rules of the e2e checks (e2e/support/layout-rules.ts): never cut off sideways.
+        data-layout="panel"
         aria-labelledby={titleId}
         aria-busy={results.isFetching}
         aria-current={selected ? "true" : undefined}
@@ -1143,7 +1214,10 @@ export function PanelCard({
             <span>{t("dashboards.filters.notApplied")}</span>
           </p>
         ) : null}
-        <div className="panel-card__body">
+        <div
+          className="panel-card__body"
+          data-scroll-nested="a panel keeps the grid's height; what does not fit scrolls inside it"
+        >
           <PanelAlertMarksContext value={alertMarks}>
             <PanelAnnotationsContext.Provider value={annotations}>
               <PanelViewHost
@@ -1255,6 +1329,29 @@ function swallowClick() {
   };
   window.addEventListener("click", swallow, { capture: true, once: true });
   window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
+/**
+ * Swallows the click that the release of `pointerId` makes, for a drag that ended before its
+ * release (Escape): the cancel changes nothing, so the release must not select the panel either.
+ * A new press or a cancelled pointer ends the wait, so no later click is swallowed.
+ */
+function swallowReleaseClick(pointerId: number) {
+  const stop = () => {
+    window.removeEventListener("pointerup", onRelease, { capture: true });
+    window.removeEventListener("pointercancel", stop, { capture: true });
+    window.removeEventListener("pointerdown", stop, { capture: true });
+  };
+  const onRelease = (up: globalThis.PointerEvent) => {
+    if (up.pointerId !== pointerId) {
+      return;
+    }
+    stop();
+    swallowClick();
+  };
+  window.addEventListener("pointerup", onRelease, { capture: true });
+  window.addEventListener("pointercancel", stop, { capture: true });
+  window.addEventListener("pointerdown", stop, { capture: true });
 }
 
 /** Puts the drag placeholder into a grid cell. */

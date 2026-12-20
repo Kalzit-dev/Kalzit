@@ -12,7 +12,7 @@ function calls(server: { calls: { method: string; path: string; body: unknown }[
 
 describe("AI, server section", () => {
   it("lists the server's providers with kind, address, model, destination and status", async () => {
-    await openAdmin("/settings/ai", {
+    await openAdmin("/admin/server/ai", {
       isServerAdmin: true,
       setup: addAiSettings,
       setupServer: (server) => {
@@ -31,7 +31,7 @@ describe("AI, server section", () => {
         );
       },
     });
-    expect(await screen.findByRole("heading", { level: 2, name: "AI" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "AI" })).toBeTruthy();
     const card = await screen.findByRole("region", { name: "Providers" });
     const table = await within(card).findByRole("table");
     const rows = within(table).getAllByRole("row");
@@ -40,7 +40,11 @@ describe("AI, server section", () => {
     expect(within(local).getByText("Local")).toBeTruthy();
     expect(within(local).getByText("Default")).toBeTruthy();
     expect(within(local).getByText("OpenAI-compatible")).toBeTruthy();
-    expect(within(local).getByText("http://llm.internal:11434/v1")).toBeTruthy();
+    // The address is cut in its own column, the whole of it in the tooltip: Edit stays in view.
+    const url = within(local).getByText("http://llm.internal:11434/v1");
+    expect(url.getAttribute("title")).toBe("http://llm.internal:11434/v1");
+    expect(url.classList).toContain("truncate");
+    expect(url.closest("td")?.classList).toContain("ai-table__url");
     expect(within(local).getByText("llm.internal:11434")).toBeTruthy();
     expect(within(local).getByText("Ready")).toBeTruthy();
     const cloud = rows[2] as HTMLElement;
@@ -64,7 +68,7 @@ describe("AI, server section", () => {
   });
 
   it("puts the switch into the status strip while AI is on, with who switched it and each organization", async () => {
-    const { user, server } = await openAdmin("/settings/ai", {
+    const { user, server } = await openAdmin("/admin/server/ai", {
       isServerAdmin: true,
       setup: (admin) => {
         addAiSettings(admin);
@@ -129,7 +133,7 @@ describe("AI, server section", () => {
   });
 
   it("says why switching AI on is refused without a tested provider", async () => {
-    const { user, server } = await openAdmin("/settings/ai", {
+    const { user, server } = await openAdmin("/admin/server/ai", {
       isServerAdmin: true,
       setup: addAiSettings,
     });
@@ -151,7 +155,7 @@ describe("AI, server section", () => {
   });
 
   it("adds a provider: a refused value lands at its field, the test, then one Save", async () => {
-    const { user, server } = await openAdmin("/settings/ai", {
+    const { user, server } = await openAdmin("/admin/server/ai", {
       isServerAdmin: true,
       setup: addAiSettings,
     });
@@ -237,7 +241,7 @@ describe("AI, server section", () => {
   });
 
   it("stores nothing when a test fails, and Cancel leaves nothing behind", async () => {
-    const { user, server } = await openAdmin("/settings/ai", {
+    const { user, server } = await openAdmin("/admin/server/ai", {
       isServerAdmin: true,
       setup: addAiSettings,
     });
@@ -268,7 +272,7 @@ describe("AI, server section", () => {
   });
 
   it("asks for the key again when the address of a provider with a key changes", async () => {
-    const { user, server } = await openAdmin("/settings/ai", {
+    const { user, server } = await openAdmin("/admin/server/ai", {
       isServerAdmin: true,
       setup: addAiSettings,
       setupServer: (s) => {
@@ -303,19 +307,121 @@ describe("AI, server section", () => {
       verify: true,
     });
   });
+
+  it("trusts a CA or skips the certificate check, with the key again and a calm warning", async () => {
+    const { user, server } = await openAdmin("/admin/server/ai", {
+      isServerAdmin: true,
+      setup: addAiSettings,
+      setupServer: (s) => {
+        s.areas.aiAdmin.serverProviders.push(
+          fakeProvider({ baseUrl: "https://llm.internal/v1", apiKeySet: true, lastTest: TESTED }),
+        );
+      },
+    });
+    const card = await screen.findByRole("region", { name: "Providers" });
+    expect(within(card).queryByText("Certificate not verified")).toBeNull();
+    await user.click(await within(card).findByRole("button", { name: "Edit Local" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Local" });
+    const skip = within(dialog).getByRole("checkbox", { name: "Don’t verify certificate" });
+    expect((skip as HTMLInputElement).checked).toBe(false);
+    expect(within(dialog).queryByText(/Kalzit does not check who answers/)).toBeNull();
+
+    // Off by default; turning it on shows the warning and asks for the key again.
+    await user.click(skip);
+    expect(
+      within(dialog).getByText(
+        "Encrypted, but Kalzit does not check who answers: whoever takes over the address reads the key, the questions and the answers.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "The certificate check or the CA certificate changed: enter the key again or remove it, so it never reaches an unverified server unasked.",
+      ),
+    ).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    const key = within(dialog).getByLabelText("API key");
+    await waitFor(() => expect(key.getAttribute("aria-invalid")).toBe("true"));
+    expect(document.activeElement).toBe(key);
+    expect(server.areas.aiAdmin.serverProviders[0]?.tlsSkipVerify).toBeUndefined();
+
+    // With the key it is stored, tested first, and the list marks the provider.
+    await user.type(key, "sk-again");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const patches = () =>
+      calls(server, "/api/admin/ai/providers/p1").filter((c) => c.method === "PATCH");
+    expect(patches().at(-1)?.body).toEqual({
+      apiKey: "sk-again",
+      tlsSkipVerify: true,
+      expectedUpdatedAt: expect.any(Number),
+      verify: true,
+    });
+    const marked = await within(card).findByText("Certificate not verified");
+    expect(marked.getAttribute("title")).toBe("Encrypted, but the server is not verified.");
+
+    // A CA instead: a value that is not PEM lands at its field, a certificate is stored.
+    await user.click(within(card).getByRole("button", { name: "Edit Local" }));
+    const again = await screen.findByRole("dialog", { name: "Edit Local" });
+    await user.click(within(again).getByRole("checkbox", { name: "Don’t verify certificate" }));
+    const ca = within(again).getByRole("textbox", { name: "CA certificate (PEM)" });
+    await user.type(ca, "kein Zertifikat");
+    await user.type(within(again).getByLabelText("API key"), "sk-again");
+    await user.click(within(again).getByRole("button", { name: "Save" }));
+    expect(
+      await within(again).findByText(
+        "Paste one or more CA certificates in PEM form (-----BEGIN CERTIFICATE-----).",
+      ),
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(ca);
+    await user.clear(ca);
+    await user.type(ca, "-----BEGIN CERTIFICATE-----");
+    await user.click(within(again).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(patches().at(-1)?.body).toEqual({
+      apiKey: "sk-again",
+      caCert: "-----BEGIN CERTIFICATE-----",
+      tlsSkipVerify: false,
+      expectedUpdatedAt: expect.any(Number),
+      verify: true,
+    });
+    await waitFor(() => expect(within(card).queryByText("Certificate not verified")).toBeNull());
+  });
+
+  it("refuses to skip the certificate check of an http:// address", async () => {
+    const { user } = await openAdmin("/admin/server/ai", {
+      isServerAdmin: true,
+      setup: addAiSettings,
+    });
+    await user.click(await screen.findByRole("button", { name: "Add provider" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add provider" });
+    await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Lokal");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Base URL" }),
+      "http://llm.intern/v1",
+    );
+    await user.type(within(dialog).getByRole("textbox", { name: "Model" }), "m");
+    const skip = within(dialog).getByRole("checkbox", { name: "Don’t verify certificate" });
+    await user.click(skip);
+    await user.click(within(dialog).getByRole("button", { name: "Test connection" }));
+    expect(
+      await within(dialog).findByText(
+        "Only for https:// addresses; nothing is encrypted over http://.",
+      ),
+    ).toBeTruthy();
+    expect(skip.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(skip);
+  });
 });
 
 describe("AI, organization section", () => {
   it("offers no Add while the server does not allow own providers, as the status says", async () => {
-    await openAdmin("/settings/org-ai", {
+    await openAdmin("/admin/org/ai", {
       setup: addAiSettings,
       setupServer: (s) => {
         s.areas.aiAdmin.status = { enabled: false, usable: false, orgProvidersAllowed: false };
       },
     });
-    expect(
-      await screen.findByRole("heading", { level: 2, name: "AI of the organization" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "AI" })).toBeTruthy();
     expect(
       await screen.findByText(
         "The server does not allow organizations a provider of their own; existing ones are not used.",
@@ -325,7 +431,7 @@ describe("AI, organization section", () => {
   });
 
   it("hides Add once the server refuses an own provider", async () => {
-    const { user, server } = await openAdmin("/settings/org-ai", {
+    const { user, server } = await openAdmin("/admin/org/ai", {
       setup: addAiSettings,
       setupServer: (s) => {
         s.areas.aiAdmin.allowOrgProviders = false;
@@ -349,7 +455,7 @@ describe("AI, organization section", () => {
   });
 
   it("sets a lower limit of its own and lists what AI may read", async () => {
-    const { user, server } = await openAdmin("/settings/org-ai", {
+    const { user, server } = await openAdmin("/admin/org/ai", {
       setup: addAiSettings,
       setupServer: (s) => {
         s.areas.aiAdmin.access["ds-pg"] = { readable: true, excludedFields: [] };

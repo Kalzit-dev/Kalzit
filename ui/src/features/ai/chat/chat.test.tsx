@@ -134,7 +134,10 @@ describe("Fragen", () => {
     expect(await within(nav).findByRole("link", { name: "Ask Beta" })).toBeTruthy();
     const pane = await screen.findByRole("complementary", { name: "Context and controls" });
     expect(within(pane).getByText("Lokal · modell-1")).toBeTruthy();
-    expect(within(pane).getByText("llm.intern:11434")).toBeTruthy();
+    // The endpoint is one line, never broken inside the host; the whole value in its tooltip.
+    const endpoint = within(pane).getByText("llm.intern:11434");
+    expect(endpoint.classList).toContain("truncate");
+    expect(endpoint.getAttribute("title")).toBe("llm.intern:11434");
     expect(within(pane).getByText("Last check passed")).toBeTruthy();
     expect(
       within(pane).getByText("By its address in the own network; a gateway there may forward"),
@@ -169,7 +172,7 @@ describe("Fragen", () => {
       within(pane)
         .getByRole("link", { name: "Settings > AI of the organization" })
         .getAttribute("href"),
-    ).toBe("/settings/org-ai");
+    ).toBe("/admin/org/ai");
     expect(within(pane).queryByRole("link", { name: "Settings > AI" })).toBeNull();
   });
 
@@ -190,7 +193,7 @@ describe("Fragen", () => {
       (
         await within(pane).findByRole("link", { name: "Settings > AI of the organization" })
       ).getAttribute("href"),
-    ).toBe("/settings/org-ai");
+    ).toBe("/admin/org/ai");
   });
 
   it("links server admins to the server's AI page under the server's provider", async () => {
@@ -199,7 +202,7 @@ describe("Fragen", () => {
     const pane = await screen.findByRole("complementary", { name: "Context and controls" });
     expect(
       (await within(pane).findByRole("link", { name: "Settings > AI" })).getAttribute("href"),
-    ).toBe("/settings/ai");
+    ).toBe("/admin/server/ai");
     expect(
       within(pane).queryByRole("link", { name: "Settings > AI of the organization" }),
     ).toBeNull();
@@ -223,7 +226,7 @@ describe("Fragen", () => {
       (
         await within(pane).findByRole("link", { name: "Settings > AI of the organization" })
       ).getAttribute("href"),
-    ).toBe("/settings/org-ai");
+    ).toBe("/admin/org/ai");
     expect(within(pane).queryByRole("link", { name: "Settings > AI" })).toBeNull();
   });
 

@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../components/Icon";
-import { ORG_SECTIONS, SERVER_SECTIONS } from "../features/admin/sections";
+import { ADMIN_PAGES } from "../features/admin/sections";
 import { ANALYSES_KEY, fetchAnalyses } from "../features/analyses/api";
 import { NAV_ITEMS } from "../features/nav";
 import { LANGUAGES, type MessageKey, useI18n } from "../i18n/i18n";
@@ -178,7 +178,7 @@ export function CommandPalette({
     void navigate({ to });
   };
 
-  // Pages the user may open: the navigation and the administration's sections.
+  // Pages the user may open: the navigation (Konto among it) and the administration's sections.
   const pages: PaletteItem[] = [];
   for (const item of NAV_ITEMS) {
     if (item.visible?.(permissions) ?? true) {
@@ -192,14 +192,8 @@ export function CommandPalette({
       });
     }
   }
-  for (const section of [...ORG_SECTIONS, ...SERVER_SECTIONS]) {
-    // A section with an entry of its own in the navigation (members) is listed once.
-    const listed = pages.some((page) => page.key === `page:${section.to}`);
-    if (
-      !listed &&
-      section.visible(permissions) &&
-      (permissions.isServerAdmin || org !== undefined)
-    ) {
+  for (const section of ADMIN_PAGES) {
+    if (section.visible(permissions) && (permissions.isServerAdmin || org !== undefined)) {
       pages.push({
         key: `page:${section.to}`,
         label: t(section.label),
@@ -211,14 +205,6 @@ export function CommandPalette({
       });
     }
   }
-  pages.push({
-    key: "page:/settings/profile",
-    label: t("admin.account.title"),
-    icon: "home",
-    group: "pages",
-    score: 0,
-    run: goTo("/settings/profile"),
-  });
 
   const actions: PaletteItem[] = [];
   if (org !== undefined && permissions.has("dashboards:write")) {

@@ -16,7 +16,7 @@ beantwortet:
 | Gruppe | Schritte |
 | --- | --- |
 | Zentralität | Grad, PageRank, Betweenness, Closeness, Eigenvektor, Harmonic |
-| Communities | Louvain, Leiden, Label Propagation, Verbundene Komponenten, Stark verbundene Komponenten, k-Core, Dreiecke und Clustering |
+| Communities | Louvain, Leiden, Label-Propagation, Zusammenhangskomponenten, Starke Zusammenhangskomponenten, k-Kern, Dreiecke und Clustering |
 | Ähnlichkeit | Jaccard, Overlap, Kosinus über Properties, k nächste Nachbarn |
 | Pfade | Kürzester Pfad, Alle kürzesten Pfade, Gewichteter Pfad, k kürzeste Pfade, Erreichbar in n Schritten |
 | Strukturen | Brücken, Gelenkpunkte, Zyklen |
@@ -36,7 +36,7 @@ Hinzufügen; nur ein Pfad braucht seine beiden Enden, die zuerst die ersten zwei
 Ergebnisses sind.
 
 Bei TigerGraph 4.x rechnen fünf Schritte in der Datenbank, sobald Kalzits eigene, nur lesende
-Algorithmus-Abfragen auf dem Graphen installiert sind: PageRank, Verbundene Komponenten, k-Core,
+Algorithmus-Abfragen auf dem Graphen installiert sind: PageRank, Zusammenhangskomponenten, k-Kern,
 Dreiecke und Clustering und Erreichbar in n Schritten. Der Katalog nennt für sie weiter den
 Kalzit-Server. Alle anderen Schritte, und diese fünf ohne die Abfragen, rechnen im Server, und der
 Schritt sagt, warum. Ein Admin installiert oder aktualisiert die Abfragen über die API mit dem
@@ -49,7 +49,7 @@ oder 0.8.4 installiert hat, rechnen im Server, bis ein Admin das Update bestäti
 
 - **Wo er gerechnet hat.** „Läuft in Neo4j (GDS)“, „Läuft in Memgraph (MAGE)“, „Läuft in
   TigerGraph (kalzit_*)“ oder „Im Server“.
-  Hat ein Schritt im Server gerechnet, obwohl die Datenbank eine Bibliothek hat, sagt eine Zeile
+  Hat ein Schritt auf dem Server gerechnet, obwohl die Datenbank eine Bibliothek hat, sagt eine Zeile
   warum, etwa „die Bibliothek der Datenbank hat nicht geantwortet; das Ergebnis ist dasselbe“.
   Unter **Ort** lässt sich ein Schritt auf „Immer im Server“ stellen, um Läufe zu vergleichen.
 - **Ein Satz.** „15 Knoten bewertet. Höchster Wert: Anna Weber (0,108).“ oder „3 Communities,
@@ -59,26 +59,26 @@ oder 0.8.4 installiert hat, rechnen im Server, bis ein Admin das Update bestäti
   Pfaden und Zyklen hören bei ihrer Höchstzahl auf und sagen „200 von mindestens 200 Zyklen“,
   statt eine Gesamtzahl zu behaupten. Eine Antwort der Datenbank, die Kalzit nicht lesen kann,
   bietet **Im Server rechnen** an.
-- **Ergebnisse können abweichen.** PageRank, Eigenvektor, Louvain, Leiden, Label Propagation und
+- **Ergebnisse können abweichen.** PageRank, Eigenvektor, Louvain, Leiden, Label-Propagation und
   nächste Nachbarn rechnen schrittweise; laufen sie in der Datenbank, sagt der Schritt, dass Werte
   zwischen Läufen leicht abweichen können.
 
 Die Schritte rechnen genau auf dem Ergebnis der Abfrage, nie auf der ganzen Datenbank. Ihre
-Grenzen sind Server-Einstellungen unter Einstellungen › Datenquellen und Ziele (Zeit, Knoten,
+Grenzen sind Server-Einstellungen unter Verwaltung › Server › Datenquellen und Ziele (Zeit, Knoten,
 Speicher, Schritte gleichzeitig, Pfade und Zyklen, Top-k, Vorschläge); eine Organisation kann sie
 über die API nur senken.
 
 ## Ergebnisse auf der Zeichenfläche
 
 Was ein Schritt findet, wird eine Property der Knoten (`pagerank`, `community`, `core`,
-`distance`, ...) oder Kanten (`bridge`); Stilregeln, Variablen, Filter-Schritte, Tabellen und
+`distance`, …) oder Kanten (`bridge`); Stilregeln, Variablen, Filter-Schritte, Tabellen und
 Alert-Regeln lesen sie wie jede andere Property. Im Panel-Editor bietet die Karte eines Schritts:
 
 - **Als Größe zeigen**: legt die Stilregel „Größe nach Wert“ an, von 5 bis 17 px über die Werte im
   Ergebnis. Die Fläche eines Knotens wächst mit seinem Wert. Die Regel steht unter Stil und lässt
   sich dort ändern oder entfernen; ist der Schritt ausgeschaltet, ruht sie.
 - **Als Farbe zeigen**: legt die Stilregel „Farbe nach Wert“ an: ein Ton der Datenpalette, hell für
-  den kleinsten Wert, satt für den größten. Wie die Größen-Regel steht sie unter Stil.
+  den kleinsten Wert, statt für den größten. Wie die Größenregel steht sie unter Stil.
 - **Farbe je Community**: legt eine Regel mit einer Farbe je Community an; die acht größten
   bekommen die Datenpalette.
 
@@ -94,7 +94,7 @@ geladen hat, fragen die Datenquelle nichts und werden nicht gespeichert; darum s
 Betrachtern offen. Auf öffentlichen Links und Snapshots sind sie aus.
 
 - **Pfad finden** bei zwei gewählten Knoten: kürzester Pfad, alle kürzesten Pfade, „Gewichteter Pfad
-  nach <Eigenschaft>“ für jede Zahl an den Kanten (ohne sie bleibt der Eintrag sichtbar, mit dem
+  nach <Property>“ für jede Zahl an den Kanten (ohne sie bleibt der Eintrag sichtbar, mit dem
   Grund) und die 3 kürzesten Pfade. „Von und Nach tauschen“ dreht die Frage um. Die Suche beachtet
   die Richtung der Kanten nicht, außer „Richtung der Kanten beachten“ ist angehakt. Der Pfad steht
   kräftig in Textfarbe, die anderen gefundenen Pfade leichter, der Rest gedimmt; seine Kanten
@@ -106,11 +106,11 @@ Betrachtern offen. Auf öffentlichen Links und Snapshots sind sie aus.
 - **Wichtigste Knoten**: die ersten fünf Ränge nach PageRank, Grad oder Betweenness (die
   Pfeiltasten wechseln das Maß); bei Gleichstand teilen sich Knoten einen Rang, die Liste wird
   dann länger und sagt ab zehn Zeilen, wie viele noch folgen. Im Panel-Editor übernimmt **Als
-  Größe zeigen** die Rangfolge als Schritt und legt eine Größen-Regel an.
+  Größe zeigen** die Rangfolge als Schritt und legt eine Größenregel an.
 
 W startet den Pfad oder den Zusammenhang für die Auswahl, G die wichtigsten Knoten, Escape
 schließt die Antwort. Im Panel-Editor macht **Als Schritt übernehmen** aus der Antwort Schritte
-des Panels. Eine Person führt eine Schnellaktion zur Zeit aus, ein Server einige gleichzeitig; ist
+des Panels. Eine Person führt jeweils nur eine Schnellaktion aus, ein Server einige gleichzeitig; ist
 er ausgelastet, sagt es die Antwort, und einen Moment später geht es wieder.
 
 Siehe auch [Explore](explore.md#graph-schritte), [Berechnete Felder und Statistik](calculated-fields.md)

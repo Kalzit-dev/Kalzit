@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import type { Me, OrgMembership } from "../api/auth";
+import { isApiError } from "../api/client";
 import type { Permission } from "../api/generated/shapes";
 import { orgQuery } from "../api/orgs";
 import { withBase } from "../lib/basePath";
 import { readPreference, writePreference } from "../lib/storage";
+import { isOrgGateCode } from "./gateCodes";
 
 const appRoute = getRouteApi("/_app");
 
@@ -25,6 +27,9 @@ function orgNameKey(userId: string): string {
  * membership (`viaServerAdmin`); losing the role falls back to the first membership (board
  * Access084, frame 6).
  */
+/** The organizations a server admin works in without a membership, by id. */
+const viaServerAdmin = new Map<string, OrgMembership>();
+
 export function currentOrgOf(me: Me): OrgMembership | undefined {
   const chosen = readPreference(orgKey(me.id));
   const member = me.orgs.find((org) => org.id === chosen);
@@ -36,7 +41,21 @@ export function currentOrgOf(me: Me): OrgMembership | undefined {
       me.serverAdminOrgs?.find((org) => org.id === chosen)?.name ??
       readPreference(orgNameKey(me.id));
     if (name !== null && name !== "") {
-      return { id: chosen, name, role: "owner", roleName: "owner", viaServerAdmin: true };
+      // The same object while id and name stay, so hooks and memos that depend on it do not see
+      // a new organization on every render.
+      const known = viaServerAdmin.get(chosen);
+      if (known?.name === name) {
+        return known;
+      }
+      const opened: OrgMembership = {
+        id: chosen,
+        name,
+        role: "owner",
+        roleName: "owner",
+        viaServerAdmin: true,
+      };
+      viaServerAdmin.set(chosen, opened);
+      return opened;
     }
   }
   return me.orgs[0];
@@ -87,8 +106,40 @@ export function useOrgPermissions(): OrgPermissions {
   return orgPermissionsOf(
     query.data?.permissions,
     me.isServerAdmin,
-    org === undefined || query.data !== undefined || query.isError,
+    // A failure counts as an answer for good: a page mounted because of it refetches the query,
+    // which is "pending" again meanwhile (`isError` false), and a page that gives way to the
+    // wait would unmount and mount again without end.
+    org === undefined || query.data !== undefined || query.isError || query.errorUpdateCount > 0,
   );
+}
+
+/**
+ * Whether the current organization's own record failed to load (an error, not a rule that
+ * refuses the session: the shell shows that page itself), with a way to ask again. Its
+ * permissions then count as loaded and empty (`useOrgPermissions`), which is not the same as
+ * having none: a page that decides by them says the organization did not answer instead of
+ * sending the person elsewhere. True from the first failure until an answer arrives, retries
+ * included, so the page does not flash between the two.
+ */
+export function useOrgLoadFailure(): { failed: boolean; retry: () => void } {
+  const { me } = appRoute.useRouteContext();
+  const org = currentOrgOf(me);
+  const query = useQuery({
+    ...orgQuery(org?.id ?? ""),
+    enabled: org !== undefined,
+  });
+  const error = query.error;
+  const gated = isApiError(error) && isOrgGateCode(error.code);
+  return {
+    failed:
+      org !== undefined &&
+      query.data === undefined &&
+      (query.isError || query.errorUpdateCount > 0) &&
+      !gated,
+    retry: () => {
+      void query.refetch();
+    },
+  };
 }
 
 /** The permissions from what `GET /api/orgs/{orgId}` answered (none while it has not). */

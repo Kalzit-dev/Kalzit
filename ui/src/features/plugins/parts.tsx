@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { TableScroll as KitTableScroll } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import { kindMonogram } from "../datasources/kindFamilies";
 import { listPlugins, type Plugin, type PluginList, pluginKeys } from "./api";
@@ -38,38 +39,12 @@ export function PluginId({ id, muted = false }: { id: string; muted?: boolean })
   );
 }
 
-/**
- * A table that scrolls sideways when the card is narrower than its columns. The scroll box is a
- * region of its own ("Trusted keys, table"), and while its table is wider than it, it is in the
- * tab order, so keyboard users can scroll it too (WCAG 2.1.1).
- */
+/** A table that scrolls sideways when the card is narrower than its columns (the kit's box). */
 export function TableScroll({ title, children }: { title: string; children: ReactNode }) {
-  const { t } = useI18n();
-  const ref = useRef<HTMLElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (box === null || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const check = () => setOverflows(box.scrollWidth > box.clientWidth + 1);
-    const observer = new ResizeObserver(check);
-    observer.observe(box);
-    for (const child of box.children) {
-      observer.observe(child);
-    }
-    check();
-    return () => observer.disconnect();
-  }, []);
   return (
-    <section
-      ref={ref}
-      className="plugins-table-wrap"
-      aria-label={t("plugins.table.scrollLabel", { title })}
-      tabIndex={overflows ? 0 : undefined}
-    >
-      {children}
-    </section>
+    <div className="plugins-table-wrap">
+      <KitTableScroll title={title}>{children}</KitTableScroll>
+    </div>
   );
 }
 

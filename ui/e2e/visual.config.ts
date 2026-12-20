@@ -1,13 +1,14 @@
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { baselineDir } from "./visual/baselines";
+import { KIT_WIDTHS, kitProject } from "./visual/kitGallery";
 import { VISUAL_NOW } from "./visual/stage";
 import { COMPARISON, screensAt, WIDTHS } from "./visual/variants";
 
 /**
  * The visual comparison (`npm run visual`): every screen in light and dark at each width of
  * visual/variants.ts, compared pixel by pixel with the approved baselines (visual/baselines.ts:
- * the commit of MouseWerk/kalzit-visual that visual/baselines.lock names).
+ * the commit of Kalzit-dev/kalzit-visual that visual/baselines.lock names).
  * `npm run visual:update` writes the baselines of the screens that changed; nothing else does.
  *
  * Baselines are made on Linux with Chromium only: fonts are drawn differently on Windows and
@@ -77,6 +78,26 @@ export default defineConfig({
       dependencies: ["setup"],
       testMatch: /screens\.visual\.ts$/,
       grep: screensAt(width),
+      use: {
+        viewport: { width: width.width, height: width.height },
+        deviceScaleFactor: width.scale,
+        isMobile: width.phone === true,
+        hasTouch: width.phone === true,
+      },
+      expect: {
+        timeout: 15_000,
+        toMatchSnapshot: COMPARISON,
+        toHaveScreenshot: {
+          ...SCREENSHOT,
+          scale: width.scale === 2 ? ("device" as const) : ("css" as const),
+        },
+      },
+    })),
+    // The kit gallery (visual/kitGallery.ts): three widths, the project name says which.
+    ...KIT_WIDTHS.map((width) => ({
+      name: kitProject(width),
+      dependencies: ["setup"],
+      testMatch: /kitGallery\.visual\.ts$/,
       use: {
         viewport: { width: width.width, height: width.height },
         deviceScaleFactor: width.scale,

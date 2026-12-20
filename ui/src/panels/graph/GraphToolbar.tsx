@@ -80,6 +80,8 @@ export function GraphToolbar({
       aria-label={t("graph.toolbar", { title })}
       ref={measure}
       data-wrap={wrap ? "" : undefined}
+      // The layout rules of the e2e checks (e2e/support/layout-rules.ts): the sheets stay below it.
+      data-layout-part="toolbar"
     >
       {drawable && layout !== null ? <LayoutMenu {...layout} /> : null}
       {drawable && direction !== null ? (

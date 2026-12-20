@@ -109,14 +109,86 @@ impl Fake {
     }
 }
 
+/// A mail server that keeps what it is sent, for the mails that go out straight through SMTP
+/// (the takeover notice), not through the fake mailer of the runs.
+struct FakeSmtp {
+    port: u16,
+    to: Arc<Mutex<Vec<String>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for FakeSmtp {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+impl FakeSmtp {
+    async fn start() -> Self {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let to = Arc::new(Mutex::new(Vec::new()));
+        let log = to.clone();
+        let task = tokio::spawn(async move {
+            while let Ok((socket, _)) = listener.accept().await {
+                let log = log.clone();
+                tokio::spawn(async move {
+                    let mut io = BufReader::new(socket);
+                    let mut rcpt = String::new();
+                    io.write_all(b"220 fake ESMTP\r\n").await?;
+                    loop {
+                        let mut line = String::new();
+                        if io.read_line(&mut line).await? == 0 {
+                            return Ok::<(), std::io::Error>(());
+                        }
+                        let upper = line.trim_end().to_ascii_uppercase();
+                        if upper.starts_with("EHLO") {
+                            io.write_all(b"250-fake\r\n250 SMTPUTF8\r\n").await?;
+                        } else if upper.starts_with("RCPT TO:") {
+                            rcpt = line.trim_end()[8..].trim_matches(['<', '>']).to_string();
+                            io.write_all(b"250 ok\r\n").await?;
+                        } else if upper == "DATA" {
+                            io.write_all(b"354 go\r\n").await?;
+                            loop {
+                                let mut l = String::new();
+                                if io.read_line(&mut l).await? == 0 || l == ".\r\n" {
+                                    break;
+                                }
+                            }
+                            log.lock().unwrap().push(std::mem::take(&mut rcpt));
+                            io.write_all(b"250 queued\r\n").await?;
+                        } else if upper == "QUIT" {
+                            io.write_all(b"221 bye\r\n").await?;
+                            return Ok(());
+                        } else {
+                            io.write_all(b"250 ok\r\n").await?;
+                        }
+                    }
+                });
+            }
+        });
+        Self { port, to, task }
+    }
+
+    /// The mails sent to `address` so far.
+    fn count(&self, address: &str) -> usize {
+        self.to.lock().unwrap().iter().filter(|to| to.eq_ignore_ascii_case(address)).count()
+    }
+}
+
 impl TestApp {
     async fn new() -> TestApp {
+        Self::with_smtp_port(9).await
+    }
+
+    async fn with_smtp_port(port: u16) -> TestApp {
         let dir = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().to_path_buf();
         // A mail server is set up; the fake mailer stands in for it.
         config.smtp.host = "127.0.0.1".into();
-        config.smtp.port = 9;
+        config.smtp.port = port;
         config.smtp.security = "none".into();
         config.smtp.from_name = "Kalzit".into();
         config.smtp.from_address = "kalzit@example.com".into();
@@ -992,6 +1064,8 @@ async fn an_organization_may_turn_reports_off() {
     assert_eq!(reason(&r), "reports.disabled");
     let r = t.call(&Who::Owner, Method::GET, "/reports/status", None).await;
     assert_eq!(r.body["enabled"], false);
+    assert_eq!(r.body["panelOutcome"], true);
+    assert_eq!(r.body["testRun"], true);
     let fake = Fake::default();
     t.advance(HOUR);
     assert_eq!(t.run(&fake).await, 0);
@@ -1036,7 +1110,15 @@ async fn a_failed_query_keeps_the_source_error_in_the_server_log() {
     sqlx::raw_sql("DROP TABLE umsatz").execute(&pool).await.unwrap();
     pool.close().await;
     let owner_id = t.owner_id.clone();
-    let r = t.create(&Who::Owner, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    let body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    // The preview still draws the draft, and its outcome says a run would make nothing (D5).
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["outcome"]["made"], json!(false), "{}", r.body);
+    assert_eq!(r.body["outcome"]["panels"][0]["result"], "failed", "{}", r.body);
+    assert!(r.body["pdf"].as_str().is_some_and(|pdf| !pdf.is_empty()), "{}", r.body);
+    assert!(!r.body["outcome"].to_string().contains("no such table"), "{}", r.body);
+    let r = t.create(&Who::Owner, body).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_string();
     let fake = Fake::default();
@@ -1049,12 +1131,88 @@ async fn a_failed_query_keeps_the_source_error_in_the_server_log() {
     assert_eq!(run["error"]["code"].as_str(), Some("datasource_error"), "{run}");
     let message = run["error"]["message"].as_str().unwrap_or_default();
     assert!(message.contains("the query failed; the server log names the cause under "), "{run}");
+    // The outcome names the panels that stopped the run; nothing was made (Redesign089 D5).
+    let outcome = &run["outcome"];
+    assert_eq!(outcome["made"], json!(false), "{run}");
+    let results: Vec<(&str, &str)> = outcome["panels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["panelId"].as_str().unwrap(), p["result"].as_str().unwrap()))
+        .collect();
+    assert_eq!(results, [("p1", "failed"), ("p2", "failed"), ("p3", "included")], "{run}");
+    assert_eq!(outcome["panels"][0]["reason"]["code"], "datasource_error", "{run}");
     for leak in ["umsatz", "no such table"] {
         assert!(!run.to_string().contains(leak), "{leak} in {run}");
     }
     for mail in fake.take() {
         assert!(!mail.text.contains("no such table"), "{}", mail.text);
     }
+    t.finish().await;
+}
+
+/// Redesign089 D5: the preview and every run say per panel whether the PDF draws it, which CSV
+/// files hold its tables and why something is missing; the run keeps it, never a value.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn preview_and_runs_say_what_each_panel_came_to() {
+    use base64::Engine;
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.headers[header::CONTENT_TYPE], "application/json");
+    let pdf = base64::engine::general_purpose::STANDARD.decode(r.body["pdf"].as_str().unwrap()).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    assert!(r.body["pages"].as_i64().unwrap() >= 1 && r.body["attachmentBytes"].as_i64().unwrap() > pdf.len() as i64);
+    let outcome = &r.body["outcome"];
+    assert_eq!(
+        (outcome["made"].clone(), outcome["pdfFile"].clone(), outcome["csvFile"].clone()),
+        (json!(true), json!("Lager-t-glich.pdf"), json!("Lager-t-glich.zip")),
+        "{outcome}"
+    );
+    let expected = json!([
+        { "panelId": "p1", "title": "Umsatz je Region", "result": "included", "pdf": true,
+          "csv": ["Umsatz-je-Region.csv"], "reason": null },
+        { "panelId": "p2", "title": "Summe", "result": "included", "pdf": true, "csv": ["Summe.csv"], "reason": null },
+        { "panelId": "p3", "title": "Hinweis", "result": "included", "pdf": true, "csv": [], "reason": null },
+    ]);
+    assert_eq!(outcome["panels"], expected, "{outcome}");
+    for leak in ["Nord", "1234", "vorläufig"] {
+        assert!(!outcome.to_string().contains(leak), "{leak} in {outcome}");
+    }
+    // Without the parameter the preview stays the PDF file itself.
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(body.clone())).await;
+    assert_eq!(r.headers[header::CONTENT_TYPE], "application/pdf");
+    // Some panels and the PDF only: the outcome names just those, and no CSV file is planned.
+    let mut only = body.clone();
+    only["panelIds"] = json!(["p1"]);
+    only["formats"] = json!(["pdf"]);
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(only)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["outcome"]["csvFile"], Value::Null);
+    assert_eq!(r.body["outcome"]["panels"].as_array().unwrap().len(), 1);
+    assert_eq!(r.body["outcome"]["panels"][0]["csv"], json!([]), "a PDF-only report plans no CSV");
+    // Previews need reports:write, as before.
+    let viewer = t.as_role("viewer").await;
+    let r = t.call(&viewer, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    // A run keeps the same outcome with its files.
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    assert_eq!(fake.take().len(), 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!(run["status"], "ok", "{run}");
+    assert_eq!(run["outcome"]["made"], json!(true), "{run}");
+    assert_eq!(run["outcome"]["csvFile"], "Lager-t-glich.zip", "{run}");
+    assert_eq!(run["outcome"]["panels"], expected, "{run}");
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["lastRun"]["outcome"]["panels"], expected, "{}", r.body);
     t.finish().await;
 }
 
@@ -1193,5 +1351,498 @@ async fn a_report_holds_on_to_the_source_its_values_pick() {
         (Some("suspended"), Some("reports.creator_no_source")),
         "{run}"
     );
+    t.finish().await;
+}
+
+/// Redesign089 D6: "send only to me" runs the report as saved, mails only the person who asked,
+/// with their rights checked like any recipient's; it is never retried, mails the creator no
+/// failure, keeps the suspension as it is, is limited per person and audited.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_test_run_goes_only_to_the_person_who_asked() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let (other_id, _) = t.person("Ole Berg", "ole@example.de", "viewer").await;
+    let (_, editor) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (_, admin) = t.person("Ada Kern", "ada@example.de", "admin").await;
+    let r = t.create(&Who::Owner, t.report_body(&dashboard, json!([{ "userId": other_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let test = format!("/reports/{id}/test");
+    // Only who may send the report, and only a person with a mailbox.
+    let r = t.call(&editor, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.not_owner"), "{}", r.body);
+    let viewer = t.as_role("viewer").await;
+    let r = t.call(&viewer, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let robot = t.as_role("admin").await;
+    let r = t.call(&robot, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.test_needs_person"), "{}", r.body);
+    // The creator's test: one mail to the creator, none to the recipient.
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    assert_eq!((r.body["run"]["trigger"].as_str(), r.body["run"]["status"].as_str()), (Some("test"), Some("queued")));
+    let fake = Fake::default();
+    assert_eq!(t.run(&fake).await, 1);
+    let mails = fake.take();
+    assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"]);
+    assert!(mails[0].text.contains("Ein Testlauf, nur an dich gesendet"), "{}", mails[0].text);
+    assert_eq!(mails[0].files.len(), 2, "PDF and CSV, as saved");
+    let run = &t.runs(&id).await[0];
+    assert_eq!(
+        (run["trigger"].as_str(), run["status"].as_str(), run["sent"].as_i64(), run["triggeredBy"].as_str()),
+        (Some("test"), Some("ok"), Some(1), Some(t.owner_id.as_str())),
+        "{run}"
+    );
+    // An organization admin's test goes to the admin. The mail server is down: the run fails
+    // once, is not tried again, and the creator hears nothing.
+    fake.down.store(true, Ordering::SeqCst);
+    fake.reachable.lock().unwrap().push("lea@example.de".into());
+    let r = t.call(&admin, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    assert_eq!(t.run(&fake).await, 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!((run["status"].as_str(), run["attempt"].as_i64()), (Some("failed"), Some(1)), "{run}");
+    t.advance(6 * MINUTE);
+    assert_eq!(t.run(&fake).await, 0, "no retry of a test run");
+    assert!(fake.take().is_empty(), "no failure mail to the creator");
+    let (mailed,): (Option<i64>,) = sqlx::query_as("SELECT failure_mailed_at FROM reports WHERE id = $1")
+        .bind(&id)
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!(mailed, None);
+    fake.down.store(false, Ordering::SeqCst);
+    // The creator loses a right: the test run is recorded as suspended, the report is not.
+    let (nora_id,): (String,) =
+        sqlx::query_as("SELECT id FROM users WHERE email = 'nora@example.de'").fetch_one(&t.state.db).await.unwrap();
+    let r = t.create(&editor, t.report_body(&dashboard, json!([{ "userId": other_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let noras = r.body["id"].as_str().unwrap().to_string();
+    t.set_role(&nora_id, "viewer").await;
+    let r = t.call(&admin, Method::POST, &format!("/reports/{noras}/test"), None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    t.run(&fake).await;
+    let run = &t.runs(&noras).await[0];
+    assert_eq!(
+        (run["status"].as_str(), run["error"]["code"].as_str()),
+        (Some("suspended"), Some("reports.creator_no_permission")),
+        "{run}"
+    );
+    let r = t.call(&admin, Method::GET, &format!("/reports/{noras}"), None).await;
+    assert_eq!(r.body["suspended"], Value::Null, "{}", r.body);
+    assert!(fake.take().is_empty());
+    // At most 5 per report, person and hour.
+    for _ in 0..4 {
+        let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+        assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    }
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::TOO_MANY_REQUESTS, "reports.test_rate_limited"), "{}", r.body);
+    t.advance(HOUR);
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "an hour later: {}", r.body);
+    // Audited, without an address.
+    let rows: Vec<(String,)> = sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.test_sent'")
+        .fetch_all(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 8, "{rows:?}");
+    assert!(rows.iter().all(|r| !r.0.contains('@')), "{rows:?}");
+    t.finish().await;
+}
+
+/// Redesign089 D6: a test run is refused where "send now" is, never queued for someone who cannot
+/// read the dashboard, counts towards the organization's runs, is limited per person, ends as
+/// failed when interrupted and leaves a suspension as it is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_test_run_is_held_to_the_same_limits_and_rights_as_any_run() {
+    let mut t = TestApp::new().await;
+    let r = t.call(&Who::Owner, Method::POST, "/folders", Some(json!({ "name": "Geheim", "restricted": true }))).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let folder = r.body["id"].as_str().unwrap().to_string();
+    let secret = t.dashboard(Some(&folder)).await;
+    let open = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (ada_id, admin) = t.person("Ada Kern", "ada@example.de", "admin").await;
+    let r = t.create(&Who::Owner, t.report_body(&open, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let test = format!("/reports/{id}/test");
+    let fake = Fake::default();
+    // Test runs count towards the organization's runs per hour.
+    t.server_setting("reports.max_runs_per_org_hour", json!(1)).await;
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    let r = t.call(&Who::Owner, Method::POST, &format!("/reports/{id}/send"), None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::TOO_MANY_REQUESTS, "reports.rate_limited"), "{}", r.body);
+    let r = t.call(&admin, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::TOO_MANY_REQUESTS, "reports.rate_limited"), "{}", r.body);
+    assert_eq!(t.run(&fake).await, 1);
+    assert_eq!(fake.take().len(), 1);
+    t.server_setting("reports.max_runs_per_org_hour", json!(100)).await;
+    // The limit of 5 is per person: the creator's are used up, an admin may still test.
+    for _ in 0..4 {
+        let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+        assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    }
+    t.advance(10 * MINUTE);
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::TOO_MANY_REQUESTS, "reports.test_rate_limited"), "{}", r.body);
+    // The first counted test was 10 minutes ago: the next one is possible in 50 minutes.
+    let wait: u64 = r.headers[header::RETRY_AFTER].to_str().unwrap().parse().unwrap();
+    assert!((49 * 60..=50 * 60).contains(&wait), "{wait}");
+    let r = t.call(&admin, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    assert_eq!(t.run(&fake).await, 5);
+    fake.take();
+    // A test run interrupted by a server stop ends as failed and is not queued again.
+    let r = t.call(&admin, Method::POST, &test, None).await;
+    let run_id = r.body["run"]["id"].as_str().unwrap().to_string();
+    sqlx::query("UPDATE report_runs SET status = 'running', lease_until = 1 WHERE id = $1")
+        .bind(&run_id)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!(t.run(&fake).await, 0);
+    let run = t.runs(&id).await.into_iter().find(|r| r["id"] == run_id.as_str()).unwrap();
+    assert_eq!(
+        (run["status"].as_str(), run["error"]["code"].as_str()),
+        (Some("failed"), Some("reports.interrupted")),
+        "{run}"
+    );
+    t.advance(6 * MINUTE);
+    assert_eq!(t.run(&fake).await, 0);
+    assert!(fake.take().is_empty());
+    // A successful test of a suspended report leaves it suspended.
+    let reason_json = json!({ "code": "reports.creator_no_permission", "message": "x" }).to_string();
+    sqlx::query("UPDATE reports SET suspended_reason = $1, suspended_at = 1 WHERE id = $2")
+        .bind(&reason_json)
+        .bind(&id)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    t.advance(HOUR);
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    t.run(&fake).await;
+    assert_eq!(fake.take().len(), 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    // Someone who cannot read the dashboard finds no report to test, so nothing is queued.
+    let r = t.create(&Who::Owner, t.report_body(&secret, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let hidden = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t.call(&editor, Method::POST, &format!("/reports/{hidden}/test"), None).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    // An admin who loses the dashboard between the request and the run: nobody may receive it.
+    let r = t.call(&admin, Method::POST, &format!("/reports/{hidden}/test"), None).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    t.set_role(&ada_id, "editor").await;
+    t.run(&fake).await;
+    let run = &t.runs(&hidden).await[0];
+    assert_eq!(
+        (run["status"].as_str(), run["error"]["code"].as_str()),
+        (Some("failed"), Some("reports.no_recipients")),
+        "{run}"
+    );
+    assert!(fake.take().is_empty());
+    // Another organization finds no report under this id.
+    let r = t
+        .raw(
+            Method::POST,
+            "/api/admin/orgs",
+            Some(json!({ "name": "Andere GmbH", "ownerUserId": owner_id })),
+            Some(&Who::Owner),
+        )
+        .await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let other = r.body["id"].as_str().unwrap().to_string();
+    let r = t.raw(Method::POST, &format!("/api/orgs/{other}/reports/{id}/test"), None, Some(&Who::Owner)).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    // Off: refused as "send now" is.
+    t.org_setting("reports.org_enabled", json!(false)).await;
+    let r = t.call(&Who::Owner, Method::POST, &test, None).await;
+    assert_eq!(reason(&r), "reports.disabled", "{}", r.body);
+    t.finish().await;
+}
+
+/// The fill colours of a PDF file's drawing commands, as sRGB bytes, and its text without spaces.
+fn pdf_colors_and_text(bytes: &[u8]) -> (Vec<(u8, u8, u8)>, String) {
+    let doc = lopdf::Document::load_mem(bytes).expect("a valid PDF file");
+    let pages: Vec<u32> = doc.get_pages().keys().copied().collect();
+    let mut colors = Vec::new();
+    for page in doc.get_pages().values() {
+        for op in doc.get_and_decode_page_content(*page).expect("the page's content").operations {
+            if !matches!(op.operator.as_str(), "rg" | "sc" | "scn") || op.operands.len() != 3 {
+                continue;
+            }
+            let c: Vec<u8> = op
+                .operands
+                .iter()
+                .filter_map(|o| o.as_float().ok())
+                .map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8)
+                .collect();
+            if let [r, g, b] = c[..] {
+                colors.push((r, g, b));
+            }
+        }
+    }
+    let text = doc.extract_text(&pages).expect("text").chars().filter(|c| !c.is_whitespace()).collect();
+    (colors, text)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_draws_the_bars_of_every_query() {
+    let mut t = TestApp::new().await;
+    let first = t.dashboard(None).await;
+    let board = t.call(&Who::Owner, Method::GET, &format!("/dashboards/{first}"), None).await;
+    let ds = board.body["model"]["panels"][0]["targets"][0]["datasourceId"].as_str().unwrap().to_string();
+    let target = |ref_id: &str, sql: &str| json!({ "refId": ref_id, "datasourceId": ds, "query": { "sql": sql } });
+    let model = json!({ "schemaVersion": 2, "title": "Balken", "timeRange": { "from": "now-6h", "to": "now" },
+        "panels": [{ "id": "b1", "type": "bar", "title": "Regionen", "grid": { "x": 0, "y": 0, "w": 24, "h": 8 },
+            "options": { "stacking": "normal", "showValues": true },
+            "fieldConfig": { "defaults": {}, "overrides": [
+                { "matcher": { "type": "name", "value": "betrag" }, "properties": { "color": "#102030" } },
+                { "matcher": { "type": "name", "value": "kosten" }, "properties": { "color": "#405060", "displayName": "Kosten" } }
+            ] },
+            "targets": [
+                target("A", "SELECT region, betrag FROM umsatz ORDER BY region"),
+                target("B", "SELECT region, betrag / 2 AS kosten FROM umsatz ORDER BY region")
+            ] }] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(t.report_body(&dashboard, json!([])))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", String::from_utf8_lossy(&r.bytes));
+    let (colors, text) = pdf_colors_and_text(&r.bytes);
+    assert!(text.contains("betrag") && text.contains("Kosten") && text.contains("Nord"), "{text}");
+    // Both queries' bars (Nord and Süd) and legend keys, each in its own colour.
+    let count = |c: (u8, u8, u8)| colors.iter().filter(|x| **x == c).count();
+    assert_eq!((count((0x10, 0x20, 0x30)), count((0x40, 0x50, 0x60))), (3, 3), "{colors:?}");
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_suspended_report_is_taken_over_by_someone_with_its_rights() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (max_id, max) = t.person("Max Kühn", "max@example.de", "editor").await;
+    let (ole_id, _) = t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    let recipients = json!([{ "userId": owner_id }, { "userId": ole_id }]);
+    let r = t.create(&nora, t.report_body(&dashboard, recipients)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    // The creator becomes a viewer: the next run suspends the report.
+    t.set_role(&nora_id, "viewer").await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    let version = r.body["version"].as_i64().unwrap();
+    let path = format!("/reports/{id}/takeover");
+    let r = t.call(&Who::Owner, Method::GET, "/reports/status", None).await;
+    assert_eq!(r.body["takeover"], true, "{}", r.body);
+
+    // Without reports:write: refused, for the creator now a viewer too.
+    let viewer = t.as_role("viewer").await;
+    for who in [&viewer, &nora] {
+        let r = t.call(who, Method::POST, &path, Some(json!({ "version": version }))).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    }
+    // An editor who cannot read the dashboard finds no report to take over.
+    let r = t.call(&Who::Owner, Method::POST, "/folders", Some(json!({ "name": "Geheim", "restricted": true }))).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let folder = r.body["id"].as_str().unwrap().to_string();
+    let secret = t.dashboard(Some(&folder)).await;
+    let mut body = t.report_body(&secret, json!([{ "userId": owner_id }]));
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let secret_report = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t
+        .call(&editor, Method::POST, &format!("/reports/{secret_report}/takeover"), Some(json!({ "version": 1 })))
+        .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{secret_report}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    // An old version: nothing changes.
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version - 1 }))).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+
+    // A recipient who left is dropped; the report runs with the new owner's rights from now on.
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{ole_id}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["recipientsRemoved"], 1, "{}", r.body);
+    let report = &r.body["report"];
+    assert_eq!(
+        (report["ownerId"].as_str(), report["createdBy"].as_str(), &report["suspended"]),
+        (Some(max_id.as_str()), Some(max_id.as_str()), &Value::Null),
+        "{report}"
+    );
+    assert_eq!(report["version"].as_i64(), Some(version + 1), "{report}");
+    assert_eq!(report["recipients"].as_array().map(Vec::len), Some(1), "{report}");
+    let (summary,): (String,) = sqlx::query_as("SELECT summary FROM audit_events WHERE action = 'report.taken_over'")
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    let summary: Value = serde_json::from_str(&summary).unwrap();
+    assert_eq!(
+        (summary["previousOwnerId"].as_str(), summary["ownerId"].as_str(), summary["recipientsRemoved"].as_i64()),
+        (Some(nora_id.as_str()), Some(max_id.as_str()), Some(1)),
+        "{summary}"
+    );
+    // The new owner may not take it over again; it is theirs.
+    let r = t.call(&max, Method::POST, &path, Some(json!({ "version": version + 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_own"), "{}", r.body);
+    // The next run goes out with Max's rights.
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let mails = fake.take();
+    assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"]);
+    assert_eq!(t.runs(&id).await[0]["status"], "ok");
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_takeover_needs_the_rights_the_report_needs() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    // A running report is not taken over: it runs with its creator's rights.
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let editor = t.as_role("editor").await;
+    let r = t.call(&editor, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_not_suspended"), "{}", r.body);
+    t.set_role(&nora_id, "viewer").await;
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 1);
+    // Someone who may write reports but not export data may not take over a report with CSV files.
+    let permissions =
+        json!(["reports:read", "reports:write", "dashboards:read", "datasources:read", "datasources:query"]);
+    let body = json!({ "name": "Berichte ohne Export", "description": "", "permissions": permissions });
+    let r = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = r.body["id"].as_str().unwrap().to_string();
+    let ida = t.as_role(&role).await;
+    let r = t.call(&ida, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::FORBIDDEN, "reports.takeover_no_export"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(
+        (r.body["ownerId"].as_str(), r.body["version"].as_i64()),
+        (Some(nora_id.as_str()), Some(1)),
+        "{}",
+        r.body
+    );
+    assert_eq!(r.body["suspended"]["code"], "reports.creator_no_permission", "{}", r.body);
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_the_worker_resumed_is_not_taken_over() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.set_role(&nora_id, "viewer").await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert!(!r.body["suspended"].is_null(), "{}", r.body);
+    let seen = r.body["version"].as_i64().unwrap();
+    // The creator's rights come back; the next run ends the suspension without a new version.
+    t.set_role(&nora_id, "editor").await;
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!((&r.body["suspended"], r.body["version"].as_i64()), (&Value::Null, Some(seen)), "{}", r.body);
+    // A takeover on the version seen while it was suspended: refused, nothing changes.
+    let (_, max) = t.person("Max Kühn", "max@example.de", "editor").await;
+    let r = t.call(&max, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": seen }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_not_suspended"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(
+        (r.body["ownerId"].as_str(), r.body["version"].as_i64()),
+        (Some(nora_id.as_str()), Some(seen)),
+        "{}",
+        r.body
+    );
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_without_a_next_run_is_not_taken_over() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let r = t.create(&nora, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.set_role(&nora_id, "viewer").await;
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 1);
+    // A time zone the server no longer knows: the report would run never again.
+    sqlx::query("UPDATE reports SET time_zone = 'Mars/Olympus_Mons' WHERE id = $1")
+        .bind(&id)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    let r = t.call(&Who::Owner, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "reports.takeover_schedule_invalid"), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/reports/{id}"), None).await;
+    assert_eq!(r.body["ownerId"].as_str(), Some(nora_id.as_str()), "{}", r.body);
+    assert!(!r.body["suspended"].is_null(), "{}", r.body);
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_previous_creator_gets_a_mail_only_while_still_a_member() {
+    let smtp = FakeSmtp::start().await;
+    let mut t = TestApp::with_smtp_port(smtp.port).await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let (ole_id, ole) = t.person("Ole Brandt", "ole@example.de", "editor").await;
+    let mut ids = Vec::new();
+    for who in [&nora, &ole] {
+        let r = t.create(who, t.report_body(&dashboard, json!([{ "userId": owner_id }]))).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        ids.push(r.body["id"].as_str().unwrap().to_string());
+    }
+    // Nora stays a member without the right to write reports; Ole leaves the organization.
+    t.set_role(&nora_id, "viewer").await;
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{ole_id}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    t.advance(HOUR);
+    assert_eq!(t.run(&Fake::default()).await, 2);
+    let (before_nora, before_ole) = (smtp.count("nora@example.de"), smtp.count("ole@example.de"));
+    // Ole's report first, then Nora's: once Nora's notice is there, Ole's would be too.
+    for id in [&ids[1], &ids[0]] {
+        let r =
+            t.call(&Who::Owner, Method::POST, &format!("/reports/{id}/takeover"), Some(json!({ "version": 1 }))).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while smtp.count("nora@example.de") == before_nora && std::time::Instant::now() < deadline {
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert_eq!(smtp.count("nora@example.de"), before_nora + 1, "the member who created it is told");
+    assert_eq!(smtp.count("ole@example.de"), before_ole, "who left gets no mail");
     t.finish().await;
 }

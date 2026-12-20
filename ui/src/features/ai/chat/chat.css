@@ -14,7 +14,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /*
+   * The conversation column scrolls on desktop, so it is also the containing block of the hidden
+   * texts inside (the composer's labels, the picker's legend): they stay in it instead of growing
+   * the page behind it.
+   */
   .ask__main {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -732,6 +738,11 @@
     font-variant-ligatures: none;
   }
 
+  .ask-context__endpoint,
+  .ask-context__endpoint > .truncate {
+    min-width: 0;
+  }
+
   .ask-context__link {
     color: var(--text);
     text-decoration: underline;
@@ -761,15 +772,19 @@
     background: var(--bg-active);
   }
 
+  /* The name gives way to the note, but never below a few letters. */
   .ask-source__name {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 6rem;
+    min-width: min(100%, 6rem);
   }
 
-  /* "AI may not read" stays on one line; the name gives way (board DataChat.dc.html). */
+  /*
+   * "AI may not read" stays on one line where it fits (board DataChat.dc.html); where it does
+   * not, it wraps in its own room beside the name instead of squeezing the name to a letter.
+   */
   .ask-source .ask-result__note {
-    flex: none;
-    white-space: nowrap;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .ask-rights {
@@ -842,6 +857,14 @@
     background: var(--bg-hover);
   }
 
+  /* A dashboard's name in the context picker: one line, cut, with the whole name in its title. */
+  .ask-suggestion--name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .ask-history-page {
     display: flex;
     flex-direction: column;
@@ -910,6 +933,17 @@
       padding-block-end: var(--space-4);
     }
 
+    /*
+     * Where the window holds the page at its least height, the page fits it and the main area
+     * has nothing to scroll: it does not scroll at all, and a wheel over the side pane moves only
+     * the side pane. In a shorter window the main area scrolls the page again.
+     */
+    @media (min-height: 32rem) {
+      .shell__main:has(.ask) {
+        overflow: hidden;
+      }
+    }
+
     .shell__content:has(.ask) {
       display: flex;
       flex: 1;
@@ -917,9 +951,10 @@
       min-height: 0;
     }
 
+    /* At least as tall as a result, so the conversation and the composer keep their room. */
     .ask {
       flex: 1;
-      min-height: 0;
+      min-height: var(--size-result);
     }
 
     .ask__main,

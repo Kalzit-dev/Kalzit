@@ -103,6 +103,23 @@
     font-size: var(--font-size-sm);
   }
 
+  /* A chart bar that is a button: it fills its row's height, the content inside is its look. */
+  .button--bar {
+    align-items: flex-end;
+    justify-content: stretch;
+    block-size: 100%;
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .button--bar:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-hover);
+  }
+
   /* A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). */
   .link-button {
     padding: var(--space-1) var(--space-2);

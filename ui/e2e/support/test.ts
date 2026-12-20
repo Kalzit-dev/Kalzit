@@ -6,6 +6,7 @@ import {
   type ConsoleMessage,
   expect,
   type Page,
+  type Response,
 } from "@playwright/test";
 import { Api, baseUrl, fixturesDir, OWNER, OWNER_DE, regionDashboard, unique } from "./api";
 import { GATING, KNOWN_GLITCHES } from "./glitch-policy";
@@ -21,7 +22,9 @@ import {
   probeScript,
   type Request,
 } from "./glitches";
+import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
+import { reportResizeLoops } from "./resizeLoops";
 
 interface Observed {
   text: string;
@@ -234,21 +237,6 @@ function observe(message: ConsoleMessage): Observed {
 }
 
 /**
- * Charts measure their box in a ResizeObserver callback and render in it (useElementSize). A
- * render that changes the size again makes the browser report "ResizeObserver loop ..." as an
- * error event on the window, which no console listener sees; this turns it into a console error,
- * so the guard fails the test.
- */
-function reportResizeLoops(): void {
-  window.addEventListener("error", (event) => {
-    if (typeof event.message === "string" && event.message.includes("ResizeObserver loop")) {
-      // biome-ignore lint/suspicious/noConsole: the guard fails the test on console errors.
-      console.error(`uncaught: ${event.message}`);
-    }
-  });
-}
-
-/**
  * Watches every page of a context for console warnings and errors and for uncaught exceptions.
  * Anything not allowed fails the test at its end, so a broken page cannot pass by looking right.
  */
@@ -454,6 +442,7 @@ export class Sentinel {
     // reload, may send the same request on their own. A new document is a navigation request of
     // the page's main frame; a route change inside the app (history API) sends none and stays in
     // the same document, and so does a frame inside the page.
+    context.on("response", (response) => this.missingFile(response));
     context.on("request", (request) => {
       const method = request.method();
       let page: Page | null = null;
@@ -484,6 +473,33 @@ export class Sentinel {
       });
     });
   }
+
+  /**
+   * A file of the app the server did not find (a 404 under /assets/), as a record of the page
+   * that asked for it: the probe sees a failed import, but not every miss rejects one.
+   */
+  private missingFile(response: Response): void {
+    if (response.status() !== 404 || !new URL(response.url()).pathname.includes("/assets/")) {
+      return;
+    }
+    let pageUrl = response.url();
+    try {
+      pageUrl = response.frame().page()?.url() ?? pageUrl;
+    } catch {
+      // A service worker's response has no frame.
+    }
+    this.runnerRecords += 1;
+    this.keep({
+      doc: "runner",
+      seq: this.runnerRecords,
+      at: Date.now(),
+      url: pageUrl,
+      type: "chunk",
+      text: `404 ${new URL(response.url()).pathname}`,
+    });
+  }
+
+  private runnerRecords = 0;
 
   private keep(record: Probe): void {
     this.probes.set(`${record.doc}:${record.seq}`, record);
@@ -574,11 +590,74 @@ export async function createWorld(): Promise<World> {
   return { sourceId, sourceName, dashboardId, dashboardTitle, managedDashboardId };
 }
 
+/**
+ * Keeps WebAuthn inside the browser. The sign-in page asks for a passkey suggestion
+ * (`navigator.credentials.get` with `mediation: "conditional"`, auth/passkeySignIn.ts) as soon as
+ * it opens; without a virtual authenticator, Chromium on Windows hands that to the system's
+ * WebAuthn API, which opened the "Windows Security" passkey dialog on the desktop of the machine
+ * running the tests. Every page of a Chromium context gets a virtual authenticator, so the request
+ * stays in the browser's virtual environment. It never answers (no simulated presence) and keeps
+ * no discoverable credentials, so a test with an authenticator of its own (passkey-sign-in.spec.ts)
+ * gets every answer from that one. (A launch flag cannot do it: a second `--disable-features`
+ * replaces Playwright's own list instead of adding to it.)
+ */
+const quieted = new WeakMap<Page, Promise<void>>();
+
+function quietPage(page: Page): Promise<void> {
+  let done = quieted.get(page);
+  if (done === undefined) {
+    done = (async () => {
+      try {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("WebAuthn.enable");
+        await cdp.send("WebAuthn.addVirtualAuthenticator", {
+          options: {
+            protocol: "ctap2",
+            // Not "internal": Chromium allows one internal authenticator per tab, and that one
+            // belongs to tests with their own (passkey-sign-in.spec.ts).
+            transport: "usb",
+            hasResidentKey: false,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: false,
+          },
+        });
+      } catch {
+        // A page closed before the authenticator came: nothing to keep quiet.
+      }
+    })();
+    quieted.set(page, done);
+  }
+  return done;
+}
+
+/** Gives every page of a Chromium context, now and later, the quiet authenticator. */
+export async function quietWebAuthn(context: BrowserContext): Promise<void> {
+  if (context.browser()?.browserType().name() !== "chromium") {
+    return;
+  }
+  context.on("page", (page) => void quietPage(page));
+  await Promise.all(context.pages().map(quietPage));
+}
+
 interface WorkerFixtures {
+  /**
+   * Whether this spec measures on the guard server (support/guard-server.ts) instead of the run's
+   * server: `test.use({ guardServer: true })`, in the guard specs and the guard seed only.
+   */
+  guardServer: boolean;
   world: World;
+  /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
+  quietBrowser: undefined;
 }
 
 interface Fixtures {
+  /**
+   * Points this test at the guard server when `guardServer` is on, and back when it ends;
+   * answers the server's address. Per test, because Playwright hands the environment a setup
+   * project's worker leaves to the workers started after it.
+   */
+  guardEnv: string;
   consoleGuard: ConsoleGuard;
   /** The glitch sentinels, in every test (glitches.ts; e2e/README.md, "Glitch sentinels"). */
   glitches: Glitches;
@@ -589,17 +668,53 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
+  guardServer: [false, { scope: "worker", option: true }],
+  guardEnv: [
+    async ({ guardServer }, use) => {
+      const restore = guardServer ? pointAtGuardServer() : undefined;
+      try {
+        await use(baseUrl());
+      } finally {
+        restore?.();
+      }
+    },
+    { auto: true },
+  ],
+  quietBrowser: [
+    async ({ browser }, use) => {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (...args: Parameters<typeof browser.newContext>) => {
+        const context = await newContext(...args);
+        await quietWebAuthn(context);
+        return context;
+      };
+      await use(undefined);
+      browser.newContext = newContext;
+    },
+    { scope: "worker", auto: true },
+  ],
+  context: async ({ context }, use) => {
+    await quietWebAuthn(context);
+    await use(context);
+  },
+  page: async ({ page, browserName }, use) => {
+    if (browserName === "chromium") {
+      await quietPage(page);
+    }
+    await use(page);
+    await settleRoutes(page, () => page.isClosed());
+  },
   world: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a function takes from this pattern
-    async ({}, use) => {
-      await use(await createWorld());
+    // On the guard server the world is the seed's: one made per worker would add a dashboard
+    // and a source for every worker, so a page's lists would hold as many as workers ran.
+    async ({ guardServer }, use) => {
+      await use(guardServer ? guardSeedWorld() : await createWorld());
     },
     { scope: "worker" },
   ],
   // The server picks a free port at start, so the address is known only after global setup.
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a function takes from this pattern
-  baseURL: async ({}, use) => {
-    await use(baseUrl());
+  baseURL: async ({ guardEnv }, use) => {
+    await use(guardEnv);
   },
   consoleGuard: [
     async ({ context }, use) => {
@@ -652,10 +767,12 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   ],
   pageAs: async ({ browser, consoleGuard, glitches }, use) => {
     const contexts: BrowserContext[] = [];
+    const closed = new Set<BrowserContext>();
     const guard = new Guard(consoleGuard.allowed);
     await use(async (email, password, options = {}) => {
       const context = await browser.newContext({ baseURL: baseUrl(), locale: "en-US", ...options });
       contexts.push(context);
+      context.once("close", () => closed.add(context));
       await guard.watch(context);
       await glitches.watch(context);
       const page = await context.newPage();
@@ -664,6 +781,12 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     });
     // Checked while the pages are open, so pending style checks can still look at them.
     try {
+      for (const context of contexts) {
+        for (const page of context.pages()) {
+          await settleRoutes(page, () => page.isClosed() || closed.has(context));
+        }
+        await settleRoutes(context, () => closed.has(context));
+      }
       await guard.finish();
     } finally {
       for (const context of contexts) {
@@ -674,6 +797,30 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 });
 
 export { expect };
+
+/**
+ * Waits for the route handlers still under way on a page or context before it closes. A handler
+ * that fetches the server's answer and rewrites it (route.fetch, then json) may still run when
+ * the test ends, e.g. for a request the page made after the last assertion; closing the context
+ * under it fails the test with "Response has been disposed". Waiting lets it finish first; every
+ * assertion has already run. A page or context the test closed itself (the visual stage does)
+ * has nothing left to wait for, so an error counts only while it is still open.
+ */
+async function settleRoutes(
+  target: Pick<Page, "unrouteAll">,
+  closed: () => boolean,
+): Promise<void> {
+  if (closed()) {
+    return;
+  }
+  try {
+    await target.unrouteAll({ behavior: "wait" });
+  } catch (error) {
+    if (!closed()) {
+      throw error;
+    }
+  }
+}
 
 /**
  * Signs in through the sign-in page and waits for the app: its account button, which shows in the

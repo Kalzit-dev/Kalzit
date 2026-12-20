@@ -8,10 +8,14 @@ import {
 } from "../../api/client";
 import type {
   Page,
+  PanelOutcome,
   Report,
   ReportInput,
+  ReportOutcome,
+  ReportPreview,
   ReportRun,
   ReportsStatus,
+  ReportTakeover,
 } from "../../api/generated/shapes";
 import { orgPath, send } from "../datasources/api";
 
@@ -22,14 +26,19 @@ import { orgPath, send } from "../datasources/api";
  */
 
 export type {
+  PanelOutcome,
+  PanelResult,
   Recipient,
   RecipientView,
   Report,
   ReportFormat,
   ReportInput,
   ReportLanguage,
+  ReportOutcome,
+  ReportPreview,
   ReportRun,
   ReportsStatus,
+  ReportTakeover,
   RunStatus,
   Schedule,
   Weekday,
@@ -108,6 +117,18 @@ export async function sendNow(orgId: string, id: string): Promise<ReportRun> {
   return value.run;
 }
 
+/**
+ * "Send only to me" (Redesign089 D6): queues a run of the report as saved that goes only to the
+ * signed-in person; it shows among the runs as a test.
+ */
+export async function sendTestRun(orgId: string, id: string): Promise<ReportRun> {
+  const value = await send("POST", path(orgId, id, "test"));
+  if (!isRecord(value) || !isRun(value.run)) {
+    return expectShape(undefined, isRun, "report run");
+  }
+  return value.run;
+}
+
 export async function fetchRuns(
   orgId: string,
   id: string,
@@ -128,6 +149,28 @@ export function previewReport(
   return requestFile(path(orgId, "preview"), input, { signal });
 }
 
+function isPreview(value: unknown): value is ReportPreview {
+  return (
+    isRecord(value) &&
+    typeof value.pdf === "string" &&
+    isRecord(value.outcome) &&
+    Array.isArray(value.outcome.panels)
+  );
+}
+
+/**
+ * The PDF of a draft with what each panel comes to (Redesign089 D5): in the PDF or not, its CSV
+ * files, and why something is missing. The file comes as base64; nothing is stored or sent.
+ */
+export async function previewReportWithOutcome(
+  orgId: string,
+  input: ReportInput,
+  signal?: AbortSignal,
+): Promise<ReportPreview> {
+  const value = await send("POST", `${path(orgId, "preview")}?outcome=true`, input, signal);
+  return expectShape(value, isPreview, "report preview");
+}
+
 /**
  * Pauses or resumes a report on the version the caller saw (`409 version_conflict` otherwise).
  * Pausing never checks the report's content; resuming checks it as a save would.
@@ -140,6 +183,24 @@ export async function setReportPaused(
 ): Promise<Report> {
   const value = await send("POST", path(orgId, id, paused ? "pause" : "resume"), { version });
   return expectShape(value, isReport, "report");
+}
+
+/**
+ * Takes over a suspended report on the version the caller saw (`409 version_conflict`
+ * otherwise): the caller becomes its creator, and recipients who may no longer get it are
+ * dropped and counted.
+ */
+export async function takeOverReport(
+  orgId: string,
+  id: string,
+  version: number,
+): Promise<ReportTakeover> {
+  const value = await send("POST", path(orgId, id, "takeover"), { version });
+  return expectShape(value, isTakeover, "report takeover");
+}
+
+function isTakeover(value: unknown): value is ReportTakeover {
+  return isRecord(value) && isReport(value.report) && typeof value.recipientsRemoved === "number";
 }
 
 /**
@@ -187,4 +248,51 @@ export function reportQuery(orgId: string, id: string) {
     queryKey: [REPORTS_KEY, orgId, "one", id],
     queryFn: ({ signal }) => fetchReport(orgId, id, signal),
   });
+}
+
+/** The per-panel outcome a run carries (D5); null for a run that made nothing or is older. */
+export function runPanels(run: ReportRun): PanelOutcome[] | null {
+  return run.outcome?.panels ?? null;
+}
+
+/** Whether the server offers the per-panel outcome (D5) and the run only to oneself (D6). */
+export function statusOffers(
+  status: ReportsStatus | undefined,
+  part: "panelOutcome" | "testRun",
+): boolean {
+  return status?.[part] === true;
+}
+
+/** A preview as the page shows it: the file, its size in a mail and, where offered, the outcome. */
+export interface PreviewResult {
+  file: DownloadedFile;
+  /** The size in a mail when the server says it, else the file's own size. */
+  mailBytes: number;
+  outcome: ReportOutcome | null;
+}
+
+/**
+ * The preview of a draft: with the outcome per panel where the server offers it (JSON with the
+ * PDF as base64, `previewReportWithOutcome`), otherwise the PDF alone. Nothing is stored or sent.
+ */
+export async function previewWithOutcome(
+  orgId: string,
+  input: ReportInput,
+  withOutcome: boolean,
+  signal?: AbortSignal,
+): Promise<PreviewResult> {
+  if (!withOutcome) {
+    const file = await previewReport(orgId, input, signal);
+    return { file, mailBytes: file.blob.size, outcome: null };
+  }
+  const preview = await previewReportWithOutcome(orgId, input, signal);
+  const bytes = Uint8Array.from(atob(preview.pdf), (char) => char.charCodeAt(0));
+  return {
+    file: {
+      blob: new Blob([bytes], { type: "application/pdf" }),
+      filename: preview.outcome.pdfFile ?? "report.pdf",
+    },
+    mailBytes: preview.attachmentBytes,
+    outcome: preview.outcome,
+  };
 }

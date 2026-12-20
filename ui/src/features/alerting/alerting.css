@@ -15,15 +15,6 @@
     margin: 0;
   }
 
-  .alert-tabs .tabs__tab {
-    text-decoration: none;
-  }
-
-  .alert-tabs .tabs__tab[aria-current="page"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .alert-card {
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -41,7 +32,8 @@
    */
   .alert-table-wrap {
     container: alert-list / inline-size;
-    overflow-x: auto;
+    /* The card's rounded corners clip the table's header row; the kit's box inside scrolls. */
+    overflow: clip;
   }
 
   .alert-nowrap {
@@ -182,21 +174,6 @@
     margin-left: 0;
   }
 
-  .alert-chip {
-    display: inline-flex;
-    gap: var(--space-1);
-    align-items: center;
-    padding: 0 var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface);
-    color: var(--text-muted);
-    font-size: var(--font-size-2xs);
-    line-height: var(--line-height);
-    white-space: nowrap;
-  }
-
-  .alert-chip--mono,
   .alert-mono-cell,
   .alert-code,
   .alert-tl-name {
@@ -204,6 +181,7 @@
     font-variant-ligatures: none;
   }
 
+  /* The remove button of the report recipients' chips (reports, until their kit move). */
   .alert-chip__remove {
     display: inline-grid;
     place-items: center;
@@ -383,7 +361,7 @@
       white-space: nowrap;
     }
 
-    .alert-rules__fold .alert-chip {
+    .alert-rules__fold .tag {
       flex: none;
     }
   }
@@ -940,37 +918,21 @@
     white-space: nowrap;
   }
 
-  .alert-tl {
-    display: block;
-    width: 100%;
-    height: var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--bg-hover);
-  }
-
-  .alert-tl__part,
+  /* The legend's swatches: the tones of the timeline's strips (components/stateStrip.css). */
   .alert-tl-swatch {
-    fill: var(--bg-hover);
     background: var(--bg-hover);
   }
 
-  .alert-tl__part[data-state="firing"],
   .alert-tl-swatch[data-state="firing"] {
-    fill: var(--danger-text);
     background: var(--danger-text);
   }
 
-  .alert-tl__part[data-state="pending"],
   .alert-tl-swatch[data-state="pending"],
-  .alert-tl__part[data-state="error"],
   .alert-tl-swatch[data-state="error"] {
-    fill: var(--warning-text);
     background: var(--warning-text);
   }
 
-  .alert-tl__part[data-state="no_data"],
   .alert-tl-swatch[data-state="no_data"] {
-    fill: var(--border-strong);
     background: var(--border-strong);
   }
 
@@ -995,12 +957,45 @@
     align-items: center;
   }
 
+  /*
+   * The axis' first label starts at its left edge and "now" ends at its right one; the labels in
+   * between give way when the axis is too narrow for all five (their text is as wide as the time
+   * of day makes it), so no label reaches past the axis (M-29 of the phone audit).
+   */
   .alert-timeline__axis {
     display: flex;
+    container-type: inline-size;
     justify-content: space-between;
+    gap: var(--space-2);
     margin-top: var(--space-2);
     color: var(--text-muted);
     font-size: var(--font-size-2xs);
+    white-space: nowrap;
+  }
+
+  @container (width < 22rem) {
+    .alert-timeline__axis > :nth-child(even) {
+      display: none;
+    }
+  }
+
+  @container (width < 12rem) {
+    .alert-timeline__axis > :nth-child(3) {
+      display: none;
+    }
+  }
+
+  /* On a phone a timeline row is its name above its strip, so the strip and its axis get the
+     page's width rather than what the name column leaves. */
+  @media (width < 48rem) {
+    .alert-timeline__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+
+    .alert-timeline__row[aria-hidden="true"] > :first-child {
+      display: none;
+    }
   }
 
   /* The badge in a panel's header: the state as a word in a tinted pill, or a quiet bell. */
@@ -1290,6 +1285,12 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
+  }
+
+  /* "Direkt" and its count of contact points stay on one line; the column takes their width. */
+  .alert-way--direct {
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
 
   /* "wird nicht zugestellt" moves to a line of its own before it breaks word by word. */

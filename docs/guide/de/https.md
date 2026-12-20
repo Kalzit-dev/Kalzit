@@ -11,7 +11,7 @@ Quellen:
   nicht die Änderungszeit, daher wird eine erneuerte Datei, die die alte Zeit behält, oder eine
   Kopie mit älterer Zeit übernommen, und eine Datei, die mit gleichem Inhalt neu geschrieben wurde,
   wird nicht noch einmal geladen;
-- **ACME**: Ohne Zertifikatsdateien bestellt Kalzit das Zertifikat selbst bei Let's Encrypt oder
+- **ACME**: Ohne Zertifikatsdateien bestellt Kalzit das Zertifikat selbst bei Let’s Encrypt oder
   einer anderen Zertifizierungsstelle, die ACME anbietet, und erneuert es. Bis das erste
   ausgestellt ist, liefert HTTPS ein vorläufiges selbstsigniertes Zertifikat aus, vor dem Browser
   warnen.
@@ -112,7 +112,7 @@ dem Standard ersetzt `proxy_set_header X-Forwarded-For $remote_addr;` den Wert d
 
 ## Einrichten
 
-Öffne als Server-Admin **Einstellungen** > **Netzwerk und HTTPS**. Unter den Adressen stehen
+Öffne als Server-Admin **Verwaltung** > **Server** > **Netzwerk und HTTPS**. Unter den Adressen stehen
 zwei Karten: das verwendete Zertifikat und **Automatische Zertifikate (ACME)**. Die Felder hängen
 voneinander ab, daher gelten sie erst mit **Speichern**, nie einzeln:
 
@@ -159,7 +159,7 @@ nicht wieder starten. Setze zuerst `tls.cert_file` und `tls.key_file` oder entfe
 
 Jedes Speichern der Einstellungen (`tls.acme_changed`), jedes ausgestellte Zertifikat
 (`tls.certificate_issued`) und jeder fehlgeschlagene Versuch (`tls.certificate_failed`, mit dem
-Grund) steht im Audit-Log des Servers (**Verwaltung** > **Audit-Log des Servers**). Eine
+Grund) steht im Audit-Log des Servers (**Verwaltung** > **Server** > **Audit-Log**). Eine
 Erneuerung, die du selbst startest, wird als `tls.certificate_requested` verzeichnet.
 
 ## Speicherung und der Secrets-Schlüssel
@@ -167,7 +167,7 @@ Erneuerung, die du selbst startest, wird als `tls.certificate_requested` verzeic
 Der ACME-Kontoschlüssel und das Zertifikat mit seinem privaten Schlüssel werden im Ordner `acme`
 des Datenordners gespeichert, verschlüsselt mit dem Secrets-Schlüssel wie die Passwörter der
 Datenquellen ([Installation](installation.md#secrets-schlüssel)). `kalzit secrets rotate` verschlüsselt
-sie mit der Datenbank neu. Ein Backup des Datenordners braucht daher den Secrets-Schlüssel, um das
+sie mit der Datenbank neu. Eine Sicherung des Datenordners braucht daher den Secrets-Schlüssel, um das
 Zertifikat wiederherzustellen; ohne ihn bestellt Kalzit einfach ein neues. Test- und
 Produktivumgebung haben getrennte Konten.
 
@@ -183,7 +183,7 @@ Produktivumgebung haben getrennte Konten.
 | Der Browser warnt vor einem selbstsignierten Zertifikat | Noch kein Zertifikat: Sieh dir den Zustand und den letzten Fehler auf der Karte an |
 
 Mit mehreren Kalzit-Servern auf einer PostgreSQL-Datenbank hinter einem Load Balancer bestellt und
-erneuert der leitende Server das Zertifikat, und jeder Server liefert es aus; HTTP-01-Prüfungen
+erneuert die Leader-Instanz das Zertifikat, und jeder Server liefert es aus; HTTP-01-Prüfungen
 beantwortet der Server, den die Zertifizierungsstelle gerade erreicht. Bevorzuge dort HTTP-01:
 TLS-ALPN-01 braucht einen Balancer, der Port 443 als reines TCP durchreicht. Siehe
 [Mehrere Kalzit-Server](../../operations/de/high-availability.md).

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useId, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
@@ -88,7 +89,7 @@ export function PluginsSection() {
 
   function choose(next: PluginTab) {
     void navigate({
-      to: "/settings/$section",
+      to: "/admin/server/$section",
       params: { section: "plugins" },
       hash: next === "installed" ? "" : next,
       replace: true,
@@ -335,17 +336,14 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
         </div>
       </section>
       <div className="plugins-filters">
-        <label className="plugins-search">
-          <Icon name="search" />
-          <input
-            type="search"
-            className="plugins-search__input"
+        <div className="plugins-filters__search">
+          <ListSearch
+            label={t("plugins.search.label")}
             placeholder={t("plugins.search.placeholder")}
-            aria-label={t("plugins.search.label")}
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onChange={setSearch}
           />
-        </label>
+        </div>
         <div className="plugins-filters__group">
           <SegmentedControl
             label={t("plugins.filter.kind")}
@@ -448,7 +446,7 @@ function PluginRow({ plugin, now }: { plugin: Plugin; now: number }) {
           <PluginMark name={plugin.name} />
           <span className="plugins-name__text">
             <Link
-              to="/settings/plugins/$pluginId"
+              to="/admin/server/plugins/$pluginId"
               params={{ pluginId: plugin.id }}
               className="plugins-name__link"
             >
@@ -500,7 +498,7 @@ function PluginRow({ plugin, now }: { plugin: Plugin; now: number }) {
       </td>
       <td className="plugins-table__actions">
         <Link
-          to="/settings/plugins/$pluginId"
+          to="/admin/server/plugins/$pluginId"
           params={{ pluginId: plugin.id }}
           className={buttonClass({ variant: "ghost", size: "small" })}
           aria-label={t("plugins.openNamed", { name: plugin.name })}

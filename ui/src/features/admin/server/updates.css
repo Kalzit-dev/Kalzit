@@ -540,10 +540,6 @@
     outline-offset: var(--focus-ring-offset);
   }
 
-  .updates-table-wrap {
-    overflow-x: auto;
-  }
-
   .updates-table {
     inline-size: 100%;
     border-collapse: collapse;

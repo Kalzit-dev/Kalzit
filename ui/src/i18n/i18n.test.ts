@@ -93,6 +93,8 @@ describe("catalogs", () => {
       "Name",
       "Dashboard",
       "Panel",
+      // A small sign on a node or edge in a graph style (owner decision T11, docs/glossary.md).
+      "Badge",
       // A context menu's kind line: the panel type follows, or the dashboard's folder.
       "Panel · {type}",
       "Dashboard · {folder}",
@@ -107,6 +109,10 @@ describe("catalogs", () => {
       "Proxy",
       // A duration in milliseconds.
       "{ms} ms",
+      // A graph legend entry: a style rule's words with the label it is for, and a community by
+      // its number ("Community" stays in German, as in the analysis steps).
+      "{text} ({scope})",
+      "Community {value}",
       "Person",
       "Kalzit",
       "HSTS",
@@ -302,6 +308,12 @@ describe("catalogs", () => {
       "In Kalzit",
       // The product and a version number, as a release's notes name it (the About page).
       "Kalzit {version}",
+      // The glossary word for a site on the web is the same in both languages (About088 board).
+      "Website",
+      // The license by its own name (About page).
+      "GNU Affero General Public License v3.0 (AGPL-3.0)",
+      // The program that shows Kalzit is a Browser in German, too (About page).
+      "Browser",
       "Variable",
       // Graph layouts (Graph081 board, frame 12): Radial is the German word, too.
       "Radial",

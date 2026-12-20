@@ -191,6 +191,7 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-surface);
+    container: help-start / inline-size;
   }
 
   .help-start__title {
@@ -229,11 +230,17 @@
     white-space: normal;
   }
 
+  /*
+   * The other ways in are small ghost buttons and a link. Their words line up with the text
+   * above: the row starts the buttons' inline padding further left, and the link keeps the same
+   * padding, so whatever starts a line (also after a wrap) starts on the text's edge.
+   */
   .help-start__footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    margin-inline-start: var(--space-ghost-pull);
   }
 
   .help-start__footer a {
@@ -241,5 +248,42 @@
     align-items: center;
     gap: var(--space-1);
     font-size: var(--font-size-sm);
+  }
+
+  .help-start__footer a:not(.button) {
+    padding-inline: var(--space-ghost-inset);
+  }
+
+  /*
+   * Where the row has no room for all of them, they stand as a list, one below the other. The
+   * room a row needs grows with the number of ways in (English, the longest labels): two take
+   * about 27rem, three about 41rem, four (with Ask) about 53rem; each threshold sits a little
+   * above that, so they stack only where the row would really break.
+   */
+  @container help-start (width < 30rem) {
+    .help-start__footer {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+  }
+
+  @container help-start (width < 44rem) {
+    .help-start__footer:has(> :nth-child(3)) {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+  }
+
+  @container help-start (width < 56rem) {
+    .help-start__footer:has(> :nth-child(4)) {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
   }
 }

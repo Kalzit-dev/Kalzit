@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { lazy, useEffect } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RELOAD_MARK } from "../lib/staleBuild";
 import { PanelErrorBoundary } from "../panels/PanelErrorBoundary";
 import { expectConsoleOutput } from "../test/console";
 import { LazyPiece, PieceLoadError, pieceSource } from "./LazyPiece";
@@ -98,6 +99,72 @@ describe("LazyPiece", () => {
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Hello Ada")).toBeTruthy();
     expectConsoleOutput(/could not be imported/);
+  });
+
+  describe("whose file is gone after an update", () => {
+    const reload = vi.fn();
+    const location = window.location;
+    const STALE = "Unable to preload CSS for http://kalzit.test/assets/Piece-1a2b.css";
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      reload.mockReset();
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { ...location, reload },
+      });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(window, "location", { configurable: true, value: location });
+      sessionStorage.clear();
+    });
+
+    function renderStale(load: () => Promise<{ default: typeof Hello }>) {
+      const source = pieceSource(load);
+      render(
+        <LazyPiece
+          source={source}
+          props={{ name: "Ada" }}
+          failed={(retry) => (
+            <button type="button" onClick={retry}>
+              Try again
+            </button>
+          )}
+        />,
+      );
+    }
+
+    it("loads the page anew on retry, since importing the old file again cannot work", async () => {
+      const load = vi.fn(async (): Promise<{ default: typeof Hello }> => {
+        throw new Error(STALE);
+      });
+      renderStale(load);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Try again" }));
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(sessionStorage.getItem(RELOAD_MARK)).not.toBeNull();
+      expectConsoleOutput(/could not be imported/);
+    });
+
+    it("imports again instead when such a reload was just done (no loop)", async () => {
+      sessionStorage.setItem(RELOAD_MARK, String(Date.now()));
+      let left = 1;
+      const load = vi.fn(async () => {
+        if (left > 0) {
+          left -= 1;
+          throw new Error(STALE);
+        }
+        return { default: Hello };
+      });
+      renderStale(load);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("Hello Ada")).toBeTruthy();
+      expect(reload).not.toHaveBeenCalled();
+      expectConsoleOutput(/could not be imported/);
+    });
   });
 
   it("leaves a piece that crashes while drawing to the page, not to the connection message", async () => {
