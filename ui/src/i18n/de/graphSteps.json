@@ -126,7 +126,7 @@
   "graphSteps.algo.place.auto": "Automatisch",
   "graphSteps.algo.place.server": "Immer auf dem Server",
   "graphSteps.algo.damping": "Dämpfung",
-  "graphSteps.algo.maxIterations": "Höchstzahl Runden",
+  "graphSteps.algo.maxIterations": "Höchstzahl der Runden",
   "graphSteps.algo.fields.centrality.pageRank": "Bleibt ein Graph; jeder Knoten bekommt pagerank, zusammen 1.",
   "graphSteps.algo.fields.centrality.betweenness": "Bleibt ein Graph; jeder Knoten bekommt betweenness. Aufwendig: berechnet bis zu einem Fünftel des Knotenlimits.",
   "graphSteps.algo.fields.centrality.closeness": "Bleibt ein Graph; jeder Knoten bekommt closeness, 0 bis 1. Aufwendig.",

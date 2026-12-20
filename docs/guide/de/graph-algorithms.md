@@ -15,9 +15,9 @@ beantwortet:
 
 | Gruppe | Schritte |
 | --- | --- |
-| Zentralität | Grad, PageRank, Betweenness, Closeness, Eigenvektor, Harmonic |
+| Zentralität | Grad, PageRank, Betweenness-Zentralität, Closeness-Zentralität, Eigenvektor-Zentralität, Harmonische Zentralität |
 | Communities | Louvain, Leiden, Label-Propagation, Zusammenhangskomponenten, Starke Zusammenhangskomponenten, k-Kern, Dreiecke und Clustering |
-| Ähnlichkeit | Jaccard, Overlap, Kosinus über Properties, k nächste Nachbarn |
+| Ähnlichkeit | Jaccard, Overlap-Koeffizient, Kosinus über Properties, k nächste Nachbarn |
 | Pfade | Kürzester Pfad, Alle kürzesten Pfade, Gewichteter Pfad, k kürzeste Pfade, Erreichbar in n Schritten |
 | Strukturen | Brücken, Gelenkpunkte, Zyklen |
 | Kantenvorhersage | Gemeinsame Nachbarn, Adamic-Adar, Preferential Attachment |
