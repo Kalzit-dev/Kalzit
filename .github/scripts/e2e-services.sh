@@ -75,9 +75,17 @@ mongosh_root() {
   docker exec -i "$MONGO" mongosh --quiet -u root -p "$ROOT_PASSWORD" --authenticationDatabase admin "$@"
 }
 
+# MongoDB is ready once its final server answers. The image first runs a temporary server for its
+# init scripts (bound to 127.0.0.1 inside the container), then stops it and starts the final one
+# with --bind_ip_all; a plain ping can reach the temporary one, so the check asks for that option.
+mongo_ready() {
+  mongosh_root --eval \
+    'const o = db.adminCommand({ getCmdLineOpts: 1 }); quit(o.ok === 1 && o.parsed.net && o.parsed.net.bindIpAll === true ? 0 : 1)' \
+    > /dev/null 2>&1
+}
+
 # Runs `$2` (a function reading the fixture from stdin) with the fixture file `$3`, a few times.
-# The MongoDB image first runs a temporary server for its init scripts and restarts afterwards, so
-# a ping can reach that one and the seed meet the restart; Neo4j and Memgraph may answer a first
+# MongoDB is past its init restart by then (mongo_ready); Neo4j and Memgraph may answer a first
 # query before they take writes. A few tries with a pause ride over it; each fixture starts by
 # deleting what an earlier try left.
 seed() {
@@ -96,7 +104,7 @@ seed() {
 
 ready() {
   for _ in $(seq 1 120); do
-    if [ "${mongo:-}" != ok ] && mongosh_root --eval 'db.runCommand({ ping: 1 }).ok' > /dev/null 2>&1; then
+    if [ "${mongo:-}" != ok ] && mongo_ready; then
       mongo=ok
     fi
     if [ "${os:-}" != ok ] \
@@ -134,6 +142,7 @@ ready() {
 }
 
 seed_gallery() {
+  mongo_ready || { echo "MongoDB is not ready; run \`$0 ready\` first" >&2; return 1; }
   seed "MongoDB (gallery)" mongosh_root "$GALLERY_MONGO"
   seed "Neo4j (gallery)" cypher_neo4j "$GALLERY_GRAPH"
   echo "the gallery data is in MongoDB and Neo4j"
