@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { OrgPermissions } from "../../org/useOrg";
 import { openAdmin } from "../admin/test/openAdmin";
@@ -249,6 +249,23 @@ describe("the frame", () => {
     expect(await screen.findByText("You cannot open this section.")).toBeTruthy();
     const trail = screen.getByRole("navigation", { name: "Breadcrumbs" });
     expect(within(trail).queryByText("Network and HTTPS")).toBeNull();
+  });
+
+  it("names no Verwaltung in the trail for who may not open it (#618 review, L3)", async () => {
+    // A section a permission of its own opens, without the administration.
+    await openAdmin("/admin/org/provisioning", {
+      isServerAdmin: false,
+      permissions: ["provisioning:read"],
+    });
+    const trail = await screen.findByRole("navigation", { name: "Breadcrumbs" });
+    expect(within(trail).getByText("Provisioning")).toBeTruthy();
+    expect(within(trail).queryByText("Administration")).toBeNull();
+    expect(within(trail).queryByText("Analytical Engines")).toBeNull();
+    cleanup();
+    // "No access": the page's heading says it, no trail leads into Verwaltung.
+    await openAdmin("/admin/org/roles", { isServerAdmin: false, permissions: ["teams:read"] });
+    expect(await screen.findByText("No access")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Breadcrumbs" })).toBeNull();
   });
 
   it("leads an earlier address to the new one, with the setting kept", async () => {
