@@ -65,7 +65,7 @@ describe("queryProblem", () => {
     const problem = queryProblem(de, "A", PARSE);
     expect(problem.kind).toBe("unreadable");
     expect(problem.plain).toBe(
-      "Kalzit konnte die Abfrage nicht lesen. Prüf die Schreibweise, etwa ein Komma oder eine Klammer zu viel.",
+      "Kalzit konnte die Abfrage nicht lesen. Prüfe die Schreibweise, etwa ein Komma oder eine Klammer zu viel.",
     );
     expect(problem.plain).not.toContain("sql parser error");
     expect(problem.detail).toContain("Column: 47");

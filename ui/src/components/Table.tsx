@@ -32,11 +32,17 @@ function join(...parts: (string | false | null | undefined)[]): string {
 
 export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "className"> {
   /**
-   * On phones (below 40rem) each row becomes a small card of lines: the first cell, then every
+   * On phones (below 48rem) each row becomes a small card of lines: the first cell, then every
    * other cell after its column's name (`TableCell label`). The table roles are spelled out, so a
-   * screen reader still hears rows, columns and headers once the display changes.
+   * screen reader still hears rows, columns and headers once the display changes. On by default
+   * (phone audit D2); a data grid (`grid`) never stacks.
    */
   stack?: boolean;
+  /**
+   * A data grid (query results): it keeps its columns on a phone and scrolls sideways inside its
+   * TableScroll, marked `data-grid`.
+   */
+  grid?: boolean;
   /** Rows at the control height with less padding, for tables inside panels and dialogs. */
   compact?: boolean;
   /** Further classes for the place the table sits in (layout only). */
@@ -51,17 +57,24 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "clas
  * `TableCell`; a header takes `sort` to sort by its column.
  */
 export function Table({
-  stack = false,
+  stack = true,
+  grid = false,
   compact = false,
   className,
   children,
   ...rest
 }: TableProps) {
-  const look = { stack };
+  const look = { stack: stack && !grid };
   return (
     <TableContext value={look}>
       <table
-        className={join("table", stack && "table--stack", compact && "table--compact", className)}
+        className={join(
+          "table",
+          look.stack && "table--stack",
+          compact && "table--compact",
+          className,
+        )}
+        data-grid={grid ? "" : undefined}
         {...roles(look, "table")}
         {...rest}
       >

@@ -50,7 +50,7 @@
   "handbook.app.noAccess": "Öffnet sich für alle mit dem passenden Recht.",
   "handbook.missingSection": "Den verlinkten Abschnitt gibt es in dieser Version nicht. Das ist der Anfang der Seite.",
   "handbook.notFound.title": "Diese Seite gibt es im Handbuch nicht",
-  "handbook.notFound.text": "Vielleicht wurde sie umbenannt. Such danach oder geh zur Übersicht.",
+  "handbook.notFound.text": "Vielleicht wurde sie umbenannt. Suche danach oder gehe zur Übersicht.",
   "handbook.notFound.overview": "Zur Übersicht",
   "handbook.stale.title": "Kalzit wurde aktualisiert",
   "handbook.stale.text": "Dieser Tab ist älter als der Server. Lade neu, dann passt das Handbuch wieder zur Version.",

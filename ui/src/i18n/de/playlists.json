@@ -7,7 +7,7 @@
   "playlists.empty": "Noch keine Playlists",
   "playlists.emptyText": "Lege eine Playlist an und füge Dashboards oder Schlagwörter hinzu.",
   "playlists.emptyTextViewer": "Hier erscheinen Playlists, die Bearbeiter anlegen.",
-  "playlists.summary": "{count} Einträge, je {interval}",
+  "playlists.summary": "{count} Einträge, alle {interval}",
   "playlists.seconds": "{n} s",
   "playlists.minutes": "{n} min",
   "playlists.play": "Abspielen",

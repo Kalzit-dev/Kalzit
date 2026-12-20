@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon";
 import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
+import { useTabsFit } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
 import { listKeys, type Plugin, type PluginList, pluginKeys } from "./api";
@@ -98,6 +99,12 @@ export function PluginsSection() {
     });
   }
 
+  const fit = useTabsFit({
+    label: t("plugins.tabs"),
+    value: tab,
+    items: PLUGIN_TABS.map((name) => ({ key: name, label: t(TAB_LABEL[name]) })),
+    onChange: (key) => choose(key as PluginTab),
+  });
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     const index = PLUGIN_TABS.indexOf(tab);
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -122,7 +129,13 @@ export function PluginsSection() {
         onTurnOff={() => hostSwitch.mutate({ allowUnsigned: false })}
       />
       <div className="plugins__bar">
-        <div className="tabs" role="tablist" aria-label={t("plugins.tabs")} onKeyDown={onTabKey}>
+        <div
+          className="tabs"
+          role="tablist"
+          aria-label={t("plugins.tabs")}
+          onKeyDown={onTabKey}
+          {...fit.row}
+        >
           {PLUGIN_TABS.map((name) => (
             <button
               key={name}
@@ -150,6 +163,7 @@ export function PluginsSection() {
             </button>
           ))}
         </div>
+        {fit.select}
         <Link
           to="/admin/server/audit"
           search={{ action: "plugins." }}

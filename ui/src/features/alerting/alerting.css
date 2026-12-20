@@ -1223,13 +1223,13 @@
     cursor: grab;
   }
 
-  /* The fold button: the chevron as drawn, in a target of 24 px. */
+  /* The fold button: the chevron as drawn, in a target of 24 px; on touch the touch target (D6). */
   .alert-elbow {
     display: inline-grid;
     flex: none;
     place-items: center;
-    width: var(--space-6);
-    min-width: var(--space-6);
+    width: max(var(--space-6), var(--size-tap));
+    min-width: max(var(--space-6), var(--size-tap));
     padding: 0;
   }
 
@@ -1326,7 +1326,7 @@
     margin-top: var(--space-3);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .alert-checker__body {
       grid-template-columns: minmax(0, 1fr);
     }

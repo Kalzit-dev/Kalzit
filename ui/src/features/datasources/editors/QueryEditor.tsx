@@ -155,7 +155,8 @@ function JsonQueryEditor({ query, onChange, onRun, label }: QueryEditorProps) {
         onRun={onRun}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.plugin.hint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.plugin.hint")}
       </p>
     </div>
   );
@@ -193,7 +194,8 @@ function SqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.sqlHint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.sqlHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
       <MacroHelp
@@ -247,7 +249,8 @@ function CypherTextEditor({ orgId, datasource, query, onChange, onRun, label }: 
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.cypherHint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.cypherHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
       <MacroHelp macros={CYPHER_MACROS} lead="datasources.editor.cypherMacrosLead" />
@@ -286,7 +289,8 @@ function TextLanguageQueryEditor({
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t(TEXT_LANGUAGE_HINTS[language])}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t(TEXT_LANGUAGE_HINTS[language])}
       </p>
     </div>
   );
@@ -333,7 +337,8 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
         {...(onRun === undefined ? {} : { onRun })}
       />
       <p className="field__hint" id={hintId}>
-        {t("datasources.editor.shortcuts", editorHintKeys())} {t("datasources.editor.promHint")}
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.promHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
       </p>
       <div className="query-editor__options">

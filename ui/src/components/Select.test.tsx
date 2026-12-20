@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "../features/dashboards/ui/Dialog";
+import { PHONE_QUERY } from "../styles/breakpoints";
 import { optionLabels, pickOption } from "../test/select";
 import { isInsideSelectPopup, Select } from "./Select";
 
@@ -50,6 +51,10 @@ function Grouped({ onClose }: { onClose: () => void }) {
 }
 
 describe("Select", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("is a labelled combobox that keeps its description and value", () => {
     render(<Fruit initial="banana" />);
     const control = screen.getByRole("combobox", { name: "Fruit" });
@@ -194,5 +199,41 @@ describe("Select", () => {
     const form = screen.getByRole("form", { name: "Order" }) as HTMLFormElement;
     // No option has that value: the first one is shown, and sent.
     expect(new FormData(form).get("fruit")).toBe("apple");
+  });
+
+  it("opens a long list as a sheet from the bottom on a phone, a short one by the control", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"];
+    const { rerender } = render(
+      <Select aria-label="Monat" value="Jan" onChange={() => {}}>
+        {months.map((month) => (
+          <option key={month} value={month}>
+            {month}
+          </option>
+        ))}
+      </Select>,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Monat" }));
+    const popup = document.querySelector("[data-select-popup]");
+    expect(popup?.hasAttribute("data-sheet")).toBe(true);
+    // Still a popup to the guard rules: the sheet is a placement, not another kind of box.
+    expect(popup?.getAttribute("data-layout")).toBe("popup");
+    await userEvent.keyboard("{Escape}");
+    rerender(
+      <Select aria-label="Monat" value="Jan" onChange={() => {}}>
+        {months.slice(0, 3).map((month) => (
+          <option key={month} value={month}>
+            {month}
+          </option>
+        ))}
+      </Select>,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Monat" }));
+    expect(document.querySelector("[data-select-popup]")?.hasAttribute("data-sheet")).toBe(false);
   });
 });

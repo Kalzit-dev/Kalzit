@@ -268,7 +268,7 @@ export function HandbookSearch({
           }}
           onKeyDown={onKeyDown}
         />
-        <span className="hb-search__key" aria-hidden="true">
+        <span className="hb-search__key keyboard-only" aria-hidden="true">
           <Keys id="handbook.search" />
         </span>
       </label>
@@ -372,7 +372,7 @@ export function HandbookSearch({
               </div>
             ))}
           </div>
-          <p className="hb-search__keys" aria-hidden="true">
+          <p className="hb-search__keys keyboard-only" aria-hidden="true">
             <span>
               <Keys id="palette.move" /> {t("handbook.search.keys.select")}
             </span>

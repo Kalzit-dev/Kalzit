@@ -54,7 +54,7 @@
     inset-block-end: auto;
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .save-bar {
       inset-block-end: 0;
       flex-direction: column;
@@ -94,7 +94,7 @@
   }
 
   /* In the flow, also on a phone: inside its container's width. */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .save-bar--inline {
       inset-block-end: auto;
       margin-inline: 0;

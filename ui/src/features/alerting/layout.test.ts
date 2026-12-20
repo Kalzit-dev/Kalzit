@@ -150,9 +150,11 @@ describe("alerting layout guards", () => {
     ).toEqual(["0"]);
   });
 
-  it("gives the small controls a pointer target of 24 px", () => {
-    // The fold button of a policy row and the "active" switch row.
-    expect(value(".alert-elbow", "width")).toEqual(["var(--space-6)"]);
+  it("gives the small controls a pointer target of 24 px, and the touch target on touch", () => {
+    // The fold button of a policy row (44 px on touch through --size-tap, D6) and the "active"
+    // switch row.
+    expect(value(".alert-elbow", "width")).toEqual(["max(var(--space-6), var(--size-tap))"]);
+    expect(value(".alert-elbow", "min-width")).toEqual(["max(var(--space-6), var(--size-tap))"]);
     expect(value(".alert-switch-row", "min-height")).toEqual(["var(--control-height)"]);
   });
 });
