@@ -167,16 +167,13 @@ describe("SegmentedControl", () => {
     ) {
       return this.classList.contains("room") ? 292 : 0;
     });
-    // The box is as wide as the room (a grid cell shrinks it), the parts need 294 px.
+    // Squeezed by its cell the box is as wide as the room; at its natural size (the width the
+    // check sets for its reading) the parts need 296 px.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
-      return new DOMRect(0, 0, this.classList.contains("segmented-control") ? 292 : 0, 32);
-    });
-    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains("segmented-control") ? 294 : 0;
+      if (!this.classList.contains("segmented-control")) return new DOMRect(0, 0, 0, 32);
+      return new DOMRect(0, 0, this.style.width === "max-content" ? 296 : 292, 32);
     });
     vi.stubGlobal(
       "ResizeObserver",

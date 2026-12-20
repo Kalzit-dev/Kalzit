@@ -214,8 +214,12 @@ function useStackWhenNarrow(
     const phone = typeof window.matchMedia === "function" ? window.matchMedia(PHONE_QUERY) : null;
     const check = () => {
       group.removeAttribute("data-stacked");
-      // The row's own width; where its cell squeezes the group, what its parts need (scrollWidth).
-      const row = Math.max(group.getBoundingClientRect().width, group.scrollWidth);
+      // The row's own width, read at its natural size: a cell that squeezes the group would
+      // otherwise hide the parts it cuts off.
+      const width = group.style.width;
+      group.style.width = "max-content";
+      const row = group.getBoundingClientRect().width;
+      group.style.width = width;
       const cut = row > roomOf(parent) + 0.5;
       if (cut) {
         group.setAttribute("data-stacked", "");
