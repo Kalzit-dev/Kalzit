@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
-import { t } from "./support/i18n";
+import { Api, fixturesDir, OWNER, regionDashboard, unique } from "./support/api";
+import { pattern, t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
@@ -77,7 +77,9 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
   // same renderer as a run, sending nothing.
   await page.getByRole("button", { name: t("reports.preview"), exact: true }).click();
   await expect(page).toHaveURL(/\/reports\/new\/preview/);
-  await expect(page.getByText(/Nothing was sent\./)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(pattern("reports.previewPage.drawn"))).toBeVisible({
+    timeout: 30_000,
+  });
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: t("reports.preview.download") }).click();
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
@@ -97,8 +99,13 @@ test("an owner starts a report from a dashboard, previews it and saves it", {
     .click();
   await expect(page).toHaveURL(/\/reports\/[^/?]+$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  // The report runs with its creator's rights; for the creator the form says "your rights".
+  // The report runs with its creator's rights; for the creator the form says "your rights",
+  // and the report is stored as the creator's.
   await expect(page.getByText(t("reports.rights.yours"), { exact: false })).toBeVisible();
+  const reportId = new URL(page.url()).pathname.split("/").at(-1);
+  const stored = await owner.context.get(`/api/orgs/${owner.orgId}/reports/${reportId}`);
+  expect(stored.ok()).toBe(true);
+  expect(await stored.json()).toMatchObject({ ownerName: OWNER.name });
 
   // Without a mail server nothing can be sent, and the page says so.
   await expect(page.getByRole("heading", { name: t("reports.noMail.title") })).toBeVisible();
