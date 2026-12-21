@@ -40,6 +40,8 @@ interface Entry {
   room: number | null;
   /** The place last written, so the same place is not written twice. */
   placed: string;
+  /** The frame it is observed from again, while one is asked for. */
+  frame: number | null;
 }
 
 /**
@@ -119,13 +121,17 @@ function placeAll() {
  * The browser reports a tooltip's size when it changes (new values, a font that arrived), so no
  * placement has to measure it. Where it cannot (tests without layout), every render measures.
  *
- * A tooltip is observed from the next frame on, never during the effect that mounts it. The
+ * A tooltip is observed from the next frame on after every render, never while one runs. The
  * page's ResizeObservers deliver, after a first round, only elements deeper than the shallowest
  * element any of them reported in that round; a tooltip lies right in the body, above nearly
  * everything. A tooltip mounted while another observer's callback runs (a panel taking its new
  * size in flushSync, which also flushes waiting effects) would be observed in the middle of that
  * delivery, and its first report could not be delivered any more: "ResizeObserver loop completed
- * with undelivered notifications". Until its first report, a placement measures it.
+ * with undelivered notifications". The same holds for a tooltip already on the page that such a
+ * callback renders again with a wider or narrower text (the chart under a resting pointer becomes
+ * narrower, and the pointer then stands on another time), so a render stops observing it until the
+ * next frame. The pointer's own renders come before the frame's callbacks: their new size is still
+ * reported in the same frame. Until its first report, a placement measures it.
  */
 const entryOf = new WeakMap<Element, Entry>();
 const sizes =
@@ -146,6 +152,29 @@ const sizes =
         }
       });
 
+function observeFromNextFrame(entry: Entry) {
+  const { tip } = entry;
+  if (sizes === null || tip === null) {
+    return;
+  }
+  entryOf.set(tip, entry);
+  sizes.unobserve(tip);
+  entry.frame ??= requestAnimationFrame(() => {
+    entry.frame = null;
+    sizes.observe(tip);
+  });
+}
+
+function stopObserving(entry: Entry) {
+  if (entry.frame !== null) {
+    cancelAnimationFrame(entry.frame);
+    entry.frame = null;
+  }
+  if (entry.tip !== null) {
+    sizes?.unobserve(entry.tip);
+  }
+}
+
 /**
  * A hover tooltip that lies above everything: rendered at the end of the body and fixed, on the
  * tooltip layer, so the panel it belongs to (or a neighbour, a sticky heading, a bar) can neither
@@ -156,7 +185,14 @@ const sizes =
  */
 export function FloatingTooltip({ ref, className, anchor, children }: FloatingTooltipProps) {
   const tipRef = useRef<HTMLDivElement>(null);
-  const entryRef = useRef<Entry>({ tip: null, anchor, size: null, room: null, placed: "" });
+  const entryRef = useRef<Entry>({
+    tip: null,
+    anchor,
+    size: null,
+    room: null,
+    placed: "",
+    frame: null,
+  });
 
   useLayoutEffect(() => {
     const entry = entryRef.current;
@@ -165,6 +201,7 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
     if (sizes === null) {
       entry.size = null;
     }
+    observeFromNextFrame(entry);
     request(entry);
   });
 
@@ -172,26 +209,12 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
 
   useEffect(() => {
     const entry = entryRef.current;
-    const tip = tipRef.current;
     const place = () => request(entry);
-    let frame: number | null = null;
-    if (tip !== null && sizes !== null) {
-      entryOf.set(tip, entry);
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        sizes.observe(tip);
-      });
-    }
     // Capture: scroll events do not bubble, and dashboards scroll inside the page.
     document.addEventListener("scroll", place, { capture: true, passive: true });
     window.addEventListener("resize", place);
     return () => {
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
-      }
-      if (tip !== null) {
-        sizes?.unobserve(tip);
-      }
+      stopObserving(entry);
       waiting.delete(entry);
       document.removeEventListener("scroll", place, { capture: true });
       window.removeEventListener("resize", place);
