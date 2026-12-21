@@ -1166,12 +1166,7 @@ function Explore({
   // A table of documents needs a projection first; the view offers to add one.
   const tableWaits = docsResult && view === "result" && !projected && type === "table";
   const topFields = [...new Set(resultFields)].filter((path) => !path.includes(".")).slice(0, 12);
-  // The documents view of one set says its count itself (with a cut or further pages): the bar
-  // does not say it a second time.
-  const sizeLabel =
-    view === "documents" && documentsOf(outcomes).length === 1
-      ? null
-      : resultSize(t, language, outcomes, nextCursor !== undefined);
+  const sizeLabel = resultSize(t, language, outcomes, nextCursor !== undefined);
 
   /** The editor as an analysis model; `base` gives the name and the queries beyond the first. */
   function currentModel(

@@ -891,7 +891,7 @@ describe("Reports pages", () => {
         document.getElementById(send.getAttribute("aria-describedby") ?? "")?.textContent,
       ).toBe(t("reports.reason.mail_not_configured")),
     );
-    expect(await screen.findByText(/^No run yet\. The next one: /)).toBeTruthy();
+    expect(await screen.findByText(/^The next run is due /)).toBeTruthy();
   });
 
   it("starts a report from a dashboard with the range and values chosen there", async () => {
