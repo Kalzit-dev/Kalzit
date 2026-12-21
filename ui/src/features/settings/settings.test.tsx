@@ -138,7 +138,8 @@ describe("settings shell", () => {
 
   it("shows the best eight results and says how many matched in all", async () => {
     const { user } = await openAdmin("/account/profile", { isServerAdmin: true });
-    await user.type(await screen.findByRole("combobox", { name: "Search settings" }), "sqlite");
+    // A word in many settings' own texts: a section's keywords no longer bring in all its rows.
+    await user.type(await screen.findByRole("combobox", { name: "Search settings" }), "server");
     const results = screen.getByRole("listbox", { name: "Matching settings" });
     expect(within(results).getAllByRole("option")).toHaveLength(8);
     const hint = screen.getByText(/^Showing the best 8 of \d+\. Type more to narrow it\.$/);

@@ -106,14 +106,29 @@ describe("layout guards", () => {
         /not \(max-width: 64rem\)/,
       ),
     ).toContain("auto");
-    // The main area does not scroll behind the panes where the page fits (GS-13), and the page
-    // keeps a least height, below which a short window scrolls it again.
-    expect(
-      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height: 32rem/),
-    ).toContain("hidden");
+    // The page keeps a least height, below which a short window scrolls it.
     expect(
       value("features/ai/chat/chat.css", ".ask", "min-height", /not \(max-width: 64rem\)/),
     ).toContain("var(--size-result)");
+    // The side pane grows with its content and the page scrolls it (final UI run FR-57, which
+    // replaces GS-13's main area without a scroll); the conversation holds below the top bar,
+    // a window high, so the composer stays in view while the page scrolls.
+    expect(
+      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height/),
+    ).toEqual([]);
+    expect(
+      value(
+        "features/ai/chat/chat.css",
+        ".ask-context",
+        "overflow-y",
+        /not \(max-width: 64rem\)/,
+      ),
+    ).toEqual([]);
+    const main = (property: string) =>
+      value("features/ai/chat/chat.css", ".ask__main", property, /not \(max-width: 64rem\)/);
+    expect(main("position")).toContain("sticky");
+    expect(main("height").join(" ")).toContain("100dvh");
+    expect(main("overflow-y")).toContain("auto");
   });
 
   it("keeps ids and keys in the plugin table on one line instead of crushing the name column", () => {

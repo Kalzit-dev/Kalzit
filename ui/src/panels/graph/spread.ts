@@ -21,12 +21,8 @@ import { LABEL_MARGIN, LABEL_PAD } from "./labelCollisions";
  * to the per-frame label check (labelRoom.ts).
  */
 
-/**
- * Space kept around the drawing in the panel, in px (the renderer's `stagePadding`): Fit leaves
- * the outermost nodes and their labels clear of the panel's edges and the legend below them, not
- * in its corners (final UI run FR-53; 12 px before).
- */
-export const STAGE_PADDING = 24;
+/** Space kept around the drawing in the panel, in px (the renderer's `stagePadding`). */
+export const STAGE_PADDING = 12;
 /** Space kept between two boxes, in px. */
 const GAP = 4;
 /** Share of the panel's area that nodes and labels may take; the rest is room between them. */
