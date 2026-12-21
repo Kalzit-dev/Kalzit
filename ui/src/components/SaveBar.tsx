@@ -68,7 +68,7 @@ export function SaveBar({
       className={
         placement === "inline"
           ? "save-bar save-bar--inline"
-          : placement === "form"
+          : placement !== "edge"
             ? "save-bar save-bar--form"
             : "save-bar"
       }

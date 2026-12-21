@@ -1065,7 +1065,7 @@
    * UI run FR-1): table and panel side by side need more than the capped page, and the table
    * would scroll sideways on a wide screen.
    */
-  .page:has(.ds-layout--drawer) {
+  .page:has(.ds-list .ds-layout--drawer) {
     max-width: none;
   }
 

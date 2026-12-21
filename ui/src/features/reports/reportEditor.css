@@ -14,20 +14,6 @@
     align-items: start;
   }
 
-  /*
-   * The bar to save stands below the two columns, as wide as the form's column (final UI run
-   * FR-3), worked out as the grid shares the page's width: both columns grow alike until the
-   * second reaches its limit, then the form's takes the rest, up to 44rem.
-   */
-  @media not (max-width: 64rem) {
-    .report-editor ~ .save-bar--form {
-      max-width: min(
-        var(--size-settings-column),
-        max(100% - var(--space-6) - var(--size-settings-preview), (100% - var(--space-6)) / 2)
-      );
-    }
-  }
-
   .report-editor__form {
     display: flex;
     flex-direction: column;
