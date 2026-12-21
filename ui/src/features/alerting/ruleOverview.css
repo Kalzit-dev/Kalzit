@@ -75,6 +75,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A number stays on one line ("161.27", not "161." over "27"); error texts still wrap. */
+  .rule-overview__value--number {
+    white-space: nowrap;
+  }
+
   /* The strip takes what its column has left, at least enough to read the 24 hours in it. */
   .rule-overview__strip {
     min-inline-size: var(--size-strip-min);
