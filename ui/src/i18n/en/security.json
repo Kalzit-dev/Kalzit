@@ -194,7 +194,6 @@
   "security.signIns.reason.unmapped": "No matching group",
   "security.signIns.reason.provider": "Refused at the provider’s sign-in",
   "security.signIns.adminShow": "Recent sign-ins",
-  "security.signIns.adminShowNamed": "Recent sign-ins: {name}",
   "security.signIns.adminTitle": "Recent sign-ins of {name}",
   "security.signIns.adminLead": "Sign-ins and refused attempts, newest first. They are kept as long as the audit log.",
   "security.signIn.otherAccount": "Other account"

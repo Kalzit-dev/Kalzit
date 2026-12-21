@@ -92,6 +92,16 @@
     }
   }
 
+  /*
+   * The cell of a cut row and its select (Tabs.tsx, TabsFit): one block for the layout around it,
+   * so a column with gaps puts one gap before the select, not a second one for the hidden row.
+   */
+  .tabs-fit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
   /* The select a cut row of tabs becomes: the grid stretches it to the row's whole width. */
   .tabs-select {
     display: grid;

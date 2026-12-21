@@ -194,7 +194,6 @@
   "security.signIns.reason.unmapped": "Keine passende Gruppe",
   "security.signIns.reason.provider": "Bei der Anmeldung über den Anbieter abgelehnt",
   "security.signIns.adminShow": "Letzte Anmeldungen",
-  "security.signIns.adminShowNamed": "Letzte Anmeldungen: {name}",
   "security.signIns.adminTitle": "Letzte Anmeldungen von {name}",
   "security.signIns.adminLead": "Anmeldungen und abgelehnte Versuche, die neuesten zuerst. Kalzit bewahrt sie so lange auf wie das Audit-Log.",
   "security.signIn.otherAccount": "Anderes Konto"

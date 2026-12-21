@@ -247,6 +247,10 @@ describe("Tabs on a phone (phone audit D1)", () => {
     const select = screen.getByRole("combobox", { name: "Parts" });
     expect(select.textContent).toContain("One");
     expect(document.querySelector(".tabs")?.hasAttribute("data-collapsed")).toBe(true);
+    // The hidden row and the select are one block of the layout around them (one gap, not two).
+    const fit = document.querySelector(".tabs-fit");
+    expect(fit?.contains(document.querySelector(".tabs"))).toBe(true);
+    expect(fit?.contains(select)).toBe(true);
     // A choice in the select is a choice of tab: its panel shows.
     chooseOption(select, "Three");
     expect(screen.getByText("Panel three")).toBeTruthy();
@@ -255,6 +259,7 @@ describe("Tabs on a phone (phone audit D1)", () => {
     resized();
     expect(screen.queryByRole("combobox", { name: "Parts" })).toBeNull();
     expect(document.querySelector(".tabs")?.hasAttribute("data-collapsed")).toBe(false);
+    expect(document.querySelector(".tabs-fit")).toBeNull();
     expect(screen.getByRole("tab", { name: "Three" }).getAttribute("aria-selected")).toBe("true");
   });
 

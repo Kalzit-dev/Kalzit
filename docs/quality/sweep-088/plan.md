@@ -56,7 +56,7 @@ Principles for every detector below:
 | Unit and component | Vitest, about 8,900 tests in 374 files, React Testing Library | `ui/src/**/*.test.tsx` | gate |
 | Lint, types, i18n | Biome, `tsc`, translation split check, glossary terms, raw-control guard (#611) | `ui/scripts/`, `ui/package.json` | gate |
 | Bundle budget | start and total size budgets | `npm run budget` | gate |
-| e2e | 95 Playwright specs, Chromium, Firefox and WebKit for engine checks | `ui/e2e/*.spec.ts`, `ui/e2e/playwright.config.ts` | `@smoke` (30 tests) in the gate, all in full |
+| e2e | 95 Playwright specs, Chromium, Firefox and WebKit for engine checks | `ui/e2e/*.spec.ts`, `ui/e2e/playwright.config.ts` | `@smoke` (102 tests on 2026-12-21) in the gate, all in full |
 | Glitch sentinels | layout shift, long frame, focus lost, scroll jump, error toast, duplicate request, on every e2e test, report-only with `KNOWN_GLITCHES` | `ui/e2e/support/glitches.ts`, `glitch-policy.ts`, `docs/quality/ui/sentinels.md` | every e2e run |
 | Layout relations | header actions wrapped, row height and overlap, one-line wraps, popup outside viewport or away from trigger; 62 pages x 360/768/1280/2560 x light/dark | `ui/e2e/layout-rules.spec.ts`, `support/layout-rules.ts`, `layout-rules.known.json` | 5 pages in the gate, rest full |
 | Accessibility | axe (WCAG 2.0-2.2 A/AA, best practice), serious and critical fail; main pages in light/en and dark/de | `ui/e2e/a11y.spec.ts`, `support/axe.ts` | full |
