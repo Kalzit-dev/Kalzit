@@ -4,7 +4,7 @@ import { type Condition, isRange, type Reduce } from "./api";
 import { durationText, formatNumber, measureText } from "./ruleModel";
 
 /**
- * A rule as sentences (board Redesign089, frames 10 to 12): "Feuert, wenn der Mittelwert je Serie
+ * A rule as sentences (board Redesign089, frames 10 to 12): "Feuert, wenn der Mittelwert je Reihe
  * größer als 400 ist und das 5 Minuten anhält." and "Geprüft alle 30 Sekunden über einen Zeitraum
  * von 10 Minuten aus Sales (SQLite); gemeldet wird sofort." The sentences and their parts are
  * texts of the catalog, each language with its own word order; `fill` (lib/sentence.tsx) sets the
@@ -16,7 +16,7 @@ export const RULE_SENTENCE_STRONG = ["what", "condition", "for"] as const;
 /** The parts the second sentence sets in bold. */
 export const CHECK_SENTENCE_STRONG = ["interval", "range", "source", "notify"] as const;
 
-/** What the rule looks at, with its article: "der Mittelwert je Serie", "die Anzahl der Dokumente". */
+/** What the rule looks at, with its article: "der Mittelwert je Reihe", "die Anzahl der Dokumente". */
 export function whatText(t: Translate, reduce: Reduce, language: string): string {
   if (reduce.shape === "frame") {
     return t("alerting.sentence.frame", { fn: t(`alerting.sentence.fn.${reduce.function}`) });
@@ -106,7 +106,7 @@ export function checkSentence(t: Translate, input: CheckSentenceInput): string {
   return fillText(template, values);
 }
 
-/** What the rule looks at in the list, without an article: "Mittelwert je Serie". */
+/** What the rule looks at in the list, without an article: "Mittelwert je Reihe". */
 function listWhat(t: Translate, reduce: Reduce, language: string): string {
   if (reduce.shape === "frame") {
     return t("alerting.list.frame", { fn: t(`alerting.list.fn.${reduce.function}`) });
@@ -124,7 +124,7 @@ function listWhat(t: Translate, reduce: Reduce, language: string): string {
 
 /**
  * A rule as the short sentence under its name in the list (board Redesign089, frame 10):
- * "Mittelwert je Serie größer als 400, 5 Minuten lang". The source follows it in the row.
+ * "Mittelwert je Reihe größer als 400, 5 Minuten lang". The source follows it in the row.
  */
 export function listSentence(t: Translate, language: string, input: RuleSentenceInput): string {
   const values = {

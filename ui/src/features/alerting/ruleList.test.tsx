@@ -97,7 +97,7 @@ describe("the rule as a short sentence (board Redesign089, frame 10)", () => {
     ).toBe("Largest value of $.queue.depth greater than 200");
     const de = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
       translate("de", key, params ?? {});
-    expect(listSentence(de, "de", RULE)).toBe("Mittelwert je Serie größer als 400, 5 Minuten lang");
+    expect(listSentence(de, "de", RULE)).toBe("Mittelwert je Reihe größer als 400, 5 Minuten lang");
   });
 
   it("takes the state's since from the list, and a pending rule's end from its wait", () => {

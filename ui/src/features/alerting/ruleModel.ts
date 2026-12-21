@@ -734,7 +734,7 @@ export function conditionText(t: Translate, condition: Condition, language: stri
   return `${SYMBOLS[condition.op]} ${formatNumber(condition.value, language)}`;
 }
 
-/** "max je Serie", "Anzahl Dokumente", "max von $.queue.depth", "Anzahl Pfade". */
+/** "max je Reihe", "Anzahl Dokumente", "max von $.queue.depth", "Anzahl Pfade". */
 export function reduceText(t: Translate, reduce: Reduce, language?: string): string {
   if (reduce.shape === "frame") {
     return t("alerting.reduce.frameText", { fn: reduce.function });

@@ -1119,7 +1119,7 @@ export interface TestResult {
   certificate: CertificateOffer | null;
 }
 
-/** Sends the sample message ("Testsenden"); at most 5 a minute per contact point. */
+/** Sends the sample message ("Test senden"); at most 5 a minute per contact point. */
 export async function testContactPoint(orgId: string, id: string): Promise<TestResult> {
   return parseTestResult(await send("POST", path(orgId, "contact-points", id, "test")));
 }
