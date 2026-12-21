@@ -26,8 +26,8 @@ import {
   SETUP_STEPS,
   shotName,
   slug,
-  takesScreen,
   THEMES,
+  takesScreen,
   WIDTHS,
 } from "./variants";
 
