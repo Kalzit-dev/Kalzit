@@ -289,13 +289,11 @@ function OrgPage({ orgId, tab }: { orgId: string; tab: OrgTab }) {
       title="admin.orgs.title"
       heading={data?.name}
       back={back}
-      // While the organization loads, its lead line and tab row hold their place, so the page
-      // does not move down once they arrive.
-      leadText={lead ?? (detail.isPending ? "\u00a0" : undefined)}
+      leadText={lead}
       actions={actions}
       allowed={allowedWhen(access, access.isServerAdmin)}
       tabs={
-        data === undefined && !detail.isPending ? undefined : (
+        data === undefined ? undefined : (
           <Tabs
             label={t("admin.orgPage.tabs")}
             idBase={tabsId}
@@ -307,7 +305,7 @@ function OrgPage({ orgId, tab }: { orgId: string; tab: OrgTab }) {
       }
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      {data === undefined && !detail.isPending ? (
+      {data === undefined ? (
         body
       ) : (
         <TabPanel idBase={tabsId} value={shown}>

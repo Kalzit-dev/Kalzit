@@ -176,7 +176,13 @@ function AddPopover({
     const onResize = () => {
       if (window.innerWidth !== width) {
         width = window.innerWidth;
-        onClose(null);
+        // Closed with the focus inside, it goes back where it came from instead of to the page.
+        const opener = openerRef.current;
+        const back =
+          opener !== null && opener !== document.body && opener.isConnected
+            ? opener
+            : anchor.current;
+        onClose(ref.current?.contains(document.activeElement) === true ? back : null);
       } else {
         placePopover(anchor.current, ref.current);
       }

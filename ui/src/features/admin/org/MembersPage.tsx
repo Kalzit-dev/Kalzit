@@ -1,10 +1,9 @@
-import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { meQuery } from "../../../api/auth";
 import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
-import { listPendingRegistrations, registrationsKey } from "../../../auth/registrationApi";
 import { trimWhitespace } from "../../../auth/validation";
 import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
@@ -117,25 +116,6 @@ export function MembersPage() {
     (cursor) => listMembers(orgId, cursor),
     canRead,
   );
-  // The registration requests and pending invitations stand above the member list. The list waits
-  // until both have answered (and the requests' code is there), so it does not move down when
-  // they arrive.
-  const requests = useQuery({
-    queryKey: registrationsKey,
-    queryFn: listPendingRegistrations,
-    enabled: access.isServerAdmin,
-  });
-  const [requestsCode, setRequestsCode] = useState(REQUESTS.loaded !== undefined);
-  useEffect(() => {
-    if (!access.isServerAdmin || requestsCode) return;
-    const done = () => setRequestsCode(true);
-    void REQUESTS.load().then(done, done);
-  }, [access.isServerAdmin, requestsCode]);
-  const invitesFetching = useIsFetching({ queryKey: invitationKeys.list(orgId), exact: true }) > 0;
-  const invitesKnown = queryClient.getQueryData(invitationKeys.list(orgId)) !== undefined;
-  const aboveWaits =
-    (access.isServerAdmin && (requests.isPending || !requestsCode)) ||
-    (canInvite && invitesFetching && !invitesKnown);
   const notice = useNotice();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Member | null>(null);
@@ -328,7 +308,7 @@ export function MembersPage() {
       <Notice notice={notice.notice} onDismiss={notice.clear} />
       {access.isServerAdmin ? <LazyPiece source={REQUESTS} props={{ orgId }} /> : null}
       {canInvite ? <PendingInvitations orgId={orgId} onLinks={setLinks} /> : null}
-      {list.items === undefined || aboveWaits ? (
+      {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
         // The list's filter sits in its card's title line (board Access084, frame 13), never as

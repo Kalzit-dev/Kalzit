@@ -275,9 +275,7 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
         </>
       }
     >
-      {/* The cards wait for the settings too: the channel, daily check and window they show
-          came in later and moved the cards below them. */}
-      {data === undefined || settings.isPending ? (
+      {data === undefined ? (
         <LoadState error={status.error} onRetry={() => void status.refetch()} />
       ) : (
         <div className="updates">

@@ -293,8 +293,6 @@ export function useCheckedWays(
     queryKey: [...policyKeys.list(orgId), "route", rule?.id ?? ""],
     queryFn: ({ signal }) => checkRoutes(orgId, { ruleId: rule?.id ?? "" }, signal),
     enabled: rule !== undefined && orgId !== "",
-    // As the typed check: a second look within seconds (the page drawn again) asks no second time.
-    staleTime: 10_000,
   });
   const ruleEmpty = byRule.data !== undefined && byRule.data.items.length === 0;
   const labels =

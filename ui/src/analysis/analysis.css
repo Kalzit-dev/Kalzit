@@ -449,16 +449,10 @@
     padding-block-end: var(--space-1);
   }
 
-  /*
-   * One line: the key cap's font arrives after the dialog opens, and a hint that wrapped then
-   * made the footer, and with it the centred dialog, taller a moment later. The hint is short
-   * and left out on touch screens, where the dialog is narrow.
-   */
   .step-catalog__keys {
     margin-inline-end: auto;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
-    white-space: nowrap;
   }
 
   /* Narrow: the preview goes under the list. */

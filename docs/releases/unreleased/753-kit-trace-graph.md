@@ -8,6 +8,5 @@
 - The report preview says so when the browser shows no PDF on the page, and points to opening or downloading it.
 - Long paths in the graph's path list and the document schema wrap or cut cleanly.
 - Long plugin names in the data source list are cut instead of pushing the row wider.
-- The About, organization, members and updates pages no longer jump while they load.
-- After choosing an entry in the dashboard's Add list, the focus stays on Add instead of being lost.
-- The policy route check is asked once instead of twice.
+- The About page jumps less while it loads.
+- When the dashboard's Add list closes after a choice or a change of the window's width, the focus goes back to Add instead of being lost.
