@@ -166,9 +166,7 @@ export function AlertingSourceSection({
             </Link>
           )}
         </p>
-        {current.enabled && current.rules > 0 ? (
-          <p className="alert-note">{revokeHint}</p>
-        ) : null}
+        {current.enabled && current.rules > 0 ? <p className="alert-note">{revokeHint}</p> : null}
         {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
     </section>
