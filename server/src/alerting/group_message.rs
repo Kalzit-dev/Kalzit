@@ -81,7 +81,8 @@ pub struct Alert {
 pub struct GroupLinks {
     /// "Stummschalten" with the group's labels as matchers.
     pub silence: Option<String>,
-    /// The rule list.
+    /// Alerting's start page (`{public}/alerting`), the "Alle anzeigen" link when alerts were
+    /// left out of the message.
     pub alerts: Option<String>,
 }
 
