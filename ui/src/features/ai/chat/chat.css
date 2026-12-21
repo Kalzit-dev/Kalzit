@@ -955,6 +955,11 @@
       padding-block-end: var(--space-4);
     }
 
+    /* The top bar keeps its height: a long side pane grows the page, it never squeezes the bar. */
+    .shell__main:has(.ask) > .shell__header {
+      flex: none;
+    }
+
     .shell__content:has(.ask) {
       display: flex;
       flex: 1 0 auto;

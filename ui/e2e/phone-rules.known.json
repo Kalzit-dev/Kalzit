@@ -210,13 +210,6 @@
     "reason": "seed 2026-12-18 (M-20); 2 px x 2 px (\"Skip to content\"), under 24 x 24 px (light)"
   },
   {
-    "page": "help: installation",
-    "width": 360,
-    "rule": "table-sideways",
-    "element": "li > table",
-    "reason": "seed 2026-12-18 (M-6); 387 px wide in a 360 px frame, not marked as a data grid (light)"
-  },
-  {
     "page": "local sign in",
     "width": 360,
     "rule": "tap-target",

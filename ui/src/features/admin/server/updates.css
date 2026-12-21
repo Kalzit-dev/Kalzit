@@ -164,20 +164,11 @@
 
   /* Release and the checks beside it */
 
-  /*
-   * The cards of a row share its height, so no blank strip stands below the shorter one (final
-   * UI run FR-76); "up to date" stands in the middle of its card.
-   */
   .updates__row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 24rem;
-    align-items: stretch;
+    align-items: start;
     gap: var(--space-4);
-  }
-
-  .updates-release--empty {
-    display: grid;
-    align-content: center;
   }
 
   .updates__side {

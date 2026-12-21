@@ -233,6 +233,17 @@
     cursor: pointer;
   }
 
+  /*
+   * On a phone every result is a finger's height: a section found by its keywords has one line
+   * only (final UI run FR-77).
+   */
+  @media (width < 48rem) {
+    .settings-search__result {
+      min-height: var(--size-touch-target);
+      align-content: center;
+    }
+  }
+
   .settings-search__result[aria-selected="true"],
   .settings-search__result:hover {
     background: var(--bg-hover);
