@@ -220,7 +220,11 @@ test("an admin watches the communities of a graph with a step and a measure", {
   await selectOption(page.getByLabel(t("alerting.editor.source"), { exact: true }), sourceName);
   await fillQuery(page, "MATCH (n) OPTIONAL MATCH (n)-[r]->(m) RETURN n, r, m");
   await page.keyboard.press("Escape");
-  await page.getByRole("radio", { name: "graph", exact: true }).click();
+  // The shape follows the source and the query's answer, not a choice (board Redesign089, D11):
+  // a Neo4j query yields a graph.
+  await expect(
+    page.getByText(t("alerting.editor.yields", { what: t("alerting.editor.shapeWord.graph") })),
+  ).toBeVisible();
   const steps = page.getByRole("region", { name: t("analysis.steps.title"), exact: true });
   await expect(steps).toBeVisible();
 
