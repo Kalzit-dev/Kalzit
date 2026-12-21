@@ -4,7 +4,7 @@
 
 Alerting behält eine Abfrage für dich im Auge. Eine Regel führt eine gespeicherte Abfrage nach
 Zeitplan aus, reduziert ihr Ergebnis auf eine Zahl und meldet, wenn eine Bedingung für diese Zahl
-erfüllt ist. Die Meldungen gehen an Kontaktpunkte (Mail, Webhook, Slack, Microsoft Teams), direkt
+erfüllt ist. Die Meldungen gehen an Kontaktpunkte (E-Mail, Webhook, Slack, Microsoft Teams), direkt
 oder über einen Baum von Richtlinien, der sie bündelt und eskaliert. Die HTTP-API steht in
 [docs/api/alerting.md](../../api/alerting.md) (auf Englisch).
 
@@ -47,7 +47,7 @@ Eine Regel hat drei Teile, alle als sichtbare Schritte im Editor, wie die Schrit
 [Explore](explore.md):
 
 - **Abfrage**: eine Datenquelle, die Abfrage in ihrer Sprache, optionale Schritte danach und ein
-  relativer Zeitraum wie „Letzte 10 Minuten“, der den Zeitfilter füllt. Variablen haben feste
+  relativer Zeitraum wie „10 Minuten zurück“, der den Zeitfilter füllt. Variablen haben feste
   Werte, die in der Regel gespeichert sind. Eine Regel hält eine eigene Kopie der Abfrage. Stammt
   sie aus einem Panel und ändert sich dessen Abfrage später, sagt der Editor das und bietet
   **Abfrage übernehmen** an.
@@ -85,8 +85,8 @@ In Schritt 2 wählst du die **Messgröße** und bei den meisten den Schritt, den
 | Anzahl je Label oder Typ | den Graphen; Labels und Typen aus dem Schema zählen auch mit 0 | Eine je Label oder Typ |
 | Anzahl Communities, Größte Community: Anzahl Knoten | einen Communities-Schritt | Eine je Regel |
 | Anzahl Zyklen, Brücken oder Artikulationspunkte | einen Schritt Zyklen, Brücken oder Artikulationspunkte | Eine je Regel |
-| Zahl an den Knoten (höchste, niedrigste, Mittel oder Summe) | jede Zahl, die ein Schritt an die Knoten schreibt, etwa Grad, PageRank, Kern oder Clustering | Eine je Regel |
-| Knoten über oder unter einer Schwelle | dieselben Zahlen | Eine je Regel |
+| Zahl an den Knoten (höchste, niedrigste, Mittelwert oder Summe) | jede Zahl, die ein Schritt an die Knoten schreibt, etwa Grad, PageRank, Kern oder Clustering | Eine je Regel |
+| Knoten über oder unter einem Schwellenwert | dieselben Zahlen | Eine je Regel |
 
 Hat die Liste keinen Schritt, den die Messgröße lesen kann, sagt der Editor das und bietet
 **Schritt einfügen** an; der fügt einen mit seinen Vorgaben hinzu. Knoten werden nie zu Labels
@@ -133,14 +133,14 @@ gerade steht, noch bevor etwas gespeichert ist.
 
 | Art | Was sie braucht | Hinweise |
 |---|---|---|
-| Mail | 1 bis 20 Empfänger und eine Sprache (Deutsch oder Englisch) | Braucht einen Mailserver (Verwaltung > Server > E-Mail) |
+| E-Mail | 1 bis 20 Empfänger und eine Sprache (Deutsch oder Englisch) | Braucht einen Mailserver (Verwaltung > Server > E-Mail) |
 | Webhook | Eine `http://`- oder `https://`-Adresse und eine Sprache | Signiert mit HMAC-SHA256 im Header `Kalzit-Signature`; das Geheimnis für die Signatur wird einmal angezeigt, nach dem Neuerzeugen gilt das alte 24 Stunden weiter; Empfänger sollten Zeitstempel älter als 5 Minuten ablehnen |
 | Slack | Die Webhook-URL des Kanals (nur `https://`) | Die URL ist das Geheimnis: verschlüsselt gespeichert, danach nur Host und Ende sichtbar |
 | Teams | Die URL eines Teams-Workflows, der beim Empfang einer Webhook-Anforderung postet | Wie Slack; gesendet als Adaptive Card |
 
 Adressen von Webhook, Slack und Teams durchlaufen dieselbe Ziel-Prüfung wie Datenquellen: private
 Netze sind erlaubt, Kalzit selbst und Metadatenadressen nie, Weiterleitungen werden nicht
-verfolgt; ist ein Ausgangs-Proxy eingestellt, geht es darüber. **Testsenden** (höchstens 5 je
+verfolgt; ist ein Ausgangs-Proxy eingestellt, geht es darüber. **Test senden** (höchstens 5 je
 Minute und Kontaktpunkt) sendet Beispielinhalt. Ein Kontaktpunkt lässt sich nicht löschen, solange
 Regeln oder Richtlinien ihn verwenden.
 
@@ -148,8 +148,8 @@ Ein Empfänger im Intranet mit selbstsigniertem Zertifikat: Webhook, Slack, Team
 **Zertifikat nicht prüfen** (standardmäßig aus). Die Meldung bleibt verschlüsselt, aber Kalzit
 prüft nicht, wer sie empfängt; das Formular warnt, solange der Schalter an ist, die Liste markiert
 den Kontaktpunkt mit **Zertifikat nicht geprüft**, und das Audit-Log hält Ein- und Ausschalten fest.
-Bei Slack und Teams gibst du zum Ändern die URL des Kanals erneut ein, bei Jira das Token. Mail hat keinen solchen
-Schalter: sie geht über die Mail-Einstellungen des Servers. Der Schalter braucht eine
+Bei Slack und Teams gibst du zum Ändern die URL des Kanals erneut ein, bei Jira das Token. E-Mail hat keinen solchen
+Schalter: sie geht über die E-Mail-Einstellungen des Servers. Der Schalter braucht eine
 `https://`-Adresse. Über einen `https://`-Proxy wirkt der Schalter nur auf den Empfänger: Das
 Zertifikat und den Fingerabdruck des Proxys prüft Kalzit weiter.
 
