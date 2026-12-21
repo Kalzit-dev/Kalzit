@@ -520,7 +520,7 @@
     max-width: 100%;
   }
 
-  .settings-unit > .settings-input {
+  .settings-input--unit {
     flex: 1 1 auto;
     width: 0;
   }
