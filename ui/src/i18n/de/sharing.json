@@ -207,7 +207,7 @@
   "sharing.viewer.fixed": "fest vorgegeben",
   "sharing.viewer.all": "Alle",
   "sharing.viewer.range": "Zeitraum",
-  "sharing.viewer.last": "Letzte {duration}",
+  "sharing.viewer.last": "{duration} zurück",
   "sharing.viewer.current": "aktuell",
   "sharing.viewer.outside": "außerhalb des Fensters",
   "sharing.viewer.own": "Eigener Zeitraum",

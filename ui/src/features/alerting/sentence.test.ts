@@ -15,7 +15,7 @@ describe("a rule as a sentence", () => {
         condition: { op: "gt", value: 400 },
         forSecs: 300,
       }),
-    ).toBe("Feuert, wenn der Mittelwert je Serie größer als 400 ist und das 5 Minuten anhält.");
+    ).toBe("Feuert, wenn der Mittelwert je Reihe größer als 400 ist und das 5 Minuten anhält.");
     expect(
       ruleSentence(en, "en", {
         reduce: { shape: "frame", function: "last" },

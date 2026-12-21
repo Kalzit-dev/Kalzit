@@ -270,7 +270,7 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
       await within(check).findByText(t("alerting.policyTree.firstOf", { count: 3 })),
     ).toBeTruthy();
     expect(within(check).getByText("region=nord")).toBeTruthy();
-    expect(de("alerting.policyTree.firstOf", { count: 3 })).toBe("Erste von 3 Instanzen.");
+    expect(de("alerting.policyTree.firstOf", { count: 3 })).toBe("Erste von 3 Alert-Instanzen.");
   });
 
   it("shows editors the tree to read, without the new policy and the row menus", async () => {
