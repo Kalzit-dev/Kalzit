@@ -60,7 +60,7 @@
    * standing a hair inside the card's edge.
    */
   @media (width < 48rem) {
-    .table-scroll:has(> .rule-overview__instances) {
+    .rule-overview__panel .table-scroll:has(> .rule-overview__instances) {
       margin: 0 var(--space-4) var(--space-4);
     }
   }
