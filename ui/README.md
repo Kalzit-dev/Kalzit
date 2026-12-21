@@ -55,20 +55,6 @@ src/
   test/               Test helpers: fake server, console guard, CSS reader, contrast math
 ```
 
-## Feature switches
-
-A screen rebuilt over several small pull requests stays behind the switch of its area until the
-area is done (board Redesign089, D19); the last step turns the area on and removes the switch
-together with the old screens. `src/lib/switches.ts` holds one switch per area (`reports`,
-`alerting`) and their state on main as a constant in the code, all off. Read one with
-`switchOn("reports")` where a route or page picks between the old and the new screen.
-
-To see the new screens in a browser, override the state there: in the console run
-`localStorage.setItem("kalzit.switches", "reports")` (a comma-separated list; `-reports` turns an
-area off) and reload. The e2e flows of a switched screen call `enableSwitches(page, "reports")`
-(`e2e/support/switches.ts`) before the first page loads. A switch only picks which screens the UI
-draws; it is no right, and the server checks every request the same way either way.
-
 ## Rules the tests enforce
 
 - Each area's catalog holds only keys starting with `<area>.`, no key sits in two files, and

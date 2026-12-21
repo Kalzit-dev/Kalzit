@@ -75,6 +75,7 @@
    * part that scrolls, clear of the system's bars.
    */
   @media (width < 48rem) {
+    /* Width and border only: an inset here would pull .drawer--bottom off the bottom edge. */
     .drawer {
       width: 100%;
       border: 0;
