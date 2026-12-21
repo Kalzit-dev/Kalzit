@@ -110,7 +110,9 @@ export function AnalysisViewPage() {
     body = <p className="loading">{t("common.loading")}</p>;
   }
   return (
+    // The whole width, as Explore: a saved analysis shows its graph or table result.
     <Page
+      width="full"
       title={analysis.data?.title ?? t("analyses.view.title")}
       {...(analysis.data?.model?.description === undefined
         ? {}

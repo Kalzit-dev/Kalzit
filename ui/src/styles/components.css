@@ -722,6 +722,17 @@
     padding: var(--space-page-top) var(--space-gutter) var(--space-page-bottom);
   }
 
+  /*
+   * While an editor's save bar stands at the lower edge (SaveBar placement "form"), the main
+   * area has no bottom padding: the sticky bar holds at the padding's edge, so without it the
+   * bar rests on the window's edge with nothing of the page below it (final UI run FR-3).
+   */
+  @media (width >= 48rem) {
+    .shell__main:has(.save-bar--form) {
+      padding-block-end: 0;
+    }
+  }
+
   /* The page keeps the second column while the sidebar floats out of the grid (peek, focus mode). */
   .shell[data-layout="rail"] > .shell__main,
   .shell[data-layout="hidden"] > .shell__main {

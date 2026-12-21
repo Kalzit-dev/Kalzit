@@ -387,6 +387,45 @@ test("a new rule has the bar from the start with “Regel anlegen”", async ({ 
   await expect(page.getByRole("switch", { name: t("alerting.editor.active") })).toHaveCount(0);
 });
 
+// Final UI run FR-3: on a wide screen the bar is as wide as the form's column and rests whole on
+// the window's lower edge, at the top of a long form and halfway down it.
+for (const [width, height] of [
+  [1280, 720],
+  [2560, 1440],
+] as const) {
+  test.describe(`the rule editor's bar at ${width} px`, () => {
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
+
+    test("rests whole on the window's edge, as wide as its form", async ({ page }) => {
+      await optedInSource(unique("Alerting Breit"));
+      await signInOwner(page);
+      await page.goto("/alerting/rules/new");
+      const bar = page.getByRole("region", { name: t("common.saveBar.label") });
+      await expect(bar).toBeVisible();
+      const main = page.locator(".shell__main");
+      for (const share of [0, 0.5]) {
+        await main.evaluate((element, at) => {
+          element.scrollTop = (element.scrollHeight - element.clientHeight) * at;
+        }, share);
+        await expect
+          .poll(async () => {
+            const box = await bar.boundingBox();
+            return box === null ? null : Math.round(box.y + box.height);
+          })
+          .toBe(height);
+        const box = await bar.boundingBox();
+        expect(box?.y ?? -1).toBeGreaterThan(0);
+      }
+      // The form is longer than the window, so the halfway step above scrolled the page.
+      expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      const form = await page.locator(".rule-editor__form").boundingBox();
+      const box = await bar.boundingBox();
+      expect(Math.abs((box?.width ?? 0) - (form?.width ?? -10))).toBeLessThanOrEqual(1);
+      expect(Math.abs((box?.x ?? 0) - (form?.x ?? -10))).toBeLessThanOrEqual(1);
+    });
+  });
+}
+
 for (const width of [360, 390]) {
   test.describe(`the rule editor at ${width} px`, () => {
     test.use({

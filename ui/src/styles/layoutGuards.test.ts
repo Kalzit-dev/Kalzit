@@ -113,12 +113,10 @@ describe("layout guards", () => {
     // The side pane grows with its content and the page scrolls it (final UI run FR-57, which
     // replaces GS-13's main area without a scroll); the conversation holds below the top bar,
     // a window high, so the composer stays in view while the page scrolls.
-    expect(
-      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height/),
-    ).toEqual([]);
-    expect(
-      value("features/ai/chat/chat.css", ".ask-context", "overflow-y", /not \(max-width: 64rem\)/),
-    ).toEqual([]);
+    for (const property of ["overflow", "overflow-y"]) {
+      expect(value("features/ai/chat/chat.css", ".shell__main:has(.ask)", property)).toEqual([]);
+      expect(value("features/ai/chat/chat.css", ".ask-context", property)).toEqual([]);
+    }
     const main = (property: string) =>
       value("features/ai/chat/chat.css", ".ask__main", property, /not \(max-width: 64rem\)/);
     expect(main("position")).toContain("sticky");

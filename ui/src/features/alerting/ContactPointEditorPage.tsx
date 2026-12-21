@@ -752,6 +752,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
         <FormAlert>{errorAt("form")}</FormAlert>
       </div>
       <SaveBar
+        placement="form"
         changes={changes.map((part) => t(PART_LABELS[part]))}
         always={point === null}
         saving={save.isPending}

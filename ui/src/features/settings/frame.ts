@@ -157,9 +157,9 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     group: ORG_OPERATIONS,
     label: "usage.title",
     width: "list",
-    // Listed for server administrators too, like the audit log: the page they open here is the
-    // organization's, so the list has its entry (final UI run FR-64). Server > Usage covers
-    // every organization.
+    // Listed for server administrators too (final UI run FR-64), so the page opened from the
+    // organization has its entry. For them it is the same page as Server > Usage, with the
+    // organization picker for every organization; it starts at the current organization.
     visible: inOrg((p) => p.has("audit:read") || p.isServerAdmin),
   },
   {

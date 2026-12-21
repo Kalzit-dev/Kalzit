@@ -1103,39 +1103,6 @@ function RuleEditor({
           <Card title={t("alerting.editor.q.where")} titleAs="h2" padded>
             <div className="rule-editor__fields">{notifyFields}</div>
           </Card>
-          {/* In the form's column: on a wide screen the bar is as wide as its form. */}
-          {readOnly ? null : (
-            <SaveBar
-              changes={changes.map((part) => t(PART_LABELS[part]))}
-              // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
-              always={stored === undefined || phone}
-              extra={
-                phone ? (
-                  <Button
-                    aria-disabled={source === undefined || undefined}
-                    onClick={() => source !== undefined && setSheet(true)}
-                  >
-                    {t("alerting.preview.run")}
-                  </Button>
-                ) : undefined
-              }
-              extraOnPhone
-              saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
-              saving={save.isPending}
-              onSave={() => !save.isPending && submit()}
-              // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
-              onDiscard={
-                stored === undefined || phone
-                  ? undefined
-                  : () => {
-                      setDraft(initial);
-                      setShown({});
-                      setConflict(null);
-                      save.reset();
-                    }
-              }
-            />
-          )}
         </div>
         {phone ? null : preview}
       </div>
@@ -1144,6 +1111,39 @@ function RuleEditor({
           {preview}
         </Drawer>
       ) : null}
+      {readOnly ? null : (
+        <SaveBar
+          placement="form"
+          changes={changes.map((part) => t(PART_LABELS[part]))}
+          // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
+          always={stored === undefined || phone}
+          extra={
+            phone ? (
+              <Button
+                aria-disabled={source === undefined || undefined}
+                onClick={() => source !== undefined && setSheet(true)}
+              >
+                {t("alerting.preview.run")}
+              </Button>
+            ) : undefined
+          }
+          extraOnPhone
+          saveLabel={stored === undefined ? t("alerting.editor.create") : undefined}
+          saving={save.isPending}
+          onSave={() => !save.isPending && submit()}
+          // On a phone the bar holds two buttons, "Jetzt auswerten" and Save (frame 18).
+          onDiscard={
+            stored === undefined || phone
+              ? undefined
+              : () => {
+                  setDraft(initial);
+                  setShown({});
+                  setConflict(null);
+                  save.reset();
+                }
+          }
+        />
+      )}
       {leave.dialog}
     </Page>
   );

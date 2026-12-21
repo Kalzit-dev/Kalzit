@@ -462,10 +462,7 @@ function AskChat({
     sendError === null ? undefined : (aiErrorText(t, sendError) ?? t("ai.call.error.generic"));
 
   return (
-    <div
-      className={contextOpen ? "ask" : "ask ask--wide"}
-      data-scroll-nested="the conversation stays in view with its composer and scrolls on its own; the page scrolls the side pane"
-    >
+    <div className={contextOpen ? "ask" : "ask ask--wide"}>
       <Breadcrumbs
         // A new chat is the page "Ask" itself; a stored one stands below it by its title.
         crumbs={
@@ -485,6 +482,7 @@ function AskChat({
       />
       <section
         className="ask__main"
+        data-scroll-nested="the conversation stays in view with its composer and scrolls on its own; the page scrolls the side pane"
         aria-label={t("ai.chat.conversation")}
         onKeyDown={onConversationKey}
       >
