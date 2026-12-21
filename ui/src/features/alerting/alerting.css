@@ -73,8 +73,18 @@
     line-height: var(--line-height);
   }
 
+  /*
+   * Text and one action: the action wraps below the text when both do not fit (360 px), instead
+   * of reaching past the note's edge.
+   */
   .alert-note--row {
+    flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .alert-note--row > span {
+    flex: 1 1 var(--size-notice-text-min);
+    min-width: 0;
   }
 
   .alert-row-actions {
@@ -229,6 +239,22 @@
     gap: var(--space-2);
     align-items: center;
     max-width: var(--size-column);
+  }
+
+  /*
+   * A phone: the history's filters stand one under the other, each across the width, instead of
+   * rows of controls of ragged widths.
+   */
+  @media (width < 48rem) {
+    .alert-toolbar > * {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+
+    .alert-search > * {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   }
 
   /* Tables. */
@@ -917,9 +943,25 @@
   }
 
   @media (max-width: 40rem) {
-    .alert-mrow,
     .alert-esc {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /*
+     * A condition stacks its key, operator and value; its remove button stays beside the key
+     * instead of on a line of its own under the three.
+     */
+    .alert-mrow {
+      grid-template-columns: minmax(0, 1fr) var(--control-height);
+    }
+
+    .alert-mrow > * {
+      grid-column: 1;
+    }
+
+    .alert-mrow > :last-child {
+      grid-row: 1;
+      grid-column: 2;
     }
   }
 
