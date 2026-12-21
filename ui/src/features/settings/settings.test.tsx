@@ -1080,6 +1080,17 @@ describe("numbers in settings", () => {
       expect(admin.orgSettings.find((s) => s.key === "graph.max_notes")?.value).toBe("inherit"),
     );
     expect(field.value).toBe("");
+    // The typed word "inherit" still does the same.
+    await user.type(field, "50{Enter}");
+    await waitFor(() =>
+      expect(admin.orgSettings.find((s) => s.key === "graph.max_notes")?.value).toBe(50),
+    );
+    await user.clear(field);
+    await user.type(field, "inherit{Enter}");
+    await waitFor(() =>
+      expect(admin.orgSettings.find((s) => s.key === "graph.max_notes")?.value).toBe("inherit"),
+    );
+    expect(field.value).toBe("");
   });
 
   it("shows a size in megabytes and keeps it in bytes", async () => {

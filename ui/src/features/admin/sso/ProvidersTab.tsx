@@ -3,9 +3,9 @@ import { type DragEvent, type KeyboardEvent, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
-import { CutText } from "../../../components/CutText";
 import { Icon } from "../../../components/Icon";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
+import { useEllipsisTitle } from "../../../components/useEllipsisTitle";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { matchesShortcut, shortcutProps, shortcutText } from "../../../shortcuts/registry";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
@@ -37,6 +37,21 @@ type Editing =
   | null;
 
 /** The short mark of a provider kind, as on the board ("OI" for OpenID Connect, "LD" for LDAP). */
+/** A provider's address on one line, cut at its column; whole in its title, never translated. */
+function ProviderAddress({ address }: { address: string }) {
+  const cut = useEllipsisTitle<HTMLSpanElement>(address);
+  return (
+    <span
+      ref={cut.ref}
+      className="sso-mono sso-muted truncate sso-provider__address"
+      title={cut.title}
+      translate="no"
+    >
+      {address}
+    </span>
+  );
+}
+
 function kindMark(kind: string): string {
   if (kind === "oidc") return "OI";
   if (kind === "saml") return "SA";
@@ -367,11 +382,7 @@ export function ProvidersTab({
                             </span>
                             <span className="sso-provider__text">
                               <span className="sso-provider__name">{provider.name}</span>
-                              {/* Cut to one line; the whole address in its title. */}
-                              <CutText
-                                text={provider.issuer}
-                                className="sso-mono sso-muted truncate sso-provider__address"
-                              />
+                              <ProviderAddress address={provider.issuer} />
                             </span>
                           </span>
                         </td>

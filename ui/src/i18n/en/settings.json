@@ -446,7 +446,7 @@
   "settings.section.quotas.lead": "How much each organization may have unless a server admin sets something else.",
   "settings.section.quotas.keywords": "quota limit members dashboards data sources service accounts tokens organizations",
   "settings.section.outbound.label": "Outbound connections",
-  "settings.section.outbound.lead": "Proxy profiles and which profile Kalzit’s services, data sources and contact points go out through.",
+  "settings.section.outbound.lead": "Proxy profiles and which profile Kalzit’s services, data sources and contact points go out through. Kalzit needs no proxy; Direct is enough.",
   "settings.section.outbound.keywords": "proxy socks socks5 no_proxy connect outbound exceptions profile routing http_proxy https_proxy winhttp",
   "settings.outbound.text": "The outbound proxy now lives under Outbound connections and proxies.",
   "settings.outbound.open": "Open outbound connections",

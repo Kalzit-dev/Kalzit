@@ -446,7 +446,7 @@
   "settings.section.quotas.lead": "Wie viel jede Organisation haben darf, wenn ein Server-Admin nichts anderes festlegt.",
   "settings.section.quotas.keywords": "kontingent quota grenze limit mitglieder dashboards datenquellen dienstkonten tokens organisationen",
   "settings.section.outbound.label": "Ausgehende Verbindungen",
-  "settings.section.outbound.lead": "Proxy-Profile und über welches Profil Kalzits Dienste, Datenquellen und Kontaktpunkte nach außen verbinden.",
+  "settings.section.outbound.lead": "Proxy-Profile und über welches Profil Kalzits Dienste, Datenquellen und Kontaktpunkte nach außen verbinden. Kalzit braucht keinen Proxy; „Direkt“ reicht.",
   "settings.section.outbound.keywords": "proxy socks socks5 no_proxy connect ausgehend ausnahmen profil zuordnung http_proxy https_proxy winhttp",
   "settings.outbound.text": "Der ausgehende Proxy steht jetzt unter „Ausgehende Verbindungen und Proxys“.",
   "settings.outbound.open": "Ausgehende Verbindungen öffnen",

@@ -335,13 +335,23 @@ function twelveHourNumeric(
   if (options.hour !== "2-digit") {
     return options;
   }
-  const { hourCycle } = new Intl.DateTimeFormat(layout, {
-    hour: "numeric",
-    hour12: options.hour12,
-    hourCycle: options.hourCycle,
-  }).resolvedOptions();
-  return hourCycle === "h11" || hourCycle === "h12" ? { ...options, hour: "numeric" } : options;
+  // One probe per layout and clock asked for, not one per formatter.
+  const key = `${layout}|${options.hour12 ?? ""}|${options.hourCycle ?? ""}`;
+  let twelve = TWELVE_HOUR.get(key);
+  if (twelve === undefined) {
+    const { hourCycle } = new Intl.DateTimeFormat(layout, {
+      hour: "numeric",
+      hour12: options.hour12,
+      hourCycle: options.hourCycle,
+    }).resolvedOptions();
+    twelve = hourCycle === "h11" || hourCycle === "h12";
+    TWELVE_HOUR.set(key, twelve);
+  }
+  return twelve ? { ...options, hour: "numeric" } : options;
 }
+
+/** Whether a layout with a given clock writes 12 hours, by layout and clock. */
+const TWELVE_HOUR = new Map<string, boolean>();
 
 /**
  * One date as `Date.toLocaleString` would write it (date and time, or what `options` ask for),

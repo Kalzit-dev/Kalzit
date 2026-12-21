@@ -154,6 +154,28 @@ export function LanguageRegionCard() {
     zones.unshift(zone);
   }
   const defaultFormat = regionalLabel(t, language, regionalDefault);
+  // Without an own choice the note names the default the option shows by its example; with one,
+  // it names the default and offers the way back.
+  const defaultNow =
+    org === undefined
+      ? t("shell.preferences.regionalDefaultNow", { format: defaultFormat })
+      : t("shell.preferences.regionalDefaultNowOrg", { org: org.name, format: defaultFormat });
+  const regionalNote =
+    data.regionalFormat === null ? (
+      defaultNow
+    ) : (
+      <>
+        {org === undefined
+          ? t("shell.preferences.regionalChanged", { format: defaultFormat })
+          : t("shell.preferences.regionalChangedOrg", {
+              org: org.name,
+              format: defaultFormat,
+            })}{" "}
+        <Button variant="link" size="small" onClick={() => apply({ regionalFormat: null })}>
+          {t("shell.preferences.reset")}
+        </Button>
+      </>
+    );
   return (
     <Card title={t("shell.preferences.languageRegion")} titleAs="h2">
       <LabelledRow
@@ -182,21 +204,7 @@ export function LanguageRegionCard() {
       <LabelledRow
         label={t("shell.preferences.regionalFormat")}
         hint={t("shell.preferences.regionalFormatHint")}
-        note={
-          data.regionalFormat === null ? undefined : (
-            <>
-              {org === undefined
-                ? t("shell.preferences.regionalChanged", { format: defaultFormat })
-                : t("shell.preferences.regionalChangedOrg", {
-                    org: org.name,
-                    format: defaultFormat,
-                  })}{" "}
-              <Button variant="link" size="small" onClick={() => apply({ regionalFormat: null })}>
-                {t("shell.preferences.reset")}
-              </Button>
-            </>
-          )
-        }
+        note={regionalNote}
         error={undefined}
       >
         {(labelled) => (
@@ -205,7 +213,7 @@ export function LanguageRegionCard() {
             value={data.regionalFormat ?? ""}
             busy={busy}
             options={[
-              // The default by its example only: its name is in the note, and a select cuts
+              // The default by its example only: the note below names it, and a select cuts
               // "Default (Browser (12/05/2026, 2:30 PM))".
               {
                 value: "",

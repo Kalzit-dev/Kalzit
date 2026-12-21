@@ -180,7 +180,8 @@ export async function loadedCatalog(page: Page): Promise<void> {
     if (route.request().method() !== "GET") return route.continue();
     const response = await route.fetch();
     const list = (await response.json()) as PluginList;
-    return route.fulfill({ response, json: { ...list, items: [...list.items, METERS] } });
+    const others = list.items.filter((item) => item.id !== METERS.id);
+    return route.fulfill({ response, json: { ...list, items: [...others, METERS] } });
   });
   const setting = <T>(value: T, version: number) => ({ value, version, editable: true });
   await answerGet<CatalogView>(page, /\/api\/admin\/plugin-catalog(\?|$)/, {

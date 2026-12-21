@@ -907,7 +907,7 @@
   "alerting.contactPage.target": "Target",
   "alerting.contactPage.usedBy": "Used by",
   "alerting.contactPage.kindFixed": "The kind is fixed once saved.",
-  "alerting.contactPage.secretSet": "A signing secret is set.",
+  "alerting.contactPage.secretSet": "A secret is set.",
   "alerting.contactPage.secretRenewed": "Renewed; the old one is valid until {at}.",
   "alerting.contactPage.test": "Test before saving",
   "alerting.contactPage.runTest": "Test",

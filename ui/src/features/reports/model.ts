@@ -269,11 +269,6 @@ export function instantOf(wall: Wall, zone: string): number {
 }
 
 /**
- * The next times a schedule runs after `now`, in the report's zone. A monthly day a month does
- * not have runs on its last day, as on the server. Cron expressions are not read here: the
- * server names their next run once the report is saved.
- */
-/**
  * Where the "Next runs" list starts: just before the server's next run while the schedule and its
  * zone are the stored ones, so the list, the report's header and the report list name the same
  * time; from `now` for a new or changed schedule.
@@ -286,6 +281,11 @@ export function upcomingFrom(stored: Report | undefined, draft: ReportDraft, now
   return same ? stored.nextRunAt - 1 : now;
 }
 
+/**
+ * The next times a schedule runs after `now`, in the report's zone. A monthly day a month does
+ * not have runs on its last day, as on the server. Cron expressions are not read here: the
+ * server names their next run once the report is saved.
+ */
 export function nextRuns(schedule: Schedule, zone: string, now: number, count = 3): number[] {
   if (schedule.kind === "cron") return [];
   const [hour, minute] = schedule.time.split(":").map(Number);

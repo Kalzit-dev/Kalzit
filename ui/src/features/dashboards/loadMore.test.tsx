@@ -118,7 +118,7 @@ describe("load more in a saved analysis", () => {
     await within(result).findByText(/Cut off at 1,000 documents/, undefined, { timeout: 4000 });
     const first = server.areas.analyses.runs.length;
     await user.click(within(result).getByRole("button", { name: "Load more documents" }));
-    expect(await within(result).findByText("1,200 documents.")).toBeTruthy();
+    expect(await within(result).findByText("1,200 documents")).toBeTruthy();
     // A viewer only continues the stored query: the analysis route with the set's cursor.
     const sent = server.areas.analyses.runs.slice(first);
     expect(sent).toHaveLength(1);
@@ -141,7 +141,7 @@ describe("load more in a saved analysis", () => {
     const result = await screen.findByRole("region", { name: "Result" }, { timeout: 4000 });
     await within(result).findByText(/Cut off at 1,000 documents/, undefined, { timeout: 4000 });
     await user.click(within(result).getByRole("button", { name: "Load more documents" }));
-    await within(result).findByText("1,200 documents.");
+    await within(result).findByText("1,200 documents");
     await user.click(screen.getByRole("button", { name: "Run again" }));
     await waitFor(() =>
       expect(within(result).getByText(/Cut off at 1,000 documents/)).toBeTruthy(),
