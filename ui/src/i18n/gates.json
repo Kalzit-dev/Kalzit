@@ -17,7 +17,7 @@
     "settings",
     "toolbar"
   ],
-  "features/admin/org/Registrations.tsx": ["admin", "core", "serverAdmin", "sso"],
+  "features/admin/org/Registrations.tsx": ["admin", "core", "serverAdmin"],
   "features/admin/org/RoleEditorPage.tsx": ["admin", "core"],
   "features/admin/org/RolesPage.tsx": ["admin", "core"],
   "features/admin/org/ServiceAccountsPage.tsx": ["admin", "core", "serverAdmin", "toolbar"],
