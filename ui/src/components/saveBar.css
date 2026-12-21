@@ -108,9 +108,13 @@
 
   /*
    * The action bar (ActionBar) on a phone: at the window's lower edge also on a page shorter than
-   * the window, where a sticky bar would stop right under the content, mid-screen. The page keeps
-   * room below its content so the bar never covers the last line.
+   * the window, where a sticky bar would stop right under the content, mid-screen. The room
+   * before it keeps the page's last line clear of it.
    */
+  .save-bar__room {
+    display: none;
+  }
+
   @media (width < 48rem) {
     .save-bar--actions:not(.save-bar--inline) {
       position: fixed;
@@ -119,8 +123,9 @@
       margin: 0;
     }
 
-    .page:has(> .save-bar--actions:not(.save-bar--inline)) {
-      padding-block-end: calc(var(--size-touch-target) + var(--space-2) * 2 + var(--space-4));
+    .save-bar__room {
+      display: block;
+      block-size: calc(var(--size-touch-target) + var(--space-2) * 2);
     }
   }
 

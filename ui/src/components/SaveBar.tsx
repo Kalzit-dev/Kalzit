@@ -115,16 +115,20 @@ export function ActionBar({
   placement?: "edge" | "inline" | undefined;
   children: ReactNode;
 }) {
+  if (placement === "inline") {
+    return (
+      <section className="save-bar save-bar--actions save-bar--inline" aria-label={label}>
+        <div className="save-bar__actions">{children}</div>
+      </section>
+    );
+  }
   return (
-    <section
-      className={
-        placement === "inline"
-          ? "save-bar save-bar--actions save-bar--inline"
-          : "save-bar save-bar--actions"
-      }
-      aria-label={label}
-    >
-      <div className="save-bar__actions">{children}</div>
-    </section>
+    <>
+      {/* The bar's room at the page's end, which the fixed bar would cover otherwise. */}
+      <div className="save-bar__room" aria-hidden="true" />
+      <section className="save-bar save-bar--actions" aria-label={label}>
+        <div className="save-bar__actions">{children}</div>
+      </section>
+    </>
   );
 }

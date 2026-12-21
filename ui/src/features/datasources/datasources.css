@@ -58,28 +58,19 @@
   }
 
   /*
-   * A phone: Test connection, Open in Explore and the menu share one row across the width, the
-   * two buttons halves of it without their icons, instead of the menu alone on a line below.
+   * A phone: the buttons take the width one under the other, and the menu stands beside the
+   * first of them instead of alone on a line below.
    */
   @media (width < 48rem) {
     .ds-edit__actions {
       display: grid;
       flex: 1 1 100%;
-      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .ds-edit__actions > .button {
-      min-width: 0;
-      white-space: normal;
-    }
-
-    .ds-edit__actions > .button > .icon {
-      display: none;
-    }
-
-    /* The menu keeps its place at the row's end, also beside one button or none. */
     .ds-edit__actions > .toolbar-menu {
-      grid-column: 3;
+      grid-row: 1;
+      grid-column: 2;
     }
   }
 
