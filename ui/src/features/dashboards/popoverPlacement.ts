@@ -43,8 +43,7 @@ export function placePopover(button: HTMLElement | null, popover: HTMLElement | 
     tokenPx(popover, "--space-1"),
   );
   // Kiosk mode covers the whole window: there the window is the area.
-  const main =
-    button.closest(".dashboard--kiosk") === null ? button.closest(".shell__main") : null;
+  const main = button.closest(".dashboard--kiosk") === null ? button.closest(".shell__main") : null;
   const left = keepInArea(
     place.left,
     width,
