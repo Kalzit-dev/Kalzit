@@ -735,6 +735,25 @@ function PolicyEditor({
               })}
             </p>
           )}
+          {/* In the form's column: on a wide screen the bar is as wide as its form. */}
+          {!readOnly ? (
+            <SaveBar
+              changes={changes.map((part) => t(POLICY_PART_LABELS[part]))}
+              always={node === undefined}
+              saveLabel={node === undefined ? t("alerting.policies.create") : undefined}
+              saving={save.isPending}
+              onSave={submit}
+              onDiscard={
+                node === undefined
+                  ? undefined
+                  : () => {
+                      setDraft(base);
+                      setShown({});
+                      save.reset();
+                    }
+              }
+            />
+          ) : null}
         </div>
         <div className="alert-editor__side">
           <Summary node={node} above={above} draft={draft} points={points} />
@@ -755,24 +774,6 @@ function PolicyEditor({
       >
         {node === undefined ? null : deleteText(t, node)}
       </ConfirmDialog>
-      {!readOnly ? (
-        <SaveBar
-          changes={changes.map((part) => t(POLICY_PART_LABELS[part]))}
-          always={node === undefined}
-          saveLabel={node === undefined ? t("alerting.policies.create") : undefined}
-          saving={save.isPending}
-          onSave={submit}
-          onDiscard={
-            node === undefined
-              ? undefined
-              : () => {
-                  setDraft(base);
-                  setShown({});
-                  save.reset();
-                }
-          }
-        />
-      ) : null}
       {leave.dialog}
     </Page>
   );

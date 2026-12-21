@@ -1,9 +1,28 @@
 import { placeUnderButton, tokenPx } from "../../components/menuPlacement";
 
 /**
+ * A popover's left edge moved right so it starts inside the main area, not over the sidebar
+ * beside it (final UI run FR-55), as far as it then still fits in the window. `area` is the main
+ * area's box; without one, or where the popover is wider than the room right of it, it stays.
+ */
+export function keepInArea(
+  left: number,
+  width: number,
+  area: { left: number } | null,
+  viewWidth: number,
+  gutter: number,
+): number {
+  if (area === null) {
+    return left;
+  }
+  const start = area.left + gutter;
+  return left < start && start + width <= viewWidth - gutter ? start : left;
+}
+
+/**
  * Under the button, its right edge on the button's, moved sideways to stay inside the window (a
- * button near the left edge would push it out on the left); above the button when there is more
- * room there. On a phone across the width (toolbar.css).
+ * button near the left edge would push it out on the left) and the main area beside the sidebar;
+ * above the button when there is more room there. On a phone across the width (toolbar.css).
  */
 export function placePopover(button: HTMLElement | null, popover: HTMLElement | null) {
   if (button === null || popover === null) {
@@ -23,7 +42,17 @@ export function placePopover(button: HTMLElement | null, popover: HTMLElement | 
     tokenPx(popover, "--space-4"),
     tokenPx(popover, "--space-1"),
   );
-  popover.style.setProperty("--popover-left", `${place.left}px`);
+  // Kiosk mode covers the whole window: there the window is the area.
+  const main =
+    button.closest(".dashboard--kiosk") === null ? button.closest(".shell__main") : null;
+  const left = keepInArea(
+    place.left,
+    width,
+    main === null ? null : main.getBoundingClientRect(),
+    document.documentElement.clientWidth || window.innerWidth,
+    tokenPx(popover, "--space-4"),
+  );
+  popover.style.setProperty("--popover-left", `${left}px`);
   popover.style.setProperty("--popover-top", place.top === undefined ? "auto" : `${place.top}px`);
   popover.style.setProperty(
     "--popover-bottom",

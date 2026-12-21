@@ -34,7 +34,8 @@
    * One row (PanelEditor board): back, heading, then the time range and the actions at the end.
    * The heading keeps its words whole ("Panel bearbeiten" runs long in German); only the panel's
    * name after it is cut, and it takes no room of its own: the heading asks only for its words,
-   * so the end group moves below it, as one group, only where those do not fit beside it.
+   * so the end group moves below it, as one group, only where those do not fit beside it. It
+   * grows up to the width of a form column, not over a wide window (final UI run FR-4).
    */
   .panel-editor__title {
     display: flex;
@@ -43,6 +44,7 @@
     overflow: hidden;
     gap: var(--space-2);
     min-width: min-content;
+    max-width: var(--size-settings-column);
     margin: 0;
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-medium);

@@ -747,6 +747,26 @@ function ReportEditor({
           <Card title={t("reports.editor.formatMail")} titleAs="h2" padded>
             <div className="report-editor__fields">{formatFields}</div>
           </Card>
+          {/* In the form's column: on a wide screen the bar is as wide as its form. */}
+          {readOnly ? null : (
+            <SaveBar
+              changes={changes.map((part) => t(PART_LABELS[part]))}
+              always={stored === undefined}
+              saveLabel={stored === undefined ? t("reports.editor.create") : undefined}
+              saving={save.isPending}
+              onSave={() => !save.isPending && submit()}
+              onDiscard={
+                stored === undefined
+                  ? undefined
+                  : () => {
+                      keepDraft(draftKey, null);
+                      setDraft(initial);
+                      setShown({});
+                      save.reset();
+                    }
+              }
+            />
+          )}
         </fieldset>
         <aside className="report-editor__side" aria-label={t("reports.editor.arrives")}>
           <Card title={t("reports.editor.arrives")} titleAs="h2" padded>
@@ -808,25 +828,6 @@ function ReportEditor({
           </Card>
         </aside>
       </div>
-      {readOnly ? null : (
-        <SaveBar
-          changes={changes.map((part) => t(PART_LABELS[part]))}
-          always={stored === undefined}
-          saveLabel={stored === undefined ? t("reports.editor.create") : undefined}
-          saving={save.isPending}
-          onSave={() => !save.isPending && submit()}
-          onDiscard={
-            stored === undefined
-              ? undefined
-              : () => {
-                  keepDraft(draftKey, null);
-                  setDraft(initial);
-                  setShown({});
-                  save.reset();
-                }
-          }
-        />
-      )}
       {leave.dialog}
     </>
   );

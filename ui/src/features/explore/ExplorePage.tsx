@@ -280,7 +280,7 @@ export function ExplorePage() {
     );
   }
   return (
-    <Page title={t("explore.title")}>
+    <Page title={t("explore.title")} width="full">
       <ExploreCrumbs />
       {body}
     </Page>

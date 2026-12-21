@@ -465,10 +465,12 @@
     margin: 0;
   }
 
+  /* As wide as the conversation's text, not the whole column of a wide window (FR-4). */
   .ask-composer {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    max-width: var(--size-ask-text);
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -564,6 +566,12 @@
     width: 100%;
     justify-content: space-between;
     margin-bottom: var(--space-2);
+  }
+
+  /* The count beside the label is a number, not part of the capitals (FR-57: "0 of 5"). */
+  .ask-context__legend > .ask-result__note {
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   .ask-context__row {
@@ -934,8 +942,10 @@
   }
 
   /*
-   * Desktop: the page fills the window below the header, as on the board; the conversation and
-   * the side pane scroll on their own, so the composer always stays in view at the bottom.
+   * Desktop: the conversation fills the window below the header, as on the board, and scrolls on
+   * its own, so the composer always stays in view at the bottom: it holds below the top bar while
+   * the page scrolls. The side pane grows with its content instead of scrolling inside the page
+   * (final UI run FR-57): a longer pane makes the page scroll, and nothing in it is cut off.
    */
   @media not (max-width: 64rem) {
     .shell__main:has(.ask) {
@@ -945,33 +955,29 @@
       padding-block-end: var(--space-4);
     }
 
-    /*
-     * Where the window holds the page at its least height, the page fits it and the main area
-     * has nothing to scroll: it does not scroll at all, and a wheel over the side pane moves only
-     * the side pane. In a shorter window the main area scrolls the page again.
-     */
-    @media (min-height: 32rem) {
-      .shell__main:has(.ask) {
-        overflow: hidden;
-      }
-    }
-
     .shell__content:has(.ask) {
       display: flex;
-      flex: 1;
+      flex: 1 0 auto;
       flex-direction: column;
-      min-height: 0;
     }
 
     /* At least as tall as a result, so the conversation and the composer keep their room. */
     .ask {
-      flex: 1;
+      flex: 1 0 auto;
       min-height: var(--size-result);
     }
 
-    .ask__main,
-    .ask-context {
-      min-height: 0;
+    .ask__main {
+      position: sticky;
+      inset-block-start: calc(var(--top-bar-height, 0px) + var(--space-top-bar-after));
+      align-self: start;
+      height: calc(
+        100dvh -
+        var(--top-bar-height, 0px) -
+        var(--space-top-bar-after) -
+        var(--space-4)
+      );
+      min-height: var(--size-result);
       overflow-y: auto;
     }
 

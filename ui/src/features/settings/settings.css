@@ -185,6 +185,10 @@
     font: inherit;
   }
 
+  /*
+   * Over the section list it opens on the same raised surface as a menu, framed a step stronger:
+   * in the dark themes the list's card and a raised surface are close (final UI run FR-77).
+   */
   .settings-search__popup {
     position: absolute;
     z-index: var(--z-menu);
@@ -192,7 +196,7 @@
     right: 0;
     left: 0;
     padding: var(--space-1);
-    border: var(--border-width) solid var(--border);
+    border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg-raised);
     box-shadow: var(--shadow-menu);
@@ -257,10 +261,14 @@
     padding: var(--space-2);
   }
 
-  /* The space beside the list, with the column in its middle, on one axis for both widths. */
+  /*
+   * The space beside the list, with the column right next to it (owner decision of 2026-12-21,
+   * FR-5, in place of the centred column of 2026-11-24): on a wide screen the list and the
+   * capped column read as one group, and what is left stays empty on the right.
+   */
   .settings-main {
     display: grid;
-    justify-items: center;
+    justify-items: start;
     min-width: 0;
   }
 

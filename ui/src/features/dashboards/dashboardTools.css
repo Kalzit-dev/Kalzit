@@ -449,6 +449,11 @@
    * Dashboard settings as a page, after the settings page: the sections in a column on the left
    * that stays below the top bar, the section as a card on the right; a select on phones.
    */
+  /* The page column holds the section list and the content width beside it. */
+  .page.dash-settings {
+    max-width: calc(var(--size-settings-nav) + var(--space-6) + var(--content-max-width));
+  }
+
   .dash-settings__layout {
     display: grid;
     grid-template-columns: var(--size-settings-nav) minmax(0, var(--content-max-width));

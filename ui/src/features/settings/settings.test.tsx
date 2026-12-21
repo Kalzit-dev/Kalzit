@@ -204,6 +204,20 @@ describe("settings shell", () => {
     expect(search(index, "smtp")).toEqual([]);
     expect(search(index, "Tastenkürzel")[0]?.sectionId).toBe("shortcuts");
   });
+
+  it("finds a section by its keywords, but not every row of it", () => {
+    const access = {
+      permissions: { has: () => true, isServerAdmin: true, loaded: true },
+      orgId: "o1",
+    };
+    const found = search(buildIndex(SECTIONS, access), "sqlite", Number.POSITIVE_INFINITY);
+    expect(found.some((entry) => entry.sectionId === "datasources" && entry.rowId === "")).toBe(
+      true,
+    );
+    expect(
+      found.find((entry) => entry.title === "admin.settings.datasources.max_rows.label"),
+    ).toBeUndefined();
+  });
 });
 
 describe("server settings rows", () => {

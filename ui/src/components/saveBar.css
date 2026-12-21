@@ -46,6 +46,21 @@
   }
 
   /*
+   * Wide screens (final UI run FR-3): the bar is as wide as the form column it saves, never wider
+   * (editors place it in that column), and it rests on the window's lower edge: the negative
+   * inset reaches through the main area's bottom padding, so no page shows below it. Its lower
+   * corners are square there.
+   */
+  @media (width >= 48rem) {
+    .save-bar:not(.save-bar--inline) {
+      inset-block-end: calc(var(--space-page-bottom) * -1);
+      max-width: var(--size-settings-column);
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+  }
+
+  /*
    * Phones: the bottom bar across the width, flush with the window's edge, one line of text above
    * buttons that share the width and are as tall as a finger needs.
    */

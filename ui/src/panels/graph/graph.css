@@ -78,6 +78,14 @@
     background: var(--border);
   }
 
+  /*
+   * Where the row wraps, the canvas tools start a row of their own: a rule at a row's start
+   * divides nothing (final UI run FR-53).
+   */
+  .graph__toolbar[data-wrap] .graph__toolbar-rule {
+    display: none;
+  }
+
   /* Graph and Table as one segmented choice; the pressed one is a quiet neutral tint. */
   .graph__segmented {
     display: inline-flex;
