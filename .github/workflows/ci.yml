@@ -1091,7 +1091,9 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         id: compare
         run: npm run visual
-        timeout-minutes: 40
+        # 850 screens take 33 to 35 minutes on a usual runner; a slow one needed 40 for all of them
+        # to pass (run 50780757247). The limit leaves room for that, within the job limit of 120.
+        timeout-minutes: 55
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual

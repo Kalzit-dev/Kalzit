@@ -120,7 +120,8 @@ jobs:
       - name: Visual comparison
         if: ${{ env.VISUAL_UPDATE != 'true' }}
         run: npm run visual
-        timeout-minutes: 40
+        # Same limit as the comparison in ci.yml: 850 screens take 33 to 40 minutes.
+        timeout-minutes: 55
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
@@ -144,7 +145,8 @@ jobs:
       - name: Write the baselines that changed
         if: ${{ env.VISUAL_UPDATE == 'true' }}
         run: npm run visual:update
-        timeout-minutes: 40
+        # Same limit as the comparison in ci.yml: 850 screens take 33 to 40 minutes.
+        timeout-minutes: 55
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
