@@ -35,9 +35,11 @@ function writeDense(db: DatabaseSync, now: number): void {
 /**
  * Writes the fixture database: sales per region every five minutes over the last six hours, so
  * Explore's default range (the last hour) and a dashboard's (the last six hours) both find rows.
- * Built at setup time from code, so no binary file is committed and the times are always recent.
+ * Built at setup time from code, so no binary file is committed and the times are recent: the
+ * last reading is as old as the run, so a test that asks for the last hour and may start an hour
+ * into it writes its own (without the `dense` table).
  */
-export function writeSalesDatabase(file: string, now = Date.now()): void {
+export function writeSalesDatabase(file: string, now = Date.now(), dense = true): void {
   const db = new DatabaseSync(file);
   try {
     db.exec(`
@@ -59,7 +61,7 @@ export function writeSalesDatabase(file: string, now = Date.now()): void {
       });
     }
     db.exec("COMMIT");
-    writeDense(db, now);
+    if (dense) writeDense(db, now);
   } finally {
     db.close();
   }

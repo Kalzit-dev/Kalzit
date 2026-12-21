@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { FAKE_GRAPH_SCHEMA } from "../src/features/datasources/test/fakeGraph";
 import { Api, unique } from "./support/api";
 import { fulfillLines } from "./support/graphStream";
@@ -427,17 +427,27 @@ test.describe("Large graph results on the canvas", () => {
   test("shows the reading card while a read runs and stops it with Abbrechen", async ({ page }) => {
     await signInOwner(page);
     // The read never answers on its own: the card stays until Abbrechen closes the request.
-    await page.route(/\/api\/orgs\/[^/]+\/query\/stream(\?.*)?$/, () => {});
-    await run(page, sourceId);
-    const result = page.getByRole("region", { name: t("explore.result") });
-    const card = result.getByRole("region", { name: t("graphCanvas.reading.label") });
-    await expect(card.getByText(t("graphCanvas.reading.title"))).toBeVisible({ timeout: STEP_MS });
-    await card.getByRole("button", { name: t("graphCanvas.reading.stop") }).click();
-    // Nothing was read yet, so nothing is kept: the read says it was stopped.
-    await expect(result.getByText(t("errors.readStopped")).first()).toBeVisible({
-      timeout: STEP_MS,
+    const held: Route[] = [];
+    await page.route(/\/api\/orgs\/[^/]+\/query\/stream(\?.*)?$/, (route) => {
+      held.push(route);
     });
-    await expect(card).toBeHidden();
+    try {
+      await run(page, sourceId);
+      const result = page.getByRole("region", { name: t("explore.result") });
+      const card = result.getByRole("region", { name: t("graphCanvas.reading.label") });
+      await expect(card.getByText(t("graphCanvas.reading.title"))).toBeVisible({
+        timeout: STEP_MS,
+      });
+      await card.getByRole("button", { name: t("graphCanvas.reading.stop") }).click();
+      // Nothing was read yet, so nothing is kept: the read says it was stopped.
+      await expect(result.getByText(t("errors.readStopped")).first()).toBeVisible({
+        timeout: STEP_MS,
+      });
+      await expect(card).toBeHidden();
+    } finally {
+      // The page's end waits until every routed request is dealt with (support/test.ts).
+      for (const route of held) await route.abort();
+    }
   });
 
   test("opens a group in place, and asks when the server finds it too large for the canvas", async ({

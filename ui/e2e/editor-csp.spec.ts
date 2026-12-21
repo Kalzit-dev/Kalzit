@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { Api, fixturesDir, SQL, unique } from "./support/api";
+import { writeSalesDatabase } from "./support/fixture-db";
 import { t } from "./support/i18n";
 import { selectOption } from "./support/select";
 import { expect, signInOwner, test } from "./support/test";
@@ -19,7 +20,11 @@ test("the query editor is styled under the server's Content-Security-Policy", as
 }) => {
   const owner = await Api.owner();
   const name = unique("CSP");
-  const sourceId = await owner.createSqliteSource(name, join(fixturesDir(), "sales.db"));
+  // A database of its own: Firefox and WebKit run last, about an hour after the run's fixture was
+  // written, and Explore asks for the last hour.
+  const file = join(fixturesDir(), `csp-${browserName}-${Date.now()}.db`);
+  writeSalesDatabase(file, Date.now(), false);
+  const sourceId = await owner.createSqliteSource(name, file);
   await owner.dispose();
 
   await signInOwner(page);
