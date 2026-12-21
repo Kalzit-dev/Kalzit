@@ -357,20 +357,6 @@
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.editor-splits > section.editor-splits__options on the bottom (2 px) (focus() after a key)"
   },
   {
-    "page": "notification policies",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "div > div.alert-prow",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.page > div.alert-card.alert-ptree on the left (4 px), right (4 px) (tab)"
-  },
-  {
-    "page": "notification policies",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div > div.alert-prow",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.page > div.alert-card.alert-ptree on the left (4 px), right (4 px), bottom (4 px) (tab)"
-  },
-  {
     "page": "panel editor",
     "width": 1280,
     "rule": "ring-clipped",
