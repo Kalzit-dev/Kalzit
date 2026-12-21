@@ -134,21 +134,19 @@ test("load more continues a saved analysis and the panel editor's preview", asyn
     await owner.dispose();
   }
   const count = (n: number) => t("documents.summary.countMany", { count: n });
-  // Explore names the count beside the result's tabs, not in the status line.
-  const shown = (n: number) => t("explore.size.documentsMany", { count: n });
   const loadMore = t("documents.more.load");
 
   await test.step("a viewer pages a saved analysis through its own route", async () => {
     const page = await pageAs(viewer.email, viewer.password);
     await page.goto(`/explore/saved/${analysisId}`, { timeout: STEP_MS });
     const result = page.getByRole("region", { name: t("explore.result"), exact: true });
-    await expect(result).toContainText(shown(2), { timeout: STEP_MS });
+    await expect(result).toContainText(count(2), { timeout: STEP_MS });
     await expect(result).toContainText(t("documents.summary.more"), { timeout: STEP_MS });
     const answer = page.waitForResponse((r) => r.url().includes(`/analyses/${analysisId}/query`));
     await result.getByRole("button", { name: loadMore, exact: true }).click({ timeout: STEP_MS });
     const request = (await answer).request().postDataJSON() as { cursors?: Record<string, string> };
     expect(request.cursors?.A ?? "").not.toBe("");
-    await expect(result).toContainText(shown(3), { timeout: STEP_MS });
+    await expect(result).toContainText(count(3), { timeout: STEP_MS });
     await expect(result.getByRole("button", { name: loadMore, exact: true })).toHaveCount(0);
   });
 

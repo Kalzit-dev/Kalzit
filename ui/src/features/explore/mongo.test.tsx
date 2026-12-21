@@ -576,7 +576,7 @@ describe("field distribution in Explore", () => {
     const { server, user } = await open();
     await addStage(user, "$limit", '{"$limit": 10}');
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText(/^\d+ documents?\.$/);
+    await screen.findByText(/^\d+ documents?$/);
     chooseOption(screen.getByLabelText("Visualization"), "distribution");
     chooseOption(await screen.findByLabelText("Field path"), "status");
     expect(await screen.findByText(/^Across all \d+ documents? of the result$/)).toBeTruthy();
