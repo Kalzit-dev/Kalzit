@@ -1082,6 +1082,17 @@ export function measurePhone(options: {
     const rect = measuredElement.getBoundingClientRect();
     if (offSide(rect)) continue;
     if (Math.min(rect.width, rect.height) >= options.tapTargetPx - 1) continue;
+    // A hit area grown by an invisible layer around the control (a tag on a phone keeps its pill
+    // and takes the touch through its ::before): the layer's size is what a finger hits.
+    const layer = getComputedStyle(measuredElement, "::before");
+    if (
+      layer.content !== "none" &&
+      layer.position === "absolute" &&
+      Math.min(Number.parseFloat(layer.width), Number.parseFloat(layer.height)) >=
+        options.tapTargetPx - 1
+    ) {
+      continue;
+    }
     const name = controlName(element);
     const before = targets.get(name);
     if (

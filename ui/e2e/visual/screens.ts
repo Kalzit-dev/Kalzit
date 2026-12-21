@@ -195,6 +195,15 @@ const EXTRA: Screen[] = [
       await expect(panel.locator(".panel-card__resize")).toBeVisible();
       await panel.locator(".panel-card__title").click();
       await expect(panel).toHaveAttribute("aria-current", "true");
+      // The sheet docks beside the panels from 48rem on. A phone has no inspector by design (a
+      // panel is changed through its menu there, DashboardPage `wideCanvas`), so its picture is
+      // edit mode with the panel selected; checked here, so a sheet that fails to open on a wide
+      // window fails this step instead of passing as a picture without it.
+      const wide = (page.viewportSize()?.width ?? 0) >= 768;
+      await expect(page.locator(".dash-sheet")).toHaveCount(wide ? 1 : 0);
+      if (wide) {
+        await expect(page.locator(".dash-sheet")).toBeVisible();
+      }
     },
   },
   // A panel that failed: the marker in its header and its details, the icons at 16 px (D20).

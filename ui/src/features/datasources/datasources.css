@@ -57,6 +57,32 @@
     gap: var(--space-2);
   }
 
+  /*
+   * A phone: Test connection, Open in Explore and the menu share one row across the width, the
+   * two buttons halves of it without their icons, instead of the menu alone on a line below.
+   */
+  @media (width < 48rem) {
+    .ds-edit__actions {
+      display: grid;
+      flex: 1 1 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    }
+
+    .ds-edit__actions > .button {
+      min-width: 0;
+      white-space: normal;
+    }
+
+    .ds-edit__actions > .button > .icon {
+      display: none;
+    }
+
+    /* The menu keeps its place at the row's end, also beside one button or none. */
+    .ds-edit__actions > .toolbar-menu {
+      grid-column: 3;
+    }
+  }
+
   .ds-edit__layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1154,6 +1180,39 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /*
+   * A phone: the row's check box, its name and its actions share the card's first line; the
+   * other values follow, each after its column's name, instead of the check box and the actions
+   * each alone on a line.
+   */
+  @media (width < 48rem) {
+    .ds-table tbody tr {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--space-2);
+    }
+
+    .ds-table tbody td {
+      grid-column: 1 / -1;
+    }
+
+    .ds-table tbody td.ds-table__check {
+      grid-row: 1;
+      grid-column: 1;
+      width: auto;
+    }
+
+    .ds-table tbody td.ds-table__name-cell {
+      grid-row: 1;
+      grid-column: 2;
+    }
+
+    .ds-table tbody td.data-table__actions {
+      grid-row: 1;
+      grid-column: 3;
+    }
   }
 
   /* The kind on its line, its badges below it, wrapping among themselves. */

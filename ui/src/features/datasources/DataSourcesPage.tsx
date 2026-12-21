@@ -818,7 +818,7 @@ function SourceOverview({
                             />
                           </label>
                         </td>
-                        <td {...STACK_ROLES.cell}>
+                        <td {...STACK_ROLES.cell} className="ds-table__name-cell">
                           <span className="ds-table__name">
                             <KindMark
                               kind={source.kind}

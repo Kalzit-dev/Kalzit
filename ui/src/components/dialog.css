@@ -122,5 +122,26 @@
     .dialog__footer {
       padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
     }
+
+    /*
+     * A short question (ConfirmDialog, `fit`): a sheet at the lower edge, the window's width and
+     * as tall as its content, the thumb's reach for its buttons; never a screen mostly empty
+     * around one line.
+     */
+    .dialog-backdrop:has(> .dialog[data-fit]) {
+      place-items: end stretch;
+    }
+
+    .dialog.dialog--small[data-fit] {
+      height: auto;
+      max-height: 100dvh;
+      border-block-start: var(--border-width) solid var(--border);
+      border-start-start-radius: var(--radius-lg);
+      border-start-end-radius: var(--radius-lg);
+    }
+
+    .dialog[data-fit] .dialog__header {
+      padding-block-start: var(--space-4);
+    }
   }
 }

@@ -92,4 +92,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  /*
+   * One word that a line never breaks inside: a domain, an address, a piece of a path
+   * (lib/codeBreaks.tsx), which would otherwise break at its hyphen.
+   */
+  .no-break {
+    white-space: nowrap;
+  }
 }

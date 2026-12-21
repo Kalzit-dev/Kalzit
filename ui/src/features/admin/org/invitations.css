@@ -142,13 +142,31 @@
       border: 0;
     }
 
+    /*
+     * The actions cell of a row is 1% wide in a table (admin.css); as a block that left Approve
+     * and Refuse about 18 px, one on top of the other. Here the cell takes the row's width and
+     * both decisions share it, as tall as a finger needs.
+     */
+    .admin-table.signups td.admin-table__actions {
+      width: auto;
+      text-align: start;
+    }
+
     .signups tr {
       padding-block: var(--space-2);
       border-bottom: var(--border-width) solid var(--border);
     }
 
     .signups__actions {
+      flex-wrap: wrap;
       justify-content: flex-start;
+      white-space: normal;
+    }
+
+    .signups__actions > .button {
+      flex: 1 1 0;
+      min-height: var(--size-touch-target);
+      justify-content: center;
     }
   }
 }

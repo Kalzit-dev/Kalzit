@@ -1,10 +1,11 @@
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
+import { codeParts } from "../../lib/codeBreaks";
 import type { Setting } from "../admin/api";
 import { settingText } from "../admin/catalog";
 import { LoadState } from "../admin/components/Section";
@@ -197,8 +198,14 @@ function OriginCheck({ settings }: { settings: CorsSettings }) {
               <Icon name="check" />
               <span>{t("serverAdmin.cors.allowed", { entry: answer.entry })}</span>
             </p>
+            {/* Each header on its line; a long one breaks after a comma, never inside a word. */}
             <pre className="s75-code">
-              {answer.headers.map(([name, value]) => `${name}: ${value}`).join("\n")}
+              {answer.headers.map(([name, value], index) => (
+                <Fragment key={name}>
+                  {index === 0 ? null : "\n"}
+                  {codeParts(`${name}: ${value}`)}
+                </Fragment>
+              ))}
             </pre>
           </div>
         ) : (

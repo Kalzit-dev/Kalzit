@@ -44,12 +44,24 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* On a phone a tag that is chosen by touch is as tall as a finger needs. */
+  /*
+   * On a phone a tag that is chosen by touch takes a touch as large as a finger needs, but keeps
+   * the look of a pill: the larger hit area is an invisible layer around it, not the tag itself
+   * (a tag grown to the touch height was a round blob).
+   */
   @media (width < 48rem) {
     .tag--selectable {
-      min-block-size: var(--size-touch-target);
-      min-inline-size: var(--size-touch-target);
-      justify-content: center;
+      position: relative;
+    }
+
+    .tag--selectable::before {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      inline-size: max(100%, var(--size-touch-target));
+      block-size: max(100%, var(--size-touch-target));
+      content: "";
+      translate: -50% -50%;
     }
   }
 

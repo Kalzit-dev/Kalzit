@@ -76,7 +76,7 @@ describe("ActionBar", () => {
       </ActionBar>,
     );
     const bar = screen.getByRole("region", { name: "Aktionen" });
-    expect(bar.className).toBe("save-bar");
+    expect(bar.className).toBe("save-bar save-bar--actions");
     expect(bar.textContent).toBe("StummschaltenBearbeiten");
     expect(bar.querySelector(".save-bar__text")).toBeNull();
   });

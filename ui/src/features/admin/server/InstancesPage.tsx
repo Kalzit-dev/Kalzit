@@ -7,6 +7,7 @@ import { allowedWhen, useAdminAccess } from "../sections";
 import { type ClusterView, getInstances, type Instance, instanceKeys } from "./instancesApi";
 import "./updates.css";
 import "./instances.css";
+import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
 
 /** The page asks again this often, so heartbeats and a change of leader show without a reload. */
@@ -132,24 +133,37 @@ function Table({ data }: { data: ClusterView }) {
       </div>
       <div className="updates-table-wrap">
         <TableScroll title={t("admin.instances.list")}>
-          <table className="updates-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("admin.instances.col.server")}</th>
-                <th scope="col">{t("admin.instances.col.version")}</th>
-                <th scope="col">{t("admin.instances.col.address")}</th>
-                <th scope="col">{t("admin.instances.col.started")}</th>
-                <th scope="col">{t("admin.instances.col.heartbeat")}</th>
-                <th scope="col">{t("admin.instances.col.state")}</th>
+          <table className="updates-table updates-table--stack" {...STACK_ROLES.table}>
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("admin.instances.col.server")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("admin.instances.col.version")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("admin.instances.col.address")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("admin.instances.col.started")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("admin.instances.col.heartbeat")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("admin.instances.col.state")}
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody {...STACK_ROLES.rowgroup}>
               {data.instances.map((instance) => (
                 <tr
                   key={instance.id}
+                  {...STACK_ROLES.row}
                   className={instance.alive ? undefined : "instances__row--gone"}
                 >
-                  <td>
+                  <td {...STACK_ROLES.cell}>
                     <div className="instances__server">
                       <span className="updates-strong">{instance.host}</span>
                       {instance.leader ? <Badge>{t("admin.instances.badge.leader")}</Badge> : null}
@@ -161,11 +175,27 @@ function Table({ data }: { data: ClusterView }) {
                       {instance.id.slice(0, 8)}
                     </div>
                   </td>
-                  <td className="updates-mono">{instance.version}</td>
-                  <td className="updates-mono">{instance.address}</td>
-                  <td>{formatDateTime(instance.startedAt, dateLocale, timeZone)}</td>
-                  <td>{formatDateTime(instance.heartbeatAt, dateLocale, timeZone)}</td>
-                  <td>
+                  <td
+                    className="updates-mono"
+                    data-label={t("admin.instances.col.version")}
+                    {...STACK_ROLES.cell}
+                  >
+                    {instance.version}
+                  </td>
+                  <td
+                    className="updates-mono"
+                    data-label={t("admin.instances.col.address")}
+                    {...STACK_ROLES.cell}
+                  >
+                    {instance.address}
+                  </td>
+                  <td data-label={t("admin.instances.col.started")} {...STACK_ROLES.cell}>
+                    {formatDateTime(instance.startedAt, dateLocale, timeZone)}
+                  </td>
+                  <td data-label={t("admin.instances.col.heartbeat")} {...STACK_ROLES.cell}>
+                    {formatDateTime(instance.heartbeatAt, dateLocale, timeZone)}
+                  </td>
+                  <td data-label={t("admin.instances.col.state")} {...STACK_ROLES.cell}>
                     <span className={instance.alive ? "updates-ok" : "updates-muted"}>
                       {t(state(instance))}
                     </span>

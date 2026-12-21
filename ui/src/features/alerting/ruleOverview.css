@@ -55,6 +55,22 @@
     color: var(--text-muted);
   }
 
+  /*
+   * A phone: the instances' card is their frame. The table inside it drops its own, which stood
+   * a hair inside the card's edge, and its stacked rows start where the card's title does.
+   */
+  @media (width < 48rem) {
+    .table.rule-overview__instances {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .rule-overview__instances tbody tr {
+      padding-inline: var(--space-4);
+    }
+  }
+
   .rule-overview__pad {
     margin: 0;
     padding: var(--space-4);

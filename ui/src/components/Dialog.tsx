@@ -58,6 +58,11 @@ export interface DialogProps {
   onSubmit?: ((event: FormEvent<HTMLFormElement>) => void) | undefined;
   /** Extra class on the dialog box, for the content's own layout. */
   className?: string | undefined;
+  /**
+   * A short question (ConfirmDialog): on a phone a sheet at the lower edge as tall as its
+   * content, instead of a screen that is mostly empty around one line.
+   */
+  fit?: boolean;
 }
 
 /**
@@ -80,6 +85,7 @@ export function Dialog({
   escapeKeepsInput = true,
   onSubmit,
   className,
+  fit = false,
 }: DialogProps) {
   const { t, language } = useI18n();
   const titleId = useId();
@@ -148,8 +154,8 @@ export function Dialog({
   }
 
   // On a phone every dialog fills the screen (dialog.css; phone audit D3 says so for all of them:
-  // the whole width for the content, the footer in reach of a thumb, one scroller), short ones
-  // too, so the guard is told it fills on purpose.
+  // the whole width for the content, the footer in reach of a thumb, one scroller), so the guard
+  // is told it fills on purpose. A short question (`fit`) is a sheet of its own height instead.
   const phone = usePhone();
   if (!open) {
     return null;
@@ -174,7 +180,8 @@ export function Dialog({
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         data-layout="popup"
-        data-layout-fill={phone ? "full-screen sheet on a phone" : undefined}
+        data-layout-fill={phone && !fit ? "full-screen sheet on a phone" : undefined}
+        data-fit={fit ? "" : undefined}
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}
@@ -356,6 +363,7 @@ export function ConfirmDialog({
       describedBy={textId}
       alert={alert}
       backGuard={backGuard}
+      fit
       footer={
         <>
           <Button onClick={onCancel} data-autofocus>

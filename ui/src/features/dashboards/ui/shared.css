@@ -159,21 +159,22 @@
     /* A hanging indent: a value that wraps continues under itself, not under the label. */
     .data-table--stack td[data-label] {
       padding-inline-start: var(--space-stack-label);
-      text-indent: calc(-1 * var(--space-stack-label));
     }
 
-    .data-table--stack td[data-label] > * {
-      text-indent: 0;
-    }
-
+    /*
+     * The label floats in the indent, taking no room of the value's own: a value that is a block
+     * (a kind with its badges, a source with its note) starts on the label's line instead of
+     * under it, and every line of the value stays under the value's start.
+     */
     .data-table--stack td[data-label]::before {
       content: attr(data-label) / "";
-      display: inline-block;
-      min-width: var(--size-label);
-      margin-inline-end: var(--space-2);
+      float: inline-start;
+      width: var(--size-label);
+      margin-inline: calc(-1 * var(--space-stack-label)) var(--space-2);
       color: var(--text-muted);
       font-size: var(--font-size-xs);
-      text-indent: 0;
+      /* The value's line height, so label and value share their first line. */
+      line-height: calc(var(--font-size-sm) * var(--line-height));
     }
 
     /* An optional value (a dashboard outside any folder) leaves no empty line. */

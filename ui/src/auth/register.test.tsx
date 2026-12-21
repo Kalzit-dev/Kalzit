@@ -33,7 +33,15 @@ describe("self-registration for visitors", () => {
     const { user } = renderApp("/login");
     await user.click(await screen.findByRole("link", { name: "Create account" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Create account" })).toBeTruthy();
-    expect(screen.getByText("With an address of example.com or partner.example.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          node.textContent === "With an address of example.com or partner.example.",
+      ),
+    ).toBeTruthy();
+    // Each domain is one word: a line never breaks at its hyphen.
+    expect(screen.getByText("partner.example").className).toBe("no-break");
   });
 
   it("asks for a link with the address alone and says the same for every address", async () => {
@@ -46,7 +54,14 @@ describe("self-registration for visitors", () => {
     await user.click(screen.getByRole("button", { name: "Send link" }));
     expect(await screen.findByRole("heading", { name: "Check your inbox" })).toBeTruthy();
     // The page does not say whether the address may register or has an account already.
-    expect(screen.getByText(/If jonas@example.com may create an account/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          /^If jonas@example.com may create an account/.test(node.textContent ?? ""),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("jonas@example.com").className).toBe("no-break");
     expect(posted(server, "/api/auth/registration")[0]?.body).toEqual({
       email: "jonas@example.com",
       language: "en",

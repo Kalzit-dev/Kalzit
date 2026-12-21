@@ -101,7 +101,8 @@ export function SaveBar({
  * The bar at the lower edge with a page's main actions on a phone (board Redesign089, frame 18:
  * "Stummschalten" and "Bearbeiten" under a rule's overview): the phone look of the save bar,
  * without its text; the actions share the width and are as tall as a finger needs. A page shows
- * it only on a phone (`styles/breakpoints`), in place of the same actions in its header.
+ * it only on a phone (`styles/breakpoints`), in place of the same actions in its header. It
+ * stands at the window's lower edge also on a page shorter than the window.
  */
 export function ActionBar({
   label,
@@ -116,7 +117,11 @@ export function ActionBar({
 }) {
   return (
     <section
-      className={placement === "inline" ? "save-bar save-bar--inline" : "save-bar"}
+      className={
+        placement === "inline"
+          ? "save-bar save-bar--actions save-bar--inline"
+          : "save-bar save-bar--actions"
+      }
       aria-label={label}
     >
       <div className="save-bar__actions">{children}</div>
