@@ -23,6 +23,7 @@
   "kitGallery.enterANumberBetween": "Enter a number between 1 and 65535.",
   "kitGallery.created": "Created",
   "kitGallery.disabled": "Disabled",
+  "kitGallery.readOnly": "Read only",
   "kitGallery.notes": "Notes",
   "kitGallery.kind": "Kind",
   "kitGallery.alpha": "Alpha",

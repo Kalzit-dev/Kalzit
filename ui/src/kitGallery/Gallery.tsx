@@ -181,9 +181,12 @@ function Fields() {
           18 Jun 2025
         </Field>
       </Case>
-      <Case name="Input, disabled, Textarea, NativeSelect">
+      <Case name="Input, disabled, read only, Textarea, NativeSelect">
         <Field label={g("kitGallery.disabled")}>
           <Input value="Cannot change" disabled />
+        </Field>
+        <Field label={g("kitGallery.readOnly")}>
+          <Input mono value="https://kalzit.example/d/sales" readOnly />
         </Field>
         <Field label={g("kitGallery.notes")}>
           <Textarea rows={3} defaultValue="Several lines of notes." />

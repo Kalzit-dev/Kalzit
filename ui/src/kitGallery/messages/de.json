@@ -23,6 +23,7 @@
   "kitGallery.enterANumberBetween": "Gib eine Zahl zwischen 1 und 65535 ein.",
   "kitGallery.created": "Erstellt",
   "kitGallery.disabled": "Inaktiv",
+  "kitGallery.readOnly": "Nur lesen",
   "kitGallery.notes": "Notizen",
   "kitGallery.kind": "Art",
   "kitGallery.alpha": "Alpha",

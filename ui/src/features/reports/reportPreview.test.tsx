@@ -148,14 +148,15 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
   });
 
-  it("says so where the browser has no PDF viewer, instead of an empty frame", async () => {
+  it("says so above the frame where the browser has no PDF viewer", async () => {
     Object.defineProperty(navigator, "pdfViewerEnabled", { value: false, configurable: true });
     try {
       open("/reports/r1/preview", (s) => {
         s.areas.reports.reports = [fakeReport("r1")];
       });
       expect(await screen.findByText(t("reports.previewPage.noViewer"))).toBeTruthy();
-      expect(document.querySelector("iframe")).toBeNull();
+      // The frame stays: a browser that draws the PDF anyway shows it.
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview");
       // The file can still be opened in a tab and downloaded.
       expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
     } finally {
