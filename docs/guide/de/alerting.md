@@ -9,8 +9,9 @@ oder über einen Baum von Richtlinien, der sie bündelt und eskaliert. Die HTTP-
 [docs/api/alerting.md](../../api/alerting.md) (auf Englisch).
 
 **Alerting** in der Seitenleiste erscheint mit `alerts:read`, solange Alerting für den Server und
-die Organisation an ist, mit der Zahl der feuernden Regeln daneben. Es hat fünf Seiten:
-**Regeln**, **Kontaktpunkte**, **Stummschaltungen**, **Verlauf** und **Richtlinien**.
+die Organisation an ist, mit der Zahl der feuernden Regeln daneben. Es hat fünf Seiten in zwei
+Gruppen: zuerst, was du täglich brauchst, **Regeln**, **Stummschaltungen** und **Verlauf**, dann
+die Einrichtung der Zustellung, **Kontaktpunkte** und **Richtlinien**.
 
 > [!NOTE]
 > Ist Alerting für den Server oder die Organisation aus, bleiben die Regeln erhalten, werden aber
@@ -32,6 +33,15 @@ Grenzen der jeweiligen Quelle. Eine Regel hängt deshalb nicht daran, dass ein K
 Auswertungen lesen nie aus dem Abfrage-Cache.
 
 ## Regeln
+
+Die Liste zeigt jede Regel als Satz (was sie prüft, die Bedingung und wie lange sie gelten muss),
+wohin sie meldet, ihren Zustand mit seit wann und wie viele ihrer Reihen feuern; ein Fehler nennt
+seinen Grund in der Zeile. Eine Zeile öffnet die Instanzen der Regel, jede mit **Stummschalten**.
+
+Eine Regel öffnet sich mit ihrer **Übersicht**: die Regel als Satz, ihre Instanzen mit ihren
+Zuständen über die Zeit, was zuletzt geschah und wohin sie geht. **Verlauf** daneben ist der
+Verlauf nur dieser Regel. **Bearbeiten** öffnet den Editor unter der eigenen Adresse der Regel
+(`…/edit`); ohne `alerts:write` führt diese Adresse zurück zur Übersicht.
 
 Eine Regel hat drei Teile, alle als sichtbare Schritte im Editor, wie die Schritte in
 [Explore](explore.md):
@@ -94,8 +104,10 @@ die Dauer **Feuert nach** („für“; ein Vielfaches des Intervalls, höchstens
 Benachrichtigung** hat eine Regel Labels (`team=lager`, höchstens 20), eine Beschreibung, einen
 optionalen Link zu einer Anleitung, eine **Erinnerung bei anhaltendem Feuern** und ihren Weg der
 Benachrichtigung (siehe unten). **Jetzt auswerten** zeigt das Ergebnis jedes Schritts und den
-Zustand, den jede Instanz jetzt hätte, mit deinen Rechten. Vor **Speichern** wird nichts
-gespeichert. Eine Regel lässt sich pausieren; Pausieren beendet ihre Instanzen ohne Meldung, beim
+Zustand, den jede Instanz jetzt hätte, mit deinen Rechten. Gespeichert wird erst, wenn du
+speicherst: Die Leiste am unteren Rand nennt die Änderungen und speichert oder verwirft sie, und
+wer mit ungespeicherten Änderungen geht, wird erst gefragt. Eine neue Regel speicherst du mit
+**Regel anlegen**. Eine Regel lässt sich pausieren; Pausieren beendet ihre Instanzen ohne Meldung, beim
 Fortsetzen beginnen sie bei OK.
 
 ### Zustände
@@ -114,7 +126,10 @@ Zusatz. Kehrt eine feuernde Instanz zu OK zurück, geht das Behoben als eigene N
 ## Kontaktpunkte
 
 Ein Kontaktpunkt sagt, wohin Meldungen gehen. Anlegen und ändern dürfen Org-Admins
-(`alerts:contacts`); alle mit `alerts:read` sehen sie in Kurzform.
+(`alerts:contacts`); alle mit `alerts:read` sehen sie in Kurzform. Die Liste zeigt jeden mit Art
+und Ziel, der letzten Zustellung in Worten, wer ihn verwendet, und **Testen** in seiner Zeile. Ein
+Kontaktpunkt öffnet sich auf einer eigenen Seite; **Testen** sendet dort das Formular, wie es
+gerade steht, noch bevor etwas gespeichert ist.
 
 | Art | Was sie braucht | Hinweise |
 |---|---|---|
@@ -192,8 +207,13 @@ Eine Richtlinie hat:
 
 Org-Admins legen Richtlinien an, bearbeiten, verschieben (Zeilenmenü oder Ziehen), duplizieren und
 löschen sie. Alle mit `alerts:read` können den Baum öffnen, die aktiven Gruppen jeder Richtlinie
-sehen und **Weg prüfen** nutzen: Gib Labels ein oder wähle eine Regel, um zu sehen, welche Wege
-sie nähmen. Eine Organisation darf bis zu 100 Richtlinien haben, fünf Ebenen tief.
+sehen und **Weg prüfen** daneben nutzen: Wähle eine Regel oder tippe Labels, dann steht der Weg
+als nummerierte Sätze da, und die Richtlinien darauf sind im Baum getönt, die letzte mit **Ziel**
+markiert. Eine Regel mit mehreren Instanzen wird mit der ersten geprüft, und die Prüfung sagt das.
+**Weg prüfen** in einer Regel öffnet die Prüfung mit dieser Regel. Jede Zeile des Baums sagt, was
+die Richtlinie erfasst und wen sie benachrichtigt; Zeiten und Gruppierung stehen als Satz, wo eine
+Richtlinie eigene setzt. Unterhalb der vierten Ebene zeigt eine Zeile zusätzlich ihren Weg nach
+unten. Eine Organisation darf bis zu 100 Richtlinien haben, standardmäßig fünf Ebenen tief.
 
 > [!TIP]
 > Gib deinen Regeln Labels wie `team` und `severity` und lass die Richtlinien danach verteilen.
@@ -203,7 +223,9 @@ sie nähmen. Eine Organisation darf bis zu 100 Richtlinien haben, fünf Ebenen t
 ## Stummschaltungen
 
 Eine Stummschaltung hält Meldungen zurück, nie die Auswertung: Passende Instanzen werden weiter
-ausgewertet und aufgezeichnet, nur nicht gemeldet. **Neue Stummschaltung** legt eine an, aus
+ausgewertet und aufgezeichnet, nur nicht gemeldet. Die Liste zeigt, was jede zurückhält und
+warum, die verbleibende Zeit oder bis wann sie beginnt, und wer sie angelegt hat.
+**Neue Stummschaltung** legt eine an, aus
 Bedingungen auf Labels (alle müssen passen; `=`, `≠`, `=~`; `alertname` ist der Name der Regel),
 einer Dauer (1 Stunde, 4 Stunden, 1 Tag oder bis zu einem Zeitpunkt, höchstens 90 Tage) und einem
 Pflichtkommentar. Der Dialog zeigt, welche Instanzen sie jetzt betrifft; eine Stummschaltung ohne
@@ -250,6 +272,13 @@ Datenquelle einer Regel weder lesen noch abfragen:
   der echte Weg kann abweichen.
 
 Kontaktpunkte zeigen Empfänger nur als Anzahl (oder gekürzt) und Webhooks nur mit ihrem Host.
+
+## Auf dem Telefon
+
+Auf dem Telefon ist die Regelliste eine Spalte: Zustand und seit wann, der Name und der Satz oder
+der Grund eines Fehlers. **Stummschalten** und **Bearbeiten** einer Regel stehen in einer Leiste am
+unteren Rand, und der Editor hat dort **Jetzt auswerten** neben dem Speichern; das Ergebnis öffnet
+sich als Blatt von unten. Die Reiter scrollen seitlich, mit kürzeren Namen.
 
 ## Grenzen und Einstellungen
 

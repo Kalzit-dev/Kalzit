@@ -10,6 +10,7 @@ import { Icon } from "../../components/Icon";
 import { List, Row } from "../../components/List";
 import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
+import { ActionBar } from "../../components/SaveBar";
 import { Skeleton } from "../../components/Skeleton";
 import { StateStrip } from "../../components/StateStrip";
 import {
@@ -29,6 +30,7 @@ import { fill } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
@@ -179,6 +181,7 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { orgId, status, canWrite } = useAlerting();
+  const phone = usePhone();
   useDocumentTitle("alerting.editor.title");
   const managed = useManaged("alertRule", rule.id);
   const locked = isLocked(managed);
@@ -254,6 +257,26 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
     );
   }
   const instances = Object.values(rule.instanceCounts).reduce((a, b) => a + (b ?? 0), 0);
+  const mainActions = canWrite ? (
+    <>
+      <Link
+        to="/alerting/silences"
+        search={{ rule: rule.id }}
+        className={buttonClass({ variant: "secondary" })}
+      >
+        <Icon name="bellOff" />
+        {t("alerting.rules.silence")}
+      </Link>
+      <Link
+        to="/alerting/rules/$ruleId/edit"
+        params={{ ruleId: rule.id }}
+        className={buttonClass({ variant: changeable && !locked ? "primary" : "secondary" })}
+      >
+        <Icon name={changeable && !locked ? "edit" : "eye"} />
+        {t(changeable && !locked ? "alerting.overview.edit" : "alerting.overview.settings")}
+      </Link>
+    </>
+  ) : null;
 
   return (
     <Page title={rule.name} {...(rule.description === "" ? {} : { lead: rule.description })}>
@@ -265,26 +288,7 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
         ]}
       />
       <PageActions>
-        {canWrite ? (
-          <Link
-            to="/alerting/silences"
-            search={{ rule: rule.id }}
-            className={buttonClass({ variant: "secondary" })}
-          >
-            <Icon name="bellOff" />
-            {t("alerting.rules.silence")}
-          </Link>
-        ) : null}
-        {canWrite ? (
-          <Link
-            to="/alerting/rules/$ruleId/edit"
-            params={{ ruleId: rule.id }}
-            className={buttonClass({ variant: changeable && !locked ? "primary" : "secondary" })}
-          >
-            <Icon name={changeable && !locked ? "edit" : "eye"} />
-            {t(changeable && !locked ? "alerting.overview.edit" : "alerting.overview.settings")}
-          </Link>
-        ) : null}
+        {phone ? null : mainActions}
         {more.length === 0 ? null : (
           <ToolbarMenu
             label={t("alerting.rules.menu.label", { name: rule.name })}
@@ -367,6 +371,10 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
         </p>
         <p className="rule-overview__muted">{t("alerting.rules.deleteHint")}</p>
       </ConfirmDialog>
+      {/* On a phone the two main actions stand in the bar at the lower edge (frame 18). */}
+      {phone && canWrite ? (
+        <ActionBar label={t("alerting.overview.actions")}>{mainActions}</ActionBar>
+      ) : null}
     </Page>
   );
 }
@@ -617,7 +625,11 @@ function Recent({
       title={t("alerting.overview.recent")}
       titleAs="h2"
       headerEnd={
-        <Link to="/alerting/rules/$ruleId/history" params={{ ruleId: rule.id }}>
+        <Link
+          to="/alerting/rules/$ruleId/history"
+          params={{ ruleId: rule.id }}
+          className="rule-overview__link"
+        >
           {t("alerting.overview.allHistory")}
         </Link>
       }
@@ -741,7 +753,9 @@ function WhereItGoes({
         ))}
         {rule.routing === "direct" ? null : (
           <p>
-            <Link to="/alerting/policies">{t("alerting.overview.checkWay")}</Link>
+            <Link to="/alerting/policies" search={{ check: rule.id }}>
+              {t("alerting.overview.checkWay")}
+            </Link>
           </p>
         )}
       </div>

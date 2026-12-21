@@ -2512,7 +2512,8 @@ for (const scheme of SCHEMES) {
         ),
       },
     ]);
-    await page.goto(`/alerting/rules/${seeded().more.firingRule}`);
+    // The rule's editor (its overview is the rule's own address).
+    await page.goto(`/alerting/rules/${seeded().more.firingRule}/edit`);
     await expect(page.getByRole("heading", { name: RULES.inlet }).first()).toBeVisible();
     // The rule as it stands, evaluated: its value and the message it sends.
     const preview = page.getByRole("complementary", { name: "Preview" });
@@ -2544,7 +2545,7 @@ for (const scheme of SCHEMES) {
     await shoot(page, `reports-editor-${scheme}`, [
       {
         id: "report-sentence",
-        target: page.getByRole("complementary", { name: "Summary" }),
+        target: page.getByRole("complementary", { name: "How it arrives" }),
         alt: alt(
           "A report as one sentence: which dashboard, when, to whom and in which format",
           "Ein Bericht als ein Satz: welches Dashboard, wann, an wen und in welchem Format",

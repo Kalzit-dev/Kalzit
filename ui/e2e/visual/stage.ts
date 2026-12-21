@@ -390,6 +390,11 @@ const HOSTS = ".instances__server .updates-strong, .updates-strip__value .update
 const DURATIONS = ".explore__size, .target__stats";
 /** Free space in the data folder and the size of the database: the update checks. */
 const DISK = ".updates-checks__item .updates-muted";
+/**
+ * The size of a report's PDF in its preview: the file holds the time it was made and the range
+ * up to now, so its size changes a little from run to run (16 kB or 16.3 kB).
+ */
+const REPORT_FILE = ".report-preview-page__file .report-preview-page__muted";
 /** The instance id, commit and build date: the instances table and About. */
 const BUILD = ".updates-mono, .about-id__version, .about-preview__text";
 
@@ -409,8 +414,9 @@ const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * The places that show text differing by machine or run: paths in the run folder (data directory,
  * fixture files), the server's address with its free port, the host name, ids the server makes
  * up, what the seed read (`extra`: the instance id, the commit and the build date), measured
- * times ("10 ms") and the disk and database sizes. Whole ids and paths come first: the instance
- * id's short form is also the start of every id made in the same moment.
+ * times ("10 ms"), the disk and database sizes and the size of a report's PDF. Whole ids and
+ * paths come first: the instance id's short form is also the start of every id made in the same
+ * moment.
  *
  * A new place shows up as a flaky picture; `KALZIT_VISUAL_DISCOVER=1 npm run visual` lists every
  * match outside these selectors in e2e/.output/visual-discover.jsonl.
@@ -434,6 +440,8 @@ function steadyRules(extra: readonly string[]): SteadyRule[] {
       : []),
     { what: "measured time", selector: DURATIONS, pattern: "\\b\\d[\\d,.]*\\s?ms\\b" },
     { what: "disk or database size", selector: DISK, pattern: "\\b\\d[\\d,.]*\\s?[kMGT]?B\\b" },
+    // Only the file's own size at the start; the limit after it is the same in every run.
+    { what: "report file size", selector: REPORT_FILE, pattern: "^\\d[\\d,.]*\\s?[kMGT]?B\\b" },
     ...extra.map((text) => ({
       what: "build or instance",
       selector: BUILD,

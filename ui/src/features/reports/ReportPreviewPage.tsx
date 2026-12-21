@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { saveFile } from "../../analysis/api";
 import { isApiError } from "../../api/client";
@@ -12,9 +12,9 @@ import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
-import { switchOn } from "../../lib/switches";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { usePhone } from "../../styles/breakpoints";
 import { errorReason } from "../datasources/reasons";
 import {
   type PanelOutcome,
@@ -37,7 +37,7 @@ import "./reportPreview.css";
  * browser's own viewer, the files next to it with their size against the largest mail, what each
  * panel brings into the report where the server says so (D5), and "Nur an mich senden" where the
  * server offers it (D6). It draws the state in the form, unsaved changes included, with the data
- * of now and the person's own rights; nothing is sent or stored. Behind the reports switch.
+ * of now and the person's own rights; nothing is sent or stored.
  */
 export function ReportPreviewPage() {
   const { reportId } = useParams({ from: "/_app/reports/$reportId/preview" });
@@ -46,9 +46,6 @@ export function ReportPreviewPage() {
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
   const leave = useKeptDraftGuard(reportId);
-  if (!switchOn("reports")) {
-    return <Navigate to="/reports/$reportId" params={{ reportId }} replace />;
-  }
   if (report.isPending) {
     return <Skeleton lines={4} />;
   }
@@ -82,9 +79,6 @@ export function NewReportPreviewPage() {
   const { orgId } = useReports();
   const leave = useKeptDraftGuard("new");
   const kept = keptDraft("new");
-  if (!switchOn("reports")) {
-    return <Navigate to="/reports/new" replace />;
-  }
   const title = t("reports.preview");
   return (
     <ReportsFrame
@@ -95,9 +89,11 @@ export function NewReportPreviewPage() {
         { label: title },
       ]}
       actions={
-        <Link to="/reports/new" className={buttonClass({})}>
-          {t("reports.previewPage.back")}
-        </Link>
+        <span className="report-preview-page__back">
+          <Link to="/reports/new" className={buttonClass({})}>
+            {t("reports.previewPage.back")}
+          </Link>
+        </span>
       }
     >
       {kept === undefined ? (
@@ -161,6 +157,8 @@ function PreviewBody({
   const outcome = preview.data?.outcome ?? null;
   // The address of the file for the viewer and "Öffnen"; given back when the page goes.
   const [url, setUrl] = useState<string | null>(null);
+  // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
+  const phone = usePhone();
   useEffect(() => {
     if (file === undefined) return;
     // Typed as a PDF, so the browser shows it instead of saving it.
@@ -212,17 +210,19 @@ function PreviewBody({
         </Notice>
       ) : null}
       <div className="report-preview-page__layout">
-        <div className="report-preview-page__document" aria-busy={preview.isPending || undefined}>
-          {preview.isPending ? (
-            <div className="report-preview-page__pending" role="status">
-              <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
-              <p>{t("reports.previewPage.pendingHint")}</p>
-            </div>
-          ) : url === null ? null : (
-            // The browser's own PDF viewer; where it embeds none (phones), "Öffnen" in the side.
-            <iframe className="report-preview-page__frame" src={url} title={name} />
-          )}
-        </div>
+        {phone ? null : (
+          <div className="report-preview-page__document" aria-busy={preview.isPending || undefined}>
+            {preview.isPending ? (
+              <div className="report-preview-page__pending" role="status">
+                <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
+                <p>{t("reports.previewPage.pendingHint")}</p>
+              </div>
+            ) : url === null ? null : (
+              // The browser's own PDF viewer; where it embeds none (phones), "Öffnen" in the side.
+              <iframe className="report-preview-page__frame" src={url} title={name} />
+            )}
+          </div>
+        )}
         <aside className="report-preview-page__side" aria-label={t("reports.previewPage.files")}>
           <Card title={t("reports.previewPage.files")} titleAs="h2" padded>
             {file === undefined || url === null ? (

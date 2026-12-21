@@ -294,6 +294,7 @@
   "reports.runsPage.happened": "What happened",
   "reports.runsPage.whatToDo": "What you can do",
   "reports.runsPage.openSettings": "Open settings",
+  "reports.runsPage.details": "What happened in the run of {at}",
   "reports.runsPage.todo.attachment_too_large": "Take out panels, shorten the time range or send only the PDF. A server admin sets the limit per mail under Administration › Server › Reports.",
   "reports.runsPage.todo.mail_not_configured": "A server admin sets up the mail server under Administration › Server › Mail. Runs are not made up.",
   "reports.runsPage.todo.disabled": "A server admin turns reports on under Administration › Server › Reports.",

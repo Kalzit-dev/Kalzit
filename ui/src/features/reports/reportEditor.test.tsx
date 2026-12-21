@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { setTimeZone } from "../../lib/timeSettings";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -44,7 +43,6 @@ function addSales(server: ReturnType<typeof installFakeServer>) {
   addDashboard(server.areas.dashboards, "d1", model);
 }
 
-beforeEach(() => overrideSwitch("reports", true));
 afterEach(() => window.localStorage.clear());
 
 describe("what the save bar counts as a change", () => {

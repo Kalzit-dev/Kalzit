@@ -66,6 +66,15 @@
   "features/admin/server/UsersPage.tsx": ["admin", "core", "security", "sso"],
   "features/ai/chat/AskPage.tsx": ["ai", "core", "dashboards", "datasources", "explore"],
   "features/ai/chat/ChatHistoryPage.tsx": ["ai", "core", "dashboards", "datasources", "explore"],
+  "features/alerting/ContactPointEditorPage.tsx": [
+    "alerting",
+    "analysis",
+    "core",
+    "dashboards",
+    "datasources",
+    "documents",
+    "panels"
+  ],
   "features/alerting/ContactPointsPage.tsx": [
     "alerting",
     "analysis",
@@ -78,7 +87,7 @@
   "features/alerting/HistoryPage.tsx": ["alerting", "core"],
   "features/alerting/JiraContactForm.tsx": ["alerting", "core", "jira"],
   "features/alerting/PoliciesPage.tsx": ["alerting", "core"],
-  "features/alerting/PolicyEditorPage.tsx": ["alerting", "core"],
+  "features/alerting/PolicyEditorPage.tsx": ["alerting", "core", "dashboards"],
   "features/alerting/RuleEditorPage.tsx": [
     "alerting",
     "analysis",
@@ -89,7 +98,7 @@
     "panels"
   ],
   "features/alerting/RuleOverviewPage.tsx": ["alerting", "core"],
-  "features/alerting/RulesPage.tsx": ["alerting", "core", "datasources"],
+  "features/alerting/RulesPage.tsx": ["alerting", "core"],
   "features/alerting/SilencesPage.tsx": ["alerting", "core"],
   "features/analyses/AnalysesPage.tsx": [
     "analyses",

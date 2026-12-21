@@ -269,7 +269,13 @@ export const MAIN_PAGES: readonly MainPage[] = [
       const name = await seedReport(page, world);
       await page.reload();
       await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
-      await expect(page.getByRole("table")).toBeVisible();
+      // A table on a wide screen, on a phone a list of two lines a report (board Redesign089,
+      // frame 9).
+      await expect(
+        page
+          .getByRole("table")
+          .or(page.getByRole("list", { name: t("reports.title", {}, language), exact: true })),
+      ).toBeVisible();
     },
   },
   {

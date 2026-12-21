@@ -29,17 +29,12 @@ function value(selector: string, property: string, context?: RegExp): string[] {
     .map((declaration) => declaration.value);
 }
 
-const MEDIUM = /@container alert-list \(width < 80rem\)/;
-const TIGHT = /@container alert-list \(width < 56rem\)/;
-const NARROW = /@container alert-list \(width < 40rem\)/;
-
 describe("alerting layout guards", () => {
   it("keeps a list's frame from widening the page: it is a size container, the kit's box in it scrolls", () => {
     expect(value(".alert-table-wrap", "container")).toEqual(["alert-list / inline-size"]);
     // The kit's TableScroll inside scrolls and joins the tab order; a frame that scrolled itself
     // would be a scroll box the keyboard cannot reach.
     expect(value(".alert-table-wrap", "overflow-x")).toEqual([]);
-    expect(value(".alert-ptree", "container")).toEqual(["alert-tree / inline-size"]);
   });
 
   it("lets a wide list scroll: every list frame holds the kit's box, and that box scrolls", () => {
@@ -52,80 +47,16 @@ describe("alerting layout guards", () => {
       .filter((declaration) => declaration.property === "overflow-x")
       .map((declaration) => declaration.value);
     expect(scroll).toEqual(["auto"]);
-    for (const page of [
-      "ContactPointsPage.tsx",
-      "HistoryPage.tsx",
-      "RuleRouting.tsx",
-      "RulesPage.tsx",
-      "SilencesPage.tsx",
-    ]) {
+    for (const page of ["HistoryPage.tsx", "RuleRouting.tsx"]) {
       const source = readFileSync(resolve(import.meta.dirname, page), "utf8");
       expect(source, page).toContain("alert-table-wrap");
       expect(source, page).toContain("<TableScroll");
     }
-  });
-
-  it("folds source, shape and interval of a rule into two lines when the room is short", () => {
-    // Wide: the board's columns, the folded lines hidden.
-    expect(value(".alert-rules__fold", "display")).toEqual(["none"]);
-    expect(value(".alert-rules__fold-tight", "display")).toEqual(["none"]);
-    expect(value(".alert-rules__wide", "display")).toEqual([]);
-    // Less room: the columns go, their values stand under the name and the condition.
-    expect(value(".alert-rules__wide", "display", MEDIUM)).toEqual(["none"]);
-    expect(value(".alert-rules__fold", "display", MEDIUM)).toEqual(["flex"]);
-    // The folded line never widens the table: a long source name ends in an ellipsis.
-    expect(value(".alert-rules__fold", "contain", MEDIUM)).toEqual(["inline-size"]);
-    expect(value(".alert-rules__fold .alert-source__name", "text-overflow", MEDIUM)).toEqual([
-      "ellipsis",
-    ]);
-    // With the least room for a table, the evaluation time moves under the state.
-    expect(value(".alert-rules__roomy", "display", TIGHT)).toEqual(["none"]);
-    expect(value(".alert-rules__fold-tight", "display", TIGHT)).toEqual(["block"]);
-    // There cells stand closer and the condition takes that room: two lines, not a word per line.
-    expect(value(".alert-rules :is(th, td)", "padding-inline", TIGHT)).toEqual(["var(--space-2)"]);
-    expect(value(".alert-rules__condition", "min-width", TIGHT)).toEqual(["var(--size-card-min)"]);
-    // The name and the condition keep a least width; state, interval and times stay on one line.
-    expect(value(".alert-rules__name", "min-width")).toEqual(["var(--size-field)"]);
-    expect(value(".alert-rules__condition", "min-width")).toEqual(["var(--size-label)"]);
-    expect(value(".alert-nowrap", "white-space")).toEqual(["nowrap"]);
-    expect(value(".alert-state", "white-space")).toEqual(["nowrap"]);
-  });
-
-  it("keeps room at 1024 px for a state line at its longest, whatever the clock says", () => {
-    // Times and counts in the state and evaluation cells use figures of one width.
-    expect(
-      value(".alert-rules :is(.alert-table__lead, .alert-rules__roomy)", "font-variant-numeric"),
-    ).toEqual(["tabular-nums"]);
-    // With the least room the name's column gives a step of its least width.
-    expect(value(".alert-rules__name", "min-width", TIGHT)).toEqual([
-      "calc(var(--size-field) - var(--space-8))",
-    ]);
-  });
-
-  it("stacks the rows of a list as cards on a phone, each value with its column's name", () => {
-    expect(value(".alert-table--stack tr", "display", NARROW)).toEqual(["grid"]);
-    expect(value(".alert-table--stack td", "grid-column", NARROW)).toEqual(["1 / -1"]);
-    expect(value(".alert-table--stack td[data-label]::before", "content", NARROW)).toEqual([
-      'attr(data-label) / ""',
-    ]);
-    // The header row stays for screen readers, out of sight.
-    expect(value(".alert-table--stack thead", "clip-path", NARROW)).toEqual(["inset(50%)"]);
-  });
-
-  it("writes a policy's own values on one line that breaks only between two values", () => {
-    expect(value(".alert-times", "flex-direction")).toEqual([]);
-    expect(value(".alert-times", "flex-wrap")).toEqual(["wrap"]);
-    expect(value(".alert-times__part", "white-space")).toEqual(["nowrap"]);
-  });
-
-  it("names a policy's times where the column's heading is hidden", () => {
-    const narrow = /@container alert-tree \(width < 40rem\)/;
-    expect(value(".alert-prow--head", "display", narrow)).toEqual(["none"]);
-    expect(value(".alert-times__named", "display")).toEqual(["none"]);
-    expect(value(".alert-times__bare", "display")).toEqual([]);
-    // With a class more than the rule that hides it, which stands later in the sheet.
-    expect(value(".alert-prow .alert-times__named", "display", narrow)).toEqual(["inline"]);
-    expect(value(".alert-times__bare", "display", narrow)).toEqual(["none"]);
+    // The lists of board Redesign089 hold the kit's box in a frame of their own.
+    for (const list of ["ContactPointList.tsx", "RuleList.tsx", "SilenceList.tsx"]) {
+      const source = readFileSync(resolve(import.meta.dirname, list), "utf8");
+      expect(source, list).toContain("<TableScroll");
+    }
   });
 
   it("draws a segmented control as wide as its options, also in a column of fields", () => {
@@ -144,17 +75,14 @@ describe("alerting layout guards", () => {
   it("leaves the gaps between the blocks of a list page to the page", () => {
     expect(
       value(
-        ".page > :is(.alert-tabs, .alert-note, .alert-alarm, .alert-hint, .alert-toolbar, .alert-timeline)",
+        ".page > :is(.alert-tabs, .alert-note, .alert-hint, .alert-toolbar, .alert-timeline)",
         "margin",
       ),
     ).toEqual(["0"]);
   });
 
-  it("gives the small controls a pointer target of 24 px, and the touch target on touch", () => {
-    // The fold button of a policy row (44 px on touch through --size-tap, D6) and the "active"
-    // switch row.
-    expect(value(".alert-elbow", "width")).toEqual(["max(var(--space-6), var(--size-tap))"]);
-    expect(value(".alert-elbow", "min-width")).toEqual(["max(var(--space-6), var(--size-tap))"]);
+  it("gives the small controls a pointer target of 24 px", () => {
+    // The "active" switch row.
     expect(value(".alert-switch-row", "min-height")).toEqual(["var(--control-height)"]);
   });
 });

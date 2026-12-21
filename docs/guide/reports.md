@@ -9,33 +9,42 @@ outside service; it looks close to the dashboard, not identical.
 ## In the interface
 
 **Reports** in the main navigation, after Alerting, lists the reports of the organization: what
-each sends, its schedule, format, recipients, the next and the last run, and the person whose
-rights it runs with. Filter by "Mine" and "With problems" (suspended, or the last run failed), or
-search by report and dashboard. Suspended and paused reports are muted and say so in words; a
-suspended one names its reason under the list. The row menu edits, pauses, sends now, duplicates
-and deletes. The entry shows with `reports:read` while reports are on for the server and the
-organization.
+each sends, its schedule, its recipients and its format, with its state as a word by the name and a
+problem's reason in the row together with the step that helps. Filter by "Mine" and "With
+problems" (suspended, or the last run failed or reached only some recipients), or search by report
+and dashboard. The row menu edits, pauses, sends now, duplicates and deletes. The entry shows with
+`reports:read` while reports are on for the server and the organization.
 
-- **New report** opens the editor: name, dashboard and panels, time range and variables, schedule
-  with its time zone (the next runs are shown as you choose), recipients, format and language. The
-  summary on the right follows the form. Nothing applies before **Save**; what is missing or
-  refused shows at its field, a refused recipient on the person it names.
+- **New report** opens the editor as one form: name, dashboard and panels, time range and
+  variables, schedule with its time zone, recipients, format and language. **How it arrives**
+  beside the form says the report as a sentence and lists the next runs. Nothing applies before
+  you save: a new report is created with **Create report** in the bar at the lower edge; on a
+  saved one the bar names the changes and saves or discards them, and leaving with changes asks
+  first. What is missing is listed above the form, each entry a way to its field; a refused
+  recipient is marked on the person it names.
+- A saved report has three tabs: **Details**, **Preview** and **Runs**. Unsaved changes stay while
+  you move between them. The header holds **Send now** and **More** (pause or resume, duplicate,
+  open the dashboard, delete).
 - **Create report…** in a dashboard's menu opens the same editor on that dashboard, with the time
   range and the variable values chosen there. The menu also leads to the reports the dashboard
   already has.
 - **Recipients** are added by name or address: members of the organization, and addresses outside
   it where the organization allows them. Kalzit reads the member list for this, which takes
   `users:read`.
-- **Preview** draws the draft as PDF with the same renderer as a run, with the data of now and your
-  own rights, and sends nothing. Download it or open it in a new tab; its size stands against the
-  largest mail allowed.
-- **Send now** on a saved report asks first: the report goes to all of its recipients, not only to
-  you. It is not offered without a mail server or while reports are off.
-- **Runs** next to a report's details lists each run with what started it, how long it took, how
-  many recipients got it, the size of the files and the result with its reason. Runs still on
-  their way update by themselves.
-- **Duplicate** creates a copy that runs with your rights, which is the way to take over a report
-  whose creator lost a right or left.
+- **Preview** draws the form as it stands as PDF, with the same renderer as a run, the data of now
+  and your own rights, and sends nothing. It shows the file against the largest mail allowed and,
+  per panel, whether it is in the PDF and the CSV files. **Send only to me** sends a test run to
+  you alone, if you can read the dashboard like any recipient.
+- **Send now** asks first: the report goes to all of its recipients, not only to you. It is off,
+  with the reason, without a mail server, while reports are off, or while the report is paused or
+  suspended.
+- **Runs** counts the problems of the last 30 days and lists each run with what started it and its
+  result in words; a run opens with what happened and what you can do. Runs still on their way
+  update by themselves.
+- **Take over** in the notice of someone else's suspended report makes it yours: it then runs with
+  your rights. **Duplicate** creates a copy that runs with your rights.
+- On a phone the list shows two lines a report, the runs open below themselves, and the preview
+  lists the files with **Open in a new tab** instead of showing the PDF in the page.
 
 Without a mail server the pages say so, with the way to Administration > Server > Email for server admins.
 The settings are under Administration > Server > Reports (server) and Administration > Organization > Reports.

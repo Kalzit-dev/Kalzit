@@ -44,6 +44,15 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* On a phone a tag that is chosen by touch is as tall as a finger needs. */
+  @media (width < 48rem) {
+    .tag--selectable {
+      min-block-size: var(--size-touch-target);
+      min-inline-size: var(--size-touch-target);
+      justify-content: center;
+    }
+  }
+
   /* Disabled: no hover and no pointer; muted text, never opacity (it would fail AA). */
   .tag--selectable:disabled {
     color: var(--text-muted);

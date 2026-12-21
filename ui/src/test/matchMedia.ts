@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
-import { WIDE_QUERY } from "../styles/breakpoints";
+import { PHONE_QUERY, WIDE_QUERY } from "../styles/breakpoints";
 
 /**
  * jsdom has no matchMedia, so the shell assumes the wide column layout. This answers the shell's
@@ -27,4 +27,17 @@ export function stubMatchMedia(initial: boolean): { set: (matches: boolean) => v
       });
     },
   };
+}
+
+/**
+ * A phone-width window: the phone breakpoint (`styles/breakpoints`) matches, and the shell's wide query
+ * does not, so the shell draws its bar on top as on a phone. Removed after each test as above.
+ */
+export function stubPhone(): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === PHONE_QUERY,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }

@@ -47,10 +47,14 @@ export interface FakeAlertingState {
   hiddenGroups: number;
   /** The requests to the policy routes, for checking what was sent. */
   policyRequests: { method: string; route: string; body: Record<string, unknown> }[];
+  /** The instances' labels a route check by rule answers with; by default the rule's name. */
+  ruleInstanceLabels: Record<string, Record<string, string>[]>;
   /** What a contact point's test answers. */
   contactTest: Record<string, unknown>;
   /** The bodies of contact point saves (`PUT`), for checking what was sent. */
   contactSaves: Record<string, unknown>[];
+  /** Bodies of tests of the form as it stands (D14), saved or not. */
+  contactFormTests: Record<string, unknown>[];
 }
 
 /** The root "Standard" as the update to 0.7.2 makes it. */
@@ -200,8 +204,10 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
     groups: [],
     hiddenGroups: 0,
     policyRequests: [],
+    ruleInstanceLabels: {},
     contactTest: { ok: true, result: "ok", durationMs: 12 },
     contactSaves: [],
+    contactFormTests: [],
   };
 
   const parsedPolicies = () =>
@@ -391,6 +397,10 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
             ...(body.kind === "webhook" ? { secret: "ab".repeat(32) } : {}),
           });
         }
+        if (item === "test" && method === "POST") {
+          state.contactFormTests.push(body);
+          return json(200, state.contactTest);
+        }
         const index = state.contactPoints.findIndex((point) => point.id === item);
         const point = state.contactPoints[index];
         if (point === undefined) return refusal(404, "not_found");
@@ -442,7 +452,9 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
           const root = buildTree(parsedPolicies());
           const sets: Record<string, string>[] = Array.isArray(body.labels)
             ? (body.labels as Record<string, string>[])
-            : [{ alertname: String(state.rules.find((rule) => rule.id === body.ruleId)?.name) }];
+            : (state.ruleInstanceLabels[String(body.ruleId)] ?? [
+                { alertname: String(state.rules.find((rule) => rule.id === body.ruleId)?.name) },
+              ]);
           return json(200, {
             items: sets.map((labels) => ({
               labels,

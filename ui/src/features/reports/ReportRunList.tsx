@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useEffect, useId } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { IconButton } from "../../components/IconButton";
+import { List, Row } from "../../components/List";
 import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Skeleton } from "../../components/Skeleton";
@@ -18,6 +20,7 @@ import {
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { usePhone } from "../../styles/breakpoints";
 import { fetchRuns, REPORTS_KEY, type Report, type ReportRun, reportQuery, runPanels } from "./api";
 import { runSeconds } from "./model";
 import { PanelOutcomes } from "./ReportPreviewPage";
@@ -115,6 +118,7 @@ export function ReportRunList({ reportId }: { reportId: string }) {
 function Runs({ stored }: { stored: Report }) {
   const { t, language } = useI18n();
   const ids = useId();
+  const phone = usePhone();
   const navigate = useNavigate();
   const { run: open, filter } = useSearch({ from: "/_app/reports/$reportId/runs" });
   const { orgId, status, canWrite, manages } = useReports();
@@ -194,6 +198,61 @@ function Runs({ stored }: { stored: Report }) {
       </EmptyState>
     );
   }
+  /** What happened in a run, what to do, its panels, and the way to its settings and preview. */
+  const detailBox = (run: ReportRun) => {
+    const details = `${ids}-${run.id}`;
+    const todo = run.error === null ? null : todoText(t, run.error.code);
+    const panels = runPanels(run);
+    return (
+      <div className="report-runs__details" id={details}>
+        <section>
+          <h3 className="report-runs__title">{t("reports.runsPage.happened")}</h3>
+          {happenedText(t, run).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+        {todo === null ? null : (
+          <section>
+            <h3 className="report-runs__title">{t("reports.runsPage.whatToDo")}</h3>
+            <p>{todo}</p>
+          </section>
+        )}
+        {panels === null ? null : <PanelOutcomes panels={panels} />}
+        {editable ? (
+          <div className="report-runs__actions">
+            <Link
+              to="/reports/$reportId"
+              params={{ reportId: stored.id }}
+              className={buttonClass({ size: "small" })}
+            >
+              {t("reports.runsPage.openSettings")}
+            </Link>
+            <Link
+              to="/reports/$reportId/preview"
+              params={{ reportId: stored.id }}
+              className={buttonClass({ size: "small" })}
+            >
+              {t("reports.preview")}
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+  /** The facts of a run on one line: delivered, how long, how large. */
+  const factsOf = (run: ReportRun) => {
+    const took = runSeconds(run);
+    return [
+      active(run) || run.status === "skipped" || run.status === "suspended"
+        ? null
+        : t("reports.runs.sent", { sent: run.sent, all: run.recipients }),
+      took === null ? null : seconds.format(took),
+      run.attachmentBytes === null ? null : formatBytes(run.attachmentBytes, language),
+    ]
+      .filter((part) => part !== null)
+      .join(" · ");
+  };
+
   return (
     <div className="report-runs">
       <div className="report-runs__bar">
@@ -233,6 +292,44 @@ function Runs({ stored }: { stored: Report }) {
         <EmptyState icon="check" title={t("reports.runsPage.noProblems")}>
           {t("reports.runsPage.noProblemsHint")}
         </EmptyState>
+      ) : phone ? (
+        // A run on a phone (frame 9): result and time, the reason, then the facts on one line;
+        // the first line opens what happened.
+        <List label={t("reports.tab.runs")}>
+          {shown.map((run) => {
+            const expanded = open === run.id;
+            const facts = factsOf(run);
+            const when = time.dayTime(run.scheduledFor ?? run.createdAt);
+            return (
+              <Row
+                key={run.id}
+                actions={
+                  <IconButton
+                    icon={expanded ? "chevronDown" : "chevron"}
+                    label={t("reports.runsPage.details", { at: when })}
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? `${ids}-${run.id}` : undefined}
+                    onClick={() => setSearch({ run: expanded ? undefined : run.id })}
+                  />
+                }
+              >
+                <div className="report-runs__phone">
+                  <span className="report-runs__phone-head">
+                    <StateLabel state={run.status} quiet={run.status === "ok"} />
+                    <span>
+                      {when} · {triggerText(t, run)}
+                    </span>
+                  </span>
+                  {run.error === null ? null : (
+                    <span className="report-runs__reason">{codeText(t, run.error)}</span>
+                  )}
+                  {facts === "" ? null : <span className="report-runs__reason">{facts}</span>}
+                  {expanded ? detailBox(run) : null}
+                </div>
+              </Row>
+            );
+          })}
+        </List>
       ) : (
         <TableScroll title={t("reports.tab.runs")}>
           <Table stack className="report-runs__table">
@@ -251,8 +348,6 @@ function Runs({ stored }: { stored: Report }) {
                 const expanded = open === run.id;
                 const took = runSeconds(run);
                 const details = `${ids}-${run.id}`;
-                const todo = run.error === null ? null : todoText(t, run.error.code);
-                const panels = runPanels(run);
                 return (
                   <Fragment key={run.id}>
                     <TableRow>
@@ -291,45 +386,7 @@ function Runs({ stored }: { stored: Report }) {
                     </TableRow>
                     {expanded ? (
                       <TableRow>
-                        <TableCell colSpan={6}>
-                          <div className="report-runs__details" id={details}>
-                            <section>
-                              <h3 className="report-runs__title">
-                                {t("reports.runsPage.happened")}
-                              </h3>
-                              {happenedText(t, run).map((line) => (
-                                <p key={line}>{line}</p>
-                              ))}
-                            </section>
-                            {todo === null ? null : (
-                              <section>
-                                <h3 className="report-runs__title">
-                                  {t("reports.runsPage.whatToDo")}
-                                </h3>
-                                <p>{todo}</p>
-                              </section>
-                            )}
-                            {panels === null ? null : <PanelOutcomes panels={panels} />}
-                            {editable ? (
-                              <div className="report-runs__actions">
-                                <Link
-                                  to="/reports/$reportId"
-                                  params={{ reportId: stored.id }}
-                                  className={buttonClass({ size: "small" })}
-                                >
-                                  {t("reports.runsPage.openSettings")}
-                                </Link>
-                                <Link
-                                  to="/reports/$reportId/preview"
-                                  params={{ reportId: stored.id }}
-                                  className={buttonClass({ size: "small" })}
-                                >
-                                  {t("reports.preview")}
-                                </Link>
-                              </div>
-                            ) : null}
-                          </div>
-                        </TableCell>
+                        <TableCell colSpan={6}>{detailBox(run)}</TableCell>
                       </TableRow>
                     ) : null}
                   </Fragment>

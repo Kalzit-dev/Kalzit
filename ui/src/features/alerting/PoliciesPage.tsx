@@ -1,20 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type DragEvent, type KeyboardEvent, useRef, useState } from "react";
-import { Button, buttonClass } from "../../components/Button";
+import { buttonClass } from "../../components/Button";
+import { Card } from "../../components/Card";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldError } from "../../components/Field";
+import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
-import { Tag } from "../../components/Tag";
-import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
+import { Skeleton } from "../../components/Skeleton";
+import type { ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { showToast } from "../../lib/toasts";
 import { matchesShortcut, type ShortcutId } from "../../shortcuts/registry";
-import { ALERTING_KEY, type ContactPoint, contactPointsQuery, rulesQuery } from "./api";
+import { ALERTING_KEY, contactPointsQuery, rulesQuery } from "./api";
+import { PathCheck, PolicyTreeRow, useCheckedWays } from "./PolicyTree";
 import {
   deletePolicy,
   groupsQuery,
@@ -36,9 +39,10 @@ import {
   type PolicyNode,
   visibleRows,
 } from "./policyModel";
-import { ContactChips, MatcherChips, OwnSettings, RouteChecker } from "./policyParts";
 import { alertingErrorText } from "./reasons";
+import type { PoliciesSearch } from "./routes";
 import { AlertingLayout, useAlerting } from "./shared";
+import "./policyTree.css";
 
 const MOVED: Record<Move | "drag", MessageKey> = {
   up: "alerting.policies.moved.up",
@@ -57,10 +61,10 @@ const MOVE_SHORTCUTS: readonly (readonly [ShortcutId, Move])[] = [
 ];
 
 /**
- * "Alerting > Richtlinien" (board AlertingRouting.dc.html, frames 1, 2, 8 and 11): the tree of
- * notification policies with conditions, contact points, grouping and times, inherited values as
- * the word "geerbt", and the route checker below. Organization admins (`alerts:contacts`) add,
- * move and delete policies; everyone else with `alerts:read` sees the tree read-only.
+ * "Alerting > Richtlinien" (board Redesign089, frame 16): the tree of notification policies, each
+ * with what it matches and whom it notifies and its times as a sentence, and "Weg prüfen" beside
+ * it. Organization admins (`alerts:contacts`) add, move and delete policies; everyone else with
+ * `alerts:read` sees the tree read-only.
  */
 export function PoliciesPage() {
   const { t } = useI18n();
@@ -81,6 +85,10 @@ export function PoliciesPage() {
   const [dragging, setDragging] = useState<string | null>(null);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   const limits = policyLimits(status);
+  const search = useSearch({ from: "/_app/alerting/policies" }) as PoliciesSearch;
+  // "Weg prüfen" beside the tree (frame 16): a rule from the address (`check=`) or typed labels.
+  const [checkRule, setCheckRule] = useState(search.check ?? "");
+  const [checkText, setCheckText] = useState("");
 
   const list = policies.data ?? [];
   const root = buildTree(list);
@@ -245,140 +253,169 @@ export function PoliciesPage() {
         };
   });
 
+  const checked = useCheckedWays(
+    orgId,
+    root,
+    ruleList.find((rule) => rule.id === checkRule),
+    checkText,
+  );
+
+  // The policies on the checked way are tinted; where it ends carries "Ziel".
+  const onWay = new Set<string>();
+  const ends = new Set<string>();
+  for (const end of checked.ways?.ends ?? []) {
+    ends.add(end.policy.id);
+    for (let at: PolicyNode | null = end; at !== null; at = at.parent) onWay.add(at.policy.id);
+  }
+  const entriesOf = (node: PolicyNode) =>
+    policyEntries(
+      t,
+      (to) => void navigate(to),
+      node,
+      limits.maxDepth,
+      (kind) => doMove(node, kind),
+      () => setDeleting(node),
+    );
   return (
     <AlertingLayout
       tab="policies"
       lead={t(canContacts ? "alerting.policies.leadAdmin" : "alerting.policies.lead")}
       actions={
-        <PageActions>
-          <Button onClick={() => document.getElementById("route-checker")?.focus()}>
-            {t("alerting.policies.check.title")}
-          </Button>
-          {canContacts && root !== null ? (
+        canContacts && root !== null ? (
+          <PageActions>
             <Link
               to="/alerting/policies/new"
               search={{ parent: root.policy.id }}
               className={buttonClass({ variant: "primary" })}
             >
               <Icon name="plus" />
-              {t("alerting.policies.add")}
+              {t("alerting.policies.newTitle")}
             </Link>
-          ) : null}
-        </PageActions>
+          </PageActions>
+        ) : null
       }
     >
       {!available && status !== undefined ? (
         <EmptyState icon="info" title={t("alerting.policies.missing.title")}>
           {t("alerting.policies.missing.text")}
         </EmptyState>
-      ) : null}
-      {policies.isError ? (
-        <FieldError announce={false}>{alertingErrorText(t, policies.error)}</FieldError>
-      ) : null}
-      {canContacts ? null : (
-        <p className="alert-note">
-          <Icon name="lock" />
-          <span>{t("alerting.policies.readOnly")}</span>
-        </p>
-      )}
-      {root !== null && root.policy.contactPointIds.length === 0 ? (
-        <p className="alert-alarm" role="status">
-          <span>
-            {t("alerting.policies.rootEmpty", { count: undelivered })}{" "}
-            {canContacts ? (
-              <Link to="/alerting/policies/$policyId" params={{ policyId: root.policy.id }}>
-                {t("alerting.policies.pickContact")}
-              </Link>
+      ) : policies.isError ? (
+        <EmptyState
+          icon="alert"
+          title={t("alerting.policyTree.loadFailed")}
+          action={{ label: t("common.retry"), onClick: () => void policies.refetch() }}
+        >
+          {alertingErrorText(t, policies.error)}
+        </EmptyState>
+      ) : policies.isPending ? (
+        <div aria-busy="true">
+          <Skeleton lines={4} />
+        </div>
+      ) : root === null ? null : (
+        <div className="policy-page">
+          <div className="policy-page__tree">
+            {canContacts ? null : <Notice role="status">{t("alerting.policies.readOnly")}</Notice>}
+            {root.policy.contactPointIds.length === 0 ? (
+              <Notice
+                tone="warning"
+                actions={
+                  canContacts ? (
+                    <Link
+                      to="/alerting/policies/$policyId"
+                      params={{ policyId: root.policy.id }}
+                      className="policy-tree__link"
+                    >
+                      {t("alerting.policies.pickContact")}
+                    </Link>
+                  ) : undefined
+                }
+              >
+                {t("alerting.policies.rootEmpty", { count: undelivered })}
+              </Notice>
             ) : null}
-          </span>
-        </p>
-      ) : null}
-      {crowded.map((group, index) => (
-        <p key={group.id ?? `crowded-${index}`} className="alert-alarm" role="status">
-          <span>
-            {t("alerting.policies.crowded", {
-              name: list.find((policy) => policy.id === group.policyId)?.name ?? "",
-              max: status?.limits.maxActiveGroupsPerOrg ?? 1000,
-            })}
-          </span>
-        </p>
-      ))}
-      {root === null ? null : (
-        <>
-          <p className="alert-hint">{t("alerting.policies.explain")}</p>
-          {hiddenGroups === 0 ? null : (
-            <p className="alert-hint">
-              {hiddenGroups === 1
-                ? t("alerting.policies.hiddenGroupsOne")
-                : t("alerting.policies.hiddenGroups", { count: hiddenGroups })}
-            </p>
-          )}
-          <div className="alert-card alert-ptree">
-            <div className="alert-prow alert-prow--head" aria-hidden="true">
-              <span>{t("alerting.policies.column.policy")}</span>
-              <span>{t("alerting.policies.column.matchers")}</span>
-              <span>{t("alerting.policies.column.contactPoints")}</span>
-              <span className="alert-times">
-                {t("alerting.policies.column.times")
-                  .split(" · ")
-                  .map((part, index, parts) => (
-                    <span key={part} className="alert-times__part">
-                      {index < parts.length - 1 ? `${part} · ` : part}
-                    </span>
-                  ))}
-              </span>
-              <span />
-            </div>
-            <ContextMenu {...rowMenu.props} />
-            <div
-              role="tree"
-              aria-label={t("alerting.policies.treeLabel")}
-              data-shortcuts="policies"
-              {...rowMenu.trigger}
-            >
-              {rows.map((node, index) => (
-                <PolicyRow
-                  key={node.policy.id}
-                  node={node}
-                  points={contactList}
-                  canEdit={canContacts}
-                  maxDepth={limits.maxDepth}
-                  open={!collapsed.has(node.policy.id)}
-                  tabbable={tabStop === node.policy.id}
-                  dragging={dragging === node.policy.id}
-                  menuRow={rowMenu.row(node.policy.id)}
-                  rowRef={(element) => {
-                    if (element === null) rowRefs.current.delete(node.policy.id);
-                    else rowRefs.current.set(node.policy.id, element);
-                  }}
-                  onFocus={() => setFocused(node.policy.id)}
-                  onKeyDown={(event) => onRowKeyDown(event, node, index)}
-                  onToggle={() => toggle(node.policy.id, collapsed.has(node.policy.id))}
-                  onMove={(kind) => doMove(node, kind)}
-                  onDelete={() => setDeleting(node)}
-                  onDragStart={() => setDragging(node.policy.id)}
-                  onDragEnd={() => setDragging(null)}
-                  onDrop={(event) => onDrop(event, node)}
-                />
-              ))}
-            </div>
+            {crowded.map((group, index) => (
+              <Notice key={group.id ?? `crowded-${index}`} tone="warning">
+                {t("alerting.policies.crowded", {
+                  name: list.find((policy) => policy.id === group.policyId)?.name ?? "",
+                  max: status?.limits.maxActiveGroupsPerOrg ?? 1000,
+                })}
+              </Notice>
+            ))}
+            <Card>
+              <div className="policy-tree__head" aria-hidden="true">
+                <span>{t("alerting.policies.column.policy")}</span>
+                <span>{t("alerting.policyTree.matches")}</span>
+                <span>{t("alerting.policyTree.notifies")}</span>
+                <span />
+              </div>
+              <ContextMenu {...rowMenu.props} />
+              <div
+                role="tree"
+                aria-label={t("alerting.policies.treeLabel")}
+                data-shortcuts="policies"
+                {...rowMenu.trigger}
+              >
+                {rows.map((node, index) => (
+                  <PolicyTreeRow
+                    key={node.policy.id}
+                    node={node}
+                    points={contactList}
+                    canEdit={canContacts}
+                    open={!collapsed.has(node.policy.id)}
+                    tabbable={tabStop === node.policy.id}
+                    dragging={dragging === node.policy.id}
+                    way={
+                      ends.has(node.policy.id) ? "end" : onWay.has(node.policy.id) ? "on" : "none"
+                    }
+                    entries={canContacts ? entriesOf(node) : []}
+                    menuRow={rowMenu.row(node.policy.id)}
+                    rowRef={(element) => {
+                      if (element === null) rowRefs.current.delete(node.policy.id);
+                      else rowRefs.current.set(node.policy.id, element);
+                    }}
+                    onFocus={() => setFocused(node.policy.id)}
+                    onKeyDown={(event) => onRowKeyDown(event, node, index)}
+                    onToggle={() => toggle(node.policy.id, collapsed.has(node.policy.id))}
+                    onDragStart={() => setDragging(node.policy.id)}
+                    onDragEnd={() => setDragging(null)}
+                    onDrop={(event) => onDrop(event, node)}
+                  />
+                ))}
+              </div>
+            </Card>
+            {directRules.length === 0 ? null : (
+              <Notice actions={<Link to="/alerting">{t("alerting.policies.directShow")}</Link>}>
+                {t("alerting.policies.directNote", { count: directRules.length })}
+              </Notice>
+            )}
+            {hiddenGroups === 0 ? null : (
+              <Hint>
+                {hiddenGroups === 1
+                  ? t("alerting.policies.hiddenGroupsOne")
+                  : t("alerting.policies.hiddenGroups", { count: hiddenGroups })}
+              </Hint>
+            )}
+            <Hint>{t("alerting.policies.explain")}</Hint>
           </div>
-          {directRules.length === 0 ? null : (
-            <p className="alert-note">
-              <span>
-                {t("alerting.policies.directNote", { count: directRules.length })}{" "}
-                <Link to="/alerting">{t("alerting.policies.directShow")}</Link>
-              </span>
-            </p>
-          )}
-          <RouteChecker
-            id="route-checker"
-            orgId={orgId}
-            root={root}
-            points={contactList}
-            rules={ruleList}
-          />
-        </>
+          <div className="policy-page__check">
+            <PathCheck
+              rules={ruleList}
+              ruleId={checkRule}
+              onRule={(id) => {
+                setCheckRule(id);
+                void navigate({
+                  to: "/alerting/policies",
+                  search: id === "" ? {} : { check: id },
+                  replace: true,
+                });
+              }}
+              text={checkText}
+              onText={setCheckText}
+              checked={checked}
+              points={contactList}
+            />
+          </div>
+        </div>
       )}
       <ConfirmDialog
         open={deleting !== null}
@@ -511,158 +548,4 @@ function policyEntries(
           },
         ] satisfies ToolbarMenuEntry[])),
   ];
-}
-
-function PolicyRow({
-  node,
-  points,
-  canEdit,
-  maxDepth,
-  open,
-  tabbable,
-  dragging,
-  menuRow,
-  rowRef,
-  onFocus,
-  onKeyDown,
-  onToggle,
-  onMove,
-  onDelete,
-  onDragStart,
-  onDragEnd,
-  onDrop,
-}: {
-  node: PolicyNode;
-  points: readonly ContactPoint[];
-  canEdit: boolean;
-  maxDepth: number;
-  open: boolean;
-  tabbable: boolean;
-  dragging: boolean;
-  /** The row's place for its context menu (`useRowContextMenu`). */
-  menuRow: ReturnType<ReturnType<typeof useRowContextMenu>["row"]>;
-  rowRef: (element: HTMLDivElement | null) => void;
-  onFocus: () => void;
-  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onToggle: () => void;
-  onMove: (move: Move) => void;
-  onDelete: () => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
-  onDrop: (event: DragEvent<HTMLDivElement>) => void;
-}) {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const { policy } = node;
-  const isRoot = node.parent === null;
-  const siblings = node.parent?.children.length ?? 1;
-  const position = (node.parent?.children.indexOf(node) ?? 0) + 1;
-  const where = isRoot
-    ? t("alerting.policies.rootWhere")
-    : t("alerting.policies.where", {
-        parent: node.parent?.policy.name ?? "",
-        position,
-        count: siblings,
-      });
-  const steps = policy.escalations.length;
-  const entries = policyEntries(t, (to) => void navigate(to), node, maxDepth, onMove, onDelete);
-  return (
-    <div
-      ref={rowRef}
-      role="treeitem"
-      aria-level={node.depth + 1}
-      aria-setsize={siblings}
-      aria-posinset={position}
-      aria-expanded={node.children.length === 0 ? undefined : open}
-      aria-label={`${policy.name}, ${where}`}
-      tabIndex={tabbable ? 0 : -1}
-      className="alert-prow"
-      {...menuRow}
-      data-dragging={dragging || undefined}
-      onFocus={(event) => event.target === event.currentTarget && onFocus()}
-      onKeyDown={onKeyDown}
-      onDragOver={(event) => canEdit && !isRoot && event.preventDefault()}
-      onDrop={onDrop}
-    >
-      <span className="alert-pname" data-depth={Math.min(node.depth, 6)}>
-        <span className="alert-pname__line">
-          {canEdit && !isRoot ? (
-            <span
-              className="alert-grip"
-              draggable
-              aria-hidden="true"
-              title={t("alerting.policies.drag")}
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("text/plain", policy.id);
-                onDragStart();
-              }}
-              onDragEnd={onDragEnd}
-            >
-              <Icon name="grip" />
-            </span>
-          ) : null}
-          {node.children.length === 0 ? (
-            <span className="alert-elbow" aria-hidden="true" />
-          ) : (
-            <Button
-              variant="ghost"
-              size="small"
-              className="alert-elbow"
-              tabIndex={-1}
-              aria-label={t("alerting.policies.toggle", { name: policy.name })}
-              aria-expanded={open}
-              onClick={onToggle}
-            >
-              <Icon name={open ? "chevronDown" : "chevron"} />
-            </Button>
-          )}
-          <Link
-            to="/alerting/policies/$policyId"
-            params={{ policyId: policy.id }}
-            className="alert-rule-name"
-            tabIndex={-1}
-          >
-            {policy.name}
-          </Link>
-          {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
-          {steps === 0 ? null : (
-            <Tag>
-              {steps === 1
-                ? t("alerting.policies.stepsOne")
-                : t("alerting.policies.steps", { count: steps })}
-            </Tag>
-          )}
-        </span>
-      </span>
-      <span className="alert-cells" data-label={t("alerting.policies.column.matchers")}>
-        {isRoot ? (
-          <span className="alert-muted">{t("alerting.policies.rootMatches")}</span>
-        ) : (
-          <MatcherChips matchers={policy.matchers} />
-        )}
-      </span>
-      <span className="alert-cells" data-label={t("alerting.policies.column.contactPoints")}>
-        {policy.contactPointIds.length > 0 ? (
-          <ContactChips ids={policy.contactPointIds} points={points} />
-        ) : isRoot ? (
-          <span className="alert-warn-text">{t("alerting.policies.notDelivered")}</span>
-        ) : (
-          <span className="alert-inherited">{t("alerting.policies.inherited")}</span>
-        )}
-      </span>
-      <span className="alert-cells" data-label={t("alerting.policies.column.timesShort")}>
-        <OwnSettings policy={policy} />
-      </span>
-      <span className="alert-row-end">
-        {canEdit ? (
-          <ToolbarMenu
-            label={t("alerting.policies.menu.label", { name: policy.name })}
-            icon="more"
-            entries={entries}
-          />
-        ) : null}
-      </span>
-    </div>
-  );
 }

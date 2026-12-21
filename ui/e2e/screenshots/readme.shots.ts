@@ -1333,7 +1333,8 @@ for (const scheme of ["dark", "light"] as const) {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await shoot(page, `alerting-rules-${scheme}`);
 
-    await page.goto(`/alerting/rules/${ruleId}`);
+    // The rule's editor at its own address (board Redesign089, route table 19).
+    await page.goto(`/alerting/rules/${ruleId}/edit`);
     await expect(
       page.getByRole("heading", { level: 1, name: "Sales West, average above target" }),
     ).toBeVisible();

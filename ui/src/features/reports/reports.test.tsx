@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -10,7 +10,6 @@ import { PG_ID } from "../datasources/test/fakeDatasources";
 import {
   draftFromReport,
   emptyDraft,
-  hasProblem,
   inputOf,
   instantOf,
   nextRuns,
@@ -19,8 +18,16 @@ import {
   scheduleText,
   validateDraft,
 } from "./model";
+import { hasListProblem } from "./ReportList";
 import { codeText } from "./reasons";
+import { keepDraft } from "./reportPage";
 import { FAKE_REPORTS_ON, fakeReport, fakeRun } from "./test/fakeReports";
+
+// A page view keeps a report's unsaved changes in memory until the person leaves it; a test ends
+// without leaving, so the next one starts without them.
+afterEach(() => {
+  for (const id of ["new", "r1", "r2", "r3"]) keepDraft(id, null);
+});
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
   translate("en", key, params ?? {});
@@ -204,17 +211,21 @@ describe("report editor logic", () => {
     expect(recipientsText(t, [{ userId: "u1" }, {}])).toBe("1 + 1 outside");
     // A member who left the organization is in no run and is not counted.
     expect(recipientsText(t, [{ userId: "u1" }, { userId: "u9", email: null }])).toBe("1");
-    expect(hasProblem(fakeReport("r1"))).toBe(false);
-    expect(hasProblem(fakeReport("r1", { lastRun: fakeRun("x", { status: "failed" }) }))).toBe(
+    expect(hasListProblem(fakeReport("r1"))).toBe(false);
+    expect(hasListProblem(fakeReport("r1", { lastRun: fakeRun("x", { status: "failed" }) }))).toBe(
       true,
     );
     expect(
-      hasProblem(
+      hasListProblem(
         fakeReport("r1", {
           suspended: { code: "reports.creator_no_dashboard", message: "", since: 0 },
         }),
       ),
     ).toBe(true);
+    // A run that reached only some recipients counts too (board Redesign089, frame 3).
+    expect(hasListProblem(fakeReport("r1", { lastRun: fakeRun("x", { status: "partial" }) }))).toBe(
+      true,
+    );
   });
 
   it("translates a reason it knows and keeps the server's text for one it does not", () => {
@@ -268,8 +279,21 @@ function addSales(server: ReturnType<typeof installFakeServer>) {
   addDashboard(server.areas.dashboards, "d1", model);
 }
 
+/** A button of the bar at the lower edge, once it stands. */
+async function barButton(name: string): Promise<HTMLElement> {
+  const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
+  return within(bar).getByRole("button", { name });
+}
+
+/** Pause from the header's "More" menu, and wait until the page says so. */
+async function pauseFromMenu(user: ReturnType<typeof renderApp>["user"]): Promise<void> {
+  await user.click(screen.getByRole("button", { name: t("reports.editor.more") }));
+  await user.click(await screen.findByRole("menuitem", { name: "Pause" }));
+  await screen.findByText(t("reports.pausedNote"));
+}
+
 describe("Reports pages", () => {
-  it("lists the reports after Alerting, with content, schedule, recipients and states", async () => {
+  it("lists the reports after Alerting and filters those with problems and one's own", async () => {
     const { user } = open("/reports", "editor", (s) => {
       s.areas.reports.reports = [
         fakeReport("r1", {
@@ -293,25 +317,16 @@ describe("Reports pages", () => {
     const nav = await screen.findByRole("navigation", { name: t("nav.label") });
     const entry = await within(nav).findByRole("link", { name: "Reports" });
     expect(entry.getAttribute("href")).toBe("/reports");
-    const row = (await screen.findByRole("link", { name: "Wochenbericht Vertrieb" })).closest("tr");
-    if (row === null) throw new Error("no row");
-    expect(within(row).getByText("Verkauf Überblick · whole dashboard")).toBeTruthy();
-    expect(within(row).getByText("Monday 07:00")).toBeTruthy();
-    expect(within(row).getByText("1 + 1 outside")).toBeTruthy();
-    expect(within(row).getByText("sent")).toBeTruthy();
-    expect(screen.getByText("Verkauf Überblick · panels: 2")).toBeTruthy();
-    // Suspended and paused are words, and the suspended one says why under the list.
-    expect(screen.getByText("suspended")).toBeTruthy();
-    expect(screen.getByText("paused")).toBeTruthy();
-    expect(screen.getByText("Monatsabschluss is suspended:")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Wochenbericht Vertrieb" })).toBeTruthy();
+    // Content, schedule, recipients, states and reasons per row: reportList.test.tsx (frame 1).
     expect(screen.getByText(new RegExp(t("reports.reason.creator_no_dashboard")))).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: /With problems/ }));
+    await user.click(screen.getByRole("radio", { name: /With problems/ }));
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: "Wochenbericht Vertrieb" })).toBeNull(),
     );
     expect(screen.getByRole("link", { name: "Monatsabschluss" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /Mine/ }));
+    await user.click(screen.getByRole("radio", { name: /Mine/ }));
     expect(await screen.findByRole("link", { name: "Kühlhaus Nachtwerte" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Monatsabschluss" })).toBeNull();
   });
@@ -320,14 +335,7 @@ describe("Reports pages", () => {
     const { user } = open("/reports", "editor", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
     });
-    const table = await screen.findByRole("table");
-    // Each cell names its column for the stacked form on a phone.
-    const row = within(table).getAllByRole("row")[1] as HTMLElement;
-    expect(
-      within(row)
-        .getAllByRole("cell")
-        .map((cell) => cell.dataset.label ?? ""),
-    ).toEqual(["", "Schedule", "Format", "Recipients", "Next run", "Last run", "Created by", ""]);
+    expect(await screen.findByRole("table")).toBeTruthy();
     // The field's name is the long one; the placeholder is short enough not to be cut.
     const field = screen.getByRole("searchbox", { name: "Search reports and dashboards" });
     expect(field.getAttribute("placeholder")).toBe("Search reports");
@@ -391,12 +399,11 @@ describe("Reports pages", () => {
     await user.type(add, "Grace Hopper{Enter}");
     expect(screen.getByRole("button", { name: "Remove Grace Hopper" })).toBeTruthy();
     expect(screen.getByText("1 of 20")).toBeTruthy();
-    // The summary follows the form.
-    const summary = screen.getByRole("complementary", { name: "Summary" });
-    expect(within(summary).getByText("Verkauf Überblick · panels: 1")).toBeTruthy();
-    expect(within(summary).getByText(/Daily 07:00/)).toBeTruthy();
+    // The sentence beside the form follows it.
+    const side = screen.getByRole("complementary", { name: t("reports.editor.arrives") });
+    expect(side.textContent).toContain("1 panel of “Verkauf Überblick”");
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barButton(t("reports.editor.create")));
     await waitFor(() => expect(location().pathname).toBe("/reports/report-1"));
     expect(server.areas.reports.saved[0]).toMatchObject({
       name: "Wochenbericht Vertrieb",
@@ -414,7 +421,7 @@ describe("Reports pages", () => {
 
   it("shows what is missing at its field and asks the server for nothing", async () => {
     const { user, server } = open("/reports/new", "editor", addSales);
-    await user.click(await screen.findByRole("button", { name: "Save" }));
+    await user.click(await barButton(t("reports.editor.create")));
     expect(await screen.findByText(t("reports.reason.name_required"))).toBeTruthy();
     expect(screen.getByText(t("reports.reason.recipients_required"))).toBeTruthy();
     expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBe("true");
@@ -441,7 +448,8 @@ describe("Reports pages", () => {
         params: { index: "1", name: "Alan Turing" },
       };
     });
-    await user.click(await screen.findByRole("button", { name: "Save" }));
+    await user.type(await screen.findByLabelText("Name"), " neu");
+    await user.click(await barButton(t("common.saveBar.save")));
     const error = await screen.findByText("Alan Turing cannot read the dashboard.");
     const field = screen.getByLabelText(t("reports.recipients.add"));
     expect(field.getAttribute("aria-describedby")).toBe(error.closest("p")?.id);
@@ -501,8 +509,7 @@ describe("Reports pages", () => {
 
   it("shows no empty placeholders before a dashboard is chosen", async () => {
     open("/reports/new", "editor", addSales);
-    const summary = await screen.findByRole("complementary", { name: "Summary" });
-    expect(within(summary).getByText("As saved in the dashboard")).toBeTruthy();
+    await screen.findByRole("complementary", { name: t("reports.editor.arrives") });
     expect(screen.queryByText(/“”/)).toBeNull();
     expect(screen.queryByText(/As in the dashboard:\s*$/)).toBeNull();
   });
@@ -550,30 +557,6 @@ describe("Reports pages", () => {
     expect(screen.getByText(t("reports.reason.csv_needs_export"))).toBeTruthy();
   });
 
-  it("draws the preview of the draft and sends nothing", async () => {
-    const { user, server } = open("/reports/r1", "editor", (s) => {
-      addSales(s);
-      s.areas.reports.reports = [fakeReport("r1")];
-    });
-    const opened: Blob[] = [];
-    const create = vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
-      opened.push(blob as Blob);
-      return "blob:preview";
-    });
-    onTestFinished(() => create.mockRestore());
-    await user.click(await screen.findByRole("button", { name: "Preview" }));
-    const dialog = await screen.findByRole("dialog", { name: "Preview: Wochenbericht Vertrieb" });
-    expect(await within(dialog).findByText("wochenbericht.pdf")).toBeTruthy();
-    expect(within(dialog).getByText(/of 10 MB/)).toBeTruthy();
-    expect(within(dialog).getByText(t("reports.preview.note"))).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: "Download" })).toBeTruthy();
-    expect(within(dialog).getByRole("link", { name: "Open in a new tab" })).toBeTruthy();
-    // The link's file is a PDF by type, so the new tab shows it.
-    expect(opened.at(-1)?.type).toBe("application/pdf");
-    expect(server.areas.reports.previews[0]).toMatchObject({ dashboardId: "d1" });
-    expect(server.areas.reports.sent).toEqual([]);
-  });
-
   it("shows whose rights a stored report runs with, and why it is suspended", async () => {
     open("/reports/r1", "editor", (s) => {
       addSales(s);
@@ -586,7 +569,7 @@ describe("Reports pages", () => {
       ];
     });
     expect(
-      await screen.findByText("Runs with the rights of Tim Berger; editing does not change that."),
+      await screen.findByText(new RegExp(t("reports.editor.runsAs", { name: "Tim Berger" }))),
     ).toBeTruthy();
     expect(screen.getByText(new RegExp(t("reports.reason.creator_gone")))).toBeTruthy();
   });
@@ -619,24 +602,26 @@ describe("Reports pages", () => {
   });
 
   it("shows someone else's report read-only, says who may change it, and keeps pausing", async () => {
-    open("/reports/r1", "editor", (s) => {
+    const { user } = open("/reports/r1", "editor", (s) => {
       addSales(s);
       s.areas.reports.reports = [fakeReport("r1", { ownerId: "u7", ownerName: "Tim Berger" })];
     });
     expect(
       await screen.findByText(t("reports.rights.notOwner", { name: "Tim Berger" })),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("reports.editor.more") }));
+    expect(await screen.findByRole("menuitem", { name: "Pause" })).toBeTruthy();
   });
 
   it("offers no send or resume on the runs of someone else's report", async () => {
-    open("/reports/r1/runs", "editor", (s) => {
+    const { user } = open("/reports/r1/runs", "editor", (s) => {
       s.areas.reports.reports = [fakeReport("r1", { ownerId: "u7", ownerName: "Tim Berger" })];
       s.areas.reports.runs.r1 = [fakeRun("x1")];
     });
-    expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: t("reports.editor.more") }));
+    expect(await screen.findByRole("menuitem", { name: "Pause" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
   });
 
@@ -693,8 +678,8 @@ describe("Reports pages", () => {
     if (stored === undefined) throw new Error("no report");
     server.areas.reports.reports = [{ ...stored, name: "Von Grace geändert", version: 2 }];
     await user.type(name, " neu");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(t("reports.conflict"))).toBeTruthy();
+    await user.click(await barButton(t("common.saveBar.save")));
+    expect(await screen.findByText(t("reports.editor.conflict"))).toBeTruthy();
     await user.click(screen.getByRole("button", { name: t("reports.conflictLoad") }));
     await waitFor(() =>
       expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Von Grace geändert"),
@@ -708,33 +693,20 @@ describe("Reports pages", () => {
     });
     const name = await screen.findByLabelText("Name");
     await user.type(name, " neu");
-    await user.click(screen.getByRole("button", { name: "Pause" }));
-    expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
-    expect(screen.getByText(t("reports.pausedNote"))).toBeTruthy();
+    await pauseFromMenu(user);
     // The draft is still there, and Save goes out with the version the pause answered.
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
       "Wochenbericht Vertrieb neu",
     );
     expect(server.areas.reports.paused).toEqual([{ id: "r1", paused: true, version: 4 }]);
-    // Sending now reads nothing that would put the stored report over the draft.
-    await user.click(screen.getByRole("button", { name: "Send now" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Send “Wochenbericht Vertrieb” now?",
-    });
-    await user.click(within(dialog).getByRole("button", { name: "Send now" }));
-    await waitFor(() => expect(server.areas.reports.sent).toEqual(["r1"]));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
-      "Wochenbericht Vertrieb neu",
-    );
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barButton(t("common.saveBar.save")));
     await waitFor(() => expect(server.areas.reports.saved).toHaveLength(1));
     expect(server.areas.reports.saved[0]).toMatchObject({
       name: "Wochenbericht Vertrieb neu",
       paused: true,
       version: 5,
     });
-    expect(screen.queryByText(t("reports.conflict"))).toBeNull();
+    expect(screen.queryByText(t("reports.editor.conflict"))).toBeNull();
     // Saved: the editor starts over from what the server stored.
     await waitFor(() =>
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
@@ -743,27 +715,27 @@ describe("Reports pages", () => {
     );
   });
 
-  it("keeps the draft through pause and send", async () => {
+  it("keeps the draft through a pause", async () => {
     const { user, server } = open("/reports/r1", "editor", (s) => {
       addSales(s);
       s.areas.reports.reports = [fakeReport("r1")];
     });
     await user.type(await screen.findByLabelText("Description"), "Entwurf");
-    await user.click(screen.getByRole("button", { name: "Pause" }));
-    await screen.findByRole("button", { name: "Resume" });
-    await user.click(screen.getByRole("button", { name: "Send now" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Send now" }));
-    await waitFor(() => expect(server.areas.reports.sent).toEqual(["r1"]));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await pauseFromMenu(user);
     // Nothing was saved, and what was typed is still in the form.
     expect(server.areas.reports.saved).toEqual([]);
     expect((screen.getByLabelText("Description") as HTMLInputElement).value).toBe("Entwurf");
-    // The report itself was not read again: only the list, the runs and the status were.
-    const reads = server.calls.filter(
-      (call) => call.method === "GET" && call.path.endsWith("/reports/r1"),
+    // The page reads the paused report again for its header; the draft stays over it, and the
+    // bar still names the change.
+    await waitFor(() =>
+      expect(
+        server.calls.filter((call) => call.method === "GET" && call.path.endsWith("/reports/r1")),
+      ).toHaveLength(2),
     );
-    expect(reads).toHaveLength(1);
+    expect((screen.getByLabelText("Description") as HTMLInputElement).value).toBe("Entwurf");
+    expect(screen.getByRole("region", { name: t("common.saveBar.label") }).textContent).toContain(
+      "Description",
+    );
   });
 
   it("clears the refused mark when the refused person is removed", async () => {
@@ -786,7 +758,8 @@ describe("Reports pages", () => {
         params: { index: "0", name: "Alan Turing" },
       };
     });
-    await user.click(await screen.findByRole("button", { name: "Save" }));
+    await user.type(await screen.findByLabelText("Name"), " neu");
+    await user.click(await barButton(t("common.saveBar.save")));
     await screen.findByText("Alan Turing cannot read the dashboard.");
     await user.click(screen.getByRole("button", { name: "Remove Alan Turing" }));
     // Ada moved into the first place; she is not marked, and the error is gone.
@@ -796,7 +769,7 @@ describe("Reports pages", () => {
       screen.getByRole("button", { name: "Remove Ada Lovelace" }).closest("li")?.className,
     ).not.toContain("report-chip--refused");
     // The next save goes out without the refused person.
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await barButton(t("common.saveBar.save")));
     await waitFor(() => expect(server.areas.reports.saved).toHaveLength(1));
     expect(server.areas.reports.saved[0]?.recipients).toEqual([{ userId: "u1" }]);
   });
@@ -827,7 +800,9 @@ describe("Reports pages", () => {
       };
       s.areas.reports.reports = [fakeReport("r1")];
     });
-    expect(await screen.findByText(t("reports.reason.too_many", { max: 1 }))).toBeTruthy();
+    expect(
+      await screen.findByText(new RegExp(`^${t("reports.reason.too_many", { max: 1 })}`)),
+    ).toBeTruthy();
     // The status (and with it the limit) is loaded with the navigation, before the list.
     await user.click(
       await screen.findByRole("button", { name: "Actions for Wochenbericht Vertrieb" }),
@@ -860,7 +835,7 @@ describe("Reports pages", () => {
     expect(await screen.findByRole("heading", { name: t("reports.empty.title") })).toBeTruthy();
   });
 
-  it("shows the runs with their results and reasons, and sends now after asking", async () => {
+  it("shows the runs with their reasons, and sends now after asking", async () => {
     const { user, server } = open("/reports/r1/runs", "editor", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
       s.areas.reports.runs.r1 = [
@@ -875,16 +850,8 @@ describe("Reports pages", () => {
         fakeRun("x1"),
       ];
     });
-    const table = await screen.findByRole("table");
-    expect(within(table).getByText("failed")).toBeTruthy();
-    expect(within(table).getByText(t("reports.reason.attachment_too_large"))).toBeTruthy();
-    expect(within(table).getByText("Second attempt")).toBeTruthy();
-    expect(within(table).getByText("2 of 3")).toBeTruthy();
-    expect(within(table).getByText("1 skipped")).toBeTruthy();
-    expect(within(table).getByText("1 PDF only")).toBeTruthy();
-    expect(within(table).getAllByText("214 kB").length).toBe(2);
-    expect(screen.getByText(t("reports.runs.footer", { days: 90 }))).toBeTruthy();
-
+    // Results, reasons, skipped and PDF-only per run: reportPreview.test.tsx (frame 7).
+    expect(await screen.findByText(t("reports.reason.attachment_too_large"))).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Send now" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Send “Wochenbericht Vertrieb” now?",
@@ -894,7 +861,6 @@ describe("Reports pages", () => {
     expect(within(dialog).getByText(/all recipients \(1\)/)).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Send now" }));
     await waitFor(() => expect(server.areas.reports.sent).toEqual(["r1"]));
-    expect(await within(await screen.findByRole("table")).findByText("waiting")).toBeTruthy();
   });
 
   it("does not offer sending without a mail server", async () => {

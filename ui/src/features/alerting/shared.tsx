@@ -7,7 +7,6 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
-import { switchOn } from "../../lib/switches";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -22,6 +21,7 @@ import { policiesQuery, routingAvailable } from "./policies";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
+import { usePhone } from "../../styles/breakpoints";
 
 export interface AlertingContext {
   orgId: string;
@@ -168,30 +168,40 @@ export function useAgo(): (ms: number) => string {
 
 type Tab = "rules" | "policies" | "contactPoints" | "silences" | "history";
 
-const TABS: readonly { id: Tab; to: string; label: MessageKey }[] = [
-  { id: "rules", to: "/alerting", label: "alerting.tab.rules" },
-  { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
-  { id: "contactPoints", to: "/alerting/contact-points", label: "alerting.tab.contactPoints" },
-  { id: "silences", to: "/alerting/silences", label: "alerting.tab.silences" },
-  { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
-];
-
 /**
- * The tabs with the alerting switch on (board Redesign089, frame 10, D8): first what is used
- * daily, then after a divider the setup of the delivery.
+ * The tabs (board Redesign089, frame 10, D8): first what is used daily, then after a divider the
+ * setup of the delivery.
  */
-const GROUPED_TABS: readonly { id: Tab; to: string; label: MessageKey; divider?: boolean }[] = [
+const TABS: readonly {
+  id: Tab;
+  to: string;
+  label: MessageKey;
+  /** The name on a phone, where the row scrolls sideways (frame 18). */
+  short?: MessageKey;
+  divider?: boolean;
+}[] = [
   { id: "rules", to: "/alerting", label: "alerting.tab.rules" },
-  { id: "silences", to: "/alerting/silences", label: "alerting.tab.silences" },
+  {
+    id: "silences",
+    to: "/alerting/silences",
+    label: "alerting.tab.silences",
+    short: "alerting.tab.short.silences",
+  },
   { id: "history", to: "/alerting/history", label: "alerting.tab.history" },
   {
     id: "contactPoints",
     to: "/alerting/contact-points",
     label: "alerting.tab.contactPoints",
+    short: "alerting.tab.short.contactPoints",
     divider: true,
   },
   { id: "policies", to: "/alerting/policies", label: "alerting.tab.policies" },
 ];
+
+/** The tab's name, the short one on a phone where it has one. */
+function tabLabel(item: { label: MessageKey; short?: MessageKey }, phone: boolean): MessageKey {
+  return phone && item.short !== undefined ? item.short : item.label;
+}
 
 const CRUMBS: Record<Tab, MessageKey> = {
   rules: "alerting.tab.rules",
@@ -219,6 +229,7 @@ export function AlertingLayout({
   const { t } = useI18n();
   useDocumentTitle(CRUMBS[tab]);
   const { orgId, permissions, status } = useAlerting();
+  const phone = usePhone();
   const readable = permissions.has("alerts:read");
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: readable && orgId !== "" });
   const silences = useQuery({
@@ -258,15 +269,13 @@ export function AlertingLayout({
       <TabLinks
         label={t("alerting.tabs")}
         className="alert-tabs"
-        items={(switchOn("alerting") ? GROUPED_TABS : TABS)
-          .filter((item) => item.id !== "policies" || routing)
-          .map((item) => ({
-            key: item.id,
-            label: t(item.label),
-            to: item.to,
-            count: counts[item.id],
-            divider: "divider" in item && item.divider === true,
-          }))}
+        items={TABS.filter((item) => item.id !== "policies" || routing).map((item) => ({
+          key: item.id,
+          label: t(tabLabel(item, phone)),
+          to: item.to,
+          count: counts[item.id],
+          divider: item.divider === true,
+        }))}
       />
       {status !== undefined && !status.enabled ? (
         <p className="alert-note" role="status">

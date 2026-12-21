@@ -206,5 +206,7 @@
   "kitGallery.stripQuiet": "Nichts aufgezeichnet von 16:00 bis 24:00",
   "kitGallery.barChanges": "Speichern, zwei Änderungen",
   "kitGallery.barPhone": "Speichern, mit Aktion fürs Telefon",
+  "kitGallery.barActions": "Aktionen einer Seite",
+  "kitGallery.silence": "Stummschalten",
   "kitGallery.barNew": "Speichern, neuer Eintrag"
 }

@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
 import { t } from "./support/i18n";
-import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
@@ -67,7 +66,6 @@ test("a suspended report is taken over, with a confirmation that names what chan
     )
     .toBe("reports.creator_no_permission");
 
-  await enableSwitches(page, "reports");
   await signInOwner(page);
   await page.goto(`/reports/${id}`);
   // The copy stays as the second way.

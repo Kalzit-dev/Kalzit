@@ -137,6 +137,22 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * A link that stands alone (in a card's title line): a pointer target of 24 px, on a phone as
+   * tall as a finger needs.
+   */
+  .rule-overview__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+  }
+
+  @media (width < 48rem) {
+    .rule-overview__link {
+      min-block-size: var(--size-touch-target);
+    }
+  }
+
   @media (max-width: 64rem) {
     .rule-overview__body {
       grid-template-columns: minmax(0, 1fr);

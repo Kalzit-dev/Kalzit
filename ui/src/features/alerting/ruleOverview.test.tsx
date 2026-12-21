@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import type { HistoryEntry } from "./api";
@@ -129,7 +129,6 @@ function open(
   return { server, ...renderApp(path) };
 }
 
-beforeEach(() => overrideSwitch("alerting", true));
 afterEach(() => window.localStorage.clear());
 
 describe("the parts of a rule's overview (board Redesign089, frame 11)", () => {
@@ -294,19 +293,37 @@ describe("a rule's overview with the alerting switch on (board Redesign089, fram
   });
 });
 
-describe("with the alerting switch off", () => {
-  beforeEach(() => overrideSwitch("alerting", false));
-
-  it("keeps the editor on the rule's address and leads the new ones there", async () => {
-    const { location } = open("/alerting/rules/r1/edit", "editor");
-    await waitFor(() => expect(location().pathname).toBe("/alerting/rules/r1"));
-    expect(await screen.findByRole("button", { name: t("alerting.editor.save") })).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: t("alerting.overview.tabs") })).toBeNull();
+describe("the overview of a rule on a phone (board Redesign089, frame 18)", () => {
+  it("puts Stummschalten and Bearbeiten in the bar at the lower edge", async () => {
+    stubPhone();
+    open("/alerting/rules/r1", "editor");
+    const bar = await screen.findByRole("region", { name: t("alerting.overview.actions") });
+    expect(within(bar).getByRole("link", { name: t("alerting.rules.silence") })).toBeTruthy();
+    expect(within(bar).getByRole("link", { name: t("alerting.overview.edit") })).toBeTruthy();
+    // Once: not in the header as well.
+    expect(screen.getAllByRole("link", { name: t("alerting.overview.edit") })).toHaveLength(1);
   });
 
-  it("leads the rule's history tab to the organization's history", async () => {
-    const { location } = open("/alerting/rules/r1/history", "editor");
-    await waitFor(() => expect(location().pathname).toBe("/alerting/history"));
-    expect(location().search).toEqual({ rule: "r1" });
+  it("shows a viewer no bar", async () => {
+    stubPhone();
+    open("/alerting/rules/r1", "viewer");
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: t("alerting.overview.actions") })).toBeNull();
+  });
+});
+
+describe("a rule's editor address for someone who may not change rules (route table 19)", () => {
+  it("sends a viewer from /edit to the rule's overview", async () => {
+    const { location } = open("/alerting/rules/r1/edit", "viewer");
+    await waitFor(() => expect(location().pathname).toBe("/alerting/rules/r1"));
+    expect(await screen.findByRole("heading", { level: 1, name: RULE.name })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: t("alerting.editor.q.when") })).toBeNull();
+    expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull();
+  });
+
+  it("keeps an editor at /edit", async () => {
+    const { location } = open("/alerting/rules/r1/edit", "editor");
+    expect(await screen.findByRole("heading", { name: t("alerting.editor.q.when") })).toBeTruthy();
+    expect(location().pathname).toBe("/alerting/rules/r1/edit");
   });
 });

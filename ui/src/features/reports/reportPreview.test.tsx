@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
@@ -29,7 +29,6 @@ function open(path: string, setup?: (s: ReturnType<typeof installFakeServer>) =>
 
 const urls = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
 beforeEach(() => {
-  overrideSwitch("reports", true);
   URL.createObjectURL = () => "blob:kalzit-preview";
   URL.revokeObjectURL = () => undefined;
 });
@@ -149,14 +148,6 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
   });
 
-  it("leads back to the settings without the switch", async () => {
-    overrideSwitch("reports", false);
-    const { location } = open("/reports/r1/preview", (s) => {
-      s.areas.reports.reports = [fakeReport("r1")];
-    });
-    await waitFor(() => expect(location().pathname).toBe("/reports/r1"));
-  });
-
   it("draws unsaved changes from the form and says so", async () => {
     const { user, server } = open("/reports/r1", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
@@ -249,5 +240,42 @@ describe("the runs tab (board Redesign089, frame 7)", () => {
     expect(hasRunProblem(fakeRun("a"))).toBe(false);
     expect(hasRunProblem(fakeRun("b", { skippedRecipients: 1 }))).toBe(true);
     expect(hasRunProblem(fakeRun("c", { status: "skipped" }))).toBe(true);
+  });
+});
+
+describe("the preview and the runs on a phone (board Redesign089, frame 9)", () => {
+  it("embeds no PDF: the file stands with Öffnen", async () => {
+    stubPhone();
+    open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    expect(await screen.findByText("wochenbericht.pdf")).toBeTruthy();
+    expect(document.querySelector("iframe")).toBeNull();
+  });
+
+  it("draws a run as lines and opens it from its button", async () => {
+    stubPhone();
+    const { user, location } = open("/reports/r1/runs", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.runs.r1 = [
+        fakeRun("x2", {
+          status: "failed",
+          attempt: 2,
+          sent: 0,
+          error: { code: "reports.attachment_too_large", message: "" },
+        }),
+      ];
+    });
+    const list = await screen.findByRole("list", { name: t("reports.tab.runs") });
+    expect(screen.queryByRole("table")).toBeNull();
+    const row = within(list).getAllByRole("listitem")[0] as HTMLElement;
+    const lines = [...(row.querySelector(".report-runs__phone")?.children ?? [])].map(
+      (line) => line.textContent ?? "",
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toContain("0 of");
+    await user.click(within(row).getByRole("button", { expanded: false }));
+    await waitFor(() => expect(location().search).toMatchObject({ run: "x2" }));
+    expect(screen.getByText(t("reports.runsPage.todo.attachment_too_large"))).toBeTruthy();
   });
 });

@@ -76,9 +76,9 @@ WebP (quality 90), mostly in dark and light:
 | `explore-projection-*` | Explore on MongoDB: the projection step and the table it makes |
 | `explore-table-*` | Explore with a SQL result in the table view |
 | `alerting-rules-*` | the alert rule list with one firing rule expanded |
-| `alerting-rule-*` | the firing rule's page with its preview |
+| `alerting-rule-*` | the firing rule's editor with its preview |
 | `reports-list-*` | three scheduled reports |
-| `reports-editor-*` | the editor of a daily report with its summary |
+| `reports-editor-*` | the editor of a daily report with how it arrives |
 | `dashboard-edit-*` | a dashboard in edit mode with the panel side sheet |
 | `data-sources-*` | the data source list, every source connected |
 | `sharing-*` | the share dialog of a dashboard, its link on the site's address |
@@ -87,10 +87,9 @@ WebP (quality 90), mostly in dark and light:
 | `phone-dashboard-*` | the site overview at 390 x 844 (three times the device scale, 1170 x 2532 pixels) |
 | `phone-graph-*` | the topology graph at 390 x 844 |
 
-Alerting and reports are shown as they are on `main`: the redesigned screens of 0.8.9 sit behind
-the area switches `alerting` and `reports` (`ui/src/lib/switches.ts`), which are off, so the
-gallery shows the current list and editor pages. When a switch turns on, the scenes pick up the new
-screens; check their crops then.
+Alerting and reports show the screens of 0.8.9 (board Redesign089): the rule list, the rule's
+overview and editor, contact points and policies on their own pages, and the report list, editor,
+preview and runs.
 
 The AI scenes talk to a stand-in for a local model server (`ui/e2e/gallery/assistant.ts`, an
 OpenAI-compatible endpoint on Ollama's port when it is free) that answers the connection test,

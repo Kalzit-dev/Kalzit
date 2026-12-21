@@ -52,9 +52,9 @@ async function ownParent(prefix: string, team: string): Promise<{ id: string; na
   return { id: await createPolicy(await rootId(), name, team), name };
 }
 
-/** A tree row by the policy's name; the row's name also says where it is. */
+/** A tree row by the policy's name. */
 const row = (page: import("@playwright/test").Page, name: string) =>
-  page.getByRole("treeitem", { name: new RegExp(`^${name}, `) });
+  page.getByRole("treeitem", { name, exact: true });
 
 test("an admin adds a policy, reorders the tree by keyboard and checks a way", {
   tag: "@smoke",
@@ -80,7 +80,10 @@ test("an admin adds a policy, reorders the tree by keyboard and checks a way", {
   await page.getByLabel(t("alerting.policies.matcherLabelOf", { index: 1 })).fill("team");
   await page.getByLabel(t("alerting.policies.matcherValueOf", { index: 1 })).fill(team);
   await page.getByRole("checkbox", { name: new RegExp(pointName) }).check();
-  await page.getByRole("button", { name: t("alerting.editor.save") }).click();
+  await page
+    .getByRole("region", { name: t("common.saveBar.label") })
+    .getByRole("button", { name: t("alerting.policies.create") })
+    .click();
   await expect(page).toHaveURL(/\/alerting\/policies\/[^/]+$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
@@ -119,12 +122,18 @@ test("an admin adds a policy, reorders the tree by keyboard and checks a way", {
 
   // The checker (the server's route check): labels with the team end at the new policy, with
   // its contact point.
-  await page.getByLabel(t("alerting.policies.check.labels"), { exact: true }).fill(`team=${team}`);
-  const way = page.locator("#route-checker .alert-way-card");
-  await expect(way).toHaveCount(1);
-  await expect(way.getByText(name, { exact: true })).toBeVisible();
-  await expect(way.getByText(parent.name, { exact: true })).toBeVisible();
-  await expect(way.getByText(pointName)).toBeVisible();
+  // The route check beside the tree (board Redesign089, frame 16): the way as numbered
+  // sentences, the policies on it tinted, the last one the destination.
+  const check = page.getByRole("region", { name: t("alerting.policyTree.check") });
+  await check
+    .getByRole("textbox", { name: t("alerting.policies.check.labels") })
+    .fill(`team=${team}`);
+  await expect(check.getByText(t("alerting.policyTree.endsHere"), { exact: false })).toBeVisible();
+  await expect(check).toContainText(name);
+  await expect(check).toContainText(parent.name);
+  await expect(check).toContainText(pointName);
+  await expect(row(page, name)).toHaveAttribute("data-way", "end");
+  await expect(row(page, parent.name)).toHaveAttribute("data-way", /\S/);
 });
 
 test("an editor sees the policy tree read-only", async ({ pageAs }) => {
@@ -147,5 +156,5 @@ test("an editor sees the policy tree read-only", async ({ pageAs }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText(t("alerting.policies.readOnlyDetail"))).toBeVisible();
-  await expect(page.getByRole("button", { name: t("alerting.editor.save") })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toHaveCount(0);
 });

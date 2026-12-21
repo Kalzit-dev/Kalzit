@@ -6,9 +6,9 @@ import { expect, signInOwner, test } from "./support/test";
 
 /**
  * How the alerting screens hold at a phone's, a medium and a wide window's width (the UI pass of
- * 2026-11, docs/quality/ui-pass-2026-11.md): no list widens the page or is cut off, a rule is two
- * lines at 1024 px, a policy's own values are one line, and the rule editor's choices are as wide
- * as their options.
+ * 2026-11, docs/quality/ui-pass-2026-11.md, carried over to the screens of board Redesign089):
+ * no list widens the page or is cut off, a rule's row stays short at 1024 px, a policy says its own
+ * times as one sentence, and the rule editor's choices are as wide as their options.
  */
 
 let owner: Api;
@@ -172,15 +172,13 @@ const LISTS: ListPage[] = [
     name: "policies",
     path: "/alerting/policies",
     ready: async (page) => {
-      await expect(
-        page.getByRole("treeitem", { name: new RegExp(`^${policyName}, `) }),
-      ).toBeVisible();
+      await expect(page.getByRole("treeitem", { name: policyName, exact: true })).toBeVisible();
     },
   },
 ];
 
 /** Frames that may scroll sideways when they must; on these pages none has to. */
-const FRAMES = ".alert-table-wrap, .alert-ptree";
+const FRAMES = ".alert-table-wrap, .policy-tree";
 
 async function expectListFits(page: Page): Promise<void> {
   const overflow = await findOverflow(page);
@@ -251,11 +249,22 @@ for (const variant of [
           await signInOwner(page, variant.language);
           await page.clock.setFixedTime(silenceEnds - moment.before);
           await page.goto("/alerting");
-          const row = page
-            .getByRole("row")
-            .filter({ has: page.getByRole("link", { name: ruleName }) });
+          const link = page.getByRole("link", { name: ruleName });
+          if (viewport.width < 768) {
+            // On a phone the rule is a list item of two lines (frame 18): the end of the silence
+            // stands, short, in front of the sentence.
+            const item = page.getByRole("listitem").filter({ has: link });
+            const silenced = t("alerting.rules.silencedUntil", { at: "" }, variant.language);
+            await expect(item.locator(".rule-list__sub").last()).toContainText(silenced.trim());
+            await expect(item.locator(".rule-list__sub").last()).toHaveText(
+              new RegExp(moment.says.source.replace(/\$$/, " · ")),
+            );
+            await expectListFits(page);
+            return;
+          }
+          const row = page.getByRole("row").filter({ has: link });
           // Short on screen; the full moment, with its time, is what a screen reader reads.
-          const line = row.locator(".alert-state-cell .alert-sub").first();
+          const line = row.locator(".rule-list__sub:has(time)").first();
           await expect(line.locator("time")).toHaveText(moment.says);
           await expect(line.locator("time")).toHaveAttribute("aria-hidden", "true");
           await expect(line.locator(".visually-hidden")).toHaveText(/(22:58|10:58\sPM)$/);
@@ -269,100 +278,74 @@ for (const variant of [
 test.describe("1024 px wide", () => {
   test.use({ viewport: { width: 1024, height: 768 }, locale: "de-DE" });
 
-  test("a rule is short lines: source and shape under its name, the interval under the condition", async ({
+  test("a rule's row stays short: its state line and name one line each, its menu in reach", async ({
     page,
   }) => {
     await signInOwner(page, "de");
     await page.goto("/alerting");
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: ruleName }) });
     await expect(row).toBeVisible();
-    // The folded columns are gone, and each of their values is still said once.
-    await expect(row.locator(".alert-rules__wide").first()).toBeHidden();
-    await expect(row.locator(".alert-rules__roomy")).toBeHidden();
-    for (const fold of await row.locator(".alert-rules__fold, .alert-rules__fold-tight").all()) {
-      await expect(fold).toBeVisible();
-    }
-    await expect(row.getByText("frame", { exact: true }).filter({ visible: true })).toHaveCount(1);
-    // The name, the state, the source and the interval keep to one line each; the long name of
-    // the source ends in an ellipsis instead of wrapping or widening the table.
-    const line = await lineHeight(page, ".alert-rule-name");
-    for (const selector of [
-      ".alert-rule-name",
-      ".alert-state",
-      ".alert-rules__fold .alert-source__name",
-      ".alert-rules__fold.alert-nowrap",
-    ]) {
-      const box = await row.locator(selector).first().boundingBox();
-      expect(box?.height ?? 0, selector).toBeGreaterThan(0);
-      expect(box?.height ?? 0, selector).toBeLessThan(line * 1.5);
-    }
-    // The condition is two lines at most ("max je Serie >", its value), not a word per line.
-    const condition = await row.locator(".alert-rules__condition .alert-mono-cell").boundingBox();
-    expect(condition?.height ?? 0).toBeGreaterThan(0);
-    expect(condition?.height ?? 0).toBeLessThan(line * 2.5);
-    const cut = await row
-      .locator(".alert-rules__fold .alert-source__name")
-      .evaluate((name) => name.scrollWidth > name.clientWidth);
-    expect(cut).toBe(true);
-    await expect(row.locator(".alert-rules__fold .alert-source")).toHaveAttribute("title", /\S/);
-    // This rule has a label and is silenced, so its name and its state take three lines each
-    // (name, labels, source; state, "silenced until", evaluated): never the four lines of
-    // wrapped values the rows had at this width.
-    await expect(row.locator(".alert-state-cell .alert-sub").first()).toBeVisible();
-    const silenced = await row.locator(".alert-state-cell .alert-sub").first().boundingBox();
+    // This rule has a label and is silenced: its state says until when, on one line.
+    const line = await lineHeight(page, ".rule-list__sub");
+    const silenced = await row.locator(".rule-list__sub:has(time)").first().boundingBox();
+    expect(silenced?.height ?? 0).toBeGreaterThan(0);
     expect(silenced?.height ?? 0).toBeLessThan(line * 1.5);
-    expect((await row.boundingBox())?.height ?? 0).toBeLessThan(line * 5);
+    const name = await row.getByRole("link", { name: ruleName }).boundingBox();
+    expect(name?.height ?? 0).toBeLessThan(line * 2.5);
     // The row's menu is in reach: the table does not run out of its frame.
-    await expect(row.getByRole("button", { name: new RegExp(ruleName) }).last()).toBeInViewport();
+    await expect(row.getByRole("button").last()).toBeInViewport();
+    await expectListFits(page);
   });
 });
 
-test.describe("1440 px wide", () => {
-  test.use({ viewport: { width: 1440, height: 900 }, locale: "de-DE" });
+/** The second line of a policy's row, as it is shown. */
+const policyLine = (page: Page, name: string) =>
+  shownText(".policy-tree__sub", page.getByRole("treeitem", { name, exact: true }));
 
-  test("a policy writes its own values on one line and says inherited once", async ({ page }) => {
-    await signInOwner(page, "de");
-    await page.goto("/alerting/policies");
-    // A policy that sets all four: the bare values under the heading that names them.
-    const own = page.getByRole("treeitem", { name: new RegExp(`^${ownPolicyName}, `) });
-    await expect(own).toBeVisible();
-    const times = own.locator(".alert-times");
-    expect(await shownText(".alert-times", own)).toMatch(
-      /^alertname · \d+ \S+ · \d+ \S+ · \d+ \S+$/,
-    );
-    const line = await lineHeight(page, ".alert-times");
-    expect((await times.boundingBox())?.height ?? 0).toBeLessThan(line * 1.5);
-    // The heading that names the four values is one line too.
-    const heading = page.locator(".alert-prow--head .alert-times");
-    expect((await heading.boundingBox())?.height ?? 0).toBeLessThan(line * 1.5);
-    // The policy below sets neither grouping nor times: the one word, not one per value.
-    const child = page.getByRole("treeitem", { name: new RegExp(`^${policyName}, `) });
-    await expect(child.locator(".alert-times")).toHaveText(
-      t("alerting.policies.inherited", {}, "de"),
-    );
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`${viewport.width} px wide, policies`, () => {
+    test.use({ viewport, locale: "de-DE" });
+
+    test("a policy says its own times as one sentence and names where the rest comes from", async ({
+      page,
+    }) => {
+      await signInOwner(page, "de");
+      await page.goto("/alerting/policies");
+      await expect(page.getByRole("treeitem", { name: ownPolicyName, exact: true })).toBeVisible();
+      // "Gebündelt nach Regel · erste Nachricht nach 1 min, weitere alle 10 min, Wiederholung
+      // alle 2 h": every value named, never a bare number under a heading.
+      const name = (key: "wait" | "interval" | "repeat") =>
+        t(`alerting.policyTree.${key}`, { time: "" }, "de").trim();
+      const own = await policyLine(page, ownPolicyName);
+      for (const key of ["wait", "interval", "repeat"] as const) {
+        expect(own).toContain(name(key));
+      }
+      // Grouped by the rule's name, which the tree says as a word ("Regel"), not as alertname.
+      expect(own).toContain(
+        t(
+          "alerting.policyTree.groupBy",
+          { labels: t("alerting.policyTree.rule", {}, "de") },
+          "de",
+        ).replace(/^./, (c) => c.toLocaleUpperCase()),
+      );
+      // The policy that sets nothing itself says once whose times it takes.
+      const root = (
+        (await (await owner.context.get(org("/alerting/policies"))).json()) as {
+          items: { isRoot: boolean; name: string }[];
+        }
+      ).items.find((item) => item.isRoot)?.name;
+      expect(await policyLine(page, policyName)).toContain(
+        t("alerting.policyTree.timesLike", { name: root ?? "" }, "de").replace(/^./, (c) =>
+          c.toLocaleUpperCase(),
+        ),
+      );
+      await expectListFits(page);
+    });
   });
-});
-
-test.describe("390 px wide", () => {
-  test.use({ viewport: { width: 390, height: 844 }, locale: "de-DE" });
-
-  test("a policy names its times, since the heading that would is hidden", async ({ page }) => {
-    await signInOwner(page, "de");
-    await page.goto("/alerting/policies");
-    const own = page.getByRole("treeitem", { name: new RegExp(`^${ownPolicyName}, `) });
-    await expect(own).toBeVisible();
-    await expect(page.locator(".alert-prow--head")).toBeHidden();
-    const said = await shownText(".alert-times", own);
-    // "Warten 1 min", "Intervall 10 min", "Wiederholen 2 h": never a bare number.
-    const name = (key: "wait" | "interval" | "repeat") =>
-      t(`alerting.policies.own.${key}`, { value: "" }, "de").trim();
-    expect(said).toMatch(
-      new RegExp(
-        `^alertname · ${name("wait")} \\d+ \\S+ · ${name("interval")} \\d+ \\S+ · ${name("repeat")} \\d+ \\S+$`,
-      ),
-    );
-  });
-});
+}
 
 test.describe("the rule editor at 1440 px", () => {
   test.use({ viewport: { width: 1440, height: 900 }, locale: "de-DE" });
@@ -371,7 +354,7 @@ test.describe("the rule editor at 1440 px", () => {
     page,
   }) => {
     await signInOwner(page, "de");
-    await page.goto(`/alerting/rules/${ruleId}`);
+    await page.goto(`/alerting/rules/${ruleId}/edit`);
     await expect(page.getByRole("heading", { level: 1, name: ruleName })).toBeVisible();
     const groups = page.getByRole("radiogroup");
     await expect(groups.first()).toBeVisible();
@@ -382,8 +365,8 @@ test.describe("the rule editor at 1440 px", () => {
       if (well === null || last === null) throw new Error("a segmented control without a box");
       expect(well.x + well.width - (last.x + last.width)).toBeLessThan(8);
     }
-    const form = await page.locator(".alert-editor__form > .alert-card").first().boundingBox();
-    const side = await page.locator(".alert-editor__side > :first-child").boundingBox();
+    const form = await page.locator(".rule-editor > :first-child").boundingBox();
+    const side = await page.locator(".rule-editor > :nth-child(2)").boundingBox();
     expect(Math.abs((form?.y ?? 0) - (side?.y ?? 100))).toBeLessThan(1);
   });
 });

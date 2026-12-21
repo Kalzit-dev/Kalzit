@@ -294,6 +294,7 @@
   "reports.runsPage.happened": "Was passiert ist",
   "reports.runsPage.whatToDo": "Was du tun kannst",
   "reports.runsPage.openSettings": "Einstellungen öffnen",
+  "reports.runsPage.details": "Was beim Lauf vom {at} geschah",
   "reports.runsPage.todo.attachment_too_large": "Nimm Panels heraus, kürze den Zeitraum oder schick nur die PDF. Die Grenze je Mail setzt ein Server-Admin unter Verwaltung › Server › Berichte.",
   "reports.runsPage.todo.mail_not_configured": "Ein Server-Admin richtet den Mailserver unter Verwaltung › Server › Mail ein. Läufe werden nicht nachgeholt.",
   "reports.runsPage.todo.disabled": "Ein Server-Admin schaltet Berichte unter Verwaltung › Server › Berichte ein.",

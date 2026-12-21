@@ -3,13 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "../../components/Button";
 import { Field, FieldError } from "../../components/Field";
 import { TableScroll } from "../../components/Table";
-import { Tag } from "../../components/Tag";
 import { useI18n } from "../../i18n/i18n";
-import type { ContactPoint, PreviewInstance, Rule, RuleRoute } from "./api";
+import type { ContactPoint, PreviewInstance } from "./api";
 import { checkRoutes, policyKeys } from "./policies";
 import { ContactChips, timeText, useDebounced } from "./policyParts";
 import { alertingErrorText } from "./reasons";
 import { labelPairs, type RuleDraft } from "./ruleModel";
+import "./alerting.css";
 
 /**
  * Where a rule goes (board AlertingRouting.dc.html, frame 9): the ways of the instances from
@@ -47,12 +47,15 @@ export function PolicyRoutes({
   instances,
   points,
   canContacts,
+  ruleId,
 }: {
   orgId: string;
   draft: RuleDraft;
   instances: readonly PreviewInstance[] | undefined;
   points: readonly ContactPoint[];
   canContacts: boolean;
+  /** A stored rule: "Weg prüfen" opens with it filled in. */
+  ruleId?: string | undefined;
 }) {
   const { t } = useI18n();
   const sets =
@@ -130,7 +133,9 @@ export function PolicyRoutes({
         {repeat === undefined
           ? t("alerting.routing.reminderHidden")
           : t("alerting.routing.reminderHiddenValue", { value: timeText(t, repeat, true) })}{" "}
-        <Link to="/alerting/policies">{t("alerting.policies.check.title")}</Link>
+        <Link to="/alerting/policies" search={ruleId === undefined ? {} : { check: ruleId }}>
+          {t("alerting.policies.check.title")}
+        </Link>
         {canContacts && draft.name.trim() !== "" ? (
           <>
             {" · "}
@@ -182,46 +187,5 @@ export function DirectNote({
         </Button>
       )}
     </div>
-  );
-}
-
-/** The column "Weg" of the rules list: the first way, "+1 Weg", "Direkt", or not delivered. */
-export function RouteCell({ rule }: { rule: Rule }) {
-  const { t } = useI18n();
-  if (rule.routing === "direct") {
-    return (
-      // One line: "Direct 1 contact point" never breaks inside the count (gallery shot 18 Dec).
-      <span className="alert-way alert-way--direct">
-        {t("alerting.routing.directShort")}{" "}
-        <span className="alert-muted">
-          {rule.contactPointIds.length === 1
-            ? t("alerting.routing.contactOne")
-            : t("alerting.routing.contacts", { count: rule.contactPointIds.length })}
-        </span>
-      </span>
-    );
-  }
-  const routes: RuleRoute[] = rule.routes ?? [];
-  const first = routes[0];
-  if (first === undefined) return <span className="alert-muted">–</span>;
-  const more = routes.length - 1;
-  return (
-    <span
-      className="alert-way"
-      title={rule.dataHidden ? t("alerting.routing.hiddenWay") : undefined}
-    >
-      {first.path.map((step) => step.name).join(" › ")}
-      {more === 0 ? null : (
-        <Tag>
-          {more === 1 ? t("alerting.routing.moreOne") : t("alerting.routing.more", { count: more })}
-        </Tag>
-      )}
-      {routes.some((route) => !route.delivers) ? (
-        <span className="alert-warn-text"> {t("alerting.policies.notDeliveredShort")}</span>
-      ) : null}
-      {rule.dataHidden ? (
-        <span className="alert-sub">{t("alerting.routing.hiddenWayShort")}</span>
-      ) : null}
-    </span>
   );
 }
