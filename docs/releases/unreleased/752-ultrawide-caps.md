@@ -7,6 +7,6 @@
 - The organization usage page is in the organization's section list for people who may read the audit log, and its tiles fit the column.
 - Update and plugin cards in one row have the same height; the settings search has a visible frame.
 - Time series charts leave no empty band above the legend, and the lowest value no longer runs into the time labels.
-- The graph view keeps room around the drawing when fitted, and a wrapped toolbar starts its second row without a divider.
+- A wrapped graph toolbar starts its second row without a divider.
 - The time picker stays inside the page next to the sidebar; kiosk mode has no extra room above the toolbar.
 - In the AI chat, the conversation stays in view while the side pane scrolls with the page.
