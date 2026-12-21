@@ -41,7 +41,8 @@ jobs:
   visual:
     name: visual comparison
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # Setup of up to about 22 minutes with cold caches, plus the comparison or update (55).
+    timeout-minutes: 90
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
