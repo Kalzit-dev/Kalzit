@@ -5,6 +5,7 @@ import { grownAgainst, listCounts, MAIN_BASE, onMain } from "../../src/test/main
 import {
   BLOCKING_RULES,
   type Box,
+  hitLayerCounts,
   judge,
   judgeField,
   judgeHeader,
@@ -463,6 +464,37 @@ describe("phone rules", () => {
     expect(judgeTarget(target(120, 16))[0]?.rule).toBe("tap-target-tiny");
     expect(judgeTarget(target(23.5, 40))[0]?.rule).toBe("tap-target");
     expect(judgeTarget(target(24, 24))[0]?.rule).toBe("tap-target");
+  });
+
+  // A selectable tag on a phone: a 60 x 22 px pill at (100, 200) with a 60 x 44 px ::before
+  // centred on it.
+  const pill = box(100, 200, 60, 22);
+  const hit = (layer: Box, invisible = true) => ({
+    ...target(60, 22),
+    hitLayer: { layer, control: pill, invisible },
+  });
+
+  it("tap-target: an invisible layer centred on and around the control is its hit area", () => {
+    expect(judgeTarget(hit(box(100, 189, 60, 44)))).toEqual([]);
+    const wider = { layer: box(92, 189, 76, 44), control: pill, invisible: true };
+    expect(hitLayerCounts(wider)).toBe(true);
+  });
+
+  it("tap-target: a layer that draws something does not count", () => {
+    expect(judgeTarget(hit(box(100, 189, 60, 44), false))).toHaveLength(1);
+  });
+
+  it("tap-target: a layer beside the control or not around it does not count", () => {
+    // Large enough, but below the pill.
+    expect(judgeTarget(hit(box(100, 230, 60, 44)))).toHaveLength(1);
+    // Large enough and overlapping, but not centred on the pill.
+    expect(judgeTarget(hit(box(100, 200, 60, 44)))).toHaveLength(1);
+    // Centred, but narrower than the pill: it does not enclose it.
+    expect(judgeTarget(hit(box(105, 189, 50, 44)))).toHaveLength(1);
+  });
+
+  it("tap-target: a layer under 44 px does not count", () => {
+    expect(judgeTarget(hit(box(100, 194, 60, 32)))).toHaveLength(1);
   });
 
   it("tap-target: passes 44 px and more, subpixel rounding included", () => {

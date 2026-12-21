@@ -217,13 +217,6 @@
     "reason": "seed 2026-12-18 (M-6); 387 px wide in a 360 px frame, not marked as a data grid (light)"
   },
   {
-    "page": "instances",
-    "width": 360,
-    "rule": "table-sideways",
-    "element": "section.table-scroll > table.updates-table",
-    "reason": "seed 2026-12-18 (M-4); 571 px wide in a 326 px frame, not marked as a data grid (light)"
-  },
-  {
     "page": "local sign in",
     "width": 360,
     "rule": "tap-target",
@@ -285,13 +278,6 @@
     "rule": "tap-target-tiny",
     "element": "div.catalog-setting__control > a",
     "reason": "seed 2026-12-18 (M-20); 294 px x 21 px (\"Open routing\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "provisioning",
-    "width": 360,
-    "rule": "table-sideways",
-    "element": "section.table-scroll > table.admin-table",
-    "reason": "seed 2026-12-18 (M-4); 430 px wide in a 326 px frame, not marked as a data grid (light)"
   },
   {
     "page": "provisioning",

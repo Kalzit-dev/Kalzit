@@ -22,6 +22,11 @@ export interface SaveBarProps {
    */
   always?: boolean | undefined;
   /**
+   * The item is saved already, and the bar stands for its `extra` alone (the rule editor on a
+   * phone): without changes it says there are none instead of calling the item new.
+   */
+  saved?: boolean | undefined;
+  /**
    * An action next to Save that belongs to the editor ("Jetzt auswerten"). With `extraOnPhone`
    * only on a phone, where the editor's own place for it lies far down the page.
    */
@@ -50,6 +55,7 @@ export function SaveBar({
   saveLabel,
   saving = false,
   always = false,
+  saved = false,
   extra,
   extraOnPhone = false,
   label,
@@ -70,7 +76,7 @@ export function SaveBar({
           ? // A new item: nothing changed yet, nothing kept yet (and the bar is not a lone button
             // in a frame on a phone).
             always
-            ? t("common.saveBar.new")
+            ? t(saved ? "common.saveBar.none" : "common.saveBar.new")
             : null
           : changes.length === 1
             ? t("common.saveBar.one", { fields })
@@ -101,7 +107,8 @@ export function SaveBar({
  * The bar at the lower edge with a page's main actions on a phone (board Redesign089, frame 18:
  * "Stummschalten" and "Bearbeiten" under a rule's overview): the phone look of the save bar,
  * without its text; the actions share the width and are as tall as a finger needs. A page shows
- * it only on a phone (`styles/breakpoints`), in place of the same actions in its header.
+ * it only on a phone (`styles/breakpoints`), in place of the same actions in its header. It
+ * stands at the window's lower edge also on a page shorter than the window.
  */
 export function ActionBar({
   label,
@@ -114,12 +121,20 @@ export function ActionBar({
   placement?: "edge" | "inline" | undefined;
   children: ReactNode;
 }) {
+  if (placement === "inline") {
+    return (
+      <section className="save-bar save-bar--actions save-bar--inline" aria-label={label}>
+        <div className="save-bar__actions">{children}</div>
+      </section>
+    );
+  }
   return (
-    <section
-      className={placement === "inline" ? "save-bar save-bar--inline" : "save-bar"}
-      aria-label={label}
-    >
-      <div className="save-bar__actions">{children}</div>
-    </section>
+    <>
+      {/* The bar's room at the page's end, which the fixed bar would cover otherwise. */}
+      <div className="save-bar__room" aria-hidden="true" />
+      <section className="save-bar save-bar--actions" aria-label={label}>
+        <div className="save-bar__actions">{children}</div>
+      </section>
+    </>
   );
 }

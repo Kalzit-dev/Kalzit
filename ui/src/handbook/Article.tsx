@@ -4,6 +4,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { useI18n } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
 import { writeClipboard } from "../lib/clipboard";
+import { codeParts } from "../lib/codeBreaks";
 import { showToast } from "../lib/toasts";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
 import { appLinkAccess } from "./appLinks";
@@ -139,7 +140,7 @@ function InlineNode({ node, context }: { node: Inline; context: Context }) {
     case "text":
       return node.text;
     case "code":
-      return <code>{node.text}</code>;
+      return <code>{codeParts(node.text)}</code>;
     case "strong":
       return (
         <strong>

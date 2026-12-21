@@ -35,6 +35,7 @@
   "common.saveBar.one": "1 unsaved change: {fields}.",
   "common.saveBar.many": "{count} unsaved changes: {fields}.",
   "common.saveBar.new": "New, not saved yet.",
+  "common.saveBar.none": "No unsaved changes.",
   "common.saveBar.discard": "Discard",
   "common.saveBar.save": "Save",
   "common.leave.lostOne": "Your change is not saved yet and will be lost.",
