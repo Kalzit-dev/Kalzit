@@ -688,11 +688,14 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
       onCommit(next);
     }
   }
-  const numberClass = numeric ? " settings-input--number" : "";
   const unitClass = unit === undefined ? "" : " settings-input--unit";
   const input = (
     <input
-      className={`input settings-input${numberClass}${unitClass}`}
+      className={
+        numeric
+          ? `input settings-input settings-input--number${unitClass}`
+          : `input settings-input${unitClass}`
+      }
       type="text"
       inputMode={integer ? "numeric" : numeric ? "decimal" : undefined}
       value={draft}
