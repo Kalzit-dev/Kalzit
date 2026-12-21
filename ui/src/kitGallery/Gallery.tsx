@@ -98,7 +98,8 @@ function Buttons() {
       </Case>
       <Case name="Button, link: inside running text">
         <p className="kit-gallery__text">
-          {g("kitGallery.yourChangesAreSaved")} <Button variant="link">{g("kitGallery.link")}</Button>
+          {g("kitGallery.yourChangesAreSaved")}{" "}
+          <Button variant="link">{g("kitGallery.link")}</Button>
         </p>
       </Case>
       <Case name="Button, small">
