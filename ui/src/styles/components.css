@@ -754,7 +754,12 @@
      * A sticky box holds at its scroll container's padding edge: the room above the top bar is
      * the bar's own padding here (shellUx.css), so the bar sticks at the window's top.
      */
+    /*
+     * Positioned: what is placed absolutely inside it (visually hidden texts) stays in this
+     * scroller and never makes the document scroll behind it.
+     */
     .shell__main {
+      position: relative;
       overflow: auto;
       padding-block-start: 0;
       scrollbar-gutter: stable;

@@ -99,6 +99,19 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
+  /*
+   * A menu of one entry (a row's "More" with only Delete): the entry fills the menu up to its
+   * frame, so its fill and its focus ring go round the whole menu instead of sitting inside a
+   * second frame a few pixels larger.
+   */
+  .menu:has(> .menu__item:only-child) {
+    padding: 0;
+  }
+
+  .menu:has(> .menu__item:only-child) > .menu__item {
+    border-radius: var(--radius-lg-inner);
+  }
+
   .menu__item[aria-disabled="true"] {
     color: var(--text-muted);
     cursor: not-allowed;

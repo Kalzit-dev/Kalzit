@@ -746,7 +746,11 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-raised);
-    overflow: auto;
+    /*
+     * It scrolls down only: what is wider scrolls sideways in its own frame (the row of tabs on
+     * a phone, the kit's tabs.css), never the whole detail.
+     */
+    overflow: hidden auto;
   }
 
   /*

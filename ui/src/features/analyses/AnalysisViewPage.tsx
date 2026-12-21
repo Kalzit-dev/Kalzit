@@ -234,7 +234,7 @@ function AnalysisView({
           )}
         </span>
         <div className="explore__run">
-          <TimeRangePicker value={range} onChange={apply} />
+          <TimeRangePicker value={range} onChange={apply} framed />
           <button
             type="button"
             className="button button--secondary"
