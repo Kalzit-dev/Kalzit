@@ -50,6 +50,14 @@
     flex: 1 1 0;
   }
 
+  /* The bar's actions at its end (zoom out, expand and collapse all): they move down together. */
+  .trace__bar-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   /*
    * On a narrow panel "Open in Explore" goes under the title: pulled back by its inset, its text
    * starts on the title's edge. On one line the spacer before it takes the difference.
@@ -171,6 +179,58 @@
     background: var(--danger-text);
   }
 
+  /* The plot with its axes: the durations in a column on the left, the starts below. */
+  .trace-chart__body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    /* Room for the half of the top duration that stands above the plot's top line. */
+    padding-block-start: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trace-chart__y {
+    position: relative;
+    height: 5rem;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  /*
+   * Each duration centred on its grid line. The longest, on the top line, stays in the flow and
+   * gives the column its width; the half and the zero are placed on their lines.
+   */
+  .trace-chart__tick {
+    display: block;
+    line-height: var(--line-height-tight);
+    translate: 0 -50%;
+  }
+
+  .trace-chart__tick--middle,
+  .trace-chart__tick--bottom {
+    position: absolute;
+    inset-inline-end: 0;
+  }
+
+  .trace-chart__tick--middle {
+    inset-block-start: 50%;
+  }
+
+  .trace-chart__tick--bottom {
+    inset-block-start: 100%;
+  }
+
+  .trace-chart__x {
+    display: flex;
+    grid-column: 2;
+    justify-content: space-between;
+    gap: var(--space-3);
+    white-space: nowrap;
+  }
+
   .trace-chart__plot {
     display: block;
     width: 100%;
@@ -242,10 +302,26 @@
   }
 
   /*
-   * A narrow list (a phone, a small panel) keeps what a trace is found by: its id, its root, how
-   * long it took and whether it failed. The counts, the start and the meter give way.
+   * At every width the root takes what the other columns leave and cuts its operation there
+   * (whole in its title), so the list never runs past its frame on the right.
    */
-  @container (width < 34rem) {
+  .trace-list__root-cell {
+    width: 100%;
+    max-width: 0;
+  }
+
+  /* Its heading wraps rather than hold the column wider than the list. */
+  .trace-list__table th.trace-list__root-cell {
+    white-space: normal;
+  }
+
+  /*
+   * A narrow list (a phone, a small panel) keeps what a trace is found by: its id, its root, how
+   * long it took and whether it failed. The counts, the start and the meter give way, already in
+   * a list as wide as the result of Explore beside its steps, where they would leave the root
+   * only a sliver.
+   */
+  @container (width < 44rem) {
     .trace-list__extra,
     .trace-list__meter {
       display: none;
@@ -253,19 +329,6 @@
 
     .trace-list__duration {
       grid-template-columns: max-content;
-    }
-
-    /*
-     * The root takes what is left and cuts its operation there (whole in its title); its
-     * heading wraps rather than hold the column wider than the list.
-     */
-    .trace-list__root-cell {
-      width: 100%;
-      max-width: 0;
-    }
-
-    .trace-list__table th.trace-list__root-cell {
-      white-space: normal;
     }
 
     .trace-list__table th,

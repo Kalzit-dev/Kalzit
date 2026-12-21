@@ -95,7 +95,11 @@ function Buttons() {
         <Button variant="ghost">{g("kitGallery.ghost")}</Button>
         <Button variant="danger">{g("kitGallery.danger")}</Button>
         <Button variant="ghost-danger">{g("kitGallery.ghostDanger")}</Button>
-        <Button variant="link">{g("kitGallery.link")}</Button>
+      </Case>
+      <Case name="Button, link: inside running text">
+        <p className="kit-gallery__text">
+          {g("kitGallery.yourChangesAreSaved")} <Button variant="link">{g("kitGallery.link")}</Button>
+        </p>
       </Case>
       <Case name="Button, small">
         <Button variant="primary" size="small">
@@ -162,15 +166,15 @@ function Fields() {
     <Group id="kit-fields" title={g("kitGallery.fields")}>
       <Case name="Field with Input">
         <Field label={g("kitGallery.name")} hint={g("kitGallery.shownInLists")}>
-          <Input value="Sales" readOnly />
+          <Input defaultValue="Sales" />
         </Field>
         <Field label={g("kitGallery.query")} hint={g("kitGallery.monospace")}>
-          <Input mono value="SELECT 1" readOnly />
+          <Input mono defaultValue="SELECT 1" />
         </Field>
       </Case>
       <Case name="Field, required, error, read only value">
         <Field label={g("kitGallery.port")} required error={g("kitGallery.enterANumberBetween")}>
-          <Input value="99999" readOnly />
+          <Input defaultValue="99999" />
         </Field>
         <Field label={g("kitGallery.created")} readOnlyValue>
           18 Jun 2025
@@ -236,7 +240,7 @@ function Choices() {
           readOnly
         />
       </Case>
-      <Case name="Switch: off, on, disabled">
+      <Case name="Switch: off, on, disabled on, disabled off">
         <Switch aria-label={g("kitGallery.off")} checked={false} readOnly />
         <Switch aria-label={g("kitGallery.on")} checked={on} onChange={() => setOn(!on)} />
         <Switch aria-label={g("kitGallery.disabledOn")} checked disabled readOnly />
@@ -330,11 +334,9 @@ function Menus() {
     <Group id="kit-menus" title={g("kitGallery.menus")}>
       <Case name="Menu, inline">
         <div className="kit-gallery__menu-room">
-          <div className="kit-gallery__menu-anchor">
-            <Menu label={g("kitGallery.entries")}>
-              <MenuEntries entries={entries} onChosen={() => undefined} />
-            </Menu>
-          </div>
+          <Menu label={g("kitGallery.entries")}>
+            <MenuEntries entries={entries} onChosen={() => undefined} />
+          </Menu>
         </div>
       </Case>
       <Case name="ToolbarMenu: icon and button">
@@ -525,14 +527,9 @@ function Overlays() {
         open={dialog}
         onClose={() => setDialog(false)}
         footer={
-          <>
-            <Button variant="secondary" onClick={() => setDialog(false)}>
-              {g("kitGallery.cancel")}
-            </Button>
-            <Button variant="primary" onClick={() => setDialog(false)}>
-              {g("kitGallery.save")}
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => setDialog(false)}>
+            {g("kitGallery.save")}
+          </Button>
         }
       >
         <Field label={g("kitGallery.name")}>
@@ -777,7 +774,7 @@ function Data() {
               density="comfortable"
               leading={<Icon name="dashboards" />}
               title={g("kitGallery.comfortableRow")}
-              detail={g("kitGallery.aSecondLineWith")}
+              meta={g("kitGallery.aSecondLineWith")}
               actions={<IconButton icon="more" label={g("kitGallery.more")} />}
             />
           </List>
@@ -800,35 +797,39 @@ function Data() {
         </div>
       </Case>
       <Case name="Card and CardGrid">
-        <CardGrid>
-          <Card
-            title={g("kitGallery.paddedCard")}
-            padded
-            headerEnd={
-              <Button variant="ghost" size="small">
-                {g("kitGallery.edit")}
-              </Button>
-            }
-          >
-            <Hint>{g("kitGallery.contentOfTheCard")}</Hint>
-          </Card>
-          <Card title={g("kitGallery.withABody")}>
-            <CardBody>
-              <Hint>{g("kitGallery.contentInTheCard")}</Hint>
-            </CardBody>
-          </Card>
-        </CardGrid>
+        <div className="kit-gallery__fill">
+          <CardGrid>
+            <Card
+              title={g("kitGallery.paddedCard")}
+              padded
+              headerEnd={
+                <Button variant="ghost" size="small">
+                  {g("kitGallery.edit")}
+                </Button>
+              }
+            >
+              <Hint>{g("kitGallery.contentOfTheCard")}</Hint>
+            </Card>
+            <Card title={g("kitGallery.withABody")}>
+              <CardBody>
+                <Hint>{g("kitGallery.contentInTheCard")}</Hint>
+              </CardBody>
+            </Card>
+          </CardGrid>
+        </div>
       </Case>
       <Case name="FigureTiles">
-        <FigureTiles label={g("kitGallery.totals")}>
-          <FigureTile
-            label={g("kitGallery.dashboards")}
-            value={42}
-            note={g("kitGallery.3NewThisWeek")}
-          />
-          <FigureTile label={g("kitGallery.lastRun")} value="18 Jun 2025" small />
-          <FigureTile label={g("kitGallery.dataSources")} value={7} />
-        </FigureTiles>
+        <div className="kit-gallery__fill">
+          <FigureTiles label={g("kitGallery.totals")}>
+            <FigureTile
+              label={g("kitGallery.dashboards")}
+              value={42}
+              note={g("kitGallery.3NewThisWeek")}
+            />
+            <FigureTile label={g("kitGallery.lastRun")} value="18 Jun 2025" small />
+            <FigureTile label={g("kitGallery.dataSources")} value={7} />
+          </FigureTiles>
+        </div>
       </Case>
     </Group>
   );
@@ -869,7 +870,7 @@ function Misc() {
       </Case>
       <Case name="CutText and Icon">
         <div className="kit-gallery__narrow">
-          <CutText text={g("kitGallery.aLongNameThat")} />
+          <CutText className="kit-gallery__cut truncate" text={g("kitGallery.aLongNameThat")} />
         </div>
         <Icon name="dashboards" />
         <Icon name="explore" />

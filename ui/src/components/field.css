@@ -94,9 +94,15 @@
     border-color: var(--text-muted);
   }
 
+  /*
+   * Disabled and read-only: the sunken surface, the quiet hairline and muted text, so in every
+   * theme (a dark one too, where the sunken fill alone is close to a field's) they do not read as
+   * a field to type in.
+   */
   .input:disabled,
   .input[readonly],
   .select:disabled {
+    border-color: var(--border);
     background-color: var(--bg-surface);
     color: var(--text-muted);
     cursor: not-allowed;

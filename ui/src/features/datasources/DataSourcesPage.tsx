@@ -856,13 +856,14 @@ function SourceOverview({
                                   {t(`datasources.tag.${kindGroup(source.kind)}`)}
                                 </span>
                               ) : (
-                                <span className="ds-tag">
-                                  {t("datasources.plugin.badge", {
+                                <CutText
+                                  className="ds-tag"
+                                  text={t("datasources.plugin.badge", {
                                     publisher:
                                       pluginOf(source.kind)?.publisher ??
                                       t("datasources.plugin.noPublisher"),
                                   })}
-                                </span>
+                                />
                               )}
                               {aiReadable.has(source.id) ? (
                                 <span className="ds-tag">{t("ai.source.badge")}</span>

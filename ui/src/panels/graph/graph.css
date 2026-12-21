@@ -1252,10 +1252,14 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /*
+   * One step per line, node, edge, node, down the path: the arrow of an edge points from the node
+   * above to the node below (or back up), its type beside it.
+   */
   .path {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: var(--space-1);
     margin: 0;
     padding: 0;
@@ -1264,8 +1268,10 @@
 
   .path__node {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-1);
+    max-width: 100%;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-pill);
     background: var(--bg-surface);
@@ -1278,6 +1284,11 @@
   }
 
   .path__edge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: var(--font-size-xs);

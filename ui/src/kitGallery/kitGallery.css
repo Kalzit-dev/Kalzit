@@ -64,12 +64,23 @@
     min-width: 0;
   }
 
+  /* A line of running text around an inline part (the link button). */
+  .kit-gallery__text {
+    margin: 0;
+  }
+
   .kit-gallery__cell {
     min-width: 0;
   }
 
   .kit-gallery__narrow {
     width: 10rem;
+    min-width: 0;
+  }
+
+  /* One line cut with an ellipsis (CutText): a block, so its box has the column's width. */
+  .kit-gallery__cut {
+    display: block;
   }
   /* A row of chart bars (Button variant bar): the bars take the row's height. */
   .kit-gallery__bars {
@@ -132,25 +143,15 @@
   }
 
   /*
-   * Room for a menu shown open in its case: a menu is placed against its button (above it on
-   * wide screens, below it on narrow ones), so the room holds the place of that button and the
-   * menu stays inside its case instead of covering the cases around it.
+   * A menu shown open in its case: in the page's flow instead of placed against a button, so its
+   * case is as tall as the menu and no taller (the menu's own place next to a toolbar button is
+   * the ToolbarMenu case below).
    */
   .kit-gallery__menu-room {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
     inline-size: var(--size-menu-min);
-    min-block-size: calc(var(--space-16) * 5);
   }
 
-  .kit-gallery__menu-anchor {
-    position: relative;
-  }
-
-  @media (width < 48rem) {
-    .kit-gallery__menu-room {
-      justify-content: flex-start;
-    }
+  .kit-gallery__menu-room > .menu {
+    position: static;
   }
 }

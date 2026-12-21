@@ -508,16 +508,28 @@
     width: 10rem;
   }
 
-  /* A size in its unit (MB): the field and the unit's name on one line. */
+  /*
+   * A size in its unit (MB): the unit's name inside the field, at its end, so the field lines up
+   * with the fields of the other rows.
+   */
   .settings-unit {
+    position: relative;
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
     max-width: 100%;
   }
 
+  .settings-unit > .settings-input {
+    padding-inline-end: var(--space-10);
+  }
+
   .settings-unit__name {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-3);
+    display: flex;
+    align-items: center;
     color: var(--text-muted);
+    pointer-events: none;
   }
 
   .settings-list {

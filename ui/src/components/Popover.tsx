@@ -90,7 +90,9 @@ export function Popover({
     const at = anchor.getBoundingClientRect();
     const width = box.offsetWidth;
     const height = box.offsetHeight;
-    const wanted = align === "start" ? at.left : at.right - width;
+    // Lined up with the button's end, unless that runs past the window's start edge: then with
+    // its start, so it stays under its button rather than against the edge.
+    const wanted = align === "start" || at.right - width < EDGE ? at.left : at.right - width;
     const left = Math.max(EDGE, Math.min(wanted, window.innerWidth - width - EDGE));
     const below = at.bottom + EDGE / 2;
     const top =

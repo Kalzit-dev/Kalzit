@@ -159,6 +159,8 @@ function PreviewBody({
   const [url, setUrl] = useState<string | null>(null);
   // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
   const phone = usePhone();
+  // A browser without a PDF viewer of its own would show an empty frame: it says so instead.
+  const viewer = typeof navigator === "undefined" || navigator.pdfViewerEnabled !== false;
   useEffect(() => {
     if (file === undefined) return;
     // Typed as a PDF, so the browser shows it instead of saving it.
@@ -217,9 +219,24 @@ function PreviewBody({
                 <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
                 <p>{t("reports.previewPage.pendingHint")}</p>
               </div>
-            ) : url === null ? null : (
+            ) : url === null ? (
+              preview.isError ? (
+                <div className="report-preview-page__pending">
+                  <p className="report-preview-page__pending-title">
+                    {t("reports.previewPage.noPage")}
+                  </p>
+                </div>
+              ) : null
+            ) : viewer ? (
               // The browser's own PDF viewer; where it embeds none (phones), "Öffnen" in the side.
               <iframe className="report-preview-page__frame" src={url} title={name} />
+            ) : (
+              <div className="report-preview-page__pending">
+                <p className="report-preview-page__pending-title">
+                  {t("reports.previewPage.noViewer")}
+                </p>
+                <p>{t("reports.previewPage.noViewerHint")}</p>
+              </div>
             )}
           </div>
         )}

@@ -217,7 +217,7 @@ function DurationChart({
   rows: readonly TraceSummary[];
   errorsKnown: boolean;
 }) {
-  const { t } = useI18n();
+  const { dateLocale, t, language, timeZone } = useI18n();
   const from = rows.reduce((min, row) => Math.min(min, row.start), Number.POSITIVE_INFINITY);
   const to = rows.reduce((max, row) => Math.max(max, row.start), Number.NEGATIVE_INFINITY);
   const top = rows.reduce((max, row) => Math.max(max, row.duration), 0) || 1;
@@ -241,31 +241,49 @@ function DurationChart({
           </span>
         ) : null}
       </div>
-      <svg
-        className="trace-chart__plot"
-        viewBox="0 0 400 80"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={t("traces.chart")}
-      >
-        {[0, 40, 80].map((y) => (
-          <line key={y} className="trace-chart__grid" x1="0" x2="400" y1={y} y2={y} />
-        ))}
-        {ordered.map((row) => (
-          <line
-            key={row.traceId}
-            className={
-              (row.errors ?? 0) > 0
-                ? "trace-chart__point trace-chart__point--error"
-                : "trace-chart__point"
-            }
-            x1={4 + ((row.start - from) / span) * 392}
-            x2={4 + ((row.start - from) / span) * 392}
-            y1={76 - (row.duration / top) * 70}
-            y2={76 - (row.duration / top) * 70}
-          />
-        ))}
-      </svg>
+      {/* The durations on the left (longest, half, none), the first and last start below. */}
+      <div className="trace-chart__body">
+        <div className="trace-chart__y" aria-hidden="true">
+          <span className="trace-chart__tick trace-chart__tick--top">
+            {formatDuration(top * 1000, language)}
+          </span>
+          <span className="trace-chart__tick trace-chart__tick--middle">
+            {formatDuration((top / 2) * 1000, language)}
+          </span>
+          <span className="trace-chart__tick trace-chart__tick--bottom">
+            {formatDuration(0, language)}
+          </span>
+        </div>
+        <svg
+          className="trace-chart__plot"
+          viewBox="0 0 400 80"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={t("traces.chart")}
+        >
+          {[0, 40, 80].map((y) => (
+            <line key={y} className="trace-chart__grid" x1="0" x2="400" y1={y} y2={y} />
+          ))}
+          {ordered.map((row) => (
+            <line
+              key={row.traceId}
+              className={
+                (row.errors ?? 0) > 0
+                  ? "trace-chart__point trace-chart__point--error"
+                  : "trace-chart__point"
+              }
+              x1={((row.start - from) / span) * 400}
+              x2={((row.start - from) / span) * 400}
+              y1={80 - (row.duration / top) * 80}
+              y2={80 - (row.duration / top) * 80}
+            />
+          ))}
+        </svg>
+        <div className="trace-chart__x" aria-hidden="true">
+          <span>{dayTime(from, dateLocale, timeZone, true)}</span>
+          {to > from ? <span>{dayTime(to, dateLocale, timeZone, true)}</span> : null}
+        </div>
+      </div>
     </div>
   );
 }

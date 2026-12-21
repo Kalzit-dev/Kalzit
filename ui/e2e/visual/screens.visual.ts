@@ -26,6 +26,7 @@ import {
   SETUP_STEPS,
   shotName,
   slug,
+  takesScreen,
   THEMES,
   WIDTHS,
 } from "./variants";
@@ -75,7 +76,7 @@ async function shoot(screen: Screen, page: Page, seed: Seed) {
     // stops at the end the page had at that moment, so the picture showed a different part of
     // the page from run to run. Nothing scrolls the page back once the rest has loaded.
     await loaded(tab);
-    await screen.ready(tab, seed, "en");
+    await screen.ready(tab, seed, screen.language ?? "en");
     await settle(tab);
     noteUnplaced(
       shotName(width, screen.name, theme).join("/"),
@@ -170,7 +171,7 @@ test("every baseline of this width belongs to a screen", () => {
   const dir = join(baselineDir(), width.name);
   const screens = [
     ...SCREENS.map((screen) => screen.name).filter(
-      (name) => width.scale === 1 || HIDPI_SCREENS.includes(name),
+      (name) => (width.scale === 1 || HIDPI_SCREENS.includes(name)) && takesScreen(width, name),
     ),
     ...SETUP_STEPS,
     ...(width.scale === 1 ? [SETUP_DONE] : []),
