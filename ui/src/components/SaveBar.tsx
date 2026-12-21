@@ -22,6 +22,11 @@ export interface SaveBarProps {
    */
   always?: boolean | undefined;
   /**
+   * The item is saved already, and the bar stands for its `extra` alone (the rule editor on a
+   * phone): without changes it says there are none instead of calling the item new.
+   */
+  saved?: boolean | undefined;
+  /**
    * An action next to Save that belongs to the editor ("Jetzt auswerten"). With `extraOnPhone`
    * only on a phone, where the editor's own place for it lies far down the page.
    */
@@ -50,6 +55,7 @@ export function SaveBar({
   saveLabel,
   saving = false,
   always = false,
+  saved = false,
   extra,
   extraOnPhone = false,
   label,
@@ -70,7 +76,7 @@ export function SaveBar({
           ? // A new item: nothing changed yet, nothing kept yet (and the bar is not a lone button
             // in a frame on a phone).
             always
-            ? t("common.saveBar.new")
+            ? t(saved ? "common.saveBar.none" : "common.saveBar.new")
             : null
           : changes.length === 1
             ? t("common.saveBar.one", { fields })

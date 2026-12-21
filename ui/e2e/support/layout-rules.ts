@@ -267,6 +267,16 @@ export interface MeasuredTarget {
   width: number;
   height: number;
   label: string;
+  /** An absolutely placed ::before that may grow the hit area (a selectable tag on a phone). */
+  hitLayer?: HitLayer;
+}
+
+/** A control's ::before as a hit layer: its box and the control's, both in the window. */
+export interface HitLayer {
+  layer: Box;
+  control: Box;
+  /** No background, border, shadow or outline: it only takes the touch, it draws nothing. */
+  invisible: boolean;
 }
 
 /** A form field's text (phone rule); one per element name, the smallest. */
@@ -532,9 +542,32 @@ export function judgeTabs(tabs: MeasuredTabs): Violation[] {
   return [{ rule: "tabs-cut", element: tabs.element, detail: parts.join("; ") }];
 }
 
+/**
+ * A ::before counts as the control's hit area only when it draws nothing, is centred on the
+ * control, encloses it on every side and is as large as a finger needs. A large decorative layer
+ * (a backdrop, a badge) or one beside the control does not.
+ */
+export function hitLayerCounts(hit: HitLayer): boolean {
+  const { layer, control } = hit;
+  if (!hit.invisible) return false;
+  if (Math.min(layer.width, layer.height) < TAP_TARGET_PX - TOLERANCE_PX) return false;
+  const centred =
+    Math.abs(layer.x + layer.width / 2 - (control.x + control.width / 2)) <= TOLERANCE_PX &&
+    Math.abs(layer.y + layer.height / 2 - (control.y + control.height / 2)) <= TOLERANCE_PX;
+  const encloses =
+    layer.x <= control.x + TOLERANCE_PX &&
+    layer.y <= control.y + TOLERANCE_PX &&
+    right(layer) >= right(control) - TOLERANCE_PX &&
+    bottom(layer) >= bottom(control) - TOLERANCE_PX;
+  return centred && encloses;
+}
+
 export function judgeTarget(target: MeasuredTarget): Violation[] {
   const size = Math.min(target.width, target.height);
   if (size >= TAP_TARGET_PX - TOLERANCE_PX) {
+    return [];
+  }
+  if (target.hitLayer !== undefined && hitLayerCounts(target.hitLayer)) {
     return [];
   }
   const tiny = size < TAP_TARGET_TINY_PX - TOLERANCE_PX;
@@ -943,6 +976,51 @@ export function measurePhone(options: {
   };
   /** Off the window's sides altogether: a closed drawer moved out of view. */
   const offSide = (rect: DOMRect) => rect.right <= 0 || rect.left >= viewportWidth;
+  /** One length of `translate`: px, or a share of the layer's own size. */
+  const shift = (part: string | undefined, size: number) => {
+    if (part === undefined || part === "") return 0;
+    const value = Number.parseFloat(part);
+    if (Number.isNaN(value)) return Number.NaN;
+    return part.endsWith("%") ? (value / 100) * size : value;
+  };
+  /** A control's absolutely placed ::before, in the window, when the control holds it. */
+  const hitLayerOf = (element: Element, rect: DOMRect): HitLayer | undefined => {
+    const layer = getComputedStyle(element, "::before");
+    if (layer.content === "none" || layer.content === "normal") return undefined;
+    if (layer.position !== "absolute") return undefined;
+    // Placed against the control itself, not an ancestor further out.
+    if (getComputedStyle(element).position === "static") return undefined;
+    // A rotation or scale is not a hit area this rule can measure.
+    if (layer.transform !== "none") return undefined;
+    const width = Number.parseFloat(layer.width);
+    const height = Number.parseFloat(layer.height);
+    // Against the control's padding box.
+    const left = shift(layer.left, element.clientWidth);
+    const top = shift(layer.top, element.clientHeight);
+    const [shiftX, shiftY] = layer.translate === "none" ? [] : layer.translate.split(/\s+/);
+    const x = rect.left + element.clientLeft + left + shift(shiftX, width);
+    const y = rect.top + element.clientTop + top + shift(shiftY, height);
+    if (![width, height, x, y].every(Number.isFinite)) return undefined;
+    const clear = (color: string) =>
+      color === "transparent" || /^rgba\([^,]+,[^,]+,[^,]+,\s*0\)$/.test(color);
+    const borders = [
+      layer.borderTopWidth,
+      layer.borderRightWidth,
+      layer.borderBottomWidth,
+      layer.borderLeftWidth,
+    ];
+    const invisible =
+      clear(layer.backgroundColor) &&
+      layer.backgroundImage === "none" &&
+      layer.boxShadow === "none" &&
+      borders.every((width) => Number.parseFloat(width) === 0) &&
+      (layer.outlineStyle === "none" || Number.parseFloat(layer.outlineWidth) === 0);
+    return {
+      layer: { x, y, width, height },
+      control: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+      invisible,
+    };
+  };
   const clipsX = (element: Element) => getComputedStyle(element).overflowX !== "visible";
   const label = (element: Element) =>
     (element.getAttribute("aria-label") ?? element.textContent ?? "")
@@ -1083,16 +1161,8 @@ export function measurePhone(options: {
     if (offSide(rect)) continue;
     if (Math.min(rect.width, rect.height) >= options.tapTargetPx - 1) continue;
     // A hit area grown by an invisible layer around the control (a tag on a phone keeps its pill
-    // and takes the touch through its ::before): the layer's size is what a finger hits.
-    const layer = getComputedStyle(measuredElement, "::before");
-    if (
-      layer.content !== "none" &&
-      layer.position === "absolute" &&
-      Math.min(Number.parseFloat(layer.width), Number.parseFloat(layer.height)) >=
-        options.tapTargetPx - 1
-    ) {
-      continue;
-    }
+    // and takes the touch through its ::before): measured here, judged by hitLayerCounts.
+    const hitLayer = hitLayerOf(measuredElement, rect);
     const name = controlName(element);
     const before = targets.get(name);
     if (
@@ -1105,6 +1175,7 @@ export function measurePhone(options: {
         width: rect.width,
         height: rect.height,
         label: label(element),
+        ...(hitLayer === undefined ? {} : { hitLayer }),
       });
     }
   }

@@ -44,7 +44,8 @@ function refusal(t: Translate, error: unknown): string {
 
 /**
  * A catalog sentence with one placeholder filled by `value` (text or elements): `template` is
- * `t(key)` without values, so the placeholder is still in it.
+ * `t(key)` without values, so the placeholder is still in it. Only its first place is filled:
+ * every catalog sentence that uses it holds it once.
  */
 function placed(template: string, name: string, value: ReactNode): ReactNode {
   const [before, ...after] = template.split(`{${name}}`);

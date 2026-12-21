@@ -132,7 +132,9 @@
       place-items: end stretch;
     }
 
-    .dialog.dialog--small[data-fit] {
+    .dialog.dialog--small[data-fit],
+    .dialog.dialog--medium[data-fit],
+    .dialog.dialog--large[data-fit] {
       height: auto;
       max-height: 100dvh;
       border-block-start: var(--border-width) solid var(--border);

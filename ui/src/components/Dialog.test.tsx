@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { stubPhone } from "../test/matchMedia";
 import { Button } from "./Button";
-import { Dialog, FormDialog } from "./Dialog";
+import { ConfirmDialog, Dialog, type DialogSize, FormDialog } from "./Dialog";
 
 /** The footer bar of the open dialog, if it draws one. */
 function footerBar(): Element | null {
@@ -42,6 +45,50 @@ describe("Dialog", () => {
       </Dialog>,
     );
     expect(footerBar()?.textContent).toBe("Install");
+  });
+});
+
+describe("Dialog on a phone", () => {
+  it("fills the screen, and tells the layout guard it does so on purpose", () => {
+    stubPhone();
+    render(
+      <Dialog title="Details" onClose={() => {}}>
+        <p>Text</p>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Details" });
+    expect(dialog.hasAttribute("data-layout-fill")).toBe(true);
+    expect(dialog.hasAttribute("data-fit")).toBe(false);
+  });
+
+  it("is a sheet as tall as its content with `fit`, which then claims no full screen", () => {
+    stubPhone();
+    render(
+      <Dialog title="Details" onClose={() => {}} fit>
+        <p>Text</p>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Details" });
+    expect(dialog.hasAttribute("data-fit")).toBe(true);
+    expect(dialog.hasAttribute("data-layout-fill")).toBe(false);
+  });
+
+  it("asks a ConfirmDialog's question in a sheet of its own height", () => {
+    stubPhone();
+    render(
+      <ConfirmDialog title="Delete" confirmLabel="Delete" onConfirm={() => {}} onCancel={() => {}}>
+        Gone for good.
+      </ConfirmDialog>,
+    );
+    expect(screen.getByRole("dialog", { name: "Delete" }).hasAttribute("data-fit")).toBe(true);
+  });
+
+  it("has the `fit` sheet rules for every size, not only the small one", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "dialog.css"), "utf8");
+    const sizes: DialogSize[] = ["small", "medium", "large"];
+    for (const size of sizes) {
+      expect(css, size).toContain(`.dialog.dialog--${size}[data-fit]`);
+    }
   });
 });
 

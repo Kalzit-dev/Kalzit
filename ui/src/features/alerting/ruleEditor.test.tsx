@@ -249,6 +249,21 @@ describe("the rebuilt rule editor with the alerting switch on", () => {
 });
 
 describe("the editor on a phone (board Redesign089, frame 18, D17)", () => {
+  it("calls a saved rule unchanged in the bar, not new", async () => {
+    stubPhone();
+    open("/alerting/rules/r1/edit", "editor");
+    const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
+    expect(within(bar).getByText(t("common.saveBar.none"))).toBeTruthy();
+    expect(within(bar).queryByText(t("common.saveBar.new"))).toBeNull();
+  });
+
+  it("calls a new rule new in the bar", async () => {
+    stubPhone();
+    open("/alerting/rules/new", "editor");
+    const bar = await screen.findByRole("region", { name: t("common.saveBar.label") });
+    expect(within(bar).getByText(t("common.saveBar.new"))).toBeTruthy();
+  });
+
   it("evaluates from the bar at the lower edge and shows the result as a sheet from below", async () => {
     stubPhone();
     const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {

@@ -204,7 +204,9 @@
     .table--stack td[data-label]::before {
       content: attr(data-label) / "";
       float: inline-start;
-      width: var(--size-label);
+      /* At least the indent; a longer label (German ones often are) grows into the value's line. */
+      min-width: var(--size-label);
+      max-width: 50%;
       margin-inline: calc(-1 * var(--space-stack-label)) var(--space-2);
       color: var(--text-muted);
       font-size: var(--font-size-xs);
