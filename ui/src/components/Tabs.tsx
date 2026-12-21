@@ -131,24 +131,32 @@ export function Tabs<K extends string>({
       ])}
     </div>
   );
+  if (!collapsed) return row;
   return (
-    <>
+    <TabsFit>
       {row}
-      {collapsed ? (
-        <TabsSelect
-          label={label}
-          value={value}
-          items={tabs.map((tab) => ({
-            key: tab.key,
-            label: tab.label,
-            count: tab.count,
-            disabled: tab.disabled,
-          }))}
-          onChange={(key) => onChange(key as K)}
-        />
-      ) : null}
-    </>
+      <TabsSelect
+        label={label}
+        value={value}
+        items={tabs.map((tab) => ({
+          key: tab.key,
+          label: tab.label,
+          count: tab.count,
+          disabled: tab.disabled,
+        }))}
+        onChange={(key) => onChange(key as K)}
+      />
+    </TabsFit>
   );
+}
+
+/**
+ * The hidden row and its select in one cell (phone audit D1): the row keeps no height, so in a
+ * column with a gap between its blocks the select stands one gap below what comes before, not
+ * two (the hidden row would take a gap of its own).
+ */
+function TabsFit({ children }: { children: ReactNode }) {
+  return <div className="tabs-fit">{children}</div>;
 }
 
 export interface TabLinkItem {
@@ -205,47 +213,49 @@ export function TabLinks({
       (best, item) => (best === undefined || item.to.length > best.to.length ? item : best),
       undefined,
     );
+  const row = (
+    <nav
+      ref={listRef}
+      className={classes}
+      aria-label={label}
+      data-collapsed={collapsed ? "" : undefined}
+    >
+      {items.map((item) => [
+        item.divider === true ? <TabsDivider key={`${item.key}-divider`} /> : null,
+        <Link
+          key={item.key}
+          to={item.to}
+          params={item.params ?? {}}
+          className="tabs__tab"
+          activeOptions={{ exact, includeSearch: false }}
+        >
+          {item.label}
+          {item.count === undefined ? null : (
+            <>
+              {" "}
+              <span className="tabs__count">{item.count}</span>
+            </>
+          )}
+        </Link>,
+      ])}
+    </nav>
+  );
+  if (!collapsed) return row;
   return (
-    <>
-      <nav
-        ref={listRef}
-        className={classes}
-        aria-label={label}
-        data-collapsed={collapsed ? "" : undefined}
-      >
-        {items.map((item) => [
-          item.divider === true ? <TabsDivider key={`${item.key}-divider`} /> : null,
-          <Link
-            key={item.key}
-            to={item.to}
-            params={item.params ?? {}}
-            className="tabs__tab"
-            activeOptions={{ exact, includeSearch: false }}
-          >
-            {item.label}
-            {item.count === undefined ? null : (
-              <>
-                {" "}
-                <span className="tabs__count">{item.count}</span>
-              </>
-            )}
-          </Link>,
-        ])}
-      </nav>
-      {collapsed ? (
-        <TabsSelect
-          label={label}
-          value={current?.key ?? ""}
-          items={items}
-          onChange={(key) => {
-            const item = items.find((entry) => entry.key === key);
-            if (item !== undefined) {
-              void navigate({ to: item.to, params: item.params ?? {} });
-            }
-          }}
-        />
-      ) : null}
-    </>
+    <TabsFit>
+      {row}
+      <TabsSelect
+        label={label}
+        value={current?.key ?? ""}
+        items={items}
+        onChange={(key) => {
+          const item = items.find((entry) => entry.key === key);
+          if (item !== undefined) {
+            void navigate({ to: item.to, params: item.params ?? {} });
+          }
+        }}
+      />
+    </TabsFit>
   );
 }
 

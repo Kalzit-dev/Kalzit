@@ -4,7 +4,6 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { appRoute } from "../../app/baseRoutes";
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
-import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
 import { TabLinks } from "../../components/Tabs";
@@ -473,19 +472,16 @@ export function ReportPageFrame({
         onOnlyPdf={onOnlyPdf}
         onTakeover={takeover.can(stored) ? () => takeover.start(stored) : undefined}
       />
-      {/* Why "Send now" is off. A paused or suspended report says so in its notice above, so
-          there the reason is only the button's description (aria-describedby reads hidden text;
-          hidden, it takes no box). Reports switched off or no mail server: said on the page. */}
+      {/* Why "Send now" is off. Each reason already stands visibly on the page: a paused or
+          suspended report in its notice above, reports switched off or no mail server in the
+          frame's banner. So here it is only the button's description (aria-describedby reads
+          hidden text; hidden, it takes no box), never a second line saying the same. */}
       {sendDisabled && owns ? (
-        paused || stored.suspended !== null || status === undefined ? (
-          <span hidden id={`${ids}-send-why`}>
-            {t("reports.editor.sendNotRunning")}
-          </span>
-        ) : (
-          <Hint id={`${ids}-send-why`}>
-            {t(status.enabled ? "reports.reason.mail_not_configured" : "reports.reason.disabled")}
-          </Hint>
-        )
+        <span hidden id={`${ids}-send-why`}>
+          {paused || stored.suspended !== null || status === undefined
+            ? t("reports.editor.sendNotRunning")
+            : t(status.enabled ? "reports.reason.mail_not_configured" : "reports.reason.disabled")}
+        </span>
       ) : null}
       {children}
       <SendDialog

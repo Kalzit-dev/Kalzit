@@ -40,6 +40,18 @@ for (const variant of VARIANTS) {
       await context.close();
     });
 
+    test("a padded card's title starts on its content's edge", async ({ browser }) => {
+      const { context, page } = await open(browser);
+      const card = page.getByRole("region", { name: "Padded card" });
+      const title = await card.getByRole("heading", { name: "Padded card" }).boundingBox();
+      const content = await card.getByText("Content of the card.").boundingBox();
+      expect(title).not.toBeNull();
+      expect(content).not.toBeNull();
+      // Not one inset further in than the content (the card's inset and the title line's own).
+      expect(Math.abs((title?.x ?? 0) - (content?.x ?? 0))).toBeLessThan(1);
+      await context.close();
+    });
+
     for (const step of STEPS.filter((candidate) => candidate.name.includes("open"))) {
       test(`${step.group} ${step.name}: no serious accessibility violations`, async ({
         browser,

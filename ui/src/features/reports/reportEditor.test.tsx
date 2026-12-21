@@ -218,7 +218,7 @@ describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () 
     expect(server.areas.reports.saved[0]).toMatchObject({ paused: false });
   });
 
-  it("says on the page why Send now is off without a mail server", async () => {
+  it("says once on the page why Send now is off without a mail server", async () => {
     open("/reports/r1", "editor", (s) => {
       addSales(s);
       s.areas.reports.reports = [fakeReport("r1")];
@@ -226,8 +226,11 @@ describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () 
     });
     const send = await screen.findByRole("button", { name: t("reports.menu.send") });
     expect(send.getAttribute("aria-disabled")).toBe("true");
+    // The frame's banner says it on the page; the button's description repeats it only for
+    // screen readers, hidden, so the page never shows the reason twice.
+    expect(screen.getAllByText(t("reports.noMail.title"))).toHaveLength(1);
     const why = screen.getByText(t("reports.reason.mail_not_configured"));
-    expect(why.hidden).toBe(false);
+    expect(why.hidden).toBe(true);
     expect(send.getAttribute("aria-describedby")).toBe(why.id);
   });
 

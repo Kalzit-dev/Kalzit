@@ -314,8 +314,9 @@ skip or weaken a test.
   (`gh pr diff`, `git show`, never a checkout in the main folder). CI runs locally on the
   owner's machine (`tools/local-ci/run.sh <pr> [<pr>...]`, Windows and WSL, batches allowed).
   Two stages (owner decision 2026-11-24): the fast gate (`run.sh <pr>`, about 30 minutes: fmt,
-  clippy, unit and core integration tests, UI checks and build, 30 `@smoke` e2e flows in
-  Chromium) is enough to merge; merge with `tools/local-ci/merge.sh <pr> [<pr>...]` once
+  clippy, unit and core integration tests, UI checks and build, about 100 `@smoke` e2e flows
+  (102 on 2026-12-21) in Chromium) is enough to merge; merge with
+  `tools/local-ci/merge.sh <pr> [<pr>...]` once
   `local/windows` and `local/linux` passed the gate for the merged tree and the review is clean;
   delete worktree and branch after merge. The full suite runs on main after each merge batch or
   hourly when main changed (`tools/local-ci/main-watch.sh`, MSI only with `--msi`); its runs hold

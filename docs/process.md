@@ -140,7 +140,7 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
 - **Two stages** (owner decision 2026-11-24). The fast gate (about 30 minutes when the server
   crate changed, less for UI-only changes) runs fmt,
   clippy, the unit tests and the core integration tests, the UI checks, build and bundle
-  budget, and 30 core e2e flows (`@smoke`) in Chromium on both systems. The full suite (70 to
+  budget, and about 100 core e2e flows (`@smoke`) in Chromium on both systems. The full suite (70 to
   160 minutes) runs every test (the e2e tests in Chromium, the engine checks also in Firefox and
   WebKit), the databases and services, packages and docker, on `main` after the merges; the MSI
   only when asked (`--msi`). A merge needs the gate only. The gate also runs the security audit
