@@ -582,6 +582,54 @@
     border-block-end: 0;
   }
 
+  /*
+   * Phones: a table marked to stack (the instances) shows each row as a small card of lines, the
+   * first cell, then each value after its column's name, as the kit's Table does, instead of
+   * columns wider than the screen.
+   */
+  @media (width < 48rem) {
+    .updates-table--stack,
+    .updates-table--stack tbody,
+    .updates-table--stack tr,
+    .updates-table--stack td {
+      display: block;
+    }
+
+    .updates-table--stack thead {
+      position: absolute;
+      width: var(--space-px);
+      height: var(--space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .updates-table--stack tbody tr {
+      padding: var(--space-2) var(--space-4);
+      border-block-end: var(--border-width) solid var(--border);
+    }
+
+    .updates-table--stack tbody tr:last-child {
+      border-block-end: 0;
+    }
+
+    .updates-table--stack td {
+      padding: var(--space-half) 0;
+      border-block-end: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .updates-table--stack td[data-label]::before {
+      content: attr(data-label) / "";
+      display: inline-block;
+      min-width: var(--size-label);
+      margin-inline-end: var(--space-2);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-xs);
+    }
+  }
+
   label.updates-ack {
     display: flex;
     align-items: flex-start;

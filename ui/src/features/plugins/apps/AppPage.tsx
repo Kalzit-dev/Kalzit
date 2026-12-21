@@ -171,7 +171,10 @@ function AppHost({
         <div className="app-bar__names">
           <h1 className="app-bar__title">
             {app.name}
-            {app.pages.length > 1 ? <span className="app-bar__page"> / {title}</span> : null}
+            {/* A line break may come before the slash, never after it. */}
+            {app.pages.length > 1 ? (
+              <span className="app-bar__page">{` /\u00a0${title}`}</span>
+            ) : null}
           </h1>
           <p className="app-bar__by">
             {app.publisher === undefined

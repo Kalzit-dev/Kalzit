@@ -227,12 +227,16 @@ function AnalysisView({
       <div className="explore__toolbar">
         <span className="explore-saved__ago">
           {t("analyses.view.place", { place })}
+          {/* The dot keeps to the place before it; a line may break only after it, so the
+              source goes to the next line whole, never the dot alone. */}
           {source === undefined ? null : (
-            <span className="analysis-save__source">
-              {" · "}
-              <KindMark kind={source.kind} small />
-              {source.name}
-            </span>
+            <>
+              {"\u00a0· "}
+              <span className="analysis-save__source">
+                <KindMark kind={source.kind} small />
+                {source.name}
+              </span>
+            </>
           )}
         </span>
         <div className="explore__run">

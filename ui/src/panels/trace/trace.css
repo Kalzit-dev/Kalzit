@@ -124,6 +124,23 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * The trace id stays on one line: cut with an ellipsis where the line is narrower (a phone),
+   * whole in its title, and taken whole by one tap when selected; never a last character alone
+   * on a line of its own.
+   */
+  .trace-facts .trace-facts__id {
+    max-width: 100%;
+  }
+
+  .trace-facts__cut {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: all;
+  }
+
   .trace-mono {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
@@ -367,6 +384,79 @@
 
   .trace-list__fill--error {
     background: var(--danger-text);
+  }
+
+  /*
+   * A list narrower than its four kept columns (a panel on a phone): each trace is two lines,
+   * its id, duration and status on the first, its root service and operation across the whole
+   * width on the second, instead of a root column a few letters wide. The header keeps only its
+   * sort buttons, as one quiet line above the rows; the table's roles are spelled out
+   * (TraceList.tsx), so rows and columns are still heard. After the rules above, so it wins.
+   */
+  @container (width < 28rem) {
+    .trace-list__table,
+    .trace-list__table thead,
+    .trace-list__table tbody {
+      display: block;
+    }
+
+    /* The header line stays at the list's top as the rows scroll, as the cells did. */
+    .trace-list__table thead {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-sticky);
+    }
+
+    .trace-list__table thead tr {
+      display: flex;
+      justify-content: flex-end;
+      border-bottom: var(--border-width) solid var(--border);
+      background: var(--bg-raised);
+    }
+
+    .trace-list__table thead th {
+      border-bottom: 0;
+    }
+
+    .trace-list__table thead th:not(:has(.trace-list__sort)) {
+      position: absolute;
+      width: var(--space-px);
+      height: var(--space-px);
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .trace-list__table tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
+      padding: var(--space-2);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .trace-list__table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .trace-list__table td {
+      display: block;
+      padding: 0;
+      border-bottom: 0;
+    }
+
+    .trace-list__table td.trace-list__root-cell {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      width: auto;
+      max-width: none;
+    }
+
+    .trace-list__duration {
+      grid-template-columns: max-content;
+    }
   }
 
   .trace__foot {

@@ -92,6 +92,16 @@
     white-space: nowrap;
   }
 
+  /*
+   * A phone: the header has no room for the alert's limit beside the title and its state, where
+   * it stood cut after a few digits; the chart draws the limit as its dashed line.
+   */
+  @media (width < 48rem) {
+    .panel-card__note--limit {
+      display: none;
+    }
+  }
+
   .panel-card__badge {
     padding: 0 var(--space-1);
     border: var(--border-width) solid var(--border);

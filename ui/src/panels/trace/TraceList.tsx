@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
+import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { formatDuration, type TraceSummary } from "./model";
 import type { TraceColumn } from "./options";
@@ -74,6 +75,7 @@ export function TraceList({
     <th
       scope="col"
       className={extra ? "trace-list__num trace-list__extra" : "trace-list__num"}
+      {...STACK_ROLES.columnheader}
       aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : undefined}
     >
       <button
@@ -93,41 +95,56 @@ export function TraceList({
         className="trace-list"
         data-scroll-nested="the list scrolls its rows; the trace around it scrolls only in a frame lower than the chart and the list's head"
       >
-        <table className="trace-list__table" aria-label={title}>
-          <thead>
-            <tr>
-              <th scope="col">{t("traces.col.id")}</th>
+        <table className="trace-list__table" aria-label={title} {...STACK_ROLES.table}>
+          <thead {...STACK_ROLES.rowgroup}>
+            <tr {...STACK_ROLES.row}>
+              <th scope="col" {...STACK_ROLES.columnheader}>
+                {t("traces.col.id")}
+              </th>
               {has("root") ? (
-                <th scope="col" className="trace-list__root-cell">
+                <th scope="col" className="trace-list__root-cell" {...STACK_ROLES.columnheader}>
                   {t("traces.name")}
                 </th>
               ) : null}
               {has("spans") && known.spans ? (
-                <th scope="col" className="trace-list__num trace-list__extra">
+                <th
+                  scope="col"
+                  className="trace-list__num trace-list__extra"
+                  {...STACK_ROLES.columnheader}
+                >
                   {t("traces.col.spans")}
                 </th>
               ) : null}
               {has("services") && known.services ? (
-                <th scope="col" className="trace-list__num trace-list__extra">
+                <th
+                  scope="col"
+                  className="trace-list__num trace-list__extra"
+                  {...STACK_ROLES.columnheader}
+                >
                   {t("traces.col.services")}
                 </th>
               ) : null}
               {has("duration") ? sortHead("duration", t("traces.duration")) : null}
               {has("start") ? sortHead("start", t("traces.start"), true) : null}
-              {has("status") && known.status ? <th scope="col">{t("traces.status")}</th> : null}
+              {has("status") && known.status ? (
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("traces.status")}
+                </th>
+              ) : null}
             </tr>
           </thead>
-          <tbody>
+          <tbody {...STACK_ROLES.rowgroup}>
             {sorted.map((row) => {
               const failed = (row.errors ?? 0) > 0;
               return (
                 <tr
                   key={row.traceId}
+                  {...STACK_ROLES.row}
                   className={onPick === undefined ? undefined : "trace-list__row"}
                   aria-current={selected === row.traceId ? "true" : undefined}
                   onClick={onPick === undefined ? undefined : () => onPick(row)}
                 >
-                  <td>
+                  <td {...STACK_ROLES.cell}>
                     {onPick === undefined ? (
                       <span className="trace-mono" title={row.traceId}>
                         {row.traceId.slice(0, 8)}
@@ -148,7 +165,7 @@ export function TraceList({
                     )}
                   </td>
                   {has("root") ? (
-                    <td className="trace-list__root-cell">
+                    <td className="trace-list__root-cell" {...STACK_ROLES.cell}>
                       <span className="trace-list__root">
                         <span className="trace-list__service">{row.rootService}</span>
                         <span className="trace-list__operation" title={row.rootOperation}>
@@ -158,13 +175,17 @@ export function TraceList({
                     </td>
                   ) : null}
                   {has("spans") && known.spans ? (
-                    <td className="trace-list__num trace-list__extra">{row.spans ?? ""}</td>
+                    <td className="trace-list__num trace-list__extra" {...STACK_ROLES.cell}>
+                      {row.spans ?? ""}
+                    </td>
                   ) : null}
                   {has("services") && known.services ? (
-                    <td className="trace-list__num trace-list__extra">{row.services ?? ""}</td>
+                    <td className="trace-list__num trace-list__extra" {...STACK_ROLES.cell}>
+                      {row.services ?? ""}
+                    </td>
                   ) : null}
                   {has("duration") ? (
-                    <td>
+                    <td {...STACK_ROLES.cell}>
                       <span className="trace-list__duration">
                         <span className="trace-list__meter" aria-hidden="true">
                           <span
@@ -186,12 +207,13 @@ export function TraceList({
                     <td
                       className="trace-list__num trace-list__extra"
                       title={dayTime(row.start, dateLocale, timeZone)}
+                      {...STACK_ROLES.cell}
                     >
                       {dayTime(row.start, dateLocale, timeZone, true)}
                     </td>
                   ) : null}
                   {has("status") && known.status ? (
-                    <td>
+                    <td {...STACK_ROLES.cell}>
                       {failed ? (
                         <span className="trace-error">{t("traces.error")}</span>
                       ) : (

@@ -112,6 +112,42 @@
       min-height: var(--size-touch-target);
       justify-content: center;
     }
+
+    /*
+     * A third action does not fit next to Discard and Save at 360 px (its word runs out of the
+     * button, Save past the edge): the editor's own action takes a row of its own above them.
+     * Two actions keep sharing one row (frame 18).
+     */
+    .save-bar__actions:has(> .save-bar__extra--phone):has(> :nth-child(3)) {
+      flex-wrap: wrap;
+    }
+
+    .save-bar__actions:has(> :nth-child(3)) > .save-bar__extra--phone {
+      flex-basis: 100%;
+    }
+  }
+
+  /*
+   * The action bar (ActionBar) on a phone: at the window's lower edge also on a page shorter than
+   * the window, where a sticky bar would stop right under the content, mid-screen. The room
+   * before it keeps the page's last line clear of it.
+   */
+  .save-bar__room {
+    display: none;
+  }
+
+  @media (width < 48rem) {
+    .save-bar--actions:not(.save-bar--inline) {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      margin: 0;
+    }
+
+    .save-bar__room {
+      display: block;
+      block-size: calc(var(--size-touch-target) + var(--space-2) * 2);
+    }
   }
 
   /* In the flow, also on a phone: inside its container's width. */

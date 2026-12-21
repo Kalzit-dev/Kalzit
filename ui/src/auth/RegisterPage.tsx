@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { isApiError } from "../api/client";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
@@ -40,6 +40,36 @@ function refusal(t: Translate, error: unknown): string {
     ? t(key)
     : ((reason === undefined ? undefined : reasonText(t, reason)) ??
         t(`errors.${isApiError(error) ? error.code : "internal"}`));
+}
+
+/**
+ * A catalog sentence with one placeholder filled by `value` (text or elements): `template` is
+ * `t(key)` without values, so the placeholder is still in it. Only its first place is filled:
+ * every catalog sentence that uses it holds it once.
+ */
+function placed(template: string, name: string, value: ReactNode): ReactNode {
+  const [before, ...after] = template.split(`{${name}}`);
+  return after.length === 0 ? (
+    template
+  ) : (
+    <>
+      {before}
+      {value}
+      {after.join(`{${name}}`)}
+    </>
+  );
+}
+
+/**
+ * An address or a domain as one word: it never breaks at its hyphen ("nordlicht-" over
+ * "logistik.example"), the line breaks before or after it.
+ */
+function whole(text: string, key?: number): ReactNode {
+  return (
+    <span key={key} className="no-break">
+      {text}
+    </span>
+  );
 }
 
 const toSignIn = (t: Translate) => (
@@ -124,7 +154,7 @@ function Start({ offered }: { offered: RegistrationAvailability }) {
         <AccessEnd
           icon="check"
           title={t("serverAdmin.visitor.sentTitle")}
-          text={t("serverAdmin.visitor.sentText", { email: sentTo })}
+          text={placed(t("serverAdmin.visitor.sentText"), "email", whole(sentTo))}
           status
           action={
             <>
@@ -178,12 +208,16 @@ function Start({ offered }: { offered: RegistrationAvailability }) {
       <div className="access__head">
         <h1>{t("access.signup.title")}</h1>
         <p className="access__lead">
-          {t("serverAdmin.visitor.lead", {
-            // "a, b or c" in the page's language: any one of them will do.
-            domains: new Intl.ListFormat(language, { type: "disjunction" }).format(
-              offered.allowedDomains,
-            ),
-          })}
+          {placed(
+            t("serverAdmin.visitor.lead"),
+            "domains",
+            // "a, b or c" in the page's language: any one of them will do; each domain whole.
+            new Intl.ListFormat(language, { type: "disjunction" })
+              .formatToParts(offered.allowedDomains)
+              .map((part, index) =>
+                part.type === "element" ? whole(part.value, index) : part.value,
+              ),
+          )}
         </p>
       </div>
       <form

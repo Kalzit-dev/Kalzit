@@ -301,7 +301,7 @@ export function GrafanaImportPage() {
             <span className="prov-steps__mark" aria-hidden="true">
               {index < stepIndex ? <Icon name="check" /> : index + 1}
             </span>
-            <span>{t(STEP_LABEL[id])}</span>
+            <span className="prov-steps__name">{t(STEP_LABEL[id])}</span>
             {index < stepIndex ? (
               <span className="visually-hidden">{t("provisioning.import.stepDoneMark")}</span>
             ) : null}

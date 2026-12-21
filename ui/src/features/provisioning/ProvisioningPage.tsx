@@ -292,28 +292,48 @@ kalzit provision plan ./kalzit-config --server ${server}`}
               ) : applies.data.items.length === 0 ? (
                 <p className="prov-block__empty">{t("provisioning.applies.none")}</p>
               ) : (
-                <div className="admin-table-card">
+                <div className="admin-table-card prov-applies-card">
                   <TableScroll title={t("provisioning.applies.title")}>
-                    <table className="admin-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">{t("provisioning.applies.time")}</th>
-                          <th scope="col">{t("provisioning.applies.by")}</th>
-                          <th scope="col">{t("provisioning.fact.set")}</th>
-                          <th scope="col">{t("provisioning.applies.changes")}</th>
-                          <th scope="col">{t("provisioning.applies.result")}</th>
+                    <table className="admin-table prov-stack" {...STACK_ROLES.table}>
+                      <thead {...STACK_ROLES.rowgroup}>
+                        <tr {...STACK_ROLES.row}>
+                          <th scope="col" {...STACK_ROLES.columnheader}>
+                            {t("provisioning.applies.time")}
+                          </th>
+                          <th scope="col" {...STACK_ROLES.columnheader}>
+                            {t("provisioning.applies.by")}
+                          </th>
+                          <th scope="col" {...STACK_ROLES.columnheader}>
+                            {t("provisioning.fact.set")}
+                          </th>
+                          <th scope="col" {...STACK_ROLES.columnheader}>
+                            {t("provisioning.applies.changes")}
+                          </th>
+                          <th scope="col" {...STACK_ROLES.columnheader}>
+                            {t("provisioning.applies.result")}
+                          </th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody {...STACK_ROLES.rowgroup}>
                         {applies.data.items.map((event: AuditEvent) => {
                           const s = event.summary;
                           const adds = count(s, "create") + count(s, "adopt");
                           return (
-                            <tr key={event.id}>
-                              <td className="prov-nowrap">{clock.format(event.createdAt)}</td>
-                              <td>{event.actorName ?? "–"}</td>
-                              <td>{typeof s.set === "string" ? s.set : "–"}</td>
-                              <td className="prov-changes">
+                            <tr key={event.id} {...STACK_ROLES.row}>
+                              <td className="prov-nowrap" {...STACK_ROLES.cell}>
+                                {clock.format(event.createdAt)}
+                              </td>
+                              <td data-label={t("provisioning.applies.by")} {...STACK_ROLES.cell}>
+                                {event.actorName ?? "–"}
+                              </td>
+                              <td data-label={t("provisioning.fact.set")} {...STACK_ROLES.cell}>
+                                {typeof s.set === "string" ? s.set : "–"}
+                              </td>
+                              <td
+                                className="prov-changes"
+                                data-label={t("provisioning.applies.changes")}
+                                {...STACK_ROLES.cell}
+                              >
                                 <span
                                   title={t("provisioning.applies.changesTitle", {
                                     added: adds,
@@ -324,7 +344,10 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                                   +{adds} ~{count(s, "update")} −{count(s, "delete")}
                                 </span>
                               </td>
-                              <td>
+                              <td
+                                data-label={t("provisioning.applies.result")}
+                                {...STACK_ROLES.cell}
+                              >
                                 {t(
                                   s.prune === true
                                     ? "provisioning.applies.appliedPrune"
@@ -361,7 +384,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
             </div>
             <div className="admin-table-card prov-resources-card">
               <TableScroll title={t("provisioning.list.title")}>
-                <table className="admin-table prov-resources" {...STACK_ROLES.table}>
+                <table className="admin-table prov-resources prov-stack" {...STACK_ROLES.table}>
                   <thead {...STACK_ROLES.rowgroup}>
                     <tr {...STACK_ROLES.row}>
                       <th scope="col" {...STACK_ROLES.columnheader}>

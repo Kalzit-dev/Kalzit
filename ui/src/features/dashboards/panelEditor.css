@@ -100,8 +100,14 @@
   }
 
   /* Option groups: a heading that folds its options, a hairline between groups. */
+  /*
+   * One column no wider than the group: a closed group's summary is one line, and as the
+   * column's least width it held the column wider than the panel, cut at the edge without its
+   * ellipsis.
+   */
   .option-group {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     padding-block-end: var(--space-4);
     border-bottom: var(--border-width) solid var(--border);

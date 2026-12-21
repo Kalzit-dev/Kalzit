@@ -1117,6 +1117,7 @@ function RuleEditor({
           changes={changes.map((part) => t(PART_LABELS[part]))}
           // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
           always={stored === undefined || phone}
+          saved={stored !== undefined}
           extra={
             phone ? (
               <Button

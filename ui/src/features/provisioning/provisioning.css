@@ -265,7 +265,8 @@
    * The list of managed resources: the name takes the free width, the file path stays on one
    * line with the ellipsis in the middle (the file name stays in view, the tooltip has it all).
    */
-  .prov-resources-card {
+  .prov-resources-card,
+  .prov-applies-card {
     container-type: inline-size;
   }
 
@@ -324,18 +325,19 @@
   /*
    * In a card narrower than the six columns need (a phone, a 900 px window without the settings'
    * list) each resource is a card: its name, then each value under its column's name. Measured on
-   * the card, so the table never scrolls sideways inside the scrolling page.
+   * the card, so the table never scrolls sideways inside the scrolling page. The applies above
+   * stack the same way: their time first, then each value after its column's name.
    */
   @container (max-width: 42rem) {
-    .prov-resources,
-    .prov-resources tbody,
-    .prov-resources tr,
-    .prov-resources th,
-    .prov-resources td {
+    .prov-stack,
+    .prov-stack tbody,
+    .prov-stack tr,
+    .prov-stack th,
+    .prov-stack td {
       display: block;
     }
 
-    .prov-resources thead {
+    .prov-stack thead {
       position: absolute;
       width: var(--space-px);
       height: var(--space-px);
@@ -344,17 +346,17 @@
       white-space: nowrap;
     }
 
-    .prov-resources tbody tr {
+    .prov-stack tbody tr {
       padding: var(--space-3) var(--space-4);
       border-block-end: var(--border-width) solid var(--border);
     }
 
-    .prov-resources tbody tr:last-child {
+    .prov-stack tbody tr:last-child {
       border-block-end: 0;
     }
 
-    .admin-table.prov-resources tbody th,
-    .admin-table.prov-resources tbody td {
+    .admin-table.prov-stack tbody th,
+    .admin-table.prov-stack tbody td {
       width: auto;
       max-width: none;
       padding: var(--space-1) 0;
@@ -362,14 +364,14 @@
       text-align: start;
     }
 
-    .prov-resources td[data-label] {
+    .prov-stack td[data-label] {
       display: flex;
       align-items: baseline;
       gap: var(--space-2);
       min-width: 0;
     }
 
-    .prov-resources td[data-label]::before {
+    .prov-stack td[data-label]::before {
       flex: none;
       min-width: var(--size-label);
       color: var(--text-muted);
@@ -468,6 +470,27 @@
 
   .prov-steps__step[data-done] .prov-steps__mark {
     color: var(--success-text);
+  }
+
+  /*
+   * A phone: the four names do not fit one line, and a wrapped row left the last step alone on
+   * a second one. The steps keep their numbers; only the current one shows its name, the others'
+   * names stay for screen readers.
+   */
+  @media (width < 48rem) {
+    .prov-steps {
+      flex-wrap: nowrap;
+      gap: var(--space-3);
+    }
+
+    .prov-steps__step:not([aria-current="step"]) .prov-steps__name {
+      position: absolute;
+      width: var(--space-px);
+      height: var(--space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 
   .prov-card {
@@ -729,8 +752,9 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A name keeps its longest word as the column's least width; it breaks between words. */
   .prov-report__name {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .prov-report__notes {
