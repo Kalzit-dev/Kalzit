@@ -4,6 +4,7 @@ import { onGuardServer } from "./guard-server";
 import { type Language, t } from "./i18n";
 import { aiInUse, installedPlugin, loadedCatalog, MOCK_PLUGIN } from "./mocks";
 import { selectOption } from "./select";
+import { tabsOrSelect } from "./tabs";
 import { expect, type World } from "./test";
 import { fillQuery, panelAction, startEditing, toolbarButton } from "./ui";
 
@@ -54,7 +55,7 @@ const sectionWith =
 /** The plugins section with its tabs. */
 async function pluginTabs(page: Page, language: Language): Promise<void> {
   await expect(page.locator("#settings-section-title")).toBeVisible();
-  await expect(page.getByRole("tablist", { name: t("plugins.tabs", {}, language) })).toBeVisible();
+  await expect(tabsOrSelect(page, t("plugins.tabs", {}, language))).toBeVisible();
 }
 
 /** The report of the route seed (sweep/pages.ts), named without a suffix on the guard server. */
@@ -172,9 +173,7 @@ export const MAIN_PAGES: readonly MainPage[] = [
       await page
         .getByRole("button", { name: t("toolbar.shareButton", {}, language), exact: true })
         .click();
-      await expect(
-        page.getByRole("tablist", { name: t("sharing.dialog.tabs", {}, language) }),
-      ).toBeVisible();
+      await expect(tabsOrSelect(page, t("sharing.dialog.tabs", {}, language))).toBeVisible();
     },
   },
   {
@@ -405,7 +404,7 @@ export const MAIN_PAGES: readonly MainPage[] = [
     name: "sign-in settings",
     path: () => "/admin/server/signin",
     ready: async (page, _world, language) => {
-      await expect(page.getByRole("tablist", { name: t("sso.tabs", {}, language) })).toBeVisible();
+      await expect(tabsOrSelect(page, t("sso.tabs", {}, language))).toBeVisible();
       // The providers: none yet, or the ones other tests added.
       const panel = page.getByRole("tabpanel");
       await expect(panel.getByRole("heading").or(panel.getByRole("table")).first()).toBeVisible();

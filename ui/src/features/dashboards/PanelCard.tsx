@@ -55,6 +55,7 @@ import { PanelErrorBoundary } from "../../panels/PanelErrorBoundary";
 import { EmptyPanel } from "../../panels/shared";
 import { useStyleVars } from "../../panels/styleVars";
 import type { DocumentFilter, PanelSeries } from "../../panels/types";
+import { PHONE_QUERY } from "../../styles/breakpoints";
 import { hasQuery, normalizeQuery } from "../datasources/queryKinds";
 import { GRAPH_STREAM_PANELS } from "../datasources/reading";
 import { useSourceKinds, useSourceNames, useSourceReadable } from "../datasources/useSourceKinds";
@@ -126,9 +127,6 @@ import {
   usePanelReadingKey,
   usePanelResults,
 } from "./usePanelResults";
-
-/** The width at which dashboards.css switches to one column. */
-const SINGLE_COLUMN = "(max-width: 48rem)";
 
 export interface PanelViewActions {
   /** The variable values this panel runs with (its repeat copy's value included). */
@@ -482,7 +480,7 @@ export function PanelCard({
     // Small screens show every panel full width in one column, where dragging across columns
     // would move panels nobody can see move; the arrange button works there.
     const singleColumn =
-      typeof window.matchMedia === "function" && window.matchMedia(SINGLE_COLUMN).matches;
+      typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
     if (edit === undefined || event.button !== 0 || singleColumn) {
       return;
     }

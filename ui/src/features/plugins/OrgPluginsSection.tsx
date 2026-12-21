@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { Switch } from "../../components/Switch";
+import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { useCurrentOrg } from "../../org/useOrg";
@@ -9,7 +10,7 @@ import { errorMessage } from "../dashboards/ui/errors";
 import { KINDS_KEY } from "../datasources/api";
 import { listOrgPlugins, type OrgPlugin, pluginKeys, setOrgBlock } from "./api";
 import { kindLabel } from "./PluginsSection";
-import { PluginId, PluginMark, TableScroll } from "./parts";
+import { PluginId, PluginMark, ROW_HEADER, TableScroll } from "./parts";
 import "./plugins.css";
 
 /**
@@ -61,21 +62,27 @@ export function OrgPluginsSection() {
         </div>
       ) : (
         <TableScroll title={t("plugins.org.title")}>
-          <table className="plugins-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("plugins.column.plugin")}</th>
-                <th scope="col">{t("plugins.column.kind")}</th>
-                <th scope="col">{t("plugins.column.version")}</th>
-                <th scope="col" className="plugins-table__actions">
+          <table className="plugins-table plugins-table--stack" {...STACK_ROLES.table}>
+            <thead {...STACK_ROLES.rowgroup}>
+              <tr {...STACK_ROLES.row}>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("plugins.column.plugin")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("plugins.column.kind")}
+                </th>
+                <th scope="col" {...STACK_ROLES.columnheader}>
+                  {t("plugins.column.version")}
+                </th>
+                <th scope="col" className="plugins-table__actions" {...STACK_ROLES.columnheader}>
                   {t("plugins.org.offered")}
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody {...STACK_ROLES.rowgroup}>
               {plugins.data.map((plugin) => (
-                <tr key={plugin.id}>
-                  <th scope="row">
+                <tr key={plugin.id} {...STACK_ROLES.row}>
+                  <th scope="row" {...ROW_HEADER}>
                     <span className="plugins-name">
                       <PluginMark name={plugin.name} />
                       <span className="plugins-name__text">
@@ -84,21 +91,33 @@ export function OrgPluginsSection() {
                       </span>
                     </span>
                   </th>
-                  <td>
+                  <td data-label={t("plugins.column.kind")} {...STACK_ROLES.cell}>
                     <span className="plugins-chip">{t(kindLabel(plugin.kind))}</span>
                   </td>
-                  <td className="plugins-mono">{plugin.version}</td>
-                  <td className="plugins-table__actions">
-                    <Switch
-                      aria-label={t("plugins.org.offeredNamed", { name: plugin.name })}
-                      checked={!plugin.blocked}
-                      aria-disabled={block.isPending}
-                      onChange={(event) => {
-                        if (!block.isPending) {
-                          block.mutate({ plugin, blocked: !event.currentTarget.checked });
-                        }
-                      }}
-                    />
+                  <td
+                    className="plugins-mono"
+                    data-label={t("plugins.column.version")}
+                    {...STACK_ROLES.cell}
+                  >
+                    {plugin.version}
+                  </td>
+                  <td
+                    className="plugins-table__actions"
+                    data-label={t("plugins.org.offered")}
+                    {...STACK_ROLES.cell}
+                  >
+                    <span className="plugins-switch-value">
+                      <Switch
+                        aria-label={t("plugins.org.offeredNamed", { name: plugin.name })}
+                        checked={!plugin.blocked}
+                        aria-disabled={block.isPending}
+                        onChange={(event) => {
+                          if (!block.isPending) {
+                            block.mutate({ plugin, blocked: !event.currentTarget.checked });
+                          }
+                        }}
+                      />
+                    </span>
                   </td>
                 </tr>
               ))}

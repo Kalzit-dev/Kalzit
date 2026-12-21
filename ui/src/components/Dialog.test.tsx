@@ -22,24 +22,6 @@ describe("Dialog", () => {
     expect(closes[0]?.closest(".dialog__header")).not.toBeNull();
   });
 
-  it("fills a phone's screen only when asked to", () => {
-    const { unmount } = render(
-      <Dialog title="Details" onClose={() => {}}>
-        <p>Text</p>
-      </Dialog>,
-    );
-    expect(screen.getByRole("dialog", { name: "Details" }).className).not.toContain("fill-phone");
-    unmount();
-    render(
-      <Dialog title="Details" fillPhone onClose={() => {}}>
-        <p>Text</p>
-      </Dialog>,
-    );
-    const dialog = screen.getByRole("dialog", { name: "Details" });
-    expect(dialog.classList.contains("dialog--fill-phone")).toBe(true);
-    expect(dialog.parentElement?.classList.contains("dialog-backdrop--fill-phone")).toBe(true);
-  });
-
   it("draws a footer bar only for real actions, never an empty one", () => {
     for (const footer of [undefined, null, false]) {
       const { unmount } = render(

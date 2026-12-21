@@ -8,8 +8,8 @@
   "apps.silent": "Die App antwortet gerade nicht.",
   "apps.silentText": "Deine Dashboards sind davon nicht betroffen.",
   "apps.cap.dashboards": "Dashboards lesen",
-  "apps.cap.analyses": "Gespeicherte Analysen lesen",
-  "apps.cap.run": "Gespeicherte Analysen ausführen",
+  "apps.cap.analyses": "Gespeicherte Auswertungen lesen",
+  "apps.cap.run": "Gespeicherte Auswertungen ausführen",
   "apps.cap.storage": "Eigener Speicher, 50 MB je Organisation",
   "apps.cap.none": "Fragt Kalzit nach nichts.",
   "apps.cap.new": "neu",
@@ -28,5 +28,5 @@
   "apps.roleSet": "{name}: ab {role}",
   "apps.blockedNow": "{name} gesperrt",
   "apps.unblocked": "{name} freigegeben",
-  "apps.pagesPending": "Das sind die Seiten der installierten Version; die neuen zeigen sich nach der Freigabe."
+  "apps.pagesPending": "Das sind die Seiten der installierten Version; die neuen erscheinen nach der Freigabe."
 }

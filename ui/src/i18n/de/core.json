@@ -23,7 +23,7 @@
   "validation.passwordTooLong": "Das Passwort darf höchstens {count} Zeichen haben.",
   "validation.tooLong": "Verwende höchstens {count} Zeichen.",
   "validation.controlCharacters": "Entferne Zeilenumbrüche und andere Steuerzeichen.",
-  "validation.serverRejected": "Der Server hat diesen Wert nicht angenommen. Prüf ihn und versuch es noch einmal.",
+  "validation.serverRejected": "Der Server hat diesen Wert nicht angenommen. Prüfe ihn und versuche es noch einmal.",
   "contextMenu.label": "{name}, {kind}",
   "contextMenu.kind.node": "Knoten · {labels}",
   "contextMenu.kind.panel": "Panel · {type}",

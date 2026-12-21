@@ -328,7 +328,6 @@ export function SilenceDialogRedesign({
     <Dialog
       open
       size="medium"
-      fillPhone
       title={t("alerting.silences.dialogTitle")}
       onClose={onClose}
       onSubmit={submit}

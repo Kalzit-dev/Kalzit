@@ -96,7 +96,7 @@ sie von deinem Kalzit-Server kommen; Bilder von anderen Seiten werden weggelasse
 
 Das Menü **Exportieren** eines Graph-Panels speichert, was das Panel zeigt, als **PNG**, **SVG**
 oder **PDF**. Der Dialog fragt nach dem **Umfang** (Sichtbarer Ausschnitt, Ganzer Graph oder Nur
-die Auswahl), dem **Hintergrund** (Wie angezeigt, Hell oder Durchsichtig), ob die **Legende** sowie
+die Auswahl), dem **Hintergrund** (Wie angezeigt, Hell oder Transparent), ob die **Legende** sowie
 Titel, Datenquelle und Zeitraum dabei sein sollen, und bei PDF nach der **Seite** (Größe der
 Zeichnung oder A4 quer). Das Bild entsteht in deinem Browser aus der Zeichnung, ohne Anfrage an den
 Server und ohne Eintrag im Audit-Log; deshalb darf jede Person es speichern, die das Panel sehen

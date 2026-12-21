@@ -69,7 +69,7 @@ describe("panel body layout outside dashboards", () => {
     expect(read("features/analyses/AnalysisViewPage.tsx")).toContain('className="explore__panels"');
     // The cap and the containment hold on a desktop only; on a phone the page scrolls.
     const desktop = css.slice(
-      css.indexOf("@media screen and (width > 48rem) {", css.indexOf(".explore__panel {")),
+      css.indexOf("@media screen and (width >= 48rem) {", css.indexOf(".explore__panel {")),
     );
     expect(desktop).toContain("contain: size;");
     // On the tab panels' box, not on the whole result (its bar and summary keep their height).
@@ -82,7 +82,7 @@ describe("panel body layout outside dashboards", () => {
     expect(
       css.slice(
         0,
-        css.indexOf("@media screen and (width > 48rem) {", css.indexOf(".explore__panel {")),
+        css.indexOf("@media screen and (width >= 48rem) {", css.indexOf(".explore__panel {")),
       ),
     ).not.toContain("contain: size;");
   });
@@ -96,7 +96,7 @@ describe("panel body layout outside dashboards", () => {
     );
     expect(rule).toBeGreaterThanOrEqual(0);
     // Inside the desktop block: the block opened before the rule closes after it.
-    const desktop = css.lastIndexOf("@media screen and (width > 48rem) {", rule);
+    const desktop = css.lastIndexOf("@media screen and (width >= 48rem) {", rule);
     expect(desktop).toBeGreaterThanOrEqual(0);
     let depth = 0;
     let end = -1;
@@ -141,7 +141,7 @@ describe("panel body layout outside dashboards", () => {
     expect(read("features/explore/ExplorePage.tsx")).toContain('name === "graphSchema"');
     // The drawing takes the room on a desktop only; on a phone it keeps its own height.
     const desktop = css.slice(css.indexOf("Desktop: the graph schema drawn as a graph fills"));
-    expect(desktop.indexOf("@media screen and (width > 48rem) {")).toBeLessThan(
+    expect(desktop.indexOf("@media screen and (width >= 48rem) {")).toBeLessThan(
       desktop.indexOf('.pattern-schema:not([data-sizing="content"]) .pattern-schema__drawing'),
     );
     expect(

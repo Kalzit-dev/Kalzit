@@ -46,7 +46,7 @@ Der Abfrage-Editor hat diese Felder:
 | Item-Key | Der Key genau wie in Zabbix, etwa `system.cpu.load[all,avg1]` |
 | Host | Der Hostname in Zabbix (nicht der sichtbare Name); leer: jeder Host mit diesem Key |
 | Item-ID | Die Zahl von der Seite des Items in Zabbix |
-| Verlaufstyp | Der des Items (Standard) oder ein fester: **0 · Zahl (Gleitkomma)**, **1 · Zeichen**, **2 · Protokoll**, **3 · Zahl (ohne Vorzeichen)**, **4 · Text** |
+| Verlaufstyp | Der des Items (Standard) oder ein fester: **0 · Zahl (Gleitkomma)**, **1 · Zeichen**, **2 · Logs**, **3 · Zahl (ohne Vorzeichen)**, **4 · Text** |
 | Nur der neueste Wert | Liest den neuesten Wert jedes Items, unabhängig vom Zeitraum |
 
 Ohne **Nur der neueste Wert** liest Kalzit den Verlauf im Zeitraum des Dashboards oder von Explore,

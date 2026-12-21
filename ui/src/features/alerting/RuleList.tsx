@@ -24,7 +24,7 @@ import {
 import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
-import { usePhone } from "../../lib/usePhone";
+import { usePhone } from "../../styles/breakpoints";
 import { ManagedBadge, type useManagedOf } from "../provisioning/Managed";
 import {
   type AlertingSource,

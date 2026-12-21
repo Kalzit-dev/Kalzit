@@ -20,7 +20,7 @@ import {
 } from "../../components/Table";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
-import { usePhone } from "../../lib/usePhone";
+import { usePhone } from "../../styles/breakpoints";
 import type { Report } from "./api";
 import { type FormatChoice, recipientsText, scheduleText } from "./model";
 import { codeText } from "./reasons";

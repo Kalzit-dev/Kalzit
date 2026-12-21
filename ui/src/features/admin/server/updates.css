@@ -116,6 +116,13 @@
     min-block-size: var(--control-height);
   }
 
+  /* On touch the switch's frame reaches 12 px past its pill (the 44 px target): the gap too. */
+  @media (pointer: coarse) {
+    .updates-strip__value {
+      column-gap: var(--space-3);
+    }
+  }
+
   .updates-strip__version {
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-medium);

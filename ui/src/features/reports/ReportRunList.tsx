@@ -20,7 +20,7 @@ import {
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { usePhone } from "../../lib/usePhone";
+import { usePhone } from "../../styles/breakpoints";
 import { fetchRuns, REPORTS_KEY, type Report, type ReportRun, reportQuery, runPanels } from "./api";
 import { runSeconds } from "./model";
 import { PanelOutcomes } from "./ReportPreviewPage";

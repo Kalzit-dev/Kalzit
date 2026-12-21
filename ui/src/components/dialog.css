@@ -34,21 +34,6 @@
     width: min(var(--size-dialog-lg), 100%);
   }
 
-  /* A dialog that fills a phone's screen (`fillPhone`): no frame, no corners, the whole window. */
-  @media (width < 48rem) {
-    .dialog-backdrop.dialog-backdrop--fill-phone {
-      padding: 0;
-    }
-
-    .dialog.dialog--fill-phone {
-      width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
-      border: 0;
-      border-radius: 0;
-    }
-  }
-
   .dialog__header {
     display: flex;
     align-items: center;
@@ -68,7 +53,13 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     padding: var(--space-2) var(--space-5) var(--space-4);
-    overflow: auto;
+    /*
+     * The body scrolls down only, and a wheel at its end never moves the page behind the dialog.
+     * Its content never needs the width scrolled (one column of minmax(0, 1fr)); what scrolls
+     * sideways on purpose (a row of tabs on a phone, a wide table) scrolls in its own frame.
+     */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
   }
 
   /* A form around body and footer adds no box of its own. */
@@ -95,5 +86,42 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-5) var(--space-4);
     border-top: var(--border-width) solid var(--border);
+  }
+
+  /*
+   * Phones (phone audit D3, board Redesign089 frame 14): a dialog fills the screen. The title
+   * line with its close button stays at the top, the body is the one part that scrolls, and the
+   * footer with the action stays at the bottom, above the system's bar.
+   */
+  @media (width < 48rem) {
+    .dialog-backdrop {
+      place-items: stretch;
+      padding: 0;
+    }
+
+    .dialog,
+    .dialog.dialog--medium,
+    .dialog.dialog--large {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .dialog__header {
+      padding-block-start: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    }
+
+    .dialog__body {
+      flex: 1;
+      align-content: start;
+      min-height: 0;
+      overscroll-behavior: contain;
+    }
+
+    .dialog__footer {
+      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
   }
 }

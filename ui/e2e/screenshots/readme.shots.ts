@@ -1148,7 +1148,7 @@ test("plugins", async ({ browser }) => {
   ).toBeVisible();
   await shoot(page, "plugins");
   await page.goto(`/admin/server/plugins/${id}`);
-  await expect(page.getByRole("heading", { level: 2, name: "Numbers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Numbers" })).toBeVisible();
   await shoot(page, "plugin-details");
   await page.goto("/admin/server/plugins#trust");
   await expect(page.getByRole("heading", { name: t("plugins.trust.keys.title") })).toBeVisible();

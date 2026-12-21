@@ -21,7 +21,7 @@ import { policiesQuery, routingAvailable } from "./policies";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
-import { usePhone } from "../../lib/usePhone";
+import { usePhone } from "../../styles/breakpoints";
 
 export interface AlertingContext {
   orgId: string;

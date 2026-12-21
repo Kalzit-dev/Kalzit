@@ -37,7 +37,7 @@
    * where it sticks: nothing moves before it holds, and the inspector's sheet below it (whose
    * sticky offset counts its height) rests where it sticks too.
    */
-  @media (min-width: 48rem) {
+  @media (width >= 48rem) {
     .dash-toolbar {
       position: sticky;
       inset-block-start: var(--top-bar-height, 0px);
@@ -115,7 +115,7 @@
    * On a phone: the time controls take the first row across the width; the star, refresh,
    * share, the overflow menu and Save follow in the second.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-toolbar {
       justify-content: flex-start;
       /* As between a page's header actions: rows and controls never touch. */
@@ -426,7 +426,7 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-add {
       inset-inline: var(--space-4);
       width: auto;
@@ -453,6 +453,7 @@
     width: min(var(--size-time-picker), 100% - 2 * var(--space-4));
     max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -561,7 +562,7 @@
     font-size: var(--font-size-xs);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .time-picker {
       inset-inline: var(--space-4);
       width: auto;
@@ -569,6 +570,12 @@
 
     .time-picker__body {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* One column: the lists take their height and the popover is the one scroller. */
+    .time-picker__presets {
+      max-height: none;
+      overflow-y: visible;
     }
   }
 
@@ -718,6 +725,8 @@
    * width that shows a short value whole ("Nord") where the row is tight.
    */
   .dash-filters .variables__item > .select {
+    /* On touch the select is the touch target high inside the chip's border (D6). */
+    min-height: var(--size-tap);
     min-width: var(--size-variable-chip);
     max-width: var(--size-column);
     padding-inline-end: var(--space-8);
@@ -728,9 +737,23 @@
     width: calc(var(--size-label) + var(--space-4));
   }
 
-  .dash-filters .variables__item > .select:focus-visible,
-  .dash-filters .variables__item > .input:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
+  /*
+   * Keyboard focus on a variable's value control rings the variable's whole box, its label
+   * included; the control draws no ring of its own (the base ring reads --focus-outline). Boxes
+   * with several controls (the ad hoc filters) ring the focused control, as before.
+   */
+  .dash-filters
+    .variables__item:has(
+      > :is(.select, .input):focus-visible,
+      > .variables__anchor > .variables__picker:focus-visible
+    ) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .dash-filters .variables__item > :is(.select, .input):focus-visible,
+  .dash-filters .variables__item > .variables__anchor > .variables__picker:focus-visible {
+    --focus-outline: none;
   }
 
   .dash-filters .variables__item > .field__hint,
@@ -770,10 +793,6 @@
   .variables__picker:hover,
   .variables__picker[aria-expanded="true"] {
     background: var(--bg-hover);
-  }
-
-  .variables__picker:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .variables__summary {
@@ -838,7 +857,7 @@
    * for both, the tools drop to a row of their own, still at the right, and the filters wrap in
    * theirs.
    */
-  @media not (max-width: 48rem) {
+  @media (width >= 48rem) {
     .dash-toolbar {
       align-items: flex-start;
     }
@@ -1404,7 +1423,7 @@
     gap: var(--space-2);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .filter-editor__fields {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1468,7 +1487,7 @@
    * the time range, refresh and the menu; "Bearbeiten" is in the menu. The way back keeps its
    * arrow: the dashboard's name stands right above, in the top bar.
    */
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .dash-toolbar--panel .dash-toolbar__start {
       flex: 0 0 auto;
       order: 0;

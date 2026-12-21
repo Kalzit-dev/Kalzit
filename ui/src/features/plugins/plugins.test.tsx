@@ -1012,3 +1012,71 @@ describe("Plugins of the organization", () => {
     expect(await screen.findByText("You cannot open this section.")).toBeTruthy();
   });
 });
+
+/**
+ * A stacking plugin table (plugins.css, `plugins-table--stack`): in a narrow card each row is a
+ * card of lines, the name first, then each value after its column's name (`data-label`). The
+ * roles are spelled out so readers keep rows and headers whatever the display; an empty value
+ * and an unnamed actions cell carry no label, so a card has no dangling one.
+ */
+function expectStacked(table: HTMLElement, labelledActions: boolean) {
+  expect(table.getAttribute("role")).toBe("table");
+  expect(table.classList.contains("plugins-table--stack")).toBe(true);
+  const headers = within(table)
+    .getAllByRole("columnheader")
+    .map((header) => header.textContent ?? "");
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    const [name, ...cells] = Array.from(row.children) as HTMLElement[];
+    expect(name?.getAttribute("role")).toBe("rowheader");
+    expect(name?.hasAttribute("data-label")).toBe(false);
+    cells.forEach((cell, index) => {
+      expect(cell.getAttribute("role")).toBe("cell");
+      const actions = cell.classList.contains("plugins-table__actions");
+      const label = cell.getAttribute("data-label");
+      if (cell.childNodes.length === 0 || (actions && !labelledActions)) {
+        expect(label, `${row.textContent}: cell ${index + 1}`).toBeNull();
+      } else {
+        expect(label, `${row.textContent}: cell ${index + 1}`).toBe(headers[index + 1]);
+      }
+    });
+  }
+}
+
+describe("Plugin tables, stacked in a narrow card", () => {
+  it("names each value of an installed plugin after its column", async () => {
+    await openPlugins("/admin/server/plugins", withPlugins(fakePlugin()));
+    expectStacked(await screen.findByRole("table"), false);
+  });
+
+  it("names each value of a trusted key after its column, and an unknown date not at all", async () => {
+    await openPlugins("/admin/server/plugins#trust", (s) => {
+      s.areas.plugins.keys.push(
+        {
+          keyId: "7f3a91c20d5be4a8",
+          publicKey: "AAAA",
+          name: "Nordlicht Data GmbH",
+          addedAt: AT,
+          plugins: [],
+        },
+        {
+          keyId: "2b916e04a7f377d0",
+          publicKey: "BBBB",
+          name: "Brückner IT",
+          addedAt: 0,
+          plugins: [],
+        },
+      );
+    });
+    const table = await screen.findByRole("table");
+    await within(table).findByText("Brückner IT");
+    expectStacked(table, false);
+  });
+
+  it("names each value of an organization's plugin after its column, the switch included", async () => {
+    await openPlugins("/admin/org/plugins", withPlugins(fakePlugin()));
+    await screen.findByRole("switch", { name: "Offered: Snowflake" });
+    expectStacked(screen.getByRole("table"), true);
+  });
+});

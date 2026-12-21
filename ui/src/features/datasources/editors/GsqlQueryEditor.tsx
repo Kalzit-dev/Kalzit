@@ -178,7 +178,9 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             {...(onRun === undefined ? {} : { onRun })}
           />
           <p className="field__hint" id={hintId}>
-            {t("datasources.editor.shortcuts", editorHintKeys())}{" "}
+            <span className="keyboard-only">
+              {t("datasources.editor.shortcuts", editorHintKeys())}
+            </span>{" "}
             {t("datasources.editor.gsql.hint", { graph })}
             {known ? "" : ` ${t("datasources.editor.gsql.graphUnknown", { gap: GRAPH_GAP })}`}
           </p>

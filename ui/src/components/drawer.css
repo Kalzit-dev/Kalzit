@@ -70,6 +70,30 @@
     padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   }
 
+  /*
+   * Phones (phone audit D3): a drawer is a full-screen sheet as a dialog is, its body the one
+   * part that scrolls, clear of the system's bars.
+   */
+  @media (width < 48rem) {
+    .drawer {
+      width: 100%;
+      border: 0;
+    }
+
+    .drawer__header {
+      padding-block-start: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    }
+
+    .drawer__body {
+      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* A sheet from below stays below: no room for the system's top bar above its title. */
+    .drawer--bottom .drawer__header {
+      padding-block-start: var(--space-4);
+    }
+  }
+
   /* Windows contrast themes: a solid veil, as behind the navigation drawer (shellUx.css). */
   @media (forced-colors: active) {
     .drawer-scrim {

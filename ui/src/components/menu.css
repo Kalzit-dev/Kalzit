@@ -18,6 +18,8 @@
     /* --menu-max: the room left beside its button when it fits on neither side (placeMenu). */
     max-height: var(--menu-max, calc(100dvh - var(--space-16)));
     overflow-y: auto;
+    /* A long menu (44 px rows on touch) scrolls on its own, without moving the page. */
+    overscroll-behavior: contain;
     padding: var(--space-1);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -26,7 +28,7 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (max-width: 48rem) {
+  @media (width < 48rem) {
     .menu-anchor {
       order: 2;
     }
@@ -95,6 +97,19 @@
   /* The menu scrolls, so an outer ring would be clipped; draw it inside the item instead. */
   .menu__item:focus-visible {
     outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  /*
+   * A menu of one entry (a row's "More" with only Delete): the entry fills the menu up to its
+   * frame, so its fill and its focus ring go round the whole menu instead of sitting inside a
+   * second frame a few pixels larger.
+   */
+  .menu:has(> .menu__item:only-child) {
+    padding: 0;
+  }
+
+  .menu:has(> .menu__item:only-child) > .menu__item {
+    border-radius: var(--radius-lg-inner);
   }
 
   .menu__item[aria-disabled="true"] {

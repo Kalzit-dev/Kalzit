@@ -100,7 +100,7 @@
 
   .settings-nav__heading {
     display: block;
-    padding: var(--space-3) var(--space-2) var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-1);
     color: var(--text-muted);
     font-size: var(--font-size-2xs);
     font-weight: var(--font-weight-medium);
@@ -161,15 +161,23 @@
     color: var(--text-muted);
   }
 
+  /* Keyboard focus rings the field, magnifier included; the input inside draws no ring. */
   .settings-search__field:has(:focus-visible) {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
+  }
+
+  .settings-search__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   .settings-search__input {
     flex: 1;
     width: 100%;
     min-width: 0;
+    min-height: var(--size-tap);
     padding: 0;
     border: 0;
     background: transparent;
@@ -192,6 +200,18 @@
 
   .settings-search__popup[hidden] {
     display: none;
+  }
+
+  /*
+   * On a phone the results stay inside the window and scroll on their own, so the last ones are
+   * not cut off at its bottom (phone audit D4, M-17).
+   */
+  @media (width < 48rem) {
+    .settings-search__popup {
+      max-height: calc(100dvh - 4 * var(--space-16));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
   }
 
   .settings-search__results {

@@ -198,7 +198,7 @@ Mit Variablen ändern Betrachter Werte in allen Abfragen, etwa eine Region. Du l
   die **Art der Datenquelle**, die **Datenquelle beim Öffnen** und wahlweise eine Regex, zu der
   die Namen der Quellen passen müssen. Die Filterleiste zeigt jeder Person nur die Quellen, die
   sie abfragen darf; wer nichts gewählt hat, sieht die Vorgabe.
-- **Freie Filter**: Chips aus Feld, Vergleich und Wert in der Filterleiste, die jede
+- **Ad-hoc-Filter**: Chips aus Feld, Vergleich und Wert in der Filterleiste, die jede
   gespeicherte Abfrage der gewählten Datenquelle eingrenzen. **Filter hinzufügen** öffnet einen
   kleinen Editor; ein Klick auf Feld, Vergleich oder Wert eines Chips ändert nur diesen Teil, und
   jeder Chip hat seine eigene Schaltfläche zum Entfernen. Auch Betrachter dürfen Filter setzen:
@@ -206,7 +206,7 @@ Mit Variablen ändern Betrachter Werte in allen Abfragen, etwa eine Region. Du l
   passt, passt nicht), Elasticsearch und OpenSearch nehmen jeden Vergleich, SQL-Abfragen nehmen
   `=`, `≠`, `<` und `>`, wo die Abfrage `$__filter` in ihre `WHERE`-Klausel schreibt. Ein
   Dashboard hat höchstens 20 Filter. Läuft ein Panel auf einer anderen Quelle als der der Filter
-  (über eine Datenquellen-Variable), sagt es „Freie Filter gelten hier nicht“. Öffentliche Seiten
+  (über eine Datenquellenvariable), sagt es „Ad-hoc-Filter gelten hier nicht“. Öffentliche Seiten
   zeigen nur, wie viele Filter gesetzt sind.
 - **Schalter**: an oder aus in der Filterleiste; schickt seinen **Wert bei „an“** oder **Wert bei
   „aus“**.

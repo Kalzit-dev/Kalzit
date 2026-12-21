@@ -14,6 +14,7 @@ import { useEscapeLayer } from "../lib/layers";
 import { showToast } from "../lib/toasts";
 import { useBackGuard, useTypedInput } from "../lib/useBackGuard";
 import { shortcutText } from "../shortcuts/registry";
+import { usePhone } from "../styles/breakpoints";
 import { Button } from "./Button";
 import { FormAlert } from "./FormAlert";
 import { focusables } from "./focus";
@@ -34,11 +35,6 @@ export interface DialogProps {
    */
   footer?: ReactNode;
   size?: DialogSize;
-  /**
-   * On a phone (below 48rem) the dialog fills the screen instead of floating: for a form whose
-   * questions need the whole width (board Redesign089, frame 18, "Stummschalten").
-   */
-  fillPhone?: boolean | undefined;
   /**
    * What receives focus on open. Otherwise the first element with `data-autofocus`, else the
    * first control in the body or the footer; the close button only when there is nothing else.
@@ -77,7 +73,6 @@ export function Dialog({
   open = true,
   footer,
   size = "small",
-  fillPhone = false,
   initialFocus,
   describedBy,
   alert = false,
@@ -152,15 +147,14 @@ export function Dialog({
     }
   }
 
+  // On a phone every dialog fills the screen (dialog.css; phone audit D3 says so for all of them:
+  // the whole width for the content, the footer in reach of a thumb, one scroller), short ones
+  // too, so the guard is told it fills on purpose.
+  const phone = usePhone();
   if (!open) {
     return null;
   }
-  const classes = [
-    "dialog",
-    `dialog--${size}`,
-    fillPhone ? "dialog--fill-phone" : null,
-    className ?? null,
-  ]
+  const classes = ["dialog", `dialog--${size}`, className ?? null]
     .filter((part) => part !== null)
     .join(" ");
   // Footers are for real actions only: nothing to draw (no footer, null, false) means no bar.
@@ -171,7 +165,7 @@ export function Dialog({
       </div>
     );
   return createPortal(
-    <div className={fillPhone ? "dialog-backdrop dialog-backdrop--fill-phone" : "dialog-backdrop"}>
+    <div className="dialog-backdrop">
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles are dialogs and take aria-modal */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a dialog in either role, which keeps Tab inside */}
       <div
@@ -180,6 +174,7 @@ export function Dialog({
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         data-layout="popup"
+        data-layout-fill={phone ? "full-screen sheet on a phone" : undefined}
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}

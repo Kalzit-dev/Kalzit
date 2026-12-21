@@ -8,9 +8,10 @@
 
 import { createServer } from 'node:http'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const CI_HOME = process.env.KALZIT_CI_HOME ?? 'C:/Users/klein/kz-ci'
+const CI_HOME = process.env.KALZIT_CI_HOME ?? join(homedir(), 'kz-ci')
 const LOGS = join(CI_HOME, 'logs')
 const PORT = Number(process.argv[2] ?? 39301)
 

@@ -13,6 +13,7 @@ import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { isComposingKey } from "../../lib/ime";
 import { useSettled } from "../../lib/useSettled";
+import { isPhone } from "../../styles/breakpoints";
 import { errorMessage } from "../dashboards/ui/errors";
 import { runQuery } from "../datasources/api";
 import { compilePattern, GRAPH_PATTERNS_KEY, graphSchemaQuery } from "./api";
@@ -103,11 +104,7 @@ export function PatternBuilder({
     const first = pattern.nodes[0];
     return first === undefined ? null : { kind: "node", id: first.id };
   });
-  const [view, setView] = useState<"drawing" | "list">(() =>
-    typeof window !== "undefined" && window.matchMedia?.("(width < 48rem)").matches === true
-      ? "list"
-      : "drawing",
-  );
+  const [view, setView] = useState<"drawing" | "list">(() => (isPhone() ? "list" : "drawing"));
   const [schemaOpen, setSchemaOpen] = useState(false);
   const [paste, setPaste] = useState<PatternParameter | null>(null);
   const [announcement, setAnnouncement] = useState("");

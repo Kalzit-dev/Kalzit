@@ -30,7 +30,7 @@ import { fill } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { usePhone } from "../../lib/usePhone";
+import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";

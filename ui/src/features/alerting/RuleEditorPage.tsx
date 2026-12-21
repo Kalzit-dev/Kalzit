@@ -23,7 +23,7 @@ import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { fill } from "../../lib/sentence";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { usePhone } from "../../lib/usePhone";
+import { usePhone } from "../../styles/breakpoints";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";

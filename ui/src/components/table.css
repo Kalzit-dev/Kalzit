@@ -122,9 +122,11 @@
 
   /*
    * On phones a stacking table shows each row as a small card of lines (name, then the other
-   * cells), instead of columns so narrow that words break letter by letter.
+   * cells), instead of columns so narrow that words break letter by letter (phone audit D2): the
+   * kit's Table by default. A data grid (`grid`, as query results) keeps its columns and scrolls
+   * sideways.
    */
-  @media (max-width: 40rem) {
+  @media (width < 48rem) {
     .table--stack,
     .table--stack tbody {
       display: block;

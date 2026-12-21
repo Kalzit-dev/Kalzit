@@ -41,17 +41,7 @@ export async function expectPhoneClean(page: Page, width: number): Promise<void>
       wrapShortLabel: WRAP_SHORT_LABEL,
     }),
   );
-  // The sidebar's pin button edge (GS-26 in docs/quality/ui/glitch-sweep-2026-12-15.md) shows on
-  // every page; it is the shell's, not these screens', and is fixed by FB-7 (#725). Remove this
-  // exclusion when #725 lands.
-  const screenGlitches = glitches.filter(
-    (finding) =>
-      !(
-        finding.rule === "edge-misaligned" &&
-        finding.element === "nav.shell__nav > section.shell__pins"
-      ),
-  );
-  expect(screenGlitches, `glitch rules at ${width} px`).toEqual([]);
+  expect(glitches, `glitch rules at ${width} px`).toEqual([]);
   // The phone rules (tap targets, field text, sideways tables) on these screens' own pieces. The
   // kit's (skip link, tabs, buttons, search field) are kit-first fixes of the phone audit,
   // tracked in phone-rules.known.json and judged by glitch-rules.spec.ts.

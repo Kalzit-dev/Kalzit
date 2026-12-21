@@ -716,7 +716,7 @@ function AskChat({
               <Icon name="link" />
               {t("ai.chat.contextButton")}
             </button>
-            <span id={hintId} className="ask-result__note">
+            <span id={hintId} className="ask-result__note keyboard-only">
               {t("ai.chat.enterHint", {
                 send: shortcutText("ask.send"),
                 newline: shortcutText("ask.newline"),

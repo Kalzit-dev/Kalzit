@@ -92,7 +92,9 @@ export function MenuItemContent({
           <span className="toolbar-menu__description">{description}</span>
         )}
       </span>
-      {shortcut === undefined ? null : <Keys id={shortcut} className="toolbar-menu__key" />}
+      {shortcut === undefined ? null : (
+        <Keys id={shortcut} className="toolbar-menu__key keyboard-only" />
+      )}
       {note === undefined || note === null ? null : (
         <span className="toolbar-menu__key toolbar-menu__note">{note}</span>
       )}

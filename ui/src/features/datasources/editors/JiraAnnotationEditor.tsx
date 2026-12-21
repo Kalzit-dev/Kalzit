@@ -208,7 +208,10 @@ export function JiraAnnotationEditor({
             complete={(text, cursor, explicit) => jqlCompletions(text, cursor, schema, explicit)}
           />
           <Hint id={`${id}-hint`}>
-            {t("datasources.editor.shortcuts", editorHintKeys())} {t("jira.editor.hint")}
+            <span className="keyboard-only">
+              {t("datasources.editor.shortcuts", editorHintKeys())}
+            </span>{" "}
+            {t("jira.editor.hint")}
           </Hint>
           {hasTimeFilter(value.jql) ? null : <Notice>{t("jira.editor.mark.noTimeFilter")}</Notice>}
         </>

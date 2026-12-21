@@ -21,7 +21,7 @@ some cited lines have moved and the items they fix are marked for a re-check.
   and the Tempo source answered with the trace fixture (both routed in the page, no database), and
   a viewer. Seed and kit config are not in the repository; they are kept with the run (see the
   last section).
-- Kit: `C:/Users/klein/ui-testkit` on `fix/windows-build-and-false-positives` (its PR #1, version
+- Kit: a local checkout of the kit (outside the repository) on `fix/windows-build-and-false-positives` (its PR #1, version
   0.1.0), unchanged. A route entry with `name` and `setup(page)` makes the kit run its checks on
   the state that the setup reaches. No setup saves anything: dialogs and forms are opened, filled
   or tested, never submitted.
@@ -39,7 +39,7 @@ some cited lines have moved and the items they fix are marked for a re-check.
   - `seed/start-seed.sh` (Playwright runs `uitk-seed.spec.ts` with `ui/e2e/global-setup.ts` and
     holds the server);
   - `run-kit.sh owner`, `run-kit.sh viewer`, `run-kit.sh signed-out`, each
-    `node C:/Users/klein/ui-testkit/dist/cli.js check --config ui-testkit.config.ts --skip visual`;
+    `node <kit-checkout>/dist/cli.js check --config ui-testkit.config.ts --skip visual`;
   - `analyze.py`, `patterns.py` and `inventory.py` on the three `summary.json`; `theme_check.py` on
     the HTML reports; `verify.mts` and `capture.mts` (Playwright) to check findings by hand.
 
@@ -840,7 +840,7 @@ Planned 274 states (owner 246, viewer 14, signed out 14), reached 274; `g-two-se
 
 ## Where the run is kept
 
-On the machine that ran it, in `C:/Users/klein/kz-ci/ui-testkit/kalzit-interactions-2026-12-01/`:
+On the machine that ran it, in `ui-testkit/kalzit-interactions-2026-12-01/` in the local CI working folder:
 the kit config with every state's setup (`ui-testkit.config.ts`), the seed (`seed/`), the scripts
 above, the three `summary.json` and `summary.md`, the grouped patterns, and the HTML reports
 (1.96 GB): viewer and signed out in one report each; owner from a second run in 21 reports of 12
