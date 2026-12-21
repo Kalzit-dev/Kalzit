@@ -117,12 +117,7 @@ describe("layout guards", () => {
       value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height/),
     ).toEqual([]);
     expect(
-      value(
-        "features/ai/chat/chat.css",
-        ".ask-context",
-        "overflow-y",
-        /not \(max-width: 64rem\)/,
-      ),
+      value("features/ai/chat/chat.css", ".ask-context", "overflow-y", /not \(max-width: 64rem\)/),
     ).toEqual([]);
     const main = (property: string) =>
       value("features/ai/chat/chat.css", ".ask__main", property, /not \(max-width: 64rem\)/);
