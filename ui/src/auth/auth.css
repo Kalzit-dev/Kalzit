@@ -971,9 +971,14 @@
     font-size: var(--font-size-sm);
   }
 
+  /*
+   * A word longer than its line still breaks, but it does not set how narrow a table's column may
+   * get: columns keep their longest word, and text breaks between words (`break-word`, not
+   * `anywhere`).
+   */
   .help__body {
     gap: var(--space-3);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .help__body h1 {

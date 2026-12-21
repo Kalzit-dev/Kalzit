@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { FAKE_GRAPH_SCHEMA, graphOutcome } from "../../src/features/datasources/test/fakeGraph";
+import { WIDE_QUERY } from "../../src/styles/breakpoints";
 import { fulfillStream } from "../support/graphStream";
 import { type Language, t } from "../support/i18n";
 import { expect } from "../support/test";
@@ -195,6 +196,16 @@ const EXTRA: Screen[] = [
       await expect(panel.locator(".panel-card__resize")).toBeVisible();
       await panel.locator(".panel-card__title").click();
       await expect(panel).toHaveAttribute("aria-current", "true");
+      // The sheet docks beside the panels on a wide window (the page's own WIDE_QUERY). A phone
+      // has no inspector by design (a panel is changed through its menu there, DashboardPage
+      // `wideCanvas`), so its picture is edit mode with the panel selected; checked here, so a
+      // sheet that fails to open on a wide window fails this step instead of passing as a
+      // picture without it.
+      const wide = await page.evaluate((query) => window.matchMedia(query).matches, WIDE_QUERY);
+      await expect(page.locator(".dash-sheet")).toHaveCount(wide ? 1 : 0);
+      if (wide) {
+        await expect(page.locator(".dash-sheet")).toBeVisible();
+      }
     },
   },
   // A panel that failed: the marker in its header and its details, the icons at 16 px (D20).

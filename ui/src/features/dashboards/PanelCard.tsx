@@ -1041,7 +1041,7 @@ export function PanelCard({
       )}
       <PanelAlertBadge rules={panelRules} title={title} />
       {limitText === null ? null : (
-        <span className="panel-card__note" title={limitText}>
+        <span className="panel-card__note panel-card__note--limit" title={limitText}>
           {limitText}
         </span>
       )}

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -551,6 +553,30 @@ describe("trace panel: list", () => {
     expect(screen.getByRole("img", { name: "Duration per trace over time" })).toBeTruthy();
     // The search found as many traces as it asked for, and says so.
     expect(screen.getByRole("status").textContent).toContain("asked for 2 traces");
+  });
+
+  it("stacks on a narrow panel and keeps its table roles while it does", async () => {
+    await renderTrace({ frames: [searchFrame()] });
+    const table = screen.getByRole("table", { name: "Checkout" });
+    // Spelled out: a stacked row is a grid to the browser, which may drop the implicit roles.
+    expect(table.getAttribute("role")).toBe("table");
+    for (const group of table.querySelectorAll("thead, tbody")) {
+      expect(group.getAttribute("role")).toBe("rowgroup");
+    }
+    for (const row of table.querySelectorAll("tr")) {
+      expect(row.getAttribute("role")).toBe("row");
+    }
+    for (const header of table.querySelectorAll("th")) {
+      expect(header.getAttribute("role")).toBe("columnheader");
+    }
+    for (const cell of table.querySelectorAll("td")) {
+      expect(cell.getAttribute("role")).toBe("cell");
+    }
+    // The stacking itself is the panel's container query.
+    const css = readFileSync(resolve(import.meta.dirname, "trace.css"), "utf8");
+    const narrow = css.slice(css.indexOf("@container (width < 28rem)"));
+    expect(narrow).toMatch(/\.trace-list__table[^{]*\{[^}]*display: block/);
+    expect(narrow).toMatch(/\.trace-list__table tbody tr[^{]*\{[^}]*display: grid/);
   });
 
   it("claims no status when the source did not count errors", async () => {

@@ -60,6 +60,16 @@
     white-space: nowrap;
   }
 
+  /*
+   * A phone: the instances' table keeps the card's padding around it, instead of its frame
+   * standing a hair inside the card's edge.
+   */
+  @media (width < 48rem) {
+    .rule-overview__panel .table-scroll:has(> .rule-overview__instances) {
+      margin: 0 var(--space-4) var(--space-4);
+    }
+  }
+
   .rule-overview__pad {
     margin: 0;
     padding: var(--space-4);

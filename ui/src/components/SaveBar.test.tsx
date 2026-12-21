@@ -44,6 +44,22 @@ describe("SaveBar", () => {
     );
   });
 
+  it("calls a saved item standing for its extra action unchanged, not new", () => {
+    setLanguage("de");
+    render(
+      <SaveBar
+        changes={[]}
+        always
+        saved
+        extra={<button type="button">Jetzt auswerten</button>}
+        onSave={() => undefined}
+      />,
+    );
+    const text = screen.getByRole("region", { name: "Speichern" }).textContent;
+    expect(text).toContain("Keine ungespeicherten Änderungen.");
+    expect(text).not.toContain("Neu");
+  });
+
   it("holds a second save while saving, and marks a phone-only action", () => {
     setLanguage("de");
     const save = vi.fn();
@@ -76,8 +92,34 @@ describe("ActionBar", () => {
       </ActionBar>,
     );
     const bar = screen.getByRole("region", { name: "Aktionen" });
-    expect(bar.className).toBe("save-bar");
+    expect(bar.className).toBe("save-bar save-bar--actions");
     expect(bar.textContent).toBe("StummschaltenBearbeiten");
     expect(bar.querySelector(".save-bar__text")).toBeNull();
+  });
+
+  it("keeps a room at the page's end that a phone's fixed bar would otherwise cover", () => {
+    const { container } = render(
+      <ActionBar label="Aktionen">
+        <button type="button">Bearbeiten</button>
+      </ActionBar>,
+    );
+    const room = container.querySelector(".save-bar__room");
+    expect(room).not.toBeNull();
+    expect(room?.getAttribute("aria-hidden")).toBe("true");
+    expect(room?.textContent).toBe("");
+    // Right before the bar, so the room is where the page ends.
+    expect(room?.nextElementSibling).toBe(screen.getByRole("region", { name: "Aktionen" }));
+  });
+
+  it("needs no room in the flow", () => {
+    const { container } = render(
+      <ActionBar label="Aktionen" placement="inline">
+        <button type="button">Bearbeiten</button>
+      </ActionBar>,
+    );
+    expect(container.querySelector(".save-bar__room")).toBeNull();
+    expect(screen.getByRole("region", { name: "Aktionen" }).className).toBe(
+      "save-bar save-bar--actions save-bar--inline",
+    );
   });
 });

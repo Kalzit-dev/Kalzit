@@ -153,6 +153,7 @@
     color: var(--success-text);
   }
 
+  /* Only a piece longer than a line breaks inside (codeParts); the rest after commas and spaces. */
   .s75-code {
     margin: 0;
     font-family: var(--font-mono);

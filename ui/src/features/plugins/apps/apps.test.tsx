@@ -213,7 +213,8 @@ describe("apps in the navigation", () => {
     const crumbs = await screen.findByRole("navigation", { name: "Breadcrumbs" });
     expect(within(crumbs).getByText("Capacity planning").getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Capacity planning / Forecast",
+      // The slash keeps to the page's name: a line may break before it, not after it.
+      "Capacity planning /\u00a0Forecast",
     );
     const frame = await appFrame();
     // Scripts only: no same-origin access, no forms, no popups; no network by the frame's policy.

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
+import { CutText } from "../../components/CutText";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
@@ -221,9 +222,11 @@ export function Waterfall({
     <div className="trace-waterfall">
       {compact ? null : (
         <dl className="trace-facts">
-          <div>
+          <div className="trace-facts__id">
             <dt>{t("traces.col.id")}</dt>
-            <dd className="trace-mono">{trace.traceId}</dd>
+            <dd className="trace-mono">
+              <CutText text={trace.traceId} className="trace-facts__cut" />
+            </dd>
           </div>
           <div>
             <dt>{t("traces.start")}</dt>

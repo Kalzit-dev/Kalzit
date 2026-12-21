@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { STACK_ROLES } from "../components/stackTable";
 import type { Block, Inline } from "../handbook/markdown";
 import { parseBlocks } from "../handbook/markdown";
+import { codeParts } from "../lib/codeBreaks";
 import { safeHref } from "../panels/text/markdown";
 
 /**
@@ -25,7 +26,7 @@ function InlineNode({ node }: { node: Inline }): ReactNode {
     case "text":
       return node.text;
     case "code":
-      return <code>{node.text}</code>;
+      return <code>{codeParts(node.text)}</code>;
     case "strong":
       return (
         <strong>
