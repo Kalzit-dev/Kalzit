@@ -203,7 +203,7 @@ catalog.
 | Nach Werten aufteilen | Split by values | Schritt: eine Tabelle je Wert eines Feldes. | |
 | Zeitreihen vorbereiten | Prepare time series | Schritt: lange Tabelle zu einer Reihe je Wert und zurück. | |
 | Verschachtelte Tabellen | Nested tables | Schritt: Gruppen als Zeilen, die sich aufklappen. | |
-| Reduzieren | Reduce | Schritt: jede Reihe auf einen Wert bringen (Letzter, Summe, Mittel, …). | |
+| Reduzieren | Reduce | Schritt: jede Reihe auf einen Wert bringen (Letzter, Summe, Mittelwert, …). | |
 | Histogramm (Schritt) / Heatmap berechnen | Histogram (step) / Calculate heatmap | Schritte: Werte in Klassen zählen; Klassen über Zeit und Wert. | |
 | Optionen aus Abfrageergebnis | Options from query result | Schritt: Min, Max, Einheit und Schwellenwerte eines Panels aus einer Abfrage setzen. | |
 
