@@ -164,20 +164,23 @@ function ContactRow({ point, ...props }: ContactPointListProps & { point: Contac
       <TableCell label={t("alerting.contactPage.usedBy")}>{usedByText(t, point)}</TableCell>
       {props.canContacts ? (
         <TableCell actions>
-          <Button
-            variant="ghost"
-            size="small"
-            loading={props.testing === point.id}
-            aria-label={t("alerting.contactPage.runTestNamed", { name: point.name })}
-            onClick={() => props.onTest(point)}
-          >
-            {t("alerting.contactPage.runTest")}
-          </Button>
-          <ToolbarMenu
-            label={t("alerting.contact.menu.label", { name: point.name })}
-            icon="more"
-            entries={props.entries(point)}
-          />
+          {/* "Testen" and the row menu side by side, at the cell's end. */}
+          <div className="contact-list__actions">
+            <Button
+              variant="ghost"
+              size="small"
+              loading={props.testing === point.id}
+              aria-label={t("alerting.contactPage.runTestNamed", { name: point.name })}
+              onClick={() => props.onTest(point)}
+            >
+              {t("alerting.contactPage.runTest")}
+            </Button>
+            <ToolbarMenu
+              label={t("alerting.contact.menu.label", { name: point.name })}
+              icon="more"
+              entries={props.entries(point)}
+            />
+          </div>
         </TableCell>
       ) : null}
     </TableRow>

@@ -42,9 +42,18 @@
     color: var(--danger-text);
   }
 
-  /* "Testen" and the row menu side by side; the menu's anchor is a block of its own. */
-  .contact-list .table__actions > .toolbar-menu {
-    display: inline-block;
-    vertical-align: middle;
+  /* "Testen" and the row menu side by side at the end of the row. */
+  .contact-list__actions {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  /* A phone's stacked row (the kit's Table below 48rem) starts its lines at the left. */
+  @media (width < 48rem) {
+    .contact-list__actions {
+      justify-content: flex-start;
+    }
   }
 }
