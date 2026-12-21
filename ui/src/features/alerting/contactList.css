@@ -41,4 +41,10 @@
   .contact-list__failed {
     color: var(--danger-text);
   }
+
+  /* "Testen" and the row menu side by side; the menu's anchor is a block of its own. */
+  .contact-list .table__actions > .toolbar-menu {
+    display: inline-block;
+    vertical-align: middle;
+  }
 }

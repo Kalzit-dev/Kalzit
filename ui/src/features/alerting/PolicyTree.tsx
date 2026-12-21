@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { DragEvent, KeyboardEvent } from "react";
-import { Card } from "../../components/Card";
+import { Card, CardBody } from "../../components/Card";
 import type { useRowContextMenu } from "../../components/ContextMenu";
 import { Field, FieldError, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
@@ -339,62 +339,58 @@ export function PathCheck({
   const rule = rules.find((each) => each.id === ruleId);
   const { ways } = checked;
   return (
-    <Card
-      title={t("alerting.policyTree.check")}
-      titleAs="h2"
-      padded
-      id="route-checker"
-      tabIndex={-1}
-    >
-      <div className="policy-check">
-        <Field
-          label={t("alerting.policyTree.ruleOrLabels")}
-          hint={t("alerting.policyTree.typeHint")}
-        >
-          <Select value={ruleId} onChange={onRule}>
-            <option value="">{t("alerting.policies.check.pickRule")}</option>
-            {rules.map((each) => (
-              <option key={each.id} value={each.id}>
-                {each.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {rule === undefined ? (
-          <Field label={t("alerting.policies.check.labels")}>
-            <Input
-              mono
-              value={text}
-              spellCheck={false}
-              placeholder={t("alerting.policyTree.placeholder")}
-              onChange={(event) => onText(event.target.value)}
-            />
+    <Card title={t("alerting.policyTree.check")} titleAs="h2" id="route-checker" tabIndex={-1}>
+      <CardBody>
+        <div className="policy-check">
+          <Field
+            label={t("alerting.policyTree.ruleOrLabels")}
+            hint={t("alerting.policyTree.typeHint")}
+          >
+            <Select value={ruleId} onChange={onRule}>
+              <option value="">{t("alerting.policies.check.pickRule")}</option>
+              {rules.map((each) => (
+                <option key={each.id} value={each.id}>
+                  {each.name}
+                </option>
+              ))}
+            </Select>
           </Field>
-        ) : null}
-        <div className="policy-check__result" aria-live="polite">
-          {rule?.routing === "direct" ? (
-            <Notice>{t("alerting.policies.check.direct")}</Notice>
-          ) : checked.error !== null ? (
-            <FieldError announce={false}>{alertingErrorText(t, checked.error)}</FieldError>
-          ) : ways === null ? (
-            <Hint>
-              {t(
-                rule === undefined
-                  ? "alerting.policies.check.empty"
-                  : "alerting.policyTree.checking",
-              )}
-            </Hint>
-          ) : (
-            <>
-              {checked.count > 1 ? (
-                <Hint>{t("alerting.policyTree.firstOf", { count: checked.count })}</Hint>
-              ) : null}
-              <WaySentences ways={ways} points={points} />
-            </>
-          )}
-          {checked.truncated ? <Hint>{t("alerting.routing.truncated")}</Hint> : null}
+          {rule === undefined ? (
+            <Field label={t("alerting.policies.check.labels")}>
+              <Input
+                mono
+                value={text}
+                spellCheck={false}
+                placeholder={t("alerting.policyTree.placeholder")}
+                onChange={(event) => onText(event.target.value)}
+              />
+            </Field>
+          ) : null}
+          <div className="policy-check__result" aria-live="polite">
+            {rule?.routing === "direct" ? (
+              <Notice>{t("alerting.policies.check.direct")}</Notice>
+            ) : checked.error !== null ? (
+              <FieldError announce={false}>{alertingErrorText(t, checked.error)}</FieldError>
+            ) : ways === null ? (
+              <Hint>
+                {t(
+                  rule === undefined
+                    ? "alerting.policies.check.empty"
+                    : "alerting.policyTree.checking",
+                )}
+              </Hint>
+            ) : (
+              <>
+                {checked.count > 1 ? (
+                  <Hint>{t("alerting.policyTree.firstOf", { count: checked.count })}</Hint>
+                ) : null}
+                <WaySentences ways={ways} points={points} />
+              </>
+            )}
+            {checked.truncated ? <Hint>{t("alerting.routing.truncated")}</Hint> : null}
+          </div>
         </div>
-      </div>
+      </CardBody>
     </Card>
   );
 }
