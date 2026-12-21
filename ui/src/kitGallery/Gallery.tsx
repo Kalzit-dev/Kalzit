@@ -335,7 +335,7 @@ function Menus() {
     <Group id="kit-menus" title={g("kitGallery.menus")}>
       <Case name="Menu, inline">
         <div className="kit-gallery__menu-room">
-          <Menu label={g("kitGallery.entries")}>
+          <Menu className="menu--inline" label={g("kitGallery.entries")}>
             <MenuEntries entries={entries} onChosen={() => undefined} />
           </Menu>
         </div>

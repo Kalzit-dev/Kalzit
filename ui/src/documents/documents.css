@@ -173,18 +173,18 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /*
-   * The path takes what the other columns leave and is cut there (whole in its title), so the
-   * table fits its panel instead of pushing the notes out on the right.
-   */
   .schema__path {
-    width: 100%;
-    max-width: 0;
-    overflow: hidden;
     font-family: var(--font-mono);
     font-variant-ligatures: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  /*
+   * The path takes what the other columns leave and is cut there (whole in its title; the cell
+   * cuts with an ellipsis), so the table fits its panel instead of pushing the notes out.
+   */
+  .vt__cell.schema__path {
+    width: 100%;
+    max-width: 0;
   }
 
   .schema__row--outlier .schema__path {

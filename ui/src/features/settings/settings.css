@@ -509,27 +509,24 @@
   }
 
   /*
-   * A size in its unit (MB): the unit's name inside the field, at its end, so the field lines up
-   * with the fields of the other rows.
+   * A size in its unit (MB): field and unit together as wide as a number field alone, so the
+   * field's start lines up with the fields of the other rows; the field gives the unit its room.
    */
   .settings-unit {
-    position: relative;
     display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 10rem;
     max-width: 100%;
   }
 
   .settings-unit > .settings-input {
-    padding-inline-end: var(--space-10);
+    flex: 1 1 auto;
+    width: 0;
   }
 
   .settings-unit__name {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: var(--space-3);
-    display: flex;
-    align-items: center;
     color: var(--text-muted);
-    pointer-events: none;
   }
 
   .settings-list {

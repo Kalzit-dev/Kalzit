@@ -318,7 +318,7 @@ export function Layout() {
       </Case>
       <Case name="Menu pieces: heading, account, group, items, separator, a link item">
         <div className="kit-gallery__menu-room">
-          <Menu label={g("kitGallery.accountMenu")}>
+          <Menu className="menu--inline" label={g("kitGallery.accountMenu")}>
             <MenuHeading>{g("kitGallery.signedInAs")}</MenuHeading>
             <MenuAccount name="Alex Example" detail="alex@example.org" />
             <MenuSeparator />

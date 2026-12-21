@@ -143,15 +143,11 @@
   }
 
   /*
-   * A menu shown open in its case: in the page's flow instead of placed against a button, so its
-   * case is as tall as the menu and no taller (the menu's own place next to a toolbar button is
-   * the ToolbarMenu case below).
+   * A menu shown open in its case: in the page's flow (`menu--inline`) instead of placed against
+   * a button, so its case is as tall as the menu and no taller (the menu's own place next to a
+   * toolbar button is the ToolbarMenu case below).
    */
   .kit-gallery__menu-room {
     inline-size: var(--size-menu-min);
-  }
-
-  .kit-gallery__menu-room > .menu {
-    position: static;
   }
 }
