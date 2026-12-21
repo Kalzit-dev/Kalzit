@@ -8,7 +8,7 @@ import { FormAlert } from "../components/FormAlert";
 import { Skeleton } from "../components/Skeleton";
 import { type Labelled, LabelledRow } from "../features/settings/LabelledRow";
 import { LANGUAGES, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
-import { regionalFormatOf, useDefaultRegionalFormat } from "../lib/regionalFormat";
+import { regionalExample, regionalFormatOf, useDefaultRegionalFormat } from "../lib/regionalFormat";
 import { browserZone, timeZones } from "../lib/timeSettings";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { useCurrentOrg } from "../org/useOrg";
@@ -205,7 +205,14 @@ export function LanguageRegionCard() {
             value={data.regionalFormat ?? ""}
             busy={busy}
             options={[
-              { value: "", label: t("shell.preferences.default", { value: defaultFormat }) },
+              // The default by its example only: its name is in the note, and a select cuts
+              // "Default (Browser (12/05/2026, 2:30 PM))".
+              {
+                value: "",
+                label: t("shell.preferences.default", {
+                  value: regionalExample(language, regionalDefault),
+                }),
+              },
               ...REGIONAL_FORMATS.map((format) => ({
                 value: format,
                 label: regionalLabel(t, language, format),

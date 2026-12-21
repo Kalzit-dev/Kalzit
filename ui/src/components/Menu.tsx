@@ -77,7 +77,8 @@ export function MenuItemContent({
   note,
   truncate = false,
 }: MenuItemContentProps) {
-  const slot = checked === true ? "check" : checked === false ? undefined : icon;
+  // A checked item shows the check in the icon's slot; an unchecked one its icon, if it has one.
+  const slot = checked === true ? "check" : icon;
   return (
     <>
       <span className="toolbar-menu__check" aria-hidden="true">
@@ -241,6 +242,8 @@ export type MenuEntry =
       key: string;
       label: string;
       checked: boolean;
+      /** Shown while unchecked, so the item lines up with the action items around it. */
+      icon?: IconName | undefined;
       onSelect: () => void;
       shortcut?: ShortcutId | undefined;
       reason?: string | undefined;
@@ -322,6 +325,7 @@ function Entry({
         <MenuItem
           kind={entry.kind}
           checked={entry.checked}
+          icon={entry.icon}
           label={entry.label}
           shortcut={entry.shortcut}
           reason={entry.reason}

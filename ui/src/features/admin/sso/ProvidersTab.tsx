@@ -3,6 +3,7 @@ import { type DragEvent, type KeyboardEvent, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
+import { CutText } from "../../../components/CutText";
 import { Icon } from "../../../components/Icon";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -366,9 +367,11 @@ export function ProvidersTab({
                             </span>
                             <span className="sso-provider__text">
                               <span className="sso-provider__name">{provider.name}</span>
-                              <span className="sso-mono sso-muted" translate="no">
-                                {provider.issuer}
-                              </span>
+                              {/* Cut to one line; the whole address in its title. */}
+                              <CutText
+                                text={provider.issuer}
+                                className="sso-mono sso-muted truncate sso-provider__address"
+                              />
                             </span>
                           </span>
                         </td>
@@ -390,7 +393,7 @@ export function ProvidersTab({
                               <span className="ds-status__dot" aria-hidden="true" />
                               <span>{status.text}</span>
                             </span>
-                            <span className="sso-muted sso-small">
+                            <span className="sso-muted sso-small sso-status__last">
                               {provider.lastSignInAt === null
                                 ? t("sso.providers.noSignIn")
                                 : t("sso.providers.lastSignIn", {

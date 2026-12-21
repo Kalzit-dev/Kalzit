@@ -226,6 +226,13 @@ pub async fn view(state: &AppState, s: Stored) -> ApiResult<Report> {
     .bind(&s.id)
     .fetch_optional(&state.db)
     .await?;
+    // One next run for the report's page, the list and the editor's "Next runs": a time its
+    // schedule names, in its zone.
+    let next_run_at = if s.paused != 0 {
+        None
+    } else {
+        super::schedule::shown_next_run(s.next_run_at, s.schedule().as_ref(), s.zone(), state.clock.now_ms())
+    };
     Ok(Report {
         dashboard_title: dashboard_title.map(|t| t.0).unwrap_or_default(),
         panel_ids: s.panel_ids(),
@@ -236,7 +243,7 @@ pub async fn view(state: &AppState, s: Stored) -> ApiResult<Report> {
         language: s.language(),
         recipients,
         paused: s.paused != 0,
-        next_run_at: if s.paused != 0 { None } else { s.next_run_at },
+        next_run_at,
         owner_name: owner_name.map(|n| n.0),
         suspended: s.suspension(),
         last_run: last.map(RunRow::view),

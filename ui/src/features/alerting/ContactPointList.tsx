@@ -167,7 +167,6 @@ function ContactRow({ point, ...props }: ContactPointListProps & { point: Contac
           {/* "Testen" and the row menu side by side, at the cell's end. */}
           <div className="contact-list__actions">
             <Button
-              variant="ghost"
               size="small"
               loading={props.testing === point.id}
               aria-label={t("alerting.contactPage.runTestNamed", { name: point.name })}

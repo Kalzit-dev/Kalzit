@@ -158,6 +158,8 @@ describe("apps in the navigation", () => {
     // The top bar still says where this is.
     const trail = screen.getByRole("navigation", { name: "Breadcrumbs" });
     expect(within(trail).getByText("App not available").getAttribute("aria-current")).toBe("page");
+    // And a way back.
+    expect(screen.getByRole("link", { name: "Back to Start" }).getAttribute("href")).toBe("/");
   });
 
   it("shows one entry per app with its initials where the sidebar has no room for names", async () => {
@@ -428,13 +430,13 @@ describe("requests above the members", () => {
     const left = within(
       await screen.findByRole("region", { name: /^Requests(?!, table)/ }),
     ).getAllByRole("row");
-    await user.click(within(left[1] as HTMLElement).getByRole("button", { name: "Refuse" }));
+    await user.click(within(left[1] as HTMLElement).getByRole("button", { name: "Decline" }));
     const dialog = await screen.findByRole("alertdialog", {
       name: "Decline the request of Ela Kaya?",
     });
     // Focus starts on Cancel, so Enter does not decline.
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
-    await user.click(within(dialog).getByRole("button", { name: "Refuse" }));
+    await user.click(within(dialog).getByRole("button", { name: "Decline" }));
     await waitFor(() =>
       expect(server.areas.server075.registration.decisions).toEqual([
         "approve r1 editor into o1",

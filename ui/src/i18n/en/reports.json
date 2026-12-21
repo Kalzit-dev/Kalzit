@@ -131,7 +131,7 @@
   "reports.runs.pdfOnly": "{count} PDF only",
   "reports.runs.retry": "Second attempt",
   "reports.runs.none": "No run yet.",
-  "reports.runs.noneYet": "No run yet. The next one: {at}.",
+  "reports.runs.noneYet": "The next run is due {at}.",
   "reports.runs.footer": "Runs are kept for {days} days. Kalzit does not store the attachments.",
   "reports.state.queued": "waiting",
   "reports.state.running": "running",

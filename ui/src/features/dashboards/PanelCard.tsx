@@ -762,7 +762,10 @@ export function PanelCard({
     />
   );
   // The marker in the header: the time of the shown result when a refresh failed, the missing
-  // query when one of several failed, the sign alone when the body says the rest.
+  // query when one of several failed, the sign alone when the body says the rest. A body that
+  // says the panel failed has Try again and Inspect itself: the details leave them to it, so the
+  // panel shows each action once.
+  const bodyFailed = stale === null && failedAll;
   const marker =
     problems.length === 0 || hold !== null ? null : (
       <PanelProblemMarker
@@ -788,9 +791,9 @@ export function PanelCard({
         }
         problems={problems}
         queries={paged.outcomes.length}
-        onRetry={retry}
+        onRetry={bodyFailed ? undefined : retry}
         retrying={results.isFetching}
-        onInspect={inspect}
+        onInspect={bodyFailed ? undefined : inspect}
       />
     );
   // Every action of the panel, in one menu with fixed groups (board Panels, frame 4): its links,

@@ -55,6 +55,11 @@
     color: var(--text-muted);
   }
 
+  /* "the rule" for an instance without labels stays on one line in the narrow labels column. */
+  .rule-overview__whole {
+    white-space: nowrap;
+  }
+
   .rule-overview__pad {
     margin: 0;
     padding: var(--space-4);

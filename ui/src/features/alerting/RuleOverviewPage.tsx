@@ -547,7 +547,9 @@ function InstanceRow({
         {hidden ? (
           <span className="rule-overview__muted">{t("alerting.dataHidden.labels")}</span>
         ) : pairs.length === 0 ? (
-          <span className="rule-overview__muted">{t("alerting.preview.wholeRule")}</span>
+          <span className="rule-overview__muted rule-overview__whole">
+            {t("alerting.preview.wholeRule")}
+          </span>
         ) : (
           <LabelChips labels={instance.labels} />
         )}

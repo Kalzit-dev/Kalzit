@@ -474,9 +474,12 @@ export function SetupPage() {
           </p>
         ) : null}
         <p className="field__hint">{t("access.setup.code.restartNote")}</p>
-        <SubmitButton busy={check.isPending} waiting={waiting} left={left} block>
-          {check.isPending ? t("access.setup.code.checking") : t("access.next")}
-        </SubmitButton>
+        {/* Next where the later steps have it: at the end of the row, in its own width. */}
+        <div className="access__foot access__foot--end">
+          <SubmitButton busy={check.isPending} waiting={waiting} left={left}>
+            {check.isPending ? t("access.setup.code.checking") : t("access.next")}
+          </SubmitButton>
+        </div>
         <CodeWhere hint={hint} os={status.data?.os} />
       </form>
     );
@@ -606,23 +609,19 @@ function SubmitButton({
   busy,
   waiting,
   left,
-  block = false,
   children,
 }: {
   busy: boolean;
   waiting: boolean;
   left: number;
-  /** The one action of the step, in the full width of the column. */
-  block?: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const width = block ? " button--block" : "";
   if (waiting) {
     return (
       <button
         type="submit"
-        className={`button access__next access__submit--waiting${width}`}
+        className="button access__next access__submit--waiting"
         aria-disabled="true"
       >
         <span className="access__wait">{t("access.retryIn", { time: formatWait(left) })}</span>
@@ -632,7 +631,7 @@ function SubmitButton({
   return (
     <button
       type="submit"
-      className={`button button--primary access__next${width}`}
+      className="button button--primary access__next"
       aria-disabled={busy}
     >
       {busy ? <Icon name="refresh" className="icon--busy" /> : null}

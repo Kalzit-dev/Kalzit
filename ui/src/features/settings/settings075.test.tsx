@@ -266,11 +266,15 @@ describe("Verwaltung > Registrierung", () => {
     // The switch stays off and says why, instead of opening a door that leads nowhere.
     const toggle = screen.getByRole("switch", { name: "Self-registration" });
     expect(toggle.getAttribute("aria-disabled")).toBe("true");
-    expect(
-      document.getElementById(toggle.getAttribute("aria-describedby") ?? "")?.textContent,
-    ).toBe(
-      "What it needs: Mail server and public address are set; An organization for new accounts",
-    );
+    const why = document.getElementById(toggle.getAttribute("aria-describedby") ?? "");
+    expect(why?.textContent?.startsWith("What it needs")).toBe(true);
+    const missing = within(why as HTMLElement)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(missing).toEqual([
+      "Mail server and public address are set",
+      "An organization for new accounts",
+    ]);
     fireEvent.click(toggle);
     expect(toggle).toHaveProperty("checked", false);
     expect(validDomain("example.com")).toBe(true);

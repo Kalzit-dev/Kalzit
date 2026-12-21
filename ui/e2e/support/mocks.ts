@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { AiStatus } from "../../src/api/generated/shapes";
-import type { PluginDetail, PluginLogs } from "../../src/features/plugins/api";
+import type { Plugin, PluginDetail, PluginList, PluginLogs } from "../../src/features/plugins/api";
 import type {
   CatalogAction,
   CatalogItem,
@@ -63,42 +63,55 @@ export async function aiInUse(page: Page): Promise<void> {
   });
 }
 
+/** The version of the installed plugin, the same on its page and in the catalog. */
+const MOCK_VERSION = "1.2.0";
+
+/** The installed plugin as the list of plugins has it. */
+const METERS: Plugin = {
+  id: MOCK_PLUGIN.id,
+  name: MOCK_PLUGIN.name,
+  version: MOCK_VERSION,
+  kind: "datasource",
+  description: "Reads energy meters and PDUs over Modbus TCP.",
+  publisher: PUBLISHER,
+  license: "Apache-2.0",
+  shapes: ["frame"],
+  capabilities: ["query", "health"],
+  appCapabilities: [],
+  appPages: [],
+  platforms: ["linux-x64", "windows-x64"],
+  signer: "publisher",
+  keyId: KEY_ID,
+  trusted: true,
+  approved: true,
+  enabled: true,
+  running: true,
+  permissions: [{ setting: "host", form: "host", defaultPort: "502", protocol: "tcp" }],
+  process: {
+    state: "running",
+    pid: 4242,
+    startedAt: NOW - 2 * HOUR,
+    starts: 1,
+    failures: 0,
+    sandbox: ["landlock", "seccomp"],
+    sandboxMissing: [],
+    warnings: [],
+  },
+  installedAt: NOW - 3 * DAY,
+  updatedAt: NOW - 3 * DAY,
+};
+
 /** One installed, running data source plugin with a log. */
 export async function installedPlugin(page: Page): Promise<void> {
   const base = `/api/admin/plugins/${MOCK_PLUGIN.id.replaceAll(".", "\\.")}`;
   await answerGet<PluginDetail>(page, new RegExp(`${base}(\\?|$)`), {
-    id: MOCK_PLUGIN.id,
-    name: MOCK_PLUGIN.name,
-    version: "1.2.0",
-    kind: "datasource",
-    description: "Reads energy meters and PDUs over Modbus TCP.",
-    publisher: PUBLISHER,
-    license: "Apache-2.0",
-    shapes: ["frame"],
-    capabilities: ["query", "health"],
-    appCapabilities: [],
-    appPages: [],
-    platforms: ["linux-x64", "windows-x64"],
-    signer: "publisher",
-    keyId: KEY_ID,
-    trusted: true,
-    approved: true,
-    enabled: true,
-    running: true,
-    permissions: [{ setting: "host", form: "host", defaultPort: "502", protocol: "tcp" }],
-    process: {
-      state: "running",
-      pid: 4242,
-      startedAt: NOW - 2 * HOUR,
-      starts: 1,
-      failures: 0,
-      sandbox: ["landlock", "seccomp"],
-      sandboxMissing: [],
-      warnings: [],
-    },
-    installedAt: NOW - 3 * DAY,
-    updatedAt: NOW - 3 * DAY,
-    manifest: `id = "${MOCK_PLUGIN.id}"\nname = "${MOCK_PLUGIN.name}"\nversion = "1.2.0"\n`,
+    ...METERS,
+    manifest: [
+      `id = "${MOCK_PLUGIN.id}"`,
+      `name = "${MOCK_PLUGIN.name}"`,
+      `version = "${MOCK_VERSION}"`,
+      "",
+    ].join("\n"),
     usedIn: [],
   });
   await answerGet<PluginLogs>(page, new RegExp(`${base}/logs(\\?|$)`), {
@@ -136,10 +149,15 @@ export async function loadedCatalog(page: Page): Promise<void> {
     sha256: "4be1c0ffee09fa".padEnd(64, "0"),
     urlHost: host,
     action,
-    ...(action === "installed" || action === "update" ? { installedVersion: "0.9.0" } : {}),
+    ...(action === "update" ? { installedVersion: "0.9.0" } : {}),
   });
+  // The installed entry is the plugin the list of plugins holds, in the version it has there.
   const items = [
-    entry(MOCK_PLUGIN.id, MOCK_PLUGIN.name, "datasource", "databases", "installed"),
+    {
+      ...entry(MOCK_PLUGIN.id, MOCK_PLUGIN.name, "datasource", "databases", "installed"),
+      version: MOCK_VERSION,
+      installedVersion: MOCK_VERSION,
+    },
     entry("dev.basalt.redfish", "Redfish BMC", "datasource", "metrics-and-logs", "install"),
     entry("dev.basalt.panel-kpi", "KPI tile", "panel", "visualization", "update"),
     entry(
@@ -157,6 +175,13 @@ export async function loadedCatalog(page: Page): Promise<void> {
     categories[item.kind] = perKind;
     for (const category of item.categories) perKind[category] = (perKind[category] ?? 0) + 1;
   }
+  // The Installed tab counts what the catalog marks as installed: the server's list with it.
+  await page.route(/\/api\/admin\/plugins(\?|$)/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const list = (await response.json()) as PluginList;
+    return route.fulfill({ response, json: { ...list, items: [...list.items, METERS] } });
+  });
   const setting = <T>(value: T, version: number) => ({ value, version, editable: true });
   await answerGet<CatalogView>(page, /\/api\/admin\/plugin-catalog(\?|$)/, {
     state: "ready",

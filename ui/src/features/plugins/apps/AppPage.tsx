@@ -55,7 +55,11 @@ export function AppPage() {
         <Breadcrumbs
           crumbs={[{ label: t("shell.apps.title") }, { label: t("apps.unavailable") }]}
         />
-        <EmptyState icon="lock" title={t("apps.unavailable")}>
+        <EmptyState
+          icon="lock"
+          title={t("apps.unavailable")}
+          action={{ label: t("apps.toStart"), link: (look) => <Link to="/" {...look} /> }}
+        >
           {t("datasources.reason.plugin.app_unavailable")}
         </EmptyState>
       </>

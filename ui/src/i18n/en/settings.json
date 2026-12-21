@@ -91,7 +91,7 @@
   "settings.weekStart.monday": "Monday",
   "settings.weekStart.sunday": "Sunday",
   "settings.weekStart.saturday": "Saturday",
-  "settings.regionalFormat.browser": "Like the browser ({example})",
+  "settings.regionalFormat.browser": "Browser ({example})",
   "settings.regionalFormat.iso": "ISO 8601 ({example})",
   "settings.regionalFormat.de": "German ({example})",
   "settings.regionalFormat.en-GB": "English, UK ({example})",
