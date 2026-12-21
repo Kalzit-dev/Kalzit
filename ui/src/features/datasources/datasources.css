@@ -1409,11 +1409,6 @@
     flex-wrap: wrap;
   }
 
-  .ds-table .ds-sparkline {
-    flex: 0 1 var(--size-sparkline-width);
-    min-width: var(--space-8);
-  }
-
   /* A badge longer than its column (a plugin's publisher) is cut there, whole in its title. */
   .ds-table__tags > .ds-tag {
     display: inline-block;
@@ -1471,6 +1466,12 @@
     flex: none;
     width: var(--size-sparkline-width);
     height: var(--size-sparkline-height);
+  }
+
+  /* In the table's status line (above): the sparkline narrows first. */
+  .ds-table .ds-sparkline {
+    flex: 0 1 var(--size-sparkline-width);
+    min-width: var(--space-8);
   }
 
   .ds-sparkline polyline {

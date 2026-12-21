@@ -307,7 +307,7 @@ function OrgPage({ orgId, tab }: { orgId: string; tab: OrgTab }) {
       }
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      {data === undefined ? (
+      {data === undefined && !detail.isPending ? (
         body
       ) : (
         <TabPanel idBase={tabsId} value={shown}>
