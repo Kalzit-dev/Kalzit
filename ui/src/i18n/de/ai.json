@@ -327,6 +327,7 @@
   "ai.chat.history": "Verlauf",
   "ai.chat.historyAll": "Alle",
   "ai.chat.historyEmpty": "Noch keine Chats.",
+  "ai.chat.historyEmptyText": "Jeder Chat, den du beginnst, landet hier, damit du ihn später fortsetzen kannst.",
   "ai.chat.suggestions": "Vorgeschlagene Fragen",
   "ai.chat.suggestion.sources": "Welche Datenquellen kann ich fragen, und was steht darin?",
   "ai.chat.suggestion.panels": "Was zeigen die Panels meiner Dashboards gerade?",

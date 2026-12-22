@@ -593,7 +593,8 @@ function MetricRows({ plugin, now }: { plugin: PluginDetail; now: number }) {
 function Overview({ plugin, now }: { plugin: PluginDetail; now: number }) {
   const { t, dateLocale } = useI18n();
   const process = plugin.process;
-  const time = dateTimeFormat(dateLocale, { dateStyle: "short", timeStyle: "medium" });
+  // The same date as "Installed" above, with the time: one date format on the page.
+  const time = dateTimeFormat(dateLocale, { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="plugin-grid">
       <GrantsCard plugin={plugin} />

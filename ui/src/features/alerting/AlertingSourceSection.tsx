@@ -70,6 +70,17 @@ export function AlertingSourceSection({
   const current = access.data;
   const busy = save.isPending;
   const titleId = `${ids}-title`;
+  // "1 rules, 1 of them firing" reads wrong: one rule gets its own sentences.
+  const rulesText =
+    current.rules === 0
+      ? t("alerting.source.noRules")
+      : current.rules === 1
+        ? t(current.firingRules > 0 ? "alerting.source.rulesOne" : "alerting.source.rulesOneQuiet")
+        : t("alerting.source.rules", { count: current.rules, firing: current.firingRules });
+  const revokeHint =
+    current.rules === 1
+      ? t("alerting.source.revokeHintOne")
+      : t("alerting.source.revokeHint", { count: current.rules });
 
   function apply(next: SourceInput) {
     save.mutate({ ...next, previous: current, undoable: true });
@@ -148,21 +159,14 @@ export function AlertingSourceSection({
           />
         </Field>
         <p className="alert-muted">
-          {current.rules === 0
-            ? t("alerting.source.noRules")
-            : t("alerting.source.rules", {
-                count: current.rules,
-                firing: current.firingRules,
-              })}{" "}
+          {rulesText}{" "}
           {current.rules === 0 ? null : (
             <Link to="/alerting" search={{ source: datasourceId }}>
               {t("alerting.source.toRules")}
             </Link>
           )}
         </p>
-        {current.enabled && current.rules > 0 ? (
-          <p className="alert-note">{t("alerting.source.revokeHint", { count: current.rules })}</p>
-        ) : null}
+        {current.enabled && current.rules > 0 ? <p className="alert-note">{revokeHint}</p> : null}
         {problem === null ? null : <FieldError>{problem}</FieldError>}
       </div>
     </section>

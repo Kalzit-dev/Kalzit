@@ -41,6 +41,14 @@ describe("placing a menu next to its button", () => {
     expect(placed(list)).toEqual({ left: 330, top: 134 });
   });
 
+  it("lines its start up with the button's start when its end would run past the left edge", () => {
+    // A toolbar button 40 px from the left: right-aligned, the menu would start at -140.
+    viewport(1280, 800);
+    const list = boxed(0, 0, 222, 100);
+    placeMenu(boxed(40, 100, 42, 32), list);
+    expect(placed(list)).toEqual({ left: 40, top: 136 });
+  });
+
   it("flips it above the button near the bottom edge", () => {
     viewport(1000, 800);
     const list = boxed(0, 0, 200, 100);

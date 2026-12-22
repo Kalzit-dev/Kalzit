@@ -70,7 +70,7 @@ test("an HTTP JSON source answers the API's documents in Explore, with a paramet
         .getByLabel(t("datasources.editor.http.path"), { exact: true })
         .fill("orders", { timeout: STEP_MS });
       await page.getByRole("button", { name: t("explore.run") }).click({ timeout: STEP_MS });
-      await expect(result).toContainText(t("documents.summary.countMany", { count: 3 }), {
+      await expect(result).toContainText(t("explore.size.documentsMany", { count: 3 }), {
         timeout: STEP_MS,
       });
       await expect(result.getByRole("tree").first()).toBeVisible({ timeout: STEP_MS });
@@ -88,7 +88,7 @@ test("an HTTP JSON source answers the API's documents in Explore, with a paramet
         .getByLabel(t("datasources.editor.http.paramValue", { n: 1 }), { exact: true })
         .fill("paid", { timeout: STEP_MS });
       await page.getByRole("button", { name: t("explore.run") }).click({ timeout: STEP_MS });
-      await expect(result).toContainText(t("documents.summary.countMany", { count: 2 }), {
+      await expect(result).toContainText(t("explore.size.documentsMany", { count: 2 }), {
         timeout: STEP_MS,
       });
       expect(requests).toContain("GET /api/orders?status=paid");

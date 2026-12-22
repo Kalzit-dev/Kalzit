@@ -124,7 +124,7 @@ describe("Popover", () => {
   });
 
   it("lines up with its button's start or end, is wide on request, and may hide its heading", () => {
-    const anchorAt = new DOMRect(100, 40, 80, 24);
+    let anchorAt = new DOMRect(100, 40, 80, 24);
     const rect = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(() => anchorAt);
@@ -137,9 +137,15 @@ describe("Popover", () => {
     expect(heading.className).toBe("popover__title visually-hidden");
     expect(document.activeElement).toBe(heading);
     unmount();
+    const end = render(<Placed align="end" />);
+    // The end on the button's end would start at 180 - 200, past the window's edge: the start
+    // on the button's start instead, so it stays under its button.
+    expect(screen.getByRole("dialog").style.left).toBe("100px");
+    end.unmount();
+    anchorAt = new DOMRect(400, 40, 80, 24);
     render(<Placed align="end" />);
-    // The end on the button's end: 180 - 200, kept inside the window's edge.
-    expect(screen.getByRole("dialog").style.left).toBe("8px");
+    // With room on the left, the end on the button's end: 480 - 200.
+    expect(screen.getByRole("dialog").style.left).toBe("280px");
     rect.mockRestore();
     width.mockRestore();
   });

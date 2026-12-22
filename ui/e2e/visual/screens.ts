@@ -7,6 +7,7 @@ import { expect } from "../support/test";
 import { fillQuery } from "../support/ui";
 import { SWEEP_PAGES, type SweepPage } from "../sweep/pages";
 import type { Seed } from "./seed";
+import { GERMAN_SCREENS, germanName } from "./variants";
 
 /**
  * The screens the visual comparison takes pictures of: every page of the UI sweep (sweep/pages.ts,
@@ -22,6 +23,8 @@ export interface Screen {
   ready: (page: Page, seed: Seed, language: Language) => Promise<void>;
   /** Parts of the page that change while it is shown (a countdown), masked in the picture. */
   masks?: (page: Page) => Locator[];
+  /** The language the page is shown in; English unless said. */
+  language?: Language;
 }
 
 const fromSweep = (page: SweepPage): Screen => ({
@@ -145,7 +148,7 @@ const EXTRA: Screen[] = [
       await run.click();
       await expect(
         page.getByRole("region", { name: t("explore.result", {}, language) }),
-      ).toContainText(t("documents.summary.countMany", { count: 12 }, language));
+      ).toContainText(t("explore.size.documentsMany", { count: 12 }, language));
     },
   },
   {
@@ -227,7 +230,7 @@ const EXTRA: Screen[] = [
   },
 ];
 
-export const SCREENS: readonly Screen[] = [
+const SCREENS_EN: readonly Screen[] = [
   ...SWEEP_PAGES.map((page) => {
     const screen: Screen = { ...fromSweep(page), ...OVERRIDES[page.name] };
     const after = AFTER[page.name];
@@ -243,3 +246,41 @@ export const SCREENS: readonly Screen[] = [
   }),
   ...EXTRA,
 ];
+
+/**
+ * The owner's account shown in German, without changing what the server keeps: the answer of
+ * the preferences route says German. Every other screen stays English.
+ */
+async function inGerman(page: Page): Promise<void> {
+  await page.route("**/api/me/preferences", async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    const response = await route.fetch();
+    const body = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...body, language: "de" } });
+  });
+}
+
+/**
+ * The tab rows once more in German (final UI run, FR-97), where their labels are longest: the
+ * plugin details by half. Taken at a phone and a laptop width only (GERMAN_WIDTHS).
+ */
+const GERMAN: readonly Screen[] = GERMAN_SCREENS.map((name) => {
+  const screen = SCREENS_EN.find((candidate) => candidate.name === name);
+  if (screen === undefined) {
+    throw new Error(`no screen named ${name}`);
+  }
+  return {
+    ...screen,
+    name: germanName(name),
+    language: "de",
+    prepare: async (page: Page, seed: Seed) => {
+      await inGerman(page);
+      await screen.prepare?.(page, seed);
+    },
+  };
+});
+
+export const SCREENS: readonly Screen[] = [...SCREENS_EN, ...GERMAN];

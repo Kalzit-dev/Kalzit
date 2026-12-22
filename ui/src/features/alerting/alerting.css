@@ -8,9 +8,11 @@
 
   /*
    * The blocks of a list page (tabs, notices, the toolbar, the explanation, the table, the
-   * footnote) are one step apart: the page's own gap. None adds a margin of its own to it.
+   * footnote) are one step apart: the page's own gap. None adds a margin of its own to it. A tab
+   * row cut to a select stands in its cell (`tabs-fit`): then that cell is the block.
    */
-  .page > :is(.alert-tabs, .alert-note, .alert-hint, .alert-toolbar, .alert-timeline) {
+  .page > :is(.alert-tabs, .alert-note, .alert-hint, .alert-toolbar, .alert-timeline),
+  .page > .tabs-fit:has(> .alert-tabs) {
     margin: 0;
   }
 
@@ -383,6 +385,16 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: var(--space-3);
+  }
+
+  /* A lone field (a policy's name) spans the card, so its hint is not wrapped under the field;
+     the field keeps a field's width. */
+  .alert-head-fields > .field:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .alert-head-fields > .field:only-child .input {
+    max-width: var(--size-field);
   }
 
   .alert-switch-row {

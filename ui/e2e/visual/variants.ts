@@ -83,6 +83,28 @@ export const HIDPI_SCREENS: readonly string[] = [
   "help: getting started",
 ];
 
+/**
+ * The screens also taken in German (final UI run, FR-97): the tab rows, whose German labels are
+ * longer, at a phone width and a laptop width only (visual.config.ts leaves them out elsewhere).
+ */
+export const GERMAN_SCREENS: readonly string[] = [
+  "plugin page",
+  "sign-in settings",
+  "trace span events",
+];
+export const GERMAN_WIDTHS: readonly string[] = ["390", "1280"];
+export const germanName = (name: string) => `${name} in German`;
+
+/** Whether a width project takes a screen: the German ones only at GERMAN_WIDTHS. */
+export function takesScreen(width: Width, name: string): boolean {
+  return !name.endsWith(" in German") || GERMAN_WIDTHS.includes(width.name);
+}
+
+/** The tests a width project leaves out: the German screens away from GERMAN_WIDTHS. */
+export function screensNotAt(width: Width): RegExp | undefined {
+  return GERMAN_WIDTHS.includes(width.name) ? undefined : / in German$/;
+}
+
 /** The tests of a width project: at twice the scale only the screens above. */
 export function screensAt(width: Width): RegExp {
   if (width.scale === 1) {

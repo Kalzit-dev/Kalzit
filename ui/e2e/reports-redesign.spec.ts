@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { Api, fixturesDir, regionDashboard, unique } from "./support/api";
+import { quietNetwork } from "./support/guard-pages";
 import { t } from "./support/i18n";
 import { PHONE_CONTEXT } from "./support/layout-rules";
 import { expectPhoneClean } from "./support/phoneClean";
@@ -185,7 +186,7 @@ for (const width of [360, 390]) {
       const list = page.getByRole("list", { name: t("reports.title"), exact: true });
       await expect(list.getByRole("link", { name })).toBeVisible();
       await expect(page.getByRole("table")).toHaveCount(0);
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
 
       // The editor: the sentence above the first section, the bar at the lower edge.
@@ -193,7 +194,7 @@ for (const width of [360, 390]) {
       await expect(page).toHaveURL(new RegExp(`/reports/${reportId}$`));
       await page.getByLabel(t("reports.description"), { exact: true }).fill("Telefon");
       await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page.getByRole("button", { name: t("common.saveBar.discard") }).click();
 
@@ -201,7 +202,7 @@ for (const width of [360, 390]) {
       await page.goto(`/reports/${reportId}/preview`);
       await expect(page.getByRole("link", { name: t("reports.preview.open") })).toBeVisible();
       await expect(page.locator("iframe")).toHaveCount(0);
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
 
       await page.goto(`/reports/${reportId}/runs`);

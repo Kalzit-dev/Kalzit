@@ -1074,7 +1074,9 @@ describe("numbers in settings", () => {
     });
     const notes = within(await row("org.graph.max_notes"));
     const field = notes.getByRole("textbox") as HTMLInputElement;
-    expect(field.value).toBe("inherit");
+    // The server's value shows as an empty field that says so, not as the word "inherit".
+    expect(field.value).toBe("");
+    expect(field.placeholder).toBe("Like the server");
     await user.clear(field);
     await user.type(field, "0123{Enter}");
     await waitFor(() =>
@@ -1086,12 +1088,24 @@ describe("numbers in settings", () => {
     await user.clear(charsField);
     await user.type(charsField, "1.5{Enter}");
     expect(await chars.findByText("Enter a number.")).toBeTruthy();
-    // "inherit" takes the server's value again.
+    // An emptied field takes the server's value again.
+    await user.clear(field);
+    await user.type(field, "{Enter}");
+    await waitFor(() =>
+      expect(admin.orgSettings.find((s) => s.key === "graph.max_notes")?.value).toBe("inherit"),
+    );
+    expect(field.value).toBe("");
+    // The typed word "inherit" still does the same.
+    await user.type(field, "50{Enter}");
+    await waitFor(() =>
+      expect(admin.orgSettings.find((s) => s.key === "graph.max_notes")?.value).toBe(50),
+    );
     await user.clear(field);
     await user.type(field, "inherit{Enter}");
     await waitFor(() =>
       expect(admin.orgSettings.find((s) => s.key === "graph.max_notes")?.value).toBe("inherit"),
     );
+    expect(field.value).toBe("");
   });
 
   it("shows a size in megabytes and keeps it in bytes", async () => {

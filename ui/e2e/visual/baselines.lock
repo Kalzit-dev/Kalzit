@@ -2,4 +2,4 @@
 # compares against (e2e/visual/baselines.ts, docs/process.md "Visual comparison"). A baseline
 # change is a pull request there and a new commit here.
 repo=https://github.com/Kalzit-dev/kalzit-visual.git
-commit=7bc3dac0b73460c58c3dee9b416d1eac84f89606
+commit=1fb403f3e715d7b68cd93931eefba86a40e67764

@@ -40,6 +40,7 @@ import {
   reachable,
   SCHEDULE_KINDS,
   scheduleOf,
+  upcomingFrom,
   validateDraft,
   WEEKDAYS,
   weekdayName,
@@ -234,7 +235,7 @@ function ReportEditor({
   useDropDraftOnLeave(draftKey);
   const zoneTime = useReportTime(draft.timeZone);
   const schedule = scheduleOf(draft);
-  const upcoming = nextRuns(schedule, draft.timeZone, Date.now());
+  const upcoming = nextRuns(schedule, draft.timeZone, upcomingFrom(stored, draft, Date.now()));
 
   // The list, the runs and the status only: reading this report anew must not put the stored one over
   // the draft.

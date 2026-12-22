@@ -527,12 +527,21 @@
     width: 10rem;
   }
 
-  /* A size in its unit (MB): the field and the unit's name on one line. */
+  /*
+   * A size in its unit (MB): field and unit together as wide as a number field alone, so the
+   * field's start lines up with the fields of the other rows; the field gives the unit its room.
+   */
   .settings-unit {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    width: 10rem;
     max-width: 100%;
+  }
+
+  .settings-input--unit {
+    flex: 1 1 auto;
+    width: 0;
   }
 
   .settings-unit__name {

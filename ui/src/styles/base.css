@@ -184,6 +184,15 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
+  /*
+   * A heading that takes focus from code (a page or editor opened, a step reached: tabindex -1),
+   * so a screen reader starts there. Not a control and never reached with Tab: no ring, which
+   * the browser would otherwise draw without any key pressed.
+   */
+  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+    --focus-outline: none;
+  }
+
   ::selection {
     background: var(--bg-active);
     color: var(--text);

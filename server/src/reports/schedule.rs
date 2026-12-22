@@ -340,6 +340,16 @@ pub fn zone(name: &str) -> Result<Tz, Invalid> {
     })
 }
 
+/// The next run a report shows: the stored one while the schedule names that time (also while the
+/// worker has yet to pick it up), else the schedule's first time after `now`. A stored time the
+/// schedule does not name (kept from before a change of the schedule or its zone, or written by
+/// hand) would otherwise disagree with the runs the editor lists from the schedule.
+pub fn shown_next_run(stored: Option<i64>, schedule: Option<&Schedule>, zone: Tz, now: i64) -> Option<i64> {
+    let at = stored?;
+    let Some(compiled) = schedule.and_then(|s| s.compile().ok()) else { return Some(at) };
+    if compiled.next_after(at - 1, zone) == Some(at) { Some(at) } else { compiled.next_after(now, zone) }
+}
+
 /// Refuses a schedule that runs more often than every [`MIN_SPACING_MS`] (looked at over its next
 /// runs from `now`) or never.
 pub fn check_spacing(compiled: &Compiled, zone: Tz, now: i64) -> Result<(), Invalid> {
@@ -444,6 +454,27 @@ mod tests {
             ["2027-02-28 06:00 CET", "2027-03-31 06:00 CEST", "2027-04-30 06:00 CEST"],
             "the last day of shorter months"
         );
+    }
+
+    #[test]
+    fn the_shown_next_run_is_one_the_schedule_names() {
+        // Monday, Wednesday and Friday at 07:00 in Berlin; 2025-06-18 is a Wednesday.
+        let s = Schedule::Weekly { time: "07:00".into(), weekdays: vec![Weekday::Mon, Weekday::Wed, Weekday::Fri] };
+        let now = at(BERLIN, 2025, 6, 18, 9, 30);
+        // A stored time the schedule names stays, also one the worker has not run yet.
+        let friday = at(BERLIN, 2025, 6, 20, 7, 0);
+        assert_eq!(shown_next_run(Some(friday), Some(&s), BERLIN, now), Some(friday));
+        let wednesday = at(BERLIN, 2025, 6, 18, 7, 0);
+        assert_eq!(shown_next_run(Some(wednesday), Some(&s), BERLIN, now), Some(wednesday));
+        // Thursday 11:30 is no time of this schedule: the next one after now is shown instead.
+        let thursday = at(BERLIN, 2025, 6, 19, 11, 30);
+        assert_eq!(shown_next_run(Some(thursday), Some(&s), BERLIN, now), Some(friday));
+        // The same wall-clock time in another zone is not one of this schedule's either.
+        let new_york = at(NEW_YORK, 2025, 6, 20, 7, 0);
+        assert_eq!(shown_next_run(Some(new_york), Some(&s), BERLIN, now), Some(friday));
+        // Paused (nothing stored) stays without a next run; an unreadable schedule keeps what is stored.
+        assert_eq!(shown_next_run(None, Some(&s), BERLIN, now), None);
+        assert_eq!(shown_next_run(Some(thursday), None, BERLIN, now), Some(thursday));
     }
 
     #[test]

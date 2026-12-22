@@ -547,7 +547,9 @@ function InstanceRow({
         {hidden ? (
           <span className="rule-overview__muted">{t("alerting.dataHidden.labels")}</span>
         ) : pairs.length === 0 ? (
-          <span className="rule-overview__muted">{t("alerting.preview.wholeRule")}</span>
+          <span className="rule-overview__muted rule-overview__whole">
+            {t("alerting.preview.wholeRule")}
+          </span>
         ) : (
           <LabelChips labels={instance.labels} />
         )}
@@ -556,7 +558,13 @@ function InstanceRow({
         <StateLabel state={silenced ? "silenced" : instance.state} quiet />
       </TableCell>
       <TableCell label={t("alerting.overview.col.value")}>
-        <span className="rule-overview__value">
+        <span
+          className={
+            instance.lastError === null && !hidden && instance.lastValue !== null
+              ? "rule-overview__value rule-overview__value--number"
+              : "rule-overview__value"
+          }
+        >
           {instance.lastError !== null
             ? evalErrorText(t, instance.lastError, hidden)
             : hidden

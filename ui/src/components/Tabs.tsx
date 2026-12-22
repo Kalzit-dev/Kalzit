@@ -326,7 +326,7 @@ function tabsCut(row: HTMLElement): boolean {
  * Whether a row of tabs is cut on a phone: its tabs on one line need more room than a person sees
  * of the row. The row stays in the layout while it is a select (`data-collapsed` hides it but keeps its
  * width), so it is measured the same way both times and turns back into tabs once they fit:
- * when the window turns, the row's size or the fonts change, or the tabs change.
+ * when the window turns, the row's or a tab's size or the fonts change, or the tabs change.
  */
 export function useCollapseWhenCut(rowRef: RefObject<HTMLElement | null>, key: string): boolean {
   const [collapsed, setCollapsed] = useState(false);
@@ -350,6 +350,11 @@ export function useCollapseWhenCut(rowRef: RefObject<HTMLElement | null>, key: s
     check();
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(check);
     observer?.observe(row);
+    // The tabs too: a tab that grows (its font arrives, its count changes) leaves the row's own
+    // size as it was, and the row was then left cut until the next resize.
+    for (const tab of row.children) {
+      observer?.observe(tab);
+    }
     phone.addEventListener("change", check);
     const fonts = typeof document === "undefined" ? undefined : document.fonts;
     fonts?.addEventListener("loadingdone", check);

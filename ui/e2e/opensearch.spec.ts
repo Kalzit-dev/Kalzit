@@ -92,7 +92,7 @@ test("OpenSearch in Explore: a search answers hits as documents, an aggregation 
       );
       await fillQuery(page, "region:Nord");
       await run.click({ timeout: STEP_MS });
-      await expect(result).toContainText(t("documents.summary.countMany", { count: 3 }), {
+      await expect(result).toContainText(t("explore.size.documentsMany", { count: 3 }), {
         timeout: STEP_MS,
       });
       await expectSelectValue(

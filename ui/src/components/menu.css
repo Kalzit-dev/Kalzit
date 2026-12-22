@@ -164,4 +164,12 @@
     border: 0;
     border-block-start: var(--border-width) solid var(--border);
   }
+
+  /*
+   * A menu shown open in the page's flow instead of placed against a button (the kit gallery's
+   * cases): as tall as its items, at every width.
+   */
+  .menu--inline {
+    position: static;
+  }
 }
