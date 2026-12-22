@@ -3,7 +3,10 @@ import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
@@ -26,7 +29,7 @@ import { zoneOption } from "../../lib/timeSettings";
 import { type Change, diffModels } from "./diff";
 import type { DashboardModel } from "./model";
 import { changeText } from "./SaveDialogs";
-import { ConfirmDialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 
 const versionsRoute = getRouteApi("/_app/dashboards/$dashboardId/versions");
@@ -198,26 +201,25 @@ export function VersionHistory({
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   {item.version === currentVersion ? null : (
                     <>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-expanded={compare === item.version}
                         aria-label={t("dashboards.history.compareNamed", { version: item.version })}
                         onClick={() => setCompare(compare === item.version ? null : item.version)}
                       >
                         {t("dashboards.history.compare")}
-                      </button>
+                      </Button>
                       {canRestore ? (
-                        <button
-                          type="button"
-                          className="button button--secondary button--small"
+                        <Button
+                          size="small"
                           aria-label={t("dashboards.history.restoreNamed", {
                             version: item.version,
                           })}
                           onClick={() => setConfirm(item)}
                         >
                           {t("dashboards.history.restore")}
-                        </button>
+                        </Button>
                       ) : null}
                     </>
                   )}
@@ -237,13 +239,7 @@ export function VersionHistory({
         />
       )}
       {versions.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void versions.fetchNextPage()}
-        >
-          {t("dashboards.loadMore")}
-        </button>
+        <Button onClick={() => void versions.fetchNextPage()}>{t("dashboards.loadMore")}</Button>
       ) : null}
       {confirm === null ? null : (
         <ConfirmDialog
@@ -309,7 +305,7 @@ function VersionCompare({
         {t("dashboards.history.compareTitle", { version })}
       </Heading>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("dashboards.diff.none")}</p>
+        <FieldHint>{t("dashboards.diff.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change, index) => (

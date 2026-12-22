@@ -1,5 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -15,7 +18,7 @@ import {
 } from "./api";
 import "./dashboardTools.css";
 import { Select } from "../../components/Select";
-import { Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 
 /**
@@ -46,7 +49,6 @@ export function TeamSpaceDialog({
   const [error, setError] = useState<string | undefined>(undefined);
   const queryClient = useQueryClient();
   const formId = useId();
-  const selectId = useId();
   const create = useMutation({
     mutationFn: () => createTeamSpace(orgId, { name: name.trim(), ownerTeamId: teamId }),
     onSuccess: async ({ id }) => {
@@ -60,19 +62,17 @@ export function TeamSpaceDialog({
     <Dialog
       title={t("dashboards.team.newSpaceTitle")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={create.isPending || teamId === ""}
           >
             {t("dashboards.team.newSpaceCreate")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -89,14 +89,10 @@ export function TeamSpaceDialog({
           create.mutate();
         }}
       >
-        <p className="field__hint">{t("dashboards.team.newSpaceText")}</p>
+        <FieldHint>{t("dashboards.team.newSpaceText")}</FieldHint>
         <FormAlert>{create.isError ? errorMessage(t, create.error) : null}</FormAlert>
-        <div className="field">
-          <label className="field__label" htmlFor={selectId}>
-            {t("dashboards.team.team")}
-          </label>
+        <Field label={t("dashboards.team.team")}>
           <Select
-            id={selectId}
             value={teamId}
             onChange={(choice) => {
               const next = choice;
@@ -113,7 +109,7 @@ export function TeamSpaceDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         <TextField
           label={t("dashboards.folders.name")}
           value={name}
@@ -161,7 +157,6 @@ export function OwnerDialog({
   const [teamId, setTeamId] = useState<string>(owner?.id ?? "");
   const [shown, setShown] = useState<Visibility>(visibility);
   const formId = useId();
-  const selectId = useId();
   // The current owner stays selectable, also when the caller is not in that team.
   const teams = [
     ...context.teams.map((team) => ({ id: team.id, name: team.name })),
@@ -184,19 +179,12 @@ export function OwnerDialog({
     <Dialog
       title={t("dashboards.team.ownerTitle", { name })}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("dashboards.team.ownerSave")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -210,11 +198,8 @@ export function OwnerDialog({
         }}
       >
         <FormAlert>{save.isError ? errorMessage(t, save.error) : null}</FormAlert>
-        <div className="field">
-          <label className="field__label" htmlFor={selectId}>
-            {t("dashboards.team.owner")}
-          </label>
-          <Select id={selectId} value={teamId} onChange={(next) => setTeamId(next)} data-autofocus>
+        <Field label={t("dashboards.team.owner")}>
+          <Select value={teamId} onChange={(next) => setTeamId(next)} data-autofocus>
             <option value="">{t("dashboards.team.noOwner")}</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
@@ -222,7 +207,7 @@ export function OwnerDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         <fieldset className="tool-choices">
           <legend className="field__label">{t("dashboards.team.visibility")}</legend>
           {(["shared", "team"] as const).map((option) => (

@@ -3,8 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { Field, FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -22,7 +24,7 @@ import {
   type PlaylistItem,
   savePlaylist,
 } from "./featuresApi";
-import { ConfirmDialog, Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 import "./dashboards.css";
 import "./dashboardTools.css";
@@ -112,40 +114,39 @@ function PlaylistList({ orgId }: { orgId: string }) {
             <li key={playlist.id} className="tool-card">
               <div className="tool-card__main">
                 <h2 className="tool-card__title">{playlist.name}</h2>
-                <p className="field__hint">
+                <FieldHint>
                   {t(playlist.items.length === 1 ? "playlists.summaryOne" : "playlists.summary", {
                     count: playlist.items.length,
                     interval: intervalLabel(t, playlist.intervalSeconds),
                   })}
-                </p>
+                </FieldHint>
               </div>
               <div className="tool-card__actions">
                 <Link
                   to="/dashboards/playlists/$playlistId/play"
                   params={{ playlistId: playlist.id }}
-                  className="button button--primary button--small"
+                  className={buttonClass({ variant: "primary", size: "small" })}
                   aria-label={t("playlists.playNamed", { name: playlist.name })}
                 >
                   {t("playlists.play")}
                 </Link>
                 {canWrite ? (
                   <>
-                    <button
-                      type="button"
-                      className="button button--secondary button--small"
+                    <Button
+                      size="small"
                       onClick={() => setEditing(playlist)}
                       aria-label={t("playlists.editNamed", { name: playlist.name })}
                     >
                       {t("playlists.edit")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="small"
                       onClick={() => setDeleting(playlist)}
                       aria-label={t("playlists.deleteNamed", { name: playlist.name })}
                     >
                       {t("playlists.delete")}
-                    </button>
+                    </Button>
                   </>
                 ) : null}
               </div>
@@ -236,19 +237,12 @@ function PlaylistDialog({
       title={playlist === null ? t("playlists.new") : t("playlists.editTitle")}
       onClose={onClose}
       size="large"
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("playlists.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -281,25 +275,18 @@ function PlaylistDialog({
           autoComplete="off"
           data-autofocus
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${formId}-interval`}>
-            {t("playlists.interval")}
-          </label>
-          <Select
-            id={`${formId}-interval`}
-            value={interval}
-            onChange={(next) => setIntervalSeconds(Number(next))}
-          >
+        <Field label={t("playlists.interval")}>
+          <Select value={interval} onChange={(next) => setIntervalSeconds(Number(next))}>
             {INTERVALS.map((s) => (
               <option key={s} value={s}>
                 {intervalLabel(t, s)}
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         <section className="settings__group" aria-label={t("playlists.items")}>
           <p className="section-title">{t("playlists.items")}</p>
-          {items.length === 0 ? <p className="field__hint">{t("playlists.noItems")}</p> : null}
+          {items.length === 0 ? <FieldHint>{t("playlists.noItems")}</FieldHint> : null}
           <ol className="tool-list">
             {items.map((item, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order and may repeat
@@ -308,32 +295,30 @@ function PlaylistDialog({
                   {itemLabel(item)}
                 </span>
                 <span className="tool-list__actions">
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    icon="arrowUp"
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                     aria-label={t("playlists.up", { name: itemLabel(item) })}
-                  >
-                    <Icon name="arrowUp" />
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    icon="arrowDown"
                     disabled={index === items.length - 1}
                     onClick={() => move(index, 1)}
                     aria-label={t("playlists.down", { name: itemLabel(item) })}
-                  >
-                    <Icon name="arrowDown" />
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="small"
                     onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
                     aria-label={t("playlists.remove", { name: itemLabel(item) })}
                   >
                     {t("dashboards.editor.remove")}
-                  </button>
+                  </Button>
                 </span>
               </li>
             ))}
@@ -351,16 +336,15 @@ function PlaylistDialog({
                 <span className="truncate" title={d.title}>
                   {d.title}
                 </span>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() =>
                     setItems((list) => [...list, { type: "dashboard", dashboardId: d.id }])
                   }
                   aria-label={t("playlists.addNamed", { name: d.title })}
                 >
                   {t("playlists.add")}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -371,9 +355,7 @@ function PlaylistDialog({
               onValueChange={setTag}
               autoComplete="off"
             />
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
               disabled={tag.trim() === ""}
               onClick={() => {
                 setItems((list) => [...list, { type: "tag", tag: tag.trim() }]);
@@ -381,7 +363,7 @@ function PlaylistDialog({
               }}
             >
               {t("playlists.addTagButton")}
-            </button>
+            </Button>
           </div>
         </section>
       </form>
