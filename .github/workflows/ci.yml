@@ -656,6 +656,7 @@ jobs:
           docker run -d --name couchbase -p 8091-8097:8091-8097 couchbase/server:community-7.6.2
       - run: cargo build --locked --tests
       - name: Wait for ArangoDB and Gremlin Server
+        id: ready
         shell: bash
         run: |
           for i in $(seq 1 150); do
@@ -668,15 +669,17 @@ jobs:
           echo "ArangoDB (${arango:-pending}) or Gremlin Server (${gremlin:-pending}) did not become ready" >&2
           exit 1
       - name: Set up Couchbase
-        id: ready
+        id: couchbase
         run: |
           bash .github/couchbase/setup.sh "$RUNNER_TEMP/couchbase-reader"
           echo "KALZIT_TEST_COUCHBASE_READER=$(cat "$RUNNER_TEMP/couchbase-reader")" >> "$GITHUB_ENV"
+      # A failed Couchbase setup skips only the Couchbase tests; the job fails either way.
       - run: cargo test --locked --test arangodb -- --nocapture
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - run: cargo test --locked --test gremlin -- --nocapture
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - run: cargo test --locked --test couchbase -- --nocapture
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.couchbase.outcome == 'success' }}
 
   # Format, lint, catalogs, types, tests, build and bundle budget of the UI. The required checks
   # `ui (<os>)` follow this job (end of this file).
@@ -903,10 +906,11 @@ jobs:
       # The test plugin of the server's contract tests, packaged by ui/e2e/plugins.spec.ts.
       KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin${{ matrix.os == 'windows-latest' && '.exe' || '' }}
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
-      # The fast gate runs the smoke set (@smoke) in Chromium; the full suite every test in every
-      # browser.
+      # The fast gate runs the smoke set (@smoke) in Chromium; the full suite every test of every
+      # project but the performance budgets, which have a step of their own. They are left out by
+      # their file (Playwright matches the file name too), so a project added later joins by itself.
       KALZIT_E2E_BROWSERS: ${{ inputs.suite == 'gate' && 'chromium' || 'chromium,firefox,webkit' }}
-      KALZIT_E2E_ARGS: ${{ inputs.suite == 'gate' && '--project chromium --grep @smoke' || '--project chromium --project firefox --project webkit' }}
+      KALZIT_E2E_ARGS: ${{ inputs.suite == 'gate' && '--project chromium --grep @smoke' || '--grep-invert budget.spec.ts' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
