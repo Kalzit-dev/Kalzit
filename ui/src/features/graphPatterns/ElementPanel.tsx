@@ -14,7 +14,7 @@ import type {
   PatternNode,
 } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldError, FieldHint, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
@@ -313,8 +313,7 @@ function IdsField({
   const { t } = useI18n();
   const param = isParam(node.ids) ? node.ids.param : undefined;
   return (
-    <div className="field">
-      <span className="field__label">{t("graphPatterns.ids.label")}</span>
+    <Field readOnlyValue label={t("graphPatterns.ids.label")}>
       {param === undefined ? (
         <Button
           size="small"
@@ -351,7 +350,7 @@ function IdsField({
         </div>
       )}
       <Hint>{t("graphPatterns.ids.hint")}</Hint>
-    </div>
+    </Field>
   );
 }
 
@@ -511,8 +510,8 @@ function EdgeFields({
             {(["min", "max"] as const).map((end) => (
               <label key={end} className="pattern-panel__hops">
                 {t(end === "min" ? "graphPatterns.panel.from" : "graphPatterns.panel.to")}
-                <input
-                  className="input pattern-panel__number"
+                <Input
+                  className="pattern-panel__number"
                   inputMode="numeric"
                   value={hopsText[end]}
                   aria-invalid={hopsError ? true : undefined}
@@ -537,9 +536,13 @@ function EdgeFields({
             ))}
           </div>
         ) : null}
-        <p className={hopsError ? "field__error" : "field__hint"} id={`${id}-hops`}>
-          {t(hopsError ? "graphPatterns.panel.hopsInvalid" : "graphPatterns.panel.lengthHint")}
-        </p>
+        {hopsError ? (
+          <FieldError id={`${id}-hops`} announce={false}>
+            {t("graphPatterns.panel.hopsInvalid")}
+          </FieldError>
+        ) : (
+          <FieldHint id={`${id}-hops`}>{t("graphPatterns.panel.lengthHint")}</FieldHint>
+        )}
       </fieldset>
       <div className="field">
         <Checkbox
@@ -858,9 +861,9 @@ function ConditionRow({
           )}
         </Hint>
       ) : (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {errorText}
-        </p>
+        </FieldError>
       )}
     </li>
   );
@@ -893,12 +896,8 @@ function NameField({
       ? t("graphPatterns.panel.nameTaken", { name: text })
       : undefined;
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={`${id}-name`}>
-        {t("graphPatterns.panel.name")}
-      </label>
+    <Field id={`${id}-name`} label={t("graphPatterns.panel.name")}>
       <Input
-        id={`${id}-name`}
         className="pattern-panel__name"
         value={text}
         aria-invalid={error === undefined ? undefined : true}
@@ -920,10 +919,14 @@ function NameField({
             onRename(text);
         }}
       />
-      <p className={error === undefined ? "field__hint" : "field__error"} id={`${id}-name-hint`}>
-        {error ?? t("graphPatterns.panel.nameHint")}
-      </p>
-    </div>
+      {error === undefined ? (
+        <FieldHint id={`${id}-name-hint`}>{t("graphPatterns.panel.nameHint")}</FieldHint>
+      ) : (
+        <FieldError id={`${id}-name-hint`} announce={false}>
+          {error}
+        </FieldError>
+      )}
+    </Field>
   );
 }
 
