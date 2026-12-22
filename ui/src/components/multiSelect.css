@@ -1,0 +1,76 @@
+/*
+ * Several values out of a list (MultiSelect.tsx): a button with the summary, and its menu of a
+ * search and checkboxes. The field look is the kit's select (field.css, select.css).
+ */
+@layer kit.parts {
+  .multi-select {
+    display: inline-grid;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .multi-select--inline {
+    display: flex;
+    align-self: stretch;
+    max-width: none;
+  }
+
+  /* Inside a box that has the frame: the label's neighbour, a summary and a chevron. */
+  .multi-select__button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    /* A choice keeps its width when the value gets shorter; the bar does not jump. */
+    min-width: var(--size-variable-chip);
+    max-width: var(--size-column);
+    padding-inline: 0 var(--space-2);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .multi-select__button:hover,
+  .multi-select__button[aria-expanded="true"] {
+    background: var(--bg-hover);
+  }
+
+  .multi-select__summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .multi-select__chevron {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  /* Drawn in the window next to the button, above dialogs as the select's list. */
+  .multi-select__menu.menu {
+    position: fixed;
+    inset: var(--menu-top, 0) auto auto var(--menu-left, 0);
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: max-content;
+    min-width: var(--size-field);
+    max-width: min(var(--size-menu-max), 100vw - 2 * var(--space-4));
+    margin-block-start: var(--space-1);
+    overflow-y: auto;
+  }
+
+  .multi-select__options {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .multi-select__search {
+    flex: none;
+  }
+}

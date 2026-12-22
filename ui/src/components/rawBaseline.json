@@ -65,9 +65,6 @@
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
-  "features/admin/components/PagedSelect.tsx": {
-    "button": 1
-  },
   "features/admin/components/Section.tsx": {
     "button": 1
   },
@@ -318,11 +315,6 @@
   },
   "features/dashboards/VariableDependencies.tsx": {
     "button": 2
-  },
-  "features/dashboards/VariableMultiSelect.tsx": {
-    "button": 6,
-    "input": 1,
-    "role=menu": 1
   },
   "features/dashboards/Variables.tsx": {
     "input": 1

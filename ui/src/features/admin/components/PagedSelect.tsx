@@ -1,71 +1,25 @@
+import {
+  PagedSelect as KitPagedSelect,
+  type PagedSelectProps,
+} from "../../../components/PagedSelect";
 import { useI18n } from "../../../i18n/i18n";
-import { LoadState } from "./Section";
+import { errorText } from "../errors";
 import "../admin.css";
-import { Select } from "../../../components/Select";
 
-export interface PickerOption {
-  id: string;
-  label: string;
-}
+export type { PagedSelectOption as PickerOption } from "../../../components/PagedSelect";
 
-/**
- * A select over a list the server hands out page by page (people, teams, organizations). The
- * server has no search on these lists, so beyond the first page (200 entries) "Show more" loads
- * the next one into the same select.
- */
+/** The kit's `PagedSelect` over one of the administration's lists: its error in plain words. */
 export function PagedSelect({
-  id,
-  value,
-  onChange,
-  options,
   error,
-  onRetry,
-  hasMore,
-  onMore,
-  loadingMore,
-  anyLabel,
-}: {
-  id: string;
-  value: string;
-  onChange: (value: string) => void;
-  /** Undefined while the first page loads. */
-  options: readonly PickerOption[] | undefined;
+  ...rest
+}: Omit<PagedSelectProps, "error"> & {
   error: unknown;
-  onRetry: () => void;
-  hasMore: boolean;
-  onMore: () => void;
-  loadingMore: boolean;
-  /** An empty first option ("Anyone"), for filters. */
-  anyLabel?: string;
 }) {
   const { t } = useI18n();
-  if (options === undefined) {
-    return <LoadState error={error} onRetry={onRetry} />;
-  }
   return (
-    <div className="admin-picker">
-      <Select id={id} value={value} onChange={(next) => onChange(next)}>
-        {anyLabel === undefined ? null : <option value="">{anyLabel}</option>}
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
-      {hasMore ? (
-        <button
-          type="button"
-          className="admin-link-button"
-          aria-disabled={loadingMore}
-          onClick={() => {
-            if (!loadingMore) {
-              onMore();
-            }
-          }}
-        >
-          {t("admin.common.showMore")}
-        </button>
-      ) : null}
-    </div>
+    <KitPagedSelect
+      {...rest}
+      error={error === null || error === undefined ? undefined : errorText(t, error)}
+    />
   );
 }

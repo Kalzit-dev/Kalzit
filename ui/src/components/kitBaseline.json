@@ -99,7 +99,6 @@
   "features/dashboards/ui/Inspect.tsx": 6,
   "features/dashboards/VariableDependencies.tsx": 5,
   "features/dashboards/VariableKindForms.tsx": 10,
-  "features/dashboards/VariableMultiSelect.tsx": 9,
   "features/dashboards/VariableOptionsEditor.tsx": 12,
   "features/dashboards/Variables.tsx": 4,
   "features/dashboards/VersionsPage.tsx": 4,

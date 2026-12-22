@@ -229,6 +229,28 @@ export const STEPS: readonly Step[] = [
       await inGroup(page, "data").getByText("Interactive row").hover();
     },
   },
+  {
+    group: "pickers",
+    name: "multi select open",
+    run: async (page) => {
+      await toTop(page, "pickers");
+      await inGroup(page, "pickers")
+        .getByRole("button", { name: "Regions: North, East", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
+  {
+    group: "pickers",
+    name: "multi select empty",
+    run: async (page) => {
+      await toTop(page, "pickers");
+      await inGroup(page, "pickers")
+        .getByRole("button", { name: "Hosts: No value", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
 ];
 
 /** A picture's name: the group at rest, or a state of it. */
