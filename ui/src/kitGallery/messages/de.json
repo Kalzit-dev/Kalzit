@@ -209,7 +209,6 @@
   "kitGallery.barActions": "Aktionen einer Seite",
   "kitGallery.silence": "Stummschalten",
   "kitGallery.barNew": "Speichern, neuer Eintrag",
-  "kitGallery.pickers": "Auswahl und Dateien",
   "kitGallery.color": "Farbe",
   "kitGallery.steps": "Stufen",
   "kitGallery.blueLight": "Hellblau",
@@ -224,5 +223,8 @@
   "kitGallery.dropAFile": "Datei hier ablegen oder auswählen",
   "kitGallery.jsonUpTo": "JSON, bis 5 MB",
   "kitGallery.chooseAnother": "Andere Datei ablegen oder auswählen",
-  "kitGallery.fileSize": "12 KB"
+  "kitGallery.fileSize": "12 KB",
+  "kitGallery.colors": "Farben",
+  "kitGallery.files": "Dateien",
+  "kitGallery.fileTooLarge": "Die Datei ist größer als 5 MB."
 }

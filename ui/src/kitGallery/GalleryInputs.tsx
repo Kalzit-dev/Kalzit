@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "../components/Button";
 import { ColorInput } from "../components/ColorInput";
 import { FileButton } from "../components/FileButton";
 import { FileDrop } from "../components/FileDrop";
@@ -8,7 +9,7 @@ import { useGalleryText } from "./messages";
 import "./kitGallery.css";
 
 /*
- * The third part of the gallery: a colour and a file. A group of its own, so the pictures of the
+ * The third part of the gallery: a colour and a file. Groups of their own, so the pictures of the
  * other groups stay as they are.
  */
 
@@ -16,7 +17,7 @@ const none = () => undefined;
 
 type Shade = "2" | "5" | "8" | "own";
 
-export function Pickers() {
+export function Colors() {
   const g = useGalleryText();
   const [shade, setShade] = useState<Shade>("5");
   const [own, setOwn] = useState<Shade>("own");
@@ -36,8 +37,8 @@ export function Pickers() {
     },
   ];
   return (
-    <Group id="kit-pickers" title={g("kitGallery.pickers")}>
-      <Case name="SwatchGroup: chosen, compact with an own color">
+    <Group id="kit-colors" title={g("kitGallery.colors")}>
+      <Case name="SwatchGroup: chosen, compact with an own color, none chosen with an action">
         <SwatchGroup
           label={g("kitGallery.color")}
           value={shade}
@@ -60,8 +61,20 @@ export function Pickers() {
             />
           ) : null}
         </SwatchGroup>
+        <SwatchGroup
+          label={g("kitGallery.color")}
+          hideLabel
+          value={null}
+          onChange={none}
+          options={shades.slice(0, 3)}
+          action={
+            <Button size="small" aria-pressed>
+              {g("kitGallery.ownColor")}
+            </Button>
+          }
+        />
       </Case>
-      <Case name="ColorInput: labelled, wrong value">
+      <Case name="ColorInput: labelled, wrong value, none yet, disabled">
         <ColorInput
           labelled
           hashOptional
@@ -79,21 +92,30 @@ export function Pickers() {
           onChange={none}
           pickerLabel={g("kitGallery.pickAColor")}
           hexLabel={g("kitGallery.hexValue")}
-          status={() => ({ text: g("kitGallery.hexWrong"), problem: true })}
+        />
+        <ColorInput
+          value={null}
+          onChange={none}
+          pickerLabel={g("kitGallery.pickAColor")}
+          hexLabel={g("kitGallery.hexValue")}
+        />
+        <ColorInput
+          value="#6aa3d8"
+          onChange={none}
+          pickerLabel={g("kitGallery.pickAColor")}
+          hexLabel={g("kitGallery.hexValue")}
+          disabled
         />
       </Case>
-      <Case name="FileButton: ready, disabled, loading">
-        <FileButton accept=".json" icon="upload" onFile={none}>
-          {g("kitGallery.chooseAFile")}
-        </FileButton>
-        <FileButton accept=".json" icon="upload" onFile={none} disabled>
-          {g("kitGallery.chooseAFile")}
-        </FileButton>
-        <FileButton accept=".json" icon="upload" onFile={none} loading>
-          {g("kitGallery.chooseAFile")}
-        </FileButton>
-      </Case>
-      <Case name="FileDrop: empty, with a file, disabled">
+    </Group>
+  );
+}
+
+export function Files() {
+  const g = useGalleryText();
+  return (
+    <Group id="kit-files" title={g("kitGallery.files")}>
+      <Case name="FileDrop: empty, with a file, refused, busy, disabled">
         <div className="kit-gallery__fill">
           <FileDrop
             accept=".json"
@@ -107,6 +129,20 @@ export function Pickers() {
             label={g("kitGallery.dropAFile")}
             hint={g("kitGallery.chooseAnother")}
             file={{ name: "dashboard.json", detail: g("kitGallery.fileSize") }}
+          />
+          <FileDrop
+            accept=".json"
+            onFile={none}
+            label={g("kitGallery.dropAFile")}
+            hint={g("kitGallery.jsonUpTo")}
+            error={g("kitGallery.fileTooLarge")}
+          />
+          <FileDrop
+            accept=".json"
+            onFile={none}
+            label={g("kitGallery.dropAFile")}
+            hint={g("kitGallery.jsonUpTo")}
+            busy
           />
           <FileDrop
             accept=".json"
@@ -134,6 +170,17 @@ export function Pickers() {
             hint={g("kitGallery.jsonUpTo")}
           />
         </div>
+      </Case>
+      <Case name="FileButton: ready, disabled, loading">
+        <FileButton accept=".json" icon="upload" onFile={none}>
+          {g("kitGallery.chooseAFile")}
+        </FileButton>
+        <FileButton accept=".json" icon="upload" onFile={none} disabled>
+          {g("kitGallery.chooseAFile")}
+        </FileButton>
+        <FileButton accept=".json" icon="upload" onFile={none} loading>
+          {g("kitGallery.chooseAFile")}
+        </FileButton>
       </Case>
     </Group>
   );

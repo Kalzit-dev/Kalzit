@@ -209,7 +209,6 @@
   "kitGallery.barActions": "Actions of a page",
   "kitGallery.silence": "Silence",
   "kitGallery.barNew": "Save, new item",
-  "kitGallery.pickers": "Pickers and files",
   "kitGallery.color": "Color",
   "kitGallery.steps": "Steps",
   "kitGallery.blueLight": "Light blue",
@@ -224,5 +223,8 @@
   "kitGallery.dropAFile": "Drop a file here or choose one",
   "kitGallery.jsonUpTo": "JSON, up to 5 MB",
   "kitGallery.chooseAnother": "Drop or choose another file",
-  "kitGallery.fileSize": "12 KB"
+  "kitGallery.fileSize": "12 KB",
+  "kitGallery.colors": "Colors",
+  "kitGallery.files": "Files",
+  "kitGallery.fileTooLarge": "The file is larger than 5 MB."
 }
