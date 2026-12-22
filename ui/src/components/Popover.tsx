@@ -149,9 +149,14 @@ export function Popover({
       // Focusable, so a click on its text keeps focus inside instead of closing it.
       tabIndex={-1}
       onBlur={(event) => {
-        // Leaving the popover with Tab closes it, as a menu does.
+        // Leaving the popover with Tab closes it, as a menu does. Its own button closes it itself:
+        // closed here already, the same press would open it again.
         const next = event.relatedTarget;
-        if (next instanceof Node && !event.currentTarget.contains(next)) {
+        if (
+          next instanceof Node &&
+          !event.currentTarget.contains(next) &&
+          anchorRef.current?.contains(next) !== true
+        ) {
           onClose(false);
         }
       }}

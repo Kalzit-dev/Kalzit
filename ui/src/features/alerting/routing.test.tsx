@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -304,6 +304,64 @@ async function barSave(name: string | RegExp = "Save"): Promise<HTMLElement> {
   const bar = await screen.findByRole("region", { name: "Save" });
   return within(bar).getByRole("button", { name });
 }
+
+describe("Policy pages without the alerting status", () => {
+  const STATUS = "/api/orgs/o1/alerting/status";
+  const LOAD_FAILED = t("alerting.policyTree.loadFailed");
+
+  for (const { name, path, loaded } of [
+    { name: "list", path: "/alerting/policies", loaded: t("alerting.tab.policies") },
+    { name: "new", path: "/alerting/policies/new", loaded: t("alerting.policies.newTitle") },
+    { name: "edit", path: "/alerting/policies/p-lager", loaded: "Lager" },
+  ]) {
+    for (const { status, code } of [
+      { status: 403, code: "forbidden" },
+      { status: 500, code: "internal" },
+    ]) {
+      it(`${name}: says a ${status} and loads on another try`, async () => {
+        let failing = true;
+        const { server, user } = open(path, "admin", () => {
+          const answered = globalThis.fetch;
+          vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+              if (failing && String(input) === STATUS) {
+                server.calls.push({ method: "GET", path: STATUS, body: undefined });
+                return new Response(JSON.stringify({ error: { code, message: code } }), {
+                  status,
+                  headers: { "Content-Type": "application/json" },
+                });
+              }
+              return answered(input, init);
+            }),
+          );
+        });
+        const asked = () => server.calls.filter((call) => call.path === STATUS).length;
+        expect(await screen.findByRole("heading", { name: LOAD_FAILED })).toBeTruthy();
+        // The page stays: nothing on it asks again on its own, over and over.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+        expect(asked()).toBeLessThanOrEqual(3);
+        expect(screen.getByRole("heading", { name: LOAD_FAILED })).toBeTruthy();
+
+        failing = false;
+        await user.click(screen.getByRole("button", { name: t("common.retry") }));
+        expect(await screen.findByRole("heading", { level: 1, name: loaded })).toBeTruthy();
+        await waitFor(() =>
+          expect(screen.queryByRole("heading", { name: LOAD_FAILED })).toBeNull(),
+        );
+      });
+    }
+  }
+
+  it("does not open the form as if there were no contact points when they fail", async () => {
+    const { user } = open("/alerting/policies/p-lager", "admin", (server) =>
+      server.failNext("/api/orgs/o1/alerting/contact-points", 500, "internal"),
+    );
+    expect(await screen.findByRole("heading", { name: LOAD_FAILED })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("common.retry") }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Lager" })).toBeTruthy();
+  });
+});
 
 describe("Policies page", () => {
   it("shows admins the tree and moves by keyboard with undo", async () => {

@@ -1505,6 +1505,28 @@ describe("library panels", () => {
     expect(stored.versions).toHaveLength(1);
   });
 
+  it("says why the number of dashboards is missing before a library panel is saved", async () => {
+    const { server } = setup("editor", {
+      ...emptyModel("Main"),
+      panels: [{ ...panel("lp", "Revenue"), targets: [], libraryPanelId: "lib-1" }],
+    });
+    withLibrary(server);
+    const { user } = renderApp("/dashboards/d-main");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await panelAction(user, "Edit “Revenue”");
+    const editor = await screen.findByRole("region", { name: "Edit panel" });
+    await replace(
+      user,
+      within(editor).getByRole("textbox", { name: "Panel title" }),
+      "Revenue net",
+    );
+    server.failNext("/api/orgs/o1/library-panels/lib-1/uses", 500, "internal");
+    await user.click(within(editor).getByRole("button", { name: "Back to dashboard" }));
+    const warning = await screen.findByRole("dialog", { name: "Change library panel?" });
+    await user.click(await within(warning).findByRole("button", { name: "Try again" }));
+    expect(await within(warning).findByText(/is shown by 1 dashboards/)).toBeTruthy();
+  });
+
   it("makes a library panel from a panel", async () => {
     const { server, stored } = setup("editor", {
       ...emptyModel("Main"),

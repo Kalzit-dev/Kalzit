@@ -188,6 +188,33 @@ function updatesRoutes(
 }
 
 describe("updates page", () => {
+  it("says at once why the status is missing, and loads it on another try", async () => {
+    let refused = true;
+    const { user } = await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: () => {
+        updatesRoutes(status());
+        const answered = globalThis.fetch;
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+            refused && String(input).startsWith("/api/admin/updates")
+              ? new Response(JSON.stringify({ error: { code: "forbidden", message: "no" } }), {
+                  status: 403,
+                  headers: { "Content-Type": "application/json" },
+                })
+              : answered(input, init),
+          ),
+        );
+      },
+    });
+    // Well before the half minute the page waits for a server that restarts.
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    refused = false;
+    await user.click(retry);
+    expect(await screen.findByRole("region", { name: "Available release" })).toBeTruthy();
+  });
+
   it("shows the installed version, the release with its notes and the checks before it", async () => {
     await openAdmin("/admin/server/updates", {
       isServerAdmin: true,

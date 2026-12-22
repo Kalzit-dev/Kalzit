@@ -56,7 +56,7 @@ import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
 import { chatUrlText, contactSummary } from "./RuleEditorPage";
 import { alertingErrorText } from "./reasons";
 import type { NewContactPointSearch } from "./routes";
-import { useAlerting, useAlertTime } from "./shared";
+import { AlertingForbidden, useAlerting, useAlertTime } from "./shared";
 import "./alerting.css";
 import "./contactEditor.css";
 
@@ -242,6 +242,14 @@ export function ContactPointPage() {
     enabled: orgId !== "" && permissions.has("alerts:read"),
   });
   const point = points.data?.find((each) => each.id === contactPointId);
+  if (permissions.loaded && !permissions.has("alerts:read")) {
+    return (
+      <Page title={t("alerting.tab.contactPoints")}>
+        <ContactCrumbs name={null} />
+        <AlertingForbidden />
+      </Page>
+    );
+  }
   if (points.isPending) {
     return (
       <Page title={t("alerting.tab.contactPoints")}>

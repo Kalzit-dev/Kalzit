@@ -1,7 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { Button } from "../../components/Button";
 import { FormAlert } from "../../components/FormAlert";
+import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { useOrgPermissions } from "../../org/useOrg";
@@ -653,9 +655,23 @@ export function LibrarySaveDialog({
         </>
       }
     >
-      <p role="status">
-        {count === null ? t("common.loading") : t("libraryPanels.saveWarning", { name, count })}
-      </p>
+      {uses.isError && count === null ? (
+        <Notice
+          tone="danger"
+          role="alert"
+          actions={
+            <Button size="small" onClick={() => void uses.refetch()}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {errorMessage(t, uses.error)}
+        </Notice>
+      ) : (
+        <p role="status">
+          {count === null ? t("common.loading") : t("libraryPanels.saveWarning", { name, count })}
+        </p>
+      )}
       {uses.data === undefined || uses.data.items.length === 0 ? null : (
         <ul className="tool-list">
           {uses.data.items.map((d) => (

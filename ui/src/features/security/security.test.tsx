@@ -493,6 +493,62 @@ describe("the second factor’s rule", () => {
   });
 });
 
+describe("a confirmation whose factors do not load", () => {
+  it("says so and offers another try when a second factor is reset", async () => {
+    const { user, server } = await openAdmin("/admin/org/members", {
+      setup: (admin) => {
+        const alan = admin.members.find((member) => member.userId === "u3");
+        Object.assign(alan ?? {}, {
+          secondFactor: { methods: ["totp"], lockedUntil: null, required: false },
+        });
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "More for Alan Turing" }));
+    server.failNext("/api/me/security", 500, "internal");
+    await user.click(screen.getByRole("menuitem", { name: "Reset second factor…" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Reset the second factor of Alan Turing?",
+    });
+    await user.click(await within(dialog).findByRole("button", { name: "Try again" }));
+    // The admin has no second factor here, so the answer is the way to set one up.
+    expect(await screen.findByRole("link", { name: "Set up" })).toBeTruthy();
+  });
+
+  it("says so instead of leaving a change that waits for it without an answer", async () => {
+    const path = "/api/admin/settings/security.two_factor_required";
+    const { user } = await openAdmin("/admin/server/signin#local", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push({
+          key: "security.two_factor_required",
+          scope: "server",
+          value: "off",
+          default: "off",
+          source: "default",
+          editable: true,
+          version: 0,
+          description: "Who must sign in with a second factor",
+          updatedAt: null,
+          updatedBy: null,
+        });
+      },
+      setupServer: (fake) => {
+        fake.security.totp = true;
+        fake.failNext(path, 403, "confirmation_required", "PATCH");
+        fake.failNext("/api/me/security", 500, "internal");
+      },
+    });
+    await user.click(await screen.findByRole("radio", { name: "For everyone" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm with your second factor" });
+    await user.click(await within(dialog).findByRole("button", { name: "Try again" }));
+    expect(
+      await within(
+        await screen.findByRole("dialog", { name: "Confirm with your second factor" }),
+      ).findByLabelText("Six-digit code"),
+    ).toBeTruthy();
+  });
+});
+
 describe("passkey options", () => {
   it("converts base64url both ways", () => {
     const { fromBase64Url, toBase64Url } = base64UrlForTests;

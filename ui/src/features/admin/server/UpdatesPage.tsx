@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, type ReactNode, useId, useRef, useState } from "react";
+import { shouldRetryQuery } from "../../../api/retry";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
@@ -186,7 +187,12 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
     enabled: access.isServerAdmin,
     refetchInterval: (query) =>
       query.state.data !== undefined && BUSY.has(query.state.data.job.phase) ? 1000 : false,
-    retry: (count) => count < 30,
+    // While an update restarts the server the page waits for it to come back. A first read that
+    // fails is tried again like any other: half a minute of "Loading…" says nothing.
+    retry: (count, error) =>
+      queryClient.getQueryData(updateKeys.status) === undefined
+        ? shouldRetryQuery(count, error)
+        : count < 30,
     retryDelay: 1000,
   });
   const settings = useQuery({

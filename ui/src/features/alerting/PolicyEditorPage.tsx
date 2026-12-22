@@ -68,7 +68,13 @@ import {
 import { alertingErrorText } from "./reasons";
 import type { NewPolicySearch } from "./routes";
 import { labelPairs } from "./ruleModel";
-import { Segmented, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  Segmented,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 
 const OPS: readonly PolicyMatcherOp[] = ["=", "!=", "=~", "!~"];
 
@@ -93,10 +99,17 @@ function PolicyEditorLoader({
   search?: NewPolicySearch;
 }) {
   const { t } = useI18n();
-  const { orgId, status } = useAlerting();
+  const { orgId, permissions, status, statusFailure } = useAlerting();
   const available = routingAvailable(status);
   const policies = useQuery({ ...policiesQuery(orgId), enabled: orgId !== "" && available });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
+  if (permissions.loaded && !permissions.has("alerts:read")) {
+    return (
+      <Page title={t("alerting.tab.policies")}>
+        <AlertingForbidden />
+      </Page>
+    );
+  }
   if (status !== undefined && !available) {
     return (
       <Page title={t("alerting.tab.policies")}>
@@ -106,17 +119,35 @@ function PolicyEditorLoader({
       </Page>
     );
   }
-  if (policies.isPending || points.isPending) {
+  // The first read that failed; a later failure of one that already answered leaves the form as it
+  // is. Without the contact points the form would show a policy as if it notified nobody.
+  const failed =
+    statusFailure ??
+    [policies, points]
+      .filter((read) => read.isError && read.data === undefined)
+      .map((read) => ({ error: read.error, retry: () => void read.refetch() }))[0];
+  if (failed !== undefined) {
+    return (
+      <Page title={t("alerting.tab.policies")}>
+        <AlertingLoadFailed
+          title={t("alerting.policyTree.loadFailed")}
+          error={failed.error}
+          onRetry={failed.retry}
+        />
+      </Page>
+    );
+  }
+  if (policies.data === undefined || points.data === undefined) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  const root = buildTree(policies.data ?? []);
+  const root = buildTree(policies.data);
   const node = policyId === undefined ? undefined : findNode(root, policyId);
   const parent = parentId === undefined ? (root ?? undefined) : findNode(root, parentId);
-  if (policies.isError || (policyId !== undefined && node === undefined) || parent === undefined) {
+  if ((policyId !== undefined && node === undefined) || parent === undefined) {
     return (
       <Page title={t("alerting.tab.policies")}>
         <EmptyState icon="alert" title={t("alerting.policies.notFound")}>
-          {policies.isError ? alertingErrorText(t, policies.error) : null}
+          {null}
         </EmptyState>
       </Page>
     );
@@ -146,7 +177,7 @@ function PolicyEditorLoader({
       node={node}
       parent={node === undefined ? parent : node.parent}
       initial={initial}
-      points={points.data ?? []}
+      points={points.data}
     />
   );
 }

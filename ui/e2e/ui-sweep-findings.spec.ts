@@ -1,0 +1,203 @@
+import type { Locator, Page } from "@playwright/test";
+import { Api, unique } from "./support/api";
+import { de, t } from "./support/i18n";
+import { expect, signInOwner, test } from "./support/test";
+
+/**
+ * What the UI sweep before 0.8.9 found (docs/quality/ui/glitch-triage-089.md): the day field's
+ * calendar on narrow windows (SW-1), the policy pages without the alerting status (SW-2) and the
+ * end of the self-registration on a phone (SW-7).
+ */
+
+/** The page's width beyond the window, and every day of the calendar that is not whole in it. */
+async function misplaced(page: Page, calendar: Locator): Promise<{ page: number; days: string[] }> {
+  const days = await calendar.locator("button.calendar__day").evaluateAll((all) =>
+    all.flatMap((day) => {
+      const at = day.getBoundingClientRect();
+      const inside =
+        at.width > 0 &&
+        at.left >= 0 &&
+        at.top >= 0 &&
+        at.right <= window.innerWidth &&
+        at.bottom <= window.innerHeight;
+      // Reachable too: what stands at its middle is the day itself.
+      const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+      return inside && hit !== null && day.contains(hit)
+        ? []
+        : [`${day.getAttribute("aria-label")} at ${Math.round(at.left)},${Math.round(at.top)}`];
+    }),
+  );
+  const beyond = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  return { page: beyond, days };
+}
+
+const WHOLE = { page: 0, days: [] };
+
+for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
+  test(`every day of the calendar can be reached at every width on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await signInOwner(page);
+    await page.goto(path);
+    const filters = page.getByRole("search", { name: t("admin.audit.filters") });
+    for (const width of [320, 360, 768, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const [field, label] of [
+        ["admin.audit.from", "serverAdmin.audit.pickFrom"],
+        ["admin.audit.to", "serverAdmin.audit.pickTo"],
+      ] as const) {
+        const button = filters.getByRole("button", { name: t(label), exact: true });
+        // At the window's upper and lower edge, as far as the page scrolls.
+        for (const block of ["start", "end"] as const) {
+          await button.evaluate((element, at) => element.scrollIntoView({ block: at }), block);
+          await button.click();
+          const calendar = filters.getByRole("dialog", { name: t(label) });
+          await expect(calendar).toBeVisible();
+          await expect
+            .poll(() => misplaced(page, calendar), { message: `${width} px, ${label}, ${block}` })
+            .toEqual(WHOLE);
+          if (block === "start") {
+            await page.keyboard.press("Escape");
+          } else {
+            await calendar.locator("button.calendar__day").last().click();
+            await expect(filters.getByLabel(t(field), { exact: true })).toHaveValue(
+              /^\d{4}-\d{2}-\d{2}$/,
+            );
+            await filters.getByLabel(t(field), { exact: true }).fill("");
+          }
+          await expect(calendar).toBeHidden();
+        }
+      }
+    }
+  });
+}
+
+test("every day a token may expire on can be reached in its dialog", async ({ page }) => {
+  const owner = await Api.owner();
+  const name = unique("export");
+  const made = await owner.context.post(`/api/orgs/${owner.orgId}/service-accounts`, {
+    data: { name, role: "viewer" },
+  });
+  expect(made.status()).toBe(201);
+  await owner.dispose();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await signInOwner(page);
+  await page.goto("/admin/org/service-accounts");
+  await page.getByRole("button", { name, exact: true }).click();
+  const create = t("admin.serviceAccounts.createToken");
+  const detail = page.getByRole("region", { name, exact: true });
+  await detail.getByRole("button", { name: create }).click();
+  const dialog = page.getByRole("dialog", { name: t("admin.serviceAccounts.tokenFor", { name }) });
+  await dialog.getByRole("radio", { name: t("admin.serviceAccounts.pickDate") }).click();
+  const pick = dialog.getByRole("button", { name: t("serverAdmin.serviceAccounts.pickExpiry") });
+  await pick.click();
+  for (const width of [320, 360, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const days = dialog.locator("button.calendar__day");
+    // The dialog scrolls: its last day, then nothing wider than the dialog.
+    await days.last().scrollIntoViewIfNeeded();
+    await expect(days.last()).toBeInViewport({ ratio: 1 });
+    const beyond = await days.evaluateAll((all) =>
+      all.filter((day) => {
+        const at = day.getBoundingClientRect();
+        const box = day.closest("[role=dialog], dialog")?.getBoundingClientRect();
+        return box === undefined || at.left < box.left || at.right > box.right;
+      }).length,
+    );
+    expect(beyond, `${width} px`).toBe(0);
+  }
+});
+
+const STATUS = /\/api\/orgs\/[^/]+\/alerting\/status$/;
+
+for (const { status, code } of [
+  { status: 403, code: "forbidden" },
+  { status: 500, code: "internal" },
+]) {
+  test(`the policy pages say a ${status} of the alerting status and load on another try`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    // The refusals themselves, which the browser logs as failed resources.
+    consoleGuard.allow(new RegExp(`status of ${status} .*/alerting/status`));
+    const owner = await Api.owner();
+    const answer = await owner.context.get(`/api/orgs/${owner.orgId}/alerting/policies`);
+    const { items } = (await answer.json()) as { items: { id: string; isRoot: boolean }[] };
+    const root = items.find((item) => item.isRoot)?.id ?? "";
+    expect(root).not.toBe("");
+    await owner.dispose();
+    await signInOwner(page);
+    const failed = page.getByRole("heading", { name: t("alerting.policyTree.loadFailed") });
+    for (const path of [
+      "/alerting/policies",
+      "/alerting/policies/new",
+      `/alerting/policies/${root}`,
+    ]) {
+      let asked = 0;
+      await page.route(STATUS, (route) => {
+        asked += 1;
+        return route.fulfill({ status, json: { error: { code, message: code } } });
+      });
+      await page.goto(path);
+      await expect(failed, path).toBeVisible({ timeout: 15_000 });
+      // It stays, and the page does not ask over and over.
+      const before = asked;
+      await page.waitForTimeout(1_000);
+      await expect(failed, path).toBeVisible();
+      expect(asked - before, path).toBeLessThanOrEqual(3);
+      await page.unroute(STATUS);
+      await page.getByRole("button", { name: t("common.retry") }).click();
+      await expect(failed, path).toBeHidden();
+      await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+    }
+  });
+}
+
+test.describe("self-registration on a phone", () => {
+  test.use({ locale: "de-DE" });
+
+  test("a long address and both buttons stay whole", async ({ page }) => {
+    await page.route(/\/api\/auth\/registration$/, (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({
+            json: {
+              available: true,
+              requiresApproval: true,
+              allowedDomains: ["nordlicht-logistik.example"],
+            },
+          })
+        : route.fulfill({ status: 202, json: { accepted: true } }),
+    );
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/register");
+    const address = "aleksandra.wojciechowska@nordlicht-logistik.example";
+    await page.getByLabel(de("access.login.email")).fill(address);
+    await page.getByRole("button", { name: de("access.signup.send") }).click();
+    await expect(
+      page.getByRole("heading", { name: de("serverAdmin.visitor.sentTitle") }),
+    ).toBeVisible();
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const text = await page.getByText(address, { exact: true }).evaluate((element) => {
+        const at = element.getBoundingClientRect();
+        const line = (element.parentElement as HTMLElement).getBoundingClientRect();
+        return { left: at.left - line.left, right: line.right - at.right };
+      });
+      expect(text.left, `address at ${width} px`).toBeGreaterThanOrEqual(-0.5);
+      expect(text.right, `address at ${width} px`).toBeGreaterThanOrEqual(-0.5);
+      const cut = await page.locator(".access-end__actions > button").evaluateAll((all) =>
+        all.flatMap((button) => {
+          const label = document.createRange();
+          label.selectNodeContents(button);
+          const inner = label.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          return inner.left < box.left || inner.right > box.right || box.right > window.innerWidth
+            ? [button.textContent]
+            : [];
+        }),
+      );
+      expect(cut, `labels at ${width} px`).toEqual([]);
+    }
+  });
+});

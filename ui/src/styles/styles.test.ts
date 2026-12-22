@@ -2057,6 +2057,21 @@ describe("contrast in every theme", () => {
     return (light + 0.05) / (dark + 0.05);
   }
 
+  it("keeps content sizes out of min(), max() and clamp(), which makes a declaration invalid", () => {
+    // `min-width: min(100%, max-content)` is dropped by every browser without a word; a content
+    // size stands alone or in minmax() and fit-content().
+    const inMath =
+      /(?<![\w-])(?:min|max|clamp)\((?:[^()]|\([^()]*\))*(?<![\w-])(?:(?:min|max|fit)-content|auto)(?![\w-])/;
+    expect(inMath.test("min(100%, max-content)")).toBe(true);
+    expect(inMath.test("minmax(min(100%, 10rem), max-content) auto")).toBe(false);
+    const wrong = allRules().flatMap((rule) =>
+      rule.declarations
+        .filter(({ value }) => inMath.test(value))
+        .map(({ property, value }) => `${rule.file}: ${rule.selector} { ${property}: ${value} }`),
+    );
+    expect(wrong).toEqual([]);
+  });
+
   it("defines the scrollbar tokens: thin, a transparent track, the thumb from the text color", () => {
     expect(base.get("--scrollbar-width")).toBe("thin");
     expect(base.get("--scrollbar-track")).toBe("transparent");
