@@ -26,7 +26,7 @@ and nothing was run locally. Proposals never skip, retry, quarantine, loosen or 
 |---|---|---|---|
 | high | 2 | 3 | 3 |
 | medium | 8 | 9 | 8 |
-| low | 5 | 5 | 4 |
+| low | 5 | 5 | 3 |
 
 High = blocks the release check from being trusted, or decides the run time; medium = real cost or
 real gap; low = tidy up.
@@ -192,7 +192,6 @@ All routes but one (`/anmelden/sso-test`) are visited, and a guard test keeps th
 | TF-5 | Whole UI | medium | No guard opens a page as viewer, editor or organization admin; roles appear in about six specs. Wrong buttons and empty frames for people with fewer rights stay unseen. [read] | The page list with an expected result per role (allowed, refused, hidden in the menu), checked with frames and console. Viewer and editor first. | M | open |
 | TF-6 | Whole UI | medium | No page is checked while loading, empty, refused (403) or failing (500); answers are faked in about seven specs. [read] | One spec over all routes: first requests held, then empty, then 403, then 500. Rules: a heading, a plain message, a way on, no console error, no layout shift above the limit when data arrives (P4). | M | open |
 | TF-7 | Server, organization routes | medium | The generic test covers strangers and people without a session, not a member whose role is too weak. That is covered only by hand-written tests; no list shows gaps. [read] | A second generic pass: for each `Access::Org(permission)` route a member without that permission gets 403. Rules checked in the handler get a short table (API-2 of the 0.8.8 plan). | M | open |
-| TF-8 | Server, single endpoints | low | A search for paths without a test left one candidate of 481 routes: `DELETE /orgs/{orgId}/teams/{teamId}/groups/{linkId}` (remove a team's group link). The other 16 first hits are tested. A search by path shows only that a route is called, not that refusals and the audit entry are checked. [read; the candidate needs a second look] | A test for success, refusal and the audit entry. | S | open |
 | TF-9 | Texts on the page | medium | About 25 of the 97 findings are words and numbers. No test reads the rendered text. [read] | Text rules in i18n-routes, both languages: 1 with a plural, raw keys (`maxWindowMs`), a heading in lower case, two spaces, the same sentence twice, two time formats on one page, "on" before a bare time. Report only for the first run, then a known list. | S to M | open |
 | TF-10 | Values on the page | medium | FR-14, 43, 45, 64, 65: the page contradicts itself (next run, "0 installed", "No data" over a line). [read] | A few checks of meaning: header, list and schedule name the same next run; a count equals its rows; a panel with a series has no "No data" chip; a page's entry is current in its menu. | M | open |
 | TF-11 | `ui/e2e/visual` | medium | A picture test finds changes only. The 97 findings were all in approved pictures. The approval of a new picture asks for nobody's look. [read] | Changed baselines appear in the PR side by side, and the review names each screen it looked at. The last run looks at all (below). | S | open |
@@ -200,6 +199,10 @@ All routes but one (`/anmelden/sso-test`) are visited, and a guard test keeps th
 | TF-13 | Firefox and WebKit | low | Only `editor-csp` (5 to 6 tests). [read] | The smoke tests in both on the weekly run (P12). | M | open |
 | TF-14 | Four further themes | low | Papier, Kalzit, Graphit and Nacht only in the kit gallery at 1280 px. FR-11 and FR-86 are of this kind. [read] | Contrast check on all pages in all themes, weekly. | S | open |
 | TF-15 | Security rules in `CLAUDE.md` | low | Tests found for: metadata addresses, own database, public links (rights, neutral answer, D1), snapshots, CORS, registration limits, encrypted backups, AI opt-in, redaction and limits, report recipients, managed resources, the TigerGraph install access. Searched by name, not every rule traced: the order of AI limits and the retention periods were not confirmed. [read] | A table "rule, test" in the security notes with a guard that each named test exists. | S | open |
+
+TF-8 is withdrawn: a search over about 480 routes found 17 without an obvious server test. Of those,
+the ones looked up (sessions, annotations, analysis versions, team group links, updates, held graph
+export) are tested; a path search does not show whether every refusal is covered (TF-7 would).
 
 ### The 97 findings: which rule would have found them
 
@@ -266,7 +269,7 @@ A-1, A-2, A-5 and A-7.
    effect.
 2. TP-2 with TP-3 (visual job apart, one binary), then TF-1 (guards for changed pages) with the
    time gained.
-3. TF-3 (new glitches fail), TF-2 (German everywhere), TF-7 and TF-8 (weak roles, the one endpoint).
+3. TF-3 (new glitches fail), TF-2 (German everywhere), TF-7 (weak roles).
 4. TF-5 and TF-6 (roles; loading, empty, refused, failing), TF-10 (meaning), TF-11.
 5. TR-7 to TR-12 (causes of flaky tests), TR-13, TR-5.
 6. TP-6, TP-8 to TP-10, TP-1 second step, then TP-7.
