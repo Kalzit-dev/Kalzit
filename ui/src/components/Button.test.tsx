@@ -19,6 +19,20 @@ describe("buttonClass", () => {
 });
 
 describe("Button", () => {
+  it("draws an entry of a list with parts of its own, chosen or not", () => {
+    render(
+      <Button variant="entry" aria-pressed>
+        <span>weight</span>
+        <span>19 bis 349</span>
+      </Button>,
+    );
+    const entry = screen.getByRole("button", { pressed: true });
+    expect(entry.className).toBe("button button--entry");
+    // Its parts are cut by the place they stand in, not held to one line as a label.
+    expect(entry.hasAttribute("data-layout")).toBe(false);
+    expect(entry.querySelectorAll("span")).toHaveLength(2);
+  });
+
   it("is a plain button by default, so it never submits a form by accident", () => {
     const submit = vi.fn((event: Event) => event.preventDefault());
     render(

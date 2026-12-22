@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
-import { Menu, MenuHeading } from "../../../components/Menu";
+import { Menu, MenuHeading, MenuItem } from "../../../components/Menu";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
 import { useFloatingMenu } from "../../../shell/useFloatingMenu";
@@ -370,42 +370,46 @@ function HistoryButton({
                   const current = index === history.done - 1;
                   const undone = index >= history.done;
                   return (
-                    <button
+                    <MenuItem
                       key={step.id}
-                      type="button"
-                      role="menuitem"
-                      className="menu__item graph-history__step"
-                      aria-current={current ? "step" : undefined}
-                      data-undone={undone ? "" : undefined}
-                      onClick={() => {
+                      current={current ? "step" : undefined}
+                      onSelect={() => {
                         closeMenu(true);
                         onGoTo(index + 1);
                       }}
                     >
-                      <span className="graph-history__label">{step.label}</span>
-                      <span className="graph-history__when">
-                        {agoText(language, step.at, openedAt)}
-                        {current
-                          ? ` · ${t("graphCanvas.history.current")}`
-                          : undone
-                            ? ` · ${t("graphCanvas.history.undone")}`
-                            : ""}
+                      <span
+                        className="graph-history__step"
+                        data-current={current ? "" : undefined}
+                        data-undone={undone ? "" : undefined}
+                      >
+                        <span className="graph-history__label">{step.label}</span>
+                        <span className="graph-history__when">
+                          {agoText(language, step.at, openedAt)}
+                          {current
+                            ? ` · ${t("graphCanvas.history.current")}`
+                            : undone
+                              ? ` · ${t("graphCanvas.history.undone")}`
+                              : ""}
+                        </span>
                       </span>
-                    </button>
+                    </MenuItem>
                   );
                 })}
-              <button
-                type="button"
-                role="menuitem"
-                className="menu__item graph-history__step"
-                aria-current={history.done === 0 ? "step" : undefined}
-                onClick={() => {
+              <MenuItem
+                current={history.done === 0 ? "step" : undefined}
+                onSelect={() => {
                   closeMenu(true);
                   onGoTo(0);
                 }}
               >
-                <span className="graph-history__label">{t("graphCanvas.history.start")}</span>
-              </button>
+                <span
+                  className="graph-history__step"
+                  data-current={history.done === 0 ? "" : undefined}
+                >
+                  <span className="graph-history__label">{t("graphCanvas.history.start")}</span>
+                </span>
+              </MenuItem>
               <p className="graph-history__note" role="presentation">
                 {t("graphCanvas.history.note")}
               </p>

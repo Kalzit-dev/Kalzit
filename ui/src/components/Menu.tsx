@@ -103,7 +103,21 @@ export function MenuItemContent({
   );
 }
 
-export interface MenuItemProps extends Omit<MenuItemContentProps, "checked"> {
+export interface MenuItemProps extends Omit<MenuItemContentProps, "checked" | "label"> {
+  /** What the item shows: the icon's slot, this label, and the keys or note after it. */
+  label?: ReactNode;
+  /**
+   * Content of its own instead of a label with its slot (a layout with its drawing and what it
+   * does, a step of a history). Without the slot a chosen item carries a quiet tint as well.
+   */
+  children?: ReactNode;
+  /** The item is where things stand now (the step of a history that is shown). */
+  current?: "step" | undefined;
+  /**
+   * The item is reached with Tab: for the chosen item of a menu that keeps controls of its own
+   * under the items, so Tab leads there and back. In every other menu Tab leaves the menu.
+   */
+  tabStop?: boolean | undefined;
   /** `radio` and `checkbox` items carry `checked`; a radio item is one choice out of its group. */
   kind?: "action" | "radio" | "checkbox";
   checked?: boolean | undefined;
@@ -136,6 +150,9 @@ export function MenuItem({
   reason,
   name,
   lang,
+  children,
+  current,
+  tabStop = false,
   ref,
   ...content
 }: MenuItemProps) {
@@ -143,6 +160,8 @@ export function MenuItem({
   const role =
     kind === "radio" ? "menuitemradio" : kind === "checkbox" ? "menuitemcheckbox" : "menuitem";
   const choice = kind !== "action";
+  const own = children !== undefined;
+  const look = menuItemClass({ danger });
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is set only with the roles menuitemradio and menuitemcheckbox, which take it.
     <button
@@ -150,9 +169,10 @@ export function MenuItem({
       type="button"
       role={role}
       // Only the arrow keys move between items; Tab leaves the menu.
-      tabIndex={-1}
-      className={menuItemClass({ danger })}
+      tabIndex={tabStop ? 0 : -1}
+      className={own ? `${look} menu__item--own` : look}
       lang={lang}
+      aria-current={current}
       aria-checked={choice ? checked === true : undefined}
       aria-disabled={off ? true : undefined}
       aria-label={name}
@@ -164,7 +184,15 @@ export function MenuItem({
         }
       }}
     >
-      <MenuItemContent {...content} checked={choice ? checked === true : undefined} />
+      {own ? (
+        children
+      ) : (
+        <MenuItemContent
+          {...content}
+          label={content.label}
+          checked={choice ? checked === true : undefined}
+        />
+      )}
     </button>
   );
 }

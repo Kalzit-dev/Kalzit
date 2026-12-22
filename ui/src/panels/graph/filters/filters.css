@@ -53,8 +53,7 @@
     background: var(--bg-hover);
   }
 
-  .graph-filterbar__chip-open:focus-visible,
-  .graph-filterbar__entry:focus-visible {
+  .graph-filterbar__chip-open:focus-visible {
     outline: var(--focus-outline);
     outline-offset: calc(-1 * var(--focus-ring-offset));
   }
@@ -174,26 +173,7 @@
     font-weight: var(--font-weight-medium);
   }
 
-  .graph-filterbar__entry {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-    min-block-size: var(--size-target-min);
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .graph-filterbar__entry:hover {
-    background: var(--bg-hover);
-  }
-
+  /* An entry's parts (the kit's Button entry): the name is cut, the fact after it stays whole. */
   .graph-filterbar__entry-name,
   .graph-filterbar__card-name {
     overflow: hidden;
@@ -429,7 +409,6 @@
     .graph-filterbar__chip-open,
     .graph-filterbar__chip-remove,
     .graph-filterbar__add,
-    .graph-filterbar__entry,
     .graph-filterbar__value label,
     .graph-filterbar .graph__segment,
     .graph-filterbar .button,

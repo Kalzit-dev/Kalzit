@@ -11,12 +11,11 @@ import {
 import { createPortal } from "react-dom";
 import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
+import { MenuItem, MenuSeparator } from "../../../components/Menu";
 import { placeMenu } from "../../../components/menuPlacement";
 import { isInsideSelectPopup, Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { useEscapeLayer } from "../../../lib/layers";
-import { Keys } from "../../../shortcuts/Keys";
-import { shortcutProps } from "../../../shortcuts/registry";
 import {
   LAYOUT_LANES,
   LAYOUT_MODES,
@@ -255,79 +254,67 @@ export function LayoutMenu(props: LayoutMenuProps) {
                   const unavailable = availability[mode].reason !== null;
                   const checked = mode === settings.mode;
                   return (
-                    <button
+                    <MenuItem
                       key={mode}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={checked}
+                      kind="radio"
+                      checked={checked}
                       // One Tab stop for the rows (the chosen one); arrow keys move between them.
-                      tabIndex={checked ? 0 : -1}
-                      // aria-disabled, not disabled: the row stays in the arrow-key order, so
-                      // its name and why it cannot apply are still read.
-                      aria-disabled={unavailable ? true : undefined}
-                      className="menu__item graph-layouts__row"
-                      onClick={() => {
-                        if (!unavailable && !checked) onChange({ mode });
+                      tabStop={checked}
+                      // It stays in the arrow-key order, so its name and why it cannot apply are
+                      // still read.
+                      disabled={unavailable}
+                      onSelect={() => {
+                        if (!checked) onChange({ mode });
                       }}
                     >
-                      <LayoutGlyph mode={mode} />
-                      <span className="graph-layouts__text">
-                        <span className="graph-layouts__name">
-                          {t(`graphCanvas.layout.${mode}`)}
+                      <span className="graph-layouts__row">
+                        <LayoutGlyph mode={mode} />
+                        <span className="graph-layouts__text">
+                          <span
+                            className="graph-layouts__name"
+                            data-unavailable={unavailable ? "" : undefined}
+                          >
+                            {t(`graphCanvas.layout.${mode}`)}
+                          </span>
+                          <span className="graph-layouts__about">
+                            {layoutAbout(t, number, mode, props)}
+                          </span>
                         </span>
-                        <span className="graph-layouts__about">
-                          {layoutAbout(t, number, mode, props)}
+                        <span className="graph-layouts__check" aria-hidden="true">
+                          {checked ? <Icon name="check" /> : null}
                         </span>
                       </span>
-                      <span className="toolbar-menu__check" aria-hidden="true">
-                        {checked ? <Icon name="check" /> : null}
-                      </span>
-                    </button>
+                    </MenuItem>
                   );
                 })}
                 {onRearrange === null && !(pinned > 0 && onRelease !== null) ? null : (
-                  <hr className="toolbar-menu__separator" />
+                  <MenuSeparator />
                 )}
                 {onRearrange === null ? null : (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    className="menu__item"
-                    {...shortcutProps("graph.rearrange")}
-                    onClick={() => {
+                  <MenuItem
+                    icon="refresh"
+                    label={t("graphCanvas.layout.rearrange")}
+                    shortcut="graph.rearrange"
+                    onSelect={() => {
                       close(true);
                       onRearrange();
                     }}
-                  >
-                    <Icon name="refresh" />
-                    <span className="toolbar-menu__label">{t("graphCanvas.layout.rearrange")}</span>
-                    <Keys id="graph.rearrange" className="toolbar-menu__key" />
-                  </button>
+                  />
                 )}
                 {pinned > 0 && onRelease !== null ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    className="menu__item"
-                    onClick={() => {
+                  <MenuItem
+                    icon="pin"
+                    label={t(
+                      pinned === 1
+                        ? "graphCanvas.layout.release.one"
+                        : "graphCanvas.layout.release.other",
+                      { count: number.format(pinned) },
+                    )}
+                    onSelect={() => {
                       close(true);
                       onRelease();
                     }}
-                  >
-                    <Icon name="pin" />
-                    <span className="toolbar-menu__label">
-                      {t(
-                        pinned === 1
-                          ? "graphCanvas.layout.release.one"
-                          : "graphCanvas.layout.release.other",
-                        {
-                          count: number.format(pinned),
-                        },
-                      )}
-                    </span>
-                  </button>
+                  />
                 ) : null}
               </div>
               <LayoutOptions {...props} />

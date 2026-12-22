@@ -605,18 +605,17 @@ function AddFilter({
           <section key={key} className="graph-filterbar__group" aria-label={group.title}>
             <h3 className="graph-filterbar__group-title">{group.title}</h3>
             {group.entries.map((entry) => (
-              <button
+              <Button
                 key={entry.key}
-                type="button"
+                variant="entry"
                 data-entry=""
-                className="graph-filterbar__entry"
                 onClick={() => onPick(entry)}
               >
                 <span className="graph-filterbar__entry-name">
                   {propertyName(t, entry.property)}
                 </span>
                 <span className="graph-filterbar__entry-kind">{entryText(t, format, entry)}</span>
-              </button>
+              </Button>
             ))}
           </section>
         ))}

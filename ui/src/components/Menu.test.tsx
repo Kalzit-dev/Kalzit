@@ -44,6 +44,30 @@ describe("Menu", () => {
     expect(second?.querySelector(".toolbar-menu__check svg")).toBeNull();
   });
 
+  it("shows content of its own instead of the slot and the label", () => {
+    const select = vi.fn();
+    render(
+      <Menu label="Layout">
+        <MenuItem kind="radio" checked tabStop onSelect={select}>
+          <span>Kräfte</span>
+        </MenuItem>
+        <MenuItem current="step" onSelect={select}>
+          <span>Ausgeblendet: Anna</span>
+        </MenuItem>
+      </Menu>,
+    );
+    const chosen = screen.getByRole("menuitemradio", { name: "Kräfte" });
+    expect(chosen.querySelector(".toolbar-menu__check")).toBeNull();
+    expect(chosen.className).toBe("menu__item menu__item--own");
+    expect(chosen.tabIndex).toBe(0);
+    expect(chosen.hasAttribute("aria-current")).toBe(false);
+    const step = screen.getByRole("menuitem", { name: "Ausgeblendet: Anna" });
+    expect(step.getAttribute("aria-current")).toBe("step");
+    expect(step.tabIndex).toBe(-1);
+    fireEvent.click(step);
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+
   it("checks radio and checkbox items, in their group", () => {
     render(
       <Menu label="Darstellung">

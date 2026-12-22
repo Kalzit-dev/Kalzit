@@ -347,3 +347,42 @@ export function Layout() {
     </Group>
   );
 }
+
+/** Entries of a list in a popover, and menu items with content of their own. */
+export function Entries() {
+  const g = useGalleryText();
+  return (
+    <Group id="kit-entries" title={g("kitGallery.entries")}>
+      <Case name="Button: entry, chosen, disabled">
+        <div className="kit-gallery__fill">
+          <Button variant="entry" block>
+            <span>{g("kitGallery.production")}</span>
+            <span>3</span>
+          </Button>
+          <Button variant="entry" block aria-pressed>
+            <span>{g("kitGallery.staging")}</span>
+            <span>12</span>
+          </Button>
+          <Button variant="entry" block disabled>
+            <span>{g("kitGallery.archived")}</span>
+          </Button>
+        </div>
+      </Case>
+      <Case name="MenuItem: content of its own, chosen, current">
+        <div className="kit-gallery__menu-room">
+          <Menu className="menu--inline" label={g("kitGallery.look")}>
+            <MenuItem kind="radio" checked tabStop onSelect={() => undefined}>
+              <span>{g("kitGallery.light")}</span>
+            </MenuItem>
+            <MenuItem kind="radio" checked={false} onSelect={() => undefined}>
+              <span>{g("kitGallery.dark")}</span>
+            </MenuItem>
+            <MenuItem current="step" onSelect={() => undefined}>
+              <span>{g("kitGallery.profile")}</span>
+            </MenuItem>
+          </Menu>
+        </div>
+      </Case>
+    </Group>
+  );
+}

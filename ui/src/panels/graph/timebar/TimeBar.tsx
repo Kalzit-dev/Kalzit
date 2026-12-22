@@ -1435,11 +1435,10 @@ function SourceMenu({
     };
     const pressed = sourceKey(source) === activeKey;
     return (
-      <button
+      <Button
         key={e.key}
-        type="button"
+        variant="entry"
         data-entry=""
-        className="graph-filterbar__entry"
         aria-pressed={pressed}
         onClick={() => onPick(source)}
       >
@@ -1450,13 +1449,13 @@ function SourceMenu({
             total: number.format(e.inScope),
           })}
         </span>
-      </button>
+      </Button>
     );
   };
   const ownTargetEntries =
     own === null ? [] : entries.filter((e) => e.key.startsWith(`${own.target}|`));
   return (
-    <div className="graph-filterbar__add-list graph-timebar__menu">
+    <div className="graph-filterbar__add-list">
       <div className="graph-filterbar__groups graph-timebar__groups">
         {(["edge", "node"] as const).map((kind) => {
           const list = entries.filter((e) => e.target.kind === kind);
@@ -1476,22 +1475,20 @@ function SourceMenu({
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.life")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.life")}</h3>
           {lives.map((life) => (
-            <button
+            <Button
               key={sourceKey(life)}
-              type="button"
+              variant="entry"
               data-entry=""
-              className="graph-filterbar__entry"
               aria-pressed={sourceKey(life) === activeKey}
               onClick={() => onPick(life)}
             >
               <span className="graph-filterbar__entry-name">{sourceName(t, life)}</span>
-            </button>
+            </Button>
           ))}
           {own === null ? (
-            <button
-              type="button"
+            <Button
+              variant="entry"
               data-entry=""
-              className="graph-filterbar__entry"
               disabled={targets.length === 0}
               onClick={() => {
                 const first = targets[0];
@@ -1502,7 +1499,7 @@ function SourceMenu({
               <span className="graph-filterbar__entry-kind">
                 {t("graphCanvas.time.ownLifeHint")}
               </span>
-            </button>
+            </Button>
           ) : (
             <OwnLifetime
               targets={targets}
@@ -1516,10 +1513,10 @@ function SourceMenu({
         </section>
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.readAs")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.readAs")}</h3>
-          <button type="button" data-entry="" className="graph-filterbar__entry" onClick={onReadAs}>
+          <Button variant="entry" data-entry="" onClick={onReadAs}>
             <span className="graph-filterbar__entry-name">{t("graphCanvas.time.readAs")}</span>
             <span className="graph-filterbar__entry-kind">{t("graphCanvas.time.readAsHint")}</span>
-          </button>
+          </Button>
         </section>
         {bar.sources.length > 1 ? (
           <section
@@ -1559,11 +1556,10 @@ function SourceMenu({
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.step")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.step")}</h3>
           {STEP_CHOICES.map((step) => (
-            <button
+            <Button
               key={step}
-              type="button"
+              variant="entry"
               data-entry=""
-              className="graph-filterbar__entry"
               aria-pressed={bar.step === step}
               onClick={() => onStep(step)}
             >
@@ -1572,7 +1568,7 @@ function SourceMenu({
                   ? t("graphCanvas.time.unitAuto", { unit: t(`graphCanvas.time.unit.${unit}`) })
                   : t(`graphCanvas.time.unit.${step}`)}
               </span>
-            </button>
+            </Button>
           ))}
           <p className="graph-filterbar__note">{t("graphCanvas.time.stepNote")}</p>
         </section>

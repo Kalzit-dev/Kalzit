@@ -11,6 +11,9 @@ import { Icon, type IconName } from "./Icon";
  * - `link`: reads as a link inside running text or a notice ("Warum?", "Rückgängig").
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
+ * - `entry`: one entry of a list in a popover (a property to filter by, a time source): as wide as
+ *   the list, its name at the start and a quieter fact at the end; chosen (`aria-pressed`) it has a
+ *   quiet fill and a stronger weight.
  */
 export type ButtonVariant =
   | "primary"
@@ -19,7 +22,8 @@ export type ButtonVariant =
   | "danger"
   | "ghost-danger"
   | "link"
-  | "bar";
+  | "bar"
+  | "entry";
 
 export type ButtonSize = "medium" | "small";
 
@@ -121,8 +125,9 @@ export function Button({
       ref={ref}
       type={type}
       className={buttonClass({ variant, size, block, className })}
-      // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
-      data-layout="one-line"
+      // The label stays on one line and inside the button (e2e/support/layout-rules.ts). An entry
+      // holds parts of its own, and the place decides how a long name is cut.
+      data-layout={variant === "entry" ? undefined : "one-line"}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {

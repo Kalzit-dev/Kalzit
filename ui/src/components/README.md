@@ -48,6 +48,11 @@ page says when to use which.
 | Actions on a right click or long press | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                | an own `onContextMenu`                  |
 | A menu's entries                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                   | hand-built `menu__item` rows            |
 
+`Button variant="entry"` is one entry of a list in a popover (a property to filter by, a time
+source): the name at the start, a quieter fact at the end, `aria-pressed` for the chosen one. A
+`MenuItem` with children draws content of its own instead of a label with its icon slot (`current`
+marks a step of a history).
+
 ### Choices and input
 
 | Need                                                              | Use                                                                                            | Not                                                  |

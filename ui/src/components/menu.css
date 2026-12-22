@@ -125,6 +125,11 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  /* An item with content of its own has no slot for the check: chosen, it is tinted as well. */
+  .menu__item--own[aria-checked="true"] {
+    background: var(--bg-hover);
+  }
+
   /* The slot before an item's label: its icon, the check of a chosen item, or nothing. */
   .toolbar-menu__check {
     display: inline-flex;

@@ -29,10 +29,4 @@
   .graph-export__segmented {
     justify-self: start;
   }
-
-  .graph-export__segmented .graph__segment[aria-checked="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
-  }
 }
