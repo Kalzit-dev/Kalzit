@@ -93,6 +93,17 @@ describe("ColorInput", () => {
     expect(hex().hasAttribute("aria-invalid")).toBe(false);
   });
 
+  it("shows none again when a typed-over color comes back and goes, as undo and redo do", () => {
+    const { rerender } = render(<Color value="#aabbcc" />);
+    fireEvent.change(hex(), { target: { value: "" } });
+    rerender(<Color value={null} />);
+    rerender(<Color value="#aabbcc" />);
+    expect(hex().value).toBe("#aabbcc");
+    rerender(<Color value={null} />);
+    expect(hex().value).toBe("#");
+    expect(picker().value).toBe("#000000");
+  });
+
   it("tells an emptied field from a wrong text", () => {
     const onChange = vi.fn();
     render(<Color onChange={onChange} />);
