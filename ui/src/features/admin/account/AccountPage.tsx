@@ -8,6 +8,7 @@ import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { Input } from "../../../components/Field";
 import { List, Row, useRowKeys } from "../../../components/List";
 import { TextField } from "../../../components/TextField";
@@ -34,7 +35,6 @@ import {
   updateMyName,
 } from "../api";
 import { membershipRoleLabel, PERMISSION_GROUPS, PERMISSION_TEXT } from "../catalog";
-import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -409,7 +409,7 @@ function SessionsSection() {
         confirmLabel={t("admin.account.revokeOthersConfirm")}
         busy={revokeOthers.isPending}
         error={revokeOthers.error === null ? null : errorText(t, revokeOthers.error)}
-        onClose={() => setConfirming(false)}
+        onCancel={() => setConfirming(false)}
         onConfirm={() => revokeOthers.mutate()}
       >
         {t("admin.account.revokeOthersText")}
@@ -488,7 +488,7 @@ function OrganizationsSection() {
         confirmLabel={t("admin.account.orgLeaveConfirm")}
         busy={leave.isPending}
         error={leaveError}
-        onClose={() => setLeaving(null)}
+        onCancel={() => setLeaving(null)}
         onConfirm={() => {
           if (leaving !== null) {
             leave.mutate(leaving);

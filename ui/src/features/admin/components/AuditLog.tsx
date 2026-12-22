@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { Field } from "../../../components/Field";
+import { List, Row } from "../../../components/List";
 import { useI18n } from "../../../i18n/i18n";
 import type { DateLocale } from "../../../lib/regionalFormat";
 import { type AuditEvent, type AuditFilter, adminKeys, listAudit } from "../api";
@@ -110,10 +111,7 @@ export function AuditLog({
       {/* biome-ignore lint/a11y/useSemanticElements: jsdom, which the tests run in, does not know the search element yet; the role gives the same landmark. */}
       <div role="search" className="admin-filters" aria-label={t("admin.audit.filters")}>
         {actors === undefined ? null : (
-          <div className="field">
-            <label className="field__label" htmlFor={ids.actor}>
-              {t("admin.audit.actor")}
-            </label>
+          <Field id={ids.actor} label={t("admin.audit.actor")}>
             <PagedSelect
               id={ids.actor}
               value={input.actor}
@@ -121,13 +119,10 @@ export function AuditLog({
               anyLabel={t("admin.audit.anyone")}
               {...actors}
             />
-          </div>
+          </Field>
         )}
         {orgs === undefined ? null : (
-          <div className="field">
-            <label className="field__label" htmlFor={ids.org}>
-              {t("admin.serverAudit.orgFilter")}
-            </label>
+          <Field id={ids.org} label={t("admin.serverAudit.orgFilter")}>
             <PagedSelect
               id={ids.org}
               value={input.orgId}
@@ -135,13 +130,10 @@ export function AuditLog({
               anyLabel={t("admin.serverAudit.anyOrg")}
               {...orgs}
             />
-          </div>
+          </Field>
         )}
-        <div className="field">
-          <label className="field__label" htmlFor={ids.action}>
-            {t("admin.audit.action")}
-          </label>
-          <Select id={ids.action} value={input.action} onChange={(next) => change("action", next)}>
+        <Field id={ids.action} label={t("admin.audit.action")}>
+          <Select value={input.action} onChange={(next) => change("action", next)}>
             <option value="">{t("admin.audit.anyAction")}</option>
             <optgroup label={t("admin.audit.areas")}>
               {Object.entries(AUDIT_AREAS).map(([prefix, label]) => (
@@ -158,7 +150,7 @@ export function AuditLog({
               ))}
             </optgroup>
           </Select>
-        </div>
+        </Field>
         {/* What server admins did here without being members (RG-4). */}
         <Field id={ids.via} label={t("admin.audit.via")}>
           <Select value={input.via} onChange={(next) => change("via", next)}>
@@ -189,9 +181,9 @@ export function AuditLog({
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
       ) : (
-        <ul className="admin-list" aria-label={t("admin.audit.events")} {...keys.listProps}>
+        <List label={t("admin.audit.events")} {...keys.listProps}>
           {events.map((event, index) => (
-            <li key={event.id} className="admin-row admin-row--audit" {...keys.rowProps(index)}>
+            <Row key={event.id} {...keys.rowProps(index)}>
               <AuditRow
                 event={event}
                 orgName={
@@ -201,9 +193,9 @@ export function AuditLog({
                 }
                 dateLocale={dateLocale}
               />
-            </li>
+            </Row>
           ))}
-        </ul>
+        </List>
       )}
 
       <div className="admin-pager">

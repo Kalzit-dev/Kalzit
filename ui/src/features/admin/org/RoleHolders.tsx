@@ -4,6 +4,7 @@ import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Card, CardBody } from "../../../components/Card";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { List, Row } from "../../../components/List";
@@ -19,12 +20,12 @@ import {
   updateServiceAccount,
 } from "../api";
 import { holdsAll, roleLabel } from "../catalog";
-import { ConfirmDialog } from "../components/Dialog";
 import { Notice, useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import { MEMBER_ERRORS, TEAM_ERRORS } from "../errorTexts";
 import type { AdminAccess } from "../sections";
+import "../admin.css";
 
 type Kind = "member" | "team" | "serviceAccount";
 
@@ -216,7 +217,7 @@ export function RoleHolders({
         title={t("admin.roles.holders.moveTitle", { count: chosen.length })}
         confirmLabel={t("admin.roles.holders.moveConfirm")}
         busy={move.isPending}
-        onClose={() => setMoving(false)}
+        onCancel={() => setMoving(false)}
         onConfirm={() => {
           if (target !== "" && !move.isPending) {
             move.mutate({ holders: chosen, to: target });

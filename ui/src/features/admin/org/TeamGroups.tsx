@@ -4,6 +4,7 @@ import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Card, CardBody } from "../../../components/Card";
+import { Dialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
@@ -19,12 +20,12 @@ import {
   type TeamGroups,
   unlinkTeamGroup,
 } from "../api";
-import { Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import type { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
+import "../admin.css";
 
 /**
  * "Gruppen aus der Anmeldung" (board Access084, frame 11; D7): the groups of the providers a

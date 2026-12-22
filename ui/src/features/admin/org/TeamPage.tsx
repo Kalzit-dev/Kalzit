@@ -6,6 +6,7 @@ import { Badge, BadgeItem, BadgeList } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Card, CardBody, CardGrid } from "../../../components/Card";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
@@ -30,7 +31,6 @@ import {
   type TeamRole,
 } from "../api";
 import { isBuiltInRole, roleLabel } from "../catalog";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -43,6 +43,7 @@ import { type AdminTo, allowedWhen, useAdminAccess } from "../sections";
 import { groupsText, holdsRole, useRoles } from "./shared";
 import { TeamGroupsCard } from "./TeamGroups";
 import { TeamSettingsCard } from "./TeamSettings";
+import "../admin.css";
 
 const TEAM_ROLE_TEXT = {
   member: "admin.teams.teamRole.member",
@@ -525,7 +526,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
         confirmLabel={t("admin.common.remove")}
         busy={remove.isPending}
         error={remove.error === null ? null : removeErrorText(t, remove.error)}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (removing !== null) {
             remove.mutate(removing);
