@@ -2,7 +2,7 @@ import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-route
 import { useEffect, useState } from "react";
 import { isApiError } from "../api/client";
 import { AccessEnd, AccessLayout } from "../auth/AccessLayout";
-import { Button } from "../components/Button";
+import { Button, buttonClass } from "../components/Button";
 import { useI18n } from "../i18n/i18n";
 import { hasUnsavedChanges, isStaleBuildError, reloadForNewBuild } from "../lib/staleBuild";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -21,7 +21,7 @@ export function NotFoundPage() {
         title={t("notFound.title")}
         text={t("notFound.text")}
         action={
-          <Link to="/" className="button button--secondary button--block">
+          <Link to="/" className={buttonClass({ block: true })}>
             {t("notFound.home")}
           </Link>
         }
@@ -99,9 +99,9 @@ function FailedPage({ error, reset }: ErrorComponentProps) {
           title={t("errorPage.title")}
           text={message}
           action={
-            <button type="button" className="button button--primary button--block" onClick={retry}>
+            <Button variant="primary" block onClick={retry}>
               {t("common.retry")}
-            </button>
+            </Button>
           }
         />
       </div>
