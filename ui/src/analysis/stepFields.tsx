@@ -1,6 +1,6 @@
 import type { Field } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
-import { Field as FormField, FieldLabel, Input } from "../components/Field";
+import { FieldLabel, Field as FormField, Input } from "../components/Field";
 import { Select } from "../components/Select";
 import { TextField } from "../components/TextField";
 import "../features/dashboards/ui/shared.css";

@@ -3,10 +3,10 @@ import type { Field, Frame, GraphSet, RanIn } from "../api/generated/shapes";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import {
-  Field as FormField,
   FieldError,
   FieldHint,
   FieldLabel,
+  Field as FormField,
   Input,
   Textarea,
 } from "../components/Field";
@@ -79,7 +79,6 @@ import type { TraceStepFormProps } from "./TraceStepForm";
 import { TRACE_STEP_OUT, TRACE_STEP_TYPES } from "./traceSteps";
 import "../features/dashboards/ui/shared.css";
 import "./analysis.css";
-import { Icon } from "../components/Icon";
 import { Checks, Choice, FieldChoice, NumberField, Text, withCurrent } from "./stepFields";
 import { aggLabel, isTableFormStep, TableStepForm } from "./TableStepForms";
 
@@ -2173,9 +2172,7 @@ function PreviewTable({ frame, dateLocale }: { frame: Frame; dateLocale: DateLoc
           ))}
         </tbody>
       </table>
-      {rows > shown ? (
-        <Hint>{t("analysis.preview.rows", { shown, rows })}</Hint>
-      ) : null}
+      {rows > shown ? <Hint>{t("analysis.preview.rows", { shown, rows })}</Hint> : null}
     </div>
   );
 }
