@@ -185,6 +185,11 @@ export class PageLog {
     page.on("close", () => note("closed"));
   }
 
+  /** Whether the browser opened anything here: a document that came, or failed on the way. */
+  get began(): boolean {
+    return this.events.length > 0;
+  }
+
   /** The page as it stands, when it still draws; answers whether there is a picture. */
   shoot(path: string): Promise<boolean> {
     const taken = this.page.screenshot({ path, type: "jpeg", quality: 60, timeout: DESCRIBE_MS });
@@ -278,13 +283,22 @@ export async function notOpened(
 }
 
 /**
- * Looks at a page, and once more when it hung or did not open: told either way, but only a page
- * that did not open twice was not looked at.
+ * How often WebKit may lose a page before it counts as not looked at. On Linux it now and then
+ * never begins with a document whose request the server answered, also with a bare server without
+ * any Kalzit code (docs/quality/ui/glitch-triage-089.md, SW-16), about one view in fifty.
  */
-export async function lookTwice(
+const WEBKIT_LOOKS = 5;
+
+/**
+ * Looks at a page, and once more when it hung or did not open: told either way, but only a page
+ * that did not open twice was not looked at. `began` says whether the browser began with the
+ * page at all; one that WebKit lost before that is looked at a few times more.
+ */
+export async function lookAgain(
   look: () => Promise<PageResult>,
   hung: (error: unknown) => Promise<PageResult>,
   clear: () => Promise<void>,
+  began: () => boolean,
 ): Promise<PageResult> {
   const once = async (): Promise<{ result: PageResult; opened: boolean }> => {
     try {
@@ -293,14 +307,19 @@ export async function lookTwice(
       return { result: await hung(error), opened: false };
     }
   };
-  const { result, opened } = await once();
-  if (opened) return result;
-  await clear();
-  const second = await once();
-  for (const one of result.findings) {
-    second.result.findings.push({ ...one, severity: "off", kind: `${one.kind}, at first` });
+  const before: Finding[] = [];
+  for (let looks = 1; ; looks += 1) {
+    const { result, opened } = await once();
+    const lost = SWEEP_MODE.browser === "webkit" && !began();
+    if (opened || looks >= (lost ? WEBKIT_LOOKS : 2)) {
+      result.findings.push(...before);
+      return result;
+    }
+    for (const one of result.findings) {
+      before.push({ ...one, severity: "off", kind: `${one.kind}, at first` });
+    }
+    await clear();
   }
-  return second.result;
 }
 
 /** A line the page wrote to the console. */

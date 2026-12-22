@@ -196,7 +196,9 @@ nothing and gates nothing, and a finding fails no job.
 
 **Green means that everything below was looked at.** Each browser's report job fails, and names it
 under "Not looked at" at the top of `summary.md`, on: a page without a result; one that did not open
-twice (each gets a second look; the report says what it waited for), ended at another address or
+twice (each gets a second look, and up to five in WebKit when the browser never began with the
+page, a fault of WebKit on Linux: SW-16 in `docs/quality/ui/glitch-triage-089.md`; the report says
+what it waited for), ended at another address or
 showed an error page instead; a check that did not run; a named state or a menu that did not open;
 a route of the router nobody reached. What an engine cannot do is in `support/sweep-limits.ts` with
 its reason and printed below that list; it may only shrink, and an entry that no longer holds fails

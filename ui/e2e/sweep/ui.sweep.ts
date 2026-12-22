@@ -44,7 +44,7 @@ import {
   consoleFinding,
   errorShown,
   fileName,
-  lookTwice,
+  lookAgain,
   notOpened,
   PAGE_LIMIT_MS,
   PageLog,
@@ -173,7 +173,7 @@ async function visit(
     at("axe ran");
     findings.push(...(AXE_RUNS ? await seriousViolations(page) : []).map(axeFinding));
   } catch (error) {
-    // A page that did not come to its state is looked at once more (`lookTwice`).
+    // A page that did not come to its state is looked at once more (`lookAgain`).
     if (!reached) throw error;
     miss("the checks did not run", error);
   }
@@ -298,7 +298,12 @@ for (const variant of VARIANTS) {
             shot: `shots/${variantName(variant)}/${fileName(sweepPage.name)}.jpg`,
             ms: Date.now() - from,
           });
-        const result = await lookTwice(look, hung, () => closePages(where));
+        const result = await lookAgain(
+          look,
+          hung,
+          () => closePages(where),
+          () => log?.began === true,
+        );
         await closePages(where);
         // What the pages wrote to the console, with the page that wrote it.
         for (const line of await consoleGuard.drain()) {

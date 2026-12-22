@@ -14,7 +14,7 @@ import {
   closePages,
   consoleFinding,
   fileName,
-  lookTwice,
+  lookAgain,
   notOpened,
   PAGE_LIMIT_MS,
   PageLog,
@@ -246,7 +246,7 @@ async function walk(
       }
       await closePages(context);
     };
-    const result = await lookTwice(open, failed, clear);
+    const result = await lookAgain(open, failed, clear, () => log?.began === true);
     await clear();
     for (const line of await drain()) {
       // The browser logs the answers the walk gives on purpose; anything else is the page's.
