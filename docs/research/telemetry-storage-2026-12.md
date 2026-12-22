@@ -27,7 +27,7 @@ von der Empfehlung abweicht, ist das vermerkt; Abschnitt 7 (Phasen) ist danach a
 |---|---|---|
 | D1 | Mitgelieferter Speicher aus Fremd-Programmen, aus per Standard, keine eigene Engine, auf Windows, Linux **und** Docker. Unter Windows und Linux startet und überwacht Kalzit die Programme selbst. In Docker ist der Standard ein Compose-Aufbau mit den offiziellen Victoria-Containern neben `deploy/docker/compose.*.yaml`; zusätzlich gibt es eine Ein-Container-Variante, in der die Programme im Kalzit-Image liegen und von Kalzit überwacht werden. | wie empfohlen, um Docker erweitert |
 | D2 | VictoriaMetrics, VictoriaLogs, VictoriaTraces | wie empfohlen |
-| D3 | Phase 0 in 0.9.x: VictoriaLogs und VictoriaTraces als lesende Quellen | wie empfohlen |
+| D3 | Phase 0 in 0.10 (verschoben von 0.9.x am 22.12.2026): VictoriaLogs und VictoriaTraces als lesende Quellen | wie empfohlen |
 | D4 | Alle drei Signale gleichzeitig: Metriken, Logs, Traces | **abweichend** (Empfehlung war Traces und Logs zuerst) |
 | D5 | Phasen 1 und 2 als Teil von M11, neben dem eingebauten Datei-Speicher; kein M12 | **abweichend** (Empfehlung war M12) |
 | D6 | Strukturierte OTel-Logs als `documents`, reine Textzeilen als `frame`, Umwandlung als sichtbarer Schritt | wie empfohlen |
@@ -80,7 +80,7 @@ Begründung in drei Sätzen:
   und Traces je ein einzelnes Programm unter Apache-2.0 mit offiziellen Windows-Builds liefert;
   ClickHouse-basierte Stacks (SigNoz, Uptrace, HyperDX/ClickStack) scheitern an Windows.
 
-Weg nach der Entscheidung (Abschnitte 0 und 7): Phase 0 in 0.9.x (VictoriaLogs- und
+Weg nach der Entscheidung (Abschnitte 0 und 7): Phase 0 in 0.10, Stand 22.12.2026 (VictoriaLogs- und
 VictoriaTraces-Lesen), Phase 1 OTLP-Eingang für alle drei Signale, Phase 2 mitgelieferte Speicher
 auf Windows, Linux und Docker; Phase 1 und 2 als Teil von M11. (Ursprünglich empfohlen war ein
 neuer Meilenstein M12 und Traces und Logs vor Metriken.)
@@ -329,7 +329,7 @@ D4, Phasen 1 und 2 in M11 nach D5, Docker nach D1):
 
 | Phase | Inhalt | Aufwand (Einschätzung) | Meilenstein |
 |---|---|---|---|
-| 0 | Lesen: neue Quelle VictoriaLogs (LogsQL; strukturierte Logs als `documents`, reine Textzeilen als `frame`, Umwandlung als sichtbarer Schritt nach D6); neue Art oder Prüfung der Jaeger-Quelle für VictoriaTraces (Form `trace`); VictoriaMetrics liest die Prometheus-Quelle schon; Doku "empfohlener Begleit-Stack" | 0,5-1 PM | 0.9.x (D3) |
+| 0 | Lesen: neue Quelle VictoriaLogs (LogsQL; strukturierte Logs als `documents`, reine Textzeilen als `frame`, Umwandlung als sichtbarer Schritt nach D6); neue Art oder Prüfung der Jaeger-Quelle für VictoriaTraces (Form `trace`); VictoriaMetrics liest die Prometheus-Quelle schon; Doku "empfohlener Begleit-Stack" | 0,5-1 PM | 0.10 (D3, Stand 22.12.2026) |
 | 1 | OTLP-Eingang für Metriken, Logs und Traces gleichzeitig (HTTP zuerst, gRPC danach) mit Token je Org im Geheimnisspeicher, Grenzen, Schwärzung, Audit; Weiterleitung an konfigurierte OTLP-Ziele je Signal; Verwaltung > Telemetrie-Eingang; Board vorher | 2-3 PM | M11 |
 | 2 | Mitgelieferte Speicher, alle drei gleichzeitig: Windows (MSI-Option) und Linux (Paket) mit Kindprozessen unter Kalzits Überwachung; Docker als Compose-Aufbau mit den offiziellen Victoria-Images (Standard) und als Ein-Container-Variante mit den Programmen im Kalzit-Image; Org-Trennung auch für Metriken (F2); Aufbewahrung und Plattengrenze je Server und Org; eingebaute Datenquelle "Kalzit-Telemetrie" je Org; Statusseite; Upgrades mit Kalzit-Versionen; Doku zur Plattenverschlüsselung (D7) | 4-6 PM | M11 |
 | 3 (offen) | Profile (Pyroscope-artig) bräuchten eine fünfte Form und ein Flamegraph-Panel; D8 offen, Empfehlung: nicht jetzt, nur bei Nachfrage | nicht geschätzt | offen |

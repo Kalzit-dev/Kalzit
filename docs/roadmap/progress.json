@@ -30,7 +30,7 @@
         { "id": "0.8.6", "title": "Fix and polish of the whole UI", "done": true },
         { "id": "0.8.7", "title": "Network profiles, scale and speed for graphs", "done": true },
         { "id": "0.8.8", "title": "Graph alert measures, Account and Administration, About, Jira speed", "done": true },
-        { "id": "0.8.9+", "title": "UI kit and fixes (0.8.9), AI for graphs (0.9), Explore and variables, dashboard tabs, forecast and outliers, MCP server, performance, M6 follow-ups", "done": false }
+        { "id": "0.8.9+", "title": "UI kit and fixes (0.8.9), bugs, speed, data source tests, UI kit everywhere and four features (0.9), AI for graphs (0.10), Explore and variables, dashboard tabs, forecast and outliers, MCP server, performance, M6 follow-ups", "done": false }
       ]
     },
     { "id": "M9", "name": "Plugin store", "status": "planned" },
