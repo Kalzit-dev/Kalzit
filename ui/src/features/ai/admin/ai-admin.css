@@ -321,13 +321,13 @@
     }
   }
 
-  @container settings-main (width < 58rem) {
+  @container settings-main (width < 60rem) {
     .ai-table__url {
       display: none;
     }
   }
 
-  @container settings-main (width < 44rem) {
+  @container settings-main (width < 46rem) {
     .ai-table__kind {
       display: none;
     }

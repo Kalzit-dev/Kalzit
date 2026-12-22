@@ -26,12 +26,12 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 | UI kit | 15 | 0 | 15 | 0 | - | - | - |
 | Performance | 14 | 14 | 0 | 0 | 4 | 5 | 5 |
 | Reliability | 6 | 6 | 0 | 0 | 0 | 3 | 3 |
-| UI | 83 | 76 | 7 | 0 | 5 | 25 | 53 |
+| UI | 84 | 77 | 7 | 0 | 5 | 25 | 54 |
 | Server and data sources | 10 | 9 | 0 | 0 | 0 | 3 | 7 |
 | Tests and CI | 76 | 75 | 1 | 0 | 8 | 38 | 30 |
 | Dependencies | 11 | 11 | 0 | 0 | 0 | 2 | 9 |
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
-| Total | 219 | 191 | 23 | 4 | 17 | 76 | 107 |
+| Total | 220 | 192 | 23 | 4 | 17 | 76 | 108 |
 
 The counts are from the day of the list. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
 TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
@@ -211,6 +211,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | RP-3 | same | Phones: the server's sign-in and AI provider tables scroll sideways; with M-4 | low | M | yes | 0.9.0 |
 | RP-4 | same | Other limits set in steps of 1024 are still written in steps of 1000 (update package, plugin memory) | low | S | yes | 0.9.0 |
 | RP-5 | same | Lists still empty in the guard seed: group mappings, directory sync, invitations, AI providers of an organization; fill them as in `ui/e2e/support/filled-lists.ts` | low | M | yes | 0.9.0 |
+| RP-6 | same | German: the three buttons in the side panel of a data source take two lines | low | S | yes | 0.9.0 |
 
 ## Server and data sources
 
