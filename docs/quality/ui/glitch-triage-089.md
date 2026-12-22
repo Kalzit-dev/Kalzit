@@ -65,41 +65,53 @@ of them writes anything twice.
 ## What the UI sweep found besides
 
 The sweep on GitHub (`ui/e2e/README.md`, "The UI sweep on GitHub") opened every page in German and
-English in Chromium, Firefox and WebKit (run 50964391601 at `e8f29a2ea`). What it found and no
+English in Chromium, Firefox and WebKit (runs 50964391601 at `e8f29a2ea` and 51043612802 at
+`022536c13`). What it found and no
 list above or `final-run-089.md` names, worst first. Counted once per fault, not per page.
 
 | Id | Page | Engine | What | Sev. | Proposed fix | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SW-1 | /admin/org/audit, /admin/server/audit, phone | all | "Pick a date on a calendar" makes the page a million pixels wide (999,682 px in Chromium and WebKit, 17,895,338 px in Firefox); the days lie outside the screen | high | `dateField.css`: the popover is `max-content` wide and the calendar's table `100%`; give the popover a width | `glitch-rules`, 360 px | being fixed on `fix/ui-sweep-findings-089` |
-| SW-2 | /alerting/policies, /alerting/policies/new, /alerting/policies/:id | all | When the alerting status fails or is refused, the page loads for ever: no error, no retry | high | `PolicyEditorPage.tsx`, `PoliciesPage.tsx`: the policies wait for `status`; show the status' own error | answers failing and refused | being fixed on `fix/ui-sweep-findings-089` |
-| SW-3 | /reports/:id/preview | WebKit, Safari | The frame of the PDF stays empty: "Refused to load blob: … frame-ancestors". "Open" and "Download" stand in the card beside it, but nothing says that the preview is missing | medium | WebKit applies the page's own `frame-ancestors 'none'` to the blob the page made. Best: serve the PDF from an address of its own with `frame-ancestors 'self'`; Safari then opens it in the frame. Else the page can notice it, see "SW-3 in Safari" below | probe in Safari 27.2 and WebKit on macOS, run 51012871335 | open, confirmed in Safari |
-| SW-4 | /admin/server/updates | all | "Loading…" stays above the error when the state cannot be read | low | Show one of the two | answers failing and refused | being fixed on `fix/ui-sweep-findings-089` |
-| SW-5 | /help/installation, phone | all | Lines are cut off at the right by 36 to 63 px | medium | `help__body`: let long file names break | pages, 360 px | being fixed on `fix/ui-sweep-findings-089` |
-| SW-7 | /register (inbox), phone | Firefox, WebKit; German in all | Title and text are cut by 4 px; in German the wait text runs out of its button | low | Let the button's text wrap | pages, `frames` | being fixed on `fix/ui-sweep-findings-089` |
+| SW-1 | /admin/org/audit, /admin/server/audit, phone | all | "Pick a date on a calendar" makes the page a million pixels wide (999,682 px in Chromium and WebKit, 17,895,338 px in Firefox); the days lie outside the screen | high | `dateField.css`: the popover is `max-content` wide and the calendar's table `100%`; give the popover a width | `glitch-rules`, 360 px | fixed in #770, not merged yet |
+| SW-2 | /alerting/policies, /alerting/policies/new, /alerting/policies/:id | all | When the alerting status fails or is refused, the page loads for ever: no error, no retry | high | `PolicyEditorPage.tsx`, `PoliciesPage.tsx`: the policies wait for `status`; show the status' own error | answers failing and refused | fixed in #770, not merged yet |
+| SW-3 | /reports/:id/preview | WebKit, Safari | The frame of the PDF stays empty: "Refused to load blob: … frame-ancestors". "Open" and "Download" stand in the card beside it, but nothing says that the preview is missing | medium | WebKit applies the page's own `frame-ancestors 'none'` to the blob the page made. Best: serve the PDF from an address of its own with `frame-ancestors 'self'`; Safari then opens it in the frame. Else the page can notice it, see "SW-3 in Safari" below | probe in Safari 27.2 and WebKit on macOS, run 51012871335 | open, confirmed in Safari; #770 adds a line where the frame stays empty, the PDF at an address of its own comes in 0.9 |
+| SW-4 | /admin/server/updates | all | "Loading…" stays above the error when the state cannot be read | low | Show one of the two | answers failing and refused | fixed in #770, not merged yet |
+| SW-5 | /help/installation, phone | all | Lines are cut off at the right by 36 to 63 px | medium | `help__body`: let long file names break | pages, 360 px | fixed by the list rule in #755 (merged), checked at 320, 360 and 390 px in #770 |
+| SW-7 | /register (inbox), phone | Firefox, WebKit; German in all | Title and text are cut by 4 px; in German the wait text runs out of its button | low | Let the button's text wrap | pages, `frames` | fixed in #770, not merged yet |
 | SW-8 | "No access", dashboard, playlist, data source and app that cannot be shown | all | The page has no `h1`; the title is an `h2` or missing (58 pages as editor, 59 as viewer, 8 with failing answers) | low | One heading level for full-page states | roles and answers | open |
 | SW-9 | /admin/org/audit, /admin/server/audit | all | Raw field names in the entries: `contactPoints`, `routing`, `seenTips`, `isServerAdmin`; on the plugin page the shape `frame` | low | Names from the catalog | text rules | open |
 | SW-10 | /alerting/rules/:id, its history, /alerting/policies | Chromium, WebKit | The accessible name lacks the visible text (`.toolbar-menu__button`, the root policy) | low | Begin the name with the visible text | axe | open |
 | SW-11 | /alerting/contact-points/new and :id, /help/installation, phone | Chromium, WebKit | Code boxes that scroll sideways cannot be reached with the keyboard | low | `tabindex="0"` and a name | axe | open |
-| SW-12 | Playlist on a TV | Chromium | The page is 10 px wider than what is seen: the scroll bar's place covers its right edge | low | No reserved scroll bar in TV mode | pages | being fixed on `fix/ui-sweep-findings-089` |
 | SW-13 | Teams, members, provisioning, plugins, data sources, about, rule and policy editor | all | Texts wider than their boxes: "+3 more teams", narrow table heads, "Active", links | low | Per place | pages | open |
 | SW-14 | Panel editors, dashboard editing, instances, provisioning, data source drawer | all, mostly German | Cut focus rings, buttons on two lines, tabs 2 px too wide, a scroller in a scroller | low | Per place | guards | open |
 | SW-15 | /alerting/rules/new, /admin/server/outbound, /explore/saved/:id | Firefox, WebKit | "ResizeObserver loop completed with undelivered notifications" now and then | low | Move the change into the next frame | console | open |
-| SW-17 | Handbook: installation (all), provisioning (Chromium), phone | all | The whole page is wider than the screen; titles and text run out at the right | medium | A code line, table or list entry that does not break holds the article open: let it break or scroll in its own box | pages and `glitch-rules`, 360 px, run 51012871335 | open |
+| SW-17 | Handbook: installation (all), provisioning (Chromium), phone | all | The whole page is wider than the screen; titles and text run out at the right | medium | A code line, table or list entry that does not break holds the article open: let it break or scroll in its own box | pages and `glitch-rules`, 360 px, run 51012871335 | fixed in #770, not merged yet |
 | SW-18 | Handbook, every article | all | Focus rings are cut in the two lists beside the article and on the search field; on a phone the headings of 43 articles run out of their line | low | Room for the ring inside the scrolling lists (`hb-*.css`) | `focus-rings`, `glitch-rules`, pages | open |
 | SW-19 | Handbook, phone | all | Small targets: links in the text, the contents list, the search field, the footer's link. The skip link in that list is hidden on purpose and no fault | low | At least 24 px, 44 px for the search and the contents | `glitch-rules`, 360 px | open |
 | SW-20 | Handbook | all | Two tables of the articles "export" and "warehouses" carry the same name for a screen reader; the contents list of "https" does not line up; code and tables scroll inside the scrolling page | low | Per place | axe, `glitch-rules` | open |
 | SW-21 | /members (as an editor), /reports/:id, phone | all | The section does not line up with the title; the recipient's remove button sticks out of its chip | low | Per place | `glitch-rules`, `frames` | open |
+| SW-22 | /admin/org/service-accounts with an account, phone | all | The name that opens an account is a target 20 px high; the table is wider than its frame (427 px in 326 px); the account's card has a Close below its title; the days of the token dialog's calendar are 40 px wide, not 44 | low | Per place | `glitch-rules`, state "token dialog calendar", runs 51064832132 and 51067777939 | open |
 
 ### Wrong alarm of the sweep
 
 | Id | Page | What | Why it is none | Status |
 | --- | --- | --- | --- | --- |
 | SW-6 | /dashboards | The dashboard's name shows no keyboard focus | The ring is on the whole row on purpose (`.dashboard-row:has(.dashboard-row__link:focus-visible)`, `dashboards.css`); the check looked no higher than two elements above the link | the check looks at the row too, with a probe (`support/audit.ts`, `ui.sweep.ts`) |
+| SW-12 | Playlist on a TV | In Chromium the page is 10 px wider than what is seen | The dashboard covers the whole window and the page is not wider than it (looked at again in #770) | not a fault |
 | SW-16 | Any page, no pattern | In WebKit on Linux 58 of 2,544 views (run 50980332518), 28 (run 51002360630) and 47 (run 51012871335) in part of the pages got no answer to the page's own address within 60 s; nearly all opened on the second try | The browser's fault, not Kalzit's: a bare Node server without any Kalzit code shows the same, 30 of 2,500 views, and it had received and answered each of those requests. WebKit on macOS: 0 of 2,500; Safari 27.2: 0 of 500 (run 51012871335). While a page of Kalzit hung, the server answered the same address to another client in milliseconds. The report preview that never opened for the editor was the same hang: it opens on the first look since | the sweep looks again, up to five times where WebKit never began with the page, and says how the server took the request (`sweep/visit.ts`) |
 
 Two lines of the console are no fault either. Firefox's 36,000 warnings "Empty string passed to
 getElementById()" came from the tests' own scripts, which are corrected. WebKit's "stars" and
-"recents … due to access control checks" are requests cut off because the test left the page.
+"recents … due to access control checks" are requests cut off because the test left the page. The
+sentinels' `chunk-load-failed` in WebKit ("Importing a module script failed", "Unable to preload
+CSS") most likely is the same: nearly all name Start, which the guards leave right after signing in,
+and the walks that wait for each page have none. Firefox and Chromium have none at all.
+
+Nor is the phone's navigation that WebKit still showed at 1280 px on /admin/org/alerting (run
+51043612802, two menus). The page was opened at 360 px and then widened, 40 times per engine (run
+51067777939): Kalzit changed to the wide layout every time. Once WebKit told the page late: the
+window and `matchMedia` said 1280 px at 27 ms, `resize` and the `change` event came at 776 ms, and
+Kalzit followed 44 ms later. Otherwise the event came within 33 ms. The check waits for the layout
+now.
 
 ### SW-3 in Safari
 
