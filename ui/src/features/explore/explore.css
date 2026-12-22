@@ -25,8 +25,10 @@
       flex-direction: column;
     }
 
-    /* The top bar keeps its height when the page is taller than the window. */
-    .shell__main:has(> .shell__content > .page > .explore) > :not(.shell__content) {
+    /* The bars above the page keep their height when it is taller than the window: here and on
+       the other pages whose main area is a flex box (Ask, the panel editor). Elsewhere it does
+       nothing. No `:has()`: with a bare subject it restyles whole pages (layoutGuards.test.ts). */
+    .shell__main > :not(.shell__content) {
       flex: none;
     }
 
@@ -378,7 +380,7 @@
     .explore__panel
       > .panel-content[data-sizing="content"]:has(.span-detail)
       > .panel-content__viz
-      > * {
+      > .trace {
       flex-grow: 1;
     }
   }
