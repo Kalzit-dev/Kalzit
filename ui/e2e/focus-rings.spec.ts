@@ -90,7 +90,7 @@ async function viaTab(page: Page): Promise<MeasuredRing[]> {
 async function viaClick(
   page: Page,
   path: string,
-  shown: () => Promise<void>,
+  reopen: () => Promise<void>,
 ): Promise<MeasuredRing[]> {
   const rings: MeasuredRing[] = [];
   const current = page.locator('[aria-current="page"]:visible');
@@ -112,13 +112,13 @@ async function viaClick(
     await page.keyboard.press("ArrowDown");
     await settle(page);
     rings.push(...(await page.evaluate(measureFocusRings, { focus: null, max: 1 })));
-    // An entry of the current page that leads elsewhere (a parent of the page): back again.
-    // The address changes at once, the page it names draws a moment later, and it comes back
-    // as freshly opened (an editing dashboard as viewed, an open menu closed): until it is ready
-    // in its state again, the rings measured would be those of another page or state.
+    // An entry of the current page that leads elsewhere (a parent of the page): open the page
+    // again as the sweep opens it. A step back is not enough: its address changes at once while
+    // the page it names draws a moment later, and the page comes back without its state (an
+    // editing dashboard as viewed, an open menu closed), so the next rings measured would be
+    // those of another page or state.
     if (new URL(page.url()).pathname !== path) {
-      await page.goBack();
-      await shown();
+      await reopen();
       await settle(page);
     }
   }
@@ -139,20 +139,21 @@ for (const one of SWEEP_PAGES) {
   }) => {
     test.setTimeout(5 * 60_000);
     const { opened, close } = await openSweepPage(page, browser, one, RING_WIDTHS[0]);
-    const { world } = readRouteSeed();
+    const { world, extras } = readRouteSeed();
     const seen: Seen[] = [];
     let measured = 0;
     try {
       const path = new URL(opened.url()).pathname;
+      const reopen = async () => {
+        await opened.goto(one.path(world, extras));
+        await one.ready(opened, world, "en");
+      };
       for (const width of RING_WIDTHS) {
         await opened.setViewportSize({ width, height: 900 });
         await settle(opened);
         const states: [RingState, () => Promise<MeasuredRing[]>][] = [
           ["tab", () => viaTab(opened)],
-          [
-            "click, then ArrowDown",
-            () => viaClick(opened, path, () => one.ready(opened, world, "en")),
-          ],
+          ["click, then ArrowDown", () => viaClick(opened, path, reopen)],
           ["focus() after a key", () => viaFocus(opened)],
         ];
         for (const [state, run] of states) {

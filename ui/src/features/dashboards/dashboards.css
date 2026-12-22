@@ -825,14 +825,13 @@
    * touch screens (no hover, or any coarse pointer) always show them. They stay on the title's
    * row and never wrap, so a narrow panel keeps its title at the same height as its neighbours;
    * hidden they take no width, shown the title ends in an ellipsis against them. The header
-   * clips what does not fit, but leaves a focus ring its room: the header has no padding below,
-   * and a clip at its edge cut the lower ring of the panel's menu button.
+   * clips along its row only: it has no padding below, and a clip there cut the lower focus
+   * ring of the panel's menu button.
    */
   @media (hover: hover) and (not (any-pointer: coarse)) {
     .panel-card:not(.panel-card--editing) .panel-card__header {
       flex-wrap: nowrap;
-      overflow: clip;
-      overflow-clip-margin: var(--space-ring-room);
+      overflow-x: clip;
     }
 
     .panel-card:not(.panel-card--editing) .panel-card__heading {
