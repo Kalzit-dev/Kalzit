@@ -84,12 +84,6 @@
     }
   }
 
-  .select--mono,
-  .select-popup--mono .select-popup__list {
-    font-family: var(--font-mono);
-    font-variant-ligatures: none;
-  }
-
   .select-popup__search {
     flex: none;
     margin-block-end: var(--space-1);
@@ -99,6 +93,12 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .select--mono,
+  .select-popup--mono .select-popup__list {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
   }
 
   .select-popup__list:focus-visible {
