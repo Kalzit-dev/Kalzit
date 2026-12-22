@@ -87,6 +87,7 @@
   "datasources.reason.sql.sequence": "NEXT VALUE FOR ändert eine Sequenz und ist nicht erlaubt.",
   "datasources.reason.sql.table_hint": "Der Tabellenhinweis {hint} ist nicht erlaubt; nur NOLOCK und READUNCOMMITTED sind es.",
   "datasources.reason.sql.legacy_table_hint": "Schreibe den Tabellenhinweis von {alias} als WITH (…).",
+  "datasources.reason.sql.not_tsql": "{name} gibt es in einem SELECT von SQL Server nicht.",
   "datasources.reason.sql.reserved_alias": "{name} ist ein reserviertes Wort von SQL Server. Schreibe [{name}], um es als Namen zu verwenden.",
   "datasources.reason.sql.query_hint": "OPTION (…) ist nicht erlaubt.",
   "datasources.reason.sql.executable_comment": "MySQL-Kommentare der Form /*!…*/ sind nicht erlaubt.",

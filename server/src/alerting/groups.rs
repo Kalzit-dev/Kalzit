@@ -39,6 +39,8 @@ pub const LOOK_EVERY_MS: i64 = 5_000;
 const SILENCE_RECHECK_MS: i64 = 30_000;
 /// A group with nothing to do is looked at again after this long at the latest.
 const IDLE_RECHECK_MS: i64 = 3_600_000;
+/// A group that could not be handled is tried again after this long.
+const FAILED_RECHECK_MS: i64 = 60_000;
 /// Groups taken per round of the dispatcher.
 const BATCH: i64 = 64;
 
@@ -963,10 +965,19 @@ pub async fn dispatch_due(state: &AppState) -> ApiResult<usize> {
             let view = &orgs[&org_id];
             // A group that cannot be handled leaves the others their turn.
             match caught("alert group", dispatch_one(state, view, &group_id)).await {
-                Some(Ok(n)) => recorded += n,
+                Some(Ok(n)) => {
+                    recorded += n;
+                    continue;
+                }
                 None => tracing::warn!("alert group {group_id}: not handled"),
                 Some(Err(e)) => tracing::warn!("alert group {group_id}: {}", e.message),
             }
+            sqlx::query("UPDATE alert_groups SET due_at = $1 WHERE id = $2 AND due_at <= $3")
+                .bind(now.saturating_add(FAILED_RECHECK_MS))
+                .bind(&group_id)
+                .bind(now)
+                .execute(&state.db)
+                .await?;
         }
     }
     if recorded > 0 {

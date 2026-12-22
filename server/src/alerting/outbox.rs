@@ -1265,7 +1265,7 @@ pub fn pause_after(attempt: i64, retry_after_secs: Option<u64>) -> i64 {
 }
 
 /// Stores how an attempt ended: done when it arrived or was the last, else due again after the
-/// pause.
+/// pause. Mail recipients stored as reached stay reached, also when the attempt could not say so.
 async fn finish(
     state: &AppState,
     id: &str,
@@ -1278,11 +1278,25 @@ async fn finish(
     let done = outcome.ok || give_up || attempt >= MAX_ATTEMPTS;
     let pause = pause_after(attempt, outcome.retry_after_secs);
     let mut tx = crate::db::begin(&state.db).await?;
+    let mut sent_to = outcome.sent_to.clone();
+    if out.kind == "mail" {
+        let stored: Option<(Option<String>,)> = sqlx::query_as("SELECT sent_to FROM alert_deliveries WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        let stored: Vec<String> =
+            stored.and_then(|(s,)| s).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        for reached in stored {
+            if !sent_to.contains(&reached) {
+                sent_to.push(reached);
+            }
+        }
+    }
     sqlx::query(
         "UPDATE alert_deliveries SET sent_to = $1, result = $2, lease_until = NULL, \
          done_at = $3, next_attempt_at = $4 WHERE id = $5",
     )
-    .bind(serde_json::to_string(&outcome.sent_to).expect("addresses always serialize"))
+    .bind(serde_json::to_string(&sent_to).expect("addresses always serialize"))
     .bind(&outcome.result)
     .bind(done.then_some(now))
     .bind(now + pause)

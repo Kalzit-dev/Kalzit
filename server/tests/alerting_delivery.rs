@@ -1007,6 +1007,65 @@ async fn a_send_that_ends_unexpectedly_is_a_failed_attempt() {
     t.finish().await;
 }
 
+/// Mails the first recipient only; then the send panics or, with `timeout`, runs out of time.
+struct EndsEarly {
+    channels: Channels,
+    timeout: AtomicBool,
+}
+
+impl Transport for EndsEarly {
+    fn send<'a>(&'a self, out: &'a Outgoing) -> BoxFuture<'a, Attempt> {
+        Box::pin(async move {
+            let mut settings = out.settings.clone();
+            settings.recipients.retain(|r| !out.sent_to.contains(r));
+            settings.recipients.truncate(1);
+            let first = Outgoing {
+                delivery_id: out.delivery_id.clone(),
+                org_id: out.org_id.clone(),
+                contact_point_id: out.contact_point_id.clone(),
+                kind: out.kind.clone(),
+                settings,
+                message: out.message.clone(),
+                sent_to: out.sent_to.clone(),
+                attempt: out.attempt,
+                form_secret: None,
+            };
+            assert!(self.channels.send(&first).await.ok);
+            assert!(self.timeout.load(Ordering::SeqCst), "this send panics");
+            Attempt { ok: false, result: "timeout".into(), sent_to: out.sent_to.clone(), ..Attempt::default() }
+        })
+    }
+}
+
+/// Whoever got the mail before a send ended early is not mailed again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recipients_reached_before_a_send_ended_early_are_not_mailed_again() {
+    let (port, accepted) = fake_smtp().await;
+    let mut t = TestApp::with_mail(Some(port)).await;
+    let ds = t.source().await;
+    let body = json!({ "name": "Bereitschaft", "kind": "mail", "language": "en",
+                       "recipients": ["ada@example.de", "lea@example.de", "tom@example.de"] });
+    let r = t.call(&Who::Owner, Method::POST, "/alerting/contact-points", Some(body)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let cp = r.body["id"].as_str().unwrap().to_string();
+    t.rule(&ds, &cp, json!({})).await;
+    scheduler::run_due(&t.state).await.unwrap();
+    let early = EndsEarly { channels: Channels(t.state.clone()), timeout: AtomicBool::new(false) };
+    for (timeout, result, reached) in
+        [(false, "failed", json!(["ada@example.de"])), (true, "timeout", json!(["ada@example.de", "lea@example.de"]))]
+    {
+        early.timeout.store(timeout, Ordering::SeqCst);
+        assert_eq!(outbox::deliver_due(&t.state, &early).await.unwrap(), 1);
+        let row: (String, String) =
+            sqlx::query_as("SELECT result, sent_to FROM alert_deliveries").fetch_one(&t.state.db).await.unwrap();
+        assert_eq!((row.0.as_str(), serde_json::from_str::<Value>(&row.1).unwrap()), (result, reached));
+        t.clock.advance_ms(2 * MINUTE);
+    }
+    assert_eq!(outbox::deliver_due(&t.state, &Channels(t.state.clone())).await.unwrap(), 1);
+    assert_eq!(*accepted.lock().unwrap(), ["ada@example.de", "lea@example.de", "tom@example.de"]);
+    t.finish().await;
+}
+
 /// A receiver that never answers holds at most its own slots: the messages to other contact
 /// points go out while its messages hang.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

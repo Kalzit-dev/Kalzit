@@ -3271,7 +3271,8 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.sequence` | | `NEXT VALUE FOR` (SQL Server) |
 | `sql.table_hint` | `hint` | a SQL Server table hint other than `NOLOCK`/`READUNCOMMITTED` |
 | `sql.legacy_table_hint` | `alias` | the old `t (HINT)` form |
-| `sql.reserved_alias` | `name` | an alias that is a reserved word of SQL Server, without quotes (write `[name]`) |
+| `sql.reserved_alias` | `name` | a reserved word of SQL Server used as a name without quotes (write `[name]`) |
+| `sql.not_tsql` | `name` | a clause, operator or value SQL Server does not have in a `SELECT` (such as `LIMIT`) |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
 | `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |

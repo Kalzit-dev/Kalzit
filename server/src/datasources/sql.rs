@@ -12,8 +12,8 @@ use std::ops::ControlFlow;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, SetExpr, Statement, TableAlias,
-    TableFactor, Visit, Visitor,
+    BinaryOperator, Expr, ObjectName, ObjectNamePart, Query, Select, SetExpr, Statement, TableAlias, TableFactor, Visit,
+    Visitor,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
@@ -24,6 +24,8 @@ use sqlparser::parser::{Parser, ParserError};
 use sqlparser::tokenizer::{Token, Tokenizer};
 
 use crate::shapes::TimeRange;
+
+mod tsql;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Engine {
@@ -1640,11 +1642,15 @@ pub fn check_statement(sql: &str, engine: Engine) -> Result<(), Rejected> {
     // Query hints (`OPTION (...)`, which can take table locks) are refused as a keyword token,
     // wherever the parser would put them; in strings, comments and quoted names (`[option]`) the
     // word is no token and does not count.
+    let mut mssql_tokens = Vec::new();
     if engine == Engine::MsSql {
-        let tokens = Tokenizer::new(&MsSqlDialect {}, sql).tokenize().map_err(|e| {
+        mssql_tokens = Tokenizer::new(&MsSqlDialect {}, sql).tokenize().map_err(|e| {
             Rejected::new("sql.parse_error", format!("the query could not be checked: {e}")).with("detail", e)
         })?;
-        let hint = tokens
+        if tsql::reads_a_sequence(&mssql_tokens) {
+            return reject("sql.sequence", "NEXT VALUE FOR changes a sequence and is not allowed");
+        }
+        let hint = mssql_tokens
             .iter()
             .any(|t| matches!(t, Token::Word(w) if w.keyword == Keyword::OPTION && w.quote_style.is_none()));
         if hint {
@@ -1686,7 +1692,12 @@ pub fn check_statement(sql: &str, engine: Engine) -> Result<(), Rejected> {
     if !matches!(statement, Statement::Query(_)) {
         return reject("sql.not_select", "only SELECT and WITH queries are allowed");
     }
-    match statement.visit(&mut ReadOnlyCheck { engine }) {
+    // The words come last, so a refusal names the clause where it can.
+    let checked = match statement.visit(&mut ReadOnlyCheck { engine }) {
+        ControlFlow::Continue(()) => tsql::tokens(&mssql_tokens),
+        refused => refused,
+    };
+    match checked {
         ControlFlow::Break(rejected) => Err(rejected),
         ControlFlow::Continue(()) => Ok(()),
     }
@@ -1911,14 +1922,9 @@ pub const MSSQL_RESERVED: &[&str] = &[
 ];
 
 /// Reserved words of SQL Server need brackets as names.
-fn reserved_alias(alias: &Ident) -> ControlFlow<Rejected> {
-    let word = alias.value.to_ascii_lowercase();
-    if alias.quote_style.is_some() || !MSSQL_RESERVED.contains(&word.as_str()) {
-        return ControlFlow::Continue(());
-    }
-    let name = &alias.value;
+fn reserved(name: &str) -> Rejected {
     let message = format!("{name} is a reserved word of SQL Server; write [{name}] to use it as a name");
-    ControlFlow::Break(Rejected::new("sql.reserved_alias", message).with("name", name))
+    Rejected::new("sql.reserved_alias", message).with("name", name)
 }
 
 /// Every SQL Server table hint word, to recognize the old hint form `t (TABLOCKX)` among the
@@ -2245,26 +2251,14 @@ impl Visitor for ReadOnlyCheck {
                 "FORMAT clauses are not allowed; Kalzit chooses the result format",
             ));
         }
-        ControlFlow::Continue(())
+        if self.engine == Engine::MsSql { tsql::query(query) } else { ControlFlow::Continue(()) }
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<Rejected> {
         if select.into.is_some() {
             return ControlFlow::Break(Rejected::new("sql.select_into", "SELECT ... INTO is not allowed"));
         }
-        if self.engine == Engine::MsSql {
-            for item in &select.projection {
-                match item {
-                    SelectItem::ExprWithAlias { alias, .. } => reserved_alias(alias)?,
-                    SelectItem::ExprWithAliases { aliases, .. } => aliases.iter().try_for_each(reserved_alias)?,
-                    SelectItem::QualifiedWildcard(_, options) | SelectItem::Wildcard(options) => {
-                        options.opt_alias.iter().try_for_each(reserved_alias)?;
-                    }
-                    SelectItem::UnnamedExpr(_) => {}
-                }
-            }
-        }
-        ControlFlow::Continue(())
+        if self.engine == Engine::MsSql { tsql::select(select) } else { ControlFlow::Continue(()) }
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<Rejected> {
@@ -2280,7 +2274,6 @@ impl Visitor for ReadOnlyCheck {
                         "query hints (OPTION (...)) are not allowed",
                     ));
                 }
-                reserved_alias(&alias.name)?;
                 // A column list naming only harmless hints is the old form of `WITH (NOLOCK)`.
                 let hinted = alias.columns.iter().any(|c| {
                     let name = c.name.value.to_ascii_lowercase();
@@ -2328,6 +2321,9 @@ impl Visitor for ReadOnlyCheck {
             let message = format!("{} reads files directly and is not allowed; query a table", name);
             return ControlFlow::Break(Rejected::new("sql.path_table", message).with("name", name));
         }
+        if self.engine == Engine::MsSql {
+            tsql::table_factor(factor)?;
+        }
         // Table functions such as OPENROWSET(...) appear here, with arguments; plain table and
         // view names are not function calls and are not checked.
         match factor {
@@ -2338,6 +2334,9 @@ impl Visitor for ReadOnlyCheck {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Rejected> {
+        if self.engine == Engine::MsSql {
+            tsql::expr(expr)?;
+        }
         match expr {
             Expr::Function(f) => forbidden(&f.name, self.engine),
             // The second line behind the token scan: `seq.NEXTVAL` parses as a compound identifier.

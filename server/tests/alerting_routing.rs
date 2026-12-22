@@ -344,6 +344,39 @@ async fn groups_bundle_rules_wait_repeat_escalate_and_resolve() {
     t.finish().await;
 }
 
+/// A group that cannot be handled waits a minute before its next try, so it does not stay first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_group_that_cannot_be_handled_is_tried_again_later() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let team = t.webhook("Team Lager").await;
+    let root = t.root().await;
+    let body = json!({
+        "parentId": root["id"], "name": "Lager",
+        "matchers": [{ "label": "team", "op": "=", "value": "lager" }],
+        "groupBy": ["team"], "groupWaitSecs": 30, "groupIntervalSecs": 300, "repeatIntervalSecs": 3600,
+        "contactPointIds": [team], "escalations": [],
+    });
+    t.ok(Method::POST, "/alerting/policies", Some(body)).await;
+    t.rule(&ds, "Latenz", json!({})).await;
+    assert_eq!(t.tick().await, 0);
+    let (reduce,): (String,) = sqlx::query_as("SELECT reduce FROM alert_rules").fetch_one(&t.state.db).await.unwrap();
+    let store = |reduce: String| {
+        let db = t.state.db.clone();
+        async move { sqlx::query("UPDATE alert_rules SET reduce = $1").bind(reduce).execute(&db).await.unwrap() }
+    };
+    store("kaputt".into()).await;
+    t.clock.advance_ms(30 * SEC);
+    assert_eq!(groups::dispatch_due(&t.state).await.unwrap(), 0);
+    let due = t.count("SELECT due_at FROM alert_groups").await;
+    assert_eq!(due, t.state.clock.now_ms() + MINUTE);
+    store(reduce).await;
+    assert_eq!(groups::dispatch_due(&t.state).await.unwrap(), 0, "not due yet");
+    t.clock.advance_ms(MINUTE);
+    assert_eq!(groups::dispatch_due(&t.state).await.unwrap(), 1);
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn repetitions_follow_the_policy_and_a_silence_holds_the_escalation() {
     let mut t = TestApp::new().await;

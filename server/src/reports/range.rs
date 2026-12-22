@@ -87,7 +87,10 @@ fn floor(ms: i64, u: Unit, zone: Tz) -> Option<i64> {
         Unit::Minute => at.with_second(0)?.with_nanosecond(0)?,
         Unit::Hour => at.with_minute(0)?.with_second(0)?.with_nanosecond(0)?,
         Unit::Day => midnight(date),
-        Unit::Week => midnight(date - Duration::days(i64::from(date.weekday().num_days_from_monday()))),
+        Unit::Week => {
+            let days = i64::from(date.weekday().num_days_from_monday());
+            midnight(date.checked_sub_signed(Duration::days(days))?)
+        }
         Unit::Month => midnight(date.with_day(1)?),
         Unit::Year => midnight(NaiveDate::from_ymd_opt(date.year(), 1, 1)?),
     };
@@ -184,6 +187,9 @@ mod tests {
         assert_eq!(local(first, chrono_tz::America::New_York), None);
         assert_eq!(local(last, chrono_tz::UTC).map(|t| t.and_utc().timestamp_millis()), Some(last));
         assert_eq!(local(0, BERLIN).unwrap().to_string(), "1970-01-01 01:00:00");
+        // The first day is a Thursday: its week starts before it.
+        assert_eq!(floor(first, Unit::Week, chrono_tz::UTC), None);
+        assert_eq!(floor(first, Unit::Day, chrono_tz::UTC), Some(first));
     }
 
     #[test]

@@ -725,6 +725,11 @@ export function isoTime(ms: number): string {
   )}:${pad(Math.floor((inDay % 60_000) / 1000), 2)}.${pad(inDay % 1000, 3)}Z`;
 }
 
+/** The day of `ms` as `2026-10-21`; a year may have more than four digits. */
+export function isoDate(ms: number): string {
+  return isoTime(ms).split("T", 1)[0] as string;
+}
+
 /**
  * The start of the unit `t` lies in, on the wall clock of `cal`. Minutes and hours step back on
  * the time line (the repeated hour at the end of summer time has two starts); days and longer go

@@ -469,7 +469,7 @@ fn finite(f: f64) -> Value {
     serde_json::Number::from_f64(f).map_or(Value::Null, Value::Number)
 }
 
-/// A TIME that is no time of day, as MySQL writes it: `-01:30:00`, `100:00:00.5`.
+/// A TIME that is no time of day, as MySQL writes it: `-01:30:00`, `100:00:00.500000`.
 fn duration_text(t: &MySqlTime) -> String {
     let sign = if t.sign() == MySqlTimeSign::Negative { "-" } else { "" };
     let whole = format!("{sign}{:02}:{:02}:{:02}", t.hours(), t.minutes(), t.seconds());

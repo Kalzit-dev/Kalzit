@@ -889,18 +889,8 @@ async fn mssql_reads_and_rolls_back() {
 /// that would run. The server only parses here.
 #[tokio::test]
 async fn mssql_reserves_the_same_words() {
-    use tokio_util::compat::TokioAsyncWriteCompatExt;
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
-    let (host, port, user, password, database) = parts(&url);
-    let mut config = tiberius::Config::new();
-    config.host(&host);
-    config.port(port);
-    config.database(&database);
-    config.authentication(tiberius::AuthMethod::sql_server(&user, password.unwrap_or_default()));
-    config.trust_cert();
-    kalzit::http::ensure_crypto_provider();
-    let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await.unwrap();
-    let mut client = tiberius::Client::connect(config, tcp.compat_write()).await.unwrap();
+    let mut client = mssql_client(&url).await;
     client.simple_query("SET PARSEONLY ON").await.unwrap().into_results().await.unwrap();
     let mut names = Vec::new();
     for word in std::iter::once(&"ergebnis").chain(kalzit::datasources::sql::MSSQL_RESERVED) {
@@ -913,6 +903,62 @@ async fn mssql_reserves_the_same_words() {
         }
     }
     assert_eq!(names, ["ergebnis"], "words SQL Server takes as a name");
+}
+
+/// What the statement check accepts runs as one statement: at most one result, and the
+/// transaction around it stays open. Every keyword goes into every gap of a few queries.
+#[tokio::test]
+async fn mssql_runs_what_the_check_accepts_as_one_statement() {
+    use kalzit::datasources::sql::{Engine, check_statement};
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    let mut client = mssql_client(&url).await;
+    for sql in ["CREATE TABLE #t (a int, b int)", "INSERT INTO #t VALUES (1, 2)", "BEGIN TRANSACTION"] {
+        client.simple_query(sql).await.unwrap().into_results().await.unwrap();
+    }
+    let words = sqlparser::keywords::ALL_KEYWORDS.iter().chain(kalzit::datasources::sql::MSSQL_RESERVED);
+    let words: std::collections::BTreeSet<String> = words.map(|w| w.to_lowercase()).collect();
+    let mut accepted = Vec::new();
+    for query in ["SELECT a , b AS c FROM #t WHERE a = 1 ORDER BY a", "SELECT x.a FROM #t x JOIN #t y ON x.a = y.a"] {
+        let parts: Vec<&str> = query.split(' ').collect();
+        for gap in 1..=parts.len() {
+            let (before, after) = (parts[..gap].join(" "), parts[gap..].join(" "));
+            for word in &words {
+                for behind in ["", " b", " (SELECT 1)"] {
+                    let sql = format!("{before} {word}{behind} {after}");
+                    if check_statement(&sql, Engine::MsSql).is_ok() {
+                        accepted.push(sql);
+                    }
+                }
+            }
+        }
+    }
+    let mut ran = 0;
+    for queries in accepted.chunks(50) {
+        for sql in queries {
+            // Some are refused by the server: an unknown function, a missing column.
+            let Ok(stream) = client.simple_query(sql.as_str()).await else { continue };
+            let Ok(results) = stream.into_results().await else { continue };
+            assert_eq!(results.len(), 1, "{sql}");
+            ran += 1;
+        }
+        let open = client.simple_query("SELECT @@TRANCOUNT").await.unwrap().into_row().await.unwrap().unwrap();
+        assert_eq!(open.get::<i32, _>(0), Some(1), "{queries:#?}");
+    }
+    assert!(ran > 1000, "{ran} of {} queries ran", accepted.len());
+}
+
+async fn mssql_client(url: &str) -> tiberius::Client<tokio_util::compat::Compat<tokio::net::TcpStream>> {
+    use tokio_util::compat::TokioAsyncWriteCompatExt;
+    let (host, port, user, password, database) = parts(url);
+    let mut config = tiberius::Config::new();
+    config.host(&host);
+    config.port(port);
+    config.database(&database);
+    config.authentication(tiberius::AuthMethod::sql_server(&user, password.unwrap_or_default()));
+    config.trust_cert();
+    kalzit::http::ensure_crypto_provider();
+    let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await.unwrap();
+    tiberius::Client::connect(config, tcp.compat_write()).await.unwrap()
 }
 
 #[tokio::test]

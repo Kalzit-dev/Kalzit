@@ -355,9 +355,10 @@ pub async fn due(state: &AppState) -> ApiResult<Vec<Start>> {
     };
     let now = state.clock.now_ms();
     let (starts, skipped) = state.alerting.planner.lock_or_recover().plan(now, &candidates, max_total);
+    let planned = Planned { planner: &state.alerting.planner, starts };
     for (rule_id, n) in skipped {
         state.metrics.alert_skipped(u64::try_from(n).unwrap_or(0));
-        // The starts hold their places already: they run even when a count cannot be stored.
+        // The planned evaluations run even when a count cannot be stored.
         let counted =
             sqlx::query("UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2")
                 .bind(n)
@@ -368,7 +369,27 @@ pub async fn due(state: &AppState) -> ApiResult<Vec<Start>> {
             tracing::warn!(rule_id = %rule_id, "the skipped evaluations cannot be counted: {e}");
         }
     }
-    Ok(starts)
+    Ok(planned.hand_over())
+}
+
+/// Evaluations that hold their places in the planner but are not handed over yet. Dropped before
+/// that, it frees the places.
+struct Planned<'a> {
+    planner: &'a std::sync::Mutex<Planner>,
+    starts: Vec<Start>,
+}
+
+impl Planned<'_> {
+    fn hand_over(mut self) -> Vec<Start> {
+        std::mem::take(&mut self.starts)
+    }
+}
+
+impl Drop for Planned<'_> {
+    fn drop(&mut self) {
+        let mut planner = self.planner.lock_or_recover();
+        self.starts.iter().for_each(|start| planner.finished(start));
+    }
 }
 
 /// The place an evaluation takes in the planner, freed when it is dropped: also when the
@@ -574,6 +595,20 @@ mod tests {
             .map(|i| Candidate { org_limit: 4, datasource_limit: 2, ..rule(&format!("a{i}"), "o", &format!("d{i}")) })
             .collect();
         assert_eq!(p.plan(now, &rules, 8).0.len(), 4, "four in one organization");
+    }
+
+    #[test]
+    fn planned_evaluations_that_are_not_handed_over_free_their_places() {
+        let planner = std::sync::Mutex::new(Planner::default());
+        let rules = [rule("x", "o", "d"), rule("y", "o", "d")];
+        let now = 100 * MIN + MIN - 1;
+        let plan = |now| Planned { planner: &planner, starts: planner.lock_or_recover().plan(now, &rules, 8).0 };
+        let first = plan(now);
+        assert_eq!(first.starts.len(), 2);
+        drop(first);
+        let second = plan(now + MIN).hand_over();
+        assert_eq!(second.len(), 2, "the places were free again");
+        assert!(plan(now + 2 * MIN).starts.is_empty(), "those handed over keep theirs");
     }
 
     #[test]
