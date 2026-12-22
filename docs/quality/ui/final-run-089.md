@@ -207,7 +207,7 @@ as not reproduced. It came back: up to 0.169 on Linux and Windows in run 5107245
 | RP-11 | the repeated mail notice fixed in #748; the empty PDF area is FR-44 (partly) |
 | RP-12 | open, 0.9.0 (see above) |
 | RP-13 | fixed as FR-96; it was: "Instanzen" bare in `jira.contact.dedup` and `admin.settings.alerting.max_instances_per_rule.label` / `max_active_groups_per_org.description` (de); listed as FR-96 |
-| #748 N1, N2 | fixed in #753 (7ac48fcc0); it was: drop the stale exception in `ui/e2e/support/phoneClean.ts:69` and the `.page > :is(.alert-tabs ...)` margin rules in `alerting.css:13` and `reports.css:27` |
+| #748 N1, N2 | fixed in #753 (7ac48fcc0); the stale exception in `ui/e2e/support/phoneClean.ts` is gone, and the margin rules in `alerting.css` and `reports.css` now cover the collapsed tab row too |
 
 | Id | Screen | Width, theme | What is wrong | Sev. | Proposed fix | Evidence | Status |
 |---|---|---|---|---|---|---|---|
