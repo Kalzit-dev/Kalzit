@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { baselineDir } from "./visual/baselines";
 import { KIT_WIDTHS, kitProject } from "./visual/kitGallery";
 import { VISUAL_NOW } from "./visual/stage";
-import { COMPARISON, screensAt, WIDTHS } from "./visual/variants";
+import { COMPARISON, screensAt, screensNotAt, WIDTHS } from "./visual/variants";
 
 /**
  * The visual comparison (`npm run visual`): every screen in light and dark at each width of
@@ -78,6 +78,7 @@ export default defineConfig({
       dependencies: ["setup"],
       testMatch: /screens\.visual\.ts$/,
       grep: screensAt(width),
+      grepInvert: screensNotAt(width),
       use: {
         viewport: { width: width.width, height: width.height },
         deviceScaleFactor: width.scale,

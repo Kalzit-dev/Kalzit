@@ -148,6 +148,34 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
   });
 
+  it("says so above the frame where the browser has no PDF viewer", async () => {
+    Object.defineProperty(navigator, "pdfViewerEnabled", { value: false, configurable: true });
+    try {
+      open("/reports/r1/preview", (s) => {
+        s.areas.reports.reports = [fakeReport("r1")];
+      });
+      expect(await screen.findByText(t("reports.previewPage.noViewer"))).toBeTruthy();
+      // The frame stays: a browser that draws the PDF anyway shows it.
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview");
+      // The file can still be opened in a tab and downloaded.
+      expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    } finally {
+      Reflect.deleteProperty(navigator, "pdfViewerEnabled");
+    }
+  });
+
+  it("draws a new report's form, chosen dashboard included, from its Preview button", async () => {
+    const { user, server } = open("/reports/new?dashboard=d1");
+    const preview = await screen.findByRole("button", { name: t("reports.preview") });
+    await waitFor(() => expect(preview.getAttribute("aria-disabled")).toBeNull());
+    await user.click(preview);
+    await waitFor(() =>
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+    );
+    expect(screen.queryByText(t("reports.previewPage.nothing"))).toBeNull();
+    expect(server.areas.reports.previews.at(-1)).toMatchObject({ dashboardId: "d1" });
+  });
+
   it("draws unsaved changes from the form and says so", async () => {
     const { user, server } = open("/reports/r1", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];

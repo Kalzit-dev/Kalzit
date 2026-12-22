@@ -268,6 +268,8 @@
   "reports.previewPage.tooLarge": "Die Dateien sind zu groß für eine E-Mail: {size} von {max}. So würde der Bericht nicht gesendet. Nimm Panels heraus, kürze den Zeitraum oder schicke nur die PDF.",
   "reports.previewPage.failed": "Die Vorschau ist fehlgeschlagen: {reason}",
   "reports.previewPage.pendingHint": "Das dauert so lange wie ein Lauf, meist wenige Sekunden. Du kannst den Reiter wechseln; die Vorschau bleibt.",
+  "reports.previewPage.noViewer": "Dieser Browser zeigt das PDF eventuell nicht auf der Seite.",
+  "reports.previewPage.noViewerHint": "Öffne es in einem neuen Tab oder lade es herunter, die Knöpfe stehen daneben.",
   "reports.previewPage.files": "Dateien",
   "reports.previewPage.csvAtRun": "Die CSV-Dateien entstehen beim Lauf, je Tabellen-Panel eine.",
   "reports.previewPage.testRun": "Nur an mich senden",

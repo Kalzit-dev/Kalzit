@@ -81,7 +81,10 @@
     color: var(--on-accent-busy);
   }
 
+  /* No fill and the quiet hairline: a disabled frame reads as off, not as a muted twin. */
   .button--secondary:is(:disabled, [aria-disabled="true"]) {
+    border-color: var(--border);
+    background: transparent;
     color: var(--text-muted);
   }
 

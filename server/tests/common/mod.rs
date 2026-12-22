@@ -353,6 +353,10 @@ pub fn string_queries(
     let variables = std::collections::BTreeMap::new();
     let mut queries = Vec::new();
     for prefix in ["", "n", "N", "e", "E", "b", "B", "x", "X", "r", "R", "q", "_utf8mb4", "1e", "é"] {
+        // The name of a character set before a string is a form of MySQL and MariaDB only.
+        if prefix == "_utf8mb4" && engine != Engine::MySql {
+            continue;
+        }
         for (open, close) in [("'", "'"), ("\"", "\""), ("$$", "$$"), ("$t$", "$t$"), ("'''", "'''"), ("'[", "]'")] {
             for body in [
                 "a", "01", "1F", "ä€", "a\nb", "a]b", "a'b", "a\"b", "a''b", "''a", "a\"\"b", "a\\", "a\\\\", "a\\'b",

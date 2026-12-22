@@ -592,7 +592,7 @@ Batch C landed in #545 (713c4db8c, a54215839, 0d4ad59aa, 2c0a3e68a), on top of #
 | --- | --- | --- |
 | UI-6 Nutzung tiles cut labels | Nutzung at 1280, both languages | labels fixed in #540 (aa19f3713); the layout shift (CLS) stays open |
 | UI-7 Data source kinds cut descriptions | Datenquelle hinzufügen at 1280 | fixed in #547 (two lines, full text as the card's title) |
-| UI-19 Dashboard edit toolbar on phones: "…" alone | dashboard view at 360 (refresh and share icons on one row, "…" after them) | open |
+| UI-19 Dashboard edit toolbar on phones: "…" alone | dashboard view at 360 (refresh and share icons on one row, "…" after them) | fixed (`534a487f0`, #533) |
 | UT-1 / UT-21 time picker | not clipped any more; opens with its right edge on the button (see UIP-9, dropped) | fixed in af42fa50 |
 | UW-M3 lists stop at the content width | Start, Dashboards, Mitglieder, Alerting at 2560 still span the window | open |
 | UW-M4 reading-width pages centred | settings and data source page at 2560 still hug the left | open |

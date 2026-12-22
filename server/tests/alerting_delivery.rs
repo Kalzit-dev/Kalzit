@@ -597,6 +597,41 @@ async fn a_resolve_held_back_by_a_silence_is_sent_when_it_ends() {
     t.finish().await;
 }
 
+/// A series without a value does not keep the ones after it from being stored: the first value
+/// PostgreSQL sees on a connection for a column may be a missing one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_value_is_stored_after_a_series_without_one() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let (cp, _) = t.webhook("http://127.0.0.1:9/hook").await;
+    // `a` comes first, without a value; `b` fires in the same evaluation.
+    t.write("UPDATE m SET v = NULL; INSERT INTO m VALUES ('b', 2.0)").await;
+    let rule = t.rule(&ds, &cp, json!({ "noDataState": "no_data" })).await;
+    let fake = Fake::default();
+    assert_eq!(scheduler::run_due(&t.state).await.unwrap(), 1);
+    let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{rule}"), None).await;
+    assert_eq!(r.body["lastError"], Value::Null, "{}", r.body);
+    let mut stored: Vec<Value> = r.body["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| json!([i["labels"]["host"], i["state"], i["lastValue"]]))
+        .collect();
+    stored.sort_by_key(Value::to_string);
+    assert_eq!(stored, [json!(["a", "no_data", null]), json!(["b", "firing", 2.0])], "{}", r.body);
+    outbox::deliver_due(&t.state, &fake).await.unwrap();
+    let sent = fake.take();
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!((&sent[0]["event"], sent[0]["instances"].as_array().unwrap().len()), (&json!("firing"), 2));
+    for (host, value) in [("a", Value::Null), ("b", json!(2.0))] {
+        let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/history?label=host={host}"), None).await;
+        let items = r.body["items"].as_array().unwrap();
+        let values: Vec<&Value> = items.iter().filter(|e| e["kind"] == "transition").map(|e| &e["value"]).collect();
+        assert_eq!(values, [&value], "{}", r.body);
+    }
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn previews_run_with_the_editors_rights_and_store_nothing() {
     let mut t = TestApp::new().await;
@@ -1535,8 +1570,9 @@ async fn a_webhook_skips_the_certificate_check_only_when_told() {
     let r = t.call(&Who::Owner, Method::PUT, &path, Some(body)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["tlsSkipVerify"], false, "{}", r.body);
+    // An event's id is a UUIDv7, which only grows within one process: insertion order.
     let actions: Vec<(String,)> = sqlx::query_as(
-        "SELECT action FROM audit_events WHERE action LIKE 'alert_contact_point.tls_verify_%' ORDER BY rowid",
+        "SELECT action FROM audit_events WHERE action LIKE 'alert_contact_point.tls_verify_%' ORDER BY id",
     )
     .fetch_all(&t.state.db)
     .await
@@ -2279,8 +2315,9 @@ async fn a_jira_contact_point_skips_the_certificate_check_only_when_told() {
     let lookup = json!({ "jira": current["jira"], "contactPointId": cp, "tlsSkipVerify": true });
     let r = t.call(&Who::Owner, Method::POST, "/alerting/contact-points/jira/lookup", Some(lookup)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    // An event's id is a UUIDv7, which only grows within one process: insertion order.
     let actions: Vec<(String,)> = sqlx::query_as(
-        "SELECT action FROM audit_events WHERE action LIKE 'alert_contact_point.tls_verify_%' ORDER BY rowid",
+        "SELECT action FROM audit_events WHERE action LIKE 'alert_contact_point.tls_verify_%' ORDER BY id",
     )
     .fetch_all(&t.state.db)
     .await
