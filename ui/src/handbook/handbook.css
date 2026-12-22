@@ -165,11 +165,15 @@
 
   /* The article */
 
+  /* One column as wide as the article, here and in its lists and callouts: a wide table or code
+     line then scrolls in its own box instead of widening everything around it. */
   .hb-article {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     max-width: var(--size-handbook-article);
     line-height: var(--line-height-relaxed);
+    overflow-wrap: break-word;
   }
 
   .hb-article > *,
@@ -180,6 +184,7 @@
   .hb-article ul,
   .hb-article ol {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     padding-inline-start: var(--space-5);
   }
@@ -266,6 +271,11 @@
     vertical-align: baseline;
   }
 
+  /* The way to a place in the app may be longer than a phone's line: it goes on in the next one. */
+  .hb-app__label {
+    white-space: normal;
+  }
+
   .hb-app__note {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
@@ -274,6 +284,7 @@
   /* Code blocks: the language and Copy on top, long lines scroll inside, the page never. */
   .hb-code {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-surface);
@@ -397,6 +408,7 @@
 
   .hb-callout__body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
 

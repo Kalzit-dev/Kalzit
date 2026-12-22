@@ -353,11 +353,21 @@
   }
 
   /* Side by side and equally wide while both fit, one below the other on a narrow phone: the
-     zero basis shares the row evenly, the minimum width (never wider than the row) makes the
-     row wrap before a label would be cut. */
+     zero basis shares the row evenly, the minimum width (the label's, never wider than the row)
+     makes the row wrap before a label would run out of its button. A label wider than the whole
+     row breaks. */
   .access-end__actions > * {
     flex: 1 1 0;
-    min-width: min(100%, max-content);
+    min-width: fit-content;
+    white-space: normal;
+  }
+
+  /* An address or a domain as one word: the line breaks before or after it, not at its hyphen;
+     inside it only when it is longer than the line. */
+  .access__address {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .access-end__actions > .button {

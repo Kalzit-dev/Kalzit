@@ -119,7 +119,7 @@ function AppLabel({ children }: { children: ReactNode }) {
   const marker = "\u0000";
   const [before = "", after = ""] = t("handbook.app.open", { place: marker }).split(marker);
   return (
-    <span>
+    <span className="hb-app__label">
       {before}
       {children}
       {after}

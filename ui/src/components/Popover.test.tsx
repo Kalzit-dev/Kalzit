@@ -123,6 +123,35 @@ describe("Popover", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("closes on a second press of its button instead of opening again", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Why onClose={onClose} />);
+    const button = screen.getByRole("button", { name: "Warum?" });
+    await user.click(button);
+    // The press moves focus out of the popover to the button before the click arrives.
+    await user.click(button);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes when Tab goes back to its button and on from there", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Davor</button>
+        <Why />
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Warum?" });
+    await user.click(button);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(button);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Davor" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("lines up with its button's start or end, is wide on request, and may hide its heading", () => {
     let anchorAt = new DOMRect(100, 40, 80, 24);
     const rect = vi

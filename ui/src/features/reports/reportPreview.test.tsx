@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
@@ -163,6 +163,36 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
       Reflect.deleteProperty(navigator, "pdfViewerEnabled");
     }
   });
+
+  const APPLE = "Apple Computer, Inc.";
+  for (const { browser, vendor, document: shown, says } of [
+    { browser: "Safari that refused it", vendor: APPLE, document: false, says: true },
+    { browser: "Safari that shows it", vendor: APPLE, document: true, says: false },
+    { browser: "Firefox, which gives no document", vendor: "", document: false, says: false },
+    { browser: "Chromium", vendor: "Google Inc.", document: false, says: false },
+  ]) {
+    it(`${says ? "says that the PDF is missing" : "shows the PDF alone"}: ${browser}`, async () => {
+      const name = vi.spyOn(navigator, "vendor", "get").mockReturnValue(vendor);
+      try {
+        open("/reports/r1/preview", (s) => {
+          s.areas.reports.reports = [fakeReport("r1")];
+        });
+        const frame = await waitFor(() => {
+          const found = window.document.querySelector("iframe");
+          if (found === null) throw new Error("no frame yet");
+          return found;
+        });
+        Object.defineProperty(frame, "contentDocument", { value: shown ? window.document : null });
+        fireEvent.load(frame);
+        expect(screen.queryByText(t("reports.previewPage.noViewer")) !== null).toBe(says);
+        expect(window.document.querySelector("iframe")).toBe(frame);
+        expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+        expect(screen.getByRole("button", { name: t("reports.preview.download") })).toBeTruthy();
+      } finally {
+        name.mockRestore();
+      }
+    });
+  }
 
   it("draws a new report's form, chosen dashboard included, from its Preview button", async () => {
     const { user, server } = open("/reports/new?dashboard=d1");
