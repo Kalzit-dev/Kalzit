@@ -127,11 +127,7 @@ export function PanelInspector({
           </p>
         </div>
       </div>
-      <Button
-        className="inspector__open"
-        {...shortcutProps("panel.edit")}
-        onClick={actions.onEdit}
-      >
+      <Button className="inspector__open" {...shortcutProps("panel.edit")} onClick={actions.onEdit}>
         {t("dashboardTools.inspector.openEditor")}
         <Icon name="external" />
         <span aria-hidden="true">

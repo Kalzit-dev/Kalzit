@@ -107,9 +107,9 @@ describe("Tabs", () => {
         panelIdOf={(key) => `parts-${key}`}
       />,
     );
-    expect(screen.getByRole("tablist", { name: "Parts" })).toHaveClass("tabs", "placed");
-    expect(screen.getByRole("tab", { name: "One" })).toHaveAttribute("aria-controls", "parts-one");
-    expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("aria-controls", "parts-two");
+    expect(screen.getByRole("tablist", { name: "Parts" }).className).toBe("tabs placed");
+    expect(screen.getByRole("tab", { name: "One" }).getAttribute("aria-controls")).toBe("parts-one");
+    expect(screen.getByRole("tab", { name: "Two" }).getAttribute("aria-controls")).toBe("parts-two");
   });
 
   it("names the tab set and marks the chosen tab, tied to its panel", () => {

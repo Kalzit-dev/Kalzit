@@ -155,7 +155,9 @@ export function PanelExtras({
                   without(
                     p,
                     "repeat",
-                    variable === "" ? undefined : { direction: "horizontal", ...p.repeat, variable },
+                    variable === ""
+                      ? undefined
+                      : { direction: "horizontal", ...p.repeat, variable },
                   ),
                 );
               }}
