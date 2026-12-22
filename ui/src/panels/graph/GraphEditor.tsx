@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldHint, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import type { GroupLevel } from "../../features/datasources/heldResults";
 import { useI18n } from "../../i18n/i18n";
@@ -67,29 +67,23 @@ function TextOption({
   const id = useId();
   const [text, setText] = useState(value);
   return (
-    <OptionField label={label} value={value} className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-      <Input
-        id={id}
-        mono
-        value={text}
-        maxLength={100}
-        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          setText(next);
-          if (!required || next.trim() !== "") {
-            onChange(next);
-          }
-        }}
-      />
+    <OptionField label={label} value={value}>
+      <Field id={id} label={label}>
+        {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+        <Input
+          mono
+          value={text}
+          maxLength={100}
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setText(next);
+            if (!required || next.trim() !== "") {
+              onChange(next);
+            }
+          }}
+        />
+      </Field>
     </OptionField>
   );
 }
@@ -115,27 +109,23 @@ function NumberOption({
   const parsed = Number(text);
   const valid = /^\d+$/.test(text.trim()) && parsed >= min && parsed <= max;
   return (
-    <OptionField label={label} value={value} className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <p className="field__hint" id={`${id}-hint`}>
-        {hint}
-      </p>
-      <Input
-        id={id}
-        inputMode="numeric"
-        value={text}
-        aria-invalid={valid ? undefined : true}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          setText(next);
-          if (/^\d+$/.test(next.trim()) && Number(next) >= min && Number(next) <= max) {
-            onChange(Number(next));
-          }
-        }}
-      />
+    <OptionField label={label} value={value}>
+      <Field id={id} label={label}>
+        <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
+        <Input
+          inputMode="numeric"
+          value={text}
+          aria-invalid={valid ? undefined : true}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setText(next);
+            if (/^\d+$/.test(next.trim()) && Number(next) >= min && Number(next) <= max) {
+              onChange(Number(next));
+            }
+          }}
+        />
+      </Field>
     </OptionField>
   );
 }
@@ -158,27 +148,21 @@ function ChoiceOption<T extends string>({
 }) {
   const id = useId();
   return (
-    <OptionField label={label} value={value} className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-      <Select
-        id={id}
-        value={value}
-        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-        onChange={(next) => onChange(next as T)}
-      >
-        {choices.map((choice) => (
-          <option key={choice} value={choice}>
-            {text(choice)}
-          </option>
-        ))}
-      </Select>
+    <OptionField label={label} value={value}>
+      <Field id={id} label={label}>
+        {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
+        <Select
+          value={value}
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          onChange={(next) => onChange(next as T)}
+        >
+          {choices.map((choice) => (
+            <option key={choice} value={choice}>
+              {text(choice)}
+            </option>
+          ))}
+        </Select>
+      </Field>
     </OptionField>
   );
 }
@@ -197,22 +181,20 @@ function OptionalNumber({
   const [text, setText] = useState(value === null ? "" : String(value));
   const valid = text.trim() === "" || Number.isFinite(Number(text));
   return (
-    <OptionField label={label} value={value} className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Input
-        id={id}
-        inputMode="decimal"
-        value={text}
-        aria-invalid={valid ? undefined : true}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          setText(next);
-          if (next.trim() === "") onChange(null);
-          else if (Number.isFinite(Number(next))) onChange(Number(next));
-        }}
-      />
+    <OptionField label={label} value={value}>
+      <Field id={id} label={label}>
+        <Input
+          inputMode="decimal"
+          value={text}
+          aria-invalid={valid ? undefined : true}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setText(next);
+            if (next.trim() === "") onChange(null);
+            else if (Number.isFinite(Number(next))) onChange(Number(next));
+          }}
+        />
+      </Field>
     </OptionField>
   );
 }
