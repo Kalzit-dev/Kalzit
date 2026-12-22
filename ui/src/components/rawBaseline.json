@@ -75,9 +75,6 @@
   "features/admin/org/MembersPage.tsx": {
     "button": 1
   },
-  "features/admin/org/RoleEditorPage.tsx": {
-    "textarea": 1
-  },
   "features/admin/org/ServiceAccountsPage.tsx": {
     "button": 1
   },
