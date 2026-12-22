@@ -3100,6 +3100,7 @@ export function GraphPanelBody({
               }
         }
         measure={setRow}
+        tools={drawn}
         wrap={rowWrap}
       >
         {drawn ? (

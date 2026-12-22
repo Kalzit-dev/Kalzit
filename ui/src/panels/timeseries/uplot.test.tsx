@@ -8,6 +8,7 @@ import type { FieldOptions } from "../fieldConfig/fieldConfig";
 import { DEFAULT_LEGEND } from "../fieldConfig/legendOptions";
 import { alignSeries } from "./align";
 import type { TimeSeriesChartProps } from "./ChartShell";
+import { TIME_AXIS_GAP, timeAxisSize } from "./layout";
 import { areaPath, SvgTimeSeriesChart } from "./SvgTimeSeriesChart";
 import type { Series } from "./series";
 import { resolveStyles } from "./styles";
@@ -181,6 +182,30 @@ describe("uPlot chart sizing and labels", () => {
     const at = new Date(2026, 9, 21, 4, 0).getTime();
     expect(axes[0]?.values(null, [at], 0, 0, 3_600_000)).toEqual(["04:00"]);
     expect(axes[0]?.values(null, [at], 0, 0, 86_400_000)).toEqual(["21.10."]);
+  });
+
+  it("keeps the time axis as high as its labels, below the lowest value label", () => {
+    created.length = 0;
+    const times = Float64Array.from([0, 100_000]);
+    render(
+      <Uplot
+        series={[series("load", times, [1, 2])]}
+        timeRange={{ from: 0, to: 100_000 }}
+        title="CPU"
+        {...display("", false)}
+      />,
+    );
+    const options = created.at(-1)?.options as
+      | { axes: { size?: number; gap?: number }[] }
+      | undefined;
+    const time = options?.axes[0];
+    // One line of labels and the gap, not uPlot's default of 50 px.
+    expect(time?.gap).toBe(TIME_AXIS_GAP);
+    expect(time?.size).toBeGreaterThan(TIME_AXIS_GAP);
+    expect(time?.size).toBeLessThan(50);
+    // Where the font size cannot be read, that of a 12 px font.
+    expect(timeAxisSize(Number.NaN)).toBe(timeAxisSize(12));
+    expect(timeAxisSize(12)).toBe(26);
   });
 
   it("writes time labels anew when the regional format changes", () => {

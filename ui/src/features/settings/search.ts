@@ -109,8 +109,10 @@ export function buildIndex(
         rowId: row.id,
         title: row.label,
         section: sectionLabel,
+        // The row's own words and key only: the section's keywords find the section, not every
+        // row in it ("sqlite" listed "Maximum rows per query"; final UI run FR-77).
         haystack: normalize(
-          `${inAll(texts, [row.label, row.description, section.keywords])} ${row.key} ${row.key.replaceAll(/[._]/g, " ")}`,
+          `${inAll(texts, [row.label, row.description])} ${row.key} ${row.key.replaceAll(/[._]/g, " ")}`,
         ),
         titles: normalize(inAll(texts, [row.label])),
         ...(UPDATES_PAGE_KEYS.includes(row.key) ? { page: "/admin/server/updates" as const } : {}),

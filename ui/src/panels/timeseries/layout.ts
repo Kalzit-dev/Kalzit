@@ -13,6 +13,22 @@ export const TIME_LABEL_OVERHANG = 32;
  */
 export const PX_PER_TIME_TICK = 110;
 
+/**
+ * Room between the plot's lower edge and the time labels, in px: more than half a value label,
+ * so the lowest value label, centred on the plot's lower edge, never runs into them.
+ */
+export const TIME_AXIS_GAP = 8;
+
+/**
+ * Height of the time axis: the gap and one line of its labels at the axis font, in px. uPlot's
+ * default of 50 px left an empty band between the labels and a legend below the chart. Where the
+ * font size cannot be read, the size of a 12 px font.
+ */
+export function timeAxisSize(fontPx: number): number {
+  const size = Number.isFinite(fontPx) && fontPx > 0 ? fontPx : 12;
+  return TIME_AXIS_GAP + Math.ceil(size * 1.5);
+}
+
 /** Roughly one value label per this many px, so labels never collide. */
 export const PX_PER_VALUE_TICK = 40;
 

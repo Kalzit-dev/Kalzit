@@ -46,6 +46,27 @@
   }
 
   /*
+   * An editor's bar beside its preview (placement "form", final UI run FR-3): on a wide screen
+   * as wide as the form's column of the settings width, never across the page. It rests on the
+   * window's lower edge: the main area drops its bottom padding while the bar stands (shell
+   * rule in components.css), so a bottom offset of 0 is the window's edge, and the whole bar
+   * stays in view at every scroll position. Its lower corners are square there.
+   */
+  @media not (max-width: 64rem) {
+    .save-bar--form {
+      max-width: var(--size-settings-column);
+    }
+  }
+
+  @media (width >= 48rem) {
+    .save-bar--form {
+      inset-block-end: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+  }
+
+  /*
    * Phones: the bottom bar across the width, flush with the window's edge, one line of text above
    * buttons that share the width and are as tall as a finger needs.
    */

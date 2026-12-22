@@ -1,11 +1,12 @@
 name: PostgreSQL nightly
 
-# The PR check runs the server tests on SQLite and only selected ones on PostgreSQL (ci.yml, job
-# `postgres`). This job runs the whole server test suite with Kalzit's own database on PostgreSQL
-# once a night, on demand, and on pull requests that change this file. Every test that can run
+# The fast gate runs the server tests on SQLite only; the full suite also runs all of them on
+# PostgreSQL (ci.yml, job `postgres`, the same command). This job runs the whole server test suite
+# with Kalzit's own database on PostgreSQL once a night, on demand, and on pull requests that
+# change this file. Every test that can run
 # on PostgreSQL does so here (in a throwaway schema per app or flow), and
 # KALZIT_TEST_REQUIRE_POSTGRES turns a PostgreSQL test that would skip for want of the URL into a
-# failure. The PostgreSQL user has a password (unlike ci.yml's `postgres` job), so the data source
+# failure. The PostgreSQL user has a password, so the data source
 # tests that read KALZIT_TEST_POSTGRES_URL exercise password handling too. It is not a required
 # check.
 
