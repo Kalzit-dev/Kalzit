@@ -113,7 +113,7 @@ const MORE_PAGES: readonly FullPage[] = [
   { name: "user", path: (_w, x) => `/admin/server/users/${x.userId}`, ready: anyHeading },
   { name: "organization", path: (_w, x) => organization(x), ready: anyHeading },
   ...ORGANIZATION_TABS.map((tab) => ({
-    name: `organization, ${tab}`,
+    name: `organization tab ${tab}`,
     path: (_w: World, x: MoreExtras) => `${organization(x)}?tab=${tab}`,
     ready: anyHeading,
   })),
@@ -172,8 +172,23 @@ const handbook: readonly FullPage[] = HANDBOOK_PAGES.map(({ slug }) => ({
   },
 }));
 
+/** The name of a page's files. */
+export const fileName = (name: string) => name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+
+/** Pictures and the guards' results are files named after the page: two alike would be one. */
+function ownFiles(pages: readonly FullPage[]): readonly FullPage[] {
+  const files = new Map<string, string>();
+  for (const { name } of pages) {
+    const file = fileName(name);
+    const other = files.get(file);
+    if (other !== undefined) throw new Error(`"${other}" and "${name}" share the file ${file}`);
+    files.set(file, name);
+  }
+  return pages;
+}
+
 /** Every page the sweep opens. */
-export const ALL_PAGES: readonly FullPage[] = [...SWEEP_PAGES, ...MORE_PAGES, ...handbook];
+export const ALL_PAGES = ownFiles([...SWEEP_PAGES, ...MORE_PAGES, ...handbook]);
 
 /** The pages a page guard walks: in the sweep every page, else the ones its known list holds. */
 export const GUARD_PAGES: readonly FullPage[] = REPORTING ? ALL_PAGES : SWEEP_PAGES;

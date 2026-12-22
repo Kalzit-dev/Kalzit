@@ -9,8 +9,6 @@ import { type PageResult, SWEEP_DIR, type Unseen } from "./report";
 
 /** What the sweep's walks (ui.sweep.ts, answers.sweep.ts) share on a page. */
 
-export const fileName = (name: string) => name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-
 /** Waits until the page stopped changing for a moment: data arrived, fonts are in. */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -319,6 +317,29 @@ export async function lookAgain(
       before.push({ ...one, severity: "off", kind: `${one.kind}, at first` });
     }
     await clear();
+  }
+}
+
+/**
+ * Signs in on a tab of its own and answers that tab. A walk rests on it, so a sign-in page that
+ * WebKit never began with is opened anew like any other; everything else fails the walk.
+ */
+export async function signedIn(
+  context: BrowserContext,
+  enter: (page: Page) => Promise<void>,
+): Promise<Page> {
+  const requests = new RequestLog(context);
+  for (let looks = 1; ; looks += 1) {
+    const page = await within(PAGE_LIMIT_MS, context.newPage());
+    const log = new PageLog(page, requests);
+    try {
+      await within(PAGE_LIMIT_MS, enter(page));
+      return page;
+    } catch (error) {
+      const lost = SWEEP_MODE.browser === "webkit" && !log.began;
+      if (!lost || looks >= WEBKIT_LOOKS) throw error;
+      await closePages(context);
+    }
   }
 }
 

@@ -8,12 +8,18 @@ import { test as base, signIn, signInOwner, type World } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
-import { endedRight, type FullPage, type MoreExtras, pagesByAddress, seedMore } from "./more-pages";
+import {
+  endedRight,
+  type FullPage,
+  fileName,
+  type MoreExtras,
+  pagesByAddress,
+  seedMore,
+} from "./more-pages";
 import { type PageResult, SWEEP_DIR, type Unseen, type WalkResult } from "./report";
 import {
   closePages,
   consoleFinding,
-  fileName,
   lookAgain,
   notOpened,
   PAGE_LIMIT_MS,
@@ -21,6 +27,7 @@ import {
   problem,
   RequestLog,
   settle,
+  signedIn,
   unseen,
   wantsShot,
   within,
@@ -263,11 +270,13 @@ test.describe("roles and answers", () => {
   test.use({ viewport: VIEWPORT });
 
   for (const role of ["viewer", "editor"] as const) {
-    test(`every page as ${role}`, async ({ page, context, world, extras, consoleGuard }) => {
+    test(`every page as ${role}`, async ({ context, world, extras, consoleGuard }) => {
       const owner = await Api.owner();
       const member = await owner.createMember(`Sweep ${role}`, role).finally(() => owner.dispose());
-      await signIn(page, member.email, member.password, "en");
-      await page.close();
+      const first = await signedIn(context, (tab) =>
+        signIn(tab, member.email, member.password, "en"),
+      );
+      await first.close();
       // What a visitor opens is no different for a member.
       const pages = pagesByAddress(world, extras).filter((one) => one.page.signedOut !== true);
       const run: Walk = {
@@ -287,7 +296,6 @@ test.describe("roles and answers", () => {
       test.use({ locale });
       for (const answer of ANSWERS) {
         test(`every page ${answer}`, async ({
-          page,
           context,
           browser,
           world,
@@ -306,13 +314,12 @@ test.describe("roles and answers", () => {
             await glitches.watch(made);
             return made;
           };
-          await signInOwner(page, language);
-          await page.close();
+          const own = await signedIn(context, (tab) => signInOwner(tab, language));
+          await own.close();
           const visitor = await other();
           const reader = await other();
-          const first = await reader.newPage();
           const { email, password } = extras.readers[language];
-          await signIn(first, email, password, language);
+          const first = await signedIn(reader, (tab) => signIn(tab, email, password, language));
           await first.close();
           const contextOf = (one: FullPage) =>
             one.signedOut === true ? visitor : one.as === "reader" ? reader : context;

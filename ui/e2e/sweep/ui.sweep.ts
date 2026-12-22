@@ -25,6 +25,7 @@ import {
   asked,
   endedRight,
   type FullPage,
+  fileName,
   knownAddresses,
   type MoreExtras,
   mayShowError,
@@ -43,7 +44,6 @@ import {
   closePages,
   consoleFinding,
   errorShown,
-  fileName,
   lookAgain,
   notOpened,
   PAGE_LIMIT_MS,
@@ -51,6 +51,7 @@ import {
   problem,
   RequestLog,
   settle,
+  signedIn,
   unseen,
   wantsShot,
   within,
@@ -223,18 +224,10 @@ for (const variant of VARIANTS) {
   test.describe(`${variant.theme}, ${variant.language}, ${variant.width} px`, () => {
     test.use({ colorScheme: variant.theme, locale, viewport, ...device });
 
-    test("every page", async ({
-      browser,
-      context,
-      page,
-      world,
-      extras,
-      consoleGuard,
-      glitches,
-    }) => {
+    test("every page", async ({ browser, context, world, extras, consoleGuard, glitches }) => {
       const started = Date.now();
       mkdirSync(join(SWEEP_DIR, "shots", variantName(variant)), { recursive: true });
-      await signInOwner(page, variant.language);
+      const page = await signedIn(context, (tab) => signInOwner(tab, variant.language));
       // The account follows the system's scheme, so the emulated one decides the theme.
       const scheme = await page.evaluate(() =>
         matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
@@ -261,8 +254,7 @@ for (const variant of VARIANTS) {
       const visitor = await other();
       const reader = await other();
       const { email, password } = extras.readers[variant.language];
-      const first = await reader.newPage();
-      await signIn(first, email, password, variant.language);
+      const first = await signedIn(reader, (tab) => signIn(tab, email, password, variant.language));
       await first.close();
       const logs = new Map(
         [context, visitor, reader].map((one) => [one, new RequestLog(one)] as const),
