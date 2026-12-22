@@ -1136,7 +1136,7 @@
     /* The search field in the top bar. */
     --size-top-search: 18rem;
     /* The Add popover while editing: three visualization tiles abreast. */
-    --size-add-pane: 20rem;
+    --size-add-pane: 24rem;
   }
 }
 

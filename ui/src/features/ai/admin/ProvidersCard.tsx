@@ -5,12 +5,7 @@ import { Card } from "../../../components/Card";
 import { Icon } from "../../../components/Icon";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { LoadState } from "../../admin/components/Section";
-import {
-  type AiProvider,
-  type AiScope,
-  aiAdminKeys,
-  listAiProviders,
-} from "../adminApi";
+import { type AiProvider, type AiScope, aiAdminKeys, listAiProviders } from "../adminApi";
 import { kindLabel, ProviderDialog } from "./ProviderDialog";
 import "../../datasources/datasources.css";
 import "./ai-admin.css";

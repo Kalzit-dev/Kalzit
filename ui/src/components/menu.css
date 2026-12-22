@@ -58,6 +58,8 @@
 
   .menu__group {
     display: grid;
+    /* As wide as the menu: a long name is cut in its item instead of widening the group. */
+    grid-template-columns: minmax(0, 1fr);
     padding-block: var(--space-1);
   }
 

@@ -52,6 +52,16 @@ test.beforeEach(async ({ context }) => {
   await fixGuardClock(context);
 });
 
+/** Signs in as the guard's owner, whose stored language is English, with this one instead. */
+async function signInAs(page: Page, language: Language): Promise<void> {
+  await page.route(/\/api\/me\/preferences$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const answer = await route.fetch();
+    return route.fulfill({ json: { ...((await answer.json()) as object), language } });
+  });
+  await signIn(page, OWNER.email, OWNER.password, language);
+}
+
 async function cutActions(page: Page, width: number): Promise<string[]> {
   await page.setViewportSize({ width, height: 900 });
   await settle(page);
@@ -75,7 +85,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     for (const one of FILLED) {
       test(`${one.name}: the table fits and its actions show`, async ({ page }) => {
         await page.setViewportSize({ width: WIDTHS[0], height: 900 });
-        await signIn(page, OWNER.email, OWNER.password, language);
+        await signInAs(page, language);
         await one.open(page, readRouteSeed().world, language);
         const found: string[] = [];
         for (const width of WIDTHS) {
@@ -97,7 +107,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
         if (one === undefined) throw new Error(`no sweep page ${name}`);
         const { world, extras } = readRouteSeed();
         await page.setViewportSize({ width: WIDTHS[0], height: 900 });
-        await signIn(page, OWNER.email, OWNER.password, language);
+        await signInAs(page, language);
         await one.prepare?.(page, world);
         await page.goto(one.path(world, extras));
         await one.ready(page, world, language);
