@@ -310,7 +310,7 @@ describe("Policy pages without the alerting status", () => {
   const LOAD_FAILED = t("alerting.policyTree.loadFailed");
 
   for (const { name, path, loaded } of [
-    { name: "list", path: "/alerting/policies", loaded: t("alerting.tab.policies") },
+    { name: "list", path: "/alerting/policies", loaded: t("alerting.title") },
     { name: "new", path: "/alerting/policies/new", loaded: t("alerting.policies.newTitle") },
     { name: "edit", path: "/alerting/policies/p-lager", loaded: "Lager" },
   ]) {

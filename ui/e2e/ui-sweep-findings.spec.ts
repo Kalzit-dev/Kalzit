@@ -52,7 +52,7 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
         for (const block of ["start", "end"] as const) {
           await button.evaluate((element, at) => element.scrollIntoView({ block: at }), block);
           await button.click();
-          const calendar = filters.getByRole("dialog", { name: t(label) });
+          const calendar = filters.getByRole("table", { name: new RegExp(`^${t(label)}`) });
           await expect(calendar).toBeVisible();
           await expect
             .poll(() => misplaced(page, calendar), { message: `${width} px, ${label}, ${block}` })
@@ -75,7 +75,8 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
 
 test("every day a token may expire on can be reached in its dialog", async ({ page }) => {
   const owner = await Api.owner();
-  const name = unique("export");
+  // Lowercase letters, digits and hyphens only.
+  const name = unique("export").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const made = await owner.context.post(`/api/orgs/${owner.orgId}/service-accounts`, {
     data: { name, role: "viewer" },
   });
@@ -98,13 +99,13 @@ test("every day a token may expire on can be reached in its dialog", async ({ pa
     // The dialog scrolls: its last day, then nothing wider than the dialog.
     await days.last().scrollIntoViewIfNeeded();
     await expect(days.last()).toBeInViewport({ ratio: 1 });
-    const beyond = await days.evaluateAll((all) =>
-      all.filter((day) => {
+    const beyond = await days.evaluateAll((all) => {
+      const box = all[0]?.closest("[role=dialog], dialog")?.getBoundingClientRect();
+      return all.filter((day) => {
         const at = day.getBoundingClientRect();
-        const box = day.closest("[role=dialog], dialog")?.getBoundingClientRect();
         return box === undefined || at.left < box.left || at.right > box.right;
-      }).length,
-    );
+      }).length;
+    });
     expect(beyond, `${width} px`).toBe(0);
   }
 });

@@ -9,13 +9,7 @@ import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import {
-  type OrgPermissions,
-  useCurrentOrg,
-  useOrgLoadFailure,
-  useOrgPermissions,
-} from "../../org/useOrg";
-import { OrgUnavailable } from "../admin/components/OrgUnavailable";
+import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import {
   type AlertingStatus,
   type AlertState,
@@ -93,11 +87,6 @@ export function AlertingLoadFailed({
 /** In place of a page for someone without `alerts:read`: its reads are never sent. */
 export function AlertingForbidden() {
   const { t } = useI18n();
-  // The rights are unknown, not missing, when the organization itself did not answer.
-  const orgLoad = useOrgLoadFailure();
-  if (orgLoad.failed) {
-    return <OrgUnavailable onRetry={orgLoad.retry} />;
-  }
   return (
     <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
       {t("alerting.forbidden.text")}
