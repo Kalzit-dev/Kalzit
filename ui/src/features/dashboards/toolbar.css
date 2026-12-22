@@ -745,14 +745,14 @@
   .dash-filters
     .variables__item:has(
       > :is(.select, .input):focus-visible,
-      > .variables__anchor > .variables__picker:focus-visible
+      > .multi-select > .multi-select__button:focus-visible
     ) {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
   }
 
   .dash-filters .variables__item > :is(.select, .input):focus-visible,
-  .dash-filters .variables__item > .variables__anchor > .variables__picker:focus-visible {
+  .dash-filters .variables__item > .multi-select > .multi-select__button:focus-visible {
     --focus-outline: none;
   }
 
@@ -766,7 +766,7 @@
     white-space: nowrap;
   }
 
-  /* A multi-value variable: a button with its summary and a chevron, as a select looks. */
+  /* The Links menu: its button with a chevron. */
 
   .variables__anchor {
     position: static;
@@ -775,39 +775,12 @@
     min-width: 0;
   }
 
-  .variables__picker {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-1);
-    /* A choice keeps its width when the value gets shorter; the bar does not jump. */
-    min-width: var(--size-variable-chip);
-    max-width: var(--size-column);
-    padding-inline: 0 var(--space-2);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-  }
-
-  .variables__picker:hover,
-  .variables__picker[aria-expanded="true"] {
-    background: var(--bg-hover);
-  }
-
-  .variables__summary {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .variables__chevron {
     flex: none;
     color: var(--text-muted);
   }
 
-  /* The menu of values and the Links menu: drawn in the window under their button. */
+  /* The Links menu and the filter editor: drawn in the window under their button. */
 
   .variables__menu.menu {
     position: fixed;
@@ -820,17 +793,6 @@
     max-width: min(var(--size-menu-max), 100vw - 2 * var(--space-4));
     margin-block-start: var(--space-1);
     overflow-y: auto;
-  }
-
-  .variables__options {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
-  }
-
-  .variables__search {
-    flex: none;
   }
 
   /* Links in the bar: quiet buttons of control height, never bold. */

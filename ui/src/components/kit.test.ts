@@ -56,6 +56,8 @@ const KIT_SHEETS = [
   "components/stateStrip.css",
   "components/colorInput.css",
   "components/fileDrop.css",
+  "components/multiSelect.css",
+  "components/pagedSelect.css",
   "components/swatchGroup.css",
 ];
 

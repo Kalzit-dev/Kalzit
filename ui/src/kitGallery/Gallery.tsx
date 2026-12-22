@@ -49,6 +49,7 @@ import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { Colors, Files } from "./GalleryInputs";
 import { Layout, Parts } from "./GalleryParts";
+import { Pickers } from "./GalleryPickers";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -904,6 +905,7 @@ export function Gallery() {
       <Layout />
       <Colors />
       <Files />
+      <Pickers />
     </main>
   );
 }

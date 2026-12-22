@@ -519,7 +519,9 @@ describe("multi-value variable picker", () => {
     await waitFor(() => expect(document.activeElement).toBe(search));
     await user.keyboard("site-1");
     await user.keyboard("{ArrowDown}");
-    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Select all" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Select all matches" }),
+    );
     await user.keyboard("{ArrowUp}");
     expect(document.activeElement).toBe(search);
     await user.keyboard("{Tab}");

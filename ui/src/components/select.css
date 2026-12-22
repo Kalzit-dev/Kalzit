@@ -56,10 +56,16 @@
     font-size: var(--font-size-sm);
   }
 
-  /* A long list on a phone: a sheet from the bottom edge, the window's width (Select.tsx). */
+  /*
+   * A long list on a phone: a sheet from the bottom edge, the window's width (Select.tsx, and
+   * MultiSelect.tsx with its menu).
+   */
   @media (width < 48rem) {
-    .select-popup[data-sheet] {
+    .select-popup[data-sheet],
+    .multi-select__menu.menu[data-sheet] {
       inset: auto 0 0;
+      width: auto;
+      margin: 0;
       min-width: 0;
       max-width: none;
       max-height: calc(100dvh - var(--space-16));
@@ -73,7 +79,7 @@
     }
 
     /* While a sheet is open the page behind it does not scroll. */
-    :root:has(.select-popup[data-sheet]) {
+    :root:has([data-select-popup][data-sheet]) {
       overflow: hidden;
     }
   }

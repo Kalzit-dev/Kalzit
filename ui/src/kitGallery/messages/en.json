@@ -226,5 +226,20 @@
   "kitGallery.fileSize": "12 KB",
   "kitGallery.colors": "Colors",
   "kitGallery.files": "Files",
-  "kitGallery.fileTooLarge": "The file is larger than 5 MB."
+  "kitGallery.fileTooLarge": "The file is larger than 5 MB.",
+  "kitGallery.regions": "Regions",
+  "kitGallery.north": "North",
+  "kitGallery.east": "East",
+  "kitGallery.south": "South",
+  "kitGallery.west": "West",
+  "kitGallery.hosts": "Hosts",
+  "kitGallery.chooseARegion": "Choose at least one region.",
+  "kitGallery.person": "Person",
+  "kitGallery.team": "Team",
+  "kitGallery.anyone": "Anyone",
+  "kitGallery.ada": "Ada Example",
+  "kitGallery.ben": "Ben Example",
+  "kitGallery.theListCouldNot": "The list could not be loaded.",
+  "kitGallery.pickers": "Several values and long lists",
+  "kitGallery.servers": "Servers"
 }

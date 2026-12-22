@@ -59,6 +59,8 @@ page says when to use which.
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
 | On or off in a form, or several of a list                         | `Checkbox`                                                                                     | a raw checkbox                                       |
 | One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
+| Several values out of a list                                      | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
+| A choice from a list the server hands out in pages                | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
 | One color out of a few                                            | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
 | Any color                                                         | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
 | A file, from a button in a row or form                            | `FileButton`                                                                                   | a hidden file input and a button                     |
@@ -126,6 +128,15 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over
   disabled tabs.
 - **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose. A part with a `name` shows it as the kit tooltip on hover and keyboard focus.
+- **MultiSelect**: a button with a menu of check boxes; the arrow keys move, Space or Enter toggles
+  and the menu stays open, Escape or Tab closes it. A long list has a search with the focus on
+  opening, and what it finds is announced. On a phone a long list is a sheet from below.
+- **PagedSelect**: a `Select`; the focus goes to it when "Show more" or "Try again" goes away, and
+  the number of loaded entries is announced. Give `valueLabel` for a value that may stand on a
+  later page.
+- **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
+  browser's picker, then the hex field; its line is announced politely.
+- **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,

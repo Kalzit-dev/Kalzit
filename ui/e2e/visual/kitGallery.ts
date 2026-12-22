@@ -35,6 +35,7 @@ export const GROUPS = [
   "layout",
   "colors",
   "files",
+  "pickers",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -252,6 +253,52 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "files");
       await inGroup(page, "files").locator(".file-drop__box").first().dispatchEvent("dragover");
+    },
+  },
+  {
+    group: "pickers",
+    name: "multi select open",
+    run: async (page) => {
+      await toTop(page, "pickers");
+      await inGroup(page, "pickers")
+        .getByRole("button", { name: "Regions: North, East", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
+  {
+    group: "pickers",
+    name: "multi select empty",
+    run: async (page) => {
+      await toTop(page, "pickers");
+      await inGroup(page, "pickers")
+        .getByRole("button", { name: "Hosts: No value", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
+  {
+    group: "pickers",
+    name: "multi select search",
+    run: async (page) => {
+      await toTop(page, "pickers");
+      await inGroup(page, "pickers")
+        .getByRole("button", { name: "Servers: server-01", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+      await page.getByRole("searchbox").fill("server-1");
+    },
+  },
+  {
+    group: "pickers",
+    name: "multi select no match",
+    run: async (page) => {
+      await toTop(page, "pickers");
+      await inGroup(page, "pickers")
+        .getByRole("button", { name: "Servers: server-01", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+      await page.getByRole("searchbox").fill("db");
     },
   },
 ];
