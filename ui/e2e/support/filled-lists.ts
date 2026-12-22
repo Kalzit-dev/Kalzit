@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { ProviderSummary, SignInOverview } from "../../src/features/admin/sso/api";
 import type { AiProvider } from "../../src/features/ai/adminApi";
-import type { DatasourceSummary } from "../../src/features/datasources/api";
+import type { DatasourceSummary, SourceDetails } from "../../src/features/datasources/api";
 import { GUARD_NOW } from "./guard-clock";
 import { type Language, t } from "./i18n";
 import { expect, type World } from "./test";
@@ -154,6 +154,9 @@ export async function openAiProviders(
   ).toBeVisible();
 }
 
+/** A source as the server lists it: its details beside its name, not in a part of their own. */
+type ListedSource = Omit<DatasourceSummary, "details"> & Partial<SourceDetails>;
+
 const PLUGIN_KIND = "de.basaltlabs.warehouse";
 const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
 
@@ -175,10 +178,10 @@ async function filledSources(page: Page, world: World): Promise<void> {
   await page.route(/\/api\/orgs\/[^/]+\/datasources(\?.*)?$/, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     const response = await route.fetch();
-    const body = (await response.json()) as { items: DatasourceSummary[] };
+    const body = (await response.json()) as { items: ListedSource[] };
     const own = body.items.find((item) => item.id === world.sourceId);
     if (own === undefined) return route.fulfill({ json: body });
-    const details = {
+    const details: SourceDetails = {
       latency: Array.from({ length: 24 }, (_, hour) => ({
         at: NOW - (24 - hour) * HOUR,
         ms: 900 + (hour % 5) * 160,
@@ -190,7 +193,7 @@ async function filledSources(page: Page, world: World): Promise<void> {
       updatedBy: "Aleksandra Wojciechowska-Brandstetter",
       teams: [],
     };
-    own.details = { ...own.details, ...details };
+    Object.assign(own, details);
     body.items = [
       own,
       {
@@ -199,10 +202,7 @@ async function filledSources(page: Page, world: World): Promise<void> {
         name: PLUGIN_SOURCE,
         kind: PLUGIN_KIND,
         isDefault: false,
-        details: {
-          ...details,
-          address: "https://lagerverwaltung.nord.nordlicht-logistik.example:8443",
-        },
+        address: "https://lagerverwaltung.nord.nordlicht-logistik.example:8443",
       },
       ...body.items.filter((item) => item !== own),
     ];

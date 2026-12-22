@@ -1148,43 +1148,25 @@
 
   /*
    * The columns that give way by the room of the list, in the order of what the side panel tells
-   * anyway: the dashboards, the teams, then the last change. The others share their width, and
-   * the row's actions always stay in view.
+   * anyway: the dashboards and the teams, then the last change. The row's actions always stay.
    */
   @media (width >= 48rem) {
     @container ds-list (width < 58rem) {
-      .ds-table__col-used,
-      .ds-table__used {
+      :is(.ds-table__col-used, .ds-table__used, .ds-table__col-team, .ds-table__team) {
         display: none;
       }
 
       .ds-table__col-kind,
-      .ds-table__col-status {
+      .ds-table__col-changed {
         width: 18%;
       }
 
-      .ds-table__col-changed {
-        width: 16%;
-      }
-    }
-
-    @container ds-list (width < 52rem) {
-      .ds-table__col-team,
-      .ds-table__team {
-        display: none;
-      }
-
-      .ds-table__col-kind,
       .ds-table__col-status {
-        width: 21%;
-      }
-
-      .ds-table__col-changed {
-        width: 19%;
+        width: 17%;
       }
     }
 
-    @container ds-list (width < 44rem) {
+    @container ds-list (width < 48rem) {
       .ds-table__col-changed,
       .ds-table__date {
         display: none;
@@ -1192,7 +1174,7 @@
 
       .ds-table__col-kind,
       .ds-table__col-status {
-        width: 25%;
+        width: 22%;
       }
     }
   }

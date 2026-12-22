@@ -10,7 +10,6 @@ import {
   type AiScope,
   aiAdminKeys,
   listAiProviders,
-  providerHost,
 } from "../adminApi";
 import { kindLabel, ProviderDialog } from "./ProviderDialog";
 import "../../datasources/datasources.css";
@@ -135,7 +134,9 @@ export function ProvidersCard({
             <thead>
               <tr>
                 <th scope="col">{t("ai.admin.providers.name")}</th>
-                <th scope="col">{t("ai.admin.providers.kind")}</th>
+                <th scope="col" className="ai-table__kind">
+                  {t("ai.admin.providers.kind")}
+                </th>
                 <th scope="col" className="ai-table__url">
                   {t("ai.admin.providers.baseUrl")}
                 </th>
@@ -186,7 +187,7 @@ export function ProvidersCard({
                         </span>
                       </span>
                     </td>
-                    <td>{kindLabel(t, provider.kind)}</td>
+                    <td className="ai-table__kind">{kindLabel(t, provider.kind)}</td>
                     {/* Cut with the whole address in its tooltip: Edit always stays in view. */}
                     <td className="ai-table__url">
                       <span
@@ -208,12 +209,6 @@ export function ProvidersCard({
                       ) : (
                         <span>
                           {t("ai.admin.providers.leavesYes")}
-                          <span className="ai-table__host">
-                            {" · "}
-                            <span className="ai-mono" translate="no">
-                              {providerHost(provider.baseUrl)}
-                            </span>
-                          </span>
                           {provider.leavesOwnNetworkEstimated === true ? (
                             <span className="ai-muted ai-small">
                               {" "}

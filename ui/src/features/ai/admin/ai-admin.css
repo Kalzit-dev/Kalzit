@@ -300,7 +300,7 @@
 
   /* A long base URL is cut, so the table keeps to its card and its actions stay visible. */
   .ai-table td.ai-table__url {
-    max-width: 20rem;
+    max-width: var(--size-field);
   }
 
   .ai-table td.ai-table__model {
@@ -312,28 +312,28 @@
   }
 
   /*
-   * With less room the columns give way so Edit stays in view: the host repeats the base URL,
-   * "data leaves the server" the line under the name, and the address is in the form.
+   * With less room the columns give way so Edit stays in view: first "data leaves the server",
+   * which the line under the name says too, then the address and the kind, which the form shows.
    */
-  @container settings-main (width < 72rem) {
-    .ai-table__host {
-      display: none;
-    }
-
-    .ai-table td.ai-table__url {
-      max-width: var(--size-field);
-    }
-  }
-
-  @container settings-main (width < 60rem) {
+  @container settings-main (width < 68rem) {
     .ai-table__leaves {
       display: none;
     }
   }
 
-  @container settings-main (width < 48rem) {
+  @container settings-main (width < 58rem) {
     .ai-table__url {
       display: none;
+    }
+  }
+
+  @container settings-main (width < 44rem) {
+    .ai-table__kind {
+      display: none;
+    }
+
+    .ai-table td.ai-table__model {
+      max-width: var(--size-ai-label);
     }
   }
 

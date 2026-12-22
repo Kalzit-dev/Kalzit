@@ -53,6 +53,11 @@
       background: var(--bg-raised);
       box-shadow: inset var(--border-width) 0 var(--border);
     }
+
+    /* The card around the table has round corners: so has its last cell. */
+    .table-scroll[data-overflows] > table:not([data-grid]) > tbody > tr:last-child > td:last-child {
+      border-end-end-radius: var(--radius-lg-inner);
+    }
   }
 
   .table th,
