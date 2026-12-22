@@ -1,7 +1,8 @@
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Button } from "../../../components/Button";
+import { Dialog } from "../../../components/Dialog";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
-import { Dialog } from "../components/Dialog";
+import "../admin.css";
 import "./sso.css";
 
 export type ProviderKind = "oidc" | "saml" | "ldap";

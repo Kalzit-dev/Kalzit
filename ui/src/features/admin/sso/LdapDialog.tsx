@@ -3,13 +3,14 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { Dialog } from "../../../components/Dialog";
+import { Field as KitField, FieldError, Input, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { reasonText } from "../../datasources/reasons";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
-import { Dialog } from "../components/Dialog";
 import { LoadState } from "../components/Section";
 import {
   checkLdap,
@@ -25,8 +26,9 @@ import {
   ssoKeys,
   updateLdap,
 } from "./api";
-import { describedBy, FormField, slugFrom } from "./ProviderDialog";
+import { describedBy, slugFrom } from "./ProviderDialog";
 import { outcomeText, ssoErrorText } from "./texts";
+import "../admin.css";
 import "../../settings/settings.css";
 import "./sso.css";
 import { Select } from "../../../components/Select";
@@ -101,7 +103,7 @@ export function LdapDialog({
   });
   if (providerId !== undefined && stored.data === undefined) {
     return (
-      <Dialog open wide title={t("sso.form.editTitle")} onClose={onClose}>
+      <Dialog open size="medium" title={t("sso.form.editTitle")} onClose={onClose}>
         <LoadState error={stored.error} onRetry={() => void stored.refetch()} />
       </Dialog>
     );
@@ -414,11 +416,10 @@ function LdapForm({
     const id = `${ids}-${field}`;
     const error = fieldErrors[field];
     return (
-      <FormField id={id} label={options.label} hint={options.hint} error={error}>
-        <input
+      <KitField id={id} label={options.label} hint={options.hint} error={error}>
+        <Input
           ref={refs[field] as RefObject<HTMLInputElement>}
-          id={id}
-          className={options.mono === true ? "input input--mono" : "input"}
+          mono={options.mono === true}
           type={options.type ?? "text"}
           value={value}
           readOnly={options.readOnly}
@@ -426,14 +427,12 @@ function LdapForm({
           inputMode={options.inputMode}
           spellCheck={false}
           autoComplete={options.type === "password" ? "new-password" : "off"}
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={describedBy(id, options.hint !== undefined, error)}
           onChange={(event) => {
             onChange(event.currentTarget.value);
             clearError(field);
           }}
         />
-      </FormField>
+      </KitField>
     );
   }
 
@@ -473,10 +472,9 @@ function LdapForm({
         </div>
         {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
         {error === undefined ? null : (
-          <p className="field__error" id={`${id}-error`}>
-            <Icon name="alert" />
-            <span>{error}</span>
-          </p>
+          <FieldError id={`${id}-error`} announce={false}>
+            {error}
+          </FieldError>
         )}
       </div>
     );
@@ -492,13 +490,10 @@ function LdapForm({
     const id = `${ids}-${field}`;
     const error = fieldErrors[field];
     return (
-      <FormField id={id} label={label} error={error}>
+      <KitField id={id} label={label} error={error}>
         <Select
           ref={refs[field]}
-          id={id}
           value={value}
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={describedBy(id, false, error)}
           onChange={(next) => {
             onChange(next);
             clearError(field);
@@ -510,7 +505,7 @@ function LdapForm({
             </option>
           ))}
         </Select>
-      </FormField>
+      </KitField>
     );
   }
 
@@ -531,7 +526,7 @@ function LdapForm({
     <>
       <Dialog
         open
-        wide
+        size="medium"
         title={
           editing ? t("sso.form.editTitleFor", { name: provider.name }) : t("sso.ldap.addTitle")
         }
@@ -755,27 +750,25 @@ function LdapForm({
                 setCertificate,
               )}
               {certificate === "custom" ? (
-                <FormField
+                <KitField
                   id={caId}
                   label={t("sso.ldap.caPem")}
                   hint={t("sso.ldap.caPemHint")}
                   error={caError}
                 >
-                  <textarea
+                  <Textarea
                     ref={refs.caPem}
-                    id={caId}
-                    className="input input--mono admin-textarea"
+                    mono
+                    className="admin-textarea"
                     rows={4}
                     spellCheck={false}
                     value={caPem}
-                    aria-invalid={caError === undefined ? undefined : true}
-                    aria-describedby={describedBy(caId, true, caError)}
                     onChange={(event) => {
                       setCaPem(event.currentTarget.value);
                       clearError("caPem");
                     }}
                   />
-                </FormField>
+                </KitField>
               ) : null}
             </div>
           </div>

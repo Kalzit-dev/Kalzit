@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
@@ -15,11 +16,11 @@ import {
   fetchAccountDeletion,
 } from "../accountsApi";
 import { type AdminUser, adminKeys, type PendingEmail } from "../api";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import { ACCOUNT_DELETE_ERRORS, EMAIL_CHANGE_ERRORS } from "../errorTexts";
 import { roleText } from "./UsersPage";
+import "../admin.css";
 
 type Run = <T>(call: () => Promise<T>) => Promise<T>;
 
@@ -188,7 +189,7 @@ function DeleteForm({
       confirmLabel={t("admin.userPage.deleteConfirm")}
       busy={remove.isPending}
       error={formError}
-      onClose={onClose}
+      onCancel={onClose}
       onConfirm={() => {
         if (info === undefined || remove.isPending) {
           return;
@@ -314,7 +315,7 @@ function BlockedDialog({
   return (
     <Dialog
       open
-      role="alertdialog"
+      alert
       title={t("admin.userPage.blockedTitle")}
       onClose={onClose}
       footer={

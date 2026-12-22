@@ -86,42 +86,22 @@
     "input": 1,
     "textarea": 1
   },
-  "features/admin/server/AccountDialogs.tsx": {
-    "role=dialog": 1
-  },
   "features/admin/server/UpdatesPage.tsx": {
     "button": 2,
     "input": 2
-  },
-  "features/admin/server/UserPage.tsx": {
-    "input": 1,
-    "role=dialog": 1
   },
   "features/admin/sso/KindDialog.tsx": {
     "button": 1
   },
   "features/admin/sso/LdapDialog.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
-  },
-  "features/admin/sso/LocalTab.tsx": {
-    "input": 1
-  },
-  "features/admin/sso/MappingsTab.tsx": {
-    "input": 1
+    "button": 1
   },
   "features/admin/sso/ProviderDialog.tsx": {
-    "button": 1,
-    "input": 3
+    "button": 1
   },
   "features/admin/sso/SamlDialog.tsx": {
     "button": 1,
-    "input": 4,
-    "textarea": 2
-  },
-  "features/admin/sso/SignInSection.tsx": {
-    "button": 1
+    "input": 1
   },
   "features/ai/admin/AiOrgSection.tsx": {
     "input": 1

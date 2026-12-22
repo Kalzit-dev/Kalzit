@@ -3,13 +3,14 @@ import { type RefObject, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { Dialog } from "../../../components/Dialog";
+import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { useI18n } from "../../../i18n/i18n";
 import { adminKeys, listOrgs, listUsers, MAX_PAGE_SIZE } from "../api";
 import { roleLabel } from "../catalog";
-import { Dialog } from "../components/Dialog";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
 import { PagedSelect } from "../components/PagedSelect";
@@ -34,6 +35,7 @@ import {
   updateMapping,
 } from "./api";
 import { outcomeDetail, ssoErrorText } from "./texts";
+import "../admin.css";
 import "../../settings/settings.css";
 import "./sso.css";
 import { Select } from "../../../components/Select";
@@ -395,10 +397,7 @@ function PreviewCard() {
       </h3>
       <p className="settings-row__description">{t("sso.preview.lead")}</p>
       <div className="sso-preview__pick">
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-user`}>
-            {t("sso.preview.person")}
-          </label>
+        <Field id={`${ids}-user`} label={t("sso.preview.person")}>
           <PagedSelect
             id={`${ids}-user`}
             value={chosen}
@@ -408,7 +407,7 @@ function PreviewCard() {
             }}
             {...picker}
           />
-        </div>
+        </Field>
         <Button
           aria-disabled={chosen === "" || preview.isPending}
           onClick={() => {
@@ -556,30 +555,6 @@ function MappingDialog({
     });
   }
 
-  function errorProps(field: MappingField, hint = false) {
-    const error = errors[field];
-    const parts = [
-      error === undefined ? null : `${ids}-${field}-error`,
-      hint ? `${ids}-${field}-hint` : null,
-    ]
-      .filter((part) => part !== null)
-      .join(" ");
-    return {
-      "aria-invalid": error === undefined ? undefined : true,
-      "aria-describedby": parts === "" ? undefined : parts,
-    };
-  }
-
-  function errorLine(field: MappingField) {
-    const error = errors[field];
-    return error === undefined ? null : (
-      <p className="field__error" id={`${ids}-${field}-error`}>
-        <Icon name="alert" />
-        <span>{error}</span>
-      </p>
-    );
-  }
-
   return (
     <Dialog
       open
@@ -615,14 +590,13 @@ function MappingDialog({
             </p>
           )}
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-providerId`}>
-            {t("sso.mappings.provider")}
-          </label>
+        <Field
+          id={`${ids}-providerId`}
+          label={t("sso.mappings.provider")}
+          error={errors.providerId}
+        >
           <Select
-            id={`${ids}-providerId`}
             value={providerId}
-            {...errorProps("providerId")}
             onChange={(next) => setProviderId(next)}
           >
             {providers.map((provider) => (
@@ -631,29 +605,23 @@ function MappingDialog({
               </option>
             ))}
           </Select>
-          {errorLine("providerId")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-group`}>
-            {t("sso.mappings.group")}
-          </label>
-          <input
+        </Field>
+        <Field
+          id={`${ids}-group`}
+          label={t("sso.mappings.group")}
+          hint={t("sso.mappings.groupHint")}
+          error={errors.group}
+        >
+          <Input
             ref={groupRef}
-            id={`${ids}-group`}
-            className="input input--mono"
+            mono
             value={group}
             spellCheck={false}
             autoComplete="off"
-            {...errorProps("group", true)}
             onChange={(event) => setGroup(event.currentTarget.value)}
           />
-          <Hint id={`${ids}-group-hint`}>{t("sso.mappings.groupHint")}</Hint>
-          {errorLine("group")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-orgId`}>
-            {t("sso.mappings.org")}
-          </label>
+        </Field>
+        <Field id={`${ids}-orgId`} label={t("sso.mappings.org")} error={errors.orgId}>
           <PagedSelect
             id={`${ids}-orgId`}
             value={chosenOrg}
@@ -663,19 +631,13 @@ function MappingDialog({
             }}
             {...orgPicker}
           />
-          {errorLine("orgId")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-teamId`}>
-            {t("sso.mappings.team")}
-          </label>
+        </Field>
+        <Field id={`${ids}-teamId`} label={t("sso.mappings.team")} error={errors.teamId}>
           {teams.isError ? (
             <Hint>{t("sso.mappings.teamsUnreadable")}</Hint>
           ) : (
             <Select
-              id={`${ids}-teamId`}
               value={teamId}
-              {...errorProps("teamId")}
               onChange={(next) => setTeamId(next)}
             >
               <option value="">{t("sso.mappings.noTeam")}</option>
@@ -686,16 +648,10 @@ function MappingDialog({
               ))}
             </Select>
           )}
-          {errorLine("teamId")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-role`}>
-            {t("sso.mappings.role")}
-          </label>
+        </Field>
+        <Field id={`${ids}-role`} label={t("sso.mappings.role")} error={errors.role}>
           <Select
-            id={`${ids}-role`}
             value={role}
-            {...errorProps("role")}
             onChange={(next) => setRole(next as MappingRole)}
           >
             {MAPPING_ROLES.map((option) => (
@@ -704,8 +660,7 @@ function MappingDialog({
               </option>
             ))}
           </Select>
-          {errorLine("role")}
-        </div>
+        </Field>
         <div className="field">
           <span className="field__label" id={`${ids}-decides`}>
             {t("sso.mappings.decides")}

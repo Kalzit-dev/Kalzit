@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { Dialog, DialogText } from "../../../components/Dialog";
 import { Icon } from "../../../components/Icon";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { fetchSecurity, securityKeys } from "../../security/api";
 import { ConfirmFactorDialog, methodsOf } from "../../security/ConfirmFactorDialog";
-import { Dialog, DialogText } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
@@ -21,6 +21,7 @@ import {
   ssoKeys,
 } from "./api";
 import { ssoErrorText } from "./texts";
+import "../admin.css";
 import "../../datasources/datasources.css";
 import "../../settings/settings.css";
 import "./sso.css";
@@ -99,7 +100,7 @@ export function LdapSyncDialog({
   const last = data?.runs[0];
   return (
     <>
-      <Dialog open wide title={t("sso.sync.title", { name })} onClose={onClose}>
+      <Dialog open size="medium" title={t("sso.sync.title", { name })} onClose={onClose}>
         {data === undefined ? (
           <LoadState error={sync.error} onRetry={() => void sync.refetch()} />
         ) : (
@@ -418,7 +419,7 @@ function ReviewDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={t("sso.sync.reviewTitle")}
       onClose={onClose}
       footer={

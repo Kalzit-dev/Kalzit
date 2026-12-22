@@ -4,6 +4,7 @@ import { lazy, type ReactNode, Suspense, useContext, useId, useState } from "rea
 import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
 import { Button } from "../../../components/Button";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { Icon } from "../../../components/Icon";
 import { List, Row } from "../../../components/List";
 import { TabPanel, Tabs } from "../../../components/Tabs";
@@ -15,7 +16,6 @@ import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
 import { type AdminOrgDetail, fetchOrgDetail } from "../accountsApi";
 import { adminKeys, renameOrg, resetOrgSignInRules, restoreOrg } from "../api";
 import { roleLabel } from "../catalog";
-import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { NameDialog } from "../components/NameDialog";
 import { Notice, useNotice } from "../components/Notice";
@@ -37,6 +37,7 @@ import {
   useAdminAccess,
 } from "../sections";
 import { TeamGroupProvidersDialog } from "./OrgsPage";
+import "../admin.css";
 
 // The audit tab names its entries with the server administration's texts, which load with it.
 const AuditPage = lazy(() => import("../org/AuditPage").then((m) => ({ default: m.AuditPage })));
@@ -319,7 +320,7 @@ function OrgPage({ orgId, tab }: { orgId: string; tab: OrgTab }) {
         confirmLabel={t("admin.orgs.resetRulesConfirm")}
         busy={resetRules.isPending}
         error={resetRules.error === null ? null : errorText(t, resetRules.error)}
-        onClose={() => setResetting(false)}
+        onCancel={() => setResetting(false)}
         onConfirm={() => {
           if (!resetRules.isPending) {
             resetRules.mutate();
