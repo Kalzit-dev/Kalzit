@@ -90,7 +90,7 @@ async function serverSays(request: Request, askedAt: number): Promise<string> {
     arrived =
       lines.length === 0
         ? "the server logs no requests"
-        : `it arrived at the server ${own.length} times`;
+        : `requests for this address the server has received since, all walks together: ${own.length}`;
   } catch {
     // Said above.
   }
