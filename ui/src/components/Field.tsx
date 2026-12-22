@@ -184,6 +184,27 @@ export function Field({
 }
 
 /**
+ * A group's name in the label's look, where a `FieldGroup` does not fit: a fieldset whose own
+ * layout places its controls (check boxes that wrap, rows of a list) takes it as its `legend`, or
+ * as a `span` it points at with `aria-labelledby`. It draws the name only.
+ */
+export function FieldLabel({
+  as: Element = "legend",
+  id,
+  children,
+}: {
+  as?: "legend" | "span";
+  id?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <Element className="field__label" id={id}>
+      {children}
+    </Element>
+  );
+}
+
+/**
  * A hint line under a control or a group, in the field's look, for a control the field cannot
  * wrap (a row of controls, a code editor). Give the control `aria-describedby={id}`.
  */

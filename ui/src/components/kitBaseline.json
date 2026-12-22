@@ -1,11 +1,4 @@
 {
-  "analysis/AlgoStepForm.tsx": 1,
-  "analysis/ExportDialog.tsx": 8,
-  "analysis/StepCatalog.tsx": 13,
-  "analysis/stepFields.tsx": 10,
-  "analysis/StepsEditor.tsx": 31,
-  "analysis/TableStepForms.tsx": 22,
-  "analysis/TraceStepForm.tsx": 8,
   "auth/AccessLayout.tsx": 1,
   "auth/ConfirmEmailPage.tsx": 3,
   "auth/InvitePage.tsx": 12,
