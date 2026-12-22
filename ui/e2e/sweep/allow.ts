@@ -31,7 +31,7 @@ export const ALLOWED: readonly Allowed[] = [
   {
     check: "overflow",
     selector: ".tabs[data-collapsed]",
-    reason: "a row of tabs that does not fit is hidden and only measured; a select stands in for it",
+    reason: "tabs that do not fit are hidden and only measured; a select stands in for them",
   },
   {
     check: "overlap",

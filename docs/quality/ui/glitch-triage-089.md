@@ -59,7 +59,7 @@ of them writes anything twice.
 ## What the UI sweep found besides
 
 The sweep on GitHub (`ui/e2e/README.md`, "The UI sweep on GitHub") opened every page in German and
-English in Chromium, Firefox and WebKit (run 50949016025 at `5b466bf00`). What it found and no
+English in Chromium, Firefox and WebKit (run 50964391601 at `e8f29a2ea`). What it found and no
 list above or `final-run-089.md` names, worst first. Counted once per fault, not per page.
 
 | Id | Page | Engine | What | Sev. | Proposed fix | Evidence | Status |
