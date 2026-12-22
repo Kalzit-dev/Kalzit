@@ -170,7 +170,6 @@
   "pages/StatusPages.tsx": 2,
   "panels/distribution/index.tsx": 2,
   "panels/document/index.tsx": 2,
-  "panels/fieldConfig/ColorField.tsx": 2,
   "panels/fieldConfig/ColorsEditor.tsx": 4,
   "panels/fieldConfig/FieldConfigEditor.tsx": 6,
   "panels/fieldConfig/GraphStyleEditor.tsx": 3,

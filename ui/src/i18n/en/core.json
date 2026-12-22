@@ -7,6 +7,8 @@
   "common.pagination.pageOf": "Page {page} of {count}",
   "common.select.search": "Search options",
   "common.select.noMatches": "No matching options",
+  "common.colorInput.invalid": "That is not a color: # and six digits, such as #6aa3d8.",
+  "common.fileDrop.one": "One file at a time, please.",
   "password.show": "Show password",
   "password.capsLock": "Caps Lock is on.",
   "password.strengthShort": "Too short: {count} of {min} characters.",

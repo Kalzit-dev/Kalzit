@@ -239,6 +239,8 @@
     /* A data source kind's mark: in the picker's cards, and next to a name in lists. */
     --size-kind-mark: 2.5rem;
     --size-kind-mark-small: 1.5rem;
+    /* The least height of a drop target for a file beside other content (FileDrop, tile). */
+    --size-file-drop: 10.5rem;
     /* The bar of the boot state under the mark (index.html). */
     --size-boot-bar: 6rem;
     /* A logo in a kind's tile; a family glyph there is a 24 px icon (16 px in the small tile),

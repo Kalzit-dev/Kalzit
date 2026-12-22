@@ -33,6 +33,8 @@ export const GROUPS = [
   "misc",
   "parts",
   "layout",
+  "colors",
+  "files",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -226,6 +228,30 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "data");
       await inGroup(page, "data").getByText("Interactive row").hover();
+    },
+  },
+  {
+    group: "colors",
+    name: "focus",
+    run: async (page) => {
+      await toTop(page, "colors");
+      await focusByKey(page, inGroup(page, "colors").getByRole("radio", { checked: true }).first());
+    },
+  },
+  {
+    group: "files",
+    name: "focus",
+    run: async (page) => {
+      await toTop(page, "files");
+      await focusByKey(page, inGroup(page, "files").locator('input[type="file"]').first());
+    },
+  },
+  {
+    group: "files",
+    name: "file over",
+    run: async (page) => {
+      await toTop(page, "files");
+      await inGroup(page, "files").locator(".file-drop__box").first().dispatchEvent("dragover");
     },
   },
 ];

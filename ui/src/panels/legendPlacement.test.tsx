@@ -232,13 +232,13 @@ describe("the bar chart's Color by option", () => {
     const stored = () => JSON.parse(screen.getByTestId("stored").textContent ?? "{}");
     const colorBy = screen.getByRole("combobox", { name: COLOR_BY });
     expect(colorBy.textContent).toContain(en("panels.colorBy.series"));
-    expect(screen.getByText(SERIES_COLOR, { selector: ".color-field__legend" })).toBeDefined();
+    expect(screen.getByText(SERIES_COLOR, { selector: ".swatch-group__legend" })).toBeDefined();
 
     chooseOption(colorBy, "thresholds");
     // Thresholds start with the default steps, so the choice shows right away.
     expect(stored()).toEqual({ colorScheme: "thresholds", thresholds: DEFAULT_THRESHOLDS });
     // The series colour does nothing by thresholds and is not offered.
-    expect(screen.queryByText(SERIES_COLOR, { selector: ".color-field__legend" })).toBeNull();
+    expect(screen.queryByText(SERIES_COLOR, { selector: ".swatch-group__legend" })).toBeNull();
 
     chooseOption(screen.getByRole("combobox", { name: COLOR_BY }), "series");
     // The thresholds stay, the scheme says they no longer colour the bars.

@@ -150,4 +150,25 @@
   .kit-gallery__menu-room {
     inline-size: var(--size-menu-min);
   }
+
+  /* A colour of the swatch group: the chip fills the option's cell. */
+  .kit-gallery__chip {
+    inline-size: 100%;
+    block-size: 100%;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+  }
+
+  .kit-gallery__chip--2 {
+    background: var(--heat-2);
+  }
+
+  .kit-gallery__chip--5 {
+    background: var(--heat-5);
+  }
+
+  .kit-gallery__chip--8 {
+    background: var(--heat-8);
+  }
 }

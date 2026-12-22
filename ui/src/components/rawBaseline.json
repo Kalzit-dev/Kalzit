@@ -552,9 +552,6 @@
   "panels/document/index.tsx": {
     "button": 1
   },
-  "panels/fieldConfig/ColorField.tsx": {
-    "input": 2
-  },
   "panels/fieldConfig/Legend.tsx": {
     "button": 1
   },

@@ -115,6 +115,8 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Drawer: ["drawer"],
   Field: ["field"],
   FigureTiles: ["figure-tiles"],
+  FileButton: ["button", "link-button"],
+  FileDrop: ["file-drop"],
   FloatingTooltip: ["floating-tooltip"],
   FormAlert: ["form-alert"],
   Hint: ["hint"],
