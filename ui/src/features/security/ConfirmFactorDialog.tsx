@@ -5,7 +5,6 @@ import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n/i18n";
 import { Dialog, DialogText } from "../admin/components/Dialog";
-import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import {
   confirmFactor,
@@ -184,7 +183,21 @@ export function useConfirmedCalls() {
             setWaiting(null);
           }}
         >
-          <LoadState error={status.error} onRetry={() => void status.refetch()} />
+          {status.error === null ? (
+            <DialogText>{t("security.dialog.loading")}</DialogText>
+          ) : (
+            <Notice
+              tone="danger"
+              role="alert"
+              actions={
+                <Button size="small" onClick={() => void status.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+            >
+              {errorText(t, status.error)}
+            </Notice>
+          )}
         </Dialog>
       ) : null
     ) : (
