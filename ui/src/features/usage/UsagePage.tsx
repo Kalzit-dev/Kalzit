@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import type { Frame } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
+import { Field } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import type { FieldConfig } from "../../panels/fieldConfig/fieldConfig";
 import { timeseriesPanel } from "../../panels/timeseries";
@@ -66,10 +68,7 @@ export function UsagePage() {
       allowed={allowedWhen(access, allowed)}
       actions={
         access.isServerAdmin ? (
-          <div className="field usage-org">
-            <label className="field__label" htmlFor={orgFilterId}>
-              {t("usage.org")}
-            </label>
+          <Field label={t("usage.org")} id={orgFilterId} className="usage-org">
             <PagedSelect
               id={orgFilterId}
               value={serverOrg}
@@ -77,7 +76,7 @@ export function UsagePage() {
               anyLabel={t("usage.allOrgs")}
               {...orgs.picker((org) => ({ id: org.id, label: org.name }))}
             />
-          </div>
+          </Field>
         ) : undefined
       }
     >
@@ -122,7 +121,9 @@ function UsageView({
   const data = report.data;
   return (
     <div className="usage">
-      <p className="notice usage-privacy">{t("usage.privacy")}</p>
+      <Notice icon={null} className="usage-privacy">
+        {t("usage.privacy")}
+      </Notice>
       <div className="usage-toolbar">
         <span className="usage-toolbar__label" id={periodId}>
           {t("usage.period")}
@@ -142,7 +143,7 @@ function UsageView({
       ) : (
         <>
           {data.recording ? null : (
-            <div className="notice" role="status">
+            <Notice icon={null} role="status">
               <span>{t("usage.recordingOff")}</span>
               {canChangeSettings ? (
                 <>
@@ -152,7 +153,7 @@ function UsageView({
                   </Link>
                 </>
               ) : null}
-            </div>
+            </Notice>
           )}
           {data.since !== null && data.since > data.from ? (
             <p className="usage-muted">

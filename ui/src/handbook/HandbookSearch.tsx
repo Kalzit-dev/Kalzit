@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
+import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { type Language, useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
@@ -289,33 +290,31 @@ export function HandbookSearch({
               </p>
               <p className="hb-search__state">{t("handbook.search.none.text")}</p>
               <div className="hb-search__ways">
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => {
                     setOpen(false);
                     onShowContents();
                   }}
                 >
                   {t("handbook.search.none.contents")}
-                </button>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                </Button>
+                <Button
+                  size="small"
                   onClick={() => choose({ ...emptyOption, slug: "glossary", key: "glossary" })}
                 >
                   {t("handbook.search.none.glossary")}
-                </button>
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="small"
                   onClick={() => {
                     setOpen(false);
                     setOverlay("palette");
                   }}
                 >
                   {t("handbook.search.none.kalzit")}
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}

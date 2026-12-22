@@ -1,6 +1,7 @@
 import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumbs } from "../components/Breadcrumbs";
+import { Button, buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { useHandbookEnabled } from "../help/handbook";
 import { type Language, useI18n } from "../i18n/i18n";
@@ -181,20 +182,12 @@ function Handbook() {
           </h1>
           <p className="hb-state__text">{t("handbook.notFound.text")}</p>
           <div className="hb-state__actions">
-            <Link
-              to="/handbook/$page"
-              params={{ page: HANDBOOK_HOME }}
-              className="button button--secondary"
-            >
+            <Link to="/handbook/$page" params={{ page: HANDBOOK_HOME }} className={buttonClass()}>
               {t("handbook.notFound.overview")}
             </Link>
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => searchRef.current?.focus()}
-            >
+            <Button variant="ghost" onClick={() => searchRef.current?.focus()}>
               {t("handbook.search.label")}
-            </button>
+            </Button>
           </div>
         </div>
       </Layout>
@@ -355,13 +348,9 @@ function Stale() {
     <div className="hb-state">
       <h1 className="hb-state__title">{t("handbook.stale.title")}</h1>
       <p className="hb-state__text">{t("handbook.stale.text")}</p>
-      <button
-        type="button"
-        className="button button--primary"
-        onClick={() => window.location.reload()}
-      >
+      <Button variant="primary" onClick={() => window.location.reload()}>
         {t("handbook.stale.reload")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -450,15 +439,15 @@ function Layout({
       </a>
       <div className="hb-side">
         <HandbookSearch inputRef={searchRef} onShowContents={() => onContents(true)} />
-        <button
-          type="button"
-          className="hb-side__toggle button button--secondary button--small"
+        <Button
+          size="small"
+          className="hb-side__toggle"
+          icon="rows"
           aria-expanded={contentsOpen}
           onClick={() => onContents(!contentsOpen)}
         >
-          <Icon name="rows" />
           {t("handbook.contentsShort")}
-        </button>
+        </Button>
         <nav
           ref={navRef}
           className="hb-nav"

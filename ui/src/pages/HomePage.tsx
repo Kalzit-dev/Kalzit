@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, type LinkProps } from "@tanstack/react-router";
 import { type ReactNode, useId, useMemo } from "react";
 import { Breadcrumbs } from "../components/Breadcrumbs";
+import { Button, buttonClass } from "../components/Button";
 import { CutText } from "../components/CutText";
 import { EmptyState } from "../components/EmptyState";
 import { FormAlert } from "../components/FormAlert";
@@ -119,7 +120,7 @@ function Start({
         key="dashboard"
         to="/dashboards"
         search={{ create: "dashboard" }}
-        className="button button--primary"
+        className={buttonClass({ variant: "primary" })}
       >
         {t("shell.start.action.newDashboard")}
       </Link>,
@@ -127,7 +128,7 @@ function Start({
   }
   if (permissions.has("datasources:query")) {
     actions.push(
-      <Link key="explore" to="/explore" className="button button--secondary">
+      <Link key="explore" to="/explore" className={buttonClass()}>
         {t("shell.start.action.explore")}
       </Link>,
     );
@@ -573,9 +574,10 @@ function DashboardCard({
             {entry.title}
           </Link>
         </h3>
-        <button
-          type="button"
-          className="button button--ghost button--small dash-card__star"
+        <Button
+          variant="ghost"
+          size="small"
+          className="dash-card__star"
           aria-pressed={on}
           aria-label={t("shell.start.starToggle")}
           aria-describedby={titleId}
@@ -583,7 +585,7 @@ function DashboardCard({
           onClick={() => toggle.mutate(!on)}
         >
           <Icon name={on ? "starFilled" : "star"} />
-        </button>
+        </Button>
       </div>
       <p className="dash-card__path truncate" title={folderOf(t, entry)}>
         {folderOf(t, entry)}
@@ -592,7 +594,7 @@ function DashboardCard({
         <Link
           to="/dashboards/$dashboardId"
           params={{ dashboardId: entry.id }}
-          className="button button--secondary button--small"
+          className={buttonClass({ size: "small" })}
           aria-label={t("shell.start.openNamed", { title: entry.title })}
         >
           {t("shell.start.open")}
@@ -602,7 +604,7 @@ function DashboardCard({
             to="/dashboards/$dashboardId"
             params={{ dashboardId: entry.id }}
             search={{ edit: true }}
-            className="button button--ghost button--small"
+            className={buttonClass({ variant: "ghost", size: "small" })}
             aria-label={t("shell.start.editNamed", { title: entry.title })}
           >
             {t("shell.start.edit")}

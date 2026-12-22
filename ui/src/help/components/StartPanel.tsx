@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { Button } from "../../components/Button";
 import { ShowQuery } from "./Snippet";
 import "../help.css";
 
@@ -48,13 +49,14 @@ export function StartPanel({
         <ul className="help-start__actions">
           {actions.map((action) => (
             <li key={action.id} className="help-start__action">
-              <button
-                type="button"
-                className="button button--secondary help-start__use"
+              <Button
+                className="help-start__use"
+                // A long example title wraps (help.css).
+                data-layout={undefined}
                 onClick={action.onUse}
               >
                 {action.title}
-              </button>
+              </Button>
               {action.code === "" ? null : <ShowQuery code={action.code} />}
             </li>
           ))}
