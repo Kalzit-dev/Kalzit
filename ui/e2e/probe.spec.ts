@@ -1,0 +1,55 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { openAiProviders, openSignInProviders, openSourceDetails, openSourceList } from "./support/filled-lists";
+import { CLOSE_LABELS, judgeGlitches, measureGlitches, WRAP_MAX_ITEMS, WRAP_MIN_WIDTH, WRAP_SHORT_LABEL } from "./support/glitch-rules";
+import { fixGuardClock } from "./support/guard-clock";
+import { settle } from "./support/guard-pages";
+import { readRouteSeed } from "./support/routeSeed";
+import { signInOwner, test } from "./support/test";
+import { SWEEP_PAGES } from "./sweep/pages";
+const OUT = process.env.PROBE_OUT ?? "e2e/.output/probe";
+const WIDTHS = [900, 1280, 1366, 1440, 1500, 1600, 1920, 2560];
+test.use({ reducedMotion: "reduce", guardServer: true });
+test.beforeEach(async ({ context }) => { await fixGuardClock(context); });
+const filled = [
+  ["f-signin", openSignInProviders], ["f-ai", openAiProviders], ["f-sources", openSourceList], ["f-details", openSourceDetails],
+] as const;
+for (const language of ["en", "de"] as const) {
+  test.describe(language, () => {
+    test.use({ locale: language === "de" ? "de-DE" : "en-GB" });
+    const all: { name: string; open: (p: any, w: any, l: any, x: any) => Promise<void>; shoot: boolean }[] = [
+      ...filled.map(([name, open]) => ({ name, open: open as any, shoot: true })),
+      ...SWEEP_PAGES.filter((o) => o.signedOut !== true).map((one) => ({
+        name: one.name, shoot: /^(account|ask|dashboard settings|reports|trace waterfall|trace dashboard)$/.test(one.name),
+        open: async (page: any, world: any, l: any, extras: any) => {
+          await one.prepare?.(page, world); await page.goto(one.path(world, extras)); await one.ready(page, world, l);
+        } })),
+    ];
+    for (const one of all) {
+      test(`probe ${one.name}`, async ({ page, consoleGuard }) => {
+        consoleGuard.allow(/.*/);
+        test.setTimeout(180_000);
+        const { world, extras } = readRouteSeed();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await signInOwner(page, language);
+        await one.open(page, world, language, extras);
+        mkdirSync(OUT, { recursive: true });
+        const rows: unknown[] = [];
+        const slug = one.name.replace(/[^a-z0-9]+/gi, "-");
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          await settle(page);
+          const found = judgeGlitches(await page.evaluate(measureGlitches, { width, closeLabels: CLOSE_LABELS, volatile: ".help-tip", wrapMinWidth: WRAP_MIN_WIDTH, wrapMaxItems: WRAP_MAX_ITEMS, wrapShortLabel: WRAP_SHORT_LABEL }));
+          const tables = await page.evaluate(() => [...document.querySelectorAll("table")].flatMap((table) => {
+            const action = table.querySelector("tbody td:last-child :is(button, a)");
+            let up = table.parentElement;
+            while (up !== null && getComputedStyle(up).overflowX === "visible") up = up.parentElement;
+            return [{ table: table.className, actions: action !== null, frame: up?.className ?? "", client: up?.clientWidth, over: up === null ? 0 : up.scrollWidth - up.clientWidth }];
+          }));
+          rows.push({ width, tables, cut: found.filter((f) => f.rule === "action-cut").map((f) => `${f.element}: ${f.detail}`), other: found.filter((f) => f.rule !== "action-cut").map((f) => `${f.rule} ${f.element}: ${f.detail}`) });
+          if ((one.shoot && width >= 1280 && width <= 1920 && width !== 1500) || found.some((f) => f.rule === "action-cut")) await page.screenshot({ path: `${OUT}/${language}-${slug}-${width}.png` });
+        }
+        writeFileSync(`${OUT}/${language}-${slug}.json`, JSON.stringify(rows));
+      });
+    }
+  });
+}

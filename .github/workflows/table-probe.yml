@@ -1,0 +1,107 @@
+name: table probe
+on:
+  push:
+    branches: [probe/table-actions-089]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - run: rm e2e/probe.spec.ts
+        working-directory: ui
+      - run: npm run check
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: npx biome check --write . && git diff
+        if: failure()
+        working-directory: ui
+      - run: npm run licenses && npm run typecheck
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: npm test
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: npx vite build && npm run budget
+        if: ${{ !cancelled() }}
+        working-directory: ui
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: e2e-profile
+          save-if: false
+      - run: npm ci
+        working-directory: ui
+      - name: Main's interface
+        run: |
+          git checkout -q origin/main -- ui/src
+          (cd ui && npm run licenses && npx vite build)
+          cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+          cp target/e2e/kalzit "$RUNNER_TEMP/kalzit-before"
+          git checkout -q HEAD -- ui/src
+      - name: This branch's
+        run: |
+          (cd ui && npm run licenses && npx vite build)
+          touch server/crates/*/build.rs server/build.rs 2>/dev/null || true
+          cargo build --profile e2e --locked -p kalzit
+          cmp target/e2e/kalzit "$RUNNER_TEMP/kalzit-before" && exit 1 || true
+      - run: |
+          npx playwright install chromium
+          npx playwright install-deps chromium
+        working-directory: ui
+      - name: Before
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: ui
+        env:
+          KALZIT_E2E_BINARY: ${{ runner.temp }}/kalzit-before
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/before
+          PROBE_OUT: ${{ github.workspace }}/probe/before
+        run: npx playwright test -c e2e/playwright.config.ts --project=chromium e2e/probe.spec.ts e2e/table-actions.spec.ts
+      - name: After
+        if: ${{ !cancelled() }}
+        working-directory: ui
+        env:
+          KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/after
+          PROBE_OUT: ${{ github.workspace }}/probe/after
+        run: npx playwright test -c e2e/playwright.config.ts --project=chromium e2e/probe.spec.ts e2e/table-actions.spec.ts e2e/ui-pass-sources.spec.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: probe
+          path: probe
+          retention-days: 3
