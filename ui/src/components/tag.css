@@ -92,8 +92,9 @@
     cursor: pointer;
   }
 
+  /* Off for now: fainter than the tag's own text, which is muted already. */
   .tag__remove[aria-disabled="true"] {
-    color: var(--border-control);
+    color: var(--border-strong);
     cursor: not-allowed;
   }
 
