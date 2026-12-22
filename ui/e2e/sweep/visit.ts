@@ -9,7 +9,7 @@ export const fileName = (name: string) => name.replace(/[^a-z0-9]+/gi, "-").toLo
 /** Waits until the page stopped changing for a moment: data arrived, fonts are in. */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    // WebKit now and then never settles its promise; a page is looked at all the same.
+    // A font that never arrives holds no page back.
     await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))]);
     await new Promise<void>((done) => {
       let timer = setTimeout(finish, 250);
@@ -30,7 +30,7 @@ export async function settle(page: Page): Promise<void> {
 }
 
 /** The longest one page may take; a page that hangs costs its own look, not the walk's. */
-export const PAGE_LIMIT_MS = 120_000;
+export const PAGE_LIMIT_MS = 60_000;
 
 /** What `work` answers, or an error after the limit: a hanging page answers no question. */
 export async function within<T>(limitMs: number, work: Promise<T>): Promise<T> {

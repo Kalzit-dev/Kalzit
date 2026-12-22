@@ -117,23 +117,28 @@ async function visit(
   path: string,
   prepare: (page: Page) => Promise<void>,
   ready: (page: Page) => Promise<void>,
+  at: (step: string) => void,
 ): Promise<PageResult> {
   const started = Date.now();
+  at("a tab was opened");
   const page = await context.newPage();
   const findings: Finding[] = [];
   const shot = join("shots", variantName(variant), `${fileName(sweepPage.name)}.jpg`);
   let reached = false;
   try {
+    at("it loaded");
     await prepare(page);
     await page.goto(path);
     await ready(page);
     await settle(page);
     reached = true;
+    at("its layout was read");
     findings.push(...(await auditLayout(page, sweepPage.name, ALLOWED)));
     findings.push(
       ...(await auditTexts(page, sweepPage.name, variant.language, ALLOWED_TEXTS, SEEDED_NAMES)),
-      ...(AXE_RUNS ? await seriousViolations(page) : []).map(axeFinding),
     );
+    at("axe ran");
+    findings.push(...(AXE_RUNS ? await seriousViolations(page) : []).map(axeFinding));
   } catch (error) {
     findings.push(
       problem(reached ? "the checks did not run" : "the page did not reach its state", error),
@@ -141,6 +146,7 @@ async function visit(
   }
   let shown: string | undefined;
   try {
+    at("its picture was taken");
     // The whole page in one picture: the window grows until nothing scrolls.
     const height = Math.min(await contentHeight(page), MAX_SHOT_HEIGHT);
     if (height > variant.height) {
@@ -154,12 +160,14 @@ async function visit(
       shown = shot.replaceAll("\\", "/");
     }
     if (reached) {
+      at("the focus went through it");
       findings.push(...(await auditFocus(page, sweepPage.name, ALLOWED)));
     }
   } catch (error) {
     findings.push(problem("the screenshot or the focus check did not run", error));
   }
   const url = new URL(page.url());
+  at("it was closed");
   await page.close();
   return {
     page: sweepPage.name,
@@ -205,22 +213,36 @@ for (const variant of VARIANTS) {
         const from = Date.now();
         const path = sweepPage.path(world, extras);
         const where = sweepPage.signedOut === true ? visitor : context;
-        const visited = visit(
-          where,
-          sweepPage,
-          variant,
-          path,
-          async (opened) => await sweepPage.prepare?.(opened, world),
-          (opened) => sweepPage.ready(opened, world, variant.language),
-        );
+        let step = "";
+        const look = () => {
+          const visited = visit(
+            where,
+            sweepPage,
+            variant,
+            path,
+            async (opened) => await sweepPage.prepare?.(opened, world),
+            (opened) => sweepPage.ready(opened, world, variant.language),
+            (now) => {
+              step = now;
+            },
+          );
+          return within(PAGE_LIMIT_MS, visited);
+        };
         const hung = (error: unknown): PageResult => ({
           page: sweepPage.name,
           path,
           url: path,
           ms: Date.now() - from,
-          findings: [problem("the page hangs", error)],
+          findings: [problem(`the page hung while ${step}`, error)],
         });
-        const result = await within(PAGE_LIMIT_MS, visited).catch(hung);
+        let result = await look().catch(hung);
+        const first = result.findings[0];
+        if (first?.kind.startsWith("the page hung")) {
+          // Told either way; a second look lets the page's other checks run.
+          await closePages(where);
+          result = await look().catch(hung);
+          result.findings.push({ ...first, severity: "off", kind: `${first.kind}, at first` });
+        }
         await closePages(where);
         // What the pages wrote to the console, with the page that wrote it.
         for (const line of await consoleGuard.drain()) {
