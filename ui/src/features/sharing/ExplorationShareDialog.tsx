@@ -1,19 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type KeyboardEvent, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { TimeRange } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Dialog } from "../../components/Dialog";
 import { Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
-import { useTabsFit } from "../../components/Tabs";
+import { TabPanel, Tabs } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { showToast } from "../../lib/toasts";
 import { createSnapshot, snapshotsKey } from "../../panels/graph/exploration/api";
 import { explorationError } from "../../panels/graph/exploration/errors";
-import { Dialog } from "../dashboards/ui/Dialog";
 import {
   createExplorationLink,
   explorationSharesQuery,
@@ -44,6 +44,7 @@ import {
 } from "./ShareDialog";
 import { ExpiryDialog, RevokeDialog } from "./ShareDialogs";
 import "../admin/admin.css";
+import "../dashboards/ui/shared.css";
 import "./sharing.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
@@ -109,35 +110,6 @@ export function ExplorationShareDialog(props: ExplorationShareDialogProps) {
   );
   const manage = (share: Share, what: "expiry" | "revoke") => setManaging({ share, what });
 
-  const fit = useTabsFit({
-    label: t("sharing.dialog.tabs"),
-    value: tab,
-    items: TABS.map((name) => ({
-      key: name,
-      label: t(TAB_LABEL[name]),
-      count: counts[name] === 0 ? undefined : counts[name],
-    })),
-    onChange: (key) => setTab(key as ExplorationShareTab),
-  });
-  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
-    const index = TABS.indexOf(tab);
-    const next =
-      event.key === "ArrowRight"
-        ? TABS[(index + 1) % TABS.length]
-        : event.key === "ArrowLeft"
-          ? TABS[(index + TABS.length - 1) % TABS.length]
-          : event.key === "Home"
-            ? TABS[0]
-            : event.key === "End"
-              ? TABS.at(-1)
-              : undefined;
-    if (next !== undefined) {
-      event.preventDefault();
-      setTab(next);
-      document.getElementById(`${tabsId}-${next}-tab`)?.focus();
-    }
-  }
-
   const common = { ...props, limits, revoked, onRefused, onManage: manage, now };
   return (
     <>
@@ -147,50 +119,30 @@ export function ExplorationShareDialog(props: ExplorationShareDialogProps) {
         className="share-dialog"
       >
         <div className="share">
-          <div
-            className="tabs share__tabs"
-            role="tablist"
-            aria-label={t("sharing.dialog.tabs")}
-            onKeyDown={onTabKey}
-            {...fit.row}
-          >
-            {TABS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                id={`${tabsId}-${name}-tab`}
-                className="tabs__tab"
-                aria-selected={tab === name}
-                aria-controls={`${tabsId}-${name}`}
-                tabIndex={tab === name ? 0 : -1}
-                onClick={() => setTab(name)}
-              >
-                {t(TAB_LABEL[name])}
-                {counts[name] === 0 ? null : (
-                  <>
-                    {" "}
-                    <span className="tabs__count">{counts[name]}</span>
-                  </>
-                )}
-              </button>
-            ))}
+          <div className="share__tabs">
+            <Tabs
+              label={t("sharing.dialog.tabs")}
+              idBase={tabsId}
+              tabs={TABS.map((name) => ({
+                key: name,
+                label: t(TAB_LABEL[name]),
+                count: counts[name] === 0 ? undefined : counts[name],
+              }))}
+              value={tab}
+              onChange={setTab}
+            />
           </div>
-          {fit.select}
-          <div
-            role="tabpanel"
-            id={`${tabsId}-${tab}`}
-            aria-labelledby={`${tabsId}-${tab}-tab`}
-            className="share__panel"
-          >
-            {tab === "org" ? (
-              <OrgTab analysisId={analysisId} />
-            ) : tab === "public" ? (
-              <PublicTab {...common} existing={links} />
-            ) : (
-              <SnapshotTab {...common} existing={snapshots} />
-            )}
-          </div>
+          <TabPanel idBase={tabsId} value={tab}>
+            <div className="share__panel">
+              {tab === "org" ? (
+                <OrgTab analysisId={analysisId} />
+              ) : tab === "public" ? (
+                <PublicTab {...common} existing={links} />
+              ) : (
+                <SnapshotTab {...common} existing={snapshots} />
+              )}
+            </div>
+          </TabPanel>
         </div>
       </Dialog>
       {managing?.what === "revoke" ? (

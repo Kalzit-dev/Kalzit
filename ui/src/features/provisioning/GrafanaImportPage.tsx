@@ -8,6 +8,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { Field, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TextField } from "../../components/TextField";
@@ -315,21 +316,17 @@ export function GrafanaImportPage() {
             {title}
           </h1>
           <p className="prov-card__lead">{t("provisioning.import.lead")}</p>
-          <fieldset className="admin-segmented">
-            <legend className="visually-hidden">{t("provisioning.import.mode")}</legend>
-            {(["upload", "paste"] as const).map((value) => (
-              <label key={value} className="admin-segmented__option">
-                <input
-                  type="radio"
-                  className="visually-hidden"
-                  name={`${ids}-mode`}
-                  checked={mode === value}
-                  onChange={() => setMode(value)}
-                />
-                {t(value === "upload" ? "provisioning.import.upload" : "provisioning.import.paste")}
-              </label>
-            ))}
-          </fieldset>
+          <div>
+            <SegmentedControl
+              label={t("provisioning.import.mode")}
+              value={mode}
+              options={[
+                { value: "upload", label: t("provisioning.import.upload") },
+                { value: "paste", label: t("provisioning.import.paste") },
+              ]}
+              onChange={setMode}
+            />
+          </div>
           {mode === "upload" ? (
             <>
               <input

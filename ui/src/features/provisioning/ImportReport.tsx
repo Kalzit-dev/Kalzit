@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { isApiError } from "../../api/client";
 import type {
   ImportItem,
@@ -13,6 +13,7 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { readPreference, writePreference } from "../../lib/storage";
 import { zoneOption } from "../../lib/timeSettings";
@@ -89,7 +90,6 @@ export function panelCounts(report: ImportReport): Record<ItemStatus, number> {
  */
 export function ReportView({ report }: { report: ImportReport }) {
   const { t } = useI18n();
-  const groupId = useId();
   const [filter, setFilter] = useState<Filter>(
     report.counts.approximated + report.counts.skipped > 0 ? "changed" : "all",
   );
@@ -116,27 +116,18 @@ export function ReportView({ report }: { report: ImportReport }) {
           />
         ))}
       </FigureTiles>
-      <fieldset className="admin-segmented">
-        <legend className="visually-hidden">{t("provisioning.import.filter")}</legend>
-        {(
-          [
-            ["all", "provisioning.import.filterAll"],
-            ["converted", "provisioning.import.converted"],
-            ["changed", "provisioning.import.filterChanged"],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="admin-segmented__option">
-            <input
-              type="radio"
-              className="visually-hidden"
-              name={groupId}
-              checked={filter === value}
-              onChange={() => setFilter(value)}
-            />
-            {t(label)}
-          </label>
-        ))}
-      </fieldset>
+      <div>
+        <SegmentedControl
+          label={t("provisioning.import.filter")}
+          value={filter}
+          options={[
+            { value: "all", label: t("provisioning.import.filterAll") },
+            { value: "converted", label: t("provisioning.import.converted") },
+            { value: "changed", label: t("provisioning.import.filterChanged") },
+          ]}
+          onChange={setFilter}
+        />
+      </div>
       {groups.length === 0 ? (
         <p className="prov-block__empty">{t("provisioning.import.nothingHere")}</p>
       ) : (

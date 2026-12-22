@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 import { appRoute } from "../../app/baseRoutes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -203,8 +204,8 @@ function NoMail() {
 }
 
 /**
- * A small set of buttons for one choice, as a radio group: the choice applies at once, arrow
- * keys move between the options, Tab reaches only the chosen one.
+ * One choice of a few values that applies at once: the kit's segmented control in a cell of its
+ * own, so it becomes a list where its row does not fit instead of wrapping.
  */
 export function Segmented<Value extends string>({
   label,
@@ -214,55 +215,12 @@ export function Segmented<Value extends string>({
 }: {
   label: string;
   value: Value;
-  options: readonly { value: Value; label: string; disabled?: boolean; title?: string }[];
+  options: readonly { value: Value; label: string; disabled?: boolean }[];
   onChange: (value: Value) => void;
 }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const index = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
-  );
-  function move(from: number, step: number) {
-    for (let n = 1; n <= options.length; n += 1) {
-      const next = (from + step * n + options.length * n) % options.length;
-      const option = options[next];
-      if (option !== undefined && option.disabled !== true) {
-        refs.current[next]?.focus();
-        onChange(option.value);
-        return;
-      }
-    }
-  }
   return (
-    <div className="alert-seg" role="radiogroup" aria-label={label}>
-      {options.map((option, i) => (
-        // biome-ignore lint/a11y/useSemanticElements: radio buttons as buttons, so a choice applies at once
-        <button
-          key={option.value}
-          ref={(element) => {
-            refs.current[i] = element;
-          }}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          aria-disabled={option.disabled === true || undefined}
-          title={option.title}
-          tabIndex={i === index ? 0 : -1}
-          className="alert-seg__item"
-          onClick={() => option.disabled !== true && onChange(option.value)}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-              event.preventDefault();
-              move(i, 1);
-            } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-              event.preventDefault();
-              move(i, -1);
-            }
-          }}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div className="alert-seg-cell">
+      <SegmentedControl label={label} value={value} options={options} onChange={onChange} />
     </div>
   );
 }
