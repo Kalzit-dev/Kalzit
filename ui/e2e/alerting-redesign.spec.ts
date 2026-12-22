@@ -280,6 +280,8 @@ for (const width of [360, 390]) {
       await expectPhoneClean(page, width);
       await page.goto(`/alerting/rules/${ruleId}/history`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const entries = page.getByRole("table", { name: t("alerting.history.tableCaption") });
+      await expect(entries.or(page.getByText(t("alerting.history.none")))).toBeVisible();
       await quietNetwork(page);
       await expectPhoneClean(page, width);
     });

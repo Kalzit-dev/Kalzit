@@ -57,13 +57,14 @@ export async function openSweepPage(
   return { opened, close };
 }
 
+export const SETTLE_NETWORK_MS = 2_000;
+
 /**
  * Waits for a quiet network, but not for long: a page that polls or streams never goes quiet, and
- * neither does one opened while the page before it was still sending requests. The browser reports
- * no end for a request cut off that way, so it counts as running for good. The checks call this
- * many times per page and look at the page itself afterwards.
+ * now and then neither does one opened while the page before it was still sending requests (the
+ * browser then reports no end for one of them, so it counts as running for good). The checks call
+ * this many times per page; what has to be on the page is asserted before.
  */
-export const SETTLE_NETWORK_MS = 2_000;
 export async function quietNetwork(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle", { timeout: SETTLE_NETWORK_MS }).catch(() => {});
 }
