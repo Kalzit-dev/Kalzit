@@ -883,36 +883,122 @@ mod tests {
         out
     }
 
+    /// `text` cut at its commas outside brackets and quotes, up to the bracket that closes it (or
+    /// to its end), and what follows that bracket.
+    fn split_list(text: &str) -> (Vec<&str>, &str) {
+        let (mut depth, mut quoted, mut start) = (0, false, 0);
+        let mut items = Vec::new();
+        for (at, c) in text.char_indices() {
+            match c {
+                '\'' => quoted = !quoted,
+                _ if quoted => {}
+                '(' => depth += 1,
+                ')' if depth == 0 => {
+                    items.push(text[start..at].trim());
+                    return (items, &text[at + 1..]);
+                }
+                ')' => depth -= 1,
+                ',' if depth == 0 => {
+                    items.push(text[start..at].trim());
+                    start = at + 1;
+                }
+                _ => {}
+            }
+        }
+        items.push(text[start..].trim());
+        (items, "")
+    }
+
+    /// The arguments of the `.bind(…)` calls in the Rust statement that `after` goes on with.
+    fn binds(after: &str) -> Vec<String> {
+        let mut rest = after.split(';').next().unwrap_or_default();
+        let mut out = Vec::new();
+        while let Some((_, call)) = rest.split_once(".bind(") {
+            let (argument, next) = split_list(call);
+            out.push(argument.join(", "));
+            rest = next;
+        }
+        out
+    }
+
+    /// Whether `number` and `flag` are the two values of one [`optional_double`] in `function`
+    /// (its text up to the statement), neither given another meaning since.
+    fn from_helper(function: &str, number: &str, flag: &str) -> bool {
+        let Some((_, since)) = function.rsplit_once(&format!("let ({number}, {flag}) = ")) else { return false };
+        since.trim_start_matches("crate::").trim_start_matches("db::").starts_with("optional_double(")
+            && [number, flag].iter().all(|n| ![" ", ":"].iter().any(|c| since.contains(&format!("let {n}{c}"))))
+    }
+
     /// The writes to `column` of `table` in `source` (Rust text): how many there are, and those
     /// that bind the value directly instead of through [`optional_double`].
     fn float_writes(source: &str, table: &str, column: &str) -> (usize, Vec<String>) {
         if !source.contains(table) {
             return (0, Vec::new());
         }
+        let re = |pattern: &str| regex::Regex::new(pattern).unwrap();
         // A string continued on the next line is one text.
-        let source = regex::Regex::new(r"\\\r?\n\s*").unwrap().replace_all(source, "");
-        let insert = regex::Regex::new(&format!(r#"INSERT INTO {table} \(([^)"]*)\)([^"]*)"#)).unwrap();
-        let update = regex::Regex::new(&format!(r#"UPDATE {table} SET [^"]*"#)).unwrap();
-        let assignment = regex::Regex::new(&format!(r"\b{column} = (\S+)")).unwrap();
-        let mut writes = 0;
-        let mut direct = Vec::new();
+        let source = re(r"\\\r?\n\s*").replace_all(source, "");
+        let insert = re(&format!(r#"(?i)\bINSERT\s+INTO\s+{table}\b([^"]*)"#));
+        let update = re(&format!(r#"(?i)\bUPDATE\s+{table}(?:\s+AS\s+\w+)?\s+SET\s([^"]*)"#));
+        let rows = re(r"(?i)^\s*(?:VALUES\s*\(|,\s*\(|SELECT\s)");
+        let conflict = re(r"(?i)\bDO\s+UPDATE\s+SET\s");
+        let clause = re(r"(?i)\s(?:FROM|WHERE|RETURNING|ON\s+CONFLICT)\s");
+        let case = re(r"(?i)^CASE\s+WHEN\s+\$(\d+)\s*=\s*1\s+THEN\s+\$(\d+)\s+END$");
+        let before_clause = |item: &str| clause.split(item).next().unwrap_or_default().trim().to_string();
+
+        // What each statement writes to the column, with where the statement starts and ends.
+        let mut written: Vec<(String, usize, usize)> = Vec::new();
+        let mut assigned = |list: &str, start: usize, end: usize| {
+            for item in split_list(list).0 {
+                let item = before_clause(item);
+                let Some((target, value)) = item.split_once('=') else { continue };
+                let target = target.trim().trim_matches(['(', ')']);
+                if target.split(',').any(|c| c.trim() == column) {
+                    written.push((value.trim().to_string(), start, end));
+                }
+            }
+        };
+        let mut inserted = Vec::new();
         for found in insert.captures_iter(&source) {
-            if found[1].split(',').any(|c| c.trim() == column) {
-                writes += 1;
-                if !found[2].contains("CASE WHEN $") {
-                    direct.push(found[0].to_string());
-                }
+            let (whole, text) = (found.get(0).unwrap(), found.get(1).unwrap().as_str());
+            if let Some(set) = conflict.find(text) {
+                assigned(&text[set.end()..], whole.start(), whole.end());
+            }
+            let Some(list) = text.trim_start().strip_prefix('(') else {
+                // Without its columns named there is no telling which value goes where.
+                inserted.push(("$ (no list of columns)".to_string(), whole.start(), whole.end()));
+                continue;
+            };
+            let (columns, mut rest) = split_list(list);
+            let Some(index) = columns.iter().position(|c| *c == column) else { continue };
+            // Each row of VALUES, or the one list of a SELECT.
+            while let Some(row) = rows.find(rest) {
+                let (values, next) = split_list(&rest[row.end()..]);
+                let value = values.get(index).map_or("$ (no value found)".to_string(), |v| before_clause(v));
+                inserted.push((value, whole.start(), whole.end()));
+                rest = next;
             }
         }
-        for found in update.find_iter(&source) {
-            for value in assignment.captures_iter(found.as_str()) {
-                writes += 1;
-                if !["CASE", "NULL", "NULL,"].contains(&&value[1]) {
-                    direct.push(found.as_str().to_string());
-                }
-            }
+        for found in update.captures_iter(&source) {
+            let whole = found.get(0).unwrap();
+            assigned(&found[1], whole.start(), whole.end());
         }
-        (writes, direct)
+        written.extend(inserted);
+
+        let direct = written.iter().filter(|(value, start, end)| {
+            // A literal, NULL, another column: nothing is bound.
+            if !value.contains(['$', '{']) {
+                return false;
+            }
+            let Some(found) = case.captures(value) else { return true };
+            let binds = binds(&source[*end..]);
+            let bound = |n: &str| n.parse::<usize>().ok().and_then(|n| binds.get(n.checked_sub(1)?));
+            let (Some(flag), Some(number)) = (bound(&found[1]), bound(&found[2])) else { return true };
+            let function = &source[source[..*start].rfind("fn ").unwrap_or(0)..*start];
+            !from_helper(function, number, flag)
+        });
+        let direct = direct.map(|(value, start, end)| format!("{value} in {}", &source[*start..*end])).collect();
+        (written.len(), direct)
     }
 
     fn rust_sources(dir: &Path, out: &mut Vec<(PathBuf, String)>) {
@@ -930,6 +1016,11 @@ mod tests {
     /// Every statement that writes a floating-point column of Kalzit's own database takes its
     /// value from [`optional_double`]. One bound directly passes every test on SQLite and breaks
     /// later writes on PostgreSQL. A new column is found in the migrations by itself.
+    ///
+    /// Seen are the statement and what its `.bind` calls get, when the SQL is a string in the query
+    /// call. Not seen are a table name put in by `format!`, a `QueryBuilder`, a missing float that is
+    /// only compared (`WHERE value > $1`), and a table a migration builds under another name and
+    /// then renames (its columns are looked for under the first name).
     #[test]
     fn floats_that_may_be_missing_are_never_bound_directly() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -959,16 +1050,61 @@ mod tests {
                       ALTER TABLE readings ADD COLUMN w REAL;";
         let readings = |c: &str| ("readings".to_string(), c.to_string());
         assert_eq!(float_columns(schema), [readings("v"), readings("w")]);
-        for (statement, writes, direct) in [
-            ("INSERT INTO readings (id, v) VALUES ($1, $2)", 1, 1),
-            ("INSERT INTO readings (id, v) \\\n    VALUES ($1, CASE WHEN $3 = 1 THEN $2 END)", 1, 0),
-            ("INSERT INTO readings (id) VALUES ($1)", 0, 0),
-            ("UPDATE readings SET v = $1 WHERE id = $2", 1, 1),
-            ("UPDATE readings SET id = $1, v = NULL, w = $2", 1, 0),
-            ("UPDATE readings SET v = CASE WHEN $2 = 1 THEN $1 END", 1, 0),
+        let bound = ".bind(id).bind(value).bind(has_value)";
+        let helper = "let (value, has_value) = crate::db::optional_double(row.value);";
+        let found = |before: &str, sql: &str, binds: &str| {
+            let source = format!("async fn save() {{ {before}\n    sqlx::query(\"{sql}\"){binds}.execute(conn);\n}}");
+            let (writes, direct) = float_writes(&source, "readings", "v");
+            (writes, direct.len())
+        };
+        let case = "UPDATE readings SET v = CASE WHEN $2 = 1 THEN $1 END WHERE id = $3";
+        // Good: through the helper, or nothing bound to the column.
+        for (sql, binds, writes) in [
+            (case, ".bind(value).bind(has_value).bind(id)", 1),
+            (case, "\n        .bind(value)\n        .bind(has_value)\n        .bind(f(a, b))", 1),
+            ("INSERT INTO readings (id, v) \\\n    VALUES ($1, CASE WHEN $3 = 1 THEN $2 END)", bound, 1),
+            ("INSERT INTO readings\n (id,v)\n VALUES('a, b',\n CASE WHEN $3 = 1 THEN $2 END)", bound, 1),
+            (
+                "INSERT INTO readings (id, v) VALUES ($1, CASE WHEN $3 = 1 THEN $2 END) \
+                 ON CONFLICT (id) DO UPDATE SET v = excluded.v, id = $1",
+                bound,
+                2,
+            ),
+            ("INSERT INTO readings (id, v) VALUES ($1, NULL)", ".bind(id)", 1),
+            ("INSERT INTO readings (id, v) SELECT $1, v FROM readings WHERE v > $2", ".bind(id).bind(1.0)", 1),
+            ("INSERT INTO readings (id) VALUES ($1)", ".bind(id)", 0),
+            ("UPDATE readings SET id = $1 WHERE v = $2", ".bind(id).bind(1.0)", 0),
+            ("UPDATE readings SET id = $1, v = NULL, w = $2", ".bind(id).bind(w)", 1),
+            ("UPDATE readings SET v = 0 WHERE id = $1", ".bind(id)", 1),
+            ("UPDATE readings SET v = NULL", "", 1),
         ] {
-            let (found, bad) = float_writes(&format!("query(\"{statement}\")"), "readings", "v");
-            assert_eq!((found, bad.len()), (writes, direct), "{statement}");
+            assert_eq!(found(helper, sql, binds), (writes, 0), "{sql} {binds}");
+        }
+        // Bad: each of them binds the missing float itself, or may.
+        for (before, sql, binds) in [
+            (helper, "UPDATE readings SET v = $1 WHERE id = $2", ".bind(value).bind(id)"),
+            (helper, "UPDATE readings SET v=$1", ".bind(row.value)"),
+            (helper, "UPDATE readings\n    SET id = $2,\n    v\n    = $1", ".bind(row.value).bind(id)"),
+            (helper, "UPDATE readings SET v = COALESCE($1, v)", ".bind(row.value)"),
+            (helper, case, ".bind(row.value).bind(has_value).bind(id)"),
+            (helper, case, ".bind(has_value).bind(value).bind(id)"),
+            (helper, case, ".bind(value)"),
+            ("", case, ".bind(value).bind(has_value).bind(id)"),
+            ("let (value, has_value) = (row.value, 1);", case, ".bind(value).bind(has_value).bind(id)"),
+            (
+                "let (value, has_value) = optional_double(row.value); let value = row.value;",
+                case,
+                ".bind(value).bind(has_value).bind(id)",
+            ),
+            (helper, "INSERT INTO readings (id, v) VALUES ($1, $2)", ".bind(id).bind(row.value)"),
+            (helper, "INSERT INTO readings\n(id,v)\nVALUES\n($1,$2)", ".bind(id).bind(row.value)"),
+            (helper, "INSERT INTO readings (v, w) VALUES ($2, CASE WHEN $3 = 1 THEN $1 END)", bound),
+            (helper, "INSERT INTO readings (id, v) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", bound),
+            (helper, "INSERT INTO readings (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET v = $2", bound),
+            (helper, "INSERT INTO readings (v) VALUES (0), ($1)", ".bind(row.value)"),
+            (helper, "INSERT INTO readings VALUES ($1, $2)", ".bind(id).bind(row.value)"),
+        ] {
+            assert_eq!(found(before, sql, binds).1, 1, "{before} {sql} {binds}");
         }
     }
 
