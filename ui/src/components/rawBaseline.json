@@ -221,31 +221,24 @@
     "input": 2,
     "role=dialog": 1
   },
-  "features/dashboards/AnnotationDialog.tsx": {
-    "button": 3,
-    "textarea": 1
-  },
   "features/dashboards/Calendar.tsx": {
     "button": 3
   },
   "features/dashboards/DashboardGrid.tsx": {
-    "button": 4
+    "button": 1
   },
   "features/dashboards/DashboardLinks.tsx": {
     "button": 1,
     "role=menu": 1
   },
   "features/dashboards/DashboardPage.tsx": {
-    "button": 7
+    "button": 1
   },
   "features/dashboards/DashboardSettingsPage.tsx": {
     "button": 11
   },
   "features/dashboards/DashboardsPage.tsx": {
     "button": 13
-  },
-  "features/dashboards/DashboardToolbar.tsx": {
-    "button": 7
   },
   "features/dashboards/FolderTree.tsx": {
     "button": 1
@@ -254,7 +247,7 @@
     "button": 1
   },
   "features/dashboards/PanelCard.tsx": {
-    "button": 7
+    "button": 1
   },
   "features/dashboards/PanelEditor.tsx": {
     "button": 17,
@@ -269,12 +262,8 @@
     "input": 1,
     "textarea": 1
   },
-  "features/dashboards/PanelMenu.tsx": {
-    "button": 1,
-    "role=menu": 1
-  },
   "features/dashboards/PanelProblem.tsx": {
-    "button": 6,
+    "button": 1,
     "role=dialog": 1
   },
   "features/dashboards/panelShortcuts.ts": {
@@ -291,8 +280,7 @@
     "button": 1
   },
   "features/dashboards/RangePopover.tsx": {
-    "button": 3,
-    "input": 2,
+    "button": 2,
     "role=dialog": 1
   },
   "features/dashboards/SaveDialogs.tsx": {
@@ -304,9 +292,6 @@
   "features/dashboards/TeamDialogs.tsx": {
     "button": 4,
     "input": 1
-  },
-  "features/dashboards/TimeRangePicker.tsx": {
-    "button": 1
   },
   "features/dashboards/ToolDialogs.tsx": {
     "button": 14,

@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -16,7 +19,7 @@ import {
   updateAnnotation,
 } from "./featuresApi";
 import { resolveTime, toLocalInput } from "./timeRange";
-import { Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 import "./dashboardTools.css";
 import { Checkbox } from "../../components/Checkbox";
@@ -181,9 +184,7 @@ export function AnnotationDialog(props: Props) {
             </>
           )}
         </dl>
-        {existing === undefined ? (
-          <p className="field__hint">{t("annotations.fromQuery")}</p>
-        ) : null}
+        {existing === undefined ? <FieldHint>{t("annotations.fromQuery")}</FieldHint> : null}
         {mark.link === undefined ? null : (
           <a href={mark.link} target="_blank" rel="noopener noreferrer">
             {t("annotations.openLink", { host: new URL(mark.link).host })}
@@ -197,29 +198,17 @@ export function AnnotationDialog(props: Props) {
     <Dialog
       title={existing === undefined ? t("annotations.addTitle") : t("annotations.editTitle")}
       onClose={props.onClose}
-      actions={
+      footer={
         <>
           {existing === undefined ? null : (
-            <button
-              type="button"
-              className="button button--danger"
-              onClick={() => remove.mutate()}
-              disabled={remove.isPending}
-            >
+            <Button variant="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
               {t("annotations.delete")}
-            </button>
+            </Button>
           )}
-          <button type="button" className="button button--secondary" onClick={props.onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={save.isPending}
-          >
+          <Button onClick={props.onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
             {t("annotations.save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -258,19 +247,15 @@ export function AnnotationDialog(props: Props) {
             onValueChange={setEnd}
           />
         ) : null}
-        <div className="field">
-          <label className="field__label" htmlFor={`${formId}-text`}>
-            {t("annotations.text")}
-          </label>
-          <textarea
-            id={`${formId}-text`}
-            className="input ann-text"
+        <Field label={t("annotations.text")}>
+          <Textarea
+            className="ann-text"
             value={text}
             maxLength={2000}
             onChange={(event) => setText(event.currentTarget.value)}
             data-autofocus
           />
-        </div>
+        </Field>
         <TextField
           label={t("annotations.tags")}
           hint={t("annotations.tagsHint")}

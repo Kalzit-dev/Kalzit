@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useRef } from "react";
-import { Icon } from "../../components/Icon";
+import { Button } from "../../components/Button";
 import { WithTooltip } from "../../components/IconButton";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
@@ -340,9 +340,7 @@ export function DashboardToolbar({
   }
 
   const tvExit = tv ? (
-    <button type="button" className="button button--secondary" onClick={actions.exitMode}>
-      {t("dashboardTools.view.exit")}
-    </button>
+    <Button onClick={actions.exitMode}>{t("dashboardTools.view.exit")}</Button>
   ) : null;
 
   const className = [
@@ -405,16 +403,16 @@ export function DashboardToolbar({
             {/* biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields */}
             <div className="split-control" role="group" aria-label={t("toolbar.share")}>
               <WithTooltip label={t("toolbar.shareButton")}>
-                <button
-                  type="button"
-                  className="button button--ghost icon-button split-control__main"
+                <Button
+                  variant="ghost"
+                  className="icon-button split-control__main"
+                  icon="share"
                   aria-label={t("toolbar.shareButton")}
                   aria-haspopup="dialog"
                   onClick={actions.share}
                 >
-                  <Icon name="share" />
                   <span className="dash-toolbar__text">{t("toolbar.shareButton")}</span>
-                </button>
+                </Button>
               </WithTooltip>
               <ToolbarMenu
                 label={t("toolbar.shareOptions")}
@@ -437,53 +435,33 @@ export function DashboardToolbar({
                   <>
                     {add}
                     {can.edit ? (
-                      <button
-                        type="button"
-                        className="button button--secondary"
-                        onClick={actions.settings}
-                      >
-                        {t("dashboards.settings")}
-                      </button>
+                      <Button onClick={actions.settings}>{t("dashboards.settings")}</Button>
                     ) : null}
                     {/* It takes the place of "Edit", so a second click on that spot never adds;
                         with unsaved changes it asks before they are dropped. */}
-                    <button
-                      type="button"
-                      className="button button--secondary"
-                      onClick={actions.leaveEdit}
-                    >
-                      {t("dashboards.doneEditing")}
-                    </button>
+                    <Button onClick={actions.leaveEdit}>{t("dashboards.doneEditing")}</Button>
                   </>
                 ) : null}
-                <button
-                  type="button"
-                  className="button button--primary"
-                  onClick={actions.save}
-                  disabled={!savable}
-                >
+                <Button variant="primary" onClick={actions.save} disabled={!savable}>
                   {t("dashboards.save")}
-                </button>
+                </Button>
               </>
             ) : can.edit && wide ? (
               // Secondary: copper is for Save, the one main action while editing.
-              <button type="button" className="button button--secondary" onClick={actions.edit}>
-                <Icon name="edit" />
+              <Button icon="edit" onClick={actions.edit}>
                 {t("dashboards.edit")}
-              </button>
+              </Button>
             ) : lockedReason !== undefined && wide ? (
               // Managed by files: Edit stays where it is, locked, and says why.
               <>
-                <button
-                  type="button"
-                  className="button button--secondary"
+                <Button
+                  icon="lock"
                   aria-disabled="true"
                   aria-describedby={lockedId}
                   title={lockedReason}
                 >
-                  <Icon name="lock" />
                   {t("dashboards.edit")}
-                </button>
+                </Button>
                 <span className="visually-hidden" id={lockedId}>
                   {lockedReason}
                 </span>
