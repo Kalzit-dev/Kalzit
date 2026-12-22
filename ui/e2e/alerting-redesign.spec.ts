@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { Api, fixturesDir, unique } from "./support/api";
+import { quietNetwork } from "./support/guard-pages";
 import { t } from "./support/i18n";
 import { PHONE_CONTEXT } from "./support/layout-rules";
 import { expectPhoneClean } from "./support/phoneClean";
@@ -275,11 +276,13 @@ for (const width of [360, 390]) {
       await signInOwner(page);
       await page.goto(`/alerting/rules/${ruleId}`);
       await expect(page.getByText("485.01")).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page.goto(`/alerting/rules/${ruleId}/history`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      const entries = page.getByRole("table", { name: t("alerting.history.tableCaption") });
+      await expect(entries.or(page.getByText(t("alerting.history.none")))).toBeVisible();
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
     });
 
@@ -297,7 +300,7 @@ for (const width of [360, 390]) {
       const list = page.getByRole("list", { name: t("alerting.tab.rules"), exact: true });
       await expect(list.getByRole("link", { name })).toBeVisible();
       await expect(page.getByRole("table")).toHaveCount(0);
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await list.getByRole("link", { name }).click();
       await expect(page).toHaveURL(new RegExp(`/alerting/rules/${ruleId}$`));
@@ -314,7 +317,7 @@ for (const width of [360, 390]) {
       const sheet = page.getByRole("dialog", { name: t("alerting.preview.title") });
       await expect(sheet).toBeVisible();
       await expect(sheet.getByText(t("alerting.preview.idle"))).toHaveCount(0);
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await sheet.getByRole("button", { name: t("common.dialog.close") }).click();
       await expect(sheet).toHaveCount(0);
@@ -405,7 +408,7 @@ for (const width of [360, 390]) {
       await signInOwner(page);
       await page.goto(`/alerting/rules/${ruleId}/edit`);
       await expect(page.getByRole("heading", { name: t("alerting.editor.q.when") })).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page.getByLabel(t("alerting.editor.threshold")).fill("450");
       await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
@@ -502,7 +505,7 @@ for (const width of [360, 390, 1280]) {
       await signInOwner(page);
       await page.goto("/alerting/silences");
       await expect(page.getByRole("table")).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page
         .getByRole("button", { name: t("alerting.silences.add") })
@@ -609,11 +612,11 @@ for (const width of [360, 390, 1280]) {
       await signInOwner(page);
       await page.goto("/alerting/contact-points");
       await expect(page.getByRole("table")).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page.goto(`/alerting/contact-points/${id}`);
       await expect(page.getByLabel(t("alerting.editor.name"))).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);
       await expect(page.getByRole("region", { name: t("common.saveBar.label") })).toBeVisible();
@@ -705,7 +708,7 @@ for (const width of [360, 390, 1280]) {
       await expect(
         page.getByText(t("alerting.policyTree.endsHere"), { exact: false }),
       ).toBeVisible();
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await quietNetwork(page);
       await expectPhoneClean(page, width);
       await page.goto(`/alerting/policies/${id}`);
       await page
