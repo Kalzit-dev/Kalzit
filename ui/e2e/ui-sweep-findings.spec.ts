@@ -36,7 +36,9 @@ async function misplaced(page: Page, calendar: Locator): Promise<{ page: number;
 const WHOLE = { page: 0, days: [] };
 
 for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
-  test(`every day of the calendar can be reached at every width on ${path}`, async ({ page }) => {
+  test(`every day of the calendar can be reached at every width on ${path}`, {
+    tag: path === "/admin/org/audit" ? "@smoke" : [],
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await signInOwner(page);
     await page.goto(path);
@@ -119,10 +121,9 @@ for (const { status, code } of [
   { status: 403, code: "forbidden" },
   { status: 500, code: "internal" },
 ]) {
-  test(`the policy pages say a ${status} of the alerting status and load on another try`, async ({
-    page,
-    consoleGuard,
-  }) => {
+  test(`the policy pages say a ${status} of the alerting status and load on another try`, {
+    tag: status === 403 ? "@smoke" : [],
+  }, async ({ page, consoleGuard }) => {
     // The refusals themselves, which the browser logs as failed resources.
     consoleGuard.allow(new RegExp(`status of ${status} .*/alerting/status`));
     const owner = await Api.owner();
