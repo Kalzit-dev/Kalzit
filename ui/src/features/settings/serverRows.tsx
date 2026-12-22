@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldError, Input } from "../../components/Field";
 import { IconButton } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
@@ -121,7 +122,7 @@ export function EntriesRow({
     setDraft("");
   }
   const body = (
-    <span className="s75-entries">
+    <div className="s75-entries">
       {items.length === 0 ? null : (
         <ul className="s75-entries__list" aria-labelledby={titleId}>
           {items.map((item) => (
@@ -145,8 +146,8 @@ export function EntriesRow({
         </ul>
       )}
       <span className="s75-entries__add">
-        <input
-          className="input input--mono"
+        <Input
+          mono
           value={draft}
           placeholder={placeholder}
           spellCheck={false}
@@ -171,11 +172,9 @@ export function EntriesRow({
       </span>
       {/* The reason stands under the field it is about, not beside the row's title. */}
       {error === undefined || lock !== undefined ? null : (
-        <span className="field__error" id={errorId} role="alert">
-          {error}
-        </span>
+        <FieldError id={errorId}>{error}</FieldError>
       )}
-    </span>
+    </div>
   );
   return (
     <RowFrame

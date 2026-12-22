@@ -164,7 +164,8 @@ describe("mail server settings", () => {
     const server = within(card).getByRole("textbox", { name: "Server" }) as HTMLInputElement;
     expect(server.disabled).toBe(true);
     // The section's notice says why, and every control points to it.
-    const notice = within(card).getByText(/^These values come from kalzit\.toml/);
+    const words = within(card).getByText(/^These values come from kalzit\.toml/);
+    const notice = words.closest(".notice") as HTMLElement;
     expect(server.getAttribute("aria-describedby")?.split(" ")).toContain(notice.id);
     const port = within(card).getByRole("textbox", { name: "Port" }) as HTMLInputElement;
     expect(port.disabled).toBe(true);
