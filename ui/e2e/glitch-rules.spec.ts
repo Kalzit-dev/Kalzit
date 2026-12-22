@@ -15,7 +15,7 @@ import {
   WRAP_MIN_WIDTH,
   WRAP_SHORT_LABEL,
 } from "./support/glitch-rules";
-import { GLITCH_STATES, PLUGIN_BINARY } from "./support/glitch-states";
+import { GLITCH_STATES, PLUGIN_BINARY, SWEEP_STATES } from "./support/glitch-states";
 import { fixGuardClock } from "./support/guard-clock";
 import {
   guardVerdict,
@@ -749,7 +749,7 @@ for (const device of DEVICES) {
       });
     }
 
-    for (const state of GLITCH_STATES) {
+    for (const state of REPORTING ? SWEEP_STATES : GLITCH_STATES) {
       const widths = device.widths.filter((width) => state.widths.includes(width));
       if (widths.length === 0) continue;
       const tag = state.smoke === true ? " @smoke" : "";

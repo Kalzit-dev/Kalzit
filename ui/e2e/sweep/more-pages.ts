@@ -27,6 +27,8 @@ export interface MoreExtras extends Extras {
   orgId: string;
   userId: string;
   readers: Record<Language, Reader>;
+  /** A service account without tokens, for the dialog that makes one. */
+  serviceAccount: string;
 }
 
 export interface FullPage extends Omit<SweepPage, "path"> {
@@ -55,7 +57,13 @@ export async function seedMore(
   try {
     const me = (await (await owner.context.get("/api/me")).json()) as { id: string };
     const readers = { en: await reader("Rita Reader", "en"), de: await reader("Lena Lang", "de") };
-    return { ...extras, orgId: owner.orgId, userId: me.id, readers };
+    // Lowercase letters, digits and hyphens only.
+    const serviceAccount = unique("export").replace(" ", "-");
+    const made = await owner.context.post(`/api/orgs/${owner.orgId}/service-accounts`, {
+      data: { name: serviceAccount, role: "viewer" },
+    });
+    expect(made.ok(), await made.text()).toBe(true);
+    return { ...extras, orgId: owner.orgId, userId: me.id, readers, serviceAccount };
   } finally {
     await owner.dispose();
   }
@@ -263,6 +271,7 @@ const NOWHERE: { world: World; extras: MoreExtras } = {
     orgId: "g",
     userId: "h",
     readers: { en: { email: "", password: "" }, de: { email: "", password: "" } },
+    serviceAccount: "",
   },
 };
 

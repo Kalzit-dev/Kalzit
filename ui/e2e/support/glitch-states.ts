@@ -4,6 +4,7 @@ import { GLITCH_WIDTHS } from "./glitch-rules";
 import { readGuardSeed } from "./guard-server";
 import { type Language, t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
+import { readRouteSeed } from "./routeSeed";
 import { expect, signInOwner, type World } from "./test";
 import { openTopNodes, startEditing } from "./ui";
 
@@ -171,6 +172,48 @@ export const GLITCH_STATES: readonly GlitchState[] = [
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.keyboard.press("ControlOrMeta+k");
       await expect(page.getByRole("dialog").first()).toBeVisible();
+    },
+  },
+];
+
+/**
+ * The states of the UI sweep: also what opens only from within a dialog, which the walk over a
+ * page's menus does not reach. The gate's list and its known entries stay as they are.
+ */
+export const SWEEP_STATES: readonly GlitchState[] = [
+  ...GLITCH_STATES,
+  {
+    name: "token dialog calendar",
+    widths: GLITCH_WIDTHS,
+    open: async (page, _world, language) => {
+      const name = readRouteSeed().extras.serviceAccount ?? "";
+      const text = (key: string) => t(key, {}, language);
+      await page.goto("/admin/org/service-accounts", { timeout: STEP_MS });
+      await page.getByRole("button", { name, exact: true }).click();
+      const detail = page.getByRole("region", { name, exact: true });
+      await detail
+        .getByRole("button", { name: text("admin.serviceAccounts.createToken") })
+        .click();
+      const dialog = page.getByRole("dialog", {
+        name: t("admin.serviceAccounts.tokenFor", { name }, language),
+      });
+      // On a phone the choices that do not fit are one select.
+      const choice = text("admin.serviceAccounts.pickDate");
+      const radio = dialog.getByRole("radio", { name: choice });
+      const select = dialog.getByRole("combobox", {
+        name: text("admin.serviceAccounts.expiresAfter"),
+      });
+      await expect(radio.or(select).filter({ visible: true }).first()).toBeVisible();
+      if (await radio.isVisible()) {
+        await radio.click();
+      } else {
+        await select.click();
+        await page.getByRole("option", { name: choice }).click();
+      }
+      await dialog
+        .getByRole("button", { name: text("serverAdmin.serviceAccounts.pickExpiry") })
+        .click();
+      await expect(dialog.locator(".calendar")).toBeVisible();
     },
   },
 ];

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Check, Finding, Severity } from "../support/audit";
-import { GLITCH_STATES } from "../support/glitch-states";
+import { SWEEP_STATES } from "../support/glitch-states";
 import type { NotOpenedState } from "../support/glitches";
 import { type Known, PHONE_WIDTHS, type Seen } from "../support/layout-rules";
 import { appRoutes, matchesRoute } from "../support/routes";
@@ -538,7 +538,7 @@ function notSeen(
       continue;
     }
     // On a phone and on a desktop, the pages and the opened states.
-    const states = GLITCH_STATES.map((state) => state.name);
+    const states = SWEEP_STATES.map((state) => state.name);
     for (const device of [PHONE_WIDTHS[0], 1280]) {
       const seen = names(own.filter((one) => one.widths.some((width) => width === device)));
       missed.push(...absent(`${name}, ${device} px`, [...pages, ...states], seen));

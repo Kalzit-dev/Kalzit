@@ -225,7 +225,9 @@ well: nobody can open them.
 - **Page guards**: `glitch-rules`, `frames`, `focus-rings` and `layout-rules` in both languages,
   writing down what they would fail on. The first three walk every page of the sweep, and
   `glitch-rules` opens every menu, with the keyboard where a click does not reach it
-  (`support/sweep-mode.ts`); `layout-rules` has its list of main pages. `KALZIT_SWEEP_REPORT`
+  (`support/sweep-mode.ts`); `layout-rules` has its list of main pages. A menu or calendar that
+  only opens from within an opened dialog is not found that way: it needs an entry in
+  `SWEEP_STATES` (`support/glitch-states.ts`), as the token dialog's calendar has. `KALZIT_SWEEP_REPORT`
   works on CI in this workflow only, so no gate can lose a failure to it. The known lists hold the
   English pages: in German everything is new.
 - **Browsers** (`-f browser=chromium|firefox|webkit`, all three by default): each in jobs and a
