@@ -3,7 +3,7 @@ import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { DialogText, FormDialog } from "../components/Dialog";
-import { Field, FieldError, FieldGroup, FieldHint, Input } from "../components/Field";
+import { Field, FieldError, FieldGroup, FieldHint, FieldLabel, Input } from "../components/Field";
 import { FloatingTooltip } from "../components/FloatingTooltip";
 import { Hint } from "../components/Hint";
 import { Icon } from "../components/Icon";
@@ -230,6 +230,13 @@ export function Parts() {
           <FieldHint>{g("kitGallery.aHintUnderA")}</FieldHint>
           <FieldError announce={false}>{g("kitGallery.theAddressIsNot")}</FieldError>
         </div>
+      </Case>
+      <Case name="FieldLabel names a fieldset with a layout of its own">
+        <fieldset>
+          <FieldLabel>{g("kitGallery.notifyBy")}</FieldLabel>
+          <Checkbox label={g("kitGallery.mail")} checked={false} onChange={() => undefined} />
+          <Checkbox label={g("kitGallery.chat")} checked={false} onChange={() => undefined} />
+        </fieldset>
       </Case>
     </Group>
   );

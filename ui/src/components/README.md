@@ -55,6 +55,7 @@ page says when to use which.
 | A labelled field with help and error                              | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
 | A field of several controls (label rows, a list of choices)       | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap            | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
+| The name of a group with a layout of its own (rows of a list, wrapping check boxes) | `FieldLabel` (a `legend`, or a `span` for `aria-labelledby`) | `<legend className="field__label">` |
 | A choice from a list                                              | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
 | On or off in a form, or several of a list                         | `Checkbox`                                                                                     | a raw checkbox                                       |

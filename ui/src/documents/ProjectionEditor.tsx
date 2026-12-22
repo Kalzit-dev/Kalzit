@@ -1,5 +1,8 @@
 import { useId } from "react";
+import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
+import { Field, FieldError, FieldLabel, Input } from "../components/Field";
+import { Hint } from "../components/Hint";
 import { type Translate, useI18n } from "../i18n/i18n";
 import {
   type ColumnProblem,
@@ -57,13 +60,13 @@ export function ProjectionEditor({
   const full = columns.length >= MAX_PROJECTION_COLUMNS;
   return (
     <fieldset className="pipeline__projection">
-      <legend className="field__label">{t("documents.projection.title")}</legend>
-      <p className="field__hint">
+      <FieldLabel>{t("documents.projection.title")}</FieldLabel>
+      <Hint>
         {projection === undefined
           ? t("documents.projection.none")
           : t("documents.projection.active")}{" "}
         {t("documents.projection.arrays")}
-      </p>
+      </Hint>
       {projection === undefined ? null : (
         <Checkbox
           id={`${baseId}-on`}
@@ -85,13 +88,9 @@ export function ProjectionEditor({
       </datalist>
       {projection === undefined ? (
         <div>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => onChange({ columns: [{ path: "" }] })}
-          >
+          <Button onClick={() => onChange({ columns: [{ path: "" }] })}>
             {t("documents.projection.add")}
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -107,13 +106,12 @@ export function ProjectionEditor({
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions; paths can repeat while typing
                 <li key={index} className="pipeline__column">
-                  <div className="field">
-                    <label className="field__label" htmlFor={`${baseId}-${index}-path`}>
-                      {t("documents.projection.path", { number })}
-                    </label>
-                    <input
-                      id={`${baseId}-${index}-path`}
-                      className="input input--mono"
+                  <Field
+                    id={`${baseId}-${index}-path`}
+                    label={t("documents.projection.path", { number })}
+                  >
+                    <Input
+                      mono
                       list={listId}
                       value={column.path}
                       maxLength={MAX_PATH_CHARS}
@@ -124,14 +122,12 @@ export function ProjectionEditor({
                         replace(index, { ...column, path: event.currentTarget.value })
                       }
                     />
-                  </div>
-                  <div className="field">
-                    <label className="field__label" htmlFor={`${baseId}-${index}-name`}>
-                      {t("documents.projection.name", { number })}
-                    </label>
-                    <input
-                      id={`${baseId}-${index}-name`}
-                      className="input"
+                  </Field>
+                  <Field
+                    id={`${baseId}-${index}-name`}
+                    label={t("documents.projection.name", { number })}
+                  >
+                    <Input
                       value={column.name ?? ""}
                       maxLength={MAX_COLUMN_NAME_CHARS}
                       placeholder={column.path}
@@ -147,13 +143,12 @@ export function ProjectionEditor({
                         replace(index, next);
                       }}
                     />
-                  </div>
-                  <div className="field">
-                    <label className="field__label" htmlFor={`${baseId}-${index}-type`}>
-                      {t("documents.projection.type", { number })}
-                    </label>
+                  </Field>
+                  <Field
+                    id={`${baseId}-${index}-type`}
+                    label={t("documents.projection.type", { number })}
+                  >
                     <Select
-                      id={`${baseId}-${index}-type`}
                       value={column.type ?? ""}
                       onChange={(choice) => {
                         const type = choice as "" | ProjectionType;
@@ -172,45 +167,36 @@ export function ProjectionEditor({
                         </option>
                       ))}
                     </Select>
-                  </div>
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  </Field>
+                  <Button
+                    variant="ghost"
+                    size="small"
                     aria-label={t("documents.projection.removeColumn", { number })}
                     onClick={() => setColumns(columns.filter((_, i) => i !== index))}
                   >
                     {t("documents.pipeline.removeShort")}
-                  </button>
+                  </Button>
                   {problem === null ? null : (
-                    <p className="field__error pipeline__column-error" id={errorId}>
-                      {problemText(t, problem)}
-                    </p>
+                    <div className="pipeline__column-error">
+                      <FieldError id={errorId} announce={false}>
+                        {problemText(t, problem)}
+                      </FieldError>
+                    </div>
                   )}
                 </li>
               );
             })}
           </ol>
           {full ? (
-            <p className="field__hint">
-              {t("documents.projection.full", { max: MAX_PROJECTION_COLUMNS })}
-            </p>
+            <Hint>{t("documents.projection.full", { max: MAX_PROJECTION_COLUMNS })}</Hint>
           ) : null}
           <div className="pipeline__add">
-            <button
-              type="button"
-              className="button button--secondary"
-              disabled={full}
-              onClick={() => setColumns([...columns, { path: "" }])}
-            >
+            <Button disabled={full} onClick={() => setColumns([...columns, { path: "" }])}>
               {t("documents.projection.addColumn")}
-            </button>
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => onChange(undefined)}
-            >
+            </Button>
+            <Button variant="ghost" onClick={() => onChange(undefined)}>
               {t("documents.projection.remove")}
-            </button>
+            </Button>
           </div>
         </>
       )}
