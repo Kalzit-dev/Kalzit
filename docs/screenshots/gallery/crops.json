@@ -458,10 +458,10 @@
       "id": "alert-rule-sentence-dark",
       "shot": "alerting-rule-dark",
       "scheme": "dark",
-      "x": 2340,
-      "y": 242,
+      "x": 1960,
+      "y": 508,
       "w": 816,
-      "h": 1758,
+      "h": 1492,
       "alt": {
         "en": "An alert rule as one sentence: the query, how it is reduced and when it fires",
         "de": "Eine Alarmregel als ein Satz: die Abfrage, wie sie verdichtet wird und wann sie auslöst"
@@ -471,10 +471,10 @@
       "id": "alert-rule-sentence-light",
       "shot": "alerting-rule-light",
       "scheme": "light",
-      "x": 2340,
-      "y": 242,
+      "x": 1960,
+      "y": 508,
       "w": 816,
-      "h": 1758,
+      "h": 1492,
       "alt": {
         "en": "An alert rule as one sentence: the query, how it is reduced and when it fires",
         "de": "Eine Alarmregel als ein Satz: die Abfrage, wie sie verdichtet wird und wann sie auslöst"
@@ -484,10 +484,10 @@
       "id": "alert-rules-dark",
       "shot": "alerting-rules-dark",
       "scheme": "dark",
-      "x": 514,
-      "y": 490,
-      "w": 2632,
-      "h": 855,
+      "x": 512,
+      "y": 472,
+      "w": 2336,
+      "h": 718,
       "alt": {
         "en": "The alert rules of an organization with their states",
         "de": "Die Alarmregeln einer Organisation mit ihren Zuständen"
@@ -497,10 +497,10 @@
       "id": "alert-rules-light",
       "shot": "alerting-rules-light",
       "scheme": "light",
-      "x": 514,
-      "y": 490,
-      "w": 2632,
-      "h": 855,
+      "x": 512,
+      "y": 472,
+      "w": 2336,
+      "h": 718,
       "alt": {
         "en": "The alert rules of an organization with their states",
         "de": "Die Alarmregeln einer Organisation mit ihren Zuständen"
@@ -770,10 +770,10 @@
       "id": "report-sentence-dark",
       "shot": "reports-editor-dark",
       "scheme": "dark",
-      "x": 2340,
-      "y": 340,
-      "w": 816,
-      "h": 719,
+      "x": 1960,
+      "y": 376,
+      "w": 688,
+      "h": 790,
       "alt": {
         "en": "A report as one sentence: which dashboard, when, to whom and in which format",
         "de": "Ein Bericht als ein Satz: welches Dashboard, wann, an wen und in welchem Format"
@@ -783,10 +783,10 @@
       "id": "report-sentence-light",
       "shot": "reports-editor-light",
       "scheme": "light",
-      "x": 2340,
-      "y": 340,
-      "w": 816,
-      "h": 719,
+      "x": 1960,
+      "y": 376,
+      "w": 688,
+      "h": 790,
       "alt": {
         "en": "A report as one sentence: which dashboard, when, to whom and in which format",
         "de": "Ein Bericht als ein Satz: welches Dashboard, wann, an wen und in welchem Format"

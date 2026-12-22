@@ -278,7 +278,7 @@ Kontaktpunkte zeigen Empfänger nur als Anzahl (oder gekürzt) und Webhooks nur 
 Auf dem Telefon ist die Regelliste eine Spalte: Zustand und seit wann, der Name und der Satz oder
 der Grund eines Fehlers. **Stummschalten** und **Bearbeiten** einer Regel stehen in einer Leiste am
 unteren Rand, und der Editor hat dort **Jetzt auswerten** neben dem Speichern; das Ergebnis öffnet
-sich als Blatt von unten. Die Reiter scrollen seitlich, mit kürzeren Namen.
+sich als Blatt von unten. Reiter, die nicht in die Zeile passen, werden zu einer Auswahlliste.
 
 ## Grenzen und Einstellungen
 
