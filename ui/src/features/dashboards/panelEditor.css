@@ -235,13 +235,18 @@
     background: var(--bg-surface);
   }
 
-  /* Positioned: the visually hidden legends inside stay in this scroller, not against the page. */
+  /*
+   * Positioned: the visually hidden legends inside stay in this scroller, not against the page.
+   * A control focused at its edge scrolls in with its focus ring's room, so the pane's own clip
+   * does not cut the ring ("Add query" at the end of the queries).
+   */
   .lower-pane__panel {
     position: relative;
     flex: 1;
     min-height: 0;
     padding: var(--space-3);
     overflow: auto;
+    scroll-padding-block: var(--space-ring-room);
   }
 
   .panel-editor__note {
