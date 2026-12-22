@@ -75,7 +75,8 @@
 
   /*
    * A laptop with the sidebar open: closer cells, and the report takes all the room they leave.
-   * What it sends ends in an ellipsis instead of a second line (whole in the title, CutText).
+   * What it sends ends in an ellipsis instead of a second line (whole in the title, CutText). A
+   * schedule of many days goes on a second line rather than squeeze the report's name.
    */
   @container report-list (44rem <= width < 58rem) {
     .report-list__table :is(th, td) {
@@ -85,6 +86,11 @@
     .report-list__table td:first-child {
       width: 100%;
       max-width: 0;
+    }
+
+    .report-list__table td:nth-child(2) {
+      min-width: var(--size-report-schedule-min);
+      white-space: normal;
     }
 
     .report-list__table td:first-child > .report-list__sub {

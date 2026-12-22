@@ -24,8 +24,9 @@ export const PAGE_SCROLLER = ".shell__main";
  * - A dialog has to fit the viewport, and nothing in it may reach past its edge. Its body scrolls
  *   vertically, so it must not scroll sideways either: its scroll width may not exceed its
  *   width. Only scrollers deeper inside (the query editor, a table frame) may hold wider content.
- * What nobody sees does not stick out (`visibility: hidden`: the row of tabs kept for measuring
- * behind its select); where it makes a dialog's body or the page wider, that width still counts.
+ * The row of tabs kept for measuring behind its select (components/Tabs.tsx, `data-collapsed`) is
+ * hidden and does not stick out; where it makes a dialog's body or the page wider, that width
+ * still counts.
  */
 export function findOverflow(page: Page): Promise<Overflow> {
   return page.evaluate(
@@ -49,7 +50,10 @@ export function findOverflow(page: Page): Promise<Overflow> {
         if (rect.width === 0 || rect.height === 0) {
           continue;
         }
-        if (!element.checkVisibility({ visibilityProperty: true })) {
+        if (
+          element.closest(".tabs[data-collapsed]") !== null &&
+          !element.checkVisibility({ visibilityProperty: true })
+        ) {
           continue;
         }
         const dialog = dialogs.find((d) => d !== element && d.contains(element));
