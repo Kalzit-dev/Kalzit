@@ -484,10 +484,10 @@ async fn oracle_comments_end_where_the_check_ends_them() {
     common::comments_end_alike(kalzit::datasources::sql::Engine::Oracle, "FROM dual", &columns);
 }
 
-/// The length of each string the statement check takes, as Oracle counts it, is the one the check
-/// reads.
+/// The length of each string and each quoted name the statement check takes are for Oracle what the
+/// check reads.
 #[tokio::test]
-async fn oracle_strings_have_the_length_the_check_reads() {
+async fn oracle_strings_and_names_are_what_the_check_reads() {
     let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
     let (host, port, user, password, service) = parts(&url);
     let target = format!("{host}:{port}/{service}");
@@ -496,6 +496,11 @@ async fn oracle_strings_have_the_length_the_check_reads() {
         let answer = c.query(&sql, &[]).await.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
         let numbers: Vec<Option<i64>> = (0..2).map(|at| answer.rows[0].get(at).and_then(|v| v.as_i64())).collect();
         assert_eq!(numbers, [expected, Some(2)], "{sql:?}");
+    }
+    for (sql, expected) in common::name_queries(kalzit::datasources::sql::Engine::Oracle, "FROM dual") {
+        let answer = c.query(&sql, &[]).await.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
+        let names: Vec<&str> = answer.columns.iter().map(|column| column.name.as_str()).collect();
+        assert_eq!(names, [expected.as_str(), "B"], "{sql:?}");
     }
     let _ = c.close().await;
 }

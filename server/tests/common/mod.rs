@@ -378,8 +378,8 @@ pub fn string_queries(
                 }
                 let before = sql[..at.start].chars().next_back().unwrap().to_ascii_lowercase();
                 let text = &sql[at.clone()];
-                let expected = if text.starts_with('$') {
-                    let tag = text[1..].find('$').unwrap() + 2;
+                let expected = if let Some(rest) = text.strip_prefix('$') {
+                    let tag = rest.find('$').unwrap() + 2;
                     Some(text[tag..text.len() - tag].chars().count())
                 } else if before == 'b' || before == 'x' {
                     // DataFusion takes the length of text only.
@@ -406,6 +406,40 @@ pub fn string_queries(
     }
     println!("{engine:?}: {} strings", queries.len());
     assert!(queries.len() > 12, "{engine:?}: {queries:?}");
+    queries
+}
+
+/// Queries of a column named in the ways to quote a name, as far as the statement check takes them,
+/// with the name by the check's reading. The second column is always `b`.
+pub fn name_queries(engine: kalzit::datasources::sql::Engine, from: &str) -> Vec<(String, String)> {
+    use kalzit::datasources::sql::{Context, prepare, quoted_ranges};
+    let variables = std::collections::BTreeMap::new();
+    let mut queries = Vec::new();
+    for (open, close) in [('"', '"'), ('`', '`'), ('[', ']')] {
+        for body in [
+            "a", "a'b", "a''b", "a\"b", "a\"\"b", "a`b", "a``b", "a]b", "a]]b", "a[b", "a\\", "a\\b", "a--b", "a/*b",
+        ] {
+            let sql = format!("SELECT 1 AS {open}{body}{close}, 2 AS b {from}");
+            let context = Context {
+                range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+                interval_ms: 1_000,
+                variables: &variables,
+                identifiers: None,
+                identifier_variables: None,
+                filters: &[],
+                column_types: None,
+            };
+            let Ok(sent) = prepare(&sql, engine, &context) else { continue };
+            assert_eq!(sent.sql, sql, "{engine:?}");
+            let names = quoted_ranges(&sql, engine).unwrap();
+            let [(at, true)] = names.as_slice() else { continue };
+            let doubled = format!("{close}{close}");
+            let name = sql[at.start + 1..at.end - 1].replace(&doubled, &close.to_string());
+            queries.push((sql, name));
+        }
+    }
+    println!("{engine:?}: {} names", queries.len());
+    assert!(queries.len() > 5, "{engine:?}: {queries:?}");
     queries
 }
 

@@ -1049,9 +1049,9 @@ macro_rules! assert_same_answers {
     };
 }
 
-/// The length of each string the statement check takes, as the server counts it, is the one the
-/// check reads.
-macro_rules! assert_same_lengths {
+/// The length of each string and each quoted name the statement check takes are for the server what
+/// the check reads.
+macro_rules! assert_same_reading {
     ($pool:expr, $engine:expr, $length:expr, $number:ty) => {
         for (sql, expected) in common::string_queries($engine, $length, "") {
             let row = sqlx::query(sqlx::AssertSqlSafe(sql.clone())).fetch_one($pool).await;
@@ -1061,13 +1061,19 @@ macro_rules! assert_same_lengths {
             }
             assert_eq!(i64::from(row.get::<$number, _>(1)), 2, "{sql:?}");
         }
+        for (sql, expected) in common::name_queries($engine, "") {
+            let row = sqlx::query(sqlx::AssertSqlSafe(sql.clone())).fetch_one($pool).await;
+            let row = row.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
+            let names: Vec<&str> = row.columns().iter().map(|column| column.name()).collect();
+            assert_eq!(names, [expected.as_str(), "b"], "{sql:?}");
+        }
     };
 }
 
 #[tokio::test]
-async fn strings_have_the_length_the_check_reads() {
+async fn strings_and_names_are_what_the_check_reads() {
     use kalzit::datasources::sql::Engine;
-    use sqlx::Row;
+    use sqlx::{Column, Row};
     if let Some(url) = env("KALZIT_TEST_MSSQL_URL") {
         let mut client = mssql_client(&url).await;
         for (sql, expected) in common::string_queries(Engine::MsSql, "LEN", "") {
@@ -1075,6 +1081,13 @@ async fn strings_have_the_length_the_check_reads() {
             let rows = rows.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
             assert_eq!(rows[0].get::<i32, _>(0).map(i64::from), expected, "{sql:?}");
             assert_eq!(rows[0].get::<i32, _>(1), Some(2), "{sql:?}");
+        }
+        for (sql, expected) in common::name_queries(Engine::MsSql, "") {
+            let mut stream = client.simple_query(sql.clone()).await.unwrap();
+            let columns = stream.columns().await.unwrap_or_else(|e| panic!("{sql:?}: {e}")).unwrap();
+            let names: Vec<String> = columns.iter().map(|column| column.name().to_string()).collect();
+            assert_eq!(names, [expected.as_str(), "b"], "{sql:?}");
+            stream.into_results().await.unwrap();
         }
         // SQL Server has no such prefix: the word is a column and the string its name.
         let mut stream = client.simple_query("SELECT X'1F' FROM (SELECT 1 AS X) AS q").await.unwrap();
@@ -1084,7 +1097,7 @@ async fn strings_have_the_length_the_check_reads() {
     }
     if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
         let pool = sqlx::PgPool::connect(&url).await.unwrap();
-        assert_same_lengths!(&pool, Engine::Postgres, "length", i32);
+        assert_same_reading!(&pool, Engine::Postgres, "length", i32);
         // A string goes on in the next line with the escapes of its first part; `$` belongs to names.
         for (sql, expected) in [("SELECT length(E'a'\n'\\'b')", 3), ("SELECT a$$ FROM (SELECT 4 AS a$$) AS q", 4)] {
             let (number,): (i32,) = sqlx::query_as(sql).fetch_one(&pool).await.unwrap();
@@ -1094,10 +1107,10 @@ async fn strings_have_the_length_the_check_reads() {
     for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
         let Some(url) = env(name) else { continue };
         let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
-        assert_same_lengths!(&pool, Engine::MySql, "CHAR_LENGTH", i64);
+        assert_same_reading!(&pool, Engine::MySql, "CHAR_LENGTH", i64);
     }
     let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
-    assert_same_lengths!(&pool, Engine::Sqlite, "length", i64);
+    assert_same_reading!(&pool, Engine::Sqlite, "length", i64);
     if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
         let (host, port, user, password, _) = parts(&url);
         let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
@@ -1108,6 +1121,13 @@ async fn strings_have_the_length_the_check_reads() {
             let row = &answer["data"][0];
             assert!(expected.is_none() || row[0].as_i64() == expected, "{sql:?}: {answer}");
             assert_eq!(row[1], json!(2), "{sql:?}: {answer}");
+        }
+        for (sql, expected) in common::name_queries(Engine::ClickHouse, "") {
+            let text = format!("{sql} FORMAT JSONCompact");
+            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, text).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
+            let names = [&answer["meta"][0]["name"], &answer["meta"][1]["name"]];
+            assert_eq!(names, [&json!(expected), &json!("b")], "{sql:?}: {answer}");
         }
     }
     if let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") {
@@ -1122,6 +1142,12 @@ async fn strings_have_the_length_the_check_reads() {
             let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
             assert!(expected.is_none() || answer[0]["a"].as_i64() == expected, "{sql:?}: {answer}");
             assert_eq!(answer[0]["b"], json!(2), "{sql:?}: {answer}");
+        }
+        for (sql, expected) in common::name_queries(Engine::DataFusion, "") {
+            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
+            assert_eq!(answer, json!([{ expected: 1, "b": 2 }]), "{sql:?}");
         }
     }
 }

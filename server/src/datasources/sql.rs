@@ -1506,7 +1506,7 @@ fn quoted_at(sql: &str, i: usize, engine: Engine, before: &mut Before) -> Result
             let prefix = string_prefix(bytes, i, before.end, engine)?;
             // PostgreSQL goes on with `E'a'` in the string of the next line, escapes included.
             if postgres && before.prefixed && sql[before.end..i].trim().is_empty() {
-                return quote_form();
+                return reject("sql.quote_continued", "join strings after E'...', B'...' or X'...' with ||");
             }
             prefixed = matches!(prefix, Prefix::Escape | Prefix::Bits | Prefix::Hex);
             (string_end(bytes, i, engine, prefix)?, false)
@@ -1521,7 +1521,7 @@ fn quoted_at(sql: &str, i: usize, engine: Engine, before: &mut Before) -> Result
             let end = skip_bracket(bytes, i)?;
             // SQLite ends a name at the first `]`; only SQL Server doubles it.
             if engine == Sqlite && bytes[i..end - 1].contains(&b']') {
-                return quote_form();
+                return quote_doubled();
             }
             (end, true)
         }
@@ -1647,12 +1647,16 @@ fn skip_undoubled(bytes: &[u8], start: usize, backslash: bool) -> Result<usize, 
         match bytes[i] {
             b'\\' if backslash => i += 2,
             q if q == bytes[start] => {
-                return if bytes.get(i + 1) == Some(&q) { quote_form() } else { Ok(i + 1) };
+                return if bytes.get(i + 1) == Some(&q) { quote_doubled() } else { Ok(i + 1) };
             }
             _ => i += 1,
         }
     }
     reject("sql.unclosed_quote", "unclosed quote")
+}
+
+fn quote_doubled<T>() -> Result<T, Rejected> {
+    reject("sql.quote_doubled", "a doubled quote does not stand for a quote here")
 }
 
 fn quote_form<T>() -> Result<T, Rejected> {
@@ -2979,7 +2983,7 @@ mod tests {
     /// scanner and the parser alike.
     #[test]
     fn strings_and_quoted_names_have_one_reading() {
-        let prefixes = ["", "N", "e", "E", "b", "X", "r", "bR", "nq", "U&", "_utf8mb4", "1e", "a$E", "éE", "éX"];
+        let prefixes = ["", "a", "N", "e", "E", "b", "X", "r", "bR", "nq", "U&", "_utf8mb4", "1e", "a$E", "éE", "éX"];
         let quotes = [
             ("'", "'"),
             ("\"", "\""),
@@ -2994,15 +2998,20 @@ mod tests {
         ];
         let calls = ", PG_READ_FILE(1), LOAD_FILE(1), LOAD_EXTENSION(1), OPENROWSET(1), URL(1), EXTERNAL_QUERY(1), \
                      AI_COMPLETE(1), AI_QUERY(1), DBMS_SQL.X(1)";
-        // What stands at the end may bring a reader back in step that is not.
-        let ends = ["", " AS z", "'", "\"", "`", " AS [' [z]", "--'\n'", "$$"];
+        // Endings with a quote open or closed.
+        let ends = ["", " AS z", "'", "\"", "`", " AS [']", "\"\"\" ' || \"a \"\"\"", "$$"];
         for engine in EVERY {
             let dialect = dialect(engine);
             let mut passed = 0;
             for prefix in prefixes {
                 for (open, close) in quotes {
-                    // Prefixes stand before these quotes only.
-                    if !prefix.is_empty() && !["'", "\"", "'''"].contains(&open) {
+                    // A name before `$`, the prefixes before the quotes of strings.
+                    let fits = match prefix {
+                        "" => true,
+                        "a" => open.starts_with('$'),
+                        _ => ["'", "\"", "'''"].contains(&open),
+                    };
+                    if !fits {
                         continue;
                     }
                     let bodies = [
@@ -3010,7 +3019,7 @@ mod tests {
                         "\\\"", "\\`", "\\''", "'''", "$$", "'\n'\\'",
                     ];
                     let texts = bodies.iter().flat_map(|body| ends.map(|end| (body, end)));
-                    let behinds = ["", "; DELETE FROM t", calls];
+                    let behinds = ["", "; SELECT 2", calls];
                     for ((body, end), behind) in texts.flat_map(|text| behinds.map(|behind| (text, behind))) {
                         let before = format!("SELECT {prefix}{open}{body}{close}");
                         let sql = format!("{before}{behind}{end}");
@@ -3038,7 +3047,7 @@ mod tests {
             ("'a'", &EVERY),
             ("N'a'", &[Postgres, DataFusion, MySql, MsSql, Oracle]),
             ("E'a\\'b'", &[Postgres, DataFusion]),
-            ("X'1F'", &[Postgres, DataFusion, MySql, Sqlite, ClickHouse, Snowflake]),
+            ("X'1F'", &[Postgres, DataFusion, MySql, Sqlite, ClickHouse, Snowflake, Databricks]),
             ("B'01'", &[Postgres, MySql, BigQuery]),
             ("$$a'b$$", &[Postgres]),
             ("$t$a'b$t$", &[Postgres]),
@@ -3064,19 +3073,24 @@ mod tests {
             ("SELECT r'a'", Postgres),
             ("SELECT q'[a]'", DataFusion),
             ("SELECT X'a\\'", Postgres),
-            ("SELECT x'1F''1F'", MySql),
             ("SELECT b'2'", Postgres),
             ("SELECT 1E'a'", Postgres),
             ("SELECT b'a\\n'", BigQuery),
             ("SELECT b'''a\\n'''", BigQuery),
+        ] {
+            assert_eq!(reason(sql, engine), Some("sql.quote_form"), "{engine:?} {sql}");
+        }
+        for (sql, engine) in [
+            ("SELECT x'1F''1F'", MySql),
             ("SELECT 'a''b'", BigQuery),
             ("SELECT \"a\"\"b\" FROM t", Oracle),
             ("SELECT [a]]b] FROM t", Sqlite),
-            // A string goes on in the next line with the escapes of its first part.
-            ("SELECT E'a'\n'b'", Postgres),
-            ("SELECT E'a' -- c\n  'b'", Postgres),
         ] {
-            assert_eq!(reason(sql, engine), Some("sql.quote_form"), "{engine:?} {sql}");
+            assert_eq!(reason(sql, engine), Some("sql.quote_doubled"), "{engine:?} {sql}");
+        }
+        // A string goes on in the next line with the escapes of its first part.
+        for sql in ["SELECT E'a'\n'b'", "SELECT E'a' -- c\n  'b'"] {
+            assert_eq!(reason(sql, Postgres), Some("sql.quote_continued"), "{sql}");
         }
         for engine in [Postgres, DataFusion] {
             for sql in ["SELECT 1 AS a$$, 2 AS b$$", "SELECT 1 AS a$t$, 2 AS b$t$", "SELECT 1 AS ä$$, 2 AS b$$"] {

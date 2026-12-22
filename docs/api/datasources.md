@@ -1075,10 +1075,10 @@ the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and
 Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
 (PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, InfluxDB 3), `E'...'` (PostgreSQL, InfluxDB 3),
 `X'1F'` with hexadecimal digits (all but SQL Server, Oracle and BigQuery), `B'01'` with binary digits
-(PostgreSQL, MySQL/MariaDB, ClickHouse), BigQuery's `b'...'` without a backslash, and `r'...'`
-(BigQuery, Databricks). `$$...$$` and `$tag$...$tag$` are PostgreSQL's only. Another form, a string
-that goes on in the next line after `E'...'`, a doubled quote on BigQuery (`'a''b'`) and `]]` in a
-SQLite name are refused (`sql.quote_form`). MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
+(PostgreSQL, MySQL/MariaDB), and BigQuery's `b'...'` and `r'...'` without a backslash. `$$...$$` and `$tag$...$tag$` are PostgreSQL's only. Refused are other forms
+(`sql.quote_form`), a string that goes on in the next line after `E'...'` (`sql.quote_continued`),
+and a doubled quote in BigQuery text (`'a''b'`), in an Oracle name and as `]]` in a SQLite name
+(`sql.quote_doubled`). MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
 server. PostgreSQL and MySQL/MariaDB run in a read-only transaction; SQLite opens the file
 read-only; every transaction is rolled back. PostgreSQL queries run with
 `standard_conforming_strings = on`; MySQL/MariaDB sessions run with `sql_mode =
@@ -3341,6 +3341,8 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.path_table` | `name` | Databricks: a table named by a file format and path (``parquet.`/data` ``), which reads files |
 | `bigquery.not_select` | `type` | BigQuery's dry run reads the statement as `type` (such as `SCRIPT` or `INSERT`), not `SELECT` |
 | `bigquery.bytes_limit` | `bytes`, `limit` (from the dry run), or `detail` (from BigQuery) | the query would read more bytes than the source's `maximumBytesBilled` |
+| `sql.quote_doubled` | | a doubled quote where the engine does not read it as one: BigQuery strings, digits in `X'...'` and `B'...'`, Oracle names, `]]` in SQLite names |
+| `sql.quote_continued` | | PostgreSQL, InfluxDB 3: a string directly after `E'...'`, `B'...'` or `X'...'` |
 | `sql.check_mismatch` | | the statement could not be checked as the engine would read it: its comments, strings or quoted names are read differently by the check (ClickHouse also: the checked statement and the statement to send do not match) |
 | `sql.database_link` | | Oracle: a database link (`table@link`) |
 | `sql.quote_delimited_string` | | Oracle: a `q'...'` string |
