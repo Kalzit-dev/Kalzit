@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { preloadPanels, renderApp } from "../../test/renderApp";
 import { optionLabels, pickOption, waitForOption } from "../../test/select";
@@ -1412,11 +1412,13 @@ describe("performance budget", () => {
   });
 });
 
-describe("Edit query in a graph panel's empty state", () => {
-  // The path panel's code is a chunk of its own: loaded before, so the wait below is for the
-  // panel's answer, not for a cold module transform.
-  beforeAll(() => preloadPanels("path"));
+// The path panel's code is a chunk of its own: loaded before, so the wait below is for the
+// panel's answer, not for a cold module transform.
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await preloadPanels("path");
 
+describe("Edit query in a graph panel's empty state", () => {
   // A path panel on a graph without paths: the state says so, with Edit query for editors.
   const paths = (): PanelModel => ({
     ...sqlPanel("p-paths", "Paths", ""),

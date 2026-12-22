@@ -1,5 +1,5 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: link placeholders such as ${__value} are typed by users, not template literals
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Field } from "../../api/generated/shapes";
 import {
   cellLink,
@@ -22,9 +22,9 @@ import { legacyUnit, upgradePanel } from "./upgrade";
 const NBSP = "\u00a0";
 
 // re2js loads on first use; these tests use patterns right away.
-beforeAll(async () => {
-  await loadPatternEngine();
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await loadPatternEngine();
 const shown = (value: number, unit: string, language: string, decimals?: number) =>
   joinFormatted(formatUnit(value, unit, decimals, language));
 

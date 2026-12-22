@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import { translate } from "../../i18n/i18n";
 import { expectConsoleOutput } from "../../test/console";
@@ -88,9 +88,9 @@ async function openShare(user: Awaited<ReturnType<typeof openDashboard>>["user"]
 }
 
 // The dialog loads when it is first opened; loaded here, no test waits on a cold module.
-beforeAll(async () => {
-  await import("./ShareDialog");
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await import("./ShareDialog");
 
 describe("sharing model", () => {
   it("lays the options a public answer sets over the panel's own", () => {
