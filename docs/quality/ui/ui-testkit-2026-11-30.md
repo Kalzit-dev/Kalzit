@@ -60,19 +60,19 @@ known Explore graph issues in #464.
 Severity: 6 major (UT-1 to UT-6), 13 minor (UT-7 to UT-19), 3 polish (UT-20
 to UT-22).
 
-## Known and in progress in #464
+## Known, fixed in #464
 
-These Explore graph issues are being fixed in #464 (`fix/explore-result-height`) and are not
-repeated above. The kit's checks do not reach most of them (they need interaction with the
+These Explore graph issues were being fixed in #464 (`fix/explore-result-height`, merged since) and
+are not repeated above. The kit's checks do not reach most of them (they need interaction with the
 canvas); UT-5 may be the same cause as the split floating bar.
 
 | Item | Status |
 |---|---|
-| Explore graph result squeezed to 24rem | in progress in #464 |
-| Box-selection frame stays after the selection | in progress in #464 |
-| Floating bar split in two | in progress in #464 |
-| List covering the minimap | in progress in #464 |
-| Bright panel edge lines | in progress in #464 |
+| Explore graph result squeezed to 24rem | fixed in #464 (0d5a75cad) |
+| Box-selection frame stays after the selection | fixed in #464 (0d5a75cad) |
+| Floating bar split in two | fixed in #464 (0d5a75cad) |
+| List covering the minimap | fixed in #464 (0d5a75cad) |
+| Bright panel edge lines | fixed in #464 (0d5a75cad) |
 
 ## Kit false positives
 

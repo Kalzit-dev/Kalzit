@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { QueryRequest } from "../../api/generated/shapes";
 import { emptyModel, type PanelModel } from "../../features/dashboards/model";
 import { addDashboard } from "../../features/dashboards/test/fakeDashboards";
@@ -15,9 +15,9 @@ import { pickOption } from "../../test/select";
 
 // The graph panels load with their first use; loading them once here keeps that cost out of
 // each test's own time, as renderApp does for the lazy pages.
-beforeAll(async () => {
-  await Promise.all([import("./GraphPanels"), import("../path/PathPanel")]);
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await Promise.all([import("./GraphPanels"), import("../path/PathPanel")]);
 
 function asRole(role: string) {
   return { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role }] };

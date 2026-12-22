@@ -1411,6 +1411,13 @@ pub fn iso_time(ms: i64) -> String {
     )
 }
 
+/// The day of `ms` as `2026-10-21`; a year may have more than four digits.
+pub fn iso_date(ms: i64) -> String {
+    let mut text = iso_time(ms);
+    text.truncate(text.find('T').unwrap_or(text.len()));
+    text
+}
+
 /// A number the way JavaScript's `String(x)` writes it (ECMAScript `Number::toString`, through
 /// `ryu-js`), so both engines produce the same text.
 pub fn number_text(x: f64) -> String {
@@ -1646,6 +1653,8 @@ mod tests {
         assert_eq!(add_months(leap, -12), days_from_civil(2023, 2, 28) as f64 * DAY_MS);
         assert_eq!(iso_time(MIN_TIME_MS as i64), "0001-01-01T00:00:00.000Z");
         assert_eq!(iso_time(MAX_TIME_MS as i64), "9999-12-31T23:59:59.999Z");
+        assert_eq!(iso_date(MAX_TIME_MS as i64), "9999-12-31");
+        assert_eq!(iso_date(days_from_civil(12_000, 1, 2) * DAY_MS as i64), "12000-01-02");
     }
 
     #[test]

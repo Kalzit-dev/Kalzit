@@ -981,7 +981,7 @@ fn pivot(frame: &Frame, row: &str, column: &str, value: &str, op: Agg, control: 
         let first = &cf.values[g[0]];
         let name = match (cf.field_type, number_at(first)) {
             (FieldType::Time, Some(ms)) => expr::iso_time(ms as i64),
-            (FieldType::Date, Some(ms)) => expr::iso_time(ms as i64)[..10].to_string(),
+            (FieldType::Date, Some(ms)) => expr::iso_date(ms as i64),
             _ => key_of(first, cf.field_type).unwrap_or_else(|| "null".into()),
         };
         if fields.iter().any(|f| f.name == name) {

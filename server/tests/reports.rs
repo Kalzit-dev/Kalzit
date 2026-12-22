@@ -74,6 +74,8 @@ struct Fake {
     reachable: Mutex<Vec<String>>,
     /// The mail server refuses these addresses (and only them).
     refused: Mutex<Vec<String>>,
+    /// Sending to these addresses panics.
+    panics: Mutex<Vec<String>>,
 }
 
 impl Mailer for Fake {
@@ -88,6 +90,8 @@ impl Mailer for Fake {
             if self.down.load(Ordering::SeqCst) && !self.reachable.lock().unwrap().iter().any(|r| r == to) {
                 return Err(MailFailure { reason: "mail.connection_lost".into(), connection: true });
             }
+            let panics = self.panics.lock().unwrap().iter().any(|r| r == to);
+            assert!(!panics, "innere Einzelheit");
             if self.refused.lock().unwrap().iter().any(|r| r == to) {
                 return Err(MailFailure { reason: "mail.recipient_refused".into(), connection: false });
             }
@@ -861,6 +865,44 @@ async fn a_failed_run_is_tried_once_more_then_the_creator_hears_of_it() {
     t.advance(5 * MINUTE);
     t.run(&fake).await;
     assert!(fake.take().is_empty(), "no second failure mail the same day");
+    t.finish().await;
+}
+
+/// A run that ends unexpectedly is recorded as failed, once and for good, and the other reports
+/// that are due still go out.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_that_ends_unexpectedly_fails_and_the_others_go_out() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let (other_id, _) = t.person("Ole Berg", "ole@example.de", "viewer").await;
+    let owner_id = t.owner_id.clone();
+    let mut ids = Vec::new();
+    for recipient in [&other_id, &owner_id] {
+        let r = t.create(&Who::Owner, t.report_body(&dashboard, json!([{ "userId": recipient }]))).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        ids.push(r.body["id"].as_str().unwrap().to_string());
+    }
+    let fake = Fake::default();
+    fake.panics.lock().unwrap().push("ole@example.de".into());
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 2);
+    let run = &t.runs(&ids[0]).await[0];
+    assert_eq!(
+        (run["status"].as_str(), run["attempt"].as_i64(), run["error"]["code"].as_str()),
+        (Some("failed"), Some(1), Some("reports.internal")),
+        "{run}"
+    );
+    assert!(!run.to_string().contains("innere Einzelheit"), "the cause stays in the server log: {run}");
+    let run = &t.runs(&ids[1]).await[0];
+    assert_eq!(run["status"], "ok", "{run}");
+    // The other report, and the failure mail to the creator.
+    let mails = fake.take();
+    assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"; 2], "{mails:?}");
+    assert_eq!(mails.iter().filter(|m| m.subject.starts_with("Bericht nicht gesendet")).count(), 1, "{mails:?}");
+    // Also a worker that starts later, past the lease, leaves it alone.
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 0);
+    assert_eq!(t.runs(&ids[0]).await.len(), 1);
     t.finish().await;
 }
 

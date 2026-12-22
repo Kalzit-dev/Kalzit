@@ -1017,7 +1017,10 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
   `bool`, `json`; missing values are `null`. A decimal that is not a number (PostgreSQL's `NaN`,
-  infinities) is `null`. Exact means: tables, stats showing the last, smallest or largest value,
+  infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
+  outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
+  how many. A `TIME` is a `string`, also beyond a day where the source has such values
+  (`24:00:00` in PostgreSQL, `-01:30:00` or `838:59:59` in MySQL/MariaDB). Exact means: tables, stats showing the last, smallest or largest value,
   CSV and JSON exports and Excel cells (up to 15 significant digits; longer decimals are text
   cells) keep every digit. Sums, means and other calculations, charts and calculated fields work
   with the nearest floating point number. The UI leaves out the zeros at the end of a decimal
@@ -1044,7 +1047,8 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   mismatch.
 - SQLite reads the file's current schema on every query, so a table recreated with other column
   types answers with its new types at once.
-- `meta.executedQuery` is the statement as sent, with placeholders instead of values.
+- `meta.executedQuery` is the statement as sent, with placeholders instead of values and, for
+  SQL, spaces instead of comments.
 - Hitting the row limit (`datasources.max_rows`, the source's `maxRows`, the query's `limit`) or the
   response memory limit (`datasources.max_response_bytes`, default 128 MiB, shared by all queries
   of the request and counted as the results hold them in memory: 32 bytes per value plus string
@@ -1065,7 +1069,16 @@ such as WAL switches, statistics resets, replication slots, backups, advisory lo
 sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped names and strings
 (`U&"..."`, `U&'...'`) are refused. SQL Server table hints other than `NOLOCK` and
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
-hints (`OPTION (...)`) are refused. MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
+hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their place and line breaks
+stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
+the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks.
+Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
+(PostgreSQL, MySQL/MariaDB, SQL Server, Oracle), `E'...'` (PostgreSQL, InfluxDB 3),
+`X'1F'` with hexadecimal digits (all but SQL Server, Oracle and BigQuery), `B'01'` with binary digits
+(PostgreSQL, MySQL/MariaDB), and BigQuery's `b'...'` and `r'...'` without a backslash. `$$...$$` and `$tag$...$tag$` are PostgreSQL's only. Refused are other forms
+(`sql.quote_form`), a string that goes on in the next line after `E'...'` (`sql.quote_continued`),
+and a doubled quote in BigQuery text (`'a''b'`), in an Oracle name and as `]]` in a SQLite name
+(`sql.quote_doubled`). MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
 server. PostgreSQL and MySQL/MariaDB run in a read-only transaction; SQLite opens the file
 read-only; every transaction is rolled back. PostgreSQL queries run with
 `standard_conforming_strings = on`; MySQL/MariaDB sessions run with `sql_mode =
@@ -3268,10 +3281,18 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.sequence` | | `NEXT VALUE FOR` (SQL Server) |
 | `sql.table_hint` | `hint` | a SQL Server table hint other than `NOLOCK`/`READUNCOMMITTED` |
 | `sql.legacy_table_hint` | `alias` | the old `t (HINT)` form |
+| `sql.reserved_alias` | `name` | a reserved word of SQL Server used as a name without quotes (write `[name]`) |
+| `sql.not_tsql` | `name` | a clause, operator or value SQL Server does not have in a `SELECT` (such as `LIMIT`) |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
-| `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
+| `sql.unicode_escape` | | PostgreSQL, InfluxDB 3: `U&"..."`, `U&'...'` |
+| `sql.quote_form` | | a string or quoted name in a form the engine does not have or Kalzit does not read (see [SQL kinds](#sql-kinds-sql-)) |
 | `sql.dash_comment_space` | | MySQL `--` followed by a non-ASCII space |
+| `sql.line_end` | | a carriage return without a line feed outside strings, quoted names and block comments; another line-end character in a comment that goes to the end of its line (`--`, `#` on MySQL and BigQuery, `//` on Snowflake); or on Databricks a `--` comment that ends in a backslash |
+| `sql.hint_content` | | Databricks: a hint (`/*+ ... */`) with a sign other than letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace |
+| `sql.hint_signs` | | MySQL/MariaDB, Oracle (also `--+`): the same, where `@`, `$` and `#` are allowed too |
+| `sql.hint_comment` | | PostgreSQL: a hint with another `/*`, a `/` at its end or line-end characters other than an ordinary line break |
+| `sql.nested_comment` | | Databricks: another `/*` inside a comment |
 | `sql.placeholder` | | hand-written `$1`, `?`, `@P1`, `:name` |
 | `sql.parse_error` | `detail` | the statement cannot be parsed for the check |
 | `sql.unclosed_quote`, `sql.unclosed_bracket`, `sql.unclosed_comment`, `sql.unclosed_dollar_quote`, `sql.unclosed_variable`, `sql.unclosed_time_filter` | | an unclosed string, `[...]`, comment, `$tag$`, `${...}` or `$__timeFilter(` |
@@ -3312,15 +3333,17 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.nul_character` | | the query contains a NUL character |
 | `sql.identifier_backslash` | | ClickHouse, BigQuery, Databricks: a backslash inside a quoted name, which the engine would read as an escape |
 | `sql.hash_comment` | | ClickHouse, Snowflake: `#` outside strings; write comments with `--` |
-| `sql.dollar_in_name` | | ClickHouse, BigQuery, Snowflake, Databricks: `$` directly after a name character (`a$b`, Snowflake's `SYSTEM$...` functions) |
-| `sql.dollar_quote` | | ClickHouse, BigQuery, Snowflake, Databricks: a `$` other than in `$name`, `${name}` and `$__` macros, such as here-doc and dollar-quoted strings (`$$...$$`, `$tag$...$tag$`) or Snowflake's `$1` |
+| `sql.dollar_in_name` | | PostgreSQL, InfluxDB 3, ClickHouse, BigQuery, Snowflake, Databricks: `$` directly after a name character (`a$b`, Snowflake's `SYSTEM$...` functions) |
+| `sql.dollar_quote` | | ClickHouse, BigQuery, Snowflake, Databricks: a `$` other than in `$name`, `${name}` and `$__` macros, such as here-doc and dollar-quoted strings (`$$...$$`, `$tag$...$tag$`) or Snowflake's `$1`; InfluxDB 3: `$$`; MySQL/MariaDB: the same at the start of a word (`$$...$$`) |
 | `sql.identifier_characters` | `name` | an identifier variable's value with a NUL; in ClickHouse with a backtick, double quote or backslash; in BigQuery with a backtick or backslash; in Databricks with a backslash |
 | `sql.raw_string` | | BigQuery, Databricks: a raw string (`r'...'`) with a backslash, or a raw triple-quoted string |
 | `sql.stage_reference` | | Snowflake: a stage (`@name`), which reads files |
 | `sql.path_table` | `name` | Databricks: a table named by a file format and path (``parquet.`/data` ``), which reads files |
 | `bigquery.not_select` | `type` | BigQuery's dry run reads the statement as `type` (such as `SCRIPT` or `INSERT`), not `SELECT` |
 | `bigquery.bytes_limit` | `bytes`, `limit` (from the dry run), or `detail` (from BigQuery) | the query would read more bytes than the source's `maximumBytesBilled` |
-| `sql.check_mismatch` | | ClickHouse: the checked statement and the statement to send do not match |
+| `sql.quote_doubled` | | a doubled quote where the engine does not read it as one: BigQuery strings, digits in `X'...'` and `B'...'`, Oracle names, `]]` in SQLite names |
+| `sql.quote_continued` | | PostgreSQL, InfluxDB 3: a string directly after `E'...'`, `B'...'` or `X'...'` |
+| `sql.check_mismatch` | | the statement could not be checked as the engine would read it: its comments, strings or quoted names are read differently by the check (ClickHouse also: the checked statement and the statement to send do not match) |
 | `sql.database_link` | | Oracle: a database link (`table@link`) |
 | `sql.quote_delimited_string` | | Oracle: a `q'...'` string |
 | `graphite.empty` | | the target is empty |
@@ -3892,6 +3915,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `frame.binary_hidden` | `column` (SQLite) | notice: binary values are not shown |
 | `frame.type_unsupported` | `column`, `type` | notice: a column type the server cannot show |
 | `frame.value_mismatch` | `column`, `count` | notice: `count` SQLite values of `column` do not fit its type and are empty |
+| `frame.time_out_of_range` | `column`, `count` | notice: `count` dates or times of a PostgreSQL `column` are infinite or outside the calendar and are empty |
 | `frame.fill_no_time` | | notice: `$__timeGroup(..., fill)` found no time column, so no gaps were filled |
 | `frame.fill_order` | `column` | notice: the times in `column` do not rise from row to row (one row per bucket, ordered), so no gaps were filled |
 | `frame.fill_row_limit` | `rows` | notice: filling the gaps would take more than `rows` rows, so none were filled |

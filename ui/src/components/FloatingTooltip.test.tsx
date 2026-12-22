@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TooltipAnchor } from "../lib/tooltipPlace";
 
 /**
@@ -69,13 +69,11 @@ function reportSize(target: Element, width: number, height: number) {
   }
 }
 
-let FloatingTooltip: typeof import("./FloatingTooltip").FloatingTooltip;
-
-beforeAll(async () => {
-  // Before the module loads: it takes the observer it finds.
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  ({ FloatingTooltip } = await import("./FloatingTooltip"));
-});
+// Before the module loads: it takes the observer it finds.
+vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+const { FloatingTooltip } = await import("./FloatingTooltip");
 
 beforeEach(() => {
   // Per test: stubbed globals are restored after each one.

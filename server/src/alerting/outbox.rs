@@ -59,6 +59,7 @@ use crate::app::AppState;
 use crate::error::ApiResult;
 use crate::locks::MutexExt;
 use crate::mail::templates::Lang;
+use crate::panic_log::caught;
 
 /// Attempts per message: the first right after the evaluation, then after each pause.
 pub const MAX_ATTEMPTS: i64 = 3;
@@ -942,9 +943,12 @@ async fn send_one(transport: &dyn Transport, work: Work) -> (Work, Attempt) {
     let outcome = if work.rate_limited {
         failed(RATE_LIMITED, &work.out.sent_to)
     } else {
-        match tokio::time::timeout(ATTEMPT_LIMIT, transport.send(&work.out)).await {
-            Ok(outcome) => outcome,
-            Err(_) => failed("timeout", &work.out.sent_to),
+        let sent = tokio::time::timeout(ATTEMPT_LIMIT, transport.send(&work.out));
+        match caught("alert delivery", sent).await {
+            Some(Ok(outcome)) => outcome,
+            Some(Err(_)) => failed("timeout", &work.out.sent_to),
+            // Tried again like any failed attempt, and given up after the last.
+            None => failed("failed", &work.out.sent_to),
         }
     };
     (work, outcome)
@@ -1261,7 +1265,7 @@ pub fn pause_after(attempt: i64, retry_after_secs: Option<u64>) -> i64 {
 }
 
 /// Stores how an attempt ended: done when it arrived or was the last, else due again after the
-/// pause.
+/// pause. Mail recipients stored as reached stay reached, also when the attempt could not say so.
 async fn finish(
     state: &AppState,
     id: &str,
@@ -1274,11 +1278,25 @@ async fn finish(
     let done = outcome.ok || give_up || attempt >= MAX_ATTEMPTS;
     let pause = pause_after(attempt, outcome.retry_after_secs);
     let mut tx = crate::db::begin(&state.db).await?;
+    let mut sent_to = outcome.sent_to.clone();
+    if out.kind == "mail" {
+        let stored: Option<(Option<String>,)> = sqlx::query_as("SELECT sent_to FROM alert_deliveries WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        let stored: Vec<String> =
+            stored.and_then(|(s,)| s).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        for reached in stored {
+            if !sent_to.contains(&reached) {
+                sent_to.push(reached);
+            }
+        }
+    }
     sqlx::query(
         "UPDATE alert_deliveries SET sent_to = $1, result = $2, lease_until = NULL, \
          done_at = $3, next_attempt_at = $4 WHERE id = $5",
     )
-    .bind(serde_json::to_string(&outcome.sent_to).expect("addresses always serialize"))
+    .bind(serde_json::to_string(&sent_to).expect("addresses always serialize"))
     .bind(&outcome.result)
     .bind(done.then_some(now))
     .bind(now + pause)
@@ -1317,7 +1335,7 @@ pub fn spawn(state: AppState) {
                 state.alerting.sent.clear();
             }
             led = leads;
-            if leads && let Err(e) = deliver_due(&state, &transport).await {
+            if leads && let Some(Err(e)) = caught("alert deliveries", deliver_due(&state, &transport)).await {
                 tracing::warn!("alert deliveries: {}", e.message);
             }
             tokio::select! {
