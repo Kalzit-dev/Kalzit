@@ -19,7 +19,8 @@ import { test as base, expect, signInOwner } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
-import { type Extras, SWEEP_PAGES, type SweepPage, seedExtras, UNVISITED_ROUTES } from "./pages";
+import { ALL_PAGES, type FullPage, type MoreExtras, seedMore } from "./more-pages";
+import { UNVISITED_ROUTES } from "./pages";
 import {
   type EngineFile,
   type PageResult,
@@ -38,10 +39,10 @@ import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
  * answers.sweep.ts.
  */
 
-const test = base.extend<object, { extras: Extras }>({
+const test = base.extend<object, { extras: MoreExtras }>({
   extras: [
     async ({ world }, use) => {
-      await use(await seedExtras(world));
+      await use(await seedMore(world));
     },
     { scope: "worker" },
   ],
@@ -76,9 +77,16 @@ const VARIANTS: Variant[] = (["light", "dark"] as const).flatMap((theme) =>
 const PHONE_BELOW = 768;
 
 const ONLY = new RegExp(process.env.KALZIT_SWEEP_PAGES ?? "", "i");
-const PAGES = SWEEP_PAGES.filter((page) => ONLY.test(page.name));
+const PAGES = ALL_PAGES.filter((page) => ONLY.test(page.name));
 /** The tallest screenshot; a longer page is cut there. */
 const MAX_SHOT_HEIGHT = 6000;
+
+/**
+ * axe takes Firefox's page process down on pages with many controls ("Page crashed" on about every
+ * third page), and with it every check after it. Its rules read the document, not the engine, so
+ * Chromium and WebKit answer them; Firefox's report names them as not applicable.
+ */
+const AXE_RUNS = SWEEP_MODE.browser !== "firefox";
 
 /** An axe rule the page breaks, as support/axe.ts writes it ("rule (impact): help", elements). */
 function axeFinding(text: string): Finding {
@@ -95,7 +103,7 @@ function axeFinding(text: string): Finding {
 
 async function visit(
   context: BrowserContext,
-  sweepPage: SweepPage,
+  sweepPage: FullPage,
   variant: Variant,
   path: string,
   prepare: (page: Page) => Promise<void>,
@@ -115,7 +123,7 @@ async function visit(
     findings.push(...(await auditLayout(page, sweepPage.name, ALLOWED)));
     findings.push(
       ...(await auditTexts(page, sweepPage.name, variant.language, ALLOWED_TEXTS, SEEDED_NAMES)),
-      ...(await seriousViolations(page)).map(axeFinding),
+      ...(AXE_RUNS ? await seriousViolations(page) : []).map(axeFinding),
     );
   } catch (error) {
     findings.push(
@@ -225,7 +233,10 @@ test.describe("the sweep itself", () => {
           (one) => `${one.category} (glitch sentinels): no "${one.entryType}" entries here`,
         ),
         ...(SWEEP_MODE.browser === "firefox"
-          ? ["phone viewport: no mobile viewport here, a phone is its width and touch"]
+          ? [
+              "phone viewport: no mobile viewport here, a phone is its width and touch",
+              "axe rules: axe crashes the page process of this engine",
+            ]
           : []),
       ],
     };
@@ -233,7 +244,7 @@ test.describe("the sweep itself", () => {
   });
 
   test("knows every route of the router", () => {
-    const paths = SWEEP_PAGES.map((page) =>
+    const paths = ALL_PAGES.map((page) =>
       page.path(
         {
           sourceId: "s",
@@ -258,6 +269,8 @@ test.describe("the sweep itself", () => {
           importedDashboardId: "i",
           tempoSourceId: "u",
           traceDashboardId: "v",
+          orgId: "g",
+          userId: "h",
         },
       ),
     );
@@ -267,7 +280,7 @@ test.describe("the sweep itself", () => {
       .filter((route) => !route.redirectOnly && UNVISITED_ROUTES[route.pattern] === undefined)
       .filter((route) => !paths.some((path) => matchesRoute(route.pattern, path)))
       .map((route) => `${route.pattern} (${route.file})`);
-    // A new route gets a page in sweep/pages.ts, or a reason in UNVISITED_ROUTES.
+    // A new route gets a page in sweep/pages.ts or more-pages.ts, or a reason in UNVISITED_ROUTES.
     expect(unknown).toEqual([]);
     expect(appRoutes().length).toBeGreaterThan(50);
   });

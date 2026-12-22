@@ -8,7 +8,7 @@ import { test as base, expect, signIn, signInOwner, type World } from "../suppor
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
-import { type Extras, SWEEP_PAGES, seedExtras } from "./pages";
+import { ALL_PAGES, type MoreExtras, seedMore } from "./more-pages";
 import { type PageResult, SWEEP_DIR, type WalkResult } from "./report";
 import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
 
@@ -19,10 +19,10 @@ import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
  * waiting. Findings go into the sweep's report, never into a failed test.
  */
 
-const test = base.extend<object, { extras: Extras }>({
+const test = base.extend<object, { extras: MoreExtras }>({
   extras: [
     async ({ world }, use) => {
-      await use(await seedExtras(world));
+      await use(await seedMore(world));
     },
     { scope: "worker" },
   ],
@@ -32,6 +32,8 @@ const VIEWPORT = { width: 1280, height: 800 };
 /** A failed read is asked again after 1 and 2 seconds (src/api/retry.ts). */
 const RETRIES_MS = 3_500;
 const HOLD_MS = 1_200;
+/** Reads that follow each other fail one after another; what still waits after this hangs. */
+const PATIENCE_MS = 10_000;
 
 type Answer = "loading" | "empty" | "refused" | "failing";
 const ANSWERS: readonly Answer[] = ["loading", "empty", "refused", "failing"];
@@ -46,9 +48,9 @@ const FRAME =
 const ONLY = new RegExp(process.env.KALZIT_SWEEP_PAGES ?? "", "i");
 
 /** The signed-in pages by address, each once: what only a click opens says nothing new here. */
-function pagesOf(world: World, extras: Extras): { name: string; path: string }[] {
+function pagesOf(world: World, extras: MoreExtras): { name: string; path: string }[] {
   const paths = new Map<string, string>();
-  for (const page of SWEEP_PAGES) {
+  for (const page of ALL_PAGES) {
     if (page.signedOut === true || page.prepare !== undefined || !ONLY.test(page.name)) continue;
     const path = page.path(world, extras);
     if (!paths.has(path)) paths.set(path, page.name);
@@ -100,6 +102,22 @@ async function readPage(page: Page, language: Language) {
   };
 }
 
+/** Until the page had its chance: the shell is there, and no read is still tried again. */
+async function arrive(page: Page, language: Language, answer: Answer | null): Promise<void> {
+  if (answer === "loading") {
+    // The navigation's data holds the first frame back for 2 s (src/shell/primeShell.ts).
+    const main = page.locator("main").first();
+    await main.waitFor({ timeout: PATIENCE_MS }).catch(() => undefined);
+  }
+  await page.waitForTimeout(answer === "failing" ? RETRIES_MS : HOLD_MS);
+  if (answer !== "loading") {
+    const text = t("common.loading", {}, language);
+    const loading = page.getByText(text).filter({ visible: true }).first();
+    await loading.waitFor({ state: "hidden", timeout: PATIENCE_MS }).catch(() => undefined);
+  }
+  await settle(page);
+}
+
 const shown = (kind: string, severity: Finding["severity"], detail: string): Finding => ({
   check: "open",
   severity,
@@ -113,7 +131,8 @@ async function look(page: Page, language: Language, answer: Answer | null): Prom
   const findings: Finding[] = [];
   const { text, heading, waiting, notice } = await readPage(page, language);
   if (text.length < 3 && !waiting) findings.push(shown("the page is blank", "broken", text));
-  if (!heading) findings.push(shown("no visible page heading", "off", text));
+  // A page may wait for its data before it says its title.
+  if (!heading && answer !== "loading") findings.push(shown("no visible page heading", "off", text));
   if (waiting && answer !== "loading") {
     findings.push(shown("the page still waits after every answer came", "off", text));
   }
@@ -123,7 +142,10 @@ async function look(page: Page, language: Language, answer: Answer | null): Prom
     }
     const said = [t("errors.forbidden", {}, language), t("errors.internal", {}, language)];
     if (!notice && !said.some((message) => text.includes(message))) {
-      findings.push(shown("the page does not say that its data did not come", "off", text));
+      // Some of these pages lose only what the shell shows beside them.
+      findings.push(
+        shown("the page does not say that its data did not come", "polish", text),
+      );
     }
   }
   return findings;
@@ -159,8 +181,7 @@ async function walk(
         await opened.route(/\/api\//, (route) => answerWith(route, answer).catch(() => undefined));
       }
       await opened.goto(path);
-      await opened.waitForTimeout(answer === "failing" ? RETRIES_MS : HOLD_MS);
-      await settle(opened);
+      await arrive(opened, language, answer);
       url = new URL(opened.url()).pathname;
       findings.push(
         ...(await look(opened, language, answer)),

@@ -14,6 +14,16 @@ export const ALLOWED: readonly Allowed[] = [
     reason: "the query editor scrolls its own lines; CodeMirror measures and clips them itself",
   },
   {
+    check: "clipped-text",
+    selector: ".access__skip",
+    reason: "the skip link is 1 px in size until it has the keyboard focus (AccessLayout.tsx)",
+  },
+  {
+    check: "target-size",
+    selector: ".access__skip",
+    reason: "the skip link is 1 px in size until it has the keyboard focus (AccessLayout.tsx)",
+  },
+  {
     check: "overlap",
     selector: ".cm-editor",
     reason: "the editor's content and its scroller are one control",

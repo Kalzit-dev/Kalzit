@@ -196,7 +196,8 @@ nothing and gates nothing: a finding fails no job, only something that could not
 
 - **Pages** (`npm run e2e:sweep`, `sweep/ui.sweep.ts`): every page in German and English, light
   and dark, at 360 (phone context), 1024, 1280 and 3440 px (`KALZIT_SWEEP_WIDTHS`), with a
-  picture, the checks of `support/audit.ts`, axe and the text rules.
+  picture, the checks of `support/audit.ts`, axe and the text rules. `sweep/more-pages.ts` adds the
+  addresses only the sweep opens, so the visual suite and the known lists keep their pages.
 - **Text rules** (`support/text-rules.ts`, unit tests next to it): message keys and `{placeholders}`
   on the screen, `undefined`, `null`, `NaN`, `Invalid Date`, `[object Object]`, wrong number forms
   ("1 rows"), texts of the other language, raw codes (`pending_approval`) and server errors. They
@@ -215,7 +216,8 @@ nothing and gates nothing: a finding fails no job, only something that could not
   report of its own (`ui-sweep-browser.yml`), so a slow one holds up no other. Firefox and WebKit
   look at the same pages, roles and answers and run the guards in English; they keep a picture only
   where something broke. What rests on an API only Chromium has (the sentinels' `layout-shift` and
-  `long-frame`, in Firefox also the phone viewport) is listed as not applicable, never as passed.
+  `long-frame`, in Firefox also the phone viewport) is listed as not applicable, never as passed;
+  so is axe in Firefox, whose page process it crashes.
   `engines.md` in the artifact `ui-sweep-engines` holds what only one of them shows.
 
 The run's summary has the counts and the grouped findings; the artifact `ui-sweep-report-<browser>` holds

@@ -44,6 +44,7 @@ jobs:
       KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
       KALZIT_SWEEP_BROWSER: ${{ inputs.browser }}
+      KALZIT_SWEEP_REPORT: ${{ github.workspace }}/ui/e2e/.output/ui-sweep
       # The browsers of playwright.config.ts beside Chromium, which the setup always needs.
       KALZIT_E2E_BROWSERS: ${{ inputs.browser }}
       KALZIT_SWEEP_WIDTHS: ${{ inputs.widths }}
@@ -110,7 +111,6 @@ jobs:
         if: matrix.language != ''
         working-directory: ui
         env:
-          KALZIT_SWEEP_REPORT: ${{ github.workspace }}/ui/e2e/.output/ui-sweep
           KALZIT_SWEEP_LANGUAGE: ${{ matrix.language }}
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
         run: |

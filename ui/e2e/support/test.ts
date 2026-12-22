@@ -768,7 +768,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
           contentType: "application/json",
         });
       }
-      const failing = gatingFailures(open, GATING, KNOWN_GLITCHES);
+      // The UI sweep reports them too: WebKit counts a part as failed when the page is left while
+      // it still loads, which the walks do all the time.
+      const failing = REPORTING ? [] : gatingFailures(open, GATING, KNOWN_GLITCHES);
       if (failing.length > 0) {
         const lines = failing.map((one) => `${one.category}: ${one.detail} (${one.url})`);
         throw new Error(
