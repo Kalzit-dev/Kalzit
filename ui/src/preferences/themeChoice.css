@@ -7,6 +7,7 @@
 @layer features {
   .theme-choice {
     display: grid;
+    align-content: start;
     gap: var(--space-4);
     min-width: 0;
     max-width: var(--size-form);
