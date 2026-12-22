@@ -164,6 +164,14 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   arm64. The Windows installer test (`--msi`) installs a service on the machine and runs only
   when asked, for example before a release.
 
+## The complete UI look before a release
+
+`gh workflow run ui-sweep.yml --ref <branch>` opens every page in both languages, themes and four
+widths, runs the page guards in German too, and walks the pages as viewer and editor and under
+empty, slow, refused and failing answers. It reports and gates nothing. Read the run's summary and
+`report.html` in the artifact `ui-sweep-report`; findings go into a findings file under
+`docs/quality/ui/`. What it covers: `ui/e2e/README.md`, "The UI sweep on GitHub".
+
 ## Visual comparison
 
 Every screen of the UI is photographed in light and dark at 360, 1280, 2560 and 3440 px wide
