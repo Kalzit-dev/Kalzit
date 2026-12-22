@@ -290,6 +290,51 @@ async fn postgres_reads_in_a_read_only_transaction() {
     t.finish().await;
 }
 
+/// Dates and times PostgreSQL has and the calendar has not are left empty and counted, whatever
+/// column they stand in; the values around them stay.
+#[tokio::test]
+async fn postgres_shows_special_dates_and_times() {
+    let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
+    let (host, port, user, password, database) = parts(&url);
+    let t = T::new(None).await;
+    let settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    let id = t.create("postgres", settings, secrets(password)).await;
+    let r = t
+        .query(
+            &id,
+            json!({ "sql": "SELECT d::date AS d, z::timestamp AS t, z::timestamptz AS z FROM (VALUES \
+                    ('2026-10-25', '2026-10-25 12:00:00'), ('infinity', 'infinity'), ('-infinity', '-infinity'), \
+                    ('5874897-12-31', '294276-12-31 23:59:59'), ('4713-01-01 BC', '4713-01-01 00:00:00 BC'), \
+                    (NULL, NULL)) AS v(d, z)" }),
+        )
+        .await;
+    assert_eq!(types(&r), ["date", "time", "time"], "{r}");
+    let frame = &r["result"]["frame"];
+    for (i, first) in [(0, 1_792_886_400_000_i64), (1, 1_792_929_600_000), (2, 1_792_929_600_000)] {
+        let values = &frame["fields"][i]["values"];
+        assert_eq!(values[0], first, "{r}");
+        assert_eq!([&values[1], &values[2], &values[3], &values[5]], [&Value::Null; 4], "{r}");
+        assert!(values[4].as_i64().is_some_and(|ms| ms < -200_000_000_000_000), "{r}");
+    }
+    let notices = frame["meta"]["notices"].as_array().unwrap();
+    let counted: Vec<_> =
+        notices.iter().filter(|n| n["code"] == "frame.time_out_of_range").map(|n| n["params"].clone()).collect();
+    let expected = ["d", "t", "z"].map(|c| json!({ "column": c, "count": "3" }));
+    assert_eq!(counted, expected, "{r}");
+    // Arrays are not shown, whatever they hold; the end of a day is a time of its own.
+    let r = t
+        .query(
+            &id,
+            json!({ "sql": "SELECT ARRAY['infinity'::date] AS a, '24:00:00'::time AS ende, '12:30:00'::time AS mittag, \
+                    '1 day 90 minutes'::interval AS dauer" }),
+        )
+        .await;
+    let fields = &r["result"]["frame"]["fields"];
+    let row: Vec<_> = (0..4).map(|i| fields[i]["values"][0].clone()).collect();
+    assert_eq!(row, [json!(null), json!("24:00:00"), json!("12:30:00"), json!("P0M1DT5400S")], "{r}");
+    t.finish().await;
+}
+
 /// A PostgreSQL source pointing at Kalzit's own database is refused after connecting, whatever
 /// host name it uses.
 #[tokio::test]
@@ -666,6 +711,18 @@ async fn mysql_like(url: &str) {
     assert_eq!(fields[0]["values"][0], "12345678901234567.8901", "{exact}");
     assert_eq!(fields[1]["values"][0], "-0.050", "{exact}");
     assert_eq!(fields[2]["values"][0], 1_792_886_400_000_i64, "{exact}");
+    // A TIME is also a duration, negative or longer than a day.
+    let times = t
+        .query(
+            &id,
+            json!({ "sql": "SELECT CAST('-01:30:00' AS TIME) AS a, CAST('100:00:05' AS TIME) AS b, \
+                    CAST('12:30:00' AS TIME) AS c FROM DUAL" }),
+        )
+        .await;
+    assert_eq!(types(&times), ["string"; 3], "{times}");
+    let fields = &times["result"]["frame"]["fields"];
+    let row: Vec<_> = (0..3).map(|i| fields[i]["values"][0].as_str().unwrap_or("(empty)")).collect();
+    assert_eq!(row, ["-01:30:00", "100:00:05", "12:30:00"], "{times}");
     // Every session runs with exactly the sql_mode the statement checker assumes.
     let mode = t.query(&id, json!({ "sql": "SELECT CAST(@@SESSION.sql_mode AS CHAR) AS m" })).await;
     assert_eq!(mode["result"]["frame"]["fields"][0]["values"][0], "NO_ENGINE_SUBSTITUTION", "{mode}");
@@ -757,10 +814,12 @@ async fn mssql_reads_and_rolls_back() {
         .query(
             &id,
             json!({ "sql": "SELECT CAST('12345678901234567.8901' AS DECIMAL(30,4)) AS n, \
-                    CAST(-0.05 AS NUMERIC(5,3)) AS k, CAST('2026-10-25' AS DATE) AS d" }),
+                    CAST(-0.05 AS NUMERIC(5,3)) AS k, CAST('2026-10-25' AS DATE) AS d, \
+                    CAST('2026-10-25T12:00:00+02:00' AS DATETIMEOFFSET) AS o" }),
         )
         .await;
-    assert_eq!(types(&exact), ["decimal", "decimal", "date"], "{exact}");
+    assert_eq!(types(&exact), ["decimal", "decimal", "date", "time"], "{exact}");
+    assert_eq!(exact["result"]["frame"]["fields"][3]["values"][0], 1_792_922_400_000_i64, "{exact}");
     let fields = &exact["result"]["frame"]["fields"];
     assert_eq!(fields[0]["values"][0], "12345678901234567.8901", "{exact}");
     assert_eq!(fields[1]["values"][0], "-0.050", "{exact}");
@@ -824,6 +883,36 @@ async fn mssql_reads_and_rolls_back() {
     assert_eq!((h["ok"].clone(), h["reason"].clone()), (json!(false), json!("source.auth_failed")), "{h}");
     assert!(!h.to_string().contains(&wrong), "{h}");
     t.finish().await;
+}
+
+/// The words the statement check reserves are reserved in SQL Server too, so it refuses no query
+/// that would run. The server only parses here.
+#[tokio::test]
+async fn mssql_reserves_the_same_words() {
+    use tokio_util::compat::TokioAsyncWriteCompatExt;
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    let (host, port, user, password, database) = parts(&url);
+    let mut config = tiberius::Config::new();
+    config.host(&host);
+    config.port(port);
+    config.database(&database);
+    config.authentication(tiberius::AuthMethod::sql_server(&user, password.unwrap_or_default()));
+    config.trust_cert();
+    kalzit::http::ensure_crypto_provider();
+    let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await.unwrap();
+    let mut client = tiberius::Client::connect(config, tcp.compat_write()).await.unwrap();
+    client.simple_query("SET PARSEONLY ON").await.unwrap().into_results().await.unwrap();
+    let mut names = Vec::new();
+    for word in std::iter::once(&"ergebnis").chain(kalzit::datasources::sql::MSSQL_RESERVED) {
+        let parsed = match client.simple_query(format!("SELECT 1 AS {word}")).await {
+            Ok(stream) => stream.into_results().await.map(|_| ()),
+            Err(e) => Err(e),
+        };
+        if parsed.is_ok() {
+            names.push(*word);
+        }
+    }
+    assert_eq!(names, ["ergebnis"], "words SQL Server takes as a name");
 }
 
 #[tokio::test]

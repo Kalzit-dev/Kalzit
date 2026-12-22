@@ -12,15 +12,15 @@ use std::ops::ControlFlow;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Expr, ObjectName, ObjectNamePart, Query, Select, SetExpr, Statement, TableAlias, TableFactor,
-    Visit, Visitor,
+    BinaryOperator, Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, SetExpr, Statement, TableAlias,
+    TableFactor, Visit, Visitor,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
     PostgreSqlDialect, SQLiteDialect, SnowflakeDialect,
 };
 use sqlparser::keywords::Keyword;
-use sqlparser::parser::Parser;
+use sqlparser::parser::{Parser, ParserError};
 use sqlparser::tokenizer::{Token, Tokenizer};
 
 use crate::shapes::TimeRange;
@@ -1665,9 +1665,17 @@ pub fn check_statement(sql: &str, engine: Engine) -> Result<(), Rejected> {
             return reject("sql.sequence", "NEXTVAL and CURRVAL use a sequence and are not allowed");
         }
     }
-    let statements = Parser::parse_sql(dialect(engine).as_ref(), sql).map_err(|e| {
+    let unreadable = |e: ParserError| {
         Rejected::new("sql.parse_error", format!("the query could not be checked: {e}")).with("detail", e)
-    })?;
+    };
+    let dialect = dialect(engine);
+    let mut parser = Parser::new(dialect.as_ref()).try_with_sql(sql).map_err(unreadable)?;
+    let statements = parser.parse_statements().map_err(unreadable)?;
+    // The parser stops at an `END` behind a statement; the check covers the whole text or nothing.
+    let rest = parser.peek_token();
+    if rest.token != Token::EOF {
+        return Err(unreadable(ParserError::ParserError(format!("Expected: end of statement, found: {rest}"))));
+    }
     let [statement] = statements.as_slice() else {
         return if statements.is_empty() {
             reject("sql.empty", "the query is empty")
@@ -1712,6 +1720,209 @@ fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
         _ => None,
     }
 }
+
+/// The reserved words of Transact-SQL (Microsoft's list "Reserved keywords"), in lower case. None
+/// of them names a column or table without quotes.
+pub const MSSQL_RESERVED: &[&str] = &[
+    "add",
+    "all",
+    "alter",
+    "and",
+    "any",
+    "as",
+    "asc",
+    "authorization",
+    "backup",
+    "begin",
+    "between",
+    "break",
+    "browse",
+    "bulk",
+    "by",
+    "cascade",
+    "case",
+    "check",
+    "checkpoint",
+    "close",
+    "clustered",
+    "coalesce",
+    "collate",
+    "column",
+    "commit",
+    "compute",
+    "constraint",
+    "contains",
+    "containstable",
+    "continue",
+    "convert",
+    "create",
+    "cross",
+    "current",
+    "current_date",
+    "current_time",
+    "current_timestamp",
+    "current_user",
+    "cursor",
+    "database",
+    "dbcc",
+    "deallocate",
+    "declare",
+    "default",
+    "delete",
+    "deny",
+    "desc",
+    "disk",
+    "distinct",
+    "distributed",
+    "double",
+    "drop",
+    "dump",
+    "else",
+    "end",
+    "errlvl",
+    "escape",
+    "except",
+    "exec",
+    "execute",
+    "exists",
+    "exit",
+    "external",
+    "fetch",
+    "file",
+    "fillfactor",
+    "for",
+    "foreign",
+    "freetext",
+    "freetexttable",
+    "from",
+    "full",
+    "function",
+    "goto",
+    "grant",
+    "group",
+    "having",
+    "holdlock",
+    "identity",
+    "identity_insert",
+    "identitycol",
+    "if",
+    "in",
+    "index",
+    "inner",
+    "insert",
+    "intersect",
+    "into",
+    "is",
+    "join",
+    "key",
+    "kill",
+    "left",
+    "like",
+    "lineno",
+    "load",
+    "merge",
+    "national",
+    "nocheck",
+    "nonclustered",
+    "not",
+    "null",
+    "nullif",
+    "of",
+    "off",
+    "offsets",
+    "on",
+    "open",
+    "opendatasource",
+    "openquery",
+    "openrowset",
+    "openxml",
+    "option",
+    "or",
+    "order",
+    "outer",
+    "over",
+    "percent",
+    "pivot",
+    "plan",
+    "precision",
+    "primary",
+    "print",
+    "proc",
+    "procedure",
+    "public",
+    "raiserror",
+    "read",
+    "readtext",
+    "reconfigure",
+    "references",
+    "replication",
+    "restore",
+    "restrict",
+    "return",
+    "revert",
+    "revoke",
+    "right",
+    "rollback",
+    "rowcount",
+    "rowguidcol",
+    "rule",
+    "save",
+    "schema",
+    "securityaudit",
+    "select",
+    "semantickeyphrasetable",
+    "semanticsimilaritydetailstable",
+    "semanticsimilaritytable",
+    "session_user",
+    "set",
+    "setuser",
+    "shutdown",
+    "some",
+    "statistics",
+    "system_user",
+    "table",
+    "tablesample",
+    "textsize",
+    "then",
+    "to",
+    "top",
+    "tran",
+    "transaction",
+    "trigger",
+    "truncate",
+    "try_convert",
+    "tsequal",
+    "union",
+    "unique",
+    "unpivot",
+    "update",
+    "updatetext",
+    "use",
+    "user",
+    "values",
+    "varying",
+    "view",
+    "waitfor",
+    "when",
+    "where",
+    "while",
+    "with",
+    "writetext",
+];
+
+/// An alias that is a reserved word of SQL Server and not quoted. T-SQL needs no semicolon between
+/// statements, so the server reads such a word as the start of something else, where the parser
+/// reads a name.
+fn reserved_alias(alias: &Ident) -> ControlFlow<Rejected> {
+    let word = alias.value.to_ascii_lowercase();
+    if alias.quote_style.is_some() || !MSSQL_RESERVED.contains(&word.as_str()) {
+        return ControlFlow::Continue(());
+    }
+    let name = &alias.value;
+    let message = format!("{name} is a reserved word of SQL Server; write [{name}] to use it as a name");
+    ControlFlow::Break(Rejected::new("sql.reserved_alias", message).with("name", name))
+}
+
 /// Every SQL Server table hint word, to recognize the old hint form `t (TABLOCKX)` among the
 /// arguments of a table-valued function call.
 const MSSQL_HINT_WORDS: &[&str] = &[
@@ -2043,6 +2254,18 @@ impl Visitor for ReadOnlyCheck {
         if select.into.is_some() {
             return ControlFlow::Break(Rejected::new("sql.select_into", "SELECT ... INTO is not allowed"));
         }
+        if self.engine == Engine::MsSql {
+            for item in &select.projection {
+                match item {
+                    SelectItem::ExprWithAlias { alias, .. } => reserved_alias(alias)?,
+                    SelectItem::ExprWithAliases { aliases, .. } => aliases.iter().try_for_each(reserved_alias)?,
+                    SelectItem::QualifiedWildcard(_, options) | SelectItem::Wildcard(options) => {
+                        options.opt_alias.iter().try_for_each(reserved_alias)?;
+                    }
+                    SelectItem::UnnamedExpr(_) => {}
+                }
+            }
+        }
         ControlFlow::Continue(())
     }
 
@@ -2059,6 +2282,7 @@ impl Visitor for ReadOnlyCheck {
                         "query hints (OPTION (...)) are not allowed",
                     ));
                 }
+                reserved_alias(&alias.name)?;
                 // A column list naming only harmless hints is the old form of `WITH (NOLOCK)`.
                 let hinted = alias.columns.iter().any(|c| {
                     let name = c.name.value.to_ascii_lowercase();
@@ -2721,6 +2945,72 @@ mod tests {
         accepted("SELECT a FROM v WITH (NOEXPAND)", Engine::MsSql);
         accepted("SELECT 'option (x)' AS a FROM t", Engine::MsSql);
         accepted("SELECT a FROM (VALUES (1)) AS v (a)", Engine::MsSql);
+    }
+
+    #[test]
+    fn the_whole_text_is_checked() {
+        for engine in ALL {
+            accepted("SELECT CASE WHEN a = 1 THEN 2 END FROM t;", engine);
+            for sql in ["SELECT a FROM t END", "SELECT a FROM t WHERE a = 1 END x y z"] {
+                assert!(rejected(sql, engine).contains("end of statement"), "{engine:?} {sql}");
+            }
+        }
+    }
+
+    #[test]
+    fn sql_server_reserved_words_are_no_aliases_without_quotes() {
+        let reason = |sql: &str| {
+            let vars = BTreeMap::new();
+            prepare(sql, Engine::MsSql, &ctx(&vars)).err().map(|r| r.detail.reason)
+        };
+        for word in MSSQL_RESERVED {
+            for sql in [
+                format!("SELECT a {word}"),
+                format!("SELECT a FROM t {word}"),
+                format!("SELECT a FROM t AS {word}"),
+                format!("SELECT a FROM (SELECT 1 AS a) {word}"),
+                format!("SELECT a FROM (SELECT b {}) AS d", word.to_uppercase()),
+            ] {
+                assert!(reason(&sql).is_some(), "{sql}");
+            }
+            // The words in quotes are names like any other.
+            for sql in [
+                format!("SELECT a [{word}] FROM t AS [{word}]"),
+                format!("SELECT a AS \"{word}\" FROM t \"{word}\""),
+                format!("SELECT a AS '{word}' FROM t"),
+            ] {
+                assert_eq!(reason(&sql), None, "{sql}");
+            }
+        }
+        for sql in [
+            "SELECT 1 commit",
+            "SELECT a FROM t Rollback",
+            "SELECT a FROM t JOIN u checkpoint ON t.id = checkpoint.id",
+            "SELECT 1 AS a UNION ALL SELECT 2 save",
+            "WITH c AS (SELECT 1 revert) SELECT * FROM c",
+            "SELECT a FROM t WHERE a IN (SELECT b FROM u reconfigure)",
+            "SELECT a FROM t CROSS APPLY OPENJSON(t.j) shutdown",
+        ] {
+            assert_eq!(reason(sql), Some("sql.reserved_alias"), "{sql}");
+        }
+        // Ordinary aliases, and reserved words where they belong.
+        for sql in [
+            "SELECT a value, b name, c AS status, d type, e date, f [level] FROM t source",
+            "SELECT CASE WHEN a = 1 THEN 'x' ELSE 'y' END ergebnis FROM t",
+            "SELECT CASE WHEN a = 1 THEN 'x' ELSE 'y' END FROM t ORDER BY a DESC",
+            "SELECT t.a, u.b FROM t LEFT JOIN u ON t.id = u.id CROSS JOIN v",
+            "SELECT a FROM t FULL OUTER JOIN u ON t.id = u.id UNION SELECT b FROM v EXCEPT SELECT c FROM w",
+            "SELECT COUNT(*) AS anzahl, SUM(a) OVER (PARTITION BY b) summe FROM t GROUP BY b HAVING COUNT(*) > 1",
+            "SELECT a FROM t ORDER BY a OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY",
+            "SELECT TOP 5 COALESCE(a, 0) AS a, CONVERT(date, b) AS tag FROM t x",
+            "SELECT p.[1] FROM (SELECT a, b FROM t) q PIVOT (SUM(a) FOR b IN ([1], [2])) p",
+        ] {
+            assert_eq!(reason(sql), None, "{sql}");
+        }
+        // Elsewhere statements end with a semicolon, so such a word is an alias like any other.
+        for engine in [Engine::Postgres, Engine::MySql, Engine::Sqlite] {
+            accepted("SELECT a AS checkpoint FROM t shutdown", engine);
+        }
     }
 
     #[test]
