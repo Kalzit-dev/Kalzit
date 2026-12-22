@@ -244,7 +244,9 @@ test.describe("a laptop's width in German", () => {
       has: page.getByRole("link", { name, exact: true }),
     });
     await expect(row.getByText(t("reports.state.suspended", {}, "de")).first()).toBeVisible();
-    for (const width of [1000, 1024, 1060, 1100]) {
+    // Just below and just above the list's width from which its cells keep one line (44rem), and on
+    // to a wider laptop window.
+    for (const width of [1000, 1010, 1024, 1060, 1100]) {
       await page.setViewportSize({ width, height: 768 });
       // Words that go on in the next line, a break after a hyphen aside.
       const broken = await table.evaluate((element) => {
@@ -264,6 +266,9 @@ test.describe("a laptop's width in German", () => {
         return found;
       });
       expect(broken, `words broken at ${width} px`).toEqual([]);
+      // The name keeps its room beside the longest cells: 10rem at least.
+      const nameCell = await row.locator("td").first().boundingBox();
+      expect(nameCell?.width ?? 0, `the name's column at ${width} px`).toBeGreaterThanOrEqual(160);
       // The table fits its box: nothing of a report has to be scrolled to.
       const beyond = await table.evaluate((element) => {
         const box = element.parentElement;

@@ -64,6 +64,14 @@
   }
 
   /*
+   * A heading's words stay whole: the table hyphenates a heading to make its column narrower
+   * ("Emp-fänger"), here the report's own column has the room to give.
+   */
+  .report-list__table th {
+    hyphens: manual;
+  }
+
+  /*
    * Every column but the report's keeps the width of its one line, so a row is as tall as its
    * name and content. Narrower than the columns need this way, the cells wrap.
    */
