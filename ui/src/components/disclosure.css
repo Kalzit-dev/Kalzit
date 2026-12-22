@@ -1,0 +1,70 @@
+/* A part of a form or page that opens under its heading (Disclosure.tsx, DisclosureSection). */
+@layer kit.parts {
+  .disclosure-section {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .disclosure-section__heading {
+    margin: 0;
+    font-size: var(--font-size-md);
+  }
+
+  .disclosure-section__toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    width: 100%;
+    min-height: var(--size-tap);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--easing);
+  }
+
+  .disclosure-section__toggle:hover {
+    background: var(--bg-hover);
+  }
+
+  /* Inside its own edge: the row fills the card, which would cut a ring around it. */
+  .disclosure-section__toggle:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: calc(-1 * var(--focus-ring-offset));
+  }
+
+  .disclosure-section__chevron {
+    color: var(--text-muted);
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  .disclosure-section__toggle[aria-expanded="true"] .disclosure-section__chevron {
+    rotate: 90deg;
+  }
+
+  .disclosure-section__title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .disclosure-section__summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  .disclosure-section__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .disclosure-section__body[hidden] {
+    display: none;
+  }
+}

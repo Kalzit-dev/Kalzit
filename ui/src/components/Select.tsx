@@ -120,6 +120,8 @@ export interface SelectProps extends ButtonProps {
   children: ReactNode;
   /** A search field above the list: on for long lists by default. */
   searchable?: boolean | undefined;
+  /** Code, addresses and keys: the monospaced font, in the control and its list. */
+  mono?: boolean | undefined;
   /** What the list says when it shows no option; "No matching options" when left out. */
   emptyText?: string | undefined;
   /** Submits the value with a surrounding form under this name. */
@@ -141,6 +143,7 @@ export function Select({
   children,
   searchable,
   emptyText,
+  mono = false,
   name,
   disabled,
   className,
@@ -508,7 +511,9 @@ export function Select({
         value={shown?.value ?? ""}
         disabled={disabled}
         title={title ?? cutLabel.title}
-        className={className === undefined ? "select" : `select ${className}`}
+        className={["select", mono ? "select--mono" : null, className ?? null]
+          .filter((part) => part !== null)
+          .join(" ")}
         onClick={(event) => {
           onClick?.(event);
           if (event.defaultPrevented) {
@@ -539,7 +544,7 @@ export function Select({
         ? createPortal(
             <div
               ref={popupRef}
-              className="select-popup"
+              className={mono ? "select-popup select-popup--mono" : "select-popup"}
               data-select-popup=""
               data-layout="popup"
               data-sheet={sheet ? "" : undefined}

@@ -30,6 +30,18 @@ export type RawCounts = Partial<Record<RawKind, number>>;
  */
 export const KIT_FOLDER = "components/";
 
+/**
+ * Raw elements outside the kit that stay, each with its reason; they are not counted. For a
+ * control that no screen could share, never for one that has not moved yet.
+ */
+export const RAW_EXEMPT: Readonly<Record<string, { kinds: readonly RawKind[]; reason: string }>> = {
+  "features/datasources/editors/CodeEditor.tsx": {
+    kinds: ["textarea", "role=listbox"],
+    reason:
+      "The code editor's own text area lies transparent over its colored copy, and its completion list follows the caret.",
+  },
+};
+
 /** Comment lines and JSX comments, whose `<button>` or `role="menu"` is prose. */
 function withoutComments(source: string): string {
   return source
@@ -80,7 +92,13 @@ export function scanRawElements(src: string): Record<string, RawCounts> {
   const entries = modules(src)
     .map((path) => [relative(src, path).replaceAll("\\", "/"), path] as const)
     .filter(([name]) => !name.startsWith(KIT_FOLDER))
-    .map(([name, path]) => [name, rawElementUses(readFileSync(path, "utf8"))] as const)
+    .map(([name, path]) => {
+      const counts = rawElementUses(readFileSync(path, "utf8"));
+      for (const kind of RAW_EXEMPT[name]?.kinds ?? []) {
+        delete counts[kind];
+      }
+      return [name, counts] as const;
+    })
     .filter(([, counts]) => Object.keys(counts).length > 0)
     .sort(([a], [b]) => a.localeCompare(b));
   return Object.fromEntries(entries);

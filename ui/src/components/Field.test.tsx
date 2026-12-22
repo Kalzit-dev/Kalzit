@@ -195,4 +195,9 @@ describe("FieldHint and FieldError", () => {
     const described = screen.getByRole("textbox").getAttribute("aria-describedby");
     expect(screen.getByRole("alert").id).toBe(described);
   });
+
+  it("place an error line by a class of the screen", () => {
+    render(<FieldError className="somewhere">Falsch</FieldError>);
+    expect(screen.getByRole("alert").className).toBe("field__error somewhere");
+  });
 });

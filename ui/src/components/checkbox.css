@@ -48,7 +48,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* The description lines up with the label's text, under it. */
+  /* Description and error line up with the label's text, under it. */
   .checkbox-field {
     display: grid;
     gap: var(--space-px);
@@ -58,6 +58,10 @@
     padding-inline-start: var(--space-checkbox-indent);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  .checkbox__error {
+    padding-inline-start: var(--space-checkbox-indent);
   }
 
   /* Forced colors: the system draws the box and its ring; the text keeps the system colors. */

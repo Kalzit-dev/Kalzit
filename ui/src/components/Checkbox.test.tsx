@@ -99,4 +99,15 @@ describe("Checkbox", () => {
     );
     expect(screen.getByRole("checkbox", { name: "Zeile 1" }).id).toBe("row-1");
   });
+
+  it("says an error under the box and reads it with the box", () => {
+    render(<Checkbox label="Zustimmen" description="Für alle" error="Das fehlt noch" />);
+    const box = screen.getByRole("checkbox", { name: "Zustimmen" });
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    const ids = (box.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      "Das fehlt noch",
+      "Für alle",
+    ]);
+  });
 });

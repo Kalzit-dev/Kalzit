@@ -209,14 +209,21 @@ export function FieldHint({ id, children }: { id?: string | undefined; children:
 export function FieldError({
   id,
   announce = true,
+  className,
   children,
 }: {
   id?: string | undefined;
   announce?: boolean;
+  /** Further classes for the place it sits in (layout only). */
+  className?: string | undefined;
   children: ReactNode;
 }) {
   return (
-    <p className="field__error" id={id} role={announce ? "alert" : undefined}>
+    <p
+      className={className === undefined ? "field__error" : `field__error ${className}`}
+      id={id}
+      role={announce ? "alert" : undefined}
+    >
       <Icon name="alert" />
       <span>{children}</span>
     </p>
