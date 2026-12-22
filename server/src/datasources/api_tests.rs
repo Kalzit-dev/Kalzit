@@ -340,8 +340,9 @@ async fn create_read_update_trash_and_restore() {
     assert_eq!(t.post(&format!("/datasources/{id}/restore"), json!({})).await.status, StatusCode::NOT_FOUND);
 
     let actions: Vec<(String,)> =
-        // Insertion order: several events share a millisecond on the test clock.
-        sqlx::query_as("SELECT action FROM audit_events WHERE resource_type = 'datasource' ORDER BY rowid")
+        // Insertion order: several events share a millisecond on the test clock, and an event's id
+        // is a UUIDv7, which only grows within one process.
+        sqlx::query_as("SELECT action FROM audit_events WHERE resource_type = 'datasource' ORDER BY id")
             .fetch_all(&t.state.db)
             .await
             .unwrap();
@@ -4249,9 +4250,10 @@ async fn fake_tls_listener(preface: usize, reply: &'static [u8]) -> (u16, String
     (port, pem, done)
 }
 
-/// The audit actions of one source, in the order they were written.
+/// The audit actions of one source, in the order they were written (their UUIDv7 ids only grow
+/// within one process).
 async fn source_actions(t: &T, id: &str) -> Vec<String> {
-    let rows: Vec<(String,)> = sqlx::query_as("SELECT action FROM audit_events WHERE resource_id = $1 ORDER BY rowid")
+    let rows: Vec<(String,)> = sqlx::query_as("SELECT action FROM audit_events WHERE resource_id = $1 ORDER BY id")
         .bind(id)
         .fetch_all(&t.state.db)
         .await

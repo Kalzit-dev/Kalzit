@@ -344,6 +344,78 @@ async fn groups_bundle_rules_wait_repeat_escalate_and_resolve() {
     t.finish().await;
 }
 
+/// The same through the policies: a member of a group without a value does not keep the values of
+/// the ones after it from being stored, when they join the group and when they change in it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_group_keeps_values_after_a_member_without_one() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let team = t.webhook("Team Lager").await;
+    let root = t.root().await;
+    let body = json!({
+        "parentId": root["id"], "name": "Lager",
+        "matchers": [{ "label": "team", "op": "=", "value": "lager" }],
+        "groupBy": ["team"], "groupWaitSecs": 30, "groupIntervalSecs": 300, "repeatIntervalSecs": 3600,
+        "contactPointIds": [team],
+    });
+    t.ok(Method::POST, "/alerting/policies", Some(body)).await;
+    t.write("UPDATE m SET v = NULL; INSERT INTO m VALUES ('b', 2.0), ('c', 1.0)").await;
+    let rule = t.rule(&ds, "Latenz", json!({ "noDataState": "no_data" })).await;
+    let sql = "SELECT state, value FROM alert_group_pending ORDER BY state";
+    for value in [2.0, 3.0] {
+        t.write(&format!("UPDATE m SET v = {value} WHERE host = 'b'")).await;
+        t.tick().await;
+        let r = t.ok(Method::GET, &format!("/alerting/rules/{rule}"), None).await;
+        assert_eq!(r["lastError"], Value::Null, "{r}");
+        let members: Vec<(String, Option<f64>)> = sqlx::query_as(sql).fetch_all(&t.state.db).await.unwrap();
+        assert_eq!(members, [("firing".to_string(), Some(value)), ("no_data".to_string(), None)]);
+        t.clock.advance_ms(MINUTE);
+    }
+    let fake = Fake::default();
+    groups::dispatch_due(&t.state).await.unwrap();
+    let sent = fake.take(&t).await;
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!(names(&sent[0].1).len(), 2, "{sent:?}");
+
+    // Both leave the group in one evaluation, in the order of their fingerprints: the first ends
+    // without a value (its series is gone), the second is back to OK with one.
+    let labels: Vec<(String,)> = sqlx::query_as("SELECT labels FROM alert_group_pending ORDER BY fingerprint")
+        .fetch_all(&t.state.db)
+        .await
+        .unwrap();
+    let hosts: Vec<Value> =
+        labels.iter().map(|(l,)| serde_json::from_str::<Value>(l).unwrap()["host"].clone()).collect();
+    let (gone, back) = (hosts[0].as_str().unwrap(), hosts[1].as_str().unwrap());
+    t.write(&format!("DELETE FROM m WHERE host = '{gone}'")).await;
+    for _ in 0..2 {
+        t.tick().await;
+        t.clock.advance_ms(MINUTE);
+    }
+    t.write(&format!("UPDATE m SET v = 1.0 WHERE host = '{back}'")).await;
+    t.tick().await;
+    let r = t.ok(Method::GET, &format!("/alerting/rules/{rule}"), None).await;
+    assert_eq!(r["lastError"], Value::Null, "{r}");
+    let left: Vec<(String, Option<f64>, Option<String>)> =
+        sqlx::query_as("SELECT state, value, reason FROM alert_group_pending ORDER BY fingerprint")
+            .fetch_all(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(left, [("ok".into(), None, Some("series_gone".into())), ("ok".into(), Some(1.0), None)]);
+    // Past the group interval both resolves are sent, each with what was stored.
+    t.clock.advance_ms(3 * MINUTE);
+    t.tick().await;
+    let sent = fake.take(&t).await;
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    let resolved = |host: &str| {
+        let alerts = sent[0].1["alerts"].as_array().unwrap();
+        let alert = alerts.iter().find(|a| a["labels"]["host"] == host).unwrap();
+        (alert["event"].clone(), alert["value"].clone(), alert["reason"].clone())
+    };
+    assert_eq!(resolved(gone), (json!("resolved"), Value::Null, json!("series_gone")), "{sent:?}");
+    assert_eq!(resolved(back), (json!("resolved"), json!(1.0), Value::Null), "{sent:?}");
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn repetitions_follow_the_policy_and_a_silence_holds_the_escalation() {
     let mut t = TestApp::new().await;
