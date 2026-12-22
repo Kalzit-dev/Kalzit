@@ -199,13 +199,6 @@
     "page": "new panel",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.cm-editor.ͼ1 > div.cm-scroller",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.editor-splits__lower > div.lower-pane on the bottom (4 px) (focus() after a key)"
-  },
-  {
-    "page": "new panel",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "div.options-pane__search > input.input",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.editor-splits > section.editor-splits__options on the bottom (3.8 px) (focus() after a key)"
   },
