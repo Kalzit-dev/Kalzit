@@ -679,9 +679,9 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      30.11.2026; veröffentlicht), 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe Größe und
      Tempo (veröffentlicht), 0.8.8 mit den Messgrößen für Graph-Alerts, Konto und Verwaltung, der
      Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
-     dem Umzug auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026), danach 0.9 für Fehler und
-     Tempo mit vier Funktionen und die KI für Graphen mit 0.10 (Entscheidung des Inhabers vom
-     22.12.2026); die übrigen Punkte von M8 folgen ab 0.8.9 oder laufen nebenher.
+     dem Umzug auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026), danach 0.9.0 bis 0.9.2
+     (Fehler und Tempo, Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
+     Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
    - Performance und Tempo: gemessene Beschleunigung über die Performance-Prüfung in M6 hinaus:
@@ -1482,7 +1482,7 @@ Veröffentlicht: die Netzwerkprofile für ausgehende Verbindungen und die Graph-
 Tempo (große Ergebnisse als Gruppen mit Stream, Ringen, Filtern, Export, öffentlichen Links und
 Snapshots, erstes Bild in etwa einer Sekunde), dazu das Platzmachen der Panels beim Verschieben,
 schärfere Icons und der geteilte Abfrage-Cache je Dashboard. Der Umzug auf CSS-Layer und den
-Baukasten kommt mit 0.8.9.
+Baukasten beginnt mit 0.8.9; der Rest folgt mit 0.9.1.
 
 - Mit dem Datensatz aus Abschnitt 11 (100.000 Knoten, 500.000 Kanten) bleibt die Ansicht
   bedienbar (Zusammenfassung, Detailstufen); 20.000 sichtbare Knoten in unter einer Sekunde.
@@ -1517,8 +1517,8 @@ Strich 1,5, eingeführt in eigenen Icon-PRs vor dem Umzug des jeweiligen Bereich
 Veröffentlicht: Graph-Alert-Regeln mit Schritten und Messgrößen (Anzahl je Label oder Typ,
 Communities, Zyklen, Brücken, Artikulationspunkte, Werte der Schritte), die zweite
 Einstellungs-Stufe mit Konto und Verwaltung, die neu gestaltete Seite „Über Kalzit“, schnellere
-Jira-Panels und die deutschen Begriffe. Der Umzug auf CSS-Layer und den Baukasten kommt mit 0.8.9,
-die KI für Graphen (der zweite Punkt unten) mit 0.10 (Stand 22.12.2026).
+Jira-Panels und die deutschen Begriffe. Der Umzug auf CSS-Layer und den Baukasten beginnt mit 0.8.9
+(Rest mit 0.9.1), die KI für Graphen (der zweite Punkt unten) mit 0.10 (Stand 22.12.2026).
 
 - Alert-Regeln auf Graph-Ergebnissen über den bestehenden Reduzier-Schritt (Abschnitt 13) und die
   neuen Algorithmus- und Pfad-Schritte: Pfad vorhanden oder Anzahl Pfade, Anzahl Communities,
@@ -1539,19 +1539,23 @@ Behebungen: der Umzug der ganzen Oberfläche auf den Baukasten mit der Durchsich
 Texte, die Fehler der Panels (Balken, Torte, Farben, mehrere Abfragen), das Einrasten im Raster
 als Schalter, die Suche nach Fehlern im Browser über alle Seiten und die Neugestaltung von
 Berichten und Alerting (Board `Redesign089.dc.html`, hinter je einem Bereichsschalter). Die KI für
-Graphen rückt auf 0.10 (Stand 22.12.2026).
+Graphen rückt auf 0.10 (Stand 22.12.2026). Was vom Umzug auf den Baukasten dann noch offen ist,
+folgt mit 0.9.1.
 
 ### 0.9 Fehler und Tempo
 
 Entscheidung des Inhabers vom 22.12.2026: 0.9 behebt Fehler und macht Kalzit schneller, bis in jede
-Kleinigkeit. Dazu gehören viele neue Tests für alle Datenquellen und Tests nach Industriestandard
-(`docs/quality/tests/datasources-09.md`) und der Umzug der ganzen Oberfläche auf den eigenen
-Baukasten, bis keine Ausnahme mehr gezählt wird. Neue Funktionen sind nur diese vier:
+Kleinigkeit, in drei Versionen:
 
-- die Diagrammwahl mit echten Vorschauen (Board `ChartPicker09.dc.html`),
-- mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`),
-- alle Abfragen eines Berichts in einer CSV (Issue #677),
-- die anpassbare Startseite (Board `Start089.dc.html`).
+- **0.9.0:** viele neue Tests für alle Datenquellen und Tests nach Industriestandard
+  (`docs/quality/tests/datasources-09.md`), Fehler und Tempo, und zuerst das Telefon-Layout der
+  Dashboard-Liste und der Dashboard-Ansicht (Befunde M-7 bis M-13, für 0.8.9 freigegeben und nicht
+  gebaut).
+- **0.9.1:** die ganze Oberfläche auf den eigenen Baukasten, bis keine Ausnahme mehr gezählt wird.
+- **0.9.2:** die vier einzigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
+  `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`), alle
+  Abfragen eines Berichts in einer CSV (Issue #677) und die anpassbare Startseite (Board
+  `Start089.dc.html`).
 
 Alle anderen neuen Funktionen kommen frühestens mit 0.10, darunter die KI für Graphen und die
 Quellen VictoriaLogs und VictoriaTraces. Die Arbeitsliste steht in `docs/quality/scope-09.md`.
