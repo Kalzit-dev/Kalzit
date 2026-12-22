@@ -895,7 +895,7 @@ test("explore, field distribution, dark", async ({ browser }) => {
   await page.getByRole("button", { name: t("explore.run") }).click();
   const result = page.getByRole("region", { name: t("explore.result") });
   await expect(result).toContainText(
-    t("documents.summary.countMany", { count: MONGO_FIXTURE.documents }),
+    t("explore.size.documentsMany", { count: MONGO_FIXTURE.documents }),
   );
   await selectOption(page.getByLabel(t("explore.visualization"), { exact: true }), "distribution");
   await selectOption(

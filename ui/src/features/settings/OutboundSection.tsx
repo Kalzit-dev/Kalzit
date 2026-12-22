@@ -112,7 +112,6 @@ export function lockText(t: Translate, origin: string, lockedBy: string | null):
  * the server (D13); routes and releases apply at once, with undo.
  */
 export function OutboundSection() {
-  const { t } = useI18n();
   const network = useQuery({ queryKey: networkKey, queryFn: getNetwork });
   const [editing, setEditing] = useState<string | null>(null);
   if (network.data === undefined) {
@@ -132,7 +131,6 @@ export function OutboundSection() {
   }
   return (
     <div className="s75-wrap outbound">
-      <p className="s75-muted">{t("serverAdmin.outbound.intro")}</p>
       <ProfileList overview={overview} onEdit={setEditing} />
       <Routing overview={overview} />
     </div>
@@ -169,15 +167,14 @@ function ProfileList({
             key={profile.id}
             title={profileName(t, profile)}
             detail={
-              <>
-                {profile.description === "" ? null : (
-                  <span className="outbound__description">{profile.description}</span>
-                )}
-                <span className="outbound__way">{wayText(t, profile)}</span>
-              </>
+              profile.description === "" ? undefined : (
+                <span className="outbound__description">{profile.description}</span>
+              )
             }
             meta={
+              // The way under the name, so it stays in line whether a row has Edit or not.
               <span className="outbound__meta">
+                <span className="outbound__way">{wayText(t, profile)}</span>
                 {profile.id === DIRECT ? (
                   <Badge tone="quiet">{t("serverAdmin.outbound.fixed")}</Badge>
                 ) : null}

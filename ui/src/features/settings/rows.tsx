@@ -313,7 +313,7 @@ export function RowFrame({
             {description}
           </p>
         )}
-        {note === undefined ? null : <p className="settings-row__note">{note}</p>}
+        {note === undefined ? null : <div className="settings-row__note">{note}</div>}
         {badge === undefined ? null : <span className="settings-badge">{badge}</span>}
         {lock === undefined ? null : (
           <p className="settings-lock" id={`${titleId}-lock`}>
@@ -643,11 +643,16 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
   const unit = UNITS[setting.key];
   // Whole numbers take no fractions; a size in a larger unit does (0,5 MB), kept as whole bytes.
   const integer = setting.integer === true && unit === undefined;
-  // Numbers as the language writes them, sizes in their unit (megabytes, kept as bytes).
+  // A number that may take the server's value again: an empty field says so in its placeholder.
+  const inherits = numeric && (inheritable || setting.default === INHERIT);
+  // Numbers as the language writes them, sizes in their unit (megabytes, kept as bytes); the
+  // server's value as an empty field, not the bare word "inherit".
   const textOf = (value: unknown): string =>
     typeof value === "number"
       ? numberText(language, unit === undefined ? value : value / unit.scale)
-      : String(value ?? "");
+      : inherits && value === INHERIT
+        ? ""
+        : String(value ?? "");
   const [draft, setDraft] = useState(() => textOf(setting.value));
   const [shown, setShown] = useState(setting.value);
   const [shownIn, setShownIn] = useState(language);
@@ -669,8 +674,11 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
       return;
     }
     let next: unknown = draft;
-    // An organization's value goes back to the server's with "inherit" where it inherits by default.
-    const inherit = draft.trim() === INHERIT && (inheritable || setting.default === INHERIT);
+    // An organization's value goes back to the server's when emptied (or with "inherit") where it
+    // inherits by default.
+    const inherit =
+      (draft.trim() === INHERIT || (numeric && draft.trim() === "")) &&
+      (inheritable || setting.default === INHERIT);
     if (numeric && !inherit) {
       const number = parseNumber(language, draft, integer);
       if (number === undefined) {
@@ -699,6 +707,7 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
       type="text"
       inputMode={integer ? "numeric" : numeric ? "decimal" : undefined}
       value={draft}
+      placeholder={inherits ? t("settings.inherit") : undefined}
       readOnly={pending}
       aria-invalid={invalid || local !== undefined ? true : undefined}
       {...labelled}

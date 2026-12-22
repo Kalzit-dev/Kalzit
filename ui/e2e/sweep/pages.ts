@@ -62,6 +62,18 @@ async function created(
   return ((await answer.json()) as { id: string }).id;
 }
 
+/**
+ * The seeded rule's query: the last hour of the fixture's rows for one region, whatever the
+ * clock. The server evaluates rules on its real clock, while the pictures' fixture data lies
+ * around a fixed moment long before (e2e/visual/stage.ts); a time filter found no rows there, so
+ * the rule and its preview showed "No data" and no series.
+ */
+const RULE_SQL = [
+  "SELECT time, amount FROM (",
+  "SELECT ts AS time, amount FROM sales WHERE region = 'Nord' ORDER BY ts DESC LIMIT 12",
+  ") ORDER BY time",
+].join(" ");
+
 /** A team, a role, an alert rule with its routing, a saved analysis, a playlist and a report. */
 export async function seedExtras(
   world: Pick<World, "sourceId" | "dashboardId">,
@@ -104,7 +116,7 @@ export async function seedExtras(
         data: {
           name: unique("Umsatz der Region Nord zu hoch"),
           datasourceId: world.sourceId,
-          query: { query: { sql: SQL.series }, steps: [], variables: { region: "Nord" } },
+          query: { query: { sql: RULE_SQL }, steps: [], variables: { region: "Nord" } },
           reduce: { shape: "frame", function: "max" },
           condition: { op: "gt", value: 1_000_000 },
           dashboardId: world.dashboardId,

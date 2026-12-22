@@ -53,9 +53,7 @@ test("a person's regional format writes every date, apart from the language", as
   await page.reload();
   await expect(sessions(page)).toContainText(GERMAN);
   await selectOption(personal(page), {
-    label: t("shell.preferences.default", {
-      value: choice("browser", "12/05/2026, 02:30 PM"),
-    }),
+    label: t("shell.preferences.default", { value: "12/05/2026, 2:30 PM" }),
   });
   await expect(sessions(page)).toContainText(US);
 });
@@ -71,7 +69,7 @@ test("an organization's default applies to everyone without a choice", async ({ 
   try {
     await page.goto("/account");
     await expect(personal(page)).toContainText(
-      t("shell.preferences.default", { value: choice("en-GB", "05/12/2026, 14:30") }),
+      t("shell.preferences.default", { value: "05/12/2026, 14:30" }),
     );
     // British, as the sessions' medium dates write it: 8 Dec 2026, 09:30.
     await expect(sessions(page)).toContainText(/\b\d{1,2} [A-Z][a-z]{2} 20\d\d, \d\d:\d\d\b/);

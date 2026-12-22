@@ -198,6 +198,8 @@ describe("Tabs on a phone (phone audit D1)", () => {
   let needed = 400;
   // Every observer the row and the select set up: a resize calls them all.
   const observers: ((entries: ResizeObserverEntry[]) => void)[] = [];
+  // What the observers watch.
+  const watched: Element[] = [];
   const resized = () => {
     act(() => {
       for (const callback of observers) callback([]);
@@ -207,6 +209,7 @@ describe("Tabs on a phone (phone audit D1)", () => {
   function onAPhone() {
     needed = 400;
     observers.length = 0;
+    watched.length = 0;
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === PHONE_QUERY,
       media: query,
@@ -229,7 +232,9 @@ describe("Tabs on a phone (phone audit D1)", () => {
         constructor(callback: (entries: ResizeObserverEntry[]) => void) {
           observers.push(callback);
         }
-        observe() {}
+        observe(target: Element) {
+          watched.push(target);
+        }
         unobserve() {}
         disconnect() {}
       },
@@ -261,6 +266,21 @@ describe("Tabs on a phone (phone audit D1)", () => {
     expect(document.querySelector(".tabs")?.hasAttribute("data-collapsed")).toBe(false);
     expect(document.querySelector(".tabs-fit")).toBeNull();
     expect(screen.getByRole("tab", { name: "Three" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("measures again when a tab grows while the row keeps its size", () => {
+    onAPhone();
+    needed = 150;
+    render(<Harness />);
+    const row = document.querySelector(".tabs");
+    expect(watched).toContain(row);
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(watched).toContain(tab);
+    }
+    // A tab's font arrives and it widens: the row is cut now and turns into the select.
+    needed = 400;
+    resized();
+    expect(screen.getByRole("combobox", { name: "Parts" })).toBeTruthy();
   });
 
   it("keeps the tabs where they fit on a phone", () => {

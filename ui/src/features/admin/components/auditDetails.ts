@@ -1,4 +1,5 @@
 import { hasMessage, type Translate } from "../../../i18n/i18n";
+import { formatBytes } from "../../../lib/bytes";
 import { type DateLocale, languageOf } from "../../../lib/regionalFormat";
 import type { AuditEvent } from "../api";
 import { isBuiltInRole, roleLabel } from "../catalog";
@@ -27,6 +28,26 @@ const ROLE_KEYS = new Set(["role", "from", "to"]);
 const CHANGED_LIST_KEYS = new Set(["fields", "keys", "changed"]);
 /** Times are recorded in Unix milliseconds; anything this large in an `…At` field is one. */
 const MIN_TIME_MS = 100_000_000_000;
+/** Long texts a person does not read in the line (the browser's full name): in the raw list. */
+const RAW_KEYS = new Set(["userAgent"]);
+/** Durations by the largest unit that fits, from days down to seconds. */
+const DURATION_UNITS = [
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+  ["second", 1_000],
+] as const;
+
+/** A duration in milliseconds in words ("3,650 days", "5 minutes"). */
+function durationText(ms: number, language: string): string {
+  const [unit, size] = DURATION_UNITS.find(([, size]) => ms >= size) ?? DURATION_UNITS[3];
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+    maximumFractionDigits: 1,
+  }).format(ms / size);
+}
 
 function isEmpty(value: unknown): boolean {
   return (
@@ -82,7 +103,7 @@ export function auditDetails(
     if (isEmpty(value)) {
       continue;
     }
-    if (ID_KEY.test(key) || looksLikeId(value)) {
+    if (ID_KEY.test(key) || looksLikeId(value) || RAW_KEYS.has(key)) {
       raw.push(`${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`);
       continue;
     }
@@ -109,9 +130,17 @@ function readable(
     return t(value ? "serverAdmin.audit.yes" : "serverAdmin.audit.no");
   }
   if (typeof value === "number") {
-    return key.endsWith("At") && value > MIN_TIME_MS
-      ? formatDateTime(value, dateLocale, zone)
-      : numbers.format(value);
+    if (key.endsWith("At") && value > MIN_TIME_MS) {
+      return formatDateTime(value, dateLocale, zone);
+    }
+    // Sizes and durations in their unit (`sizeBytes`, `maxWindowMs`).
+    if (key.endsWith("Bytes")) {
+      return formatBytes(value, languageOf(dateLocale));
+    }
+    if (key.endsWith("Ms")) {
+      return durationText(value, languageOf(dateLocale));
+    }
+    return numbers.format(value);
   }
   if (typeof value === "string") {
     return ROLE_KEYS.has(key) && isBuiltInRole(value) ? roleLabel(t, value, undefined) : value;

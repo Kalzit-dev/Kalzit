@@ -131,7 +131,7 @@
   "reports.runs.pdfOnly": "{count} nur PDF",
   "reports.runs.retry": "Zweiter Versuch",
   "reports.runs.none": "Noch kein Lauf.",
-  "reports.runs.noneYet": "Noch kein Lauf. Der nächste: {at}.",
+  "reports.runs.noneYet": "Der nächste Lauf ist am {at}.",
   "reports.runs.footer": "Läufe bleiben {days} Tage. Die Anhänge speichert Kalzit nicht.",
   "reports.state.queued": "wartet",
   "reports.state.running": "läuft",

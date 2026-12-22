@@ -23,6 +23,19 @@ describe("dateTimeFormat", () => {
     expect(dateTimeFormat(dateLocaleFor("en", "en-US"), short).format(MS)).toBe("12/5/26, 2:30 PM");
   });
 
+  it("writes a 12-hour clock without a leading zero, a 24-hour clock with one", () => {
+    // 09:30 in Berlin.
+    const morning = Date.UTC(2026, 11, 5, 8, 30);
+    const twoDigits = { hour: "2-digit", minute: "2-digit", ...BERLIN } as const;
+    const plain = (text: string) => text.replace(/\s/g, " ");
+    expect(plain(dateTimeFormat(dateLocaleFor("en", "en-US"), twoDigits).format(morning))).toBe(
+      "9:30 AM",
+    );
+    expect(dateTimeFormat(dateLocaleFor("en", "de"), twoDigits).format(morning)).toBe("09:30");
+    expect(dateTimeFormat(dateLocaleFor("en", "en-GB"), twoDigits).format(morning)).toBe("09:30");
+    expect(dateTimeFormat(dateLocaleFor("en", "iso"), twoDigits).format(morning)).toBe("09:30");
+  });
+
   it("keeps month and weekday names in the UI language", () => {
     const full = { dateStyle: "full", ...BERLIN } as const;
     expect(dateTimeFormat(dateLocaleFor("en", "de"), full).format(MS)).toBe(

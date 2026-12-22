@@ -7,7 +7,7 @@ import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useTabsFit } from "../../components/Tabs";
-import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
 import { listKeys, type Plugin, type PluginList, pluginKeys } from "./api";
 import { CatalogTab } from "./CatalogTab";
@@ -65,6 +65,15 @@ function catalogCount(t: (key: "plugins.tab.catalogOff") => string, view: Catalo
   return view.state === "ready" || view.state === "expired" || view.state === "untrusted"
     ? view.counts.all
     : null;
+}
+
+/**
+ * The trust tab's count: the keys it lists, Kalzit's own built-in key with the added ones (the
+ * tab lists it first, so "0 keys" over one listed key never shows).
+ */
+function keysText(t: Translate, added: number): string {
+  const all = added + 1;
+  return all === 1 ? t("plugins.tab.keysOne") : t("plugins.tab.keys", { count: all });
 }
 
 /**
@@ -156,9 +165,7 @@ export function PluginsSection() {
                     ? catalogCount(t, catalog.data)
                     : keys.data === undefined
                       ? null
-                      : t(keys.data.length === 1 ? "plugins.tab.keysOne" : "plugins.tab.keys", {
-                          count: keys.data.length,
-                        })}
+                      : keysText(t, keys.data.length)}
               </span>
             </button>
           ))}

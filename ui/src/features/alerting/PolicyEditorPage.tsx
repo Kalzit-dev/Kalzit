@@ -158,7 +158,7 @@ const POLICY_PART_LABELS: Record<PolicyPart, Parameters<Translate>[0]> = {
   matchers: "alerting.policies.step.matchers",
   contactPoints: "alerting.policies.step.contactPoints",
   grouping: "alerting.policies.step.grouping",
-  continue: "alerting.policies.continue",
+  continue: "alerting.policies.step.continue",
   escalation: "alerting.policies.step.escalation",
 };
 
@@ -623,7 +623,7 @@ function PolicyEditor({
           </Step>
 
           {isRoot ? null : (
-            <Step number={4} title={t("alerting.policies.continue")}>
+            <Step number={4} title={t("alerting.policies.step.continue")}>
               <label className="alert-switch-row">
                 <Switch
                   checked={draft.continue}

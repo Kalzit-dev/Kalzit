@@ -1166,7 +1166,11 @@ function Explore({
   // A table of documents needs a projection first; the view offers to add one.
   const tableWaits = docsResult && view === "result" && !projected && type === "table";
   const topFields = [...new Set(resultFields)].filter((path) => !path.includes(".")).slice(0, 12);
-  const sizeLabel = resultSize(t, language, outcomes, nextCursor !== undefined);
+  // The documents view names the count once, here beside the tabs; its status line says the
+  // rest (cut off, more at the source, how long the query took).
+  const countOnly = view === "documents";
+  const sizeLabel = resultSize(t, language, outcomes, !countOnly && nextCursor !== undefined);
+  const tookMs = timing?.run === submitted ? timing.ms : undefined;
 
   /** The editor as an analysis model; `base` gives the name and the queries beyond the first. */
   function currentModel(
@@ -1857,9 +1861,9 @@ function Explore({
                 />
                 {sizeLabel === null ? null : (
                   <span className="explore__size">
-                    {timing?.run === submitted
-                      ? t("explore.size.timed", { size: sizeLabel, ms: timing.ms })
-                      : sizeLabel}
+                    {countOnly || tookMs === undefined
+                      ? sizeLabel
+                      : t("explore.size.timed", { size: sizeLabel, ms: tookMs })}
                   </span>
                 )}
                 <div className="preference">
@@ -2027,6 +2031,7 @@ function Explore({
                             orgId,
                             userId: meId,
                             exportsHeld: permissions.has("data:export"),
+                            ...(countOnly ? { countBeside: { ms: tookMs } } : {}),
                             ...(traceHost === undefined ? {} : { traces: traceHost }),
                             ...(EXPLORABLE.has(datasource.kind)
                               ? {

@@ -28,6 +28,7 @@
   "datasources.new.pickKind": "Art",
   "datasources.new.kindCount": "{count} Arten",
   "datasources.new.searchKinds": "Suchen, z. B. Postgres, Mongo, CSV",
+  "datasources.new.searchKindsPlaceholder": "z. B. Postgres, Mongo, CSV",
   "datasources.new.noKind": "Keine Art passt zur Suche.",
   "datasources.new.group.tables": "Tabellen (SQL)",
   "datasources.new.group.metricsSearch": "Metriken und Suche",

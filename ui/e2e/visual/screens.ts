@@ -148,7 +148,7 @@ const EXTRA: Screen[] = [
       await run.click();
       await expect(
         page.getByRole("region", { name: t("explore.result", {}, language) }),
-      ).toContainText(t("documents.summary.countMany", { count: 12 }, language));
+      ).toContainText(t("explore.size.documentsMany", { count: 12 }, language));
     },
   },
   {
