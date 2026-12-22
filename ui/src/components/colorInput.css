@@ -1,0 +1,44 @@
+/* Any colour: the browser's picker next to a hex field (ColorInput.tsx). */
+@layer kit.parts {
+  .color-input {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .color-input__row {
+    display: flex;
+    align-items: end;
+    gap: var(--space-2);
+  }
+
+  .color-input--labelled .color-input__row {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  .color-input__picker {
+    flex: none;
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+    cursor: pointer;
+  }
+
+  .color-input--labelled .color-input__picker {
+    width: var(--size-logo-tile);
+  }
+
+  .color-input__hex {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .color-input--labelled .color-input__hex {
+    flex: 0 1 auto;
+  }
+}

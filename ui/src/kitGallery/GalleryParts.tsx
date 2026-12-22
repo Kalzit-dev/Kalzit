@@ -36,7 +36,7 @@ import "./kitGallery.css";
  * Groups of their own, so the pictures of the first groups stay as they are.
  */
 
-function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+export function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="kit-gallery__group" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="kit-gallery__title">
@@ -47,7 +47,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
-function Case({ name, children }: { name: string; children: ReactNode }) {
+export function Case({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="kit-gallery__case">
       <p className="kit-gallery__caption">{name}</p>

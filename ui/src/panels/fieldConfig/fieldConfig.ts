@@ -1,6 +1,7 @@
 import { isRecord } from "../../api/client";
 import type { Field, FieldType } from "../../api/generated/shapes";
 import { clipChars } from "../../lib/chars";
+import { type HexColor, isHexColor } from "../../lib/hexColor";
 import { getTimeZone } from "../../lib/timeSettings";
 import { formatValue, isNumeric, seriesName, toNumber } from "../frame";
 import {
@@ -20,6 +21,7 @@ import { AXIS_KEYS, type AxisOptions, parseAxisOptions } from "./axisOptions";
 import { GRAPH_STYLE_KEYS, type GraphStyleOptions, parseGraphStyle } from "./graphStyle";
 import { compilePattern } from "./pattern";
 
+export { type HexColor, isHexColor, parseHexColor } from "../../lib/hexColor";
 export { compilePattern } from "./pattern";
 
 /**
@@ -45,35 +47,11 @@ export const TONES = [
 ] as const;
 export type Tone = (typeof TONES)[number];
 
-/** A free colour as stored: `#` and six hex digits, lower case. */
-export type HexColor = `#${string}`;
-
 /**
  * A colour as the options store it: a theme tone, which follows light, dark and contrast themes,
  * or a free colour the user picked (`#rrggbb`), which stays the same in every theme.
  */
 export type ColorValue = Tone | HexColor;
-
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-
-export function isHexColor(value: unknown): value is HexColor {
-  return typeof value === "string" && HEX_COLOR.test(value);
-}
-
-const SHORT_HEX_COLOR = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i;
-
-/**
- * A typed colour as it is stored: `#rrggbb` or the short `#rgb` (each digit doubled), in lower
- * case; null for anything else. The browser's picker has no transparency, so neither has this.
- */
-export function parseHexColor(text: string): HexColor | null {
-  const trimmed = text.trim();
-  if (isHexColor(trimmed)) return trimmed.toLowerCase() as HexColor;
-  const short = SHORT_HEX_COLOR.exec(trimmed);
-  if (short === null) return null;
-  const [, r, g, b] = short as unknown as [string, string, string, string];
-  return `#${r}${r}${g}${g}${b}${b}`.toLowerCase() as HexColor;
-}
 
 /** A stored colour, or undefined when it is neither a tone nor a free colour. */
 export function colorValueOf(value: unknown): ColorValue | undefined {

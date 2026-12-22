@@ -1,22 +1,14 @@
-import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Icon } from "../../components/Icon";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ColorInput, type ColorStatus, type TypedColor } from "../../components/ColorInput";
+import { SwatchGroup } from "../../components/SwatchGroup";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { useOptionShown } from "../optionFilter";
 import { useThemeVersion } from "../useThemeVersion";
 import { contrastRatio, MIN_MARK_CONTRAST } from "./contrast";
-import {
-  type ColorValue,
-  type HexColor,
-  isHexColor,
-  parseHexColor,
-  TONES,
-  type Tone,
-} from "./fieldConfig";
+import { type ColorValue, type HexColor, isHexColor, TONES, type Tone } from "./fieldConfig";
 import { Swatch } from "./Legend";
 import { toneLabel } from "./toneLabel";
 import "../viz.css";
-import { Field, Input } from "../../components/Field";
 
 /**
  * A colour picked from the theme's tones as swatches, or a free colour (`#rrggbb`, typed as
@@ -40,7 +32,6 @@ export function ColorField({
   compact?: boolean;
 }) {
   const { t } = useI18n();
-  const name = useId();
   const free = isHexColor(value);
   const [customOpen, setCustomOpen] = useState(free);
   // A value changed elsewhere (undo, reset) opens or closes the custom colour with it.
@@ -55,92 +46,50 @@ export function ColorField({
   if (!shown) {
     return null;
   }
+  // The colours by their option in the group: "none", a tone, or "custom" for a free one.
+  const chip = (className: string, freeColor: string | null = null) => (
+    <Swatch className={`color-field__chip ${className}`} freeColor={freeColor} />
+  );
   return (
-    <fieldset
-      className={compact ? "color-field color-field--compact" : "color-field"}
+    <SwatchGroup<Tone | "none" | "custom">
+      label={label}
       data-option=""
+      compact={compact}
+      value={free || customOpen ? "custom" : (value ?? "none")}
+      onChange={(next) => {
+        if (next === "custom") {
+          setCustomOpen(true);
+        } else {
+          choose(next === "none" ? undefined : next);
+        }
+      }}
+      options={[
+        ...(optional
+          ? [
+              {
+                value: "none" as const,
+                label: t("panels.tone.none"),
+                swatch: chip("color-field__none"),
+              },
+            ]
+          : []),
+        ...TONES.map((tone) => ({
+          value: tone,
+          label: toneLabel(t, tone),
+          swatch: chip(`tone--${tone}`),
+        })),
+        {
+          value: "custom",
+          label: t("panels.color.custom"),
+          swatch: free ? chip("series-free", value) : chip("color-field__add"),
+          icon: free ? undefined : "plus",
+        },
+      ]}
     >
-      <legend className="color-field__legend">{label}</legend>
-      <div className="color-field__swatches">
-        {optional ? (
-          <SwatchOption
-            name={name}
-            label={t("panels.tone.none")}
-            className="color-field__none"
-            checked={value === undefined && !customOpen}
-            onSelect={() => choose(undefined)}
-          />
-        ) : null}
-        {TONES.map((tone: Tone) => (
-          <SwatchOption
-            key={tone}
-            name={name}
-            label={toneLabel(t, tone)}
-            className={`tone--${tone}`}
-            checked={value === tone && !customOpen}
-            onSelect={() => choose(tone)}
-          />
-        ))}
-        <SwatchOption
-          name={name}
-          label={t("panels.color.custom")}
-          className={free ? "series-free" : "color-field__add"}
-          freeColor={free ? value : null}
-          checked={free || customOpen}
-          onSelect={() => setCustomOpen(true)}
-          icon={free ? null : "plus"}
-        />
-      </div>
       {free || customOpen ? (
         <FreeColorInput value={free ? value : undefined} onChange={(hex) => onChange(hex)} />
       ) : null}
-    </fieldset>
-  );
-}
-
-/** One swatch as a radio button: the input is hidden, the label shows the colour and a check. */
-function SwatchOption({
-  name,
-  label,
-  className,
-  checked,
-  onSelect,
-  freeColor = null,
-  icon = null,
-}: {
-  name: string;
-  label: string;
-  className: string;
-  checked: boolean;
-  onSelect: () => void;
-  freeColor?: string | null;
-  icon?: "plus" | null;
-}) {
-  const id = useId();
-  return (
-    <span className="color-field__option">
-      <input
-        id={id}
-        type="radio"
-        name={name}
-        className="color-field__input"
-        checked={checked}
-        onChange={onSelect}
-      />
-      <label htmlFor={id} className="color-field__swatch" title={label}>
-        <Swatch className={`color-field__chip ${className}`} freeColor={freeColor} />
-        {checked ? (
-          <span className="color-field__mark" aria-hidden="true">
-            <Icon name="check" />
-          </span>
-        ) : icon === null ? null : (
-          <span className="color-field__mark" aria-hidden="true">
-            <Icon name={icon} />
-          </span>
-        )}
-        <span className="visually-hidden">{label}</span>
-      </label>
-    </span>
+    </SwatchGroup>
   );
 }
 
@@ -162,9 +111,8 @@ function useSurfaces(): {
 }
 
 /**
- * The free colour: a hex field and the browser's colour picker, kept in step, and the contrast
- * against the panel surface. A value is only passed on once it is a full `#rrggbb`, or a short
- * `#rgb` when the field is left or Enter is pressed; it is stored as `#rrggbb`.
+ * The free colour: the kit's `ColorInput` with the contrast against the panel surface under it.
+ * Only a full colour is passed on; it is stored as `#rrggbb`.
  */
 export function FreeColorInput({
   value,
@@ -174,97 +122,42 @@ export function FreeColorInput({
   onChange: (hex: HexColor) => void;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
-  const [text, setText] = useState<string>(value ?? "#");
-  // A value changed elsewhere (undo, reset) replaces the text, unless the text already says it.
-  useEffect(() => {
-    if (value !== undefined) {
-      setText((current) => (parseHexColor(current) === value ? current : value));
-    }
-  }, [value]);
   const { probes, surfaces } = useSurfaces();
-  // The short `#rgb` applies once the field is left or Enter is pressed, stored in full.
-  const commit = () => {
-    const typed = parseHexColor(text);
-    if (typed !== null && typed !== value) {
-      setText(typed);
-      onChange(typed);
-    }
-  };
-  const parsed = parseHexColor(text);
-  const valid = parsed !== null;
-  const hex = parsed ?? value;
-  const ratio = (surface: string) =>
-    hex === undefined || surface === "" ? null : contrastRatio(hex, surface);
-  const onLight = ratio(surfaces.light);
-  const onDark = ratio(surfaces.dark);
   const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
-  const low =
-    (onLight !== null && onLight < MIN_MARK_CONTRAST) ||
-    (onDark !== null && onDark < MIN_MARK_CONTRAST);
+  const status = ({ color, invalid }: TypedColor): ColorStatus => {
+    const ratio = (surface: string) =>
+      color === null || surface === "" ? null : contrastRatio(color, surface);
+    const light = ratio(surfaces.light);
+    const dark = ratio(surfaces.dark);
+    const problem =
+      (light !== null && light < MIN_MARK_CONTRAST) || (dark !== null && dark < MIN_MARK_CONTRAST);
+    return {
+      problem,
+      text: invalid
+        ? t("panels.color.hexInvalid")
+        : light === null || dark === null
+          ? t("panels.color.hexHint")
+          : t(problem ? "panels.color.contrastLow" : "panels.color.contrastOk", {
+              light: format.format(light),
+              dark: format.format(dark),
+            }),
+    };
+  };
   return (
-    <div className="color-field__free">
+    <div>
       <span className="color-field__probe color-field__probe--light" ref={probes[0]} />
       <span className="color-field__probe color-field__probe--dark" ref={probes[1]} />
-      <div className="color-field__free-row">
-        <label className="visually-hidden" htmlFor={`${id}-picker`}>
-          {t("panels.color.picker")}
-        </label>
-        <input
-          id={`${id}-picker`}
-          type="color"
-          className="color-field__picker"
-          value={hex ?? "#000000"}
-          onChange={(event) => {
-            const next = event.currentTarget.value.toLowerCase() as HexColor;
-            setText(next);
-            onChange(next);
-          }}
-        />
-        <Field label={t("panels.color.hex")} id={`${id}-hex`} className="color-field__hex">
-          <Input
-            mono
-            value={text}
-            spellCheck={false}
-            autoComplete="off"
-            aria-invalid={text.trim() !== "#" && !valid ? true : undefined}
-            aria-describedby={`${id}-contrast`}
-            onChange={(event) => {
-              const next = event.currentTarget.value;
-              setText(next);
-              // A full `#rrggbb` applies while typing; the short `#rgb` on leaving or Enter, so
-              // typing on to six digits does not pass a colour on halfway.
-              const trimmed = next.trim();
-              if (isHexColor(trimmed)) {
-                onChange(trimmed.toLowerCase() as HexColor);
-              }
-            }}
-            onBlur={commit}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !isComposingKey(event)) {
-                event.preventDefault();
-                commit();
-              }
-            }}
-          />
-        </Field>
-      </div>
-      {/* A polite live region: the contrast changes with every keystroke, never interrupting. */}
-      <p
-        id={`${id}-contrast`}
-        className={low ? "field__error" : "field__hint"}
-        role="status"
-        aria-live="polite"
-      >
-        {text.trim() !== "#" && !valid
-          ? t("panels.color.hexInvalid")
-          : onLight === null || onDark === null
-            ? t("panels.color.hexHint")
-            : t(low ? "panels.color.contrastLow" : "panels.color.contrastOk", {
-                light: format.format(onLight),
-                dark: format.format(onDark),
-              })}
-      </p>
+      <ColorInput
+        value={value}
+        onChange={(hex) => {
+          if (hex !== null) {
+            onChange(hex);
+          }
+        }}
+        pickerLabel={t("panels.color.picker")}
+        hexLabel={t("panels.color.hex")}
+        status={status}
+      />
     </div>
   );
 }

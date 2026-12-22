@@ -59,6 +59,10 @@ page says when to use which.
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
 | On or off in a form, or several of a list                         | `Checkbox`                                                                                     | a raw checkbox                                       |
 | One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
+| One color out of a few                                            | `SwatchGroup`                                                                                  | radio inputs and labels by hand                      |
+| Any color                                                         | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
+| A file, from a button in a row or form                            | `FileButton`                                                                                   | a hidden file input and a button                     |
+| A file, dropped or chosen                                         | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
 | A value that can be chosen among several (a filter, a suggestion) | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
 | A value that can be taken away (a label, a filter)                | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
