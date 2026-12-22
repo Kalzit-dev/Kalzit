@@ -58,12 +58,19 @@ export async function openSweepPage(
 }
 
 /**
- * Lazy parts and fonts in, two frames drawn. The wait for a quiet network is short: a page that
- * polls or streams never goes quiet, and the checks call this many times per page.
+ * Waits for a quiet network, but not for long: a page that polls or streams never goes quiet, and
+ * neither does one opened while the page before it was still sending requests. The browser reports
+ * no end for a request cut off that way, so it counts as running for good. The checks call this
+ * many times per page and look at the page itself afterwards.
  */
 export const SETTLE_NETWORK_MS = 2_000;
-export async function settle(page: Page): Promise<void> {
+export async function quietNetwork(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle", { timeout: SETTLE_NETWORK_MS }).catch(() => {});
+}
+
+/** Lazy parts and fonts in, two frames drawn. */
+export async function settle(page: Page): Promise<void> {
+  await quietNetwork(page);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
