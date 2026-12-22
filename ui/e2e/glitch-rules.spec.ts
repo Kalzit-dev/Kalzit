@@ -490,9 +490,9 @@ const OPENED = 'button[aria-expanded="true"]:not([disabled])';
 function whyBlocked(element: Element): string {
   if (element.matches(":disabled, [aria-disabled='true']")) return "it is switched off here";
   // The phone's navigation is a dialog that stays in the page, inert, while it is closed.
-  const modals = Array.from(
-    document.querySelectorAll("dialog[open], [aria-modal='true']"),
-  ).filter((one) => one.closest("[inert]") === null);
+  const modals = Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']")).filter(
+    (one) => one.closest("[inert]") === null,
+  );
   return modals.some((one) => !one.contains(element)) ? "the page's open dialog covers it" : "";
 }
 

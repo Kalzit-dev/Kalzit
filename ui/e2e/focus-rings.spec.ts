@@ -10,9 +10,9 @@ import {
 import { guardVerdict, openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
 import { readRouteSeed } from "./support/routeSeed";
-import { REPORTING } from "./support/sweep-mode";
+import { REPORTING, SWEEP_MODE } from "./support/sweep-mode";
 import { expect, test } from "./support/test";
-import { GUARD_PAGES } from "./sweep/more-pages";
+import { GUARD_PAGES, type MoreExtras } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -147,8 +147,8 @@ for (const one of GUARD_PAGES) {
     try {
       const path = new URL(opened.url()).pathname;
       const reopen = async () => {
-        await opened.goto(one.path(world, extras));
-        await one.ready(opened, world, "en");
+        await opened.goto(one.path(world, extras as MoreExtras));
+        await one.ready(opened, world, SWEEP_MODE.language);
       };
       for (const width of RING_WIDTHS) {
         await opened.setViewportSize({ width, height: 900 });

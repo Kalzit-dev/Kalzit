@@ -191,9 +191,7 @@ export const SWEEP_STATES: readonly GlitchState[] = [
       await page.goto("/admin/org/service-accounts", { timeout: STEP_MS });
       await page.getByRole("button", { name, exact: true }).click();
       const detail = page.getByRole("region", { name, exact: true });
-      await detail
-        .getByRole("button", { name: text("admin.serviceAccounts.createToken") })
-        .click();
+      await detail.getByRole("button", { name: text("admin.serviceAccounts.createToken") }).click();
       const dialog = page.getByRole("dialog", {
         name: t("admin.serviceAccounts.tokenFor", { name }, language),
       });
