@@ -41,7 +41,7 @@ describe("a page that did not open", () => {
         at: "light-en-360",
       },
       {
-        text: "sign-in: the browser never began with it, the server answered others: the page hung while signing in",
+        text: "sign-in: the browser never began with it: the page hung while signing in",
         at: "light-en-360",
       },
     ]);

@@ -13,7 +13,7 @@ import type { SweepBrowser } from "./sweep-mode";
 export type Cause = "browser" | "server" | "page";
 
 const CAUSES: Readonly<Record<Cause, string>> = {
-  browser: "the browser never began with it, the server answered others",
+  browser: "the browser never began with it",
   server: "the server gave no answer, to another client neither",
   page: "the page hung or failed",
 };
