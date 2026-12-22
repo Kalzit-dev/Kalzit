@@ -324,7 +324,9 @@ export function RowFrame({
           </p>
         )}
         {error === undefined ? null : (
-          <FieldError id={errorId} announce={false}>{error}</FieldError>
+          <FieldError id={errorId} announce={false}>
+            {error}
+          </FieldError>
         )}
       </div>
       <div className="settings-row__control">{children}</div>
@@ -700,9 +702,7 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
   const input = (
     <Input
       className={
-        numeric
-          ? `settings-input settings-input--number${unitClass}`
-          : `settings-input${unitClass}`
+        numeric ? `settings-input settings-input--number${unitClass}` : `settings-input${unitClass}`
       }
       type="text"
       inputMode={integer ? "numeric" : numeric ? "decimal" : undefined}

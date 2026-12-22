@@ -532,9 +532,7 @@ function PublicUrlNotice({ view }: { view: MailView }) {
   if (view.publicUrl !== null) {
     return null;
   }
-  return (
-    <Notice icon="alert">{t("settings.mail.publicUrlMissing")}</Notice>
-  );
+  return <Notice icon="alert">{t("settings.mail.publicUrlMissing")}</Notice>;
 }
 
 function TestResult({ delivered, security }: { delivered: Delivered; security: MailSecurity }) {
