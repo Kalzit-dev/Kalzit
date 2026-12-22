@@ -88,9 +88,12 @@
       forced-color-adjust: none;
     }
 
+    .swatch-group__mark {
+      color: CanvasText;
+    }
+
     .swatch-group__mark .icon {
       background: Canvas;
-      color: CanvasText;
     }
   }
 }
