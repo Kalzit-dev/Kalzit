@@ -76,13 +76,16 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
 test("every day a token may expire on can be reached in its dialog", async ({ page }) => {
   const owner = await Api.owner();
   // Lowercase letters, digits and hyphens only.
-  const name = unique("export").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const name = unique("export")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
   const made = await owner.context.post(`/api/orgs/${owner.orgId}/service-accounts`, {
     data: { name, role: "viewer" },
   });
   expect(made.status()).toBe(201);
   await owner.dispose();
-  await page.setViewportSize({ width: 320, height: 800 });
+  // Wide first, where the choices of the expiry are radio buttons (a select on a phone).
+  await page.setViewportSize({ width: 1024, height: 800 });
   await signInOwner(page);
   await page.goto("/admin/org/service-accounts");
   await page.getByRole("button", { name, exact: true }).click();
@@ -93,7 +96,7 @@ test("every day a token may expire on can be reached in its dialog", async ({ pa
   await dialog.getByRole("radio", { name: t("admin.serviceAccounts.pickDate") }).click();
   const pick = dialog.getByRole("button", { name: t("serverAdmin.serviceAccounts.pickExpiry") });
   await pick.click();
-  for (const width of [320, 360, 768, 1024]) {
+  for (const width of [1024, 768, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const days = dialog.locator("button.calendar__day");
     // The dialog scrolls: its last day, then nothing wider than the dialog.
