@@ -1174,7 +1174,13 @@ async fn influxdb3_reads_strings_and_names_like_the_check() {
         let numbers = names.iter().map(|name| common::number(&row[name])).collect();
         Ok(common::Answer { names, numbers })
     };
-    let differences = common::reading_differences("InfluxDB 3", Engine::DataFusion, "character_length", "", ask).await;
+    // Bytes have no length in characters, so the shared queries leave them out.
+    let bytes = ask("SELECT X'1F' AS a, 2 AS b".to_string()).await;
+    let engine = Engine::DataFusion;
+    let mut differences = common::reading_differences("InfluxDB 3", engine, "character_length", "", ask).await;
+    if !bytes.as_ref().is_ok_and(|answer| answer.names == ["a", "b"] && answer.numbers[1] == Some(2)) {
+        differences.push(format!("InfluxDB 3: a column after bytes: {bytes:?}"));
+    }
     common::assert_no_differences(&differences);
 }
 

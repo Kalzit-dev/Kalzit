@@ -1073,7 +1073,7 @@ hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their pla
 stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
 the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks.
 Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
-(PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, InfluxDB 3), `E'...'` (PostgreSQL, InfluxDB 3),
+(PostgreSQL, MySQL/MariaDB, SQL Server, Oracle), `E'...'` (PostgreSQL, InfluxDB 3),
 `X'1F'` with hexadecimal digits (all but SQL Server, Oracle and BigQuery), `B'01'` with binary digits
 (PostgreSQL, MySQL/MariaDB), and BigQuery's `b'...'` and `r'...'` without a backslash. `$$...$$` and `$tag$...$tag$` are PostgreSQL's only. Refused are other forms
 (`sql.quote_form`), a string that goes on in the next line after `E'...'` (`sql.quote_continued`),
