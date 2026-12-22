@@ -330,19 +330,11 @@
   "features/dashboards/VersionsPage.tsx": {
     "button": 3
   },
-  "features/datasources/DataSourceDrawer.tsx": {
-    "button": 4
-  },
-  "features/datasources/DataSourceEdit.tsx": {
-    "button": 2
-  },
   "features/datasources/DataSourceForm.tsx": {
-    "button": 9,
-    "input": 1,
-    "textarea": 1
+    "button": 1
   },
   "features/datasources/DataSourcesPage.tsx": {
-    "button": 6
+    "button": 1
   },
   "features/datasources/editors/CodeEditor.tsx": {
     "textarea": 1,
@@ -380,9 +372,6 @@
   "features/datasources/editors/TraceQueryEditor.tsx": {
     "button": 4,
     "input": 8
-  },
-  "features/datasources/SourceActions.tsx": {
-    "button": 7
   },
   "features/explore/AddToDashboardDialog.tsx": {
     "input": 2

@@ -2,6 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -257,31 +259,27 @@ export function BulkBar({
       </span>
       <span className="ds-bulk__actions">
         {all((access) => access.query) ? (
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={onTest}
             aria-busy={testing || undefined}
             disabled={testing}
           >
             <Icon name="refresh" />
             {testing ? t("datasources.health.testing") : t("datasources.bulk.test")}
-          </button>
+          </Button>
         ) : null}
         {all((access) => access.permissions) ? (
-          <button
-            type="button"
-            className="button button--ghost button--small"
-            onClick={() => setSharing(true)}
-          >
+          <Button variant="ghost" size="small" onClick={() => setSharing(true)}>
             <Icon name="share" />
             {t("datasources.bulk.share")}
-          </button>
+          </Button>
         ) : null}
         {all((access) => access.read) ? (
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             disabled={exporting}
             onClick={() => {
               setExporting(true);
@@ -292,12 +290,12 @@ export function BulkBar({
           >
             <Icon name="download" />
             {t("datasources.bulk.export")}
-          </button>
+          </Button>
         ) : null}
         {all((access) => access.write) ? (
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => {
               void trash(selected).then((done) => {
                 if (done) {
@@ -308,11 +306,11 @@ export function BulkBar({
           >
             <Icon name="trash" />
             {t("datasources.bulk.trash")}
-          </button>
+          </Button>
         ) : null}
-        <button type="button" className="button button--ghost button--small" onClick={onClear}>
+        <Button variant="ghost" size="small" onClick={onClear}>
           {t("datasources.bulk.clear")}
-        </button>
+        </Button>
       </span>
       {sharing ? (
         <ShareDialog orgId={orgId} sources={selected} onClose={() => setSharing(false)} />
@@ -386,25 +384,19 @@ function ShareDialog({
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("admin.common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
+          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
+          <Button
+            variant="primary"
             aria-disabled={busy || chosen === undefined}
             onClick={() => void share()}
           >
             {t("datasources.bulk.shareConfirm")}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="ds-share">
-        <div className="field">
-          <label className="field__label" htmlFor={ids.team}>
-            {t("datasources.bulk.shareTeam")}
-          </label>
+        <Field id={ids.team} label={t("datasources.bulk.shareTeam")}>
           <PagedSelect
             id={ids.team}
             value={chosen?.id ?? ""}
@@ -416,13 +408,9 @@ function ShareDialog({
             onMore={teams.loadMore}
             loadingMore={teams.loadingMore}
           />
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={ids.level}>
-            {t("datasources.bulk.shareLevel")}
-          </label>
+        </Field>
+        <Field id={ids.level} label={t("datasources.bulk.shareLevel")}>
           <Select
-            id={ids.level}
             value={level}
             onChange={(next) => {
               const found = levels.find((candidate) => candidate === next);
@@ -437,7 +425,7 @@ function ShareDialog({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </div>
     </Dialog>
   );

@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -369,9 +371,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
         </div>
         <div className="ds-edit__actions">
           {canTest ? (
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
               disabled={test.isPending || dirty}
               title={dirty ? t("datasources.edit.saveFirst") : undefined}
               aria-busy={test.isPending || undefined}
@@ -379,12 +379,12 @@ function EditDataSource({ orgId }: { orgId: string }) {
             >
               <Icon name="refresh" />
               {test.isPending ? t("datasources.health.testing") : t("datasources.health.test")}
-            </button>
+            </Button>
           ) : null}
           {access.query ? (
             <Link
               to="/explore"
-              className="button button--secondary"
+              className={buttonClass({ variant: "secondary" })}
               onClick={() => openWithSource(datasourceId)}
             >
               <Icon name="explore" />
@@ -427,7 +427,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
             status={
               <>
                 {draft === null ? null : (
-                  <p className="field__hint">{t("datasources.health.testingChanges")}</p>
+                  <FieldHint>{t("datasources.health.testingChanges")}</FieldHint>
                 )}
                 <HealthResult
                   health={draft ?? health}
@@ -439,7 +439,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
               </>
             }
             cancel={
-              <Link to="/data-sources" search={{}} className="button button--ghost">
+              <Link to="/data-sources" search={{}} className={buttonClass({ variant: "ghost" })}>
                 {t("datasources.form.cancel")}
               </Link>
             }
@@ -459,14 +459,10 @@ function EditDataSource({ orgId }: { orgId: string }) {
                 <h2 id={`${ids}-danger`}>{t("datasources.edit.danger")}</h2>
                 <p>{t("datasources.edit.dangerText")}</p>
               </div>
-              <button
-                type="button"
-                className="button button--secondary ds-danger__button"
-                onClick={() => setConfirmDelete(true)}
-              >
+              <Button className="ds-danger__button" onClick={() => setConfirmDelete(true)}>
                 <Icon name="trash" />
                 {t("datasources.edit.trash")}
-              </button>
+              </Button>
             </section>
           ) : null}
         </div>
@@ -580,9 +576,7 @@ function ManagedDefault({ orgId, source }: { orgId: string; source: Datasource }
         onChange={(event) => change.mutate(event.currentTarget.checked)}
         label={t("datasources.default.field")}
       />
-      <p id={`${id}-hint`} className="field__hint">
-        {t("datasources.default.managedHint")}
-      </p>
+      <FieldHint id={`${id}-hint`}>{t("datasources.default.managedHint")}</FieldHint>
     </div>
   );
 }
