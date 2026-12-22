@@ -4,11 +4,13 @@ import { meQuery } from "../../api/auth";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { ConfirmDialog } from "../../components/Dialog";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
-import { ConfirmDialog } from "../admin/components/Dialog";
 import { formatDateTime } from "../admin/components/format";
-import { Notice, useNotice } from "../admin/components/Notice";
+import { Notice as ToastNotice, useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import type { Delivered } from "../admin/invitationsApi";
@@ -26,6 +28,7 @@ import {
 import { RowFrame, Segmented } from "./rows";
 import "./settings.css";
 import "./mail.css";
+import "../admin/admin.css";
 
 /**
  * Einstellungen > E-Mail (board docs/design/blueprint/Identity.dc.html, frame 6): the mail server
@@ -224,7 +227,7 @@ function MailCards({ view }: { view: MailView }) {
 
   return (
     <>
-      <Notice notice={notice.notice} onDismiss={notice.clear} />
+      <ToastNotice notice={notice.notice} onDismiss={notice.clear} />
       <PublicUrlNotice view={view} />
       <form
         className="settings-card"
@@ -250,10 +253,9 @@ function MailCards({ view }: { view: MailView }) {
           ) : null}
         </div>
         {locked ? (
-          <p className="notice mail-notice" id={lockNoticeId}>
-            <Icon name="lock" />
+          <Notice className="mail-notice" icon="lock" id={lockNoticeId}>
             {t("settings.mail.locked")}
-          </p>
+          </Notice>
         ) : null}
         <LockNotice.Provider value={locked ? lockNoticeId : undefined}>
           <Row
@@ -264,8 +266,9 @@ function MailCards({ view }: { view: MailView }) {
           >
             {(labelled) => (
               <div className="mail-pair">
-                <input
-                  className="input input--mono mail-field"
+                <Input
+                  mono
+                  className="mail-field"
                   spellCheck={false}
                   autoComplete="off"
                   placeholder="smtp.example.com"
@@ -274,8 +277,9 @@ function MailCards({ view }: { view: MailView }) {
                   {...labelled}
                   onChange={(event) => change({ host: event.currentTarget.value })}
                 />
-                <input
-                  className="input input--mono mail-port"
+                <Input
+                  mono
+                  className="mail-port"
                   inputMode="numeric"
                   autoComplete="off"
                   placeholder={String(DEFAULT_PORT[draft.security])}
@@ -318,15 +322,10 @@ function MailCards({ view }: { view: MailView }) {
             )}
           </Row>
           {draft.security === "none" ? (
-            <p className="notice mail-notice" role="status">
-              <Icon name="alert" />
-              <span>
-                {t("settings.mail.unencryptedWarning")}
-                {current.username === ""
-                  ? null
-                  : ` ${t("settings.mail.unencryptedPasswordWarning")}`}
-              </span>
-            </p>
+            <Notice className="mail-notice" icon="alert" role="status">
+              {t("settings.mail.unencryptedWarning")}
+              {current.username === "" ? null : ` ${t("settings.mail.unencryptedPasswordWarning")}`}
+            </Notice>
           ) : null}
           <Row
             id="mail.username"
@@ -335,8 +334,8 @@ function MailCards({ view }: { view: MailView }) {
             error={errorFor("username")}
           >
             {(labelled) => (
-              <input
-                className="input mail-field"
+              <Input
+                className="mail-field"
                 autoComplete="off"
                 spellCheck={false}
                 disabled={locked}
@@ -358,8 +357,8 @@ function MailCards({ view }: { view: MailView }) {
               error={errorFor("password")}
             >
               {(labelled) => (
-                <input
-                  className="input mail-field"
+                <Input
+                  className="mail-field"
                   type="password"
                   autoComplete="new-password"
                   placeholder={view.hasPassword ? "••••••••••••" : ""}
@@ -377,8 +376,8 @@ function MailCards({ view }: { view: MailView }) {
             error={errorFor("fromName")}
           >
             {(labelled) => (
-              <input
-                className="input mail-field"
+              <Input
+                className="mail-field"
                 autoComplete="off"
                 disabled={locked}
                 value={draft.fromName}
@@ -394,8 +393,8 @@ function MailCards({ view }: { view: MailView }) {
             error={errorFor("fromAddress")}
           >
             {(labelled) => (
-              <input
-                className="input mail-field"
+              <Input
+                className="mail-field"
                 type="email"
                 autoComplete="off"
                 spellCheck={false}
@@ -414,8 +413,8 @@ function MailCards({ view }: { view: MailView }) {
             error={errorFor("replyTo")}
           >
             {(labelled) => (
-              <input
-                className="input mail-field"
+              <Input
+                className="mail-field"
                 type="email"
                 autoComplete="off"
                 spellCheck={false}
@@ -436,8 +435,8 @@ function MailCards({ view }: { view: MailView }) {
         >
           {(labelled) => (
             <div className="mail-pair">
-              <input
-                className="input mail-field"
+              <Input
+                className="mail-field"
                 type="email"
                 autoComplete="email"
                 spellCheck={false}
@@ -462,9 +461,9 @@ function MailCards({ view }: { view: MailView }) {
         <div className="mail-footer">
           <div className="mail-footer__result" aria-live="polite">
             {problem === null ? null : (
-              <p className="field__error">
+              <FieldError announce={false}>
                 {problem.field === undefined ? problem.text : t("settings.mail.checkField")}
-              </p>
+              </FieldError>
             )}
             {tested !== null ? (
               <TestResult delivered={tested.delivered} security={current.security} />
@@ -519,7 +518,7 @@ function MailCards({ view }: { view: MailView }) {
         confirmLabel={t("settings.mail.removeConfirm")}
         busy={remove.isPending}
         error={remove.error === null ? null : errorText(t, remove.error)}
-        onClose={() => setRemoving(false)}
+        onCancel={() => setRemoving(false)}
         onConfirm={() => remove.mutate()}
       >
         {t("settings.mail.removeText")}
@@ -534,10 +533,7 @@ function PublicUrlNotice({ view }: { view: MailView }) {
     return null;
   }
   return (
-    <p className="notice">
-      <Icon name="alert" />
-      {t("settings.mail.publicUrlMissing")}
-    </p>
+    <Notice icon="alert">{t("settings.mail.publicUrlMissing")}</Notice>
   );
 }
 

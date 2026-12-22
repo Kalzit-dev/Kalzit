@@ -8,6 +8,8 @@ import {
 } from "../../appearance/contrast";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldError, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Switch } from "../../components/Switch";
@@ -18,12 +20,12 @@ import { regionalLabel } from "../../preferences/regionalLabel";
 import { DARK_VARIANTS, LIGHT_VARIANTS, THEMES } from "../../theme/theme";
 import type { Setting } from "../admin/api";
 import { settingText } from "../admin/catalog";
-import { Dialog } from "../admin/components/Dialog";
 import { formatValue } from "../admin/components/format";
 import type { useSettingChanges } from "../admin/components/Settings";
 import { rangeLabel } from "../dashboards/rangeLabel";
 import { TimeRangePicker } from "../dashboards/TimeRangePicker";
 import type { TextRange } from "../dashboards/timeRange";
+import "../admin/admin.css";
 import "./settings.css";
 import { Select } from "../../components/Select";
 
@@ -322,9 +324,7 @@ export function RowFrame({
           </p>
         )}
         {error === undefined ? null : (
-          <p className="field__error" id={errorId}>
-            {error}
-          </p>
+          <FieldError id={errorId} announce={false}>{error}</FieldError>
         )}
       </div>
       <div className="settings-row__control">{children}</div>
@@ -698,11 +698,11 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
   }
   const unitClass = unit === undefined ? "" : " settings-input--unit";
   const input = (
-    <input
+    <Input
       className={
         numeric
-          ? `input settings-input settings-input--number${unitClass}`
-          : `input settings-input${unitClass}`
+          ? `settings-input settings-input--number${unitClass}`
+          : `settings-input${unitClass}`
       }
       type="text"
       inputMode={integer ? "numeric" : numeric ? "decimal" : undefined}
@@ -725,7 +725,7 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
     />
   );
   return (
-    <span className="settings-field">
+    <div className="settings-field">
       {unit === undefined ? (
         input
       ) : (
@@ -734,8 +734,8 @@ function TextField({ setting, inheritable, pending, labelled, invalid, onCommit 
           <span className="settings-unit__name">{unit.unit}</span>
         </span>
       )}
-      {local === undefined ? null : <span className="field__error">{local}</span>}
-    </span>
+      {local === undefined ? null : <FieldError announce={false}>{local}</FieldError>}
+    </div>
   );
 }
 
@@ -760,8 +760,9 @@ function ListField({ setting, pending, labelled, invalid, onCommit }: ControlPro
   }
   return (
     <span className="settings-field">
-      <textarea
-        className="input input--mono settings-list"
+      <Textarea
+        mono
+        className="settings-list"
         value={draft}
         readOnly={pending}
         rows={Math.min(6, Math.max(2, items.length + 1))}
@@ -956,27 +957,25 @@ function CustomAccentDialog({
     >
       <p>{t("settings.accent.customLead")}</p>
       <div className="settings-custom">
-        <label className="field">
-          <span className="field__label">{t("settings.accent.picker")}</span>
+        <Field id={`${id}-picker`} label={t("settings.accent.picker")}>
           <input
+            id={`${id}-picker`}
             type="color"
             className="settings-color-input"
             value={normalized ?? "#000000"}
             onChange={(event) => setHex(event.currentTarget.value)}
           />
-        </label>
-        <label className="field" htmlFor={`${id}-hex`}>
-          <span className="field__label">{t("settings.accent.hex")}</span>
-          <input
-            id={`${id}-hex`}
-            className="input input--mono"
+        </Field>
+        <Field id={`${id}-hex`} label={t("settings.accent.hex")}>
+          <Input
+            mono
             value={hex}
             spellCheck={false}
             aria-invalid={problem === undefined ? undefined : true}
             aria-describedby={`${id}-contrast`}
             onChange={(event) => setHex(event.currentTarget.value)}
           />
-        </label>
+        </Field>
       </div>
       <p id={`${id}-contrast`} className="settings-hint" role="status">
         {normalized === null
