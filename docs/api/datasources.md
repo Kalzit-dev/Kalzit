@@ -1017,7 +1017,10 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
   `bool`, `json`; missing values are `null`. A decimal that is not a number (PostgreSQL's `NaN`,
-  infinities) is `null`. Exact means: tables, stats showing the last, smallest or largest value,
+  infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
+  outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
+  how many. A `TIME` is a `string`, also beyond a day where the source has such values
+  (`24:00:00` in PostgreSQL, `-01:30:00` or `838:59:59` in MySQL/MariaDB). Exact means: tables, stats showing the last, smallest or largest value,
   CSV and JSON exports and Excel cells (up to 15 significant digits; longer decimals are text
   cells) keep every digit. Sums, means and other calculations, charts and calculated fields work
   with the nearest floating point number. The UI leaves out the zeros at the end of a decimal
@@ -3268,6 +3271,7 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.sequence` | | `NEXT VALUE FOR` (SQL Server) |
 | `sql.table_hint` | `hint` | a SQL Server table hint other than `NOLOCK`/`READUNCOMMITTED` |
 | `sql.legacy_table_hint` | `alias` | the old `t (HINT)` form |
+| `sql.reserved_alias` | `name` | an alias that is a reserved word of SQL Server, without quotes (write `[name]`) |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
 | `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
@@ -3892,6 +3896,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `frame.binary_hidden` | `column` (SQLite) | notice: binary values are not shown |
 | `frame.type_unsupported` | `column`, `type` | notice: a column type the server cannot show |
 | `frame.value_mismatch` | `column`, `count` | notice: `count` SQLite values of `column` do not fit its type and are empty |
+| `frame.time_out_of_range` | `column`, `count` | notice: `count` dates or times of a PostgreSQL `column` are infinite or outside the calendar and are empty |
 | `frame.fill_no_time` | | notice: `$__timeGroup(..., fill)` found no time column, so no gaps were filled |
 | `frame.fill_order` | `column` | notice: the times in `column` do not rise from row to row (one row per bucket, ordered), so no gaps were filled |
 | `frame.fill_row_limit` | `rows` | notice: filling the gaps would take more than `rows` rows, so none were filled |
