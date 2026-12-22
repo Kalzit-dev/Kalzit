@@ -797,9 +797,10 @@ where
                 if stopping.is_cancelled() {
                     return;
                 }
-                match job().await {
-                    Ok(()) => break,
-                    Err(JobError::Busy(e)) => match retries.next() {
+                // A run that panics is over; the next one comes at its time.
+                match crate::panic_log::caught(what, job()).await {
+                    None | Some(Ok(())) => break,
+                    Some(Err(JobError::Busy(e))) => match retries.next() {
                         Some(&wait) if tokio::time::Instant::now() + wait < next => {
                             tracing::debug!("{what}: the database is busy, trying again in {wait:?}: {e}");
                             tokio::select! {
@@ -815,7 +816,7 @@ where
                             break;
                         }
                     },
-                    Err(JobError::Failed(e)) => {
+                    Some(Err(JobError::Failed(e))) => {
                         tracing::warn!("{what} failed, next run in {:?}: {e}", schedule.interval);
                         break;
                     }
@@ -917,6 +918,33 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         assert_eq!(Schedule::hourly().retries[0], Duration::from_secs(2));
+        pool.close().await;
+        dir.close().unwrap();
+    }
+
+    /// A run that panics does not end the job: the next one comes at its time.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_job_goes_on_after_a_run_that_panics() {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        let dir = tempfile::tempdir().unwrap();
+        let url = crate::config::sqlite_url(&dir.path().join("k.db"));
+        let pool = connect_with(&url, 2, Duration::from_millis(100)).await.unwrap();
+        let background = Background::new(&pool, &url, 1);
+        let runs = std::sync::Arc::new(AtomicU32::new(0));
+        let counted = runs.clone();
+        let schedule = Schedule { interval: Duration::from_millis(20), retries: Vec::new() };
+        spawn_job(&background, "test job", schedule, move || {
+            let first = counted.fetch_add(1, Ordering::SeqCst) == 0;
+            async move {
+                assert!(!first, "the first run panics");
+                Ok(())
+            }
+        });
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while runs.load(Ordering::SeqCst) < 2 {
+            assert!(std::time::Instant::now() < deadline, "no run after the one that panicked");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         pool.close().await;
         dir.close().unwrap();
     }

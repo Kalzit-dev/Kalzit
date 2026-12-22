@@ -59,6 +59,7 @@ use crate::app::AppState;
 use crate::error::ApiResult;
 use crate::locks::MutexExt;
 use crate::mail::templates::Lang;
+use crate::panic_log::caught;
 
 /// Attempts per message: the first right after the evaluation, then after each pause.
 pub const MAX_ATTEMPTS: i64 = 3;
@@ -942,9 +943,12 @@ async fn send_one(transport: &dyn Transport, work: Work) -> (Work, Attempt) {
     let outcome = if work.rate_limited {
         failed(RATE_LIMITED, &work.out.sent_to)
     } else {
-        match tokio::time::timeout(ATTEMPT_LIMIT, transport.send(&work.out)).await {
-            Ok(outcome) => outcome,
-            Err(_) => failed("timeout", &work.out.sent_to),
+        let sent = tokio::time::timeout(ATTEMPT_LIMIT, transport.send(&work.out));
+        match caught("alert delivery", sent).await {
+            Some(Ok(outcome)) => outcome,
+            Some(Err(_)) => failed("timeout", &work.out.sent_to),
+            // Tried again like any failed attempt, and given up after the last.
+            None => failed("failed", &work.out.sent_to),
         }
     };
     (work, outcome)
@@ -1317,7 +1321,7 @@ pub fn spawn(state: AppState) {
                 state.alerting.sent.clear();
             }
             led = leads;
-            if leads && let Err(e) = deliver_due(&state, &transport).await {
+            if leads && let Some(Err(e)) = caught("alert deliveries", deliver_due(&state, &transport)).await {
                 tracing::warn!("alert deliveries: {}", e.message);
             }
             tokio::select! {

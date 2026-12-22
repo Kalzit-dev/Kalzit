@@ -30,6 +30,7 @@ use super::policy::{self, Tree, alert_labels, catch_all_key, group_of, source_ke
 use super::silences;
 use crate::app::AppState;
 use crate::error::{ApiError, ApiResult};
+use crate::panic_log::caught;
 
 /// How often the dispatcher looks at the groups.
 pub const LOOK_EVERY_MS: i64 = 5_000;
@@ -960,9 +961,11 @@ pub async fn dispatch_due(state: &AppState) -> ApiResult<usize> {
                 orgs.insert(org_id.clone(), org_view(state, &org_id, now).await?);
             }
             let view = &orgs[&org_id];
-            match dispatch_one(state, view, &group_id).await {
-                Ok(n) => recorded += n,
-                Err(e) => tracing::warn!("alert group {group_id}: {}", e.message),
+            // A group that cannot be handled leaves the others their turn.
+            match caught("alert group", dispatch_one(state, view, &group_id)).await {
+                Some(Ok(n)) => recorded += n,
+                None => tracing::warn!("alert group {group_id}: not handled"),
+                Some(Err(e)) => tracing::warn!("alert group {group_id}: {}", e.message),
             }
         }
     }
@@ -1296,11 +1299,11 @@ pub fn spawn(state: AppState) {
             let leads = !state.cluster.coordinated() || state.cluster.is_leader();
             if leads && !rekeyed {
                 rekeyed = true;
-                if let Err(e) = rekey_legacy(&state).await {
+                if let Some(Err(e)) = caught("alert groups", rekey_legacy(&state)).await {
                     tracing::warn!("alert groups: the groups of 0.7.2 cannot be listed: {}", e.message);
                 }
             }
-            if leads && let Err(e) = dispatch_due(&state).await {
+            if leads && let Some(Err(e)) = caught("alert groups", dispatch_due(&state)).await {
                 tracing::warn!("alert groups: {}", e.message);
             }
             tokio::select! {

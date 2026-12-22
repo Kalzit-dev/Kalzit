@@ -48,6 +48,7 @@ use tokio::sync::Notify;
 use crate::app::AppState;
 use crate::db::{JobError, Schedule};
 use crate::locks::{MutexExt, RwLockExt};
+use crate::panic_log::caught;
 
 /// The NOTIFY channel; the payload is empty, the rows in `cluster_events` are what counts.
 pub const CHANNEL: &str = "kalzit_cluster";
@@ -787,7 +788,7 @@ fn spawn_heartbeat(state: AppState, postgres: bool) {
             if cluster.stopped.load(Ordering::SeqCst) || stopping.is_cancelled() {
                 return;
             }
-            if let Err(e) = heartbeat(&state, &cluster, postgres).await {
+            if let Some(Err(e)) = caught("heartbeat", heartbeat(&state, &cluster, postgres)).await {
                 tracing::debug!("writing the heartbeat: {e}");
             }
             if !postgres {
@@ -804,18 +805,19 @@ fn spawn_heartbeat(state: AppState, postgres: bool) {
                 }
                 continue;
             }
-            if let Err(e) = lead(&state, &cluster).await {
+            if let Some(Err(e)) = caught("leader lease", lead(&state, &cluster)).await {
                 tracing::warn!("renewing the leader lease: {e}");
             }
-            check_peers(&state, &cluster).await;
+            caught("counting the other servers", check_peers(&state, &cluster)).await;
             if cluster.is_leader()
                 && last_maintenance.is_none_or(|at| at.elapsed() >= MAINTENANCE_EVERY)
                 && leader_claim(&state, "cluster:maintain", MAINTENANCE_EVERY, MAINTENANCE_EVERY).await
             {
                 last_maintenance = Some(Instant::now());
-                match maintain(&state).await {
-                    Ok(()) => leader_done(&state, "cluster:maintain").await,
-                    Err(e) => tracing::debug!("removing old cluster rows: {e}"),
+                match caught("removing old cluster rows", maintain(&state)).await {
+                    None => {}
+                    Some(Ok(())) => leader_done(&state, "cluster:maintain").await,
+                    Some(Err(e)) => tracing::debug!("removing old cluster rows: {e}"),
                 }
             }
         }
@@ -875,7 +877,12 @@ fn spawn_writer(state: AppState) {
                 if pending.is_empty() {
                     break;
                 }
-                if let Err(e) = write_events(&state.db, &cluster.id, &pending).await {
+                let failed = match caught("announcing", write_events(&state.db, &cluster.id, &pending)).await {
+                    Some(Ok(())) => None,
+                    Some(Err(e)) => Some(e.to_string()),
+                    None => Some("unexpected error".to_string()),
+                };
+                if let Some(e) = failed {
                     tracing::warn!("announcing {} change(s) to the other servers, trying again: {e}", pending.len());
                     cluster.requeue(pending);
                     tokio::select! {
@@ -1071,7 +1078,7 @@ fn spawn_reader(state: AppState, since_ms: i64) {
         let cluster = state.cluster.clone();
         let mut reader = Reader { since: since_ms - LOOKBACK_MS, seen: HashMap::new(), last_read: Instant::now() };
         loop {
-            if let Err(e) = reader.read(&state, &cluster).await {
+            if let Some(Err(e)) = caught("changes of the other servers", reader.read(&state, &cluster)).await {
                 tracing::debug!("reading the changes of the other servers: {e}");
             }
             let poll =
@@ -1149,9 +1156,14 @@ fn spawn_reconciler(state: AppState) {
                 () = stopping.cancelled() => return,
                 () = tokio::time::sleep(cluster.options().poll) => {}
             }
-            match reconciler.compare(&state).await {
-                Ok(()) => reconciler.failures = 0,
-                Err(e) => {
+            match caught("comparing the shared state", reconciler.compare(&state)).await {
+                Some(Ok(())) => reconciler.failures = 0,
+                // What it had taken by then is not known: everything kept goes, and the next
+                // comparison starts afresh.
+                None => {
+                    caught("dropping everything kept", flush(&state)).await;
+                }
+                Some(Err(e)) => {
                     reconciler.failures += 1;
                     if reconciler.failures >= COMPARE_FAILURES_WARN {
                         tracing::warn!(
@@ -1340,9 +1352,10 @@ pub fn request_plugin_sync(state: &AppState) {
     background.spawn(async move {
         let sync = &state.cluster.plugin_sync;
         while sync.again.swap(false, Ordering::SeqCst) {
-            let complete = match state.plugins.sync(&state).await {
-                Ok(complete) => complete,
-                Err(e) => {
+            let complete = match caught("plugin sync", state.plugins.sync(&state)).await {
+                Some(Ok(complete)) => complete,
+                None => false,
+                Some(Err(e)) => {
                     tracing::warn!("taking over the plugin changes of the other servers: {}", e.message);
                     false
                 }

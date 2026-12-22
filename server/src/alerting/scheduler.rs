@@ -27,6 +27,7 @@ use crate::app::AppState;
 use crate::auth::ratelimit::{Capacity, RateLimiter};
 use crate::error::ApiResult;
 use crate::locks::MutexExt;
+use crate::panic_log::caught;
 
 /// How often the scheduler looks for due rules.
 const LOOK_EVERY: Duration = Duration::from_secs(1);
@@ -356,24 +357,51 @@ pub async fn due(state: &AppState) -> ApiResult<Vec<Start>> {
     let (starts, skipped) = state.alerting.planner.lock_or_recover().plan(now, &candidates, max_total);
     for (rule_id, n) in skipped {
         state.metrics.alert_skipped(u64::try_from(n).unwrap_or(0));
-        sqlx::query("UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2")
-            .bind(n)
-            .bind(&rule_id)
-            .execute(&state.db)
-            .await?;
+        // The starts hold their places already: they run even when a count cannot be stored.
+        let counted =
+            sqlx::query("UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2")
+                .bind(n)
+                .bind(&rule_id)
+                .execute(&state.db)
+                .await;
+        if let Err(e) = counted {
+            tracing::warn!(rule_id = %rule_id, "the skipped evaluations cannot be counted: {e}");
+        }
     }
     Ok(starts)
 }
 
+/// The place an evaluation takes in the planner, freed when it is dropped: also when the
+/// evaluation ends unexpectedly or its task is stopped.
+struct Place<'a> {
+    state: &'a AppState,
+    start: &'a Start,
+}
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        self.state.alerting.planner.lock_or_recover().finished(self.start);
+    }
+}
+
 /// Evaluates `start` and frees its place, however it ended.
 pub async fn run(state: &AppState, start: &Start) {
-    if let Err(e) = super::evaluate::evaluate(state, &start.rule_id, start.tick).await {
-        tracing::warn!(rule_id = %start.rule_id, "alert rule evaluation failed: {}", e.message);
-        if let Err(e) = super::evaluate::record_failure(state, &start.rule_id, start.tick).await {
-            tracing::warn!(rule_id = %start.rule_id, "the failed evaluation cannot be recorded: {}", e.message);
-        }
+    run_with(state, start, super::evaluate::evaluate(state, &start.rule_id, start.tick)).await;
+}
+
+/// `run` with the evaluation given (tests let it end unexpectedly).
+#[doc(hidden)]
+pub async fn run_with(state: &AppState, start: &Start, evaluation: impl Future<Output = ApiResult<()>>) {
+    let _place = Place { state, start };
+    match caught("alert rule evaluation", evaluation).await {
+        Some(Ok(())) => return,
+        Some(Err(e)) => tracing::warn!(rule_id = %start.rule_id, "alert rule evaluation failed: {}", e.message),
+        None => tracing::warn!(rule_id = %start.rule_id, "alert rule evaluation failed unexpectedly"),
     }
-    state.alerting.planner.lock_or_recover().finished(start);
+    let recorded = super::evaluate::record_failure(state, &start.rule_id, start.tick);
+    if let Some(Err(e)) = caught("recording a failed evaluation", recorded).await {
+        tracing::warn!(rule_id = %start.rule_id, "the failed evaluation cannot be recorded: {}", e.message);
+    }
 }
 
 /// One look at the rules with every due evaluation run to its end (tests drive the scheduler with
@@ -403,18 +431,19 @@ pub fn spawn(state: AppState) {
             let leads = !state.cluster.coordinated() || state.cluster.is_leader();
             if leads && !rekeyed {
                 rekeyed = true;
-                if let Err(e) = super::groups::rekey_legacy(&state).await {
+                if let Some(Err(e)) = caught("alert groups", super::groups::rekey_legacy(&state)).await {
                     tracing::warn!("alert groups: the groups of 0.7.2 cannot be listed: {}", e.message);
                 }
             }
-            match due(&state).await {
-                Ok(starts) => {
+            match caught("alerting scheduler", due(&state)).await {
+                None => {}
+                Some(Ok(starts)) => {
                     for start in starts {
                         let state = state.clone();
                         state.background.clone().spawn(async move { run(&state, &start).await });
                     }
                 }
-                Err(e) => tracing::warn!("alerting scheduler: {}", e.message),
+                Some(Err(e)) => tracing::warn!("alerting scheduler: {}", e.message),
             }
         }
     });
