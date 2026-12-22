@@ -114,13 +114,7 @@ async function visit(
     reached = true;
     findings.push(...(await auditLayout(page, sweepPage.name, ALLOWED)));
     findings.push(
-      ...(await auditTexts(
-        page,
-        sweepPage.name,
-        variant.language,
-        ALLOWED_TEXTS,
-        SEEDED_NAMES,
-      )),
+      ...(await auditTexts(page, sweepPage.name, variant.language, ALLOWED_TEXTS, SEEDED_NAMES)),
       ...(await seriousViolations(page)).map(axeFinding),
     );
   } catch (error) {
