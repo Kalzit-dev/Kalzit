@@ -53,7 +53,7 @@ import {
 import { edgeLabelsOn } from "./options";
 import { refreshVisibility } from "./refresh";
 import { boundingShape, SHAPE_SCALE } from "./shapes";
-import { type KeepOut, type Spread, STAGE_PADDING, spreadNodes } from "./spread";
+import { type KeepOut, type Spread, spreadNodes, stagePaddingFor } from "./spread";
 import type { StyledView } from "./style/apply";
 import { installBadges } from "./style/badges";
 import { iconsNow, loadIcons } from "./style/icons/load";
@@ -568,6 +568,8 @@ export function createRenderer(
   if (placed !== undefined && placed.positions.length === graph.order * 2) {
     FramedSigma.frame(graph, placed.bbox);
   }
+  // The space around the drawing follows the panel's size, as in the box placed for it.
+  let padding = stagePaddingFor(host.offsetWidth, host.offsetHeight);
   const renderer: Sigma = new FramedSigma(graph, host, {
     primitives: {
       // A shape per label, as a second cue next to color (shapes.ts); style rules may set a
@@ -627,7 +629,7 @@ export function createRenderer(
       // size depend on the layout's spread).
       itemSizesReference: "screen",
       // The framed box already reaches around nodes and labels (spread.ts).
-      stagePadding: STAGE_PADDING,
+      stagePadding: padding,
       ...motionSettings(live.current.props.reducedMotion),
     },
     nodeReducer: (key, data) => {
@@ -868,6 +870,11 @@ export function createRenderer(
         live.current.budget = budget;
         // Every node's label may come or go with another budget.
         renderer.refresh({ partialGraph: { nodes: renderer.getGraph().nodes() } });
+      }
+      const next = stagePaddingFor(width, height);
+      if (next !== padding) {
+        padding = next;
+        renderer.setSetting("stagePadding", padding);
       }
       place(renderer, renderer.getGraph(), live);
     }, SETTLE_MS);

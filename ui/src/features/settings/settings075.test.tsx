@@ -404,6 +404,17 @@ describe("Verwaltung > Sicherungen", () => {
     expect(server.areas.server075.backups.saves).toEqual([{ target: null, version: 1 }]);
   });
 
+  it("says why the last runs are missing, and loads them on another try", async () => {
+    const { user } = await open("/admin/server/backups", BACKUPS, {
+      setupServer: (s) => {
+        s.areas.server075.backups.runs = [sampleRun()];
+        s.failNext("/api/admin/backups/runs?limit=20", 500, "internal");
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Last runs" })).toBeTruthy();
+  });
+
   it("shows the schedule, the target and the last runs, and backs up now", async () => {
     const { user } = await open("/admin/server/backups", BACKUPS, {
       setupServer: (s) => {

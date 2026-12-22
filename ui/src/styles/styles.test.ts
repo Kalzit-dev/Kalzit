@@ -2024,6 +2024,29 @@ describe("contrast in every theme", () => {
     });
   }
 
+  /** `--bg-found` as oklch(): the active tint with a little of the text color mixed in. */
+  function foundTint(theme: (typeof themes)[number]): string {
+    const value = theme.tokens.get("--bg-found") ?? "";
+    expect(value).toMatch(/^color-mix\(in oklch, var\(--text\) [\d.]+%, var\(--bg-active\)\)$/);
+    const share = Number(/([\d.]+)%/.exec(value)?.[1]) / 100;
+    const parts = (name: string) =>
+      (resolveColor(theme.tokens, theme.scheme, name).match(/[\d.]+/g) ?? []).map(Number);
+    const [textL = 0, textC = 0] = parts("--text");
+    const [tintL = 0, tintC = 0, hue = 0] = parts("--bg-active");
+    const between = (text: number, tint: number) => text * share + tint * (1 - share);
+    return `oklch(${between(textL, tintL)}% ${between(textC, tintC)} ${hue})`;
+  }
+
+  for (const theme of themes) {
+    it(`tells a found row from the row under the pointer (${theme.name})`, () => {
+      const found = foundTint(theme);
+      const color = (name: string) => resolveColor(theme.tokens, theme.scheme, name);
+      expect(contrastRatio(found, color("--bg-hover"))).toBeGreaterThanOrEqual(1.2);
+      expect(contrastRatio(color("--text"), found)).toBeGreaterThanOrEqual(TEXT);
+      expect(contrastRatio(color("--text-muted"), found)).toBeGreaterThanOrEqual(TEXT);
+    });
+  }
+
   /*
    * Scrollbars: the thumb is the text color at low alpha (or a solid token in high contrast),
    * painted over the surface the box sits on. At rest it is calm but never invisible; under the
@@ -2056,6 +2079,33 @@ describe("contrast in every theme", () => {
     const [light, dark] = thumb > ground ? [thumb, ground] : [ground, thumb];
     return (light + 0.05) / (dark + 0.05);
   }
+
+  it("keeps content sizes out of min(), max() and clamp(), which makes a declaration invalid", () => {
+    // `min-width: min(100%, max-content)` is dropped by every browser without a word; a content
+    // size stands alone or in minmax() and fit-content().
+    const inMath = (value: string) => {
+      const open: string[] = [];
+      for (const [token] of value.matchAll(/[\w-]*\(|\)|[\w-]+/g)) {
+        if (token === ")") {
+          open.pop();
+        } else if (token.endsWith("(")) {
+          open.push(token);
+        } else if (/^(?:(?:min|max|fit)-content|auto)$/.test(token)) {
+          if (open.some((name) => /^(?:min|max|clamp)\($/.test(name))) return true;
+        }
+      }
+      return false;
+    };
+    expect(inMath("min(100%, max-content)")).toBe(true);
+    expect(inMath("min(calc(var(--a) * (2 + 1)), max-content)")).toBe(true);
+    expect(inMath("minmax(min(100%, 10rem), max-content) auto")).toBe(false);
+    const wrong = allRules().flatMap((rule) =>
+      rule.declarations
+        .filter(({ value }) => inMath(value))
+        .map(({ property, value }) => `${rule.file}: ${rule.selector} { ${property}: ${value} }`),
+    );
+    expect(wrong).toEqual([]);
+  });
 
   it("defines the scrollbar tokens: thin, a transparent track, the thumb from the text color", () => {
     expect(base.get("--scrollbar-width")).toBe("thin");

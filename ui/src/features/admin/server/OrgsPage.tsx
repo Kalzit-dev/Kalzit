@@ -107,7 +107,7 @@ export function OrgsPage() {
       }
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <div className="admin-filters">
+      <div className="admin-filters admin-filters--three">
         <Field label={t("admin.orgs.search")}>
           <Input
             type="search"

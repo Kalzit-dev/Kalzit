@@ -44,6 +44,11 @@
      */
     --logo-plate-light: var(--light-bg-raised);
     --logo-plate-dark: var(--dark-bg-raised);
+    /*
+     * A row reached through a search or a link: a clear step past the hover tint, so the row found
+     * is not taken for the row under the pointer.
+     */
+    --bg-found: color-mix(in oklch, var(--text) 7%, var(--bg-active));
 
     /*
      * Accent: sunstone, the warm copper of calcite in low light. Primary actions and links only,

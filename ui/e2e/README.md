@@ -196,14 +196,18 @@ nothing and gates nothing, and a finding fails no job.
 
 **Green means that everything below was looked at.** Each browser's report job fails, and names it
 under "Not looked at" at the top of `summary.md`, on: a page without a result; one that did not open
-twice (each gets a second look, and up to five in WebKit when the browser never began with the
-page, a fault of WebKit on Linux: SW-16 in `docs/quality/ui/glitch-triage-089.md`; the report says
-what it waited for), ended at another address or
-showed an error page instead; a check that did not run; a named state or a menu that did not open;
-a route of the router nobody reached. What an engine cannot do is in `support/sweep-limits.ts` with
+twice, ended at another address or showed an error page instead; a check that did not run, the pages
+of `layout-rules` included; a named state or a menu that did not open; a route of the router nobody
+reached. A page gets a second look, and up to five in WebKit when the browser never began with it
+although the server answered others (a fault of WebKit on Linux: SW-16 in
+`docs/quality/ui/glitch-triage-089.md`). Each look that failed is named under "Did not open at the
+first look", sign-ins included, with whose fault it was: the browser's, the page's or a server that
+answered nobody. In Chromium and Firefox that list stands on top, since there one is news. What an engine cannot do is in `support/sweep-limits.ts` with
 its reason and printed below that list; it may only shrink, and an entry that no longer holds fails
-the report too. Menus that are switched off, or lie under a page's own dialog, are listed there as
-well: nobody can open them.
+the report too. Menus that are switched off, or lie under the dialog a page is (`DIALOG_PAGES` in
+`glitch-rules.spec.ts`), are listed there as well: nobody can open them. That is judged on the page
+opened anew, so a dialog an earlier menu left open hides nothing; one that still stands there fails
+the report.
 
 - **Pages** (`npm run e2e:sweep`, `sweep/ui.sweep.ts`): every page in German and English, light
   and dark, at 360 (phone context), 1024, 1280 and 3440 px (`KALZIT_SWEEP_WIDTHS`), with a

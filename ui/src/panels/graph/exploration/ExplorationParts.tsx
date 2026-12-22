@@ -47,6 +47,8 @@ import { dateTimeFormat } from "../../../lib/regionalFormat";
 export const DEFAULT_MAX_NOTE_CHARS = 2000;
 /** A deleted note can be brought back this long; only then is it deleted on the server. */
 export const NOTE_UNDO_MS = 10_000;
+/** Steps that finish sooner run without the notice, which would only push the drawing about. */
+export const REPLAY_NOTICE_MS = 1_000;
 
 /** The text of an exploration's refusal; other errors as everywhere. */
 export function explorationError(t: Translate, error: unknown): string {
@@ -164,6 +166,16 @@ export function ExplorationNotices({
   const number = new Intl.NumberFormat(language);
   const failed = replay.troubles.filter((trouble) => trouble.why === "failed");
   const lost = [...replay.missing, ...replay.ambiguous];
+  const { running } = replay;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(() => setSlow(true), REPLAY_NOTICE_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [running]);
   if (replay.blocked !== null) {
     return (
       <div className="exploration-notices" role="status">
@@ -177,7 +189,7 @@ export function ExplorationNotices({
   }
   return (
     <div className="exploration-notices" role="status">
-      {replay.running ? (
+      {running && slow ? (
         <Notice
           actions={
             <Button variant="ghost" size="small" onClick={onCancel}>
@@ -191,7 +203,7 @@ export function ExplorationNotices({
           })}
         </Notice>
       ) : null}
-      {!replay.running && failed.length > 0 ? (
+      {!running && failed.length > 0 ? (
         <Notice
           tone="danger"
           actions={
@@ -206,7 +218,7 @@ export function ExplorationNotices({
           })}
         </Notice>
       ) : null}
-      {!replay.running && lost.length > 0 ? (
+      {!running && lost.length > 0 ? (
         <Notice
           actions={
             onClearPlaceholders === undefined ? undefined : (

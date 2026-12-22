@@ -5,6 +5,7 @@ import { OUTPUT_DIR } from "../global-setup";
 import type { Finding } from "../support/audit";
 import { catalogs, type Language } from "../support/i18n";
 import { SWEEP_MODE } from "../support/sweep-mode";
+import { type Cause, causeOf, looksFor, type Retry } from "../support/sweep-seen";
 import { type PageResult, SWEEP_DIR, type Unseen } from "./report";
 
 /** What the sweep's walks (ui.sweep.ts, answers.sweep.ts) share on a page. */
@@ -71,7 +72,10 @@ const DESCRIBE_MS = 3_000;
  * and whether the server answers the same address to somebody else meanwhile. Together they tell
  * a server that hangs from a browser that never asked.
  */
-async function serverSays(request: Request, askedAt: number): Promise<string> {
+async function serverSays(
+  request: Request,
+  askedAt: number,
+): Promise<{ text: string; answers: boolean }> {
   const { pathname, search } = new URL(request.url());
   let arrived = "the server's log is not there";
   try {
@@ -98,9 +102,12 @@ async function serverSays(request: Request, askedAt: number): Promise<string> {
     signal: AbortSignal.timeout(DESCRIBE_MS),
   }).then(
     (answer) => `${answer.status} after ${Date.now() - from} ms`,
-    () => "no answer",
+    () => null,
   );
-  return `${arrived}; asked by another client the server says: ${other}`;
+  return {
+    text: `${arrived}; asked by another client the server says: ${other ?? "no answer"}`,
+    answers: other !== null,
+  };
 }
 
 const seconds = (from: number) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
@@ -150,7 +157,8 @@ export class RequestLog {
     return `${names.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
   }
 
-  async describe(page: Page): Promise<string> {
+  /** What the page waits for; `answers` when the server was asked beside it. */
+  async describe(page: Page): Promise<{ text: string; answers?: boolean }> {
     // Playwright hears no end of a request whose page was closed under it.
     const gone = (one: OpenRequest) => one.page?.isClosed() === true;
     const own = (one: OpenRequest) => one.page === page || one.page === null;
@@ -158,9 +166,12 @@ export class RequestLog {
       ([request, one]) =>
         own(one) && !gone(one) && one.answered === undefined && request.isNavigationRequest(),
     );
-    const server =
-      document === undefined ? "" : ` (${await serverSays(document[0], document[1].at)})`;
-    return `open requests: ${this.named((one) => own(one) && !gone(one))}${server}; open when earlier pages were closed: ${this.named(gone)}`;
+    const said = document === undefined ? null : await serverSays(document[0], document[1].at);
+    const server = said === null ? "" : ` (${said.text})`;
+    return {
+      text: `open requests: ${this.named((one) => own(one) && !gone(one))}${server}; open when earlier pages were closed: ${this.named(gone)}`,
+      ...(said === null ? {} : { answers: said.answers }),
+    };
   }
 }
 
@@ -168,6 +179,8 @@ export class RequestLog {
 export class PageLog {
   private readonly started = Date.now();
   private readonly events: string[] = [];
+  /** Whether the server answered another client, once `describe` had to ask. */
+  private answers: boolean | undefined;
 
   constructor(
     private readonly page: Page,
@@ -183,9 +196,12 @@ export class PageLog {
     page.on("close", () => note("closed"));
   }
 
-  /** Whether the browser opened anything here: a document that came, or failed on the way. */
-  get began(): boolean {
-    return this.events.length > 0;
+  /**
+   * Whose fault it is that the page did not open; to be asked after `describe`. The browser began
+   * when anything happened here: a document that came, or failed on the way.
+   */
+  get cause(): Cause {
+    return causeOf(this.events.length > 0, this.answers);
   }
 
   /** The page as it stands, when it still draws; answers whether there is a picture. */
@@ -218,7 +234,9 @@ export class PageLog {
       }),
     ).catch(() => `the page's scripts did not answer within ${DESCRIBE_MS / 1000} s`);
     const events = this.events.length === 0 ? "nothing happened" : this.events.join(", ");
-    return `${events}; ${inside}; ${await this.requests.describe(this.page)}`;
+    const requests = await this.requests.describe(this.page);
+    this.answers = requests.answers;
+    return `${events}; ${inside}; ${requests.text}`;
   }
 }
 
@@ -281,51 +299,46 @@ export async function notOpened(
 }
 
 /**
- * How often WebKit may lose a page before it counts as not looked at. On Linux it now and then
- * never begins with a document whose request the server answered, also with a bare server without
- * any Kalzit code (docs/quality/ui/glitch-triage-089.md, SW-16), about one view in fifty.
- */
-const WEBKIT_LOOKS = 5;
-
-/**
- * Looks at a page, and once more when it hung or did not open: told either way, but only a page
- * that did not open twice was not looked at. `began` says whether the browser began with the
- * page at all; one that WebKit lost before that is looked at a few times more.
+ * Looks at a page, and once more when it hung or did not open: named in the summary either way
+ * (`retried`), but only a page that never opened was not looked at. `cause` says whose fault it
+ * was; a page that WebKit lost is looked at a few times more (support/sweep-seen.ts).
  */
 export async function lookAgain(
   look: () => Promise<PageResult>,
   hung: (error: unknown) => Promise<PageResult>,
   clear: () => Promise<void>,
-  began: () => boolean,
+  cause: () => Cause,
 ): Promise<PageResult> {
-  const once = async (): Promise<{ result: PageResult; opened: boolean }> => {
-    try {
-      return { result: await look(), opened: true };
-    } catch (error) {
-      return { result: await hung(error), opened: false };
-    }
-  };
   const before: Finding[] = [];
+  const retried: Retry[] = [];
+  const told = (result: PageResult): PageResult => {
+    result.findings.push(...before);
+    return retried.length === 0 ? result : { ...result, retried };
+  };
   for (let looks = 1; ; looks += 1) {
-    const { result, opened } = await once();
-    const lost = SWEEP_MODE.browser === "webkit" && !began();
-    if (opened || looks >= (lost ? WEBKIT_LOOKS : 2)) {
-      result.findings.push(...before);
-      return result;
+    try {
+      return told(await look());
+    } catch (error) {
+      const result = await hung(error);
+      const why = cause();
+      if (looks >= looksFor(SWEEP_MODE.browser, why)) return told(result);
+      for (const one of result.findings) {
+        before.push({ ...one, severity: "off", kind: `${one.kind}, at first` });
+        retried.push({ kind: one.kind, cause: why });
+      }
+      await clear();
     }
-    for (const one of result.findings) {
-      before.push({ ...one, severity: "off", kind: `${one.kind}, at first` });
-    }
-    await clear();
   }
 }
 
 /**
  * Signs in on a tab of its own and answers that tab. A walk rests on it, so a sign-in page that
- * WebKit never began with is opened anew like any other; everything else fails the walk.
+ * WebKit lost is opened anew like any other, and named in `retried`; everything else fails the
+ * walk.
  */
 export async function signedIn(
   context: BrowserContext,
+  retried: Retry[],
   enter: (page: Page) => Promise<void>,
 ): Promise<Page> {
   const requests = new RequestLog(context);
@@ -336,8 +349,13 @@ export async function signedIn(
       await within(PAGE_LIMIT_MS, enter(page));
       return page;
     } catch (error) {
-      const lost = SWEEP_MODE.browser === "webkit" && !log.began;
-      if (!lost || looks >= WEBKIT_LOOKS) throw error;
+      const waited = await log.describe();
+      const lost = SWEEP_MODE.browser === "webkit" && log.cause === "browser";
+      if (!lost || looks >= looksFor(SWEEP_MODE.browser, log.cause)) {
+        throw new Error(`signing in failed: ${messageOf(error)}: ${waited}`, { cause: error });
+      }
+      const kind = error instanceof TooLate ? "the page hung" : "the page failed";
+      retried.push({ what: "sign-in", kind: `${kind} while signing in`, cause: log.cause });
       await closePages(context);
     }
   }

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import { errors, type Page } from "@playwright/test";
 import {
   CLOSE_LABELS,
   FIELD_FOCUSABLE,
@@ -41,6 +41,7 @@ import {
 } from "./support/layout-rules";
 import { readRouteSeed } from "./support/routeSeed";
 import { REPORTING, SWEEP_MODE } from "./support/sweep-mode";
+import { type Blocked, judgeMenu } from "./support/sweep-seen";
 import { expect, NOT_OPENED_ATTACHMENT, test } from "./support/test";
 import { GUARD_PAGES } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -486,15 +487,26 @@ async function openTrigger(
 /** What an open trigger looks like: the ones TRIGGER leaves out because they are open already. */
 const OPENED = 'button[aria-expanded="true"]:not([disabled])';
 
+/** The pages of the sweep that are a dialog: what lies behind it is out of reach on purpose. */
+const DIALOG_PAGES = new Set(["add member", "decline registration", "share dialog"]);
+
 /** Why nobody can press the marked trigger; "" when somebody can. Runs in the page. */
-function whyBlocked(element: Element): string {
-  if (element.matches(":disabled, [aria-disabled='true']")) return "it is switched off here";
+function whyBlocked(element: Element): Blocked {
+  if (element.matches(":disabled, [aria-disabled='true']")) return "off";
   // The phone's navigation is a dialog that stays in the page, inert, while it is closed.
   const modals = Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']")).filter(
     (one) => one.closest("[inert]") === null,
   );
-  return modals.some((one) => !one.contains(element)) ? "the page's open dialog covers it" : "";
+  return modals.some((one) => !one.contains(element)) ? "covered" : "";
 }
+
+/** Whether a dialog lies over the page. */
+const dialogOpen = (page: Page): Promise<boolean> =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']")).some(
+      (one) => one.closest("[inert]") === null,
+    ),
+  );
 
 /** What lies over the middle of the marked trigger, for the report. Runs in the page. */
 function whatCovers(element: Element): string {
@@ -517,13 +529,15 @@ interface Outcome {
  * as it is, one that went with a trigger before it is looked for on the page opened anew
  * (`again`), and one that takes no click is pressed with the keyboard. It is scrolled to before
  * the click, as a person does: a list closes when the page scrolls, and the scroll of the click
- * itself was told to the page after it had opened.
+ * itself was told to the page after it had opened. One out of reach is judged on the page opened
+ * anew, so nothing an earlier trigger left behind counts as the page's own (`judgeMenu`).
  */
 async function openInSweep(
   page: Page,
   scope: string,
   wanted: TriggerKey,
   again: () => Promise<void>,
+  ownDialog: boolean,
 ): Promise<Outcome> {
   const none = (reason: string, blocked = false): Outcome => ({ opened: false, reason, blocked });
   const done: Outcome = { opened: true, reason: "", blocked: false };
@@ -531,17 +545,19 @@ async function openInSweep(
     (await page.evaluate(readTriggers, { scope, selector, mark: wanted.key })).some(
       (one) => one.key === wanted.key,
     );
-  if (!(await has(TRIGGER))) {
-    if (await has(OPENED)) return done;
+  const trigger = page.locator("[data-glitch-trigger]");
+  for (let fresh = false; ; fresh = true) {
+    if (await has(TRIGGER)) {
+      const verdict = judgeMenu(await trigger.evaluate(whyBlocked), fresh, ownDialog);
+      if (verdict.kind === "press") break;
+      if (verdict.kind === "missed") return none(verdict.reason, verdict.blocked);
+    } else {
+      if (await has(OPENED)) return done;
+      if (fresh) return none("it is gone, also on the page opened anew");
+    }
     await again();
     await settle(page);
-    if (!(await has(TRIGGER))) {
-      return (await has(OPENED)) ? done : none("it is gone, also on the page opened anew");
-    }
   }
-  const trigger = page.locator("[data-glitch-trigger]");
-  const blocked = await trigger.evaluate(whyBlocked);
-  if (blocked !== "") return none(blocked, true);
   const url = page.url();
   const opensDialog =
     (await trigger.getAttribute("aria-haspopup")) === "dialog" &&
@@ -616,16 +632,31 @@ async function closeTrigger(page: Page, scope: string, url: string): Promise<voi
   }
 }
 
+/** How long the app's frame may take to follow the window. */
+const FRAME_MS = 10_000;
+
 /**
  * Until the app's frame took the window's new width: WebKit now and then tells the page of it
- * late, and what stands there until then is the layout of the width before.
+ * late (0.8 s was seen), and what stands there until then is the layout of the width before.
+ * Answers whether it did.
  */
-async function frameFollows(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const sidebar = document.querySelector(".shell__sidebar");
-    const wide = matchMedia("(width >= 48rem)").matches;
-    return sidebar === null || (sidebar.getAttribute("role") === "banner") === wide;
-  });
+async function frameFollows(page: Page): Promise<boolean> {
+  const followed = page.waitForFunction(
+    () => {
+      const sidebar = document.querySelector(".shell__sidebar");
+      const wide = matchMedia("(width >= 48rem)").matches;
+      return sidebar === null || (sidebar.getAttribute("role") === "banner") === wide;
+    },
+    undefined,
+    { timeout: FRAME_MS },
+  );
+  return followed.then(
+    () => true,
+    (error: unknown) => {
+      if (error instanceof errors.TimeoutError) return false;
+      throw error;
+    },
+  );
 }
 
 /**
@@ -646,9 +677,24 @@ async function sweepState(
   const { reopen, again } = options;
   for (const width of widths) {
     await page.setViewportSize({ width, height: heightAt(width) });
-    if (REPORTING) await frameFollows(page);
+    if (REPORTING && !(await frameFollows(page))) {
+      sweep.missed(width, "the page", `its layout did not follow within ${FRAME_MS / 1000} s`);
+      continue;
+    }
     if (reopen !== undefined && !(await reopen(width))) continue;
     const url = page.url();
+    const ownDialog = DIALOG_PAGES.has(sweep.name);
+    /** The page opened anew when a dialog stands over it that does not belong there, or is gone. */
+    const cleared = async () => {
+      if (!REPORTING || again === undefined || (await dialogOpen(page)) === ownDialog) return;
+      await again();
+      await settle(page);
+    };
+    await cleared();
+    if (REPORTING && again !== undefined && (await dialogOpen(page)) !== ownDialog) {
+      const why = ownDialog ? "its dialog is not open" : "a dialog that is not its own covers it";
+      sweep.missed(width, "the page", `${why}, also on the page opened anew`);
+    }
     for (const theme of GLITCH_THEMES) {
       await sweep.check(page, width, theme, "");
     }
@@ -661,7 +707,7 @@ async function sweepState(
     for (const wanted of triggers.open) {
       const { opened, reason, blocked } =
         REPORTING && again !== undefined
-          ? await openInSweep(page, triggerScope, wanted, again)
+          ? await openInSweep(page, triggerScope, wanted, again, ownDialog)
           : { ...(await openTrigger(page, triggerScope, wanted)), blocked: false };
       if (reason !== "") sweep.missed(width, nameOfTrigger(wanted), reason, blocked);
       if (!opened) continue;
@@ -670,6 +716,7 @@ async function sweepState(
       }
       await page.emulateMedia({ colorScheme: "light" });
       await closeTrigger(page, triggerScope, url);
+      await cleared();
     }
   }
   await page.emulateMedia({ colorScheme: "light" });

@@ -33,6 +33,16 @@ import { ReportsFrame, useReports, useReportTime } from "./shared";
 import "./reportPreview.css";
 
 /**
+ * Whether the browser refused to show the PDF, read after the frame's `load`: Safari then leaves
+ * the frame empty, without a word and with `pdfViewerEnabled` still true, and gives no document
+ * for it, where a PDF it shows has one. Only WebKit can be asked this way: Firefox gives no
+ * document for any PDF, one it shows included.
+ */
+function leftEmpty(frame: HTMLIFrameElement): boolean {
+  return navigator.vendor.startsWith("Apple") && frame.contentDocument === null;
+}
+
+/**
  * The preview of a report as a page (board Redesign089, frame 6, D4): the PDF on the page in the
  * browser's own viewer, the files next to it with their size against the largest mail, what each
  * panel brings into the report where the server says so (D5), and "Nur an mich senden" where the
@@ -159,8 +169,11 @@ function PreviewBody({
   const [url, setUrl] = useState<string | null>(null);
   // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
   const phone = usePhone();
+  const [emptyUrl, setEmptyUrl] = useState<string | null>(null);
   // A browser without a PDF viewer of its own may show an empty frame: a line above it says so.
-  const viewer = typeof navigator === "undefined" || navigator.pdfViewerEnabled !== false;
+  const viewer =
+    typeof navigator === "undefined" ||
+    (navigator.pdfViewerEnabled !== false && (url === null || emptyUrl !== url));
   useEffect(() => {
     if (file === undefined) return;
     // Typed as a PDF, so the browser shows it instead of saving it.
@@ -231,7 +244,14 @@ function PreviewBody({
                     {t("reports.previewPage.noViewerHint")}
                   </p>
                 )}
-                <iframe className="report-preview-page__frame" src={url} title={name} />
+                <iframe
+                  className="report-preview-page__frame"
+                  src={url}
+                  title={name}
+                  onLoad={(event) => {
+                    if (leftEmpty(event.currentTarget)) setEmptyUrl(url);
+                  }}
+                />
               </>
             )}
           </div>

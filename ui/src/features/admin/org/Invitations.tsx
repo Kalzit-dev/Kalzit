@@ -15,7 +15,7 @@ import { adminKeys, listTeams, MAX_PAGE_SIZE } from "../api";
 import { roleLabel } from "../catalog";
 import { ConfirmDialog, Dialog, DialogText } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
-import { usePagedList } from "../components/lists";
+import { JUST_ASKED_MS, usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
 import { PagedSelect } from "../components/PagedSelect";
 import { useRowKeys } from "../components/rows";
@@ -90,6 +90,8 @@ export function PendingInvitations({
     invitationKeys.list(orgId),
     (cursor) => listInvitations(orgId, cursor),
     access.has("users:invite"),
+    false,
+    JUST_ASKED_MS,
   );
   const [revoking, setRevoking] = useState<Invitation | null>(null);
   const items = list.items ?? [];

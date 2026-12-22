@@ -16,6 +16,7 @@ import { phoneContext } from "../support/layout-rules";
 import { appRoutes, matchesRoute } from "../support/routes";
 import { limitsOf } from "../support/sweep-limits";
 import { SWEEP_MODE } from "../support/sweep-mode";
+import type { Retry } from "../support/sweep-seen";
 import { test as base, expect, signIn, signInOwner, type World } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
@@ -227,7 +228,8 @@ for (const variant of VARIANTS) {
     test("every page", async ({ browser, context, world, extras, consoleGuard, glitches }) => {
       const started = Date.now();
       mkdirSync(join(SWEEP_DIR, "shots", variantName(variant)), { recursive: true });
-      const page = await signedIn(context, (tab) => signInOwner(tab, variant.language));
+      const signIns: Retry[] = [];
+      const page = await signedIn(context, signIns, (tab) => signInOwner(tab, variant.language));
       // The account follows the system's scheme, so the emulated one decides the theme.
       const scheme = await page.evaluate(() =>
         matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
@@ -254,7 +256,9 @@ for (const variant of VARIANTS) {
       const visitor = await other();
       const reader = await other();
       const { email, password } = extras.readers[variant.language];
-      const first = await signedIn(reader, (tab) => signIn(tab, email, password, variant.language));
+      const first = await signedIn(reader, signIns, (tab) =>
+        signIn(tab, email, password, variant.language),
+      );
       await first.close();
       const logs = new Map(
         [context, visitor, reader].map((one) => [one, new RequestLog(one)] as const),
@@ -294,7 +298,7 @@ for (const variant of VARIANTS) {
           look,
           hung,
           () => closePages(where),
-          () => log?.began === true,
+          () => log?.cause ?? "browser",
         );
         await closePages(where);
         // What the pages wrote to the console, with the page that wrote it.
@@ -306,7 +310,7 @@ for (const variant of VARIANTS) {
       await visitor.close();
       await reader.close();
 
-      const result: VariantResult = { variant, started, ended: Date.now(), pages };
+      const result: VariantResult = { variant, started, ended: Date.now(), signIns, pages };
       writeFileSync(
         join(SWEEP_DIR, "results", `${variantName(variant)}.json`),
         JSON.stringify(result),

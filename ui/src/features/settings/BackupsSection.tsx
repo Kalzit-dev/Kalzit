@@ -239,10 +239,14 @@ function Backups({ view }: { view: BackupsView }) {
             {t("serverAdmin.backup.runs")}
           </h3>
         </div>
-        {runs.data === undefined || runs.data.length === 0 ? (
-          <p className="s75-empty">
-            {runs.data === undefined ? t("common.loading") : t("serverAdmin.backup.noRuns")}
-          </p>
+        {runs.data === undefined ? (
+          runs.isError ? (
+            <LoadState error={runs.error} onRetry={() => void runs.refetch()} />
+          ) : (
+            <p className="s75-empty">{t("common.loading")}</p>
+          )
+        ) : runs.data.length === 0 ? (
+          <p className="s75-empty">{t("serverAdmin.backup.noRuns")}</p>
         ) : (
           // The list table of the app: numbers at the right edge, one block per run on a phone.
           <div className="s75-runs__frame">

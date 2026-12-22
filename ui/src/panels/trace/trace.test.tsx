@@ -566,7 +566,7 @@ describe("trace panel: list", () => {
   it("stacks on a narrow panel and keeps its table roles while it does", async () => {
     await renderTrace({ frames: [searchFrame()] });
     const table = screen.getByRole("table", { name: "Checkout" });
-    // Spelled out: a stacked row is a grid to the browser, which may drop the implicit roles.
+    // Spelled out: a stacked row is a flex box to the browser, which may drop the implicit roles.
     expect(table.getAttribute("role")).toBe("table");
     for (const group of table.querySelectorAll("thead, tbody")) {
       expect(group.getAttribute("role")).toBe("rowgroup");
@@ -582,9 +582,38 @@ describe("trace panel: list", () => {
     }
     // The stacking itself is the panel's container query.
     const css = readFileSync(resolve(import.meta.dirname, "trace.css"), "utf8");
-    const narrow = css.slice(css.indexOf("@container (width < 28rem)"));
+    const narrow = css.slice(css.lastIndexOf("@container (width < 28rem)"));
     expect(narrow).toMatch(/\.trace-list__table[^{]*\{[^}]*display: block/);
-    expect(narrow).toMatch(/\.trace-list__table tbody tr[^{]*\{[^}]*display: grid/);
+    expect(narrow).toMatch(/\.trace-list__table tbody tr[^{]*\{[^}]*display: flex/);
+    // Its counts carry their words there, where no header names them, and the start gives way.
+    const [first] = within(table).getAllByRole("row").slice(1);
+    const labels = [...(first?.querySelectorAll(".trace-list__count") ?? [])].map((cell) =>
+      cell.getAttribute("data-label"),
+    );
+    expect(labels).toEqual(["spans", "services"]);
+    expect(narrow).toMatch(/\.trace-list__count\[data-label\]::after \{[^}]*attr\(data-label\)/);
+    expect(narrow).toMatch(/\.trace-list__extra:not\(\.trace-list__count\) \{[^}]*display: none/);
+  });
+
+  it("names one span and one service in the singular, in both languages", async () => {
+    const one: Frame = {
+      ...searchFrame(),
+      fields: searchFrame().fields.map((field) =>
+        field.name === "spans" || field.name === "services"
+          ? { ...field, values: field.values.map(() => 1) }
+          : field,
+      ),
+    };
+    const labels = () =>
+      [...document.querySelectorAll(".trace-list__count")]
+        .slice(0, 2)
+        .map((cell) => cell.getAttribute("data-label"));
+    const view = await renderTrace({ frames: [one] });
+    expect(labels()).toEqual(["span", "service"]);
+    view.unmount();
+    setLanguage("de");
+    await renderTrace({ frames: [one] });
+    expect(labels()).toEqual(["Span", "Dienst"]);
   });
 
   it("claims no status when the source did not count errors", async () => {

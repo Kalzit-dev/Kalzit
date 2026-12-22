@@ -20,7 +20,7 @@ import {
   type Violation,
   WIDTHS,
 } from "./support/layout-rules";
-import { MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
+import { type LayoutDetail, MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
 import { SWEEP_MODE } from "./support/sweep-mode";
 import { expect, test } from "./support/test";
 
@@ -60,7 +60,7 @@ let ownOrgId = "";
 let teamId = "";
 
 /** Pages beside MAIN_PAGES whose headers carry actions: an organization and a team. */
-const DETAIL_PAGES: readonly MainPage[] = [
+const DETAIL_PAGES: readonly (MainPage & { name: LayoutDetail })[] = [
   {
     // "Open" and "..." beside the organization's name: the header the "..." bug of 5 Dec was in.
     name: "organization",
@@ -244,7 +244,13 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
  */
 test("header rule: catches the actions wrapped under the title (the bug of #511) @smoke", async ({
   page,
+  glitches,
 }) => {
+  glitches.allow(
+    "layout-shift",
+    /admin\/server\/organizations\/:id section\.admin-section/,
+    "the test puts the header's style from before #511 back itself, which moves the page",
+  );
   await page.setViewportSize({ width: 360, height: 900 });
   await signInGuard(page);
   await page.goto(`/admin/server/organizations/${ownOrgId}`);

@@ -659,6 +659,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A place without a day holds the height of one, so an empty week is as high as any other. */
+  .calendar__empty::before {
+    content: "";
+    display: block;
+    height: var(--control-height);
+  }
+
   .calendar__day:hover {
     background: var(--bg-hover);
   }

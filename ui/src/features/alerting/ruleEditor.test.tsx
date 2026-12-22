@@ -7,7 +7,7 @@ import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { changedRuleParts, chartScale, conditionHolds } from "./ruleEditorModel";
 import { draftFromRule } from "./ruleModel";
-import { FAKE_STATUS_ON } from "./test/fakeAlerting";
+import { FAKE_STATUS_ON, FAKE_STATUS_ROUTING } from "./test/fakeAlerting";
 
 const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) =>
   translate("en", key, params ?? {});
@@ -186,6 +186,25 @@ describe("the rebuilt rule editor with the alerting switch on", () => {
     await waitFor(() =>
       expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull(),
     );
+  });
+
+  it("asks for the rule's way through the policies once, not again after saving", async () => {
+    const { user, server } = open("/alerting/rules/r1/edit", "editor", (s) => {
+      s.areas.alerting.status = { ...FAKE_STATUS_ROUTING };
+    });
+    const asked = () =>
+      server.areas.alerting.policyRequests.filter(({ route }) => route.endsWith("/route")).length;
+    const limit = await screen.findByLabelText(t("alerting.editor.threshold"));
+    await waitFor(() => expect(asked()).toBe(1));
+    await user.clear(limit);
+    await user.type(limit, "450");
+    const bar = screen.getByRole("region", { name: t("common.saveBar.label") });
+    await user.click(within(bar).getByRole("button", { name: t("common.saveBar.save") }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: t("common.saveBar.label") })).toBeNull(),
+    );
+    expect(server.areas.alerting.saved).toHaveLength(1);
+    expect(asked()).toBe(1);
   });
 
   it("asks before leaving with unsaved changes", async () => {
