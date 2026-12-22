@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { OWNER } from "./support/api";
 import {
   openAiProviders,
   openSignInProviders,
@@ -17,7 +18,7 @@ import { fixGuardClock } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
 import type { Language } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
-import { expect, signInOwner, test } from "./support/test";
+import { expect, signIn, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -43,7 +44,7 @@ const PAGES = [
   "contact points",
   "silences",
   "registration requests",
-  "settings: /admin/server/plugins",
+  "plugins",
 ];
 
 test.use({ reducedMotion: "reduce", guardServer: true });
@@ -74,7 +75,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     for (const one of FILLED) {
       test(`${one.name}: the table fits and its actions show`, async ({ page }) => {
         await page.setViewportSize({ width: WIDTHS[0], height: 900 });
-        await signInOwner(page, language);
+        await signIn(page, OWNER.email, OWNER.password, language);
         await one.open(page, readRouteSeed().world, language);
         const found: string[] = [];
         for (const width of WIDTHS) {
@@ -96,7 +97,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
         if (one === undefined) throw new Error(`no sweep page ${name}`);
         const { world, extras } = readRouteSeed();
         await page.setViewportSize({ width: WIDTHS[0], height: 900 });
-        await signInOwner(page, language);
+        await signIn(page, OWNER.email, OWNER.password, language);
         await one.prepare?.(page, world);
         await page.goto(one.path(world, extras));
         await one.ready(page, world, language);
