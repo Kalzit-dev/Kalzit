@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
+import { Field } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
@@ -35,7 +36,6 @@ export function DatasourceVariableForm({
   onChange: (patch: Partial<VariableModel>) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const kinds = useQuery(kindsQuery(orgId));
   const datasources = useQuery(datasourcesQuery(orgId));
   const kind = variable.datasourceKind ?? "";
@@ -51,12 +51,8 @@ export function DatasourceVariableForm({
   const current = currentValue(variable) ?? "";
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-kind`}>
-          {t("dashboards.variables.datasourceKind")}
-        </label>
+      <Field label={t("dashboards.variables.datasourceKind")}>
         <Select
-          id={`${id}-kind`}
           value={kind}
           onChange={(next) => {
             // The default must be a source of the new kind: the first one, until one is picked.
@@ -71,17 +67,12 @@ export function DatasourceVariableForm({
             </option>
           ))}
         </Select>
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-default`}>
-          {t("dashboards.variables.defaultSource")}
-        </label>
-        <Select
-          id={`${id}-default`}
-          value={current}
-          aria-describedby={`${id}-default-hint`}
-          onChange={(next) => onChange({ current: next })}
-        >
+      </Field>
+      <Field
+        label={t("dashboards.variables.defaultSource")}
+        hint={t("dashboards.variables.defaultSourceHint", { name: variable.name })}
+      >
+        <Select value={current} onChange={(next) => onChange({ current: next })}>
           {current === "" || !ofKind.some((d) => d.id === current) ? (
             <option value={current}>
               {current === "" ? t("dashboards.editor.pickDatasource") : current}
@@ -93,10 +84,7 @@ export function DatasourceVariableForm({
             </option>
           ))}
         </Select>
-        <p className="field__hint" id={`${id}-default-hint`}>
-          {t("dashboards.variables.defaultSourceHint", { name: variable.name })}
-        </p>
-      </div>
+      </Field>
       <TextField
         label={t("dashboards.variables.sourceRegex")}
         hint={t("dashboards.variables.sourceRegexHint")}
@@ -134,7 +122,6 @@ export function AdhocVariableForm({
   onChange: (patch: Partial<VariableModel>) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const datasources = useQuery(datasourcesQuery(orgId));
   const sources = (datasources.data ?? []).filter(
     (d) => filtersSupported(d.kind) || d.id === variable.datasourceId,
@@ -143,14 +130,16 @@ export function AdhocVariableForm({
   const texts = filterTexts(variable);
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-ds`}>
-          {t("dashboards.editor.datasource")}
-        </label>
+      <Field
+        label={t("dashboards.editor.datasource")}
+        hint={
+          isTypedSqlKind(source?.kind)
+            ? t("dashboards.variables.adhocSqlHint")
+            : t("dashboards.variables.adhocHint")
+        }
+      >
         <Select
-          id={`${id}-ds`}
           value={variable.datasourceId ?? ""}
-          aria-describedby={`${id}-ds-hint`}
           onChange={(datasourceId) => onChange({ datasourceId })}
         >
           <option value="">{t("dashboards.editor.pickDatasource")}</option>
@@ -160,14 +149,12 @@ export function AdhocVariableForm({
             </option>
           ))}
         </Select>
-        <p className="field__hint" id={`${id}-ds-hint`}>
-          {isTypedSqlKind(source?.kind)
-            ? t("dashboards.variables.adhocSqlHint")
-            : t("dashboards.variables.adhocHint")}
-        </p>
-      </div>
-      <div className="field variable-editor__filters">
-        <span className="field__label">{t("dashboards.variables.adhocStart")}</span>
+      </Field>
+      <Field
+        className="variable-editor__filters"
+        label={t("dashboards.variables.adhocStart")}
+        readOnlyValue
+      >
         <div className="dash-filters">
           <div className="variables">
             <AdhocFilters
@@ -179,7 +166,7 @@ export function AdhocVariableForm({
             />
           </div>
         </div>
-      </div>
+      </Field>
     </>
   );
 }

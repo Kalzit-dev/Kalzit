@@ -2,7 +2,10 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { Button, buttonClass, LinkButton } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { Menu, MenuHeading, menuItemClass } from "../../components/Menu";
 import { useI18n } from "../../i18n/i18n";
 import { useFloatingMenu } from "../../shell/useFloatingMenu";
 import { useMenuButton } from "../../shell/useMenuButton";
@@ -60,15 +63,16 @@ export function DashboardLinks({
             return href === null ? null : (
               // biome-ignore lint/suspicious/noArrayIndexKey: links keep their order; titles can repeat
               <li key={index}>
-                <a
-                  className="button button--ghost button--small"
+                <LinkButton
+                  variant="ghost"
+                  size="small"
                   href={href}
                   {...(link.newTab === true
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
                 >
                   {link.title}
-                </a>
+                </LinkButton>
               </li>
             );
           }
@@ -103,11 +107,13 @@ function TagLinks({
     link.title === "" ? t("dashboardTools.links.tagTitle", { tag: link.tag }) : link.title;
   return (
     <details className="dash-links__menu">
-      <summary className="button button--ghost button--small">{title}</summary>
+      <summary className={buttonClass({ variant: "ghost", size: "small" })}>{title}</summary>
       <ul className="dash-links__dashboards">
         {others.length === 0 ? (
-          <li className="field__hint">
-            {list.isPending ? t("common.loading") : t("dashboardTools.links.noTagged")}
+          <li>
+            <FieldHint>
+              {list.isPending ? t("common.loading") : t("dashboardTools.links.noTagged")}
+            </FieldHint>
           </li>
         ) : (
           others.map((d) => (
@@ -170,11 +176,12 @@ function LinksMenu({
 
   return (
     <nav className="dash-links dash-links--menu" aria-label={t("dashboardTools.links.title")}>
-      <div className="menu-anchor variables__anchor" ref={anchorRef}>
-        <button
+      <div className="variables__anchor" ref={anchorRef}>
+        <Button
           ref={buttonRef}
-          type="button"
-          className="button button--ghost button--small dash-links__button"
+          variant="ghost"
+          size="small"
+          className="dash-links__button"
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
@@ -183,15 +190,14 @@ function LinksMenu({
         >
           {t("dashboardTools.links.menu")}
           <Icon name="chevronDown" className="variables__chevron" />
-        </button>
+        </Button>
         {open
           ? createPortal(
-              <div
+              <Menu
                 ref={menuRef}
                 id={menuId}
-                role="menu"
-                aria-label={t("dashboardTools.links.title")}
-                className="menu variables__menu"
+                label={t("dashboardTools.links.title")}
+                className="variables__menu"
                 onKeyDown={onMenuKeyDown}
                 onPointerDown={(event) => event.stopPropagation()}
               >
@@ -203,7 +209,7 @@ function LinksMenu({
                         // biome-ignore lint/suspicious/noArrayIndexKey: links keep their order; titles can repeat
                         key={index}
                         role="menuitem"
-                        className="menu__item"
+                        className={menuItemClass()}
                         href={href}
                         onClick={(event) => closeUnlessModified(event)}
                         {...(link.newTab === true
@@ -227,7 +233,7 @@ function LinksMenu({
                     />
                   );
                 })}
-              </div>,
+              </Menu>,
               document.body,
             )
           : null}
@@ -253,19 +259,17 @@ function TagMenuItems({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of menu items, not a field set
     <div role="group" aria-label={title}>
-      <div className="menu__label" role="presentation">
-        {title}
-      </div>
+      <MenuHeading>{title}</MenuHeading>
       {others.length === 0 ? (
-        <div className="menu__label" role="presentation">
+        <MenuHeading>
           {pending ? t("common.loading") : t("dashboardTools.links.noTagged")}
-        </div>
+        </MenuHeading>
       ) : (
         others.map((d) => (
           <Link
             key={d.id}
             role="menuitem"
-            className="menu__item"
+            className={menuItemClass()}
             to="/dashboards/$dashboardId"
             params={{ dashboardId: d.id }}
             onClick={onPick}

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { isRecord } from "../../api/client";
+import { Field } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -90,12 +91,8 @@ export function PrometheusHelperForm({
   const field = (key: string) => (helper === null ? "" : String(helper[key] ?? ""));
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-mode`}>
-          {t("dashboards.variables.helper")}
-        </label>
+      <Field label={t("dashboards.variables.helper")}>
         <Select
-          id={`${id}-mode`}
           value={mode}
           onChange={(next) => {
             if (next === "custom") {
@@ -112,7 +109,7 @@ export function PrometheusHelperForm({
           ))}
           <option value="custom">{t("dashboards.variables.helper.custom")}</option>
         </Select>
-      </div>
+      </Field>
       {mode === "labelValues" ? (
         <TextField
           label={t("dashboards.variables.helper.label")}
@@ -161,15 +158,17 @@ export function PrometheusHelperForm({
         />
       ) : null}
       {helper === null ? null : (
-        <div className="field">
-          <span className="field__label" id={`${id}-behind`}>
-            {t("dashboards.variables.helper.behind")}
-          </span>
-          <output className="variable-helper__behind" aria-labelledby={`${id}-behind`}>
+        <Field
+          id={`${id}-behind`}
+          label={t("dashboards.variables.helper.behind")}
+          hint={t("dashboards.variables.helper.hint")}
+          readOnlyValue
+        >
+          {/* Field names its label `<id>-label`. */}
+          <output className="variable-helper__behind" aria-labelledby={`${id}-behind-label`}>
             {helperText(helper)}
           </output>
-          <p className="field__hint">{t("dashboards.variables.helper.hint")}</p>
-        </div>
+        </Field>
       )}
     </>
   );

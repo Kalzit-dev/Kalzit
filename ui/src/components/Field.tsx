@@ -187,9 +187,18 @@ export function Field({
  * A hint line under a control or a group, in the field's look, for a control the field cannot
  * wrap (a row of controls, a code editor). Give the control `aria-describedby={id}`.
  */
-export function FieldHint({ id, children }: { id?: string | undefined; children: ReactNode }) {
+export function FieldHint({
+  id,
+  title,
+  children,
+}: {
+  id?: string | undefined;
+  /** The whole text as a tooltip, where the place cuts the line short (a toolbar). */
+  title?: string | undefined;
+  children: ReactNode;
+}) {
   return (
-    <p className="field__hint" id={id}>
+    <p className="field__hint" id={id} title={title}>
       {children}
     </p>
   );
@@ -203,15 +212,18 @@ export function FieldHint({ id, children }: { id?: string | undefined; children:
  */
 export function FieldError({
   id,
+  title,
   announce = true,
   children,
 }: {
   id?: string | undefined;
+  /** The whole text as a tooltip, where the place cuts the line short (a toolbar). */
+  title?: string | undefined;
   announce?: boolean;
   children: ReactNode;
 }) {
   return (
-    <p className="field__error" id={id} role={announce ? "alert" : undefined}>
+    <p className="field__error" id={id} title={title} role={announce ? "alert" : undefined}>
       <Icon name="alert" />
       <span>{children}</span>
     </p>

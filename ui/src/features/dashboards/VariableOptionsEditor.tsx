@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { Field, FieldError, FieldHint } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
@@ -68,49 +69,50 @@ export function AllOptionEditor({
   const opensAll = isAll(variable.current as VariableValue | undefined);
   const id = useId();
   return (
-    <fieldset className="variable-editor__group">
-      <legend className="field__label">{t("dashboards.variables.allGroup")}</legend>
-      <label className="variable-editor__switch" htmlFor={`${id}-include`}>
-        {t("dashboards.variables.includeAll")}
-        <Switch
-          id={`${id}-include`}
-          checked={variable.includeAll === true}
-          onChange={(event) => {
-            const includeAll = event.currentTarget.checked;
-            // Offering "All" makes it the start; taking it away leaves no stale "All" behind.
-            onChange(
-              includeAll
-                ? { includeAll, current: all }
-                : { includeAll, current: opensAll ? (multi ? [] : "") : variable.current },
-            );
-          }}
-        />
-      </label>
-      {variable.includeAll === true ? (
-        <>
-          <TextField
-            label={t("dashboards.variables.allValue")}
-            hint={t("dashboards.variables.allValueHint")}
-            value={variable.allValue ?? ""}
-            onValueChange={(allValue) => onChange({ allValue })}
-            maxLength={1000}
-            placeholder={t("dashboards.variables.allValueEmpty")}
-            mono
-            autoComplete="off"
+    <Field label={t("dashboards.variables.allGroup")} readOnlyValue>
+      <div className="variable-editor__group">
+        <label className="variable-editor__switch" htmlFor={`${id}-include`}>
+          {t("dashboards.variables.includeAll")}
+          <Switch
+            id={`${id}-include`}
+            checked={variable.includeAll === true}
+            onChange={(event) => {
+              const includeAll = event.currentTarget.checked;
+              // Offering "All" makes it the start; taking it away leaves no stale "All" behind.
+              onChange(
+                includeAll
+                  ? { includeAll, current: all }
+                  : { includeAll, current: opensAll ? (multi ? [] : "") : variable.current },
+              );
+            }}
           />
-          <label className="variable-editor__switch" htmlFor={`${id}-opens`}>
-            {t("dashboards.variables.opensAll")}
-            <Switch
-              id={`${id}-opens`}
-              checked={opensAll}
-              onChange={(event) =>
-                onChange({ current: event.currentTarget.checked ? all : multi ? [] : "" })
-              }
+        </label>
+        {variable.includeAll === true ? (
+          <>
+            <TextField
+              label={t("dashboards.variables.allValue")}
+              hint={t("dashboards.variables.allValueHint")}
+              value={variable.allValue ?? ""}
+              onValueChange={(allValue) => onChange({ allValue })}
+              maxLength={1000}
+              placeholder={t("dashboards.variables.allValueEmpty")}
+              mono
+              autoComplete="off"
             />
-          </label>
-        </>
-      ) : null}
-    </fieldset>
+            <label className="variable-editor__switch" htmlFor={`${id}-opens`}>
+              {t("dashboards.variables.opensAll")}
+              <Switch
+                id={`${id}-opens`}
+                checked={opensAll}
+                onChange={(event) =>
+                  onChange({ current: event.currentTarget.checked ? all : multi ? [] : "" })
+                }
+              />
+            </label>
+          </>
+        ) : null}
+      </div>
+    </Field>
   );
 }
 
@@ -129,7 +131,6 @@ export function QueryVariableOptions({
   onChange: (patch: Partial<VariableModel>) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const [extras, setExtras] = useState(staticOptionsText(variable.staticOptions));
   return (
     <div className="variable-editor__row">
@@ -144,12 +145,8 @@ export function QueryVariableOptions({
         mono
         autoComplete="off"
       />
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-sort`}>
-          {t("dashboards.variables.sort")}
-        </label>
+      <Field label={t("dashboards.variables.sort")}>
         <Select
-          id={`${id}-sort`}
           value={variable.sort ?? ""}
           onChange={(next) => {
             const sort = VARIABLE_SORTS.find((s) => s === next);
@@ -163,24 +160,16 @@ export function QueryVariableOptions({
             </option>
           ))}
         </Select>
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-refresh`}>
-          {t("dashboards.variables.refresh")}
-        </label>
+      </Field>
+      <Field label={t("dashboards.variables.refresh")} hint={t("dashboards.variables.refreshHint")}>
         <Select
-          id={`${id}-refresh`}
           value={variable.refresh ?? "timeRange"}
-          aria-describedby={`${id}-refresh-hint`}
           onChange={(next) => onChange({ refresh: next as VariableRefresh })}
         >
           <option value="load">{t("dashboards.variables.refresh.load")}</option>
           <option value="timeRange">{t("dashboards.variables.refresh.timeRange")}</option>
         </Select>
-        <p className="field__hint" id={`${id}-refresh-hint`}>
-          {t("dashboards.variables.refreshHint")}
-        </p>
-      </div>
+      </Field>
       <TextField
         label={t("dashboards.variables.staticOptions")}
         hint={t("dashboards.variables.staticOptionsHint")}
@@ -293,11 +282,11 @@ export function VariablePreview({
         )}
       </div>
       {preview.isError && !regexRefused ? (
-        <p className="field__error">{errorMessage(t, preview.error)}</p>
+        <FieldError announce={false}>{errorMessage(t, preview.error)}</FieldError>
       ) : null}
       {data === undefined ? (
         preview.isFetching ? (
-          <p className="field__hint">{t("dashboards.variables.previewLoading")}</p>
+          <FieldHint>{t("dashboards.variables.previewLoading")}</FieldHint>
         ) : null
       ) : (
         <div
@@ -324,17 +313,17 @@ export function VariablePreview({
             </div>
           ))}
           {more > 0 ? (
-            <p className="field__hint">{t("dashboards.variables.previewMore", { count: more })}</p>
+            <FieldHint>{t("dashboards.variables.previewMore", { count: more })}</FieldHint>
           ) : null}
-          <p className="field__hint">
+          <FieldHint>
             {data.answer.unmatched === undefined
               ? t("dashboards.variables.previewHint")
               : t("dashboards.variables.previewUnmatched", { count: data.answer.unmatched })}
-          </p>
+          </FieldHint>
           {variable.includeAll === true &&
           !variable.allValue &&
           data.answer.options.length > MAX_ALL_VALUES ? (
-            <p className="field__hint">{t("dashboards.variables.allTooLong")}</p>
+            <FieldHint>{t("dashboards.variables.allTooLong")}</FieldHint>
           ) : null}
         </div>
       )}

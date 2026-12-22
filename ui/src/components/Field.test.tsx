@@ -182,4 +182,17 @@ describe("FieldHint and FieldError", () => {
     expect(announced.querySelector("svg")).not.toBeNull();
     expect(document.getElementById("e2")?.getAttribute("role")).toBeNull();
   });
+
+  it("carry the whole text as a tooltip where the place cuts the line short", () => {
+    render(
+      <>
+        <FieldHint title="Ein langer Hinweis">Ein langer Hinweis</FieldHint>
+        <FieldError title="Ein langer Fehler" announce={false}>
+          Ein langer Fehler
+        </FieldError>
+      </>,
+    );
+    expect(screen.getByTitle("Ein langer Hinweis").className).toBe("field__hint");
+    expect(screen.getByTitle("Ein langer Fehler").className).toBe("field__error");
+  });
 });
