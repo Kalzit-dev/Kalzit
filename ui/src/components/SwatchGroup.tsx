@@ -1,5 +1,6 @@
 import { type FieldsetHTMLAttributes, type ReactNode, useId } from "react";
 import { Icon } from "./Icon";
+import { radioProps } from "./radioProps";
 import "./swatchGroup.css";
 
 export interface SwatchOption<Value extends string> {
@@ -62,12 +63,9 @@ export function SwatchGroup<Value extends string>({
           return (
             <span key={option.value} className="swatch-group__option">
               <input
+                {...radioProps({ name, value, onChange }, option.value)}
                 id={id}
-                type="radio"
-                name={name}
                 className="swatch-group__input"
-                checked={checked}
-                onChange={() => onChange(option.value)}
               />
               <label htmlFor={id} className="swatch-group__swatch" title={option.label}>
                 <span className="swatch-group__chip">{option.swatch}</span>

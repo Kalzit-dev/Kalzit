@@ -241,5 +241,22 @@
   "kitGallery.ben": "Ben Example",
   "kitGallery.theListCouldNot": "The list could not be loaded.",
   "kitGallery.pickers": "Several values and long lists",
-  "kitGallery.servers": "Servers"
+  "kitGallery.servers": "Servers",
+  "kitGallery.forms": "Forms",
+  "kitGallery.exportAs": "Export as",
+  "kitGallery.table": "Table",
+  "kitGallery.tableHint": "Every row, with the column names.",
+  "kitGallery.picture": "Picture",
+  "kitGallery.pictureHint": "The panel as you see it.",
+  "kitGallery.rows1200": "1,200 rows",
+  "kitGallery.notForGraphs": "Not for graphs",
+  "kitGallery.theFileIsSaved": "The file is saved on your device.",
+  "kitGallery.chooseOne": "Choose one.",
+  "kitGallery.pathLength": "Path length",
+  "kitGallery.oneStep": "One step",
+  "kitGallery.upTo": "Up to this many steps",
+  "kitGallery.language": "Language",
+  "kitGallery.nodeType": "Node type",
+  "kitGallery.addAnother": "Add another type",
+  "kitGallery.typesHint": "A node with any of the types is found."
 }

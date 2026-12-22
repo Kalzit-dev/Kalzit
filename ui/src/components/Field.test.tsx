@@ -182,4 +182,17 @@ describe("FieldHint and FieldError", () => {
     expect(announced.querySelector("svg")).not.toBeNull();
     expect(document.getElementById("e2")?.getAttribute("role")).toBeNull();
   });
+
+  it("announce a field's error only where it is asked for", () => {
+    const field = (announceError: boolean) => (
+      <Field label="Name" error="Schon vergeben" announceError={announceError}>
+        <Input />
+      </Field>
+    );
+    const { rerender } = render(field(false));
+    expect(screen.queryByRole("alert")).toBeNull();
+    rerender(field(true));
+    const described = screen.getByRole("textbox").getAttribute("aria-describedby");
+    expect(screen.getByRole("alert").id).toBe(described);
+  });
 });

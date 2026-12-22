@@ -66,7 +66,9 @@ export const KIT_MODULES = new Set([
   "components/StateStrip.tsx",
   "components/ColorInput.tsx",
   "components/MultiSelect.tsx",
+  "components/Form.tsx",
   "components/PagedSelect.tsx",
+  "components/Radio.tsx",
 ]);
 
 /** The helpers that join class names; a literal among their arguments is a class. */

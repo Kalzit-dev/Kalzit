@@ -55,6 +55,9 @@ page says when to use which.
 | A labelled field with help and error                              | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
 | A field of several controls (label rows, a list of choices)       | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap            | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
+| Fields under each other                                           | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
+| A second control in one field                                     | `FieldPart` in the `Field` (its own id and name)                                               | an `aria-label` and an id by hand                    |
+| One of a few choices in words, in a form                          | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                 |
 | A choice from a list                                              | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
 | On or off in a form, or several of a list                         | `Checkbox`                                                                                     | a raw checkbox                                       |
@@ -134,6 +137,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **PagedSelect**: a `Select`; the focus goes to it when "Show more" or "Try again" goes away, and
   the number of loaded entries is announced. Give `valueLabel` for a value that may stand on a
   later page.
+- **RadioGroup**: one tab stop; the arrow keys move and choose, also past other controls between
+  the radios.
+- **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
+  never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
   browser's picker, then the hex field; its line is announced politely.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.

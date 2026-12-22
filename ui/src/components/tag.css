@@ -91,4 +91,16 @@
     color: inherit;
     cursor: pointer;
   }
+
+  /* Off for now: fainter than the tag's own text, which is muted already. */
+  .tag__remove[aria-disabled="true"] {
+    color: var(--border-strong);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .tag__remove[aria-disabled="true"] {
+      color: GrayText;
+    }
+  }
 }

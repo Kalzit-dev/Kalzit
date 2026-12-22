@@ -241,5 +241,22 @@
   "kitGallery.ben": "Ben Beispiel",
   "kitGallery.theListCouldNot": "Die Liste konnte nicht geladen werden.",
   "kitGallery.pickers": "Mehrere Werte und lange Listen",
-  "kitGallery.servers": "Server"
+  "kitGallery.servers": "Server",
+  "kitGallery.forms": "Formulare",
+  "kitGallery.exportAs": "Exportieren als",
+  "kitGallery.table": "Tabelle",
+  "kitGallery.tableHint": "Alle Zeilen, mit den Spaltennamen.",
+  "kitGallery.picture": "Bild",
+  "kitGallery.pictureHint": "Das Panel, wie du es siehst.",
+  "kitGallery.rows1200": "1.200 Zeilen",
+  "kitGallery.notForGraphs": "Nicht für Graphen",
+  "kitGallery.theFileIsSaved": "Die Datei wird auf deinem Gerät gespeichert.",
+  "kitGallery.chooseOne": "Wähle etwas aus.",
+  "kitGallery.pathLength": "Pfadlänge",
+  "kitGallery.oneStep": "Ein Schritt",
+  "kitGallery.upTo": "Bis zu so vielen Schritten",
+  "kitGallery.language": "Sprache",
+  "kitGallery.nodeType": "Knotentyp",
+  "kitGallery.addAnother": "Weiteren Typ hinzufügen",
+  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen."
 }
