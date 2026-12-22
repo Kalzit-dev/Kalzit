@@ -41,9 +41,11 @@ test.describe("the data source list at 2560 px with its side panel open", () => 
     const name = table.getByText(world.sourceName, { exact: true });
     await loadSourceRow(page, name, "de");
     // A click on the row itself, beside its links and buttons, opens the panel.
-    await table.getByRole("row").filter({ has: name }).dispatchEvent("click");
+    const cell = page.getByText(world.sourceName, { exact: true });
+    await table.getByRole("row").filter({ has: cell }).dispatchEvent("click");
     await expect(page.locator(".ds-layout--drawer")).toBeVisible();
-    const sizes = await table.evaluate((element) => {
+    // The panel may hold a table of its own: the list's table by its class.
+    const sizes = await page.locator(".ds-table").evaluate((element) => {
       const frame = element.parentElement as HTMLElement;
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
       return {

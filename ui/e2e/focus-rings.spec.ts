@@ -9,6 +9,7 @@ import {
 } from "./support/frame-rules";
 import { openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
+import { readRouteSeed } from "./support/routeSeed";
 import { expect, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
 
@@ -86,14 +87,14 @@ async function viaTab(page: Page): Promise<MeasuredRing[]> {
   return rings;
 }
 
-async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
+async function viaClick(
+  page: Page,
+  path: string,
+  shown: () => Promise<void>,
+): Promise<MeasuredRing[]> {
   const rings: MeasuredRing[] = [];
   const current = page.locator('[aria-current="page"]:visible');
   const count = Math.min(await current.count(), MAX_CURRENT);
-  // The page's title, to know it is shown again after a step back (below).
-  const title = page.getByRole("heading", { level: 1 }).first();
-  const text = (await title.isVisible()) ? await title.textContent() : null;
-  const name = text?.trim() || null;
   for (let index = 0; index < count; index += 1) {
     const entry = current.nth(index);
     if (!(await entry.isVisible())) {
@@ -112,14 +113,12 @@ async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
     await settle(page);
     rings.push(...(await page.evaluate(measureFocusRings, { focus: null, max: 1 })));
     // An entry of the current page that leads elsewhere (a parent of the page): back again.
-    // The address changes at once, the page it names may draw a moment later: until its title
-    // is back, the page left is still on screen and its rings would count for this one.
+    // The address changes at once, the page it names draws a moment later, and it comes back
+    // as freshly opened (an editing dashboard as viewed, an open menu closed): until it is ready
+    // in its state again, the rings measured would be those of another page or state.
     if (new URL(page.url()).pathname !== path) {
       await page.goBack();
-      if (name !== null) {
-        const heading = page.getByRole("heading", { level: 1, name, exact: true });
-        await expect(heading.first()).toBeVisible();
-      }
+      await shown();
       await settle(page);
     }
   }
@@ -140,6 +139,7 @@ for (const one of SWEEP_PAGES) {
   }) => {
     test.setTimeout(5 * 60_000);
     const { opened, close } = await openSweepPage(page, browser, one, RING_WIDTHS[0]);
+    const { world } = readRouteSeed();
     const seen: Seen[] = [];
     let measured = 0;
     try {
@@ -149,7 +149,10 @@ for (const one of SWEEP_PAGES) {
         await settle(opened);
         const states: [RingState, () => Promise<MeasuredRing[]>][] = [
           ["tab", () => viaTab(opened)],
-          ["click, then ArrowDown", () => viaClick(opened, path)],
+          [
+            "click, then ArrowDown",
+            () => viaClick(opened, path, () => one.ready(opened, world, "en")),
+          ],
           ["focus() after a key", () => viaFocus(opened)],
         ];
         for (const [state, run] of states) {
