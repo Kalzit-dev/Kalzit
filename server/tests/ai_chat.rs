@@ -34,6 +34,7 @@ struct TestApp {
     clock: Arc<ManualClock>,
     dir: Arc<tempfile::TempDir>,
     sources: tempfile::TempDir,
+    schema: Option<common::PgSchema>,
 }
 
 struct Reply {
@@ -86,10 +87,16 @@ struct Session {
 }
 
 async fn test_app() -> TestApp {
+    test_app_on(None).await
+}
+
+/// The app on a throwaway PostgreSQL schema, or on SQLite with `None`.
+async fn test_app_on(schema: Option<common::PgSchema>) -> TestApp {
     let dir = tempfile::tempdir().unwrap();
     let mut config = Config::default();
     config.paths.data_dir = dir.path().to_path_buf();
     config.server.http_addr = "127.0.0.1:3997".into();
+    config.database.url = schema.as_ref().map(|s| s.url.clone());
     let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
     let clock = Arc::new(ManualClock::new(T0));
     let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
@@ -100,12 +107,13 @@ async fn test_app() -> TestApp {
         clock,
         dir: Arc::new(dir),
         sources: tempfile::tempdir().unwrap(),
+        schema,
     }
 }
 
 impl TestApp {
-    async fn finish(self) {
-        let finish = common::Finish::new(self.state.clone(), self.dir.clone());
+    async fn finish(mut self) {
+        let finish = common::Finish::new(self.state.clone(), self.dir.clone()).with_schema(self.schema.take());
         drop(self);
         finish.finish().await;
     }
@@ -806,6 +814,52 @@ async fn the_panel_tool_keeps_source_errors_for_who_may_read_the_source() {
     let message = records[0]["results"][0]["error"]["message"].as_str().unwrap_or_default();
     assert!(message.contains("geheim_tabelle"), "{}", records[0]);
     assert_eq!(records[1]["error"]["reason"], "variables.all_options_failed", "{}", records[1]);
+    t.finish().await;
+}
+
+/// Two messages added to one chat at once are both stored, one after the other (on PostgreSQL too
+/// when `KALZIT_TEST_POSTGRES_URL` is set, where two transactions could take the same number).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn messages_added_at_once_are_all_stored() {
+    let t = test_app_on(common::database().await).await;
+    let (_, org) = t.setup().await;
+    let (user,): (String,) = sqlx::query_as("SELECT id FROM users").fetch_one(&t.state.db).await.unwrap();
+    // Several chats, so that the two messages of one of them really meet.
+    for n in 0..10 {
+        let chat = kalzit::ai::chats::ChatRow {
+            id: format!("chat-{n}"),
+            org_id: org.clone(),
+            user_id: user.clone(),
+            title: String::new(),
+            datasource_ids: "[]".into(),
+            created_at: T0,
+            updated_at: T0,
+        };
+        sqlx::query(
+            "INSERT INTO ai_chats (id, org_id, user_id, title, search_title, datasource_ids, created_at, updated_at) \
+             VALUES ($1, $2, $3, '', '', '[]', $4, $4)",
+        )
+        .bind(&chat.id)
+        .bind(&chat.org_id)
+        .bind(&chat.user_id)
+        .bind(T0)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+        let (first, second) = (json!({ "text": "Eins" }), json!({ "text": "Zwei" }));
+        let (a, b) = tokio::join!(
+            kalzit::ai::chats::append(&t.state, &chat, "user", &first, None),
+            kalzit::ai::chats::append(&t.state, &chat, "user", &second, None),
+        );
+        a.unwrap();
+        b.unwrap();
+        let stored = kalzit::ai::chats::messages(&t.state, &chat.id).await.unwrap();
+        let numbers: Vec<i64> = stored.iter().map(|(seq, ..)| *seq).collect();
+        assert_eq!(numbers, [1, 2], "{stored:?}");
+        let mut texts: Vec<&str> = stored.iter().filter_map(|(.., content)| content["text"].as_str()).collect();
+        texts.sort_unstable();
+        assert_eq!(texts, ["Eins", "Zwei"]);
+    }
     t.finish().await;
 }
 

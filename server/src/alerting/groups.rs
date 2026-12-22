@@ -236,7 +236,7 @@ pub async fn sync(
     }
     let existing: Vec<PendingRow> = sqlx::query_as(
         "SELECT group_id, fingerprint, state, state_since, sent_state, sent_state_since, labels \
-         FROM alert_group_pending WHERE rule_id = $1",
+         FROM alert_group_pending WHERE rule_id = $1 ORDER BY group_id, fingerprint",
     )
     .bind(rule.id)
     .fetch_all(&mut *conn)

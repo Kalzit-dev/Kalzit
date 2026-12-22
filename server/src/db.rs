@@ -866,6 +866,112 @@ pub fn spawn_session_cleanup(state: crate::app::AppState) {
 mod tests {
     use super::*;
 
+    /// The floating-point columns of `schema` (SQL text), as table and column.
+    fn float_columns(schema: &str) -> Vec<(String, String)> {
+        let table = regex::Regex::new(r"^(?:CREATE TABLE(?: IF NOT EXISTS)?|ALTER TABLE) (\w+)").unwrap();
+        let column = regex::Regex::new(r"(?:^|ADD COLUMN )\s*(\w+)\s+(?:DOUBLE PRECISION|REAL|FLOAT)").unwrap();
+        let mut current = String::new();
+        let mut out = Vec::new();
+        for line in schema.lines() {
+            if let Some(found) = table.captures(line) {
+                current = found[1].to_string();
+            }
+            if let Some(found) = column.captures(line) {
+                out.push((current.clone(), found[1].to_string()));
+            }
+        }
+        out
+    }
+
+    /// The writes to `column` of `table` in `source` (Rust text): how many there are, and those
+    /// that bind the value directly instead of through [`optional_double`].
+    fn float_writes(source: &str, table: &str, column: &str) -> (usize, Vec<String>) {
+        if !source.contains(table) {
+            return (0, Vec::new());
+        }
+        // A string continued on the next line is one text.
+        let source = regex::Regex::new(r"\\\r?\n\s*").unwrap().replace_all(source, "");
+        let insert = regex::Regex::new(&format!(r#"INSERT INTO {table} \(([^)"]*)\)([^"]*)"#)).unwrap();
+        let update = regex::Regex::new(&format!(r#"UPDATE {table} SET [^"]*"#)).unwrap();
+        let assignment = regex::Regex::new(&format!(r"\b{column} = (\S+)")).unwrap();
+        let mut writes = 0;
+        let mut direct = Vec::new();
+        for found in insert.captures_iter(&source) {
+            if found[1].split(',').any(|c| c.trim() == column) {
+                writes += 1;
+                if !found[2].contains("CASE WHEN $") {
+                    direct.push(found[0].to_string());
+                }
+            }
+        }
+        for found in update.find_iter(&source) {
+            for value in assignment.captures_iter(found.as_str()) {
+                writes += 1;
+                if !["CASE", "NULL", "NULL,"].contains(&&value[1]) {
+                    direct.push(found.as_str().to_string());
+                }
+            }
+        }
+        (writes, direct)
+    }
+
+    fn rust_sources(dir: &Path, out: &mut Vec<(PathBuf, String)>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_sources(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                out.push((path, text));
+            }
+        }
+    }
+
+    /// Every statement that writes a floating-point column of Kalzit's own database takes its
+    /// value from [`optional_double`]. One bound directly passes every test on SQLite and breaks
+    /// later writes on PostgreSQL. A new column is found in the migrations by itself.
+    #[test]
+    fn floats_that_may_be_missing_are_never_bound_directly() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut columns = Vec::new();
+        for entry in std::fs::read_dir(root.join("migrations")).unwrap() {
+            columns.extend(float_columns(&std::fs::read_to_string(entry.unwrap().path()).unwrap()));
+        }
+        assert!(columns.contains(&("alert_instances".into(), "last_value".into())), "{columns:?}");
+        let mut sources = Vec::new();
+        rust_sources(&root.join("src"), &mut sources);
+        for (table, column) in &columns {
+            let mut writes = 0;
+            for (path, text) in &sources {
+                let (found, direct) = float_writes(text, table, column);
+                writes += found;
+                assert!(
+                    direct.is_empty(),
+                    "{}: {table}.{column} must be written with db::optional_double: {direct:?}",
+                    path.display()
+                );
+            }
+            assert!(writes > 0, "no statement that writes {table}.{column} was found: the check has to learn its form");
+        }
+
+        // The check sees what it is there for.
+        let schema = "CREATE TABLE readings (\n    id TEXT,\n    v   DOUBLE PRECISION\n);\n\
+                      ALTER TABLE readings ADD COLUMN w REAL;";
+        let readings = |c: &str| ("readings".to_string(), c.to_string());
+        assert_eq!(float_columns(schema), [readings("v"), readings("w")]);
+        for (statement, writes, direct) in [
+            ("INSERT INTO readings (id, v) VALUES ($1, $2)", 1, 1),
+            ("INSERT INTO readings (id, v) \\\n    VALUES ($1, CASE WHEN $3 = 1 THEN $2 END)", 1, 0),
+            ("INSERT INTO readings (id) VALUES ($1)", 0, 0),
+            ("UPDATE readings SET v = $1 WHERE id = $2", 1, 1),
+            ("UPDATE readings SET id = $1, v = NULL, w = $2", 1, 0),
+            ("UPDATE readings SET v = CASE WHEN $2 = 1 THEN $1 END", 1, 0),
+        ] {
+            let (found, bad) = float_writes(&format!("query(\"{statement}\")"), "readings", "v");
+            assert_eq!((found, bad.len()), (writes, direct), "{statement}");
+        }
+    }
+
     /// Contention after a commit of the same request is `internal`: the change is saved, so
     /// "busy, nothing changed, send it again" would be wrong. Without a commit in the request the
     /// same contention is `busy`.

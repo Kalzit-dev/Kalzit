@@ -359,7 +359,7 @@ async fn a_group_keeps_values_after_a_member_without_one() {
         "contactPointIds": [team],
     });
     t.ok(Method::POST, "/alerting/policies", Some(body)).await;
-    t.write("UPDATE m SET v = NULL; INSERT INTO m VALUES ('b', 2.0)").await;
+    t.write("UPDATE m SET v = NULL; INSERT INTO m VALUES ('b', 2.0), ('c', 1.0)").await;
     let rule = t.rule(&ds, "Latenz", json!({ "noDataState": "no_data" })).await;
     let sql = "SELECT state, value FROM alert_group_pending ORDER BY state";
     for value in [2.0, 3.0] {
@@ -376,6 +376,43 @@ async fn a_group_keeps_values_after_a_member_without_one() {
     let sent = fake.take(&t).await;
     assert_eq!(sent.len(), 1, "{sent:?}");
     assert_eq!(names(&sent[0].1).len(), 2, "{sent:?}");
+
+    // Both leave the group in one evaluation, in the order of their fingerprints: the first ends
+    // without a value (its series is gone), the second is back to OK with one.
+    let labels: Vec<(String,)> = sqlx::query_as("SELECT labels FROM alert_group_pending ORDER BY fingerprint")
+        .fetch_all(&t.state.db)
+        .await
+        .unwrap();
+    let hosts: Vec<Value> =
+        labels.iter().map(|(l,)| serde_json::from_str::<Value>(l).unwrap()["host"].clone()).collect();
+    let (gone, back) = (hosts[0].as_str().unwrap(), hosts[1].as_str().unwrap());
+    t.write(&format!("DELETE FROM m WHERE host = '{gone}'")).await;
+    for _ in 0..2 {
+        t.tick().await;
+        t.clock.advance_ms(MINUTE);
+    }
+    t.write(&format!("UPDATE m SET v = 1.0 WHERE host = '{back}'")).await;
+    t.tick().await;
+    let r = t.ok(Method::GET, &format!("/alerting/rules/{rule}"), None).await;
+    assert_eq!(r["lastError"], Value::Null, "{r}");
+    let left: Vec<(String, Option<f64>, Option<String>)> =
+        sqlx::query_as("SELECT state, value, reason FROM alert_group_pending ORDER BY fingerprint")
+            .fetch_all(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(left, [("ok".into(), None, Some("series_gone".into())), ("ok".into(), Some(1.0), None)]);
+    // Past the group interval both resolves are sent, each with what was stored.
+    t.clock.advance_ms(3 * MINUTE);
+    t.tick().await;
+    let sent = fake.take(&t).await;
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    let resolved = |host: &str| {
+        let alerts = sent[0].1["alerts"].as_array().unwrap();
+        let alert = alerts.iter().find(|a| a["labels"]["host"] == host).unwrap();
+        (alert["event"].clone(), alert["value"].clone(), alert["reason"].clone())
+    };
+    assert_eq!(resolved(gone), (json!("resolved"), Value::Null, json!("series_gone")), "{sent:?}");
+    assert_eq!(resolved(back), (json!("resolved"), json!(1.0), Value::Null), "{sent:?}");
     t.finish().await;
 }
 
