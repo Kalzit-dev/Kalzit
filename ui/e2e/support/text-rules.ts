@@ -237,13 +237,13 @@ export function textProblems(
 
 /**
  * A text with the names people gave their things taken out (each with the suffix `unique` in
- * support/api.ts adds), so a German dashboard name does not make an English page German.
+ * support/api.ts adds, by which they are told from the app's own words), so a German dashboard name does not make an English page German.
  */
 export function withoutNames(text: string, names: readonly string[]): string {
   return names.reduce(
     (rest, name) =>
       rest.replace(
-        new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: [a-z0-9]{10,14}\\b)?`, "g"),
+        new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} [a-z0-9]{10,14}\\b`, "g"),
         "#",
       ),
     text,
@@ -330,9 +330,9 @@ function textsInPage(selectors: string[]): PageText[] {
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     const parent = node.parentElement;
     const text = node.textContent ?? "";
-    if (parent === null || text.trim() === "") continue;
+    if (parent === null) continue;
     if (parent.closest("script, style, noscript, template") !== null || !shown(parent)) continue;
-    if (isCode(parent)) {
+    if (isCode(parent) && text.trim() !== "") {
       add(parent, text, true, "code");
       continue;
     }

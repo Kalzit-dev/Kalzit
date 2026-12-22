@@ -17,6 +17,11 @@ export const ALLOWED_TEXTS: readonly AllowedText[] = [
     reason: "Tempo is the name of a data source, and also a German word of the catalog",
   },
   {
+    rule: "language",
+    pattern: /^(Auslastung der Lager und die Prognose|Liest Dashboards und Berichte)/,
+    reason: "descriptions the seed gives an app and a role, in German on both languages' pages",
+  },
+  {
     rule: "raw-code",
     selector: ".admin-row__title[title]",
     reason: "the audit entry's tooltip gives the action's technical name, to search and filter by",
@@ -47,10 +52,7 @@ export const SEEDED_NAMES: readonly string[] = [
   "Wandbildschirm Vertrieb",
   "Vertrieb Nord und Süd",
   "Berichte lesen",
-  "Liest Dashboards und Berichte, ändert nichts.",
   "Bereitschaft Lager",
-  "Kapazitätsplanung Lager",
-  "Auslastung der Lager und die Prognose für die nächsten Wochen.",
   "Lager Übersicht",
   "Lagerbestand",
   "Tempo Produktion",
