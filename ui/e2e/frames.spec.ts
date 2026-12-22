@@ -9,6 +9,7 @@ import {
 import { guardVerdict, openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
 import { expect, test } from "./support/test";
+import { GUARD_PAGES } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -62,7 +63,7 @@ async function settledFrames(page: Page): Promise<MeasuredFrame[]> {
   throw new Error(`the page did not hold still within ${SETTLE_TRIES} measurements`);
 }
 
-for (const one of SWEEP_PAGES) {
+for (const one of GUARD_PAGES) {
   const tag = SMOKE.has(one.name) ? " @smoke" : "";
   test(`${one.name}: inside its frames at ${FRAME_WIDTHS.join(", ")} px${tag}`, async ({
     page,

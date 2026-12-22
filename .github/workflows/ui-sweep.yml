@@ -9,9 +9,13 @@ name: UI sweep
 # Every page of the sweep in German and English, light and dark, at a phone's, a tablet's, a
 # desktop's and an ultrawide width, with pictures; the page guards (glitch-rules, frames,
 # focus-rings, layout-rules) in both languages; and the pages as a viewer and an editor, and with
-# answers held back, empty, refused and failing. It reports and gates nothing: a finding fails no
-# job, only a page or a part that could not be looked at does. The report is in the run's summary
-# and, with the pictures, in the artifact `ui-sweep-report-<browser>`.
+# answers held back, empty, refused and failing. It gates nothing, and a finding fails no job. What
+# was not looked at does: a page that did not open twice or stood for another one, a check that did
+# not run, a state or a menu that did not open, a route nobody reached. The report job names them
+# on top of its summary, so a green run means that everything on its list was seen. What an engine
+# cannot do is on a short list with reasons (ui/e2e/support/sweep-limits.ts), printed below it. The
+# report is in the run's summary and, with the pictures, in the artifact
+# `ui-sweep-report-<browser>`.
 #
 # Firefox and WebKit look at the same pages, roles and answers, and run the guards in English. They
 # keep pictures only of what broke. What rests on an API only Chromium has is named as not
@@ -27,7 +31,7 @@ on:
         options: [all, chromium, firefox, webkit]
         default: all
       pages:
-        description: Only pages whose name matches this regular expression (not for the guards)
+        description: Only pages whose name matches this regular expression (the guards walk all)
         type: string
         default: ""
       widths:

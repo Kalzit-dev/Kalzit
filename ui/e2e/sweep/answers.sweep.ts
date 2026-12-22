@@ -1,22 +1,27 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page, Route } from "@playwright/test";
-import { Api } from "../support/api";
+import type { BrowserContext, Page, Route } from "@playwright/test";
+import { Api, baseUrl } from "../support/api";
 import { auditLayout, type Finding } from "../support/audit";
 import { type Language, t } from "../support/i18n";
-import { test as base, expect, signIn, signInOwner, type World } from "../support/test";
+import { test as base, signIn, signInOwner, type World } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
-import { ALL_PAGES, type MoreExtras, seedMore } from "./more-pages";
-import { type PageResult, SWEEP_DIR, type WalkResult } from "./report";
+import { endedRight, type FullPage, type MoreExtras, pagesByAddress, seedMore } from "./more-pages";
+import { type PageResult, SWEEP_DIR, type Unseen, type WalkResult } from "./report";
 import {
   closePages,
   consoleFinding,
   fileName,
+  lookTwice,
+  notOpened,
   PAGE_LIMIT_MS,
+  PageLog,
   problem,
+  RequestLog,
   settle,
+  unseen,
   wantsShot,
   within,
 } from "./visit";
@@ -53,19 +58,6 @@ const SERVER_WORDS = "sweep probe: relation missing at line 1";
 /** What the app needs before any page: who is signed in, the organizations, the texts' branding. */
 const FRAME =
   /^\/api\/(?:me(?:\/.*)?|auth\/.*|setup.*|branding.*|version|health|orgs|orgs\/[^/]+)$/;
-
-const ONLY = new RegExp(process.env.KALZIT_SWEEP_PAGES ?? "", "i");
-
-/** The signed-in pages by address, each once: what only a click opens says nothing new here. */
-function pagesOf(world: World, extras: MoreExtras): { name: string; path: string }[] {
-  const paths = new Map<string, string>();
-  for (const page of ALL_PAGES) {
-    if (page.signedOut === true || page.prepare !== undefined || !ONLY.test(page.name)) continue;
-    const path = page.path(world, extras);
-    if (!paths.has(path)) paths.set(path, page.name);
-  }
-  return [...paths].map(([path, name]) => ({ name, path }));
-}
 
 async function answerWith(route: Route, answer: Answer): Promise<void> {
   const request = route.request();
@@ -164,65 +156,102 @@ interface Walk {
   run: string;
   language: Language;
   answer: Answer | null;
+  world: World;
+  /** The context a page is opened in: a visitor's, a reader's or the signed-in person's. */
+  contextOf: (page: FullPage) => BrowserContext;
+}
+
+interface Step {
+  page: FullPage;
+  path: string;
 }
 
 async function walk(
-  page: Page,
-  { run, language, answer }: Walk,
-  pages: readonly { name: string; path: string }[],
+  { run, language, answer, world, contextOf }: Walk,
+  pages: readonly Step[],
   drain: () => Promise<string[]>,
 ): Promise<void> {
   const started = Date.now();
-  const context = page.context();
-  await page.close();
   mkdirSync(join(SWEEP_DIR, "shots", run), { recursive: true });
   mkdirSync(join(SWEEP_DIR, "walks"), { recursive: true });
   const results: PageResult[] = [];
-  for (const { name, path } of pages) {
+  const logs = new Map<BrowserContext, RequestLog>();
+  for (const one of pages) {
+    const { path } = one;
+    const name = one.page.name;
     const from = Date.now();
-    const findings: Finding[] = [];
     const shot = `shots/${run}/${fileName(name)}.jpg`;
-    const opened = await context.newPage();
-    let url = path;
-    let shown = false;
-    const visit = async () => {
+    const context = contextOf(one.page);
+    const requests = logs.get(context) ?? new RequestLog(context);
+    logs.set(context, requests);
+    let step = "a tab was opened";
+    let log: PageLog | undefined;
+    const visit = async (opened: Page): Promise<PageResult> => {
+      const findings: Finding[] = [];
+      const notSeen: Unseen[] = [];
+      step = "it was prepared";
+      await one.page.prepare?.(opened, world);
       if (answer !== null) {
         await opened.route(/\/api\//, (route) => answerWith(route, answer).catch(() => undefined));
       }
+      step = "its address was loading";
       await opened.goto(path);
+      step = "it came to rest";
       await arrive(opened, language, answer);
-      url = new URL(opened.url()).pathname;
+      const url = new URL(opened.url()).pathname;
+      // Another role may be led elsewhere, but never out of the app.
+      const strayed = answer === null ? url === "/login" : !endedRight(name, path, url);
+      if (strayed) {
+        const kind = "the page led to another address";
+        const why = `opened ${path}, ended at ${url}`;
+        findings.push(problem(kind, why));
+        notSeen.push(unseen(kind, why));
+      }
+      step = "it was looked at";
       findings.push(
         ...(await look(opened, language, answer)),
         ...(await auditTexts(opened, name, language, ALLOWED_TEXTS, SEEDED_NAMES)),
         // The rest of the layout is judged with the full page; what breaks is what counts here.
-        ...(await auditLayout(opened, name, ALLOWED)).filter((one) => one.severity === "broken"),
+        ...(await auditLayout(opened, name, ALLOWED)).filter((found) => found.severity === "broken"),
       );
-      if (wantsShot(findings)) {
+      const shown = wantsShot(findings);
+      if (shown) {
         await opened.screenshot({ path: join(SWEEP_DIR, shot), type: "jpeg", quality: 65 });
-        shown = true;
       }
+      return {
+        page: name,
+        path,
+        url,
+        ...(shown ? { shot } : {}),
+        ...(notSeen.length === 0 ? {} : { unseen: notSeen }),
+        ms: Date.now() - from,
+        findings: findings.map(({ ref: _ref, ...finding }) => finding),
+      };
     };
-    try {
-      await within(PAGE_LIMIT_MS, visit());
-    } catch (error) {
-      findings.push(problem("the page did not open", error));
-    }
-    await within(10_000, opened.unrouteAll({ behavior: "ignoreErrors" })).catch(() => undefined);
-    await closePages(context);
+    const open = async () => {
+      step = "a tab was opened";
+      log = undefined;
+      const opened = await within(PAGE_LIMIT_MS, context.newPage());
+      log = new PageLog(opened, requests);
+      return within(PAGE_LIMIT_MS, visit(opened));
+    };
+    const failed = (error: unknown) =>
+      notOpened(error, step, log, { page: name, path, url: path, shot, ms: Date.now() - from });
+    const clear = async () => {
+      for (const opened of context.pages()) {
+        const freed = opened.unrouteAll({ behavior: "ignoreErrors" });
+        await within(10_000, freed).catch(() => undefined);
+      }
+      await closePages(context);
+    };
+    const result = await lookTwice(open, failed, clear);
+    await clear();
     for (const line of await drain()) {
       // The browser logs the answers the walk gives on purpose; anything else is the page's.
       if (answer !== null && /Failed to load resource/.test(line)) continue;
-      findings.push(consoleFinding(line));
+      result.findings.push(consoleFinding(line));
     }
-    results.push({
-      page: name,
-      path,
-      url,
-      ...(shown ? { shot } : {}),
-      ms: Date.now() - from,
-      findings: findings.map(({ ref: _ref, ...finding }) => finding),
-    });
+    results.push(result);
   }
   const result: WalkResult = { run, started, ended: Date.now(), pages: results };
   writeFileSync(join(SWEEP_DIR, "walks", `${run}.json`), JSON.stringify(result));
@@ -232,26 +261,63 @@ test.describe("roles and answers", () => {
   test.use({ viewport: VIEWPORT });
 
   for (const role of ["viewer", "editor"] as const) {
-    test(`every page as ${role}`, async ({ page, world, extras, consoleGuard }) => {
+    test(`every page as ${role}`, async ({ page, context, world, extras, consoleGuard }) => {
       const owner = await Api.owner();
       const member = await owner.createMember(`Sweep ${role}`, role).finally(() => owner.dispose());
       await signIn(page, member.email, member.password, "en");
-      const pages = pagesOf(world, extras);
-      expect(pages.length).toBeGreaterThan(0);
-      const drain = () => consoleGuard.drain();
-      await walk(page, { run: `role-${role}`, language: "en", answer: null }, pages, drain);
+      await page.close();
+      // What a visitor opens is no different for a member.
+      const pages = pagesByAddress(world, extras).filter((one) => one.page.signedOut !== true);
+      const run: Walk = {
+        run: `role-${role}`,
+        language: "en",
+        answer: null,
+        world,
+        contextOf: () => context,
+      };
+      await walk(run, pages, () => consoleGuard.drain());
     });
   }
 
   for (const language of ["en", "de"] as const) {
     test.describe(`answers, ${language}`, () => {
-      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+      const locale = language === "de" ? "de-DE" : "en-US";
+      test.use({ locale });
       for (const answer of ANSWERS) {
-        test(`every page ${answer}`, async ({ page, world, extras, consoleGuard }) => {
+        test(`every page ${answer}`, async ({
+          page,
+          context,
+          browser,
+          world,
+          extras,
+          consoleGuard,
+          glitches,
+        }) => {
+          const other = async () => {
+            const made = await browser.newContext({
+              baseURL: baseUrl(),
+              locale,
+              viewport: VIEWPORT,
+              reducedMotion: "reduce",
+            });
+            await consoleGuard.watch(made);
+            await glitches.watch(made);
+            return made;
+          };
           await signInOwner(page, language);
-          const pages = pagesOf(world, extras);
-          const drain = () => consoleGuard.drain();
-          await walk(page, { run: `${answer}-${language}`, language, answer }, pages, drain);
+          await page.close();
+          const visitor = await other();
+          const reader = await other();
+          const first = await reader.newPage();
+          const { email, password } = extras.readers[language];
+          await signIn(first, email, password, language);
+          await first.close();
+          const contextOf = (one: FullPage) =>
+            one.signedOut === true ? visitor : one.as === "reader" ? reader : context;
+          const run: Walk = { run: `${answer}-${language}`, language, answer, world, contextOf };
+          await walk(run, pagesByAddress(world, extras), () => consoleGuard.drain());
+          await visitor.close();
+          await reader.close();
         });
       }
     });

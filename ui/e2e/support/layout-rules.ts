@@ -743,7 +743,8 @@ export function measureLayout(): Measured[] {
   const triggerOf = (element: Element) => {
     const trigger = [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].find(
       (control) => {
-        const target = document.getElementById(control.getAttribute("aria-controls") ?? "");
+        const id = control.getAttribute("aria-controls") ?? "";
+        const target = id === "" ? null : document.getElementById(id);
         return target !== null && element.contains(target) && !element.contains(control);
       },
     );

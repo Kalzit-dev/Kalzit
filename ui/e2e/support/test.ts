@@ -218,6 +218,8 @@ export interface ConsoleGuard {
    * sees the message and the address it came from, as in "error: Failed to load ... <url>".
    */
   allow(pattern: RegExp): void;
+  /** Watches a context the test opens itself too (`pageAs` does this for its own). */
+  watch(context: BrowserContext): Promise<void>;
   /** What the test allowed so far; contexts the test opens itself share it. */
   readonly allowed: readonly RegExp[];
   /**
@@ -729,6 +731,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await use({
         allow: (pattern) => allowed.push(pattern),
         allowed,
+        watch: (other) => guard.watch(other),
         drain: () => guard.drain(),
         styleNotices: () => guard.styleNotices(),
       });

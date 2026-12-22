@@ -163,6 +163,9 @@ jobs:
         working-directory: ui
         env:
           WIDTHS: ${{ inputs.widths }}
+          # The report names the pages it has no result of.
+          KALZIT_SWEEP_BROWSER: ${{ inputs.browser }}
+          KALZIT_SWEEP_PAGES: ${{ inputs.pages }}
           KALZIT_SWEEP_EXPECT_GUARDS: ${{ inputs.guards }}
           KALZIT_SWEEP_EXPECT_WALKS: >-
             role-viewer role-editor loading-en loading-de empty-en empty-de refused-en refused-de

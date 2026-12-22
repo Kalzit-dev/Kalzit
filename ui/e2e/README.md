@@ -191,27 +191,41 @@ node e2e/tools/glitch-sweep-report.mjs <ci-folder>/glitch-sweep \
 ## The UI sweep on GitHub
 
 `.github/workflows/ui-sweep.yml` is the complete look over the UI before a release, started by
-hand (`gh workflow run ui-sweep.yml --ref <branch>`, about an hour). It needs no secrets, writes
-nothing and gates nothing: a finding fails no job, only something that could not be looked at does.
+hand (`gh workflow run ui-sweep.yml --ref <branch>`, one to two hours). It needs no secrets, writes
+nothing and gates nothing, and a finding fails no job.
+
+**Green means that everything below was looked at.** Each browser's report job fails, and names it
+under "Not looked at" at the top of `summary.md`, on: a page without a result; one that did not open
+twice (each gets a second look; the report says what it waited for), ended at another address or
+showed an error page instead; a check that did not run; a named state or a menu that did not open;
+a route of the router nobody reached. What an engine cannot do is in `support/sweep-limits.ts` with
+its reason and printed below that list; it may only shrink, and an entry that no longer holds fails
+the report too. Menus that are switched off, or lie under a page's own dialog, are listed there as
+well: nobody can open them.
 
 - **Pages** (`npm run e2e:sweep`, `sweep/ui.sweep.ts`): every page in German and English, light
   and dark, at 360 (phone context), 1024, 1280 and 3440 px (`KALZIT_SWEEP_WIDTHS`), with a
-  picture, the checks of `support/audit.ts`, axe and the text rules. `sweep/more-pages.ts` adds the
-  addresses only the sweep opens, so the visual suite and the known lists keep their pages.
+  picture (up to 6000 px high; the checks read the whole page), the checks of `support/audit.ts`,
+  axe and the text rules. `sweep/more-pages.ts` adds what only the sweep opens, so the visual suite
+  and the known lists keep their pages: the starts of the settings, one organization, the pages for
+  members who manage nothing (opened as such a member) and every page of the handbook. The routes
+  are read from every file that declares one (`support/routes.ts`).
 - **Text rules** (`support/text-rules.ts`, unit tests next to it): message keys and `{placeholders}`
   on the screen, `undefined`, `null`, `NaN`, `Invalid Date`, `[object Object]`, wrong number forms
   ("1 rows"), texts of the other language, raw codes (`pending_approval`) and server errors. They
   read visible text, `aria-label`, `title`, `placeholder` and `alt`; in code only broken values
   count. `sweep/allow-texts.ts` holds what is right as it is, one reason per entry.
-- **Roles and answers** (`sweep/answers.sweep.ts`): every address at 1280 px as a viewer and an
-  editor, and as the owner with the server's answers held back, empty, refused (403) and failing
-  (500), in both languages: blank pages, missing headings, endless waiting, a failure nobody says,
-  the server's own words, uncaught errors.
+- **Roles and answers** (`sweep/answers.sweep.ts`): every address at 1280 px, of the handbook the
+  overview, as a viewer and an editor (English, without the pages before sign-in), and as the owner
+  with the server's answers held back, empty, refused (403) and failing (500), in both languages:
+  blank pages, missing headings, endless waiting, a failure nobody says, the server's own words,
+  uncaught errors.
 - **Page guards**: `glitch-rules`, `frames`, `focus-rings` and `layout-rules` in both languages,
-  writing down what they would fail on and opening up to 40 menus per page
-  (`support/sweep-mode.ts`). `KALZIT_SWEEP_REPORT` works on CI in this workflow only, so no gate
-  can lose a failure to it. The known lists hold the English pages: in German everything is new.
-
+  writing down what they would fail on. The first three walk every page of the sweep, and
+  `glitch-rules` opens every menu, with the keyboard where a click does not reach it
+  (`support/sweep-mode.ts`); `layout-rules` has its list of main pages. `KALZIT_SWEEP_REPORT`
+  works on CI in this workflow only, so no gate can lose a failure to it. The known lists hold the
+  English pages: in German everything is new.
 - **Browsers** (`-f browser=chromium|firefox|webkit`, all three by default): each in jobs and a
   report of its own (`ui-sweep-browser.yml`), so a slow one holds up no other. Firefox and WebKit
   look at the same pages, roles and answers and run the guards in English; they keep a picture only
@@ -220,7 +234,8 @@ nothing and gates nothing: a finding fails no job, only something that could not
   so is axe in Firefox, whose page process it crashes.
   `engines.md` in the artifact `ui-sweep-engines` holds what only one of them shows.
 
-The run's summary has the counts and the grouped findings; the artifact `ui-sweep-report-<browser>` holds
+The run's summary has the counts and the grouped findings, what the guards' pages wrote to the
+console and the sentinels' findings nobody knows yet; the artifact `ui-sweep-report-<browser>` holds
 `report.html` with the pictures, `report.md`, `summary.md`, the guards' files and the glitch
 sentinels per part (`sentinels-<part>/`).
 

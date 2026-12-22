@@ -59,6 +59,11 @@ export const ALLOWED_TEXTS: readonly AllowedText[] = [
     page: /map/,
     reason: "the address pattern of map tiles is written with {z}/{x}/{y}",
   },
+  ...(["raw-key", "placeholder", "bad-value", "raw-code", "server-error"] as const).map((rule) => ({
+    rule,
+    selector: "#hb-article",
+    reason: "a handbook article explains settings, codes, placeholders and values by their names",
+  })),
 ];
 
 /**
@@ -80,5 +85,7 @@ export const SEEDED_NAMES: readonly string[] = [
   "Tempo Produktion",
   "Anfragen im Checkout",
   "Aus Dateien",
+  "Rita Reader",
+  "Lena Lang",
   "Übersicht",
 ];

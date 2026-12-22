@@ -18,9 +18,11 @@ const COMPARE = process.env.KALZIT_SWEEP_COMPARE ?? "";
 
 /**
  * The last job per engine of the UI sweep: one report over the pages, the page guards and the walks as other
- * people and under other answers. Findings fail nothing; a part that brought no results does.
+ * people and under other answers. Findings fail nothing; what was not looked at does: a part or a
+ * page without a result, a page that did not open, a check that did not run, a state or a menu
+ * that did not open. What an engine cannot do is on the list of support/sweep-limits.ts.
  */
-test("every part of the sweep brought its results", () => {
+test("everything was looked at", () => {
   test.skip(COMPARE !== "", "comparing engines");
   process.stdout.write(`${writeReport(Date.now())}\n`);
   const { markdown, missing } = sweepSummary({
@@ -30,7 +32,7 @@ test("every part of the sweep brought its results", () => {
   });
   writeFileSync(join(SWEEP_DIR, "summary.md"), markdown);
   tell(markdown);
-  expect(missing).toEqual([]);
+  expect(missing, "not looked at (the top of summary.md)").toEqual([]);
 });
 
 /** What Firefox and WebKit show and Chromium does not, once their sweeps are done. */

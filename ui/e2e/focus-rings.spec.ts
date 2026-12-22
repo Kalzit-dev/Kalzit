@@ -9,7 +9,9 @@ import {
 } from "./support/frame-rules";
 import { guardVerdict, openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
+import { REPORTING } from "./support/sweep-mode";
 import { expect, test } from "./support/test";
+import { GUARD_PAGES } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -33,8 +35,8 @@ const SMOKE = new Set(["general settings", "account", "home", "dashboard"]);
 
 /** Tab stops per page and width: enough for the header, the navigation and the first content. */
 const MAX_TABS = 80;
-/** Elements focused one by one per page and width. */
-const MAX_FOCUS = 400;
+/** Elements focused one by one per page and width; the UI sweep reaches all of them. */
+const MAX_FOCUS = REPORTING ? 10_000 : 400;
 /** Entries of the current page clicked per page and width (sidebar, section list, tabs). */
 const MAX_CURRENT = 4;
 /** How long a click on such an entry may wait for it to take clicks. */
@@ -122,7 +124,7 @@ async function viaFocus(page: Page): Promise<MeasuredRing[]> {
   return page.evaluate(measureFocusRings, { focus: FOCUSABLE, max: MAX_FOCUS });
 }
 
-for (const one of SWEEP_PAGES) {
+for (const one of GUARD_PAGES) {
   const tag = SMOKE.has(one.name) ? " @smoke" : "";
   test(`${one.name}: focus rings whole at ${RING_WIDTHS.join(", ")} px${tag}`, async ({
     page,

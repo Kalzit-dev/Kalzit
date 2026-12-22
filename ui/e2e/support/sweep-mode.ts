@@ -5,7 +5,7 @@ import type { Language } from "./i18n";
  * frames, focus-rings, layout-rules) once more in a language of its choice and as a report:
  *
  * - `KALZIT_SWEEP_REPORT=<folder>`: a violation is written into the folder instead of failing its
- *   test, and more menus are opened per page.
+ *   test, every page of the sweep is walked and every menu opened.
  * - `KALZIT_SWEEP_LANGUAGE=de`: the guard pages are opened in German (the known lists hold the
  *   English pages, so this needs the report).
  * - `KALZIT_SWEEP_BROWSER=firefox|webkit`: the sweep and, with the report, the guards look with

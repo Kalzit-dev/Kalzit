@@ -902,11 +902,13 @@ function auditInPage(input: AuditInput & { phase: "layout" | "focus" }): RawFind
       ) {
         continue;
       }
-      // The ring may sit on the control, on a frame around it or on the tile of a hidden input.
+      // The ring may sit on the control, on a frame around it, on the tile of a hidden input or
+      // on the row the control stands for (the dashboard list rings the whole row).
       const around = [
         element,
         element.parentElement,
         element.parentElement?.parentElement,
+        element.closest("tr, li"),
         element.nextElementSibling,
         ...(isChoice(element) ? [...(element.labels ?? [])] : []),
       ].filter((e): e is Element => e !== null && e !== undefined);

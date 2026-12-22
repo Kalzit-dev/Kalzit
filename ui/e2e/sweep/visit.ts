@@ -1,6 +1,9 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import { join } from "node:path";
+import type { BrowserContext, Page, Request } from "@playwright/test";
 import type { Finding } from "../support/audit";
+import { catalogs, type Language } from "../support/i18n";
 import { SWEEP_MODE } from "../support/sweep-mode";
+import { type PageResult, SWEEP_DIR, type Unseen } from "./report";
 
 /** What the sweep's walks (ui.sweep.ts, answers.sweep.ts) share on a page. */
 
@@ -32,12 +35,15 @@ export async function settle(page: Page): Promise<void> {
 /** The longest one page may take; a page that hangs costs its own look, not the walk's. */
 export const PAGE_LIMIT_MS = 60_000;
 
+/** The limit of `within` was reached. */
+class TooLate extends Error {}
+
 /** What `work` answers, or an error after the limit: a hanging page answers no question. */
 export async function within<T>(limitMs: number, work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`the page did not answer within ${limitMs / 1000} s`)),
+      () => reject(new TooLate(`the page did not answer within ${limitMs / 1000} s`)),
       limitMs,
     );
   });
@@ -55,6 +61,122 @@ export async function closePages(context: BrowserContext): Promise<void> {
   }
 }
 
+/** Requests named when a page hangs; more of them say nothing new. */
+const MAX_NAMED = 8;
+/** How long a hanging page may take to say what it waits for. */
+const DESCRIBE_MS = 3_000;
+
+const seconds = (from: number) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
+
+interface OpenRequest {
+  page: Page | null;
+  at: number;
+  /** When the answer's headers came; its body may still be under way. */
+  answered?: number;
+}
+
+/**
+ * What a context's pages asked for and got no end of, so a page that hangs can say whether it
+ * waits for the server, for the browser or for nothing at all.
+ */
+export class RequestLog {
+  private readonly open = new Map<Request, OpenRequest>();
+
+  constructor(context: BrowserContext) {
+    context.on("request", (request) => {
+      let page: Page | null = null;
+      try {
+        page = request.frame().page();
+      } catch {
+        // A navigation's request has no frame before it is answered; a worker's never has one.
+      }
+      this.open.set(request, { page, at: Date.now() });
+    });
+    context.on("response", (response) => {
+      const one = this.open.get(response.request());
+      if (one !== undefined) one.answered = Date.now();
+    });
+    context.on("requestfinished", (request) => void this.open.delete(request));
+    context.on("requestfailed", (request) => void this.open.delete(request));
+  }
+
+  /** The requests without an end, of this page or (`closed`) of pages that are gone. */
+  private named(wanted: (one: OpenRequest) => boolean): string {
+    const list = [...this.open].filter(([, one]) => wanted(one));
+    if (list.length === 0) return "none";
+    const names = list.slice(0, MAX_NAMED).map(([request, one]) => {
+      const { pathname, search } = new URL(request.url());
+      const state = one.answered === undefined ? "no answer" : "answered, body not at its end";
+      return `${request.method()} ${pathname}${search.slice(0, 60)} (${request.resourceType()}, ${state}, asked ${seconds(one.at)} ago)`;
+    });
+    const more = list.length - names.length;
+    return `${names.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
+  }
+
+  describe(page: Page): string {
+    // Playwright hears no end of a request whose page was closed under it.
+    const gone = (one: OpenRequest) => one.page?.isClosed() === true;
+    const own = (one: OpenRequest) => one.page === page || one.page === null;
+    return `open requests: ${this.named((one) => own(one) && !gone(one))}; open when earlier pages were closed: ${this.named(gone)}`;
+  }
+}
+
+/** What happened on one page, for the case that it hangs. */
+export class PageLog {
+  private readonly started = Date.now();
+  private readonly events: string[] = [];
+
+  constructor(
+    private readonly page: Page,
+    private readonly requests: RequestLog,
+  ) {
+    const note = (what: string) => this.events.push(`${what} after ${seconds(this.started)}`);
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) note(`at ${new URL(frame.url(), "about:blank").pathname}`);
+    });
+    page.on("domcontentloaded", () => note("document read"));
+    page.on("load", () => note("loaded"));
+    page.on("crash", () => note("crashed"));
+    page.on("close", () => note("closed"));
+  }
+
+  /** The page as it stands, when it still draws; answers whether there is a picture. */
+  shoot(path: string): Promise<boolean> {
+    const taken = this.page.screenshot({ path, type: "jpeg", quality: 60, timeout: DESCRIBE_MS });
+    return within(2 * DESCRIBE_MS, taken).then(
+      () => true,
+      () => false,
+    );
+  }
+
+  async describe(): Promise<string> {
+    const inside = await within(
+      DESCRIBE_MS,
+      this.page.evaluate(() => {
+        const done = new Set(performance.getEntriesByType("resource").map((one) => one.name));
+        const parts = document.querySelectorAll<HTMLElement>(
+          "script[src], link[rel~='stylesheet'], link[rel='modulepreload'], img[src], iframe[src]",
+        );
+        const waiting = [...parts].flatMap((part) => {
+          const url = part.getAttribute("src") ?? part.getAttribute("href") ?? "";
+          const complete =
+            part instanceof HTMLImageElement
+              ? part.complete
+              : done.has(new URL(url, document.baseURI).href);
+          return complete ? [] : [`${part.tagName.toLowerCase()} ${url.slice(0, 100)}`];
+        });
+        const heading = document.querySelector("h1")?.textContent ?? "";
+        return `document ${document.readyState}, heading "${heading}", parts without a loaded entry: ${waiting.slice(0, 8).join(", ") || "none"}`;
+      }),
+    ).catch(() => `the page's scripts did not answer within ${DESCRIBE_MS / 1000} s`);
+    const events = this.events.length === 0 ? "nothing happened" : this.events.join(", ");
+    return `${events}; ${inside}; ${this.requests.describe(this.page)}`;
+  }
+}
+
+const messageOf = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+
 /** A page that did not open or a check that did not run. */
 export const problem = (kind: string, error: unknown): Finding => ({
   check: "open",
@@ -62,8 +184,79 @@ export const problem = (kind: string, error: unknown): Finding => ({
   element: "",
   label: "",
   kind,
-  detail: (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "",
+  detail: messageOf(error),
 });
+
+/** What was not looked at, for the report's list, which fails the sweep. */
+export const unseen = (what: string, reason: unknown): Unseen => ({
+  what,
+  reason: messageOf(reason),
+});
+
+/** The titles the app's pages for "not there", "not allowed" and "did not work" carry. */
+const ERROR_TITLES =
+  /^errorPage\.(?:updated\.)?title$|(?:^|\.)(?:forbidden|notFound|off|orgUnavailable|stale)\.title$|\.(?:notFound|gone|newForbidden)$|^apps\.unavailable$|^plugins\.details\.missing$|^sharing\.viewer\.unavailable$/;
+
+const errorTitles = (language: Language): ReadonlySet<string> =>
+  new Set(
+    Object.entries(catalogs[language])
+      .filter(([key, text]) => ERROR_TITLES.test(key) && !text.includes("{"))
+      .map(([, text]) => text),
+  );
+const TITLES = { de: errorTitles("de"), en: errorTitles("en") };
+
+/** The error page that stands where the page should be; `undefined` when the page is there. */
+export async function errorShown(page: Page, language: Language): Promise<string | undefined> {
+  const titles = await page
+    .locator("h1, .empty-state__title")
+    .filter({ visible: true })
+    .allTextContents();
+  return titles.map((title) => title.trim()).find((title) => TITLES[language].has(title));
+}
+
+/** A page that hung or failed on the way: what it waited for, and what it then showed. */
+export async function notOpened(
+  error: unknown,
+  step: string,
+  log: PageLog | undefined,
+  { shot, ...known }: Omit<PageResult, "findings" | "unseen" | "shot"> & { shot: string },
+): Promise<PageResult> {
+  const kind = `the page ${error instanceof TooLate ? "hung" : "failed"} while ${step}`;
+  const why = `${messageOf(error)}: ${log === undefined ? "no tab" : await log.describe()}`;
+  const taken = await log?.shoot(join(SWEEP_DIR, shot));
+  return {
+    ...known,
+    ...(taken === true ? { shot } : {}),
+    findings: [problem(kind, why)],
+    unseen: [unseen(kind, why)],
+  };
+}
+
+/**
+ * Looks at a page, and once more when it hung or did not open: told either way, but only a page
+ * that did not open twice was not looked at.
+ */
+export async function lookTwice(
+  look: () => Promise<PageResult>,
+  hung: (error: unknown) => Promise<PageResult>,
+  clear: () => Promise<void>,
+): Promise<PageResult> {
+  const once = async (): Promise<{ result: PageResult; opened: boolean }> => {
+    try {
+      return { result: await look(), opened: true };
+    } catch (error) {
+      return { result: await hung(error), opened: false };
+    }
+  };
+  const { result, opened } = await once();
+  if (opened) return result;
+  await clear();
+  const second = await once();
+  for (const one of result.findings) {
+    second.result.findings.push({ ...one, severity: "off", kind: `${one.kind}, at first` });
+  }
+  return second.result;
+}
 
 /** A line the page wrote to the console. */
 export const consoleFinding = (line: string): Finding => ({

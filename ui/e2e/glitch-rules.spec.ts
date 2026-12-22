@@ -42,6 +42,7 @@ import {
 import { readRouteSeed } from "./support/routeSeed";
 import { REPORTING, SWEEP_MODE } from "./support/sweep-mode";
 import { expect, NOT_OPENED_ATTACHMENT, test } from "./support/test";
+import { GUARD_PAGES } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -72,8 +73,9 @@ import { SWEEP_PAGES } from "./sweep/pages";
  * A menu or dialog that did not open, or was left out over the limit of MAX_TRIGGERS, is named with
  * its reason in the run's glitch report ("Not opened" in glitches.md; support/glitch-reporter.ts).
  * A named state has to open at every width it declares. The UI sweep (support/sweep-mode.ts)
- * writes the findings down instead of failing, opens up to MAX_TRIGGERS_SWEEP triggers and can
- * walk the pages in German.
+ * writes the findings down instead of failing, walks the pages of its own too (GUARD_PAGES), can
+ * do so in German, and opens every trigger, with the keyboard or on a page opened anew when it
+ * has to; its report fails on what still did not open.
  */
 
 const LIST = "glitch-rules.known.json";
@@ -92,13 +94,12 @@ const SWEEP_DIR = process.env.KALZIT_GLITCH_SWEEP ?? "";
 const SMOKE = new Set(["home", "dashboard", "general settings", "account"]);
 /** The widths at which every menu, picker and popover of a page is opened. */
 const TRIGGER_WIDTHS: readonly number[] = [360, 1280];
-/** Triggers opened per page and width; the UI sweep opens (nearly) all of them. */
-const MAX_TRIGGERS_SWEEP = 40;
-const MAX_TRIGGERS = REPORTING ? MAX_TRIGGERS_SWEEP : 6;
+/** Triggers opened per page and width; the UI sweep opens all of them. */
+const MAX_TRIGGERS = REPORTING ? Number.POSITIVE_INFINITY : 6;
 /** A page's or state's time: longer in the sweep, which opens more. */
-const TEST_MS = (REPORTING ? 30 : 10) * 60_000;
+const TEST_MS = (REPORTING ? 45 : 10) * 60_000;
 /** Elements focused one by one for the rings, per state. */
-const MAX_FIELD_RINGS = 300;
+const MAX_FIELD_RINGS = REPORTING ? 10_000 : 300;
 /**
  * How long a dialog may take to show after its button (Share loads its code on the first open,
  * about 300 ms). A trigger that tells nothing about being open (`aria-haspopup="dialog"` without
@@ -267,8 +268,9 @@ class Sweep {
   constructor(readonly name: string) {}
 
   /** Notes what did not open, once per width and reason. */
-  missed(width: number, what: string, reason: string): void {
-    this.notOpened.push({ page: this.name, width, what, reason });
+  missed(width: number, what: string, reason: string, blocked = false): void {
+    const one = { page: this.name, width, what, reason };
+    this.notOpened.push(blocked ? { ...one, blocked } : one);
   }
 
   async check(page: Page, width: number, theme: GlitchTheme, state: string): Promise<void> {
@@ -350,7 +352,7 @@ function readTriggers(args: {
   const nameOf = (element: Element) => {
     const labelledBy = (element.getAttribute("aria-labelledby") ?? "")
       .split(/\s+/)
-      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .map((id) => (id === "" ? "" : (document.getElementById(id)?.textContent ?? "")))
       .join(" ");
     return (
       element.getAttribute("aria-label") ??
@@ -478,6 +480,115 @@ async function openTrigger(
   return { opened: true, reason: closed ? "it still says it is closed after the click" : "" };
 }
 
+/** What an open trigger looks like: the ones TRIGGER leaves out because they are open already. */
+const OPENED = 'button[aria-expanded="true"]:not([disabled])';
+
+/** Why nobody can press the marked trigger; "" when somebody can. Runs in the page. */
+function whyBlocked(element: Element): string {
+  if (element.matches(":disabled, [aria-disabled='true']")) return "it is switched off here";
+  const modals = Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']"));
+  return modals.some((one) => !one.contains(element)) ? "the page's open dialog covers it" : "";
+}
+
+/** What lies over the middle of the marked trigger, for the report. Runs in the page. */
+function whatCovers(element: Element): string {
+  const box = element.getBoundingClientRect();
+  const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  if (top === null) return "it lies outside the window";
+  if (element.contains(top)) return "nothing covers it";
+  return `${top.tagName.toLowerCase()}.${Array.from(top.classList).join(".")} covers it`;
+}
+
+interface Outcome {
+  opened: boolean;
+  reason: string;
+  /** Nobody could open it as the page stands. */
+  blocked: boolean;
+}
+
+/**
+ * Opens a trigger in the UI sweep, where each has to open: one that is open already is checked
+ * as it is, one that went with a trigger before it is looked for on the page opened anew
+ * (`again`), and one that takes no click is pressed with the keyboard. It is scrolled to before
+ * the click, as a person does: a list closes when the page scrolls, and the scroll of the click
+ * itself was told to the page after it had opened.
+ */
+async function openInSweep(
+  page: Page,
+  scope: string,
+  wanted: TriggerKey,
+  again: () => Promise<void>,
+): Promise<Outcome> {
+  const none = (reason: string, blocked = false): Outcome => ({ opened: false, reason, blocked });
+  const done: Outcome = { opened: true, reason: "", blocked: false };
+  const has = async (selector: string) =>
+    (await page.evaluate(readTriggers, { scope, selector, mark: wanted.key })).some(
+      (one) => one.key === wanted.key,
+    );
+  if (!(await has(TRIGGER))) {
+    if (await has(OPENED)) return done;
+    await again();
+    await settle(page);
+    if (!(await has(TRIGGER))) {
+      return (await has(OPENED)) ? done : none("it is gone, also on the page opened anew");
+    }
+  }
+  const trigger = page.locator("[data-glitch-trigger]");
+  const blocked = await trigger.evaluate(whyBlocked);
+  if (blocked !== "") return none(blocked, true);
+  const url = page.url();
+  const opensDialog =
+    (await trigger.getAttribute("aria-haspopup")) === "dialog" &&
+    (await trigger.getAttribute("aria-expanded")) === null;
+  const dialogs = page.locator(".dialog-backdrop");
+  const before = await dialogs.count();
+  /** Whether it opened after the press just made. */
+  const opened = async (): Promise<boolean> => {
+    if (opensDialog) {
+      const dialog = dialogs.nth(before);
+      return dialog.waitFor({ state: "visible", timeout: DIALOG_OPEN_MS }).then(
+        () => true,
+        () => false,
+      );
+    }
+    await settle(page);
+    // A trigger that is gone, or says nothing about being open, did what it does.
+    return page.evaluate(
+      () =>
+        document.querySelector("[data-glitch-trigger]")?.getAttribute("aria-expanded") !== "false",
+    );
+  };
+  const tried: string[] = [];
+  for (const press of ["click", "Enter"] as const) {
+    const pressed = await (press === "click"
+      ? trigger
+          .scrollIntoViewIfNeeded({ timeout: 3_000 })
+          .then(() => settle(page))
+          .then(() => trigger.click({ timeout: 3_000 }))
+      : trigger.press("Enter", { timeout: 3_000 })
+    ).then(
+      () => true,
+      () => false,
+    );
+    if (!pressed) {
+      const why = await trigger
+        .evaluate(whatCovers, undefined, { timeout: 1_000 })
+        .catch(() => "it is gone");
+      tried.push(`no ${press} within 3 s: ${why}`);
+      continue;
+    }
+    const isOpen = await opened();
+    if (page.url() !== url) {
+      await again();
+      await settle(page);
+      return none("it led to another address");
+    }
+    if (isOpen) return done;
+    tried.push(`closed after ${press}`);
+  }
+  return none(tried.join("; "));
+}
+
 /** Closes what a trigger opened: Escape, and a click on what is still expanded. */
 async function closeTrigger(page: Page, scope: string, url: string): Promise<void> {
   await page.keyboard.press("Escape");
@@ -508,8 +619,13 @@ async function sweepState(
   sweep: Sweep,
   widths: readonly number[],
   triggerScope: string | null,
-  reopen?: (width: number) => Promise<boolean>,
+  options: {
+    reopen?: (width: number) => Promise<boolean>;
+    /** Opens the page anew, for a trigger that went with the one before it (UI sweep). */
+    again?: () => Promise<void>;
+  },
 ): Promise<void> {
+  const { reopen, again } = options;
   for (const width of widths) {
     await page.setViewportSize({ width, height: heightAt(width) });
     if (reopen !== undefined && !(await reopen(width))) continue;
@@ -524,8 +640,11 @@ async function sweepState(
       sweep.missed(width, nameOfTrigger(one), `over the limit of ${MAX_TRIGGERS} per page`);
     }
     for (const wanted of triggers.open) {
-      const { opened, reason } = await openTrigger(page, triggerScope, wanted);
-      if (reason !== "") sweep.missed(width, nameOfTrigger(wanted), reason);
+      const { opened, reason, blocked } =
+        REPORTING && again !== undefined
+          ? await openInSweep(page, triggerScope, wanted, again)
+          : { ...(await openTrigger(page, triggerScope, wanted)), blocked: false };
+      if (reason !== "") sweep.missed(width, nameOfTrigger(wanted), reason, blocked);
       if (!opened) continue;
       for (const theme of GLITCH_THEMES) {
         await sweep.check(page, width, theme, `opened "${nameOfTrigger(wanted)}"`);
@@ -586,14 +705,14 @@ for (const device of DEVICES) {
     });
     const at = `${device.widths.join(", ")} px`;
 
-    for (const one of SWEEP_PAGES) {
+    for (const one of GUARD_PAGES) {
       const tag = SMOKE.has(one.name) ? " @smoke" : "";
       test(`${one.name}: no glitches at ${at}, light and dark @glitch${tag}`, async ({
         page,
         browser,
       }) => {
         test.setTimeout(TEST_MS);
-        const { opened, close } = await openSweepPage(page, browser, one, device.openAt, {
+        const { opened, close, again } = await openSweepPage(page, browser, one, device.openAt, {
           height:
             PHONE_WIDTHS.includes(device.openAt) && device.context.hasTouch
               ? phoneHeight(device.openAt)
@@ -602,7 +721,8 @@ for (const device of DEVICES) {
         });
         const sweep = new Sweep(one.name);
         try {
-          await sweepState(opened, sweep, device.widths, one.name === "home" ? "body" : "main");
+          const scope = one.name === "home" ? "body" : "main";
+          await sweepState(opened, sweep, device.widths, scope, { again });
         } finally {
           await close();
         }
@@ -635,7 +755,7 @@ for (const device of DEVICES) {
         await signInGuard(page);
         const world = readRouteSeed().world;
         const sweep = new Sweep(state.name);
-        await sweepState(page, sweep, widths, null, async (width) => {
+        const reopen = async (width: number) => {
           try {
             await state.open(page, world, SWEEP_MODE.language);
             return true;
@@ -644,7 +764,8 @@ for (const device of DEVICES) {
             sweep.missed(width, `state "${state.name}"`, text.slice(0, 400));
             return false;
           }
-        });
+        };
+        await sweepState(page, sweep, widths, null, { reopen });
         if (!REPORTING) {
           expect(sweep.notOpened, `${state.name} did not open at a width it declares`).toEqual([]);
         }

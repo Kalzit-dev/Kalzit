@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
-import type { SweepPage } from "../sweep/pages";
+import type { FullPage, MoreExtras } from "../sweep/more-pages";
 import { baseUrl, OWNER } from "./api";
 import { fixGuardClock } from "./guard-clock";
 import type { Known, Seen } from "./layout-rules";
@@ -35,6 +35,8 @@ export interface NotOpened {
   /** The state's or the trigger's name. */
   what: string;
   reason: string;
+  /** Nobody could open it: it is switched off, or the page's own dialog lies over it. */
+  blocked?: boolean;
 }
 
 /** What a guard found on one page, for `guardVerdict`. */
@@ -82,16 +84,18 @@ export function guardVerdict(result: GuardResult): void {
  * Opens a sweep page at the given width (and height, 900 px unless given), signed in as the owner
  * (`signInGuard`), or in a context of its own for the pages before sign-in, made with `context`
  * (the phone context of the test's own page). Returns the page and a function that closes what
- * it opened.
+ * it opened, and one that opens the page anew.
  */
 export async function openSweepPage(
   page: Page,
   browser: Browser,
-  one: SweepPage,
+  one: FullPage,
   width: number,
   options: { height?: number; context?: BrowserContextOptions } = {},
-): Promise<{ opened: Page; close: () => Promise<void> }> {
-  const { world, extras } = readRouteSeed();
+): Promise<{ opened: Page; close: () => Promise<void>; again: () => Promise<void> }> {
+  const { world, extras: seeded } = readRouteSeed();
+  // The pages that need more than every seed has are opened in the sweep alone, which seeds it.
+  const extras = seeded as MoreExtras;
   const height = options.height ?? 900;
   let opened = page;
   let close = async () => {};
@@ -108,12 +112,20 @@ export async function openSweepPage(
     close = () => context.close();
   } else {
     await page.setViewportSize({ width, height });
-    await signInGuard(page);
+    if (one.as === "reader") {
+      const { email, password } = extras.readers[SWEEP_MODE.language];
+      await signIn(page, email, password, SWEEP_MODE.language);
+    } else {
+      await signInGuard(page);
+    }
   }
   await one.prepare?.(opened, world);
-  await opened.goto(one.path(world, extras));
-  await one.ready(opened, world, SWEEP_MODE.language);
-  return { opened, close };
+  const again = async () => {
+    await opened.goto(one.path(world, extras));
+    await one.ready(opened, world, SWEEP_MODE.language);
+  };
+  await again();
+  return { opened, close, again };
 }
 
 export const SETTLE_NETWORK_MS = 2_000;

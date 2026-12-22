@@ -2,10 +2,12 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Check, Finding, Severity } from "../support/audit";
+import { GLITCH_STATES } from "../support/glitch-states";
 import type { NotOpenedState } from "../support/glitches";
-import type { Known, Seen } from "../support/layout-rules";
+import { type Known, PHONE_WIDTHS, type Seen } from "../support/layout-rules";
 import { appRoutes, matchesRoute } from "../support/routes";
-import { UNVISITED_ROUTES } from "./pages";
+import { limitsOf } from "../support/sweep-limits";
+import { ALL_PAGES, asked, HANDBOOK, pagesByAddress } from "./more-pages";
 
 /** Where the sweep writes: results per run, the screenshots and the report. */
 export const SWEEP_DIR = resolve(
@@ -24,6 +26,12 @@ export interface Variant {
 
 export const variantName = (v: Variant) => `${v.theme}-${v.language}-${v.width}`;
 
+/** Something the sweep should have looked at and did not. */
+export interface Unseen {
+  what: string;
+  reason: string;
+}
+
 export interface PageResult {
   page: string;
   /** The address the page was opened at and the one it ended on, without the server. */
@@ -31,6 +39,10 @@ export interface PageResult {
   url: string;
   /** The screenshot, relative to the report. */
   shot?: string;
+  /** The picture ends before the page does; the checks read the whole page. */
+  cut?: boolean;
+  /** What of the page was not looked at; the report fails on it. */
+  unseen?: Unseen[];
   ms: number;
   findings: Finding[];
 }
@@ -50,11 +62,10 @@ export interface WalkResult {
   pages: PageResult[];
 }
 
-/** Which engine looked, and what it cannot tell (ui.sweep.ts, "says what this engine cannot tell"). */
+/** Which engine looked; what it cannot tell is in support/sweep-limits.ts. */
 export interface EngineFile {
   browser: string;
   version: string;
-  notApplicable: string[];
 }
 
 /** What a page guard wrote down in the sweep (`guardVerdict`, support/guard-pages.ts). */
@@ -62,6 +73,7 @@ interface GuardFile {
   guard: string;
   run: string;
   page: string;
+  widths: number[];
   language: string;
   unexpected: Seen[];
   fixed: Known[];
@@ -227,13 +239,16 @@ const escapeHtml = (text: string) =>
     .replaceAll('"', "&quot;");
 const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ");
 
+/**
+ * The routes that were seen: a page was looked at and ended there, or its address led on to the
+ * page that was. A page that hung, or stood for another one, reaches nothing.
+ */
 function coverage(results: VariantResult[]) {
-  const visited = new Set(results.flatMap((r) => r.pages.flatMap((p) => [p.path, p.url])));
+  const seen = results.flatMap((one) => one.pages).filter((page) => page.unseen === undefined);
+  const visited = [...new Set(seen.flatMap((page) => [page.path, page.url]))];
   const routes = appRoutes().filter((route) => !route.redirectOnly);
   const patterns = [...new Set(routes.map((route) => route.pattern))];
-  const reached = patterns.filter((pattern) =>
-    [...visited].some((url) => matchesRoute(pattern, url)),
-  );
+  const reached = patterns.filter((pattern) => visited.some((url) => matchesRoute(pattern, url)));
   const missed = patterns.filter((pattern) => !reached.includes(pattern));
   return { patterns, reached, missed };
 }
@@ -247,7 +262,7 @@ function markdown(results: VariantResult[], findings: Joined[], wallMs: number):
     "# UI sweep",
     "",
     `${pages.length} pages x ${all.length} variants (${all.join(", ")}), ${results.reduce((n, r) => n + r.pages.length, 0)} page views in ${(wallMs / 60_000).toFixed(1)} min.`,
-    `Routes: ${cover.reached.length} of ${cover.patterns.length} reached${cover.missed.length === 0 ? "" : `; not reached: ${cover.missed.map((m) => `\`${m}\`${UNVISITED_ROUTES[m] === undefined ? "" : ` (${UNVISITED_ROUTES[m]})`}`).join(", ")}`}.`,
+    `Routes: ${cover.reached.length} of ${cover.patterns.length} reached${cover.missed.length === 0 ? "" : `; not reached: ${cover.missed.map((m) => `\`${m}\``).join(", ")}`}.`,
     "",
     "| Check | Broken | Clearly off | Polish | Allowed |",
     "| --- | ---: | ---: | ---: | ---: |",
@@ -429,42 +444,175 @@ function grouped(lines: readonly { text: string; at: string }[]): string[] {
   });
 }
 
-/**
- * The page guards and the walks in one Markdown text, with the sweep's own counts on top, and the
- * parts that were asked for and brought nothing.
- */
-export function sweepSummary(expected: {
+interface Line {
+  text: string;
+  at: string;
+}
+
+/** The parts of a sentinels' report (support/glitch-reporter.ts) the summary shows. */
+interface SentinelFile {
+  findingsByKey: { key: string; known: string | null; tests: string[]; detail: string }[];
+  logged: { test: string; line: string }[];
+}
+
+/** The sentinels' reports, one folder per part of the run. */
+function readSentinels(): { part: string; file: SentinelFile }[] {
+  if (!existsSync(SWEEP_DIR)) return [];
+  return readdirSync(SWEEP_DIR)
+    .filter((name) => name.startsWith("sentinels-"))
+    .flatMap((name) => {
+      const path = join(SWEEP_DIR, name, "glitches.json");
+      if (!existsSync(path)) return [];
+      const file = JSON.parse(readFileSync(path, "utf8")) as SentinelFile;
+      return [{ part: name.slice("sentinels-".length), file }];
+    });
+}
+
+/** A console line without what differs from run to run: ports, ids. */
+const evened = (line: string) =>
+  line
+    .replace(/(?:https?:\/\/|\/)127\.0\.0\.1:\d+/g, "")
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}/g, "<id>")
+    .slice(0, 300);
+
+/** What a run has to have looked at; empty lists for a run by hand. */
+export interface Expected {
   variants: readonly string[];
   guards: readonly string[];
   walks: readonly string[];
-}): { markdown: string; missing: string[] } {
+}
+
+/** The guards that walk the sweep's pages; layout-rules has a list of its own. */
+const PAGE_GUARDS = ["glitch-rules", "frames", "focus-rings"];
+
+/** The pages of the list that `seen` does not hold, one line per part. */
+function absent(part: string, wanted: readonly string[], seen: ReadonlySet<string>): Line[] {
+  return wanted
+    .filter((name) => !seen.has(name))
+    .map((name) => ({ text: `${name}: no result came`, at: part }));
+}
+
+/**
+ * Everything the run should have looked at and did not: parts and pages without a result, pages
+ * that hung or stood for another one, checks that did not run, states and menus that did not
+ * open, and routes nobody reached. Beside it what counts as not applicable: an engine's limit
+ * (support/sweep-limits.ts) and what nobody can open. A limit that was not met is told too.
+ */
+function notSeen(
+  expected: Expected,
+  engine: EngineFile | undefined,
+  results: VariantResult[],
+  guards: GuardFile[],
+  walks: WalkResult[],
+): { missed: Line[]; blocked: Line[] } {
+  const missed: Line[] = [];
+  const names = (pages: readonly { page: string }[]) => new Set(pages.map((one) => one.page));
+  const wanted = ALL_PAGES.map((page) => page.name).filter(asked);
+  for (const name of expected.variants) {
+    const pages = results
+      .filter((one) => variantName(one.variant) === name)
+      .flatMap((one) => one.pages);
+    missed.push(...absent(name, wanted, names(pages)));
+  }
+  for (const name of expected.walks) {
+    const pages = walks.filter((one) => one.run === name).flatMap((one) => one.pages);
+    const people = pagesByAddress().map((one) => one.page);
+    const own = name.startsWith("role-")
+      ? people.filter((page) => page.signedOut !== true)
+      : people;
+    missed.push(...absent(name, own.map((page) => page.name), names(pages)));
+  }
+  for (const name of expected.guards) {
+    const own = guards.filter((one) => `${one.guard}-${one.language}` === name);
+    if (own.length === 0) missed.push({ text: "no page of this guard", at: name });
+    if (own.length === 0 || !PAGE_GUARDS.some((guard) => name.startsWith(guard))) continue;
+    const pages = ALL_PAGES.map((page) => page.name);
+    if (!name.startsWith("glitch-rules")) {
+      missed.push(...absent(name, pages, names(own)));
+      continue;
+    }
+    // On a phone and on a desktop, the pages and the opened states.
+    const states = GLITCH_STATES.map((state) => state.name);
+    for (const device of [PHONE_WIDTHS[0], 1280]) {
+      const seen = names(own.filter((one) => one.widths.some((width) => width === device)));
+      missed.push(...absent(`${name}, ${device} px`, [...pages, ...states], seen));
+    }
+  }
+  const add = (page: PageResult, at: string) => {
+    for (const { what, reason } of page.unseen ?? []) {
+      missed.push({ text: `${page.page}: ${what}: ${reason}`, at });
+    }
+  };
+  for (const one of results) for (const page of one.pages) add(page, variantName(one.variant));
+  for (const one of walks) for (const page of one.pages) add(page, one.run);
+
+  const blocked: Line[] = [];
+  const limits = limitsOf(engine?.browser ?? "").filter((one) => one.notOpened !== undefined);
+  const met = new Set<unknown>();
+  for (const guard of guards) {
+    for (const { page, width, what, reason, blocked: shut } of guard.notOpened) {
+      const at = `${guard.language} ${width}`;
+      const limit = limits.find((one) => one.notOpened?.test(reason));
+      if (limit !== undefined) met.add(limit);
+      else if (shut === true) blocked.push({ text: `${page}: ${what}: ${reason}`, at });
+      else missed.push({ text: `${page}: ${what}: ${reason}`, at });
+    }
+  }
+  if (expected.guards.length > 0) {
+    for (const limit of limits.filter((one) => !met.has(one))) {
+      const text = `the limit "${limit.what}" no longer holds; take it off support/sweep-limits.ts`;
+      missed.push({ text, at: engine?.browser ?? "" });
+    }
+  }
+  if (engine === undefined) missed.push({ text: "engine.json: no result came", at: "answers" });
+  if (expected.variants.length > 0 && wanted.length === ALL_PAGES.length) {
+    for (const pattern of coverage(results).missed) {
+      missed.push({ text: `the route ${pattern}: no page was seen there`, at: "pages" });
+    }
+  }
+  return { missed, blocked };
+}
+
+/**
+ * The page guards and the walks in one Markdown text, with what was not looked at on top (the
+ * lines the report job fails on) and the sweep's own counts.
+ */
+export function sweepSummary(expected: Expected): { markdown: string; missing: string[] } {
   const results = readResults();
   const guards = readFolder<GuardFile>("guards");
   const walks = readFolder<WalkResult>("walks").sort((a, b) => a.run.localeCompare(b.run));
-  const has = {
-    variants: new Set(results.map((one) => variantName(one.variant))),
-    guards: new Set(guards.map((one) => `${one.guard}-${one.language}`)),
-    walks: new Set(walks.map((one) => one.run)),
-  };
-  const missing = (["variants", "guards", "walks"] as const).flatMap((part) =>
-    expected[part].filter((name) => !has[part].has(name)).map((name) => `${part}: ${name}`),
-  );
+  const guardNames = new Set(guards.map((one) => `${one.guard}-${one.language}`));
   const open = join_(results).filter((one) => one.allowed === undefined);
   const count = (severity: Severity) => open.filter((one) => one.severity === severity).length;
   const engineFile = join(SWEEP_DIR, "engine.json");
   const engine = existsSync(engineFile)
     ? (JSON.parse(readFileSync(engineFile, "utf8")) as EngineFile)
     : undefined;
-  if (engine === undefined) {
-    missing.push("engine.json");
-  }
+  const { missed, blocked } = notSeen(expected, engine, results, guards, walks);
+  const missing = grouped(missed);
+  const cut = results.flatMap((one) =>
+    one.pages
+      .filter((page) => page.cut === true)
+      .map((page) => ({ text: page.page.replace(new RegExp(`^${HANDBOOK}.*`), "handbook articles"), at: variantName(one.variant) })),
+  );
   const lines = [
     `# UI sweep: ${engine === undefined ? "unknown engine" : `${engine.browser} ${engine.version}`}`,
     "",
-    ...(engine?.notApplicable ?? []).map((what) => `- Not applicable: ${what}`),
-    ...((engine?.notApplicable ?? []).length === 0 ? [] : [""]),
+    "## Not looked at",
+    "",
+    ...(missing.length === 0
+      ? ["Nothing: every page, state, menu and check below was looked at."]
+      : missing),
+    "",
+    "## Not applicable",
+    "",
+    ...limitsOf(engine?.browser ?? "").map((one) => `- ${one.what}: ${one.reason}`),
+    ...grouped(blocked),
+    "",
+    ...(cut.length === 0
+      ? []
+      : ["Pictures that end before the page does (the checks read all of it):", "", ...grouped(cut), ""]),
     `Pages: ${results.length} variants, ${count("broken")} broken, ${count("off")} clearly off, ${count("polish")} polish (report.html, report.md).`,
-    ...(missing.length === 0 ? [] : ["", `Missing: ${missing.join("; ")}.`]),
     "",
     "| Check | Broken | Clearly off | Polish |",
     "| --- | ---: | ---: | ---: |",
@@ -476,15 +624,15 @@ export function sweepSummary(expected: {
     "",
     "## Page guards",
     "",
-    "| Guard | Pages | Not known | Known and gone | Not opened |",
-    "| --- | ---: | ---: | ---: | ---: |",
+    "| Guard | Pages | Not known | Known and gone |",
+    "| --- | ---: | ---: | ---: |",
   ];
-  for (const name of [...has.guards].sort()) {
+  for (const name of [...guardNames].sort()) {
     const own = guards.filter((one) => `${one.guard}-${one.language}` === name);
-    const sum = (part: "unexpected" | "fixed" | "notOpened") =>
+    const sum = (part: "unexpected" | "fixed") =>
       own.reduce((total, one) => total + one[part].length, 0);
     lines.push(
-      `| ${name} | ${new Set(own.map((one) => one.page)).size} | ${sum("unexpected")} | ${sum("fixed")} | ${sum("notOpened")} |`,
+      `| ${name} | ${new Set(own.map((one) => one.page)).size} | ${sum("unexpected")} | ${sum("fixed")} |`,
     );
   }
   const seen = guards.flatMap((one) =>
@@ -495,15 +643,6 @@ export function sweepSummary(expected: {
   );
   if (seen.length > 0) {
     lines.push("", "### Not known", "", ...grouped(seen));
-  }
-  const missed = guards.flatMap((one) =>
-    one.notOpened.map((item) => ({
-      text: `${item.what}: ${item.reason}`,
-      at: `${item.page} ${one.language} ${item.width}`,
-    })),
-  );
-  if (missed.length > 0) {
-    lines.push("", "### Not opened", "", ...grouped(missed));
   }
   lines.push("", "## Roles and answers", "");
   for (const walk of walks) {
@@ -522,6 +661,27 @@ export function sweepSummary(expected: {
       "",
     );
   }
+  const sentinels = readSentinels();
+  const logged = sentinels.flatMap(({ part, file }) =>
+    file.logged.map((one) => ({ text: evened(one.line), at: `${part}: ${one.test}` })),
+  );
+  const fresh = sentinels.flatMap(({ part, file }) =>
+    file.findingsByKey
+      .filter((one) => one.known === null)
+      .flatMap((one) =>
+        one.tests.map((test) => ({ text: `\`${one.key}\``, at: `${part}: ${test}` })),
+      ),
+  );
+  lines.push(
+    "## Console of the guards",
+    "",
+    ...(logged.length === 0 ? ["Nothing."] : grouped(logged)),
+    "",
+    "## Glitch sentinels, not known",
+    "",
+    ...(fresh.length === 0 ? ["Nothing."] : grouped(fresh)),
+    "",
+  );
   return { markdown: `${lines.join("\n")}\n`, missing };
 }
 

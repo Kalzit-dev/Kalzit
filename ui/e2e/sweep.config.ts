@@ -13,7 +13,8 @@ const DEVICES = {
  * The UI sweep (`npm run e2e:sweep`), run on demand and not part of the test run: every page in
  * light and dark, German and English, at three widths, with the look-and-layout checks of
  * support/audit.ts. It reports and does not gate: a finding fails nothing; only a route the sweep
- * does not know and a check that no longer catches its probe do. The report lands in
+ * does not know and a check that no longer catches its probe do, and in the workflow what was not
+ * looked at (sweep/merge.ts). The report lands in
  * e2e/.output/ui-sweep (report.html, report.md, report.json, shots/). The same global setup as
  * the e2e tests starts the real binary.
  *
@@ -30,7 +31,7 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   workers: Number(process.env.KALZIT_SWEEP_WORKERS ?? 4),
-  timeout: 45 * 60_000,
+  timeout: 75 * 60_000,
   expect: { timeout: 10_000 },
   // The glitch sentinels' findings (support/glitches.ts) next to the sweep's report.
   reporter: [

@@ -616,6 +616,8 @@ export interface NotOpenedState {
   width: number;
   what: string;
   reason: string;
+  /** Nobody could open it: it is switched off, or the page's own dialog lies over it. */
+  blocked?: boolean;
 }
 
 /** The report's list of what was not opened, one line per page, thing and reason; empty for none. */
