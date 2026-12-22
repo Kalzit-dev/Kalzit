@@ -45,8 +45,9 @@ export interface RadioGroupProps<Value extends string> {
 
 /**
  * One of a few choices in a form, each in words: a fieldset without a frame around `Radio`s. It
- * is one tab stop once a radio is chosen, and the arrow keys move and choose. Two to five short values that apply at
- * once are a `SegmentedControl`, a long list is a `Select`, colours are a `SwatchGroup`.
+ * is one tab stop once a radio is chosen, and the arrow keys move and choose. Two to five short
+ * values that apply at once are a `SegmentedControl`, a long list is a `Select`, colours are a
+ * `SwatchGroup`.
  */
 export function RadioGroup<Value extends string>({
   label,
