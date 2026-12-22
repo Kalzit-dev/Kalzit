@@ -354,8 +354,9 @@ pub fn string_queries(
     let mut queries = Vec::new();
     for prefix in ["", "n", "N", "e", "E", "b", "B", "x", "X", "r", "R", "q", "_utf8mb4", "1e", "é"] {
         // A longer word before a string is a character set (MySQL) or a type (PostgreSQL, where the
-        // test creates these two); the other servers know neither.
+        // test creates these two); the other servers know neither. InfluxDB 3 has no `N'...'`.
         let known = match prefix {
+            "n" | "N" => engine != Engine::DataFusion,
             "_utf8mb4" => matches!(engine, Engine::MySql | Engine::Postgres),
             "é" => engine != Engine::DataFusion,
             _ => true,
@@ -396,6 +397,11 @@ pub fn string_queries(
                     if engine == Engine::DataFusion {
                         continue;
                     }
+                    // These take hexadecimal digits in pairs only.
+                    let pairs = matches!(engine, Engine::MySql | Engine::Sqlite);
+                    if before == 'x' && pairs && text.len() % 2 == 1 {
+                        continue;
+                    }
                     None
                 } else {
                     let escapes = matches!(engine, Engine::MySql | Engine::ClickHouse) || before == 'e';
@@ -404,7 +410,11 @@ pub fn string_queries(
                     let mut count = 0;
                     while let Some(c) = inner.next() {
                         if c == quote || (c == '\\' && escapes) {
-                            inner.next();
+                            let escaped = inner.next();
+                            // ClickHouse keeps the backslash where it escapes nothing.
+                            if engine == Engine::ClickHouse && escaped == Some(']') {
+                                count += 1;
+                            }
                         }
                         count += 1;
                     }
