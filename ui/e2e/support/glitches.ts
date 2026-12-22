@@ -115,9 +115,12 @@ export function isReadOnlyPost(url: string): boolean {
   return READ_ONLY_POST.test(path);
 }
 
-/** What the probe in the page records; `doc` and `seq` identify a record across deliveries. */
+/**
+ * What the probe in the page records; `doc` and `seq` identify a record across deliveries.
+ * `moved` says how far each source of a shift went and how its height changed, in px.
+ */
 export type Probe = { doc: string; seq: number; at: number; url: string } & (
-  | { type: "shift"; value: number; sources: string[] }
+  | { type: "shift"; value: number; sources: string[]; moved?: string[] }
   | { type: "frame"; duration: number; blocking: number; script: string }
   | { type: "focus-lost"; from: string; scope: string }
   | { type: "scroll"; target: string; from: number; to: number }
@@ -197,12 +200,13 @@ export function stableText(text: string): string {
 /** Layout shift sessions as CLS counts them, per document. */
 export function shiftSessions(
   shifts: readonly Extract<Probe, { type: "shift" }>[],
-): { doc: string; url: string; value: number; sources: string[] }[] {
+): { doc: string; url: string; value: number; sources: string[]; parts: string[] }[] {
   const sessions: {
     doc: string;
     url: string;
     value: number;
     sources: string[];
+    parts: string[];
     start: number;
     last: number;
   }[] = [];
@@ -218,11 +222,22 @@ export function shiftSessions(
         shift.at - current.last > THRESHOLDS.shiftSessionGapMs ||
         shift.at - current.start > THRESHOLDS.shiftSessionMaxMs
       ) {
-        current = { doc, url: shift.url, value: 0, sources: [], start: shift.at, last: shift.at };
+        current = {
+          doc,
+          url: shift.url,
+          value: 0,
+          sources: [],
+          parts: [],
+          start: shift.at,
+          last: shift.at,
+        };
         sessions.push(current);
       }
       current.value += shift.value;
       current.last = shift.at;
+      current.parts.push(
+        `${shift.value.toFixed(3)} (${(shift.moved ?? shift.sources).slice(0, 3).join(", ")})`,
+      );
       for (const source of shift.sources) {
         if (!current.sources.includes(source)) {
           current.sources.push(source);
@@ -230,7 +245,13 @@ export function shiftSessions(
       }
     }
   }
-  return sessions.map(({ doc, url, value, sources }) => ({ doc, url, value, sources }));
+  return sessions.map(({ doc, url, value, sources, parts }) => ({
+    doc,
+    url,
+    value,
+    sources,
+    parts,
+  }));
 }
 
 /**
@@ -273,7 +294,7 @@ export function findGlitches(probes: readonly Probe[], requests: readonly Reques
       found.push({
         category: "layout-shift",
         key: `layout-shift ${route} ${session.sources[0] ?? "(no source)"}`,
-        detail: `layout shift ${session.value.toFixed(3)} without input; moved: ${session.sources.slice(0, 3).join(", ") || "(not named)"}`,
+        detail: `layout shift ${session.value.toFixed(3)} without input; moved: ${session.sources.slice(0, 3).join(", ") || "(not named)"}; shifts: ${session.parts.slice(0, 6).join("; ")}`,
         url: session.url,
       });
     }
@@ -788,7 +809,11 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
     for (const entry of list.getEntries() as (PerformanceEntry & {
       value: number;
       hadRecentInput: boolean;
-      sources?: { node?: Node | null }[];
+      sources?: {
+        node?: Node | null;
+        previousRect: DOMRectReadOnly;
+        currentRect: DOMRectReadOnly;
+      }[];
     })[]) {
       if (!entry.hadRecentInput && entry.value > 0) {
         emit({
@@ -796,6 +821,10 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
           at: entry.startTime,
           value: entry.value,
           sources: (entry.sources ?? []).map((source) => nameOf(source.node)),
+          moved: (entry.sources ?? []).map(({ node, previousRect: was, currentRect: is }) => {
+            const by = (to: number, from: number) => Math.round(to - from);
+            return `${nameOf(node)} x ${by(is.x, was.x)} y ${by(is.y, was.y)} height ${by(is.height, was.height)}`;
+          }),
         });
       }
     }

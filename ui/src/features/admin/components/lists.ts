@@ -2,6 +2,12 @@ import { type InfiniteData, type QueryKey, useInfiniteQuery } from "@tanstack/re
 import type { ListPage } from "../api";
 
 /**
+ * How long an answer a page asked for ahead of its piece counts as fresh, so the piece that is
+ * mounted with it does not ask again.
+ */
+export const JUST_ASKED_MS = 5_000;
+
+/**
  * A server list read page by page (`Page<T>` with an opaque cursor); "Show more" loads the next
  * page and the items of all loaded pages are shown together.
  */
@@ -11,6 +17,8 @@ export function usePagedList<P extends ListPage<unknown>>(
   enabled = true,
   /** Keeps the last list on screen while a new search loads, instead of a loading line. */
   keepPrevious = false,
+  /** How long the answer counts as fresh for a further reader of the list. */
+  staleTime = 0,
 ) {
   const query = useInfiniteQuery({
     queryKey,
@@ -18,6 +26,7 @@ export function usePagedList<P extends ListPage<unknown>>(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
+    staleTime,
     placeholderData: (previous: InfiniteData<P, string | undefined> | undefined) =>
       keepPrevious ? previous : undefined,
   });

@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { MAIL_AT } from "../../test/fakeMail";
 import type { FakeServer } from "../../test/fakeServer";
 import { pickOption } from "../../test/select";
@@ -30,7 +30,51 @@ function seed(...items: Invitation[]) {
   };
 }
 
+/** Refuses every read of the paths, not only the next one; the reads are counted by path. */
+function refuse(...paths: string[]): Map<string, number> {
+  const asked = new Map(paths.map((path) => [path, 0]));
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input).split("?")[0] ?? "";
+    const count = asked.get(path);
+    if (count === undefined || (init?.method ?? "GET") !== "GET") {
+      return inner(input, init);
+    }
+    asked.set(path, count + 1);
+    return new Response(JSON.stringify({ error: { code: "forbidden", message: "refused" } }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+  return asked;
+}
+
 describe("invitations", () => {
+  it("keeps the members on screen when what stands above them is refused, without asking on", async () => {
+    let asked = new Map<string, number>();
+    const invitations = "/api/orgs/o1/invitations";
+    const requests = "/api/admin/registrations";
+    await openAdmin("/admin/org/members", {
+      isServerAdmin: true,
+      setupServer: () => {
+        asked = refuse(invitations, requests);
+      },
+    });
+    const members = await screen.findByRole("table", { name: "People" });
+    // Each time long enough for many rounds, had the page gone on asking.
+    const rest = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)));
+    await rest();
+    const settled = new Map(asked);
+    await rest();
+    expect(asked).toEqual(settled);
+    expect(members.isConnected).toBe(true);
+    for (const path of [invitations, requests]) {
+      // By the page, and by the list that mounts after the refusal.
+      expect(asked.get(path), path).toBeGreaterThanOrEqual(1);
+      expect(asked.get(path), path).toBeLessThanOrEqual(4);
+    }
+  });
+
   it("invites by mail after checking every address, and lists the open invitations", async () => {
     const { user, server } = await openAdmin("/admin/org/members");
     await user.click(await screen.findByRole("button", { name: "Invite" }));

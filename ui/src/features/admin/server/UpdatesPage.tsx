@@ -337,7 +337,9 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
           />
         </div>
       )}
-      {after}
+      {/* Once the status above was answered (or failed): shown earlier, the settings would be
+          pushed down as it arrives. They stay while it is asked again. */}
+      {status.isFetched || status.failureCount > 0 ? after : null}
       <ConfirmDialog
         confirm={confirm}
         data={data}

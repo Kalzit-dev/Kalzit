@@ -147,7 +147,7 @@ function NotesBody({ release }: { release: Release }) {
   if (notes.data === undefined) {
     return (
       <div className="about-notes__body" aria-busy="true">
-        <Skeleton lines={3} />
+        <Skeleton lines={8} />
       </div>
     );
   }

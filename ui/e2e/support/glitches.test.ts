@@ -103,6 +103,8 @@ describe("layout shifts", () => {
     const found = findGlitches([shift(0, 0.06), shift(100, 0.05)], []);
     expect(found.map((one) => one.category)).toEqual(["layout-shift"]);
     expect(found[0]?.key).toBe("layout-shift /admin/teams/:id main > div.list");
+    // Each shift of the session by itself, so the report tells one jump from several small ones.
+    expect(found[0]?.detail).toContain("shifts: 0.060 (main > div.list); 0.050 (main > div.list)");
   });
 });
 

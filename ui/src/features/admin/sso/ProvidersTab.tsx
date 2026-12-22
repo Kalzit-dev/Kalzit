@@ -36,7 +36,6 @@ type Editing =
   | { mode: "sync"; provider: ProviderSummary }
   | null;
 
-/** The short mark of a provider kind, as on the board ("OI" for OpenID Connect, "LD" for LDAP). */
 /** A provider's address on one line, cut at its column; whole in its title, never translated. */
 function ProviderAddress({ address }: { address: string }) {
   const cut = useEllipsisTitle<HTMLSpanElement>(address);
@@ -52,6 +51,7 @@ function ProviderAddress({ address }: { address: string }) {
   );
 }
 
+/** The short mark of a provider kind, as on the board ("OI" for OpenID Connect, "LD" for LDAP). */
 function kindMark(kind: string): string {
   if (kind === "oidc") return "OI";
   if (kind === "saml") return "SA";
