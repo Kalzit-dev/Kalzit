@@ -1472,6 +1472,8 @@
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
+    /* Its column's width: what is longer is cut or narrows in it. */
+    max-width: 100%;
   }
 
   .ds-cell__line {
