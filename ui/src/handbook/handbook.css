@@ -271,6 +271,11 @@
     vertical-align: baseline;
   }
 
+  /* The way to a place in the app may be longer than a phone's line: it goes on in the next one. */
+  .hb-app__label {
+    white-space: normal;
+  }
+
   .hb-app__note {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
