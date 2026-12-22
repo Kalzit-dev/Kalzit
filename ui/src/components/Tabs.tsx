@@ -38,6 +38,8 @@ export function Tabs<K extends string>({
   value,
   onChange,
   size = "medium",
+  className,
+  panelIdOf,
 }: {
   /** The tab set's name for screen readers. */
   label: string;
@@ -48,6 +50,14 @@ export function Tabs<K extends string>({
   onChange: (key: K) => void;
   /** `small` for a pane's or a dialog's tabs inside a dense area (the lower pane, a drawer). */
   size?: "medium" | "small";
+  /** Further classes for the place it sits in (layout only). */
+  className?: string | undefined;
+  /**
+   * The id of each tab's panel, for panels that all stay mounted and keep their state, each with
+   * `role="tabpanel"` and labelled by its tab (`${idBase}-${key}-tab`). Left out, the tabs share
+   * the one `TabPanel`.
+   */
+  panelIdOf?: ((key: K) => string) | undefined;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const collapsed = useCollapseWhenCut(
@@ -99,7 +109,9 @@ export function Tabs<K extends string>({
   const row = (
     <div
       ref={listRef}
-      className={size === "small" ? "tabs tabs--small" : "tabs"}
+      className={["tabs", size === "small" ? "tabs--small" : null, className ?? null]
+        .filter((part) => part !== null)
+        .join(" ")}
       role="tablist"
       aria-label={label}
       data-collapsed={collapsed ? "" : undefined}
@@ -114,7 +126,7 @@ export function Tabs<K extends string>({
           id={tabId(idBase, tab.key)}
           className="tabs__tab"
           aria-selected={tab.key === value}
-          aria-controls={panelId(idBase)}
+          aria-controls={panelIdOf === undefined ? panelId(idBase) : panelIdOf(tab.key)}
           tabIndex={tab.key === value ? 0 : -1}
           disabled={tab.disabled === true}
           onClick={() => onChange(tab.key)}

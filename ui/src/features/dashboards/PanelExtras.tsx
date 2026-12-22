@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 import { isRecord } from "../../api/client";
+import { Button } from "../../components/Button";
+import { Field, FieldHint } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { isCompleteLink, parseDataLinks } from "../../panels/dataLinks";
@@ -101,9 +103,7 @@ export function PanelExtras({
       {!shows("library") ? null : libraryName === undefined ? (
         onMakeLibrary === undefined ? null : (
           <OptionField label={t("libraryPanels.make")} value={null}>
-            <button type="button" className="button button--secondary" onClick={onMakeLibrary}>
-              {t("libraryPanels.make")}
-            </button>
+            <Button onClick={onMakeLibrary}>{t("libraryPanels.make")}</Button>
           </OptionField>
         )
       ) : (
@@ -112,127 +112,106 @@ export function PanelExtras({
           value={libraryName}
           className="panel-extras__library"
         >
-          <p className="field__hint">{t("libraryPanels.linkedHint", { name: libraryName })}</p>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => onChange((p) => without(p, "libraryPanelId", undefined))}
-          >
+          <FieldHint>{t("libraryPanels.linkedHint", { name: libraryName })}</FieldHint>
+          <Button onClick={() => onChange((p) => without(p, "libraryPanelId", undefined))}>
             {t("libraryPanels.unlink")}
-          </button>
+          </Button>
         </OptionField>
       )}
       {rows.length === 0 || !shows("row") ? null : (
-        <OptionField label={t("dashboardTools.panel.row")} value={panel.rowId} className="field">
-          <label className="field__label" htmlFor={`${id}-row`}>
-            {t("dashboardTools.panel.row")}
-          </label>
-          <Select
-            id={`${id}-row`}
-            value={panel.rowId ?? ""}
-            onChange={(next) => {
-              const rowId = next;
-              onChange((p) => without(p, "rowId", rowId === "" ? undefined : rowId));
-            }}
-          >
-            <option value="">{t("dashboardTools.panel.noRow")}</option>
-            {rows.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.title === "" ? t("dashboardTools.rows.untitled") : row.title}
-              </option>
-            ))}
-          </Select>
+        <OptionField label={t("dashboardTools.panel.row")} value={panel.rowId}>
+          <Field label={t("dashboardTools.panel.row")} id={`${id}-row`}>
+            <Select
+              value={panel.rowId ?? ""}
+              onChange={(next) => {
+                const rowId = next;
+                onChange((p) => without(p, "rowId", rowId === "" ? undefined : rowId));
+              }}
+            >
+              <option value="">{t("dashboardTools.panel.noRow")}</option>
+              {rows.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.title === "" ? t("dashboardTools.rows.untitled") : row.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </OptionField>
       )}
       {!shows("repeat") ? null : (
-        <OptionField
-          label={t("dashboardTools.repeat.variable")}
-          value={panel.repeat?.variable}
-          className="field"
-        >
-          <label className="field__label" htmlFor={`${id}-repeat`}>
-            {t("dashboardTools.repeat.variable")}
-          </label>
-          <p className="field__hint" id={`${id}-repeat-hint`}>
-            {inRepeatedRow ? t("dashboardTools.repeat.inRow") : t("dashboardTools.repeat.hint")}
-          </p>
-          <Select
-            id={`${id}-repeat`}
-            aria-describedby={`${id}-repeat-hint`}
-            value={panel.repeat?.variable ?? ""}
-            disabled={inRepeatedRow}
-            onChange={(next) => {
-              const variable = next;
-              onChange((p) =>
-                without(
-                  p,
-                  "repeat",
-                  variable === "" ? undefined : { direction: "horizontal", ...p.repeat, variable },
-                ),
-              );
-            }}
-          >
-            <option value="">{t("dashboardTools.repeat.none")}</option>
-            {multi.map((v) => (
-              <option key={v.name} value={v.name}>
-                {v.label ?? v.name}
-              </option>
-            ))}
-          </Select>
+        <OptionField label={t("dashboardTools.repeat.variable")} value={panel.repeat?.variable}>
+          <Field label={t("dashboardTools.repeat.variable")} id={`${id}-repeat`}>
+            {/* The hint stands before the control, not under it as the Field's own would. */}
+            <FieldHint id={`${id}-repeat-hint`}>
+              {inRepeatedRow ? t("dashboardTools.repeat.inRow") : t("dashboardTools.repeat.hint")}
+            </FieldHint>
+            <Select
+              aria-describedby={`${id}-repeat-hint`}
+              value={panel.repeat?.variable ?? ""}
+              disabled={inRepeatedRow}
+              onChange={(next) => {
+                const variable = next;
+                onChange((p) =>
+                  without(
+                    p,
+                    "repeat",
+                    variable === ""
+                      ? undefined
+                      : { direction: "horizontal", ...p.repeat, variable },
+                  ),
+                );
+              }}
+            >
+              <option value="">{t("dashboardTools.repeat.none")}</option>
+              {multi.map((v) => (
+                <option key={v.name} value={v.name}>
+                  {v.label ?? v.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </OptionField>
       )}
       {panel.repeat === undefined || !shows("repeat") ? null : (
         <div className="panel-extras__pair">
-          <OptionField
-            label={t("dashboardTools.repeat.direction")}
-            value={panel.repeat.direction}
-            className="field"
-          >
-            <label className="field__label" htmlFor={`${id}-direction`}>
-              {t("dashboardTools.repeat.direction")}
-            </label>
-            <Select
-              id={`${id}-direction`}
-              value={panel.repeat.direction}
-              onChange={(next) => {
-                const direction = next as PanelRepeat["direction"];
-                onChange((p) =>
-                  p.repeat === undefined ? p : { ...p, repeat: { ...p.repeat, direction } },
-                );
-              }}
-            >
-              <option value="horizontal">{t("dashboardTools.repeat.horizontal")}</option>
-              <option value="vertical">{t("dashboardTools.repeat.vertical")}</option>
-            </Select>
-          </OptionField>
-          {panel.repeat.direction === "horizontal" ? (
-            <OptionField
-              label={t("dashboardTools.repeat.perRow")}
-              value={panel.repeat.maxPerRow}
-              className="field"
-            >
-              <label className="field__label" htmlFor={`${id}-per-row`}>
-                {t("dashboardTools.repeat.perRow")}
-              </label>
+          <OptionField label={t("dashboardTools.repeat.direction")} value={panel.repeat.direction}>
+            <Field label={t("dashboardTools.repeat.direction")} id={`${id}-direction`}>
               <Select
-                id={`${id}-per-row`}
-                value={panel.repeat.maxPerRow ?? 0}
+                value={panel.repeat.direction}
                 onChange={(next) => {
-                  const n = Number(next);
-                  onChange((p) => {
-                    if (p.repeat === undefined) return p;
-                    const { maxPerRow: _old, ...rest } = p.repeat;
-                    return { ...p, repeat: n === 0 ? rest : { ...rest, maxPerRow: n } };
-                  });
+                  const direction = next as PanelRepeat["direction"];
+                  onChange((p) =>
+                    p.repeat === undefined ? p : { ...p, repeat: { ...p.repeat, direction } },
+                  );
                 }}
               >
-                <option value={0}>{t("dashboardTools.repeat.perRowAll")}</option>
-                {[1, 2, 3, 4, 6, 8, 12].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
+                <option value="horizontal">{t("dashboardTools.repeat.horizontal")}</option>
+                <option value="vertical">{t("dashboardTools.repeat.vertical")}</option>
               </Select>
+            </Field>
+          </OptionField>
+          {panel.repeat.direction === "horizontal" ? (
+            <OptionField label={t("dashboardTools.repeat.perRow")} value={panel.repeat.maxPerRow}>
+              <Field label={t("dashboardTools.repeat.perRow")} id={`${id}-per-row`}>
+                <Select
+                  value={panel.repeat.maxPerRow ?? 0}
+                  onChange={(next) => {
+                    const n = Number(next);
+                    onChange((p) => {
+                      if (p.repeat === undefined) return p;
+                      const { maxPerRow: _old, ...rest } = p.repeat;
+                      return { ...p, repeat: n === 0 ? rest : { ...rest, maxPerRow: n } };
+                    });
+                  }}
+                >
+                  <option value={0}>{t("dashboardTools.repeat.perRowAll")}</option>
+                  {[1, 2, 3, 4, 6, 8, 12].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
             </OptionField>
           ) : null}
         </div>
@@ -278,7 +257,7 @@ export function PanelExtras({
           className="panel-extras__links"
         >
           <p className="field__label">{t("dashboardTools.dataLinks.title")}</p>
-          <p className="field__hint">{t("dashboardTools.dataLinks.hint")}</p>
+          <FieldHint>{t("dashboardTools.dataLinks.hint")}</FieldHint>
           {links.map((link, index) => (
             <div key={linkKeys[index]} className="settings__item">
               <TextField
@@ -302,9 +281,8 @@ export function PanelExtras({
                 mono
                 autoComplete="off"
               />
-              <button
-                type="button"
-                className="button button--ghost"
+              <Button
+                variant="ghost"
                 onClick={() => {
                   setLinks(links.filter((_, i) => i !== index));
                   setLinkKeys((keys) => keys.filter((_, i) => i !== index));
@@ -313,19 +291,17 @@ export function PanelExtras({
                 {t("dashboardTools.links.remove", {
                   title: link.title === "" ? t("dashboardTools.links.untitled") : link.title,
                 })}
-              </button>
+              </Button>
             </div>
           ))}
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             onClick={() => {
               setLinks([...links, { title: "", url: "https://" }]);
               setLinkKeys((keys) => [...keys, crypto.randomUUID()]);
             }}
           >
             {t("dashboardTools.dataLinks.add")}
-          </button>
+          </Button>
         </OptionField>
       )}
     </>
