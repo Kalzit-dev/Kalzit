@@ -206,12 +206,12 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder) | low | S | no | 0.9.0 |
 | FR-92 | same | A saved exploration that takes over a second to replay still moves the graph when it reopens | low | S | yes | 0.9.0 |
 | FR-97 | same | No German picture of the plugin page's tab row between 768 and 960 px, where it may wrap: add pictures, and a fix if it wraps badly | low | S | no | 0.9.0 |
-| RP-1 | README pictures, 2026-12-22 | The graph's legend shows two size rules once PageRank sizes the nodes | low | S | yes | 0.9.0 |
-| RP-2 | same | Passkeys in a narrow card: the two dates stand without their column names (created, last used) | low | S | yes | 0.9.0 |
-| RP-3 | same | Phones: the server's sign-in and AI provider tables scroll sideways; with M-4 | low | M | yes | 0.9.0 |
-| RP-4 | same | Other limits set in steps of 1024 are still written in steps of 1000 (update package, plugin memory) | low | S | yes | 0.9.0 |
-| RP-5 | same | Lists still empty in the guard seed: group mappings, directory sync, invitations, AI providers of an organization; fill them as in `ui/e2e/support/filled-lists.ts` | low | M | yes | 0.9.0 |
-| RP-6 | same | German: the three buttons in the side panel of a data source take two lines | low | S | yes | 0.9.0 |
+| PIC-1 | README pictures, 2026-12-22 | The graph's legend shows two size rules once PageRank sizes the nodes | low | S | yes | 0.9.0 |
+| PIC-2 | same | Passkeys in a narrow card: the two dates stand without their column names (created, last used) | low | S | yes | 0.9.0 |
+| PIC-3 | same | Phones: the server's sign-in and AI provider tables scroll sideways; with M-4 | low | M | yes | 0.9.0 |
+| PIC-4 | same | Other limits set in steps of 1024 are still written in steps of 1000 (update package, plugin memory) | low | S | yes | 0.9.0 |
+| PIC-5 | same | Lists still empty in the guard seed: group mappings, directory sync, invitations, AI providers of an organization; fill them as in `ui/e2e/support/filled-lists.ts` | low | M | yes | 0.9.0 |
+| PIC-6 | same | German: the three buttons in the side panel of a data source take two lines | low | S | yes | 0.9.0 |
 
 ## Server and data sources
 
