@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { Switch } from "../../../components/Switch";
+import { Tag } from "../../../components/Tag";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { errorText } from "../../admin/errors";
@@ -96,9 +99,14 @@ export function AiAccessSection({
           </div>
         </div>
         <div className="ds-card__body">
-          <p className={access.isError ? "field__error" : "loading"} role="status">
-            {access.isError ? errorText(t, access.error) : t("common.loading")}
-          </p>
+          {/* The region stays while its words change from loading to the failure. */}
+          <div role="status">
+            {access.isError ? (
+              <FieldError announce={false}>{errorText(t, access.error)}</FieldError>
+            ) : (
+              <p className="loading">{t("common.loading")}</p>
+            )}
+          </div>
         </div>
       </section>
     );
@@ -160,12 +168,8 @@ export function AiAccessSection({
               {t("ai.source.readableText")}
             </p>
           </div>
-          <input
-            type="checkbox"
-            role="switch"
-            className="settings-switch"
+          <Switch
             checked={current.readable}
-            aria-checked={current.readable}
             disabled={!canWrite}
             aria-disabled={busy || undefined}
             aria-labelledby={`${ids}-readable`}
@@ -203,27 +207,26 @@ export function AiAccessSection({
           <div className="ai-chips">
             <ul className="ai-chips__list" aria-labelledby={`${ids}-fields`}>
               {current.excludedFields.map((field) => (
-                <li key={field} className="ai-chip ai-chip--field">
-                  <span className="ai-mono" translate="no">
-                    {field}
-                  </span>
-                  {canWrite ? (
-                    <button
-                      type="button"
-                      className="ai-chip__remove target-pad"
-                      aria-label={t("ai.source.removeFieldNamed", { name: field })}
-                      title={t("ai.source.removeField")}
-                      disabled={busy}
-                      onClick={() =>
-                        apply({
-                          readable: current.readable,
-                          excludedFields: current.excludedFields.filter((f) => f !== field),
-                        })
-                      }
-                    >
-                      <Icon name="close" />
-                    </button>
-                  ) : null}
+                <li key={field}>
+                  <Tag
+                    {...(canWrite
+                      ? {
+                          removeLabel: t("ai.source.removeFieldNamed", { name: field }),
+                          onRemove: () => {
+                            if (!busy) {
+                              apply({
+                                readable: current.readable,
+                                excludedFields: current.excludedFields.filter((f) => f !== field),
+                              });
+                            }
+                          },
+                        }
+                      : {})}
+                  >
+                    <span className="ai-mono ai-field-name" translate="no">
+                      {field}
+                    </span>
+                  </Tag>
                 </li>
               ))}
             </ul>
@@ -264,14 +267,11 @@ export function AiAccessSection({
             ) : null}
           </div>
           {fieldError === undefined ? null : (
-            <p className="field__error" id={`${ids}-error`} role="alert">
-              <Icon name="alert" />
-              <span>{fieldError}</span>
-            </p>
+            <FieldError id={`${ids}-error`}>{fieldError}</FieldError>
           )}
-          <p className="field__hint" id={`${ids}-fields-hint`}>
+          <FieldHint id={`${ids}-fields-hint`}>
             {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
-          </p>
+          </FieldHint>
         </div>
       </div>
     </section>

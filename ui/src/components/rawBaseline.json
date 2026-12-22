@@ -123,34 +123,12 @@
   "features/admin/sso/SignInSection.tsx": {
     "button": 1
   },
-  "features/ai/admin/AiOrgSection.tsx": {
-    "input": 1
-  },
-  "features/ai/admin/AiServerSection.tsx": {
-    "input": 1
-  },
-  "features/ai/admin/PrivacyNotice.tsx": {
-    "textarea": 1
-  },
-  "features/ai/admin/ProviderDialog.tsx": {
-    "input": 4
-  },
-  "features/ai/AiAnswer.tsx": {
-    "button": 5
-  },
-  "features/ai/AiNotice.tsx": {
-    "button": 2
-  },
   "features/ai/chat/AskPage.tsx": {
     "button": 9,
     "textarea": 1
   },
   "features/ai/chat/ChatHistoryPage.tsx": {
-    "button": 3,
     "input": 1
-  },
-  "features/ai/chat/ChatTurn.tsx": {
-    "button": 10
   },
   "features/ai/chat/ContextPicker.tsx": {
     "button": 1,
@@ -159,13 +137,8 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/ai/ExploreAi.tsx": {
-    "button": 7,
-    "textarea": 1
-  },
   "features/ai/source/AiAccessSection.tsx": {
-    "button": 1,
-    "input": 2
+    "input": 1
   },
   "features/alerting/PanelAlerts.tsx": {
     "button": 1

@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { EmptyState } from "../../../components/EmptyState";
 import { FormAlert } from "../../../components/FormAlert";
 import { Icon } from "../../../components/Icon";
@@ -10,11 +12,11 @@ import { Page, PageActions } from "../../../components/Page";
 import { useI18n } from "../../../i18n/i18n";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { useCurrentOrg } from "../../../org/useOrg";
-import { ConfirmDialog } from "../../admin/components/Dialog";
 import { errorMessage } from "../../dashboards/ui/errors";
 import { useWhen } from "./AskPage";
 import { CHATS_KEY, type ChatSummary, chatsQuery, deleteAllChats, deleteChat } from "./api";
 import { daysLeft } from "./turn";
+import "../../admin/admin.css";
 import "./chat.css";
 
 /** What a confirmation deletes: one chat, the chosen ones, or all. */
@@ -96,26 +98,18 @@ export function ChatHistoryPage() {
       />
       <PageActions>
         {chosen.size > 0 ? (
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setPending({ kind: "selected" })}
-          >
+          <Button onClick={() => setPending({ kind: "selected" })}>
             <Icon name="trash" />
             {t("ai.chat.deleteSelected", { count: chosen.size })}
-          </button>
+          </Button>
         ) : null}
         {items.length > 0 ? (
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => setPending({ kind: "all" })}
-          >
+          <Button variant="ghost" onClick={() => setPending({ kind: "all" })}>
             <Icon name="trash" />
             {t("ai.chat.deleteAll")}
-          </button>
+          </Button>
         ) : null}
-        <Link to="/ask" search={{}} className="button button--secondary">
+        <Link to="/ask" search={{}} className={buttonClass({ variant: "secondary" })}>
           <Icon name="plus" />
           {t("ai.chat.newChat")}
         </Link>
@@ -190,15 +184,15 @@ export function ChatHistoryPage() {
                           : t("ai.chat.daysLeft", { count: left })}
                     </td>
                     <td className="ask-history-page__actions">
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("ai.chat.deleteChat", { title })}
                         title={t("ai.chat.deleteChat", { title })}
                         onClick={() => setPending({ kind: "one", chat })}
                       >
                         <Icon name="trash" />
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 );
@@ -214,7 +208,7 @@ export function ChatHistoryPage() {
         busy={remove.isPending}
         error={remove.isError ? errorMessage(t, remove.error) : null}
         onConfirm={() => pending !== null && remove.mutate(pending)}
-        onClose={() => setPending(null)}
+        onCancel={() => setPending(null)}
       >
         {confirmText}
       </ConfirmDialog>
