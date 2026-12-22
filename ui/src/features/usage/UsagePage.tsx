@@ -121,7 +121,9 @@ function UsageView({
   const data = report.data;
   return (
     <div className="usage">
-      <Notice icon={null} className="usage-privacy">{t("usage.privacy")}</Notice>
+      <Notice icon={null} className="usage-privacy">
+        {t("usage.privacy")}
+      </Notice>
       <div className="usage-toolbar">
         <span className="usage-toolbar__label" id={periodId}>
           {t("usage.period")}
