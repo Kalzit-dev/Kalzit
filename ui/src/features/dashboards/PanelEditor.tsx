@@ -1599,15 +1599,17 @@ function LowerPane({
   };
   return (
     <div className="lower-pane">
-      <Tabs
-        className="lower-pane__tabs"
-        label={t("dashboards.editor.dataTabs")}
-        idBase={idPrefix}
-        panelIdOf={(name) => `${idPrefix}-${name}`}
-        tabs={LOWER_TABS.map((name) => ({ key: name, label: labels[name], count: counts[name] }))}
-        value={tab}
-        onChange={onTab}
-      />
+      {/* The bar is a box of its own: it stays when a cut row turns into a select. */}
+      <div className="lower-pane__tabs">
+        <Tabs
+          label={t("dashboards.editor.dataTabs")}
+          idBase={idPrefix}
+          panelIdOf={(name) => `${idPrefix}-${name}`}
+          tabs={LOWER_TABS.map((name) => ({ key: name, label: labels[name], count: counts[name] }))}
+          value={tab}
+          onChange={onTab}
+        />
+      </div>
       {/* Both stay mounted, so switching tabs keeps the query editors and their undo history. */}
       <div
         className="lower-pane__panel"
