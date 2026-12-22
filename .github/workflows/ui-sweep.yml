@@ -19,6 +19,9 @@ name: UI sweep
 # (visual.yml) stays Chromium's.
 
 on:
+  # Temporary: proves the workflow before it is on main.
+  push:
+    branches: [test/ui-sweep-089]
   workflow_dispatch:
     inputs:
       browser:
@@ -85,7 +88,7 @@ jobs:
   chromium:
     name: chromium
     needs: build
-    if: ${{ contains(fromJSON('["", "all", "chromium"]'), inputs.browser || '') }}
+    if: ${{ contains(fromJSON('["all", "chromium"]'), inputs.browser || '') }}
     uses: ./.github/workflows/ui-sweep-browser.yml
     with:
       browser: chromium
@@ -114,7 +117,7 @@ jobs:
   firefox:
     name: firefox
     needs: build
-    if: ${{ contains(fromJSON('["", "all", "firefox"]'), inputs.browser || '') }}
+    if: ${{ contains(fromJSON('["all", "firefox"]'), inputs.browser || '') }}
     uses: ./.github/workflows/ui-sweep-browser.yml
     with:
       browser: firefox
@@ -156,7 +159,7 @@ jobs:
   engines:
     name: only in one engine
     needs: [chromium, firefox, webkit]
-    if: ${{ !cancelled() && contains(fromJSON('["", "all"]'), inputs.browser || '') }}
+    if: ${{ !cancelled() && contains(fromJSON('["all"]'), inputs.browser || '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
