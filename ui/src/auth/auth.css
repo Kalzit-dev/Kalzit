@@ -999,9 +999,11 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  /* The column is as wide as the list: a wide table in a step scrolls in its own box. */
   .help__body ul,
   .help__body ol {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     margin: 0;
     padding-inline-start: var(--space-5);
