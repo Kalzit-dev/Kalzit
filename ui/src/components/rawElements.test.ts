@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import baseline from "./rawBaseline.json";
+import { RAW_EXEMPT, withoutExempt } from "./rawExempt";
 import {
   grownAgainst,
-  RAW_EXEMPT,
   RAW_KINDS,
   type RawCounts,
   rawElementUses,
@@ -99,21 +99,25 @@ describe("raw elements", () => {
     expect(rawElementUses("/** Not a <textarea>: the kit's TextField. */")).toEqual({});
   });
 
-  const counts = scanRawElements(SRC);
+  const counts = withoutExempt(scanRawElements(SRC));
 
   it("leaves the kit out", () => {
     expect(Object.keys(counts).filter((module) => module.startsWith("components/"))).toEqual([]);
   });
 
-  it("exempts only what is there, and only that kind", () => {
-    for (const [module, { kinds }] of Object.entries(RAW_EXEMPT)) {
+  it("exempts exactly what is there, and counts one more of it", () => {
+    for (const [module, { counts: exempt }] of Object.entries(RAW_EXEMPT)) {
       const uses = rawElementUses(readFileSync(resolve(SRC, module), "utf8"));
-      expect(
-        kinds.filter((kind) => uses[kind] === undefined),
-        `${module} no longer needs these exemptions`,
-      ).toEqual([]);
-      expect(kinds.filter((kind) => counts[module]?.[kind] !== undefined)).toEqual([]);
+      expect(uses, `${module} has other raw elements than its exemption names`).toEqual(exempt);
+      expect(withoutExempt({ [module]: exempt })).toEqual({});
+      const [kind, count = 0] = Object.entries(exempt)[0] ?? [];
+      expect(withoutExempt({ [module]: { ...exempt, [kind ?? ""]: count + 1 } })).toEqual({
+        [module]: { [kind ?? ""]: 1 },
+      });
     }
+    expect(withoutExempt({ "features/other.tsx": { textarea: 1 } })).toEqual({
+      "features/other.tsx": { textarea: 1 },
+    });
   });
 
   it("records only known kinds", () => {

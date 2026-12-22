@@ -53,6 +53,7 @@ export function FigureTile({
   const cut = useEllipsisTitle<HTMLSpanElement>(typeof label === "string" ? label : "", {
     lines: true,
   });
+  // The spaces keep the parts apart in a tile button's name; the grid layout drops them.
   const content = (
     <>
       <span
@@ -61,12 +62,12 @@ export function FigureTile({
         title={typeof label === "string" ? cut.title : undefined}
       >
         {label}
-      </span>
+      </span>{" "}
       <span
         className={small ? "figure-tile__value figure-tile__value--small" : "figure-tile__value"}
       >
         {value}
-      </span>
+      </span>{" "}
       {note === undefined || note === null ? null : (
         <span className="figure-tile__note">{note}</span>
       )}

@@ -33,7 +33,7 @@
   /* Inside its own edge: the row fills the card, which would cut a ring around it. */
   .disclosure-section__toggle:focus-visible {
     outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-offset));
+    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .disclosure-section__chevron {

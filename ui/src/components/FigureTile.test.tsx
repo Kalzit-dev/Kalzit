@@ -15,7 +15,7 @@ describe("FigureTile", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     const buttons = screen.getAllByRole("button");
     expect(buttons).toHaveLength(1);
-    expect(buttons[0]?.textContent).toBe("Fehler2seit gestern");
+    expect(screen.getByRole("button", { name: "Fehler 2 seit gestern" })).toBe(buttons[0]);
     expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(buttons[0] as HTMLElement);
     expect(onPress).toHaveBeenCalledTimes(1);

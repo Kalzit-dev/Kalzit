@@ -54,7 +54,7 @@ export interface DisclosureSectionProps {
    * with the title, so no controls go here.
    */
   summary?: ReactNode;
-  /** After the summary, open or closed: a state such as "locked". */
+  /** After the summary, open or closed: a state such as "locked"; no controls either. */
   titleEnd?: ReactNode;
   open: boolean;
   onToggle: (open: boolean) => void;

@@ -110,4 +110,11 @@ describe("Checkbox", () => {
       "Für alle",
     ]);
   });
+
+  it("marks a box without a label as wrong too", () => {
+    render(<Checkbox aria-label="Zeile" error="Fehlt" />);
+    const box = screen.getByRole("checkbox", { name: "Zeile" });
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(box.getAttribute("aria-describedby")).toBeNull();
+  });
 });

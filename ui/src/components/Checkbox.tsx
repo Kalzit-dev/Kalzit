@@ -10,7 +10,10 @@ export interface CheckboxProps
   label?: ReactNode;
   /** A quieter line under the label, read with the box as its description. */
   description?: ReactNode;
-  /** What is wrong with the choice, under the description and read with the box; with a label. */
+  /**
+   * What is wrong with the choice, under the description and read with the box. Without a label
+   * only the box is marked: say it elsewhere and point `aria-describedby` at it.
+   */
   error?: ReactNode;
   /** Some but not all of what it stands for are chosen (a "choose all" box over a list). */
   indeterminate?: boolean | undefined;
@@ -45,10 +48,8 @@ export function Checkbox({
     description === undefined || description === null || description === false
       ? undefined
       : `${boxId}-description`;
-  const errorId =
-    label === undefined || error === undefined || error === null || error === false
-      ? undefined
-      : `${boxId}-error`;
+  const wrong = error !== undefined && error !== null && error !== false;
+  const errorId = wrong && label !== undefined ? `${boxId}-error` : undefined;
   const described = [describedBy, errorId, hintId].filter(Boolean).join(" ") || undefined;
   const extra = className === undefined || className === "" ? "" : ` ${className}`;
 
@@ -72,7 +73,7 @@ export function Checkbox({
       id={boxId}
       className={label === undefined ? `checkbox__box${extra}` : "checkbox__box"}
       aria-describedby={described}
-      aria-invalid={errorId === undefined ? undefined : true}
+      aria-invalid={wrong ? true : undefined}
       {...rest}
     />
   );
