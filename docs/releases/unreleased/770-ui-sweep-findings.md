@@ -1,0 +1,10 @@
+## Fixed
+
+- The calendar for a start or end day in the audit logs stays inside the window on phones, so every
+  day can be picked. A second press of its button closes it.
+- The notification policy pages say why they cannot load and offer "Try again" instead of loading
+  forever. The same goes for the last backup runs, the question before a library panel is saved,
+  and dialogs that ask for your second factor.
+- Updates says at once why its status cannot be read, instead of after half a minute.
+- After creating an account, long email addresses and button labels no longer run out of their
+  place on narrow phones.
