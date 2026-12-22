@@ -25,8 +25,9 @@
       flex-direction: column;
     }
 
-    /* The top bar keeps its height when the page is taller than the window. */
-    .shell__main:has(> .shell__content > .page > .explore) > :not(.shell__content) {
+    /* The top bar keeps its height when the page is taller than the window. On pages
+       whose main area is no flex box this does nothing, so it needs no `:has()`. */
+    .shell__main > :not(.shell__content) {
       flex: none;
     }
 
@@ -369,7 +370,7 @@
     .explore__panel
       > .panel-content[data-sizing="content"]:has(.span-detail)
       > .panel-content__viz
-      > * {
+      > .trace {
       flex-grow: 1;
     }
   }

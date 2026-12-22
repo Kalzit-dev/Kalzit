@@ -365,6 +365,23 @@ export function subjectOf(selector: string): Subject {
   return { tag, classes: [...new Set(classes)].sort(), state: states.join(""), states };
 }
 
+/**
+ * Whether a selector hangs a subject without a tag, class or attribute on a `:has()` further out
+ * (`.a:has(> .b) > *`). The browser keeps one list of what a changed `:has()` may restyle, for
+ * the whole page: such a subject puts everything on it, so every node added below any element
+ * with a `:has()` rule restyles all of that element's content.
+ */
+export function restylesEverything(selector: string): boolean {
+  const parts = compounds(selector);
+  if (!parts.slice(0, -1).some((part) => part.includes(":has("))) return false;
+  const { tag, classes, states } = subjectOf(selector);
+  return (
+    tag === null &&
+    classes.length === 0 &&
+    states.every((state) => /^(::|:not\(|:(first|last|nth|only)-)/.test(state))
+  );
+}
+
 // ---------------------------------------------------------------------------------------------
 // Properties
 

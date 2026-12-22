@@ -1,3 +1,28 @@
+/*
+ * A panel's cell (PanelCard, SharedBoard) belongs to the card alone. Registered as not inherited,
+ * a new cell restyles the card; inherited, it restyled everything inside each panel that gives
+ * way while another one is dragged.
+ */
+@property --col {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --row {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --w {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --h {
+  syntax: "*";
+  inherits: false;
+}
+
 @layer features {
   /* Dashboard browser */
 

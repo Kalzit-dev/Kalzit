@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSheets, restylesEverything, splitList } from "../test/cssCascade";
 import { parseCss, type StyleRule } from "../test/cssParse";
 
 /**
@@ -159,5 +160,49 @@ describe("layout guards", () => {
     expect(
       value("features/plugins/catalog.css", ".catalog-status__sep", "display", /@container/),
     ).toContain("none");
+  });
+});
+
+describe("style work while a page is used", () => {
+  it("names what a :has() restyles, never everything inside", () => {
+    const found = readSheets(SRC_DIR).flatMap(({ file, rules: sheet }) =>
+      sheet.flatMap((rule) =>
+        splitList(rule.selector)
+          .filter(restylesEverything)
+          .map((selector) => `${file}:${rule.line} ${selector}`),
+      ),
+    );
+    expect(found, "Give the subject a class, or the outer element a class or attribute").toEqual(
+      [],
+    );
+  });
+
+  it("catches a bare subject after a :has(), and no other", () => {
+    for (const selector of [
+      ".a:has(> :nth-child(2)) > *",
+      ".a:has(.b) > :not(.c)",
+      ".a:has(.b) .d > :first-child",
+      ".a:not(:has(.b)) *",
+    ]) {
+      expect(restylesEverything(selector), selector).toBe(true);
+    }
+    for (const selector of [
+      ".a:has(.b)",
+      ".a:has(.b) > .c",
+      ".a:has(.b) :is(tbody, tr, td)",
+      ".a:has(.b) > [data-c]",
+      ".a > *",
+      ".a > :not(:has(.b))",
+    ]) {
+      expect(restylesEverything(selector), selector).toBe(false);
+    }
+  });
+
+  it("keeps a panel's cell on the card, so a new one does not restyle its content", () => {
+    for (const name of ["--col", "--row", "--w", "--h"]) {
+      expect(value("features/dashboards/dashboards.css", `@property ${name}`, "inherits")).toEqual([
+        "false",
+      ]);
+    }
   });
 });
