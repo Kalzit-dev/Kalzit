@@ -4,6 +4,7 @@ import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Input } from "./Field";
 import { Radio, RadioGroup, type RadioGroupProps } from "./Radio";
+import { SwatchGroup } from "./SwatchGroup";
 
 type Length = "one" | "range" | "any";
 
@@ -40,7 +41,7 @@ const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { na
 describe("RadioGroup", () => {
   it("is a named group; a radio is named by its label and described by its second line", () => {
     render(<Lengths />);
-    expect(screen.getByRole("group", { name: "Path length" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Path length" })).toBeTruthy();
     const one = radio("One step");
     expect(one.checked).toBe(true);
     const description = one.getAttribute("aria-describedby") ?? "";
@@ -75,9 +76,11 @@ describe("RadioGroup", () => {
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "From" }));
   });
 
-  it("reads the error and the hint with the group", () => {
-    render(<Lengths hint="Longer paths take longer." error="Choose one." />);
-    const ids = screen.getByRole("group").getAttribute("aria-describedby")?.split(" ") ?? [];
+  it("reads the error and the hint with the group, which is needed and wrong as a whole", () => {
+    render(<Lengths hint="Longer paths take longer." error="Choose one." required />);
+    expect(screen.getByRole("radiogroup").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("radiogroup").getAttribute("aria-required")).toBe("true");
+    const ids = screen.getByRole("radiogroup").getAttribute("aria-describedby")?.split(" ") ?? [];
     expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual([
       "Choose one.",
       "Longer paths take longer.",
@@ -116,12 +119,29 @@ describe("RadioGroup", () => {
   it("takes the focus back at the chosen radio, else at the first", () => {
     const ref = createRef<Pick<HTMLElement, "focus">>();
     const { unmount } = render(<Lengths id="length" initial="range" ref={ref} />);
-    expect(screen.getByRole("group").id).toBe("length");
+    expect(screen.getByRole("radiogroup").id).toBe("length");
     ref.current?.focus();
     expect(document.activeElement).toBe(radio("A range 1 to 3"));
     unmount();
     render(<Lengths initial={null} ref={ref} />);
     ref.current?.focus();
     expect(document.activeElement).toBe(radio("One step"));
+  });
+
+  it("focuses a radio of its own, not one of a part under a choice", () => {
+    const ref = createRef<Pick<HTMLElement, "focus">>();
+    render(
+      <RadioGroup label="Color" value="own" onChange={() => undefined} ref={ref}>
+        <SwatchGroup
+          label="Shade"
+          value="red"
+          onChange={() => undefined}
+          options={[{ value: "red", label: "Red", swatch: <i /> }]}
+        />
+        <Radio value="own" label="Own" />
+      </RadioGroup>,
+    );
+    ref.current?.focus();
+    expect(document.activeElement).toBe(radio("Own"));
   });
 });
