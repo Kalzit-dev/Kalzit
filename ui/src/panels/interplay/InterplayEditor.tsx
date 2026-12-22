@@ -320,7 +320,10 @@ function FieldKeys({
           <Hint>{t("interplay.editor.full", { count: MAX_INTERPLAY_ENTRIES })}</Hint>
         ) : (
           <div>
-            <Button size="small" onClick={() => onChange([...value.fields, { field: "", key: "" }])}>
+            <Button
+              size="small"
+              onClick={() => onChange([...value.fields, { field: "", key: "" }])}
+            >
               {t("interplay.editor.addField")}
             </Button>
           </div>
