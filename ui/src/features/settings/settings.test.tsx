@@ -138,7 +138,8 @@ describe("settings shell", () => {
 
   it("shows the best eight results and says how many matched in all", async () => {
     const { user } = await openAdmin("/account/profile", { isServerAdmin: true });
-    await user.type(await screen.findByRole("combobox", { name: "Search settings" }), "sqlite");
+    // A word in many settings' own texts: a section's keywords no longer bring in all its rows.
+    await user.type(await screen.findByRole("combobox", { name: "Search settings" }), "server");
     const results = screen.getByRole("listbox", { name: "Matching settings" });
     expect(within(results).getAllByRole("option")).toHaveLength(8);
     const hint = screen.getByText(/^Showing the best 8 of \d+\. Type more to narrow it\.$/);
@@ -203,6 +204,20 @@ describe("settings shell", () => {
     const index = buildIndex(SECTIONS, access);
     expect(search(index, "smtp")).toEqual([]);
     expect(search(index, "Tastenkürzel")[0]?.sectionId).toBe("shortcuts");
+  });
+
+  it("finds a section by its keywords, but not every row of it", () => {
+    const access = {
+      permissions: { has: () => true, isServerAdmin: true, loaded: true },
+      orgId: "o1",
+    };
+    const found = search(buildIndex(SECTIONS, access), "sqlite", Number.POSITIVE_INFINITY);
+    expect(found.some((entry) => entry.sectionId === "datasources" && entry.rowId === "")).toBe(
+      true,
+    );
+    expect(
+      found.find((entry) => entry.title === "admin.settings.datasources.max_rows.label"),
+    ).toBeUndefined();
   });
 });
 

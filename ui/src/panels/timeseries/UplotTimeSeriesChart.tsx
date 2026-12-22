@@ -35,7 +35,9 @@ import {
 import {
   PX_PER_TIME_TICK,
   PX_PER_VALUE_TICK,
+  TIME_AXIS_GAP,
   TIME_LABEL_OVERHANG,
+  timeAxisSize,
   VALUE_AXIS_SIZE,
   valueAxisSize,
 } from "./layout";
@@ -222,6 +224,7 @@ export function UplotTimeSeriesChart({
     const grid = probeColor(probes, ".ts__probe--grid");
     const borderColor = probeColor(probes, ".ts__probe--line");
     const font = `${getComputedStyle(probes).fontSize} ${getComputedStyle(probes).fontFamily}`;
+    const fontPx = Number.parseFloat(getComputedStyle(probes).fontSize);
     const forced = forcedColors();
     const tones: Partial<Record<Tone, string>> = {};
     for (const tone of TONES) {
@@ -292,6 +295,10 @@ export function UplotTimeSeriesChart({
           ...axisStyle,
           grid: { show: false },
           space: PX_PER_TIME_TICK,
+          // As high as its labels, below the half of the lowest value label that reaches under
+          // the plot (final UI run FR-54, FR-58): no band between the axis and the legend.
+          gap: TIME_AXIS_GAP,
+          size: timeAxisSize(fontPx),
           values: (_u, splits, _axis, _space, step) =>
             splits.map((v) => (step >= DAY ? dates : times).format(v)),
         },

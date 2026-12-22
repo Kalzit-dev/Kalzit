@@ -757,6 +757,7 @@ function PolicyEditor({
       </ConfirmDialog>
       {!readOnly ? (
         <SaveBar
+          placement="form"
           changes={changes.map((part) => t(POLICY_PART_LABELS[part]))}
           always={node === undefined}
           saveLabel={node === undefined ? t("alerting.policies.create") : undefined}

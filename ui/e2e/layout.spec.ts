@@ -188,6 +188,96 @@ test.describe("a laptop's width in German", () => {
     expect(wrapped).toBe(0);
     await expectNothingSticksOut(page);
   });
+
+  test("reports: many weekdays and a suspended report leave the name its room", async ({
+    page,
+    world,
+  }) => {
+    // The reports as the server answers them, and one more with the longest cells: six weekdays, a
+    // suspension with its reason and a last run with its state and time.
+    const name = "Wochenbericht Vertrieb Nord und Süd";
+    await page.route(/\/api\/orgs\/[^/]+\/reports\?limit=200$/, async (route) => {
+      const answer = await route.fetch();
+      const body = (await answer.json()) as { items: Record<string, unknown>[] };
+      const [seeded] = body.items;
+      if (seeded !== undefined) {
+        const at = Date.UTC(2026, 10, 16, 6);
+        const reason = { code: "reports.creator_no_source", message: "" };
+        body.items.push({
+          ...seeded,
+          id: "suspended",
+          name,
+          schedule: {
+            kind: "weekly",
+            time: "07:00",
+            weekdays: ["mon", "tue", "wed", "thu", "fri", "sat"],
+          },
+          suspended: { ...reason, since: at },
+          nextRunAt: null,
+          lastRun: {
+            id: "suspended-run",
+            trigger: "schedule",
+            attempt: 1,
+            triggeredBy: null,
+            scheduledFor: at,
+            status: "suspended",
+            createdAt: at,
+            startedAt: at,
+            finishedAt: at,
+            error: reason,
+            recipients: 1,
+            sent: 0,
+            skippedRecipients: 0,
+            csvWithheld: 0,
+            attachmentBytes: 0,
+            pages: 0,
+            outcome: null,
+          },
+        });
+      }
+      await route.fulfill({ response: answer, json: body });
+    });
+    await signInOwner(page, "de");
+    await openMainPage(page, mainPage("reports"), world, "de");
+    const table = page.getByRole("table");
+    const row = table.getByRole("row").filter({
+      has: page.getByRole("link", { name, exact: true }),
+    });
+    await expect(row.getByText(t("reports.state.suspended", {}, "de")).first()).toBeVisible();
+    // Just below and just above the list's width from which its cells keep one line (44rem), and on
+    // to a wider laptop window.
+    for (const width of [1000, 1010, 1024, 1060, 1100]) {
+      await page.setViewportSize({ width, height: 768 });
+      // Words that go on in the next line, a break after a hyphen aside.
+      const broken = await table.evaluate((element) => {
+        const found: string[] = [];
+        const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) {
+          const node = texts.currentNode;
+          if (node.parentElement?.closest(".visually-hidden") !== null) continue;
+          for (const word of (node.textContent ?? "").matchAll(/[^\s-]+-?/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+            if (lines.size > 1) found.push(word[0]);
+          }
+        }
+        return found;
+      });
+      expect(broken, `words broken at ${width} px`).toEqual([]);
+      // The name keeps its room beside the longest cells: 10rem at least.
+      const nameCell = await row.locator("td").first().boundingBox();
+      expect(nameCell?.width ?? 0, `the name's column at ${width} px`).toBeGreaterThanOrEqual(160);
+      // The table fits its box: nothing of a report has to be scrolled to.
+      const beyond = await table.evaluate((element) => {
+        const box = element.parentElement;
+        return box === null ? 0 : box.scrollWidth - box.clientWidth;
+      });
+      expect(beyond, `the table wider than its box at ${width} px`).toBeLessThanOrEqual(0);
+      await expectNothingSticksOut(page);
+    }
+  });
 });
 
 for (const variant of [

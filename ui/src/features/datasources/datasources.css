@@ -1077,6 +1077,15 @@
     font-size: var(--font-size-sm);
   }
 
+  /*
+   * With the side panel open the page takes the whole width, as before the content cap (final
+   * UI run FR-1): table and panel side by side need more than the capped page, and the table
+   * would scroll sideways on a wide screen.
+   */
+  .page:has(.ds-list .ds-layout--drawer) {
+    max-width: none;
+  }
+
   /* Beside the table only where both fit next to the sidebar; below it before. */
   @media (min-width: 80rem) {
     .ds-layout--drawer {

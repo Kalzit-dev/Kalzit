@@ -264,6 +264,36 @@ describe("placing floating tooltips", () => {
     expect(observedDuringReport).toEqual([]);
   });
 
+  it("stops observing a tooltip rendered again inside another observer's callback until the next frame", async () => {
+    const measures = countMeasures();
+    observedDuringReport.length = 0;
+    const view = (text: string) => (
+      <FloatingTooltip className="t" anchor={() => at(900, 100)}>
+        {text}
+      </FloatingTooltip>
+    );
+    const { rerender } = render(view("8:43:22 PM"));
+    await settle();
+    const tip = document.querySelector<HTMLElement>(".floating-tooltip") as HTMLElement;
+    const observed = () => observers.some(({ targets }) => targets.has(tip));
+    expect(observed()).toBe(true);
+    // The chart under a resting pointer becomes narrower: its tooltip shows another, wider time.
+    duringReport(() => {
+      act(() => {
+        rerender(view("10:48:26 PM"));
+      });
+    });
+    expect(observed()).toBe(false);
+    expect(observedDuringReport).toEqual([]);
+    await settle();
+    expect(observed()).toBe(true);
+    // Its new size arrives as a report then, without measuring.
+    reportSize(tip, 300, 40);
+    await settle();
+    expect(tip.style.left).toBe(`${900 - 10 - 300}px`);
+    expect(measures).toHaveBeenCalledTimes(1);
+  });
+
   it("holds a tooltip to the width of the chart it has to stay in, then measures it again", async () => {
     const measures = countMeasures();
     const chart = { left: 200, top: 100, right: 500, bottom: 400 };

@@ -14,15 +14,36 @@ export const ALLOWED: readonly Allowed[] = [
     reason: "the query editor scrolls its own lines; CodeMirror measures and clips them itself",
   },
   {
+    check: "clipped-text",
+    selector: ".access__skip",
+    reason: "the skip link is 1 px in size until it has the keyboard focus (AccessLayout.tsx)",
+  },
+  {
+    check: "target-size",
+    selector: ".access__skip",
+    reason: "the skip link is 1 px in size until it has the keyboard focus (AccessLayout.tsx)",
+  },
+  {
     check: "overlap",
     selector: ".cm-editor",
     reason: "the editor's content and its scroller are one control",
+  },
+  {
+    check: "overflow",
+    selector: ".tabs[data-collapsed]",
+    reason: "tabs that do not fit are hidden and only measured; a select stands in for them",
   },
   {
     check: "overlap",
     selector: ".nav-group__toggle",
     reason:
       "the toggle of a navigation group sits on the right end of its link by design: one row, the link opens the page, the chevron folds the group",
+  },
+  {
+    check: "target-size",
+    selector: ".shell__resizer",
+    reason:
+      "the sidebar's edge is a splitter: 8 px wide, as long as the window, and it moves with the arrow keys",
   },
   {
     check: "target-size",

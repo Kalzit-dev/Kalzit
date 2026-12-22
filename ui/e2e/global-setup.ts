@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeRegionsCsv, writeSalesDatabase } from "./support/fixture-db";
+import { AHEAD_MS, writeRegionsCsv, writeSalesDatabase } from "./support/fixture-db";
 
 const UI_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_DIR = resolve(UI_DIR, "..");
@@ -240,18 +240,21 @@ async function closePipes(child: ChildProcess): Promise<void> {
 
 /**
  * The fixture database and files of one server below `dir`. The screenshots fix the clock, so
- * their data lies around that moment instead of now. CSV and JSON files live in a folder of their
- * own: the server keeps the SQLite and the file folders apart, so a folder allowed for one does
- * not open the other.
+ * their data ends at that moment; on the real clock it goes on past the end of the run. CSV and
+ * JSON files live in a folder of their own: the server keeps the SQLite and the file folders
+ * apart, so a folder allowed for one does not open the other.
  */
 function writeFixtures(dir: string): { fixtures: string; files: string } {
   const fixtures = join(dir, "fixtures");
   mkdirSync(fixtures, { mode: 0o700 });
   const fixedNow = Number(process.env.KALZIT_E2E_FIXTURE_NOW ?? "");
-  writeSalesDatabase(
-    join(fixtures, "sales.db"),
-    Number.isFinite(fixedNow) && fixedNow > 0 ? fixedNow : Date.now(),
-  );
+  const sales = join(fixtures, "sales.db");
+  if (Number.isFinite(fixedNow) && fixedNow > 0) {
+    writeSalesDatabase(sales, fixedNow);
+  } else {
+    const now = Date.now();
+    writeSalesDatabase(sales, now, now + AHEAD_MS);
+  }
   const files = join(dir, "files");
   mkdirSync(files, { mode: 0o700 });
   writeRegionsCsv(join(files, "regions.csv"));
@@ -275,7 +278,8 @@ function serverVars(
     // Accounts without a language of their own read English; the German runs sign in as an
     // account whose preference is German (support/api.ts, OWNER_DE).
     KALZIT_SETTING_APPEARANCE_DEFAULT_LANGUAGE: "en",
-    KALZIT_LOG_LEVEL: "info",
+    // The UI sweep logs every request, to tell whether one a page waits for ever arrived.
+    KALZIT_LOG_LEVEL: process.env.KALZIT_E2E_LOG_LEVEL ?? "info",
   };
 }
 

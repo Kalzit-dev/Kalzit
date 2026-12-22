@@ -584,6 +584,65 @@ export function summarize(
 }
 
 /**
+ * Categories that rest on performance entries only Chromium has. The probe finds none of them in
+ * the other engines, which must not read as "nothing wrong": the reports name them as not
+ * applicable. The sweep checks that the list is true (e2e/sweep/ui.sweep.ts).
+ */
+export const CHROMIUM_ONLY: readonly { category: Category; entryType: string }[] = [
+  { category: "layout-shift", entryType: "layout-shift" },
+  { category: "long-frame", entryType: "long-animation-frame" },
+];
+
+/** What the sentinels could not look for in these engines, for the report; empty for Chromium. */
+export function notApplicableMarkdown(engines: readonly string[]): string {
+  const others = engines.filter((engine) => engine !== "chromium");
+  if (others.length === 0) {
+    return "";
+  }
+  return `${[
+    "## Not applicable",
+    "",
+    ...CHROMIUM_ONLY.map(
+      ({ category, entryType }) =>
+        `- ${category}: not looked for in ${others.join(", ")}, which has no \`${entryType}\` entries`,
+    ),
+    "",
+  ].join("\n")}\n`;
+}
+
+/** A menu, dialog or state a glitch walk did not open (glitch-rules.spec.ts). */
+export interface NotOpenedState {
+  page: string;
+  width: number;
+  what: string;
+  reason: string;
+  /** Nobody could open it: it is switched off, or the page's own dialog lies over it. */
+  blocked?: boolean;
+}
+
+/** The report's list of what was not opened, one line per page, thing and reason; empty for none. */
+export function notOpenedMarkdown(list: readonly NotOpenedState[]): string {
+  const widths = new Map<string, Set<number>>();
+  for (const one of list) {
+    const line = `- ${one.page}: ${one.what}: ${one.reason.replace(/\s+/g, " ").trim()}`;
+    widths.set(line, (widths.get(line) ?? new Set()).add(one.width));
+  }
+  if (widths.size === 0) {
+    return "";
+  }
+  return `${[
+    "## Not opened",
+    "",
+    "Menus, dialogs and states the glitch rules did not see, with the reason (report only).",
+    "",
+    ...[...widths]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([line, at]) => `${line} [${[...at].sort((a, b) => a - b).join(", ")} px]`),
+    "",
+  ].join("\n")}\n`;
+}
+
+/**
  * The probe, as the text of an init script: runs in every document before its scripts. Records
  * go to the runner through the binding as they happen and stay in `window.__kalzitGlitches`, from
  * which the fixture reads what a binding call has not delivered yet when the test ends.

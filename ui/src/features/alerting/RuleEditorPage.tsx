@@ -1113,6 +1113,7 @@ function RuleEditor({
       ) : null}
       {readOnly ? null : (
         <SaveBar
+          placement="form"
           changes={changes.map((part) => t(PART_LABELS[part]))}
           // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
           always={stored === undefined || phone}

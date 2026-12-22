@@ -1,8 +1,10 @@
 import type { Page } from "@playwright/test";
 import { Api, unique } from "./api";
+import { GLITCH_WIDTHS } from "./glitch-rules";
 import { readGuardSeed } from "./guard-server";
-import { t } from "./i18n";
+import { type Language, t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
+import { readRouteSeed } from "./routeSeed";
 import { expect, signInOwner, type World } from "./test";
 import { openTopNodes, startEditing } from "./ui";
 
@@ -19,8 +21,13 @@ export interface GlitchState {
   smoke?: boolean;
   /** Needs the test plugin (KALZIT_E2E_PLUGIN_BINARY): the graph comes from it. */
   plugin?: boolean;
-  /** Opens the state on a signed-in page (owner, English). */
-  open: (page: Page, world: World) => Promise<void>;
+  /**
+   * The widths the state has. It must open at each of them: one where it does not fails the test
+   * with the reason, so a state never counts as checked where nobody saw it.
+   */
+  widths: readonly number[];
+  /** Opens the state on a signed-in page (the guard owner, in this language). */
+  open: (page: Page, world: World, language: Language) => Promise<void>;
 }
 
 const STEP_MS = 30_000;
@@ -87,7 +94,7 @@ export async function graphDashboard(title: string = GRAPH_TITLE): Promise<strin
 }
 
 /** Opens the guard seed's graph dashboard and waits for the drawing. */
-async function openGraph(page: Page): Promise<void> {
+async function openGraph(page: Page, language: Language): Promise<void> {
   const id = readGuardSeed().graphDashboardId;
   if (id === null) {
     throw new Error("the guard seed made no graph dashboard: the test plugin was not built");
@@ -95,7 +102,7 @@ async function openGraph(page: Page): Promise<void> {
   await page.goto(`/dashboards/${id}`, { timeout: STEP_MS });
   const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
   const drawing = panel.getByRole("application", { name: GRAPH_TITLE, exact: true });
-  const noWebgl = panel.getByText(t("graph.notice.noWebgl"), { exact: true });
+  const noWebgl = panel.getByText(t("graph.notice.noWebgl", {}, language), { exact: true });
   // The plugin's process starts with the first query.
   await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
   if (await noWebgl.isVisible()) {
@@ -106,59 +113,105 @@ async function openGraph(page: Page): Promise<void> {
 export const GLITCH_STATES: readonly GlitchState[] = [
   {
     name: "dashboard add pane",
+    widths: GLITCH_WIDTHS,
     smoke: true,
-    open: async (page, world) => {
+    open: async (page, world, language) => {
       await page.goto(`/dashboards/${world.dashboardId}`);
       await expect(page.getByRole("heading", { name: world.dashboardTitle })).toBeVisible();
       // Opened again at the next width, the dashboard may still be in edit mode.
-      if (!(await page.getByRole("button", { name: t("dashboards.save") }).isVisible())) {
-        await startEditing(page);
+      const save = page.getByRole("button", { name: t("dashboards.save", {}, language) });
+      if (!(await save.isVisible())) {
+        await startEditing(page, language);
       }
-      const add = page.getByRole("button", { name: t("toolbar.add"), exact: true }).first();
+      const addName = t("toolbar.add", {}, language);
+      const add = page.getByRole("button", { name: addName, exact: true }).first();
       if (await add.isVisible()) {
         await add.click({ timeout: 10_000 });
-        await expect(page.getByRole("dialog", { name: t("toolbar.add") })).toBeVisible();
+        await expect(page.getByRole("dialog", { name: addName })).toBeVisible();
         return;
       }
       // On a phone Add is a group of the toolbar's overflow menu (DashboardToolbar, decision D7
       // of the phone audit): the menu open on it is the phone's Add pane.
       await page
-        .getByRole("button", { name: t("toolbar.more"), exact: true })
+        .getByRole("button", { name: t("toolbar.more", {}, language), exact: true })
         .first()
         .click({ timeout: 10_000 });
       await expect(
-        page.getByRole("menuitem", { name: t("dashboards.addPanel"), exact: true }),
+        page.getByRole("menuitem", { name: t("dashboards.addPanel", {}, language), exact: true }),
       ).toBeVisible();
     },
   },
   {
     name: "graph canvas",
+    widths: GLITCH_WIDTHS,
     plugin: true,
-    open: async (page) => {
-      await openGraph(page);
+    open: async (page, _world, language) => {
+      await openGraph(page, language);
     },
   },
   {
     name: "graph most important nodes",
+    widths: GLITCH_WIDTHS,
     smoke: true,
     plugin: true,
-    open: async (page) => {
-      await openGraph(page);
+    open: async (page, _world, language) => {
+      await openGraph(page, language);
       const panel = page.getByRole("article", { name: GRAPH_TITLE, exact: true });
       // In the toolbar row (board Graph082, frame 8), never floating over the drawing.
-      await openTopNodes(panel);
+      await openTopNodes(panel, language);
       await expect(
-        panel.getByRole("region", { name: t("graphCanvas.quick.top"), exact: true }),
+        panel.getByRole("region", { name: t("graphCanvas.quick.top", {}, language), exact: true }),
       ).toBeVisible({ timeout: STEP_MS });
     },
   },
   {
     name: "command palette",
+    widths: GLITCH_WIDTHS,
     open: async (page) => {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.keyboard.press("ControlOrMeta+k");
       await expect(page.getByRole("dialog").first()).toBeVisible();
+    },
+  },
+];
+
+/**
+ * The states of the UI sweep: also what opens only from within a dialog, which the walk over a
+ * page's menus does not reach. The gate's list and its known entries stay as they are.
+ */
+export const SWEEP_STATES: readonly GlitchState[] = [
+  ...GLITCH_STATES,
+  {
+    name: "token dialog calendar",
+    widths: GLITCH_WIDTHS,
+    open: async (page, _world, language) => {
+      const name = readRouteSeed().extras.serviceAccount ?? "";
+      const text = (key: string) => t(key, {}, language);
+      await page.goto("/admin/org/service-accounts", { timeout: STEP_MS });
+      await page.getByRole("button", { name, exact: true }).click();
+      const detail = page.getByRole("region", { name, exact: true });
+      await detail.getByRole("button", { name: text("admin.serviceAccounts.createToken") }).click();
+      const dialog = page.getByRole("dialog", {
+        name: t("admin.serviceAccounts.tokenFor", { name }, language),
+      });
+      // On a phone the choices that do not fit are one select.
+      const choice = text("admin.serviceAccounts.pickDate");
+      const radio = dialog.getByRole("radio", { name: choice });
+      const select = dialog.getByRole("combobox", {
+        name: text("admin.serviceAccounts.expiresAfter"),
+      });
+      await expect(radio.or(select).filter({ visible: true }).first()).toBeVisible();
+      if (await radio.isVisible()) {
+        await radio.click();
+      } else {
+        await select.click();
+        await page.getByRole("option", { name: choice }).click();
+      }
+      await dialog
+        .getByRole("button", { name: text("serverAdmin.serviceAccounts.pickExpiry") })
+        .click();
+      await expect(dialog.locator(".calendar")).toBeVisible();
     },
   },
 ];

@@ -151,6 +151,11 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   fix. A full-suite failure on `main` is bisected to the merge that caused it and reverted
   through a pull request; an intermittent one (every failed job passed on its rerun) is
   reported for a fix instead. Nothing is skipped, quarantined or retried into a pass.
+- **One run shows every failure** (`ci.yml`, runs on GitHub). The server tests go on after a
+  failing test binary, and the steps after a failed one still run. In the full suite the
+  performance budgets are a step of their own that also runs after a failed browser test, and
+  the `postgres` job runs the server's whole test suite on PostgreSQL, so a new test file is
+  covered without a list to extend. The job fails when any part does.
 - **Areas.** Docs and boards run only the change detection test (and `roadmap` for the
   README's progress bars). A change under `.github/` or `tools/local-ci/`, or a path no area
   knows, runs everything of the stage.
@@ -163,6 +168,14 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
 - **Not covered locally.** `packages (arm64)`; the release workflow still builds and checks
   arm64. The Windows installer test (`--msi`) installs a service on the machine and runs only
   when asked, for example before a release.
+
+## The complete UI look before a release
+
+`gh workflow run ui-sweep.yml --ref <branch>` opens every page in both languages, themes and four
+widths, runs the page guards in German too, and walks the pages as viewer and editor and under
+empty, slow, refused and failing answers. Findings fail nothing; a run is red when something was not
+looked at, and its summary names it first. Read the run's summary and `report.html` in the artifact `ui-sweep-report-<browser>`; findings go into a findings file under
+`docs/quality/ui/`. What it covers: `ui/e2e/README.md`, "The UI sweep on GitHub".
 
 ## Visual comparison
 

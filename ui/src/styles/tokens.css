@@ -199,8 +199,8 @@
     --sidebar-rail-width: 3.5rem;
     --nav-row-height: 2rem;
     /*
-     * Reading width, for forms, settings and running text only. Dashboards, Explore and lists
-     * use the whole width of the window.
+     * The content width: pages with their lists, tables, forms and settings stop here.
+     * Dashboards and Explore use the whole width of the window.
      */
     --content-max-width: 72rem;
     /*
@@ -554,6 +554,8 @@
   :root {
     --size-label: 6rem;
     --size-card-min: 9rem;
+    /* A report's schedule in the list: three weekdays and a time on one line, more days on two. */
+    --size-report-schedule-min: 9rem;
     /* The smallest width of a choice in the variable bar (150 px), so a shorter value ("All")
        does not move the variables after it. */
     --size-variable-chip: 9.375rem;
