@@ -1,5 +1,8 @@
 import { type ComponentProps, useId, useState } from "react";
 import type { PatternParameter } from "../../api/generated/shapes";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { QueryPreview } from "../../components/QueryPreview";
@@ -9,11 +12,11 @@ import { SAVE_KEYS } from "../../panels/explorationKeys";
 import type { SaveKeysProps } from "../../panels/graph/exploration/SaveKeys";
 import { Keys } from "../../shortcuts/Keys";
 import type { Folder } from "../dashboards/api";
-import { Dialog } from "../dashboards/ui/Dialog";
 import { KindMark } from "../datasources/kindMarks";
 import type { TemplateInputsEditor } from "../graphPatterns/TemplateInputs";
 import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS } from "./api";
 import { placeGroups, visibilityHint } from "./places";
+import "../dashboards/ui/shared.css";
 import "./analyses.css";
 import { Checkbox } from "../../components/Checkbox";
 import { Select } from "../../components/Select";
@@ -150,7 +153,7 @@ export function SaveAnalysisDialog({
           : t(TITLES[mode])
       }
       onClose={onClose}
-      actions={
+      footer={
         <>
           {full ? (
             <Keys
@@ -158,16 +161,14 @@ export function SaveAnalysisDialog({
               className="analysis-save__keys"
             />
           ) : null}
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("analyses.dialog.cancel")}
-          </button>
-          <button type="submit" form={formId} className="button button--primary" disabled={busy}>
+          <Button onClick={onClose}>{t("analyses.dialog.cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} disabled={busy}>
             {mode === "move"
               ? t("analyses.move.submit")
               : mode === "rename"
                 ? t("analyses.rename.submit")
                 : t("analyses.save.submit")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -197,12 +198,8 @@ export function SaveAnalysisDialog({
           />
         ) : null}
         {placing ? (
-          <div className="field">
-            <label className="field__label" htmlFor={`${formId}-place`}>
-              {t("analyses.save.place")}
-            </label>
+          <Field id={`${formId}-place`} label={t("analyses.save.place")}>
             <Select
-              id={`${formId}-place`}
               value={values.folderId ?? ""}
               aria-describedby={`${formId}-visible`}
               onChange={(next) =>
@@ -229,30 +226,33 @@ export function SaveAnalysisDialog({
                 </optgroup>
               ))}
             </Select>
-            <p className="field__hint" id={`${formId}-visible`}>
+            <FieldHint id={`${formId}-visible`}>
               {visibilityHint(t, folders, values.folderId)}
               {summary === undefined
                 ? null
                 : ` ${t("analyses.place.queryRight", { source: summary.sourceName })}`}
-            </p>
-          </div>
+            </FieldHint>
+          </Field>
         ) : null}
         {naming ? (
-          <div className="field">
-            <label className="field__label" htmlFor={`${formId}-description`}>
-              {t("analyses.save.description")}{" "}
-              <span className="analysis-save__optional">{t("analyses.save.optional")}</span>
-            </label>
-            <textarea
-              id={`${formId}-description`}
-              className="input analysis-save__description"
+          <Field
+            id={`${formId}-description`}
+            label={
+              <>
+                {t("analyses.save.description")}{" "}
+                <span className="analysis-save__optional">{t("analyses.save.optional")}</span>
+              </>
+            }
+          >
+            <Textarea
+              className="analysis-save__description"
               rows={2}
               value={values.description}
               maxLength={MAX_DESCRIPTION_CHARS}
               placeholder={t("analyses.save.descriptionPlaceholder")}
               onChange={(event) => set({ description: event.currentTarget.value })}
             />
-          </div>
+          </Field>
         ) : null}
         {full && query !== undefined && query !== null ? (
           <QueryPreview label={t("analyses.save.query")} query={query} />

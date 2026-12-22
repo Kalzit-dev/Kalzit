@@ -18,7 +18,9 @@ import {
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../components/ContextMenu";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { initialsOf } from "../../components/initials";
@@ -40,7 +42,6 @@ import { matchesShortcut } from "../../shortcuts/registry";
 import { type Folder, foldersQuery } from "../dashboards/api";
 import { FolderTree } from "../dashboards/FolderTree";
 import { newPanelId, type PanelModel } from "../dashboards/model";
-import { ConfirmDialog, Dialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { datasourcesQuery } from "../datasources/api";
 import { KindMark, kindSummary } from "../datasources/kindMarks";
@@ -62,6 +63,7 @@ import {
 import { analysisKind, explorationCounts } from "./kind";
 import { placeLabel } from "./places";
 import { SaveAnalysisDialog } from "./SaveAnalysisDialog";
+import "../dashboards/ui/shared.css";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { withBase } from "../../lib/basePath";
@@ -210,7 +212,7 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
   return (
     <div className="analyses-layout">
       <PageActions>
-        <Link to="/explore/saved/trash" className="button button--ghost">
+        <Link to="/explore/saved/trash" className={buttonClass({ variant: "ghost" })}>
           <Icon name="trash" />
           {t("analyses.trash.link")}
           {counts.data === undefined || counts.data.trashed === 0 ? null : (
@@ -599,17 +601,9 @@ export function AnalysisList({
           actions={
             <>
               {folderId === undefined || elsewhere === 0 ? null : (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  onClick={onSearchEverywhere}
-                >
-                  {t("analyses.empty.everywhere")}
-                </button>
+                <Button onClick={onSearchEverywhere}>{t("analyses.empty.everywhere")}</Button>
               )}
-              <button type="button" className="button button--secondary" onClick={onReset}>
-                {t("analyses.empty.reset")}
-              </button>
+              <Button onClick={onReset}>{t("analyses.empty.reset")}</Button>
             </>
           }
         >
@@ -933,15 +927,15 @@ export function AnalysisList({
                       {t("analyses.list.unused")}
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    <Button
+                      variant="ghost"
+                      size="small"
                       onClick={() => setDialog({ kind: "uses", analysis: item })}
                     >
                       {t(item.uses === 1 ? "analyses.list.usesOne" : "analyses.list.usesMany", {
                         count: item.uses,
                       })}
-                    </button>
+                    </Button>
                   )}
                 </td>
                 <td {...STACK_ROLES.cell} data-label={t("analyses.column.updated")}>
@@ -964,7 +958,7 @@ export function AnalysisList({
                       <Link
                         to="/explore"
                         search={{ analysis: item.id }}
-                        className="button button--secondary button--small"
+                        className={buttonClass({ variant: "secondary", size: "small" })}
                         aria-label={t("analyses.row.openNamed", { title: item.title })}
                       >
                         {t("analyses.row.openShort")}
@@ -974,7 +968,7 @@ export function AnalysisList({
                       <Link
                         to="/explore/saved/$analysisId"
                         params={{ analysisId: item.id }}
-                        className="button button--secondary button--small"
+                        className={buttonClass({ variant: "secondary", size: "small" })}
                         aria-label={t("analyses.row.openShortNamed", { title: item.title })}
                         title={t("analyses.row.openReadOnly", {
                           source: datasource?.name ?? t("analyses.list.sourceHidden"),
@@ -1005,14 +999,9 @@ export function AnalysisList({
         <span className="analysis-table__keys keyboard-only">{t("analyses.list.keys")}</span>
       </div>
       {list.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
+        <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("analyses.list.loadMore")}
-        </button>
+        </Button>
       ) : null}
       {dialog?.kind === "move" ? (
         <SaveAnalysisDialog
@@ -1241,15 +1230,14 @@ function MoveHereDialog({
                   {placeLabel(t, folders, item.folderId)}
                 </span>
               </span>
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 disabled={move.isPending}
                 aria-label={t("analyses.moveHere.moveNamed", { title: item.title })}
                 onClick={() => move.mutate(item)}
               >
                 {t("analyses.moveHere.move")}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -1258,14 +1246,13 @@ function MoveHereDialog({
   }
   return (
     <Dialog title={t("analyses.moveHere.title", { place })} onClose={onClose}>
-      <div className="field">
+      <div>
         <label className="visually-hidden" htmlFor={searchId}>
           {t("analyses.list.search")}
         </label>
-        <input
+        <Input
           id={searchId}
           type="search"
-          className="input"
           data-autofocus
           placeholder={t("analyses.list.searchPlaceholder")}
           value={typed}

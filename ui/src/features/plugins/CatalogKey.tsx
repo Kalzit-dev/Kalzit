@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
-import { Dialog } from "../admin/components/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { setKeyCatalog, type TrustedKey } from "./api";
 import { refreshPlugins } from "./hooks";
 import { groupedKeyId } from "./status";
+import "../admin/admin.css";
 import "./plugins.css";
 
 /**

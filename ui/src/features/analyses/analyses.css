@@ -138,20 +138,6 @@
     background: revert-layer;
   }
 
-  .analysis-conflict-notice {
-    flex-wrap: wrap;
-    align-items: center;
-    background: var(--warning-bg);
-  }
-
-  .analysis-conflict-notice .icon {
-    color: var(--warning-text);
-  }
-
-  .analysis-conflict-notice__text {
-    flex: 1 1 var(--size-column);
-  }
-
   .analysis-conflict-notice__actions {
     display: flex;
     flex-wrap: wrap;

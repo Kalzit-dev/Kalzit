@@ -3,12 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { type FormEvent, Fragment, type ReactNode, useDeferredValue, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Dialog } from "../../components/Dialog";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/Switch";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
 import { updateServerSetting } from "../admin/api";
-import { Dialog } from "../admin/components/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { errorReason } from "../datasources/reasons";
 import {
@@ -23,6 +24,7 @@ import {
 import { kindLabel } from "./PluginsSection";
 import { PluginMark } from "./parts";
 import { groupedKeyId, pluginReasonText } from "./status";
+import "../admin/admin.css";
 import "./catalog.css";
 import "./plugins.css";
 import { Select } from "../../components/Select";
@@ -400,9 +402,9 @@ function SettingsCard({
             <p className="plugins-hint">{t("plugins.catalog.urlText")}</p>
           </div>
           <div className="catalog-setting__control">
-            <input
+            <Input
               id={urlId}
-              className="input input--mono"
+              mono
               type="url"
               inputMode="url"
               autoComplete="off"
@@ -416,11 +418,11 @@ function SettingsCard({
               onBlur={() => saveUrl()}
             />
             {urlError === null ? null : (
-              <p className="field__error" id={`${urlId}-error`} role="alert">
+              <FieldError id={`${urlId}-error`}>
                 {errorReason(urlError) === undefined
                   ? t("plugins.catalog.urlInvalid")
                   : errorMessage(t, urlError)}
-              </p>
+              </FieldError>
             )}
           </div>
         </div>
@@ -929,7 +931,7 @@ function DetailsDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={t("plugins.catalog.detailsTitle", { name: item.name, version: item.version })}
       onClose={onClose}
       footer={
