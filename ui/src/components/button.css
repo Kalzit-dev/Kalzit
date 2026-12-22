@@ -199,8 +199,7 @@
    */
   @media (forced-colors: active) {
     .button--entry[aria-pressed="true"] {
-      padding: calc(var(--space-1) - var(--border-width))
-        calc(var(--space-2) - var(--border-width));
+      padding: calc(var(--space-1) - var(--border-width)) calc(var(--space-2) - var(--border-width));
       border: var(--border-width) solid CanvasText;
     }
   }

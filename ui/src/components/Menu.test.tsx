@@ -6,6 +6,7 @@ import {
   MenuGroup,
   MenuHeading,
   MenuItem,
+  type MenuItemProps,
   MenuSeparator,
   menuItemClass,
 } from "./Menu";
@@ -66,6 +67,15 @@ describe("Menu", () => {
     expect(step.tabIndex).toBe(-1);
     fireEvent.click(step);
     expect(select).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes either a label or content of its own (types)", () => {
+    const select = () => {};
+    // @ts-expect-error an item without a label or content has no name
+    const nameless: MenuItemProps = { onSelect: select };
+    // @ts-expect-error the icon's slot belongs to the label, not to own content
+    const both: MenuItemProps = { onSelect: select, children: "Kräfte", icon: "pin" };
+    expect([nameless, both]).toHaveLength(2);
   });
 
   it("checks radio and checkbox items, in their group", () => {
