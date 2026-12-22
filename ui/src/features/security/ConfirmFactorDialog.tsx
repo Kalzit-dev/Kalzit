@@ -184,7 +184,7 @@ export function useConfirmedCalls() {
           }}
         >
           {status.error === null ? (
-            <DialogText>{t("security.dialog.loading")}</DialogText>
+            <DialogText>{t("common.loading")}</DialogText>
           ) : (
             <Notice
               tone="danger"
