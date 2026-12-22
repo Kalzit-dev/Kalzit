@@ -4,6 +4,7 @@ import type { BrowserContext, Page, Route } from "@playwright/test";
 import { Api, baseUrl } from "../support/api";
 import { auditLayout, type Finding } from "../support/audit";
 import { type Language, t } from "../support/i18n";
+import type { Retry } from "../support/sweep-seen";
 import { test as base, signIn, signInOwner, type World } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
@@ -166,6 +167,8 @@ interface Walk {
   world: World;
   /** The context a page is opened in: a visitor's, a reader's or the signed-in person's. */
   contextOf: (page: FullPage) => BrowserContext;
+  /** The sign-ins that took more than one look. */
+  signIns: readonly Retry[];
 }
 
 interface Step {
@@ -174,7 +177,7 @@ interface Step {
 }
 
 async function walk(
-  { run, language, answer, world, contextOf }: Walk,
+  { run, language, answer, world, contextOf, signIns }: Walk,
   pages: readonly Step[],
   drain: () => Promise<string[]>,
 ): Promise<void> {
@@ -254,7 +257,7 @@ async function walk(
       }
       await closePages(context);
     };
-    const result = await lookAgain(open, failed, clear, () => log?.began === true);
+    const result = await lookAgain(open, failed, clear, () => log?.cause ?? "browser");
     await clear();
     for (const line of await drain()) {
       // The browser logs the answers the walk gives on purpose; anything else is the page's.
@@ -263,7 +266,7 @@ async function walk(
     }
     results.push(result);
   }
-  const result: WalkResult = { run, started, ended: Date.now(), pages: results };
+  const result: WalkResult = { run, started, ended: Date.now(), signIns, pages: results };
   writeFileSync(join(SWEEP_DIR, "walks", `${run}.json`), JSON.stringify(result));
 }
 
@@ -274,7 +277,8 @@ test.describe("roles and answers", () => {
     test(`every page as ${role}`, async ({ context, world, extras, consoleGuard }) => {
       const owner = await Api.owner();
       const member = await owner.createMember(`Sweep ${role}`, role).finally(() => owner.dispose());
-      const first = await signedIn(context, (tab) =>
+      const signIns: Retry[] = [];
+      const first = await signedIn(context, signIns, (tab) =>
         signIn(tab, member.email, member.password, "en"),
       );
       await first.close();
@@ -286,6 +290,7 @@ test.describe("roles and answers", () => {
         answer: null,
         world,
         contextOf: () => context,
+        signIns,
       };
       await walk(run, pages, () => consoleGuard.drain());
     });
@@ -315,16 +320,26 @@ test.describe("roles and answers", () => {
             await glitches.watch(made);
             return made;
           };
-          const own = await signedIn(context, (tab) => signInOwner(tab, language));
+          const signIns: Retry[] = [];
+          const own = await signedIn(context, signIns, (tab) => signInOwner(tab, language));
           await own.close();
           const visitor = await other();
           const reader = await other();
           const { email, password } = extras.readers[language];
-          const first = await signedIn(reader, (tab) => signIn(tab, email, password, language));
+          const first = await signedIn(reader, signIns, (tab) =>
+            signIn(tab, email, password, language),
+          );
           await first.close();
           const contextOf = (one: FullPage) =>
             one.signedOut === true ? visitor : one.as === "reader" ? reader : context;
-          const run: Walk = { run: `${answer}-${language}`, language, answer, world, contextOf };
+          const run: Walk = {
+            run: `${answer}-${language}`,
+            language,
+            answer,
+            world,
+            contextOf,
+            signIns,
+          };
           await walk(run, pagesByAddress(world, extras), () => consoleGuard.drain());
           await visitor.close();
           await reader.close();
