@@ -765,13 +765,6 @@
       width: 100%;
     }
 
-    /* The name of a place in the app may be longer than a phone's line. */
-    .hb-app.button {
-      max-width: 100%;
-      text-align: start;
-      white-space: normal;
-    }
-
     .hb-pager {
       grid-template-columns: minmax(0, 1fr);
     }
