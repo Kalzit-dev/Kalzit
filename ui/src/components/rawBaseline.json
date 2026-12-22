@@ -336,10 +336,6 @@
   "features/datasources/DataSourcesPage.tsx": {
     "button": 6
   },
-  "features/datasources/editors/CodeEditor.tsx": {
-    "textarea": 1,
-    "role=listbox": 1
-  },
   "features/datasources/editors/GraphModes.tsx": {
     "button": 4
   },

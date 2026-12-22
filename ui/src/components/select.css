@@ -95,6 +95,12 @@
     overscroll-behavior: contain;
   }
 
+  .select--mono,
+  .select-popup--mono .select-popup__list {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+
   .select-popup__list:focus-visible {
     outline-offset: calc(var(--focus-ring-width) * -1);
   }

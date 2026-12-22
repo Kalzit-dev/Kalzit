@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Button } from "../components/Button";
+import { Checkbox } from "../components/Checkbox";
+import { DisclosureSection } from "../components/Disclosure";
 import { Field, FieldPart, Input } from "../components/Field";
+import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { Form, FormActions } from "../components/Form";
+import { Notice } from "../components/Notice";
 import { Radio, RadioGroup } from "../components/Radio";
 import { Select } from "../components/Select";
 import { Tag } from "../components/Tag";
@@ -21,6 +25,7 @@ export function Forms() {
   const [format, setFormat] = useState<"table" | "picture">("table");
   const [length, setLength] = useState<"one" | "range">("range");
   const [language, setLanguage] = useState<"alpha" | "beta">("alpha");
+  const [section, setSection] = useState<"alpha" | "beta" | null>("beta");
   return (
     <Group id="kit-forms" title={g("kitGallery.forms")}>
       <Case name="Form, FormActions">
@@ -112,6 +117,44 @@ export function Forms() {
         >
           {g("kitGallery.teamOps")}
         </Tag>
+      </Case>
+      <Case name="Checkbox: error">
+        <Checkbox
+          label={g("kitGallery.tableHint")}
+          description={g("kitGallery.theFileIsSaved")}
+          error={g("kitGallery.chooseOne")}
+        />
+      </Case>
+      <Case name="Notice: success; Select: mono">
+        <Notice tone="success">{g("kitGallery.theFileIsSaved")}</Notice>
+        <Select mono aria-label={g("kitGallery.name")} value="host" onChange={none}>
+          <option value="host">{g("kitGallery.host01")}</option>
+        </Select>
+      </Case>
+      <Case name="DisclosureSection: closed with a summary, open">
+        <div className="kit-gallery__fill">
+          {(["alpha", "beta"] as const).map((part) => (
+            <DisclosureSection
+              key={part}
+              title={g(`kitGallery.${part}`)}
+              summary={<Tag mono>{g("kitGallery.host01")}</Tag>}
+              open={section === part}
+              onToggle={(open) => setSection(open ? part : null)}
+            >
+              <Field label={g("kitGallery.name")}>
+                <Input defaultValue={g("kitGallery.production")} />
+              </Field>
+            </DisclosureSection>
+          ))}
+        </div>
+      </Case>
+      <Case name="FigureTile: as a filter, on and off">
+        <div className="kit-gallery__fill">
+          <FigureTiles>
+            <FigureTile label={g("kitGallery.alpha")} value={12} onPress={none} pressed />
+            <FigureTile label={g("kitGallery.beta")} value={3} onPress={none} pressed={false} />
+          </FigureTiles>
+        </div>
       </Case>
     </Group>
   );

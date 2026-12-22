@@ -14,11 +14,12 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { withoutExempt } from "../src/components/rawExempt.ts";
 import { grownAgainst, RAW_KINDS, scanRawElements } from "../src/components/rawScan.ts";
 
 const src = resolve(import.meta.dirname, "../src");
 const file = resolve(src, "components/rawBaseline.json");
-const counts = scanRawElements(src);
+const counts = withoutExempt(scanRawElements(src));
 const newScan = process.argv.includes("--new-scan");
 
 let next = counts;

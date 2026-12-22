@@ -236,4 +236,16 @@ describe("Select", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Monat" }));
     expect(document.querySelector("[data-select-popup]")?.hasAttribute("data-sheet")).toBe(false);
   });
+
+  it("sets code in the monospaced font, in the control and its list", async () => {
+    render(
+      <Select aria-label="Feld" mono value="a" onChange={() => {}}>
+        <option value="a">host.name</option>
+      </Select>,
+    );
+    const control = screen.getByRole("combobox", { name: "Feld" });
+    expect(control.className).toBe("select select--mono");
+    await userEvent.click(control);
+    expect(screen.getByRole("listbox").closest(".select-popup--mono")).not.toBeNull();
+  });
 });

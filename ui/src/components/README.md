@@ -60,7 +60,7 @@ page says when to use which.
 | One of a few choices in words, in a form                          | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                 |
 | A choice from a list                                              | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
-| On or off in a form, or several of a list                         | `Checkbox`                                                                                     | a raw checkbox                                       |
+| On or off in a form, or several of a list                         | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
 | One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
 | Several values out of a list                                      | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
 | A choice from a list the server hands out in pages                | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
@@ -77,10 +77,10 @@ page says when to use which.
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | A short word or count                             | `Badge` (`neutral`, `quiet`, `outlined`; `danger` and `warning` only for a problem state, always with its word) | a local `*-badge` class         |
 | A value that belongs to something (`region = eu`) | `Tag` (`mono` for code and labels)                                                                              | a local chip                    |
-| A message in the page                             | `Notice` (`info`, `warning`, `danger`)                                                                          | a colored box                   |
+| A message in the page                             | `Notice` (`info`, `success`, `warning`, `danger`)                                                               | a colored box                   |
 | An error that belongs to no field                 | `FormAlert`                                                                                                     | a red paragraph                 |
 | A quiet hint under a control                      | `Hint`                                                                                                          | muted text in a local class     |
-| A number of a summary                             | `FigureTile` in `FigureTiles`                                                                                   | a local tile                    |
+| A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter)                                                  | a local tile                    |
 | Progress                                          | `Progress`                                                                                                      | a local bar                     |
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |
@@ -97,7 +97,7 @@ page says when to use which.
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
 | Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away      | `Disclosure`                                                                                                  | `<details>` or a hand-made `aria-expanded`          |
+| More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
 | Two resizable parts           | `Splitter`                                                                                                    | a local drag handle                                 |
 | Text that may be long         | `CutText`                                                                                                     | `text-overflow` in a local class                    |
 
