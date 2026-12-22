@@ -15,7 +15,7 @@
   "auth/ResetPasswordPage.tsx": 9,
   "auth/SetupCode.tsx": 5,
   "auth/SetupDone.tsx": 1,
-  "auth/SetupPage.tsx": 16,
+  "auth/SetupPage.tsx": 15,
   "components/QueryPreview.tsx": 2,
   "components/Select.tsx": 1,
   "components/ToolbarMenu.tsx": 1,

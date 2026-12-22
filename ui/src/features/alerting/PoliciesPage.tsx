@@ -330,7 +330,9 @@ export function PoliciesPage() {
                   ) : undefined
                 }
               >
-                {t("alerting.policies.rootEmpty", { count: undelivered })}
+                {undelivered === 1
+                  ? t("alerting.policies.rootEmptyOne")
+                  : t("alerting.policies.rootEmpty", { count: undelivered })}
               </Notice>
             ) : null}
             {crowded.map((group, index) => (
@@ -385,7 +387,9 @@ export function PoliciesPage() {
             </Card>
             {directRules.length === 0 ? null : (
               <Notice actions={<Link to="/alerting">{t("alerting.policies.directShow")}</Link>}>
-                {t("alerting.policies.directNote", { count: directRules.length })}
+                {directRules.length === 1
+                  ? t("alerting.policies.directNoteOne")
+                  : t("alerting.policies.directNote", { count: directRules.length })}
               </Notice>
             )}
             {hiddenGroups === 0 ? null : (

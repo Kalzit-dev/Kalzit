@@ -31,7 +31,7 @@ describe("organizations on the server", () => {
       within(list).getByText(/You are Owner · Members 3 of 3, nearly full · 12 dashboards/),
     ).toBeTruthy();
     expect(within(list).getByText(/In the trash: deleted/)).toBeTruthy();
-    expect(screen.getByText("1 organizations · 1 in the trash")).toBeTruthy();
+    expect(screen.getByText("1 organization · 1 in the trash")).toBeTruthy();
     await pickOption(user, screen.getByRole("combobox", { name: "Show" }), "In the trash");
     await waitFor(() => expect(within(list).queryByText("Analytical Engines")).toBeNull());
     expect(sent(server, "GET").some((path) => path.includes("filter=trash"))).toBe(true);

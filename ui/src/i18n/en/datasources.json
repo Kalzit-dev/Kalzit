@@ -28,6 +28,7 @@
   "datasources.new.pickKind": "Kind",
   "datasources.new.kindCount": "{count} kinds",
   "datasources.new.searchKinds": "Search, such as Postgres, Mongo, CSV",
+  "datasources.new.searchKindsPlaceholder": "e.g. Postgres, Mongo, CSV",
   "datasources.new.noKind": "No kind matches the search.",
   "datasources.new.group.tables": "Tables (SQL)",
   "datasources.new.group.metricsSearch": "Metrics and search",

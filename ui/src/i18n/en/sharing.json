@@ -147,7 +147,7 @@
   "sharing.kind.explorationLink": "Public link, exploration",
   "sharing.kind.explorationSnapshotPublic": "Exploration snapshot, public",
   "sharing.kind.explorationSnapshotOrg": "Exploration snapshot, organization",
-  "sharing.list.search": "Search shares and dashboards",
+  "sharing.list.search": "Search shares",
   "sharing.list.kind": "Kind",
   "sharing.list.all": "All",
   "sharing.list.links": "Public links",

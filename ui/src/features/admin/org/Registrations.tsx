@@ -151,7 +151,7 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
                           setDeclining(request);
                         }}
                       >
-                        {t("sso.unmapped.refuse")}
+                        {t("serverAdmin.requests.decline")}
                       </Button>
                     </div>
                   </td>
@@ -165,7 +165,7 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
         alert
         open={declining !== null}
         title={t("serverAdmin.requests.declineTitle", { name: declining?.name ?? "" })}
-        confirmLabel={t("sso.unmapped.refuse")}
+        confirmLabel={t("serverAdmin.requests.decline")}
         busy={decline.isPending}
         error={decline.isError ? failure(decline.error) : undefined}
         onConfirm={() => {

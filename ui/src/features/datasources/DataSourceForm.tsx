@@ -334,7 +334,7 @@ function NewDataSource({ orgId }: { orgId: string }) {
               id={`${pickerId}-search`}
               type="search"
               className="input ds-search__input"
-              placeholder={t("datasources.new.searchKinds")}
+              placeholder={t("datasources.new.searchKindsPlaceholder")}
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
             />

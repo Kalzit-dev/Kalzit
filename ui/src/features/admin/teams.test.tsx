@@ -217,7 +217,7 @@ describe("teams", () => {
     const card = await settingsCard();
     const start = within(card).getByLabelText("Start dashboard");
     expect(start.textContent).toContain("A dashboard you may not open");
-    await pickOption(user, start, "None (the organization’s start page)");
+    await pickOption(user, start, "Organization’s start page");
     await waitFor(() => expect(admin.teams[0]?.startDashboardHidden).toBeUndefined());
     expect(admin.teams[0]?.startDashboard).toBeNull();
     expect(await screen.findByText("The team’s settings were saved.")).toBeTruthy();
