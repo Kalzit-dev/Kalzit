@@ -19,6 +19,9 @@ name: UI sweep
 # (visual.yml) stays Chromium's.
 
 on:
+  # Temporary: proves the workflow before it is on main.
+  push:
+    branches: [test/ui-sweep-089]
   workflow_dispatch:
     inputs:
       browser:
