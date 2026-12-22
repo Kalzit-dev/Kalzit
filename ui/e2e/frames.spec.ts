@@ -6,9 +6,10 @@ import {
   type MeasuredFrame,
   measureFrames,
 } from "./support/frame-rules";
-import { openSweepPage, readKnown, settle } from "./support/guard-pages";
+import { guardVerdict, openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
 import { expect, test } from "./support/test";
+import { GUARD_PAGES } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -62,7 +63,7 @@ async function settledFrames(page: Page): Promise<MeasuredFrame[]> {
   throw new Error(`the page did not hold still within ${SETTLE_TRIES} measurements`);
 }
 
-for (const one of SWEEP_PAGES) {
+for (const one of GUARD_PAGES) {
   const tag = SMOKE.has(one.name) ? " @smoke" : "";
   test(`${one.name}: inside its frames at ${FRAME_WIDTHS.join(", ")} px${tag}`, async ({
     page,
@@ -84,9 +85,13 @@ for (const one of SWEEP_PAGES) {
       await close();
     }
     const result = ratchet(one.name, FRAME_WIDTHS, seen, KNOWN);
-    expect(
-      result.unexpected.length + result.fixed.length,
-      ratchetMessage(result, `e2e/${LIST}`),
-    ).toBe(0);
+    guardVerdict({
+      guard: "frames",
+      run: "desktop",
+      page: one.name,
+      widths: FRAME_WIDTHS,
+      ...result,
+      message: ratchetMessage(result, `e2e/${LIST}`),
+    });
   });
 }
