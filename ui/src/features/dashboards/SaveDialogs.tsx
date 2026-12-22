@@ -374,7 +374,9 @@ export function ConflictDialog({
       size="large"
       footer={
         <>
-          <Button onClick={onClose} data-autofocus>{t("dashboards.conflict.keepEditing")}</Button>
+          <Button onClick={onClose} data-autofocus>
+            {t("dashboards.conflict.keepEditing")}
+          </Button>
           <Button onClick={onTakeTheirs}>{t("dashboards.conflict.takeTheirs")}</Button>
           {onSaveCopy === undefined ? null : (
             <Button onClick={onSaveCopy}>{t("dashboards.conflict.saveCopy")}</Button>
