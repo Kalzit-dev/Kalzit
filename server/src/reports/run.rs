@@ -44,6 +44,8 @@ pub const RETRY_AFTER_MS: i64 = 5 * 60_000;
 pub const LEASE_MS: i64 = 30 * 60_000;
 /// At most one failure mail per report in this time.
 pub const FAILURE_MAIL_EVERY_MS: i64 = 86_400_000;
+/// What a run that ended unexpectedly says; the cause is in the server log only.
+pub const UNEXPECTED: &str = "the report could not be made because of an unexpected error, see the server log";
 /// Time per recipient.
 const MAIL_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -854,7 +856,10 @@ pub async fn files(
         );
         Ok(made)
     };
-    tokio::task::spawn_blocking(work).await.map_err(|e| problem("reports.internal", e.to_string()))?
+    tokio::task::spawn_blocking(work).await.map_err(|e| {
+        tracing::error!("making the files of a report: {e}");
+        problem("reports.internal", UNEXPECTED)
+    })?
 }
 
 /// The size of files in a mail: base64 with a line break every 76 characters.
@@ -1092,14 +1097,29 @@ pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> Api
         return Ok(());
     }
     let sent_before: Vec<String> = sent_to.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
-    let outcome = match attempt(state, mailer, &report, run_id, &sent_before, test_for.as_deref()).await {
-        Ok(o) => o,
-        Err(e) => Outcome::Failed {
+    let made = attempt(state, mailer, &report, run_id, &sent_before, test_for.as_deref());
+    let outcome = match crate::panic_log::caught("making a report", made).await {
+        Some(Ok(o)) => o,
+        Some(Err(e)) => Outcome::Failed {
             problem: problem("reports.internal", e.message),
             retry: true,
             sent_to: sent_before,
             outcome: None,
         },
+        // Not tried again: the same report would most likely end the same way. Who already has
+        // the mail was stored while it went out.
+        None => {
+            let sent: Option<String> = sqlx::query_scalar("SELECT sent_to FROM report_runs WHERE id = $1")
+                .bind(run_id)
+                .fetch_one(&state.db)
+                .await?;
+            Outcome::Failed {
+                problem: problem("reports.internal", UNEXPECTED),
+                retry: false,
+                sent_to: sent.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(sent_before),
+                outcome: None,
+            }
+        }
     };
     finish(state, mailer, &report, run_id, attempt_no, outcome, test).await
 }

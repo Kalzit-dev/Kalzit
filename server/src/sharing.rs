@@ -597,13 +597,13 @@ pub fn spawn_views_flusher(state: AppState) {
                 () = stopping.cancelled() => true,
                 _ = tick.tick() => false,
             };
-            match flush_views(&state).await {
-                Ok(_) => {}
+            match crate::panic_log::caught("views of shared dashboards", flush_views(&state)).await {
+                None | Some(Ok(_)) => {}
                 // The last write before the server stops: what it did not write is lost.
-                Err(e) if last => {
+                Some(Err(e)) if last => {
                     tracing::warn!("writing the views of shared dashboards before stopping: {}", e.message)
                 }
-                Err(e) => tracing::debug!(
+                Some(Err(e)) => tracing::debug!(
                     "writing the views of shared dashboards, next try in {VIEWS_FLUSH_EVERY:?}: {}",
                     e.message
                 ),

@@ -302,3 +302,241 @@ pub async fn database() -> Option<PgSchema> {
         None => None,
     }
 }
+
+/// Line-end characters behind a `--` comment, each with a query whose second column stands behind
+/// it: the server answers two columns where the character ends the comment.
+pub fn line_end_queries(from: &str) -> Vec<(char, String)> {
+    ['\n', '\r', '\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}']
+        .map(|end| (end, format!("SELECT 1 AS a -- x{end}, 2 AS b\n{from}")))
+        .to_vec()
+}
+
+/// A query of the numbers 1 and 2 with comments between its parts, and one that names a column
+/// that does not exist behind them.
+pub fn commented_queries(from: &str) -> [String; 2] {
+    ["2", "kalzit_none"].map(|b| format!("SELECT /* ä\n 'b */ 1 AS a, -- it's; c\n /* d */ {b} AS b -- e\n{from}"))
+}
+
+/// A query of the numbers 1 and 2 with `hint` and a comment.
+pub fn hinted_query(hint: &str, from: &str) -> String {
+    format!("SELECT {hint} 1 AS a, -- b\n 2 AS b\n{from}")
+}
+
+/// The text Kalzit sends for `sql`: without its comments, with its hint.
+pub fn sent(engine: kalzit::datasources::sql::Engine, sql: &str) -> String {
+    use kalzit::datasources::sql::{Context, prepare};
+    let variables = std::collections::BTreeMap::new();
+    let context = Context {
+        range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+        interval_ms: 1_000,
+        variables: &variables,
+        identifiers: None,
+        identifier_variables: None,
+        filters: &[],
+        column_types: None,
+    };
+    let sent = prepare(sql, engine, &context).unwrap().sql;
+    assert!(sent.contains("/*") == sql.contains("/*+") && !sent.contains("--"), "{engine:?}: {sent}");
+    sent
+}
+
+/// Queries that ask the server for the length of a string in the ways to write one, as far as the
+/// statement check takes them, with the length by the check's reading: `None` where the string
+/// holds digits of bytes or bits. The second column is always 2. `length` is the server's function
+/// that counts characters.
+pub fn string_queries(
+    engine: kalzit::datasources::sql::Engine,
+    length: &str,
+    from: &str,
+) -> Vec<(String, Option<i64>)> {
+    use kalzit::datasources::sql::{Context, Engine, prepare, quoted_ranges};
+    let variables = std::collections::BTreeMap::new();
+    let mut queries = Vec::new();
+    for prefix in ["", "n", "N", "e", "E", "b", "B", "x", "X", "r", "R", "q", "_utf8mb4", "1e", "é"] {
+        // A longer word before a string is a character set (MySQL) or a type (PostgreSQL, where the
+        // test creates these two); the other servers know neither. InfluxDB 3 has no `N'...'`.
+        let known = match prefix {
+            "n" | "N" => engine != Engine::DataFusion,
+            "_utf8mb4" => matches!(engine, Engine::MySql | Engine::Postgres),
+            "é" => engine != Engine::DataFusion,
+            _ => true,
+        };
+        if !known {
+            continue;
+        }
+        for (open, close) in [("'", "'"), ("\"", "\""), ("$$", "$$"), ("$t$", "$t$"), ("'''", "'''"), ("'[", "]'")] {
+            for body in [
+                "a", "01", "1F", "ä€", "a\nb", "a]b", "a'b", "a\"b", "a''b", "''a", "a\"\"b", "a\\", "a\\\\", "a\\'b",
+                "a\\\"b", "a\\''b", "a\\\\''b", "a$b", "a$$b", "a'\n'b", "a' 'b", "a--b", "a/*b",
+            ] {
+                let sql = format!("SELECT {length}({prefix}{open}{body}{close}) AS a, {length}('bc') AS b {from}");
+                let context = Context {
+                    range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+                    interval_ms: 1_000,
+                    variables: &variables,
+                    identifiers: None,
+                    identifier_variables: None,
+                    filters: &[],
+                    column_types: None,
+                };
+                let Ok(sent) = prepare(&sql, engine, &context) else { continue };
+                assert_eq!(sent.sql, sql, "{engine:?}");
+                let strings = quoted_ranges(&sql, engine).unwrap();
+                // Two parts are the string and `'bc'`.
+                let [(at, name), _] = strings.as_slice() else { continue };
+                if *name {
+                    continue;
+                }
+                let before = sql[..at.start].chars().next_back().unwrap().to_ascii_lowercase();
+                let text = &sql[at.clone()];
+                let expected = if let Some(rest) = text.strip_prefix('$') {
+                    let tag = rest.find('$').unwrap() + 2;
+                    Some(text[tag..text.len() - tag].chars().count())
+                } else if before == 'b' || before == 'x' {
+                    // DataFusion takes the length of text only.
+                    if engine == Engine::DataFusion {
+                        continue;
+                    }
+                    // These take hexadecimal digits in pairs only.
+                    let pairs = matches!(engine, Engine::MySql | Engine::Sqlite);
+                    if before == 'x' && pairs && text.len() % 2 == 1 {
+                        continue;
+                    }
+                    None
+                } else {
+                    let escapes = matches!(engine, Engine::MySql | Engine::ClickHouse) || before == 'e';
+                    let quote = text.chars().next().unwrap();
+                    let mut inner = text[1..text.len() - 1].chars();
+                    let mut count = 0;
+                    while let Some(c) = inner.next() {
+                        if c == quote || (c == '\\' && escapes) {
+                            let escaped = inner.next();
+                            // ClickHouse keeps the backslash where it escapes nothing.
+                            if engine == Engine::ClickHouse && escaped == Some(']') {
+                                count += 1;
+                            }
+                        }
+                        count += 1;
+                    }
+                    Some(count)
+                };
+                queries.push((sql, expected.map(|n| n as i64)));
+            }
+        }
+    }
+    println!("{engine:?}: {} strings", queries.len());
+    assert!(queries.len() > 12, "{engine:?}: {queries:?}");
+    queries
+}
+
+/// Queries of a column named in the ways to quote a name, as far as the statement check takes them,
+/// with the name by the check's reading. The second column is always `b`.
+pub fn name_queries(engine: kalzit::datasources::sql::Engine, from: &str) -> Vec<(String, String)> {
+    use kalzit::datasources::sql::{Context, prepare, quoted_ranges};
+    let variables = std::collections::BTreeMap::new();
+    let mut queries = Vec::new();
+    for (open, close) in [('"', '"'), ('`', '`'), ('[', ']')] {
+        for body in
+            ["a", "a'b", "a''b", "a\"b", "a\"\"b", "a`b", "a``b", "a]b", "a]]b", "a[b", "a\\", "a\\b", "a--b", "a/*b"]
+        {
+            let sql = format!("SELECT 1 AS {open}{body}{close}, 2 AS b {from}");
+            let context = Context {
+                range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+                interval_ms: 1_000,
+                variables: &variables,
+                identifiers: None,
+                identifier_variables: None,
+                filters: &[],
+                column_types: None,
+            };
+            let Ok(sent) = prepare(&sql, engine, &context) else { continue };
+            assert_eq!(sent.sql, sql, "{engine:?}");
+            let names = quoted_ranges(&sql, engine).unwrap();
+            let [(at, true)] = names.as_slice() else { continue };
+            let doubled = format!("{close}{close}");
+            let name = sql[at.start + 1..at.end - 1].replace(&doubled, &close.to_string());
+            queries.push((sql, name));
+        }
+    }
+    println!("{engine:?}: {} names", queries.len());
+    assert!(queries.len() > 5, "{engine:?}: {queries:?}");
+    queries
+}
+
+/// What a server answered to a query: the names of its columns and the numbers of its first row.
+#[derive(Debug)]
+pub struct Answer {
+    pub names: Vec<String>,
+    pub numbers: Vec<Option<i64>>,
+}
+
+/// A number a server wrote as a number or as text.
+pub fn number(value: &serde_json::Value) -> Option<i64> {
+    value.as_i64().or_else(|| value.as_str()?.trim().parse().ok())
+}
+
+/// Asks a server every query of `string_queries` and `name_queries` and returns each answer that
+/// differs from the check's reading, errors included, so that a test shows all of them at once.
+pub async fn reading_differences(
+    server: &str,
+    engine: kalzit::datasources::sql::Engine,
+    length: &str,
+    from: &str,
+    mut ask: impl AsyncFnMut(String) -> Result<Answer, String>,
+) -> Vec<String> {
+    use kalzit::datasources::sql::Engine;
+    let mut differences = Vec::new();
+    for (sql, expected) in string_queries(engine, length, from) {
+        let answer = ask(sql.clone()).await.map(|answer| answer.numbers);
+        // The length of bytes and bits is not compared, only the column after them.
+        let same = match answer.as_deref() {
+            Ok([first, second]) => (expected.is_none() || *first == expected) && *second == Some(2),
+            _ => false,
+        };
+        if !same {
+            differences.push(format!("{server}: {sql:?}: expected {expected:?} and 2, answered {answer:?}"));
+        }
+    }
+    // Oracle writes names without quotes in capital letters.
+    let second = if engine == Engine::Oracle { "B" } else { "b" };
+    for (sql, expected) in name_queries(engine, from) {
+        let answer = ask(sql.clone()).await.map(|answer| answer.names);
+        if answer.as_ref().is_ok_and(|names| *names == [expected.as_str(), second]) {
+            continue;
+        }
+        differences.push(format!("{server}: {sql:?}: expected {expected:?} and {second:?}, answered {answer:?}"));
+    }
+    differences
+}
+
+/// Fails with the whole list.
+pub fn assert_no_differences(differences: &[String]) {
+    assert!(differences.is_empty(), "{} differences:\n{}", differences.len(), differences.join("\n"));
+}
+
+/// The statement check ends a comment where the server does, or refuses the query. `columns` has
+/// the number of columns the server answered to each of `line_end_queries`.
+pub fn comments_end_alike(engine: kalzit::datasources::sql::Engine, from: &str, columns: &[usize]) {
+    use kalzit::datasources::sql::{Context, prepare};
+    let variables = std::collections::BTreeMap::new();
+    let queries = line_end_queries(from);
+    assert_eq!(columns.len(), queries.len());
+    let ends: Vec<char> = queries.iter().zip(columns).filter(|(_, n)| **n == 2).map(|((end, _), _)| *end).collect();
+    println!("{engine:?} ends a comment at {ends:?}");
+    assert!(ends.contains(&'\n'), "{engine:?}: {columns:?}");
+    for (end, sql) in queries {
+        let context = Context {
+            range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+            interval_ms: 1_000,
+            variables: &variables,
+            identifiers: None,
+            identifier_variables: None,
+            filters: &[],
+            column_types: None,
+        };
+        // What passes was read with the comment ending at the line feed only.
+        let passes = prepare(&sql, engine, &context).is_ok();
+        assert_eq!(passes, end == '\n', "{engine:?} {end:?}");
+        assert!(!passes || ends.contains(&end), "{engine:?} {end:?}");
+    }
+}

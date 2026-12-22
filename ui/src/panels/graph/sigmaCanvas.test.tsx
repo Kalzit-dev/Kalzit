@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react";
 import Graph from "graphology";
 import { createRef } from "react";
 import type { CameraState } from "sigma/types";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { GraphSet } from "../../api/generated/shapes";
 import { installWebGLStub } from "../../test/webglStub";
 import { DEFAULT_STYLE } from "./drawing";
@@ -25,24 +25,13 @@ import {
  * a graph given to it later with `setGraph` is not indexed, and adding an edge to it throws.
  * The hand-over must therefore build the renderer for its graph and add the later chunks there.
  */
-let restore: () => void;
-let SigmaClass: typeof import("sigma").default;
-let createRenderer: typeof import("./SigmaCanvas").createRenderer;
-let countRedraws: typeof import("./SigmaCanvas").countRedraws;
-let collidingLabels: typeof import("./labelRoom").collidingLabels;
-let displayDataOf: typeof import("./labelRoom").displayDataOf;
-let drawnFrame: typeof import("./labelRoom").drawnFrame;
-let keysStamp: typeof import("./labelRoom").keysStamp;
-let SigmaCanvas: typeof import("./SigmaCanvas").SigmaCanvas;
-let FramedSigma: typeof import("./SigmaCanvas").FramedSigma;
-
-beforeAll(async () => {
-  restore = installWebGLStub();
-  // Sigma reads WebGL constants while its module loads, so it loads after the stand-in.
-  SigmaClass = (await import("sigma")).default;
-  ({ countRedraws, createRenderer, FramedSigma, SigmaCanvas } = await import("./SigmaCanvas"));
-  ({ collidingLabels, displayDataOf, drawnFrame, keysStamp } = await import("./labelRoom"));
-});
+const restore = installWebGLStub();
+// Sigma reads WebGL constants while its module loads, so it loads after the stand-in.
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+const { default: SigmaClass } = await import("sigma");
+const { countRedraws, createRenderer, FramedSigma, SigmaCanvas } = await import("./SigmaCanvas");
+const { collidingLabels, displayDataOf, drawnFrame, keysStamp } = await import("./labelRoom");
 
 afterAll(() => restore());
 

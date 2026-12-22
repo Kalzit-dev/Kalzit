@@ -23,7 +23,7 @@ use std::path::Path;
 use rust_xlsxwriter::{Format, Workbook};
 use serde_json::Value;
 
-use super::expr::{self, iso_time, number_text};
+use super::expr::{self, iso_date, iso_time, number_text};
 use super::steps::{Control, int_of};
 use crate::datasources::detail::Detail;
 use crate::shapes::{
@@ -878,11 +878,6 @@ pub(crate) fn defuse(text: &str) -> String {
     let risky = text.starts_with(['\t', '\r'])
         || lead.starts_with(['=', '+', '-', '@', '\t', '\r', '\u{FF1D}', '\u{FF0B}', '\u{FF0D}', '\u{FF20}']);
     if risky { format!("'{text}") } else { text.to_string() }
-}
-
-/// `2026-01-01` for the ms of a day's midnight UTC.
-fn iso_date(ms: i64) -> String {
-    iso_time(ms)[..10].to_string()
 }
 
 /// Digits with an optional sign and decimal point, as databases write decimals.

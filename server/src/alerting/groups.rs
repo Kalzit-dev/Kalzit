@@ -30,6 +30,7 @@ use super::policy::{self, Tree, alert_labels, catch_all_key, group_of, source_ke
 use super::silences;
 use crate::app::AppState;
 use crate::error::{ApiError, ApiResult};
+use crate::panic_log::caught;
 
 /// How often the dispatcher looks at the groups.
 pub const LOOK_EVERY_MS: i64 = 5_000;
@@ -38,6 +39,8 @@ pub const LOOK_EVERY_MS: i64 = 5_000;
 const SILENCE_RECHECK_MS: i64 = 30_000;
 /// A group with nothing to do is looked at again after this long at the latest.
 const IDLE_RECHECK_MS: i64 = 3_600_000;
+/// A group that could not be handled is tried again after this long.
+const FAILED_RECHECK_MS: i64 = 60_000;
 /// Groups taken per round of the dispatcher.
 const BATCH: i64 = 64;
 
@@ -962,14 +965,28 @@ pub async fn dispatch_due(state: &AppState) -> ApiResult<usize> {
             break;
         }
         for (group_id, org_id) in fresh {
-            if !orgs.contains_key(&org_id) {
-                orgs.insert(org_id.clone(), org_view(state, &org_id, now).await?);
+            let handled = async {
+                if !orgs.contains_key(&org_id) {
+                    orgs.insert(org_id.clone(), org_view(state, &org_id, now).await?);
+                }
+                dispatch_one(state, &orgs[&org_id], &group_id).await
+            };
+            // A group that cannot be handled leaves the others their turn, also when it is its
+            // organization that cannot be read.
+            match caught("alert group", handled).await {
+                Some(Ok(n)) => {
+                    recorded += n;
+                    continue;
+                }
+                None => tracing::warn!("alert group {group_id}: not handled"),
+                Some(Err(e)) => tracing::warn!("alert group {group_id}: {}", e.message),
             }
-            let view = &orgs[&org_id];
-            match dispatch_one(state, view, &group_id).await {
-                Ok(n) => recorded += n,
-                Err(e) => tracing::warn!("alert group {group_id}: {}", e.message),
-            }
+            sqlx::query("UPDATE alert_groups SET due_at = $1 WHERE id = $2 AND due_at <= $3")
+                .bind(now.saturating_add(FAILED_RECHECK_MS))
+                .bind(&group_id)
+                .bind(now)
+                .execute(&state.db)
+                .await?;
         }
     }
     if recorded > 0 {
@@ -1302,11 +1319,11 @@ pub fn spawn(state: AppState) {
             let leads = !state.cluster.coordinated() || state.cluster.is_leader();
             if leads && !rekeyed {
                 rekeyed = true;
-                if let Err(e) = rekey_legacy(&state).await {
+                if let Some(Err(e)) = caught("alert groups", rekey_legacy(&state)).await {
                     tracing::warn!("alert groups: the groups of 0.7.2 cannot be listed: {}", e.message);
                 }
             }
-            if leads && let Err(e) = dispatch_due(&state).await {
+            if leads && let Some(Err(e)) = caught("alert groups", dispatch_due(&state)).await {
                 tracing::warn!("alert groups: {}", e.message);
             }
             tokio::select! {

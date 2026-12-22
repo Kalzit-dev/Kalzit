@@ -357,7 +357,7 @@ pub fn filter_fields(frame: &Frame, mode: KeepDrop, names: &[String], pattern: O
 fn cell_text(v: &Value, t: FieldType) -> Option<String> {
     match t {
         FieldType::Time => number_at(v).map(|ms| expr::iso_time(ms.floor() as i64)),
-        FieldType::Date => number_at(v).map(|ms| expr::iso_time(ms.floor() as i64)[..10].to_string()),
+        FieldType::Date => number_at(v).map(|ms| expr::iso_date(ms.floor() as i64)),
         _ => key_of(v, t),
     }
 }

@@ -326,6 +326,8 @@ struct Fake {
     hang: AtomicBool,
     /// Contact points whose messages never get an answer (a blackholed receiver).
     hang_for: Mutex<Vec<String>>,
+    /// Contact points whose sends panic.
+    panics_for: Mutex<Vec<String>>,
     /// The result of every attempt instead of `503` while `fail` is set.
     fail_with: Mutex<Option<String>>,
     /// Contact point of every message handed over, in order.
@@ -339,6 +341,8 @@ impl Transport for Fake {
         Box::pin(async move {
             self.seen_sent_to.lock().unwrap().push(out.sent_to.clone());
             self.seen_points.lock().unwrap().push(out.contact_point_id.clone());
+            let panics = self.panics_for.lock().unwrap().contains(&out.contact_point_id);
+            assert!(!panics, "this send panics");
             if self.fail.load(Ordering::SeqCst) {
                 let result = self.fail_with.lock().unwrap().clone().unwrap_or_else(|| "503".into());
                 return Attempt { ok: false, result, ..Attempt::default() };
@@ -987,6 +991,113 @@ async fn previews_need_the_right_to_query_the_source_and_skips_are_stored() {
     scheduler::run(&t.state, &started[0]).await;
     let r = t.call(&Who::Owner, Method::GET, &format!("/alerting/rules/{rule}"), None).await;
     assert_eq!(r.body["skippedEvaluations"], 1, "{}", r.body);
+    t.finish().await;
+}
+
+/// An evaluation that ends unexpectedly shows on its rule and frees its place, so the rule runs
+/// again at its next slot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_evaluation_that_ends_unexpectedly_frees_its_place() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let (cp, _) = t.webhook("http://127.0.0.1:9/hook").await;
+    let rule = t.rule(&ds, &cp, json!({})).await;
+    let started = scheduler::due(&t.state).await.unwrap();
+    assert_eq!(started.len(), 1);
+    scheduler::run_with(&t.state, &started[0], async { panic!("this evaluation panics") }).await;
+    let path = format!("/alerting/rules/{rule}");
+    let r = t.call(&Who::Owner, Method::GET, &path, None).await;
+    assert_eq!(r.body["lastError"], json!({ "code": "alerting.query_failed" }), "{}", r.body);
+    assert_eq!(t.next_minute().await, 1, "the rule and its places are free again");
+    let r = t.call(&Who::Owner, Method::GET, &path, None).await;
+    assert_eq!((r.body["state"].as_str(), &r.body["lastError"]), (Some("firing"), &Value::Null), "{}", r.body);
+    // An evaluation stopped halfway (its task was dropped) frees its place too.
+    t.clock.advance_ms(MINUTE);
+    let started = scheduler::due(&t.state).await.unwrap();
+    assert_eq!(started.len(), 1);
+    let stopped = scheduler::run_with(&t.state, &started[0], std::future::pending());
+    assert!(tokio::time::timeout(std::time::Duration::from_millis(20), stopped).await.is_err());
+    assert_eq!(t.next_minute().await, 1);
+    t.finish().await;
+}
+
+/// A send that ends unexpectedly counts as a failed attempt; the other messages go out.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_send_that_ends_unexpectedly_is_a_failed_attempt() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let (broken, _) = t.webhook("http://127.0.0.1:9/hook").await;
+    t.rule(&ds, &broken, json!({})).await;
+    scheduler::run_due(&t.state).await.unwrap();
+    t.copies(&broken, 1).await;
+    let fake = Fake::default();
+    fake.panics_for.lock().unwrap().push(broken);
+    assert_eq!(outbox::deliver_due(&t.state, &fake).await.unwrap(), 2, "both messages had their attempt");
+    let waiting = "SELECT COUNT(*) FROM alert_deliveries WHERE done_at IS NULL AND lease_until IS NULL";
+    assert_eq!(t.count(waiting).await, 2, "both wait for their next attempt");
+    fake.panics_for.lock().unwrap().clear();
+    t.clock.advance_ms(10_000);
+    assert_eq!(outbox::deliver_due(&t.state, &fake).await.unwrap(), 2);
+    assert_eq!(fake.take().len(), 2);
+    t.finish().await;
+}
+
+/// Mails the first recipient only; then the send panics or, with `timeout`, runs out of time.
+struct EndsEarly {
+    channels: Channels,
+    timeout: AtomicBool,
+}
+
+impl Transport for EndsEarly {
+    fn send<'a>(&'a self, out: &'a Outgoing) -> BoxFuture<'a, Attempt> {
+        Box::pin(async move {
+            let mut settings = out.settings.clone();
+            settings.recipients.retain(|r| !out.sent_to.contains(r));
+            settings.recipients.truncate(1);
+            let first = Outgoing {
+                delivery_id: out.delivery_id.clone(),
+                org_id: out.org_id.clone(),
+                contact_point_id: out.contact_point_id.clone(),
+                kind: out.kind.clone(),
+                settings,
+                message: out.message.clone(),
+                sent_to: out.sent_to.clone(),
+                attempt: out.attempt,
+                form_secret: None,
+            };
+            assert!(self.channels.send(&first).await.ok);
+            assert!(self.timeout.load(Ordering::SeqCst), "this send panics");
+            Attempt { ok: false, result: "timeout".into(), sent_to: out.sent_to.clone(), ..Attempt::default() }
+        })
+    }
+}
+
+/// Whoever got the mail before a send ended early is not mailed again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recipients_reached_before_a_send_ended_early_are_not_mailed_again() {
+    let (port, accepted) = fake_smtp().await;
+    let mut t = TestApp::with_mail(Some(port)).await;
+    let ds = t.source().await;
+    let body = json!({ "name": "Bereitschaft", "kind": "mail", "language": "en",
+                       "recipients": ["ada@example.de", "lea@example.de", "tom@example.de"] });
+    let r = t.call(&Who::Owner, Method::POST, "/alerting/contact-points", Some(body)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let cp = r.body["id"].as_str().unwrap().to_string();
+    t.rule(&ds, &cp, json!({})).await;
+    scheduler::run_due(&t.state).await.unwrap();
+    let early = EndsEarly { channels: Channels(t.state.clone()), timeout: AtomicBool::new(false) };
+    for (timeout, result, reached) in
+        [(false, "failed", json!(["ada@example.de"])), (true, "timeout", json!(["ada@example.de", "lea@example.de"]))]
+    {
+        early.timeout.store(timeout, Ordering::SeqCst);
+        assert_eq!(outbox::deliver_due(&t.state, &early).await.unwrap(), 1);
+        let row: (String, String) =
+            sqlx::query_as("SELECT result, sent_to FROM alert_deliveries").fetch_one(&t.state.db).await.unwrap();
+        assert_eq!((row.0.as_str(), serde_json::from_str::<Value>(&row.1).unwrap()), (result, reached));
+        t.clock.advance_ms(2 * MINUTE);
+    }
+    assert_eq!(outbox::deliver_due(&t.state, &Channels(t.state.clone())).await.unwrap(), 1);
+    assert_eq!(*accepted.lock().unwrap(), ["ada@example.de", "lea@example.de", "tom@example.de"]);
     t.finish().await;
 }
 
