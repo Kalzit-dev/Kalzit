@@ -430,7 +430,9 @@ export function TemplateRunInputs({
                     value={typeof raw === "string" ? raw : ""}
                     aria-invalid={error === undefined ? undefined : true}
                     aria-describedby={`${fieldId}-hint`}
-                    onChange={(event) => onValues({ ...values, [p.name]: event.currentTarget.value })}
+                    onChange={(event) =>
+                      onValues({ ...values, [p.name]: event.currentTarget.value })
+                    }
                   />
                   <Button variant="ghost" size="small" onClick={() => setPaste(p)}>
                     {t("graphPatterns.condition.paste")}
@@ -452,9 +454,7 @@ export function TemplateRunInputs({
                   value={typeof raw === "string" || typeof raw === "number" ? String(raw) : ""}
                   aria-invalid={error === undefined ? undefined : true}
                   aria-describedby={`${fieldId}-hint`}
-                  onChange={(event) =>
-                    onValues({ ...values, [p.name]: event.currentTarget.value })
-                  }
+                  onChange={(event) => onValues({ ...values, [p.name]: event.currentTarget.value })}
                 />
               )}
               {note}
