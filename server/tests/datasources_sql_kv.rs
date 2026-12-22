@@ -494,7 +494,12 @@ async fn oracle_strings_and_names_are_what_the_check_reads() {
     let c = oracle_rs::Connection::connect(&target, &user, &password.unwrap_or_default()).await.unwrap();
     for (sql, expected) in common::string_queries(kalzit::datasources::sql::Engine::Oracle, "LENGTH", "FROM dual") {
         let answer = c.query(&sql, &[]).await.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
-        let numbers: Vec<Option<i64>> = (0..2).map(|at| answer.rows[0].get(at).and_then(|v| v.as_i64())).collect();
+        // The driver hands NUMBER values over as text or as numbers.
+        let number = |at: usize| {
+            let value = answer.rows[0].get(at)?;
+            value.as_i64().or_else(|| value.as_str()?.trim().parse().ok())
+        };
+        let numbers = [number(0), number(1)];
         assert_eq!(numbers, [expected, Some(2)], "{sql:?}");
     }
     for (sql, expected) in common::name_queries(kalzit::datasources::sql::Engine::Oracle, "FROM dual") {

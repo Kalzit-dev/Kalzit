@@ -353,8 +353,14 @@ pub fn string_queries(
     let variables = std::collections::BTreeMap::new();
     let mut queries = Vec::new();
     for prefix in ["", "n", "N", "e", "E", "b", "B", "x", "X", "r", "R", "q", "_utf8mb4", "1e", "é"] {
-        // The name of a character set before a string is a form of MySQL and MariaDB only.
-        if prefix == "_utf8mb4" && engine != Engine::MySql {
+        // A longer word before a string is a character set (MySQL) or a type (PostgreSQL, where the
+        // test creates these two); the other servers know neither.
+        let known = match prefix {
+            "_utf8mb4" => matches!(engine, Engine::MySql | Engine::Postgres),
+            "é" => engine != Engine::DataFusion,
+            _ => true,
+        };
+        if !known {
             continue;
         }
         for (open, close) in [("'", "'"), ("\"", "\""), ("$$", "$$"), ("$t$", "$t$"), ("'''", "'''"), ("'[", "]'")] {
@@ -420,9 +426,9 @@ pub fn name_queries(engine: kalzit::datasources::sql::Engine, from: &str) -> Vec
     let variables = std::collections::BTreeMap::new();
     let mut queries = Vec::new();
     for (open, close) in [('"', '"'), ('`', '`'), ('[', ']')] {
-        for body in [
-            "a", "a'b", "a''b", "a\"b", "a\"\"b", "a`b", "a``b", "a]b", "a]]b", "a[b", "a\\", "a\\b", "a--b", "a/*b",
-        ] {
+        for body in
+            ["a", "a'b", "a''b", "a\"b", "a\"\"b", "a`b", "a``b", "a]b", "a]]b", "a[b", "a\\", "a\\b", "a--b", "a/*b"]
+        {
             let sql = format!("SELECT 1 AS {open}{body}{close}, 2 AS b {from}");
             let context = Context {
                 range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },

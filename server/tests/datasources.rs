@@ -1096,7 +1096,11 @@ async fn strings_and_names_are_what_the_check_reads() {
         stream.into_results().await.unwrap();
     }
     if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
-        let pool = sqlx::PgPool::connect(&url).await.unwrap();
+        // One connection, so its temporary types are there for every query.
+        let pool = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.unwrap();
+        for sql in ["CREATE DOMAIN pg_temp._utf8mb4 AS text", "CREATE DOMAIN pg_temp.é AS text"] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
         assert_same_reading!(&pool, Engine::Postgres, "length", i32);
         // A string goes on in the next line with the escapes of its first part; `$` belongs to names.
         for (sql, expected) in [("SELECT length(E'a'\n'\\'b')", 3), ("SELECT a$$ FROM (SELECT 4 AS a$$) AS q", 4)] {
