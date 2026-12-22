@@ -47,6 +47,7 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
+import { Forms } from "./GalleryForms";
 import { Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { type GalleryText, useGalleryText } from "./messages";
@@ -903,6 +904,7 @@ export function Gallery() {
       <Parts />
       <Layout />
       <Pickers />
+      <Forms />
     </main>
   );
 }

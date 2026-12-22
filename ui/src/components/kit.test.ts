@@ -59,6 +59,7 @@ const KIT_SHEETS = [
   "components/multiSelect.css",
   "components/pagedSelect.css",
   "components/swatchGroup.css",
+  "components/radio.css",
 ];
 
 function classesOf(selector: string): string[] {
