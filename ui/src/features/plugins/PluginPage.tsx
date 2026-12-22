@@ -1,21 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { type KeyboardEvent, useId, useState } from "react";
+import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { LazyPiece } from "../../components/LazyPiece";
 import { SegmentedControl } from "../../components/SegmentedControl";
-import { useTabsFit } from "../../components/Tabs";
+import { TabPanel, Tabs } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { usePublishCrumbTitle } from "../../shell/crumbTitle";
-import { ConfirmDialog, Dialog } from "../admin/components/Dialog";
 import { LoadState } from "../admin/components/Section";
 import { errorMessage } from "../dashboards/ui/errors";
 import {
@@ -51,6 +52,7 @@ import {
   pluginReasonText,
   sameLine,
 } from "./status";
+import "../admin/admin.css";
 import "./plugins.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
@@ -137,22 +139,8 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
     },
   });
 
-  // Before the loading states, as every hook; the tabs are known once the plugin is.
-  const tabsFor = (plugin: typeof detail.data) =>
-    plugin === undefined
-      ? TABS
-      : plugin.kind === "app"
-        ? APP_TABS
-        : inBrowser(plugin)
-          ? PANEL_TABS
-          : TABS;
-  const fitTabs = tabsFor(detail.data);
-  const fit = useTabsFit({
-    label: t("plugins.details.tabs"),
-    value: fitTabs.includes(tab) ? tab : "overview",
-    items: fitTabs.map((name) => ({ key: name, label: t(TAB_LABEL[name]) })),
-    onChange: (key) => setTab(key as Tab),
-  });
+  const tabsFor = (plugin: PluginDetail) =>
+    plugin.kind === "app" ? APP_TABS : inBrowser(plugin) ? PANEL_TABS : TABS;
 
   if (detail.data === undefined) {
     if (isApiError(detail.error, "not_found")) {
@@ -171,15 +159,6 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
   const panel = inBrowser(plugin);
   const tabs = tabsFor(plugin);
   const shown: Tab = tabs.includes(tab) ? tab : "overview";
-
-  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    const next = tabs[(tabs.indexOf(shown) + step + tabs.length) % tabs.length] ?? shown;
-    setTab(next);
-    document.getElementById(`${tabsId}-${next}-tab`)?.focus();
-  }
 
   const busy = act.isPending;
   const run = (action: PluginAction) => {
@@ -260,34 +239,18 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
         onRestart={() => run("restart")}
         onLog={() => setTab("log")}
       />
-      <div
-        className="tabs"
-        role="tablist"
-        aria-label={t("plugins.details.tabs")}
-        onKeyDown={onTabKey}
-        {...fit.row}
-      >
-        {tabs.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${tabsId}-${name}-tab`}
-            className="tabs__tab"
-            aria-selected={shown === name}
-            aria-controls={`${tabsId}-${name}`}
-            tabIndex={shown === name ? 0 : -1}
-            onClick={() => setTab(name)}
-          >
-            {t(TAB_LABEL[name])}
-            {name === "used" ? (
-              <span className="plugins__count">{plugin.usedIn.length}</span>
-            ) : null}
-          </button>
-        ))}
-      </div>
-      {fit.select}
-      <div role="tabpanel" id={`${tabsId}-${shown}`} aria-labelledby={`${tabsId}-${shown}-tab`}>
+      <Tabs
+        label={t("plugins.details.tabs")}
+        idBase={tabsId}
+        value={shown}
+        onChange={setTab}
+        tabs={tabs.map((name) => ({
+          key: name,
+          label: t(TAB_LABEL[name]),
+          count: name === "used" ? plugin.usedIn.length : undefined,
+        }))}
+      />
+      <TabPanel idBase={tabsId} value={shown}>
         {shown === "overview" ? (
           <Overview plugin={plugin} now={now} />
         ) : shown === "manifest" ? (
@@ -330,14 +293,14 @@ export function PluginPage({ pluginId }: { pluginId: string }) {
             </div>
           </section>
         )}
-      </div>
+      </TabPanel>
       <ConfirmDialog
         open={removing}
         title={t("plugins.details.removeTitle", { name: plugin.name })}
         confirmLabel={t("plugins.details.remove")}
         busy={remove.isPending}
         error={remove.error === null ? undefined : errorMessage(t, remove.error)}
-        onClose={() => {
+        onCancel={() => {
           setRemoving(false);
           remove.reset();
         }}
@@ -930,7 +893,7 @@ function ApproveDialog({ plugin, onClose }: { plugin: Plugin; onClose: () => voi
       open
       title={t("plugins.details.approveTitle", { name: plugin.name, version })}
       onClose={onClose}
-      wide
+      size="medium"
       footer={
         <>
           <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
@@ -990,11 +953,7 @@ function ApproveDialog({ plugin, onClose }: { plugin: Plugin; onClose: () => voi
           aria-invalid={tried && !granted}
           onChange={(event) => setGranted(event.currentTarget.checked)}
         />
-        {tried && !granted ? (
-          <p className="field__error" role="alert">
-            {t("plugins.install.grantFirst")}
-          </p>
-        ) : null}
+        {tried && !granted ? <FieldError>{t("plugins.install.grantFirst")}</FieldError> : null}
         {approve.error === null ? null : (
           <p className="plugins-note plugins-note--danger" role="alert">
             <Icon name="alert" />

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Button } from "../../components/Button";
 import { useI18n } from "../../i18n/i18n";
 import type { PanelModel } from "../dashboards/model";
 import { visualizationName } from "./visualization";
@@ -82,14 +83,13 @@ export function PanelCopyPicker({
       </fieldset>
       <div className="analysis-picker__foot">
         <span className="analysis-row__detail">{t("analyses.start.panelCopyHint")}</span>
-        <button
-          type="button"
-          className="button button--primary"
+        <Button
+          variant="primary"
           disabled={panel === undefined}
           onClick={() => panel !== undefined && onApply(panel)}
         >
           {t("analyses.start.panelApply")}
-        </button>
+        </Button>
       </div>
     </section>
   );

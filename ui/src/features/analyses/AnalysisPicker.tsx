@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { asSteps } from "../../analysis/steps";
 import type { TimeRange } from "../../api/generated/shapes";
+import { Button, buttonClass } from "../../components/Button";
+import { FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { SegmentedControl, type SegmentedOption } from "../../components/SegmentedControl";
 import { useI18n } from "../../i18n/i18n";
@@ -121,10 +123,9 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
           <label className="visually-hidden" htmlFor={`${ids}-search`}>
             {t("analyses.list.search")}
           </label>
-          <input
+          <Input
             id={`${ids}-search`}
             type="search"
-            className="input"
             placeholder={t("analyses.list.search")}
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}
@@ -142,7 +143,7 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
         {list.isPending ? (
           <p className="loading">{t("common.loading")}</p>
         ) : items.length === 0 ? (
-          <p className="field__hint">{t("analyses.picker.empty")}</p>
+          <FieldHint>{t("analyses.picker.empty")}</FieldHint>
         ) : (
           <div
             className="analysis-picker__options"
@@ -272,7 +273,7 @@ function PickerPreview({
         <Link
           to="/explore"
           search={{ analysis: analysis.id }}
-          className="button button--ghost button--small"
+          className={buttonClass({ variant: "ghost", size: "small" })}
         >
           {t("analyses.picker.viewInExplore")}
         </Link>
@@ -362,13 +363,9 @@ function PickerPreview({
       </fieldset>
       <div className="analysis-picker__foot">
         <span className="analysis-row__detail">{t("analyses.picker.viewers")}</span>
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={() => full.data !== undefined && onApply(full.data)}
-        >
+        <Button variant="primary" onClick={() => full.data !== undefined && onApply(full.data)}>
           {t("analyses.picker.apply")}
-        </button>
+        </Button>
       </div>
     </div>
   );
