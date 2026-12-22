@@ -161,9 +161,10 @@ export function MembersPage() {
     false,
     JUST_ASKED_MS,
   );
-  // A first answer that failed holds nothing back: the members show without it.
+  // Only for the first answer, a refusal included: the lists above read again when they mount
+  // after a failed read, and waiting for that would take them away again, over and over.
   const waiting = [list.query, requestsPiece, requests, invitations.query].some(
-    (query) => query.isLoading && query.failureCount === 0,
+    (query) => query.isLoading && !query.isFetched && query.failureCount === 0,
   );
   const notice = useNotice();
   const [adding, setAdding] = useState(false);

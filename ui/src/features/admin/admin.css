@@ -297,9 +297,12 @@
     max-width: 100%;
   }
 
-  /* Three filters on one row at the section's width, never the last one alone on a second. */
+  /*
+   * Three filters share one row, or stand one below the other where the row has no room for all
+   * three: the basis is far below zero or far above the row's width, so never two and one.
+   */
   .admin-filters--three > .field {
-    flex-basis: var(--size-field);
+    flex: 1 1 calc((3 * var(--size-field) + 2 * var(--space-3) - 100%) * 999);
   }
 
   /*

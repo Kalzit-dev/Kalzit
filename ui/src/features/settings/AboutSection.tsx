@@ -559,7 +559,7 @@ function Fact({ title, meta, value }: { title: string; meta?: string; value: str
   return (
     <Row density="comfortable" title={title} titleAs="h3" meta={meta}>
       {value === null ? (
-        <div aria-busy="true">
+        <div className="about-value about-value--wait" aria-busy="true">
           <Skeleton lines={1} />
         </div>
       ) : (

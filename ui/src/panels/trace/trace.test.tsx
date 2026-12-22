@@ -590,9 +590,30 @@ describe("trace panel: list", () => {
     const labels = [...(first?.querySelectorAll(".trace-list__count") ?? [])].map((cell) =>
       cell.getAttribute("data-label"),
     );
-    expect(labels).toEqual(["Spans", "Services"]);
+    expect(labels).toEqual(["spans", "services"]);
     expect(narrow).toMatch(/\.trace-list__count\[data-label\]::after \{[^}]*attr\(data-label\)/);
     expect(narrow).toMatch(/\.trace-list__extra:not\(\.trace-list__count\) \{[^}]*display: none/);
+  });
+
+  it("names one span and one service in the singular, in both languages", async () => {
+    const one: Frame = {
+      ...searchFrame(),
+      fields: searchFrame().fields.map((field) =>
+        field.name === "spans" || field.name === "services"
+          ? { ...field, values: field.values.map(() => 1) }
+          : field,
+      ),
+    };
+    const labels = () =>
+      [...document.querySelectorAll(".trace-list__count")]
+        .slice(0, 2)
+        .map((cell) => cell.getAttribute("data-label"));
+    const view = await renderTrace({ frames: [one] });
+    expect(labels()).toEqual(["span", "service"]);
+    view.unmount();
+    setLanguage("de");
+    await renderTrace({ frames: [one] });
+    expect(labels()).toEqual(["Span", "Dienst"]);
   });
 
   it("claims no status when the source did not count errors", async () => {
