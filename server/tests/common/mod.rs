@@ -317,7 +317,12 @@ pub fn commented_queries(from: &str) -> [String; 2] {
     ["2", "kalzit_none"].map(|b| format!("SELECT /* ä\n 'b */ 1 AS a, -- it's; c\n /* d */ {b} AS b -- e\n{from}"))
 }
 
-/// The text Kalzit sends for `sql`, without its comments.
+/// A query of the numbers 1 and 2 with `hint` and a comment.
+pub fn hinted_query(hint: &str, from: &str) -> String {
+    format!("SELECT {hint} 1 AS a, -- b\n 2 AS b\n{from}")
+}
+
+/// The text Kalzit sends for `sql`: without its comments, with its hint.
 pub fn sent(engine: kalzit::datasources::sql::Engine, sql: &str) -> String {
     use kalzit::datasources::sql::{Context, prepare};
     let variables = std::collections::BTreeMap::new();
@@ -331,7 +336,7 @@ pub fn sent(engine: kalzit::datasources::sql::Engine, sql: &str) -> String {
         column_types: None,
     };
     let sent = prepare(sql, engine, &context).unwrap().sql;
-    assert!(!sent.contains("/*") && !sent.contains("--"), "{engine:?}: {sent}");
+    assert!(sent.contains("/*") == sql.contains("/*+") && !sent.contains("--"), "{engine:?}: {sent}");
     sent
 }
 

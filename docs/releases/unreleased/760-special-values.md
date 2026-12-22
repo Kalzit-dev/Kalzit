@@ -11,4 +11,4 @@
 - SQL queries need ordinary line breaks: a line that ends in another character, such as a carriage return alone, is refused with a message.
 - The SQL Server cheat sheet entry for distinct values is a query SQL Server takes (`SELECT DISTINCT TOP 100 ...`).
 - In SQL Server queries a column named like a type needs `AS` or brackets before an alias in quotes: `date AS 'Day'` or `[date] 'Day'`.
-- Comments in SQL queries are no longer sent to the database, so they do not show in its query log. Hints such as `/*+ INDEX(t) */` still go to PostgreSQL, MySQL, Oracle and Databricks and take only names, numbers and `. , = ( )`.
+- Comments in SQL queries are no longer sent to the database, so they do not show in its query log. Hints such as `/*+ INDEX(t) */` still go to PostgreSQL, MySQL, MariaDB, Oracle and Databricks. On Databricks they take names, numbers and `. , = ( )`, on MySQL, MariaDB and Oracle also `@ $ #`, and on PostgreSQL anything but another comment.

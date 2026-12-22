@@ -473,11 +473,13 @@ async fn oracle_comments_end_where_the_check_ends_them() {
         columns.push(c.query(&sql, &[]).await.unwrap().columns.len());
     }
     let [query, _] = common::commented_queries("FROM dual");
-    let mut answers = Vec::new();
-    for sql in [query.clone(), common::sent(kalzit::datasources::sql::Engine::Oracle, &query)] {
-        answers.push(format!("{:?}", c.query(&sql, &[]).await.unwrap().rows));
+    for query in [query, common::hinted_query("/*+ FULL(@SEL$1 dual) */", "FROM dual")] {
+        let mut answers = Vec::new();
+        for sql in [query.clone(), common::sent(kalzit::datasources::sql::Engine::Oracle, &query)] {
+            answers.push(format!("{:?}", c.query(&sql, &[]).await.unwrap().rows));
+        }
+        assert_eq!(answers[0], answers[1], "{query}");
     }
-    assert_eq!(answers[0], answers[1]);
     let _ = c.close().await;
     common::comments_end_alike(kalzit::datasources::sql::Engine::Oracle, "FROM dual", &columns);
 }

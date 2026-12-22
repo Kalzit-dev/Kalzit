@@ -1065,7 +1065,7 @@ fn comment_at(sql: &str, i: usize, engine: Engine) -> Result<Option<(usize, bool
     let rest = &bytes[i..];
     if engine.has_hints() && rest.starts_with(b"/*+") {
         let end = first_block_end(sql, i)?;
-        plain_hint(&sql[i + 3..end - 2])?;
+        plain_hint(&sql[i + 3..end - 2], engine)?;
         return Ok(Some((end, true)));
     }
     if rest.starts_with(b"/*") {
@@ -1092,7 +1092,7 @@ fn comment_at(sql: &str, i: usize, engine: Engine) -> Result<Option<(usize, bool
     let end = skip_line(sql, i, engine)?;
     let hint = engine == Engine::Oracle && rest.starts_with(b"--+");
     if hint {
-        plain_hint(&sql[i + 3..end])?;
+        plain_hint(&sql[i + 3..end], engine)?;
     }
     Ok(Some((end, hint)))
 }
@@ -1669,13 +1669,25 @@ fn first_block_end(sql: &str, start: usize) -> Result<usize, Rejected> {
     }
 }
 
-/// A hint holds names, numbers and `. , = ( )`, so every reader sees the same in it.
-fn plain_hint(content: &str) -> Result<(), Rejected> {
-    let plain = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | ',' | '=' | '(' | ')' | ' ' | '\t' | '\n');
-    if content.replace("\r\n", "\n").chars().all(plain) {
+/// A hint holds names, numbers and `. , = ( )`, on MySQL and Oracle also `@ $ #` (`t@qb`,
+/// `@SEL$1`). For PostgreSQL it is an ordinary comment, which an extension reads: anything but
+/// another comment and unusual line ends.
+fn plain_hint(content: &str, engine: Engine) -> Result<(), Rejected> {
+    let content = content.replace("\r\n", "\n");
+    let names = matches!(engine, Engine::MySql | Engine::Oracle);
+    let plain = |c: char| match c {
+        '_' | '.' | ',' | '=' | '(' | ')' | ' ' | '\t' | '\n' => true,
+        '@' | '$' | '#' => names,
+        _ => c.is_alphanumeric(),
+    };
+    let fine = match engine {
+        Engine::Postgres => !content.contains("/*") && !content.ends_with('/') && !content.contains(OTHER_LINE_ENDS),
+        _ => content.chars().all(plain),
+    };
+    if fine {
         return Ok(());
     }
-    reject("sql.hint_content", "a hint (/*+ ... */) may hold only names, numbers and . , = ( )")
+    reject("sql.hint_content", "the hint (/*+ ... */) holds a sign that is not allowed in it")
 }
 
 /// A comment as it is sent: a space for each character and the line breaks, so what stands behind
@@ -1724,7 +1736,7 @@ fn check_sent(sql: &str, engine: Engine) -> Result<(), Rejected> {
     let differ = || Rejected::new("sql.check_mismatch", "the query could not be checked as it would run");
     let dialect = dialect(engine);
     let tokens = Tokenizer::new(dialect.as_ref(), sql).tokenize().map_err(|_| differ())?;
-    let hint = |text: &str| engine.has_hints() && text.strip_prefix('+').is_some_and(|t| plain_hint(t).is_ok());
+    let hint = |text: &str| engine.has_hints() && text.strip_prefix('+').is_some_and(|t| plain_hint(t, engine).is_ok());
     let sent = tokens.iter().all(|token| match token {
         Token::Whitespace(Whitespace::MultiLineComment(text)) => hint(text),
         Token::Whitespace(Whitespace::SingleLineComment { comment, .. }) => engine == Engine::Oracle && hint(comment),
@@ -2635,7 +2647,13 @@ mod tests {
                     assert_eq!((left, written), (0, 1), "{engine:?} {sql:?}: {sent:?}");
                     assert_eq!(sent_tokens, tokens, "{engine:?} {sql:?}");
                 }
-                let sql = format!("{before} /*+ INDEX(t) */ {after}");
+                let hint = match engine {
+                    Engine::Postgres => "/*+ Set(work_mem \"1GB\") -- it's; $land */",
+                    Engine::MySql => "/*+ QB_NAME(qb) NO_ICP(t@qb) */",
+                    Engine::Oracle => "/*+ INDEX(@SEL$1 t#1) */",
+                    _ => "/*+ INDEX(t) */",
+                };
+                let sql = format!("{before} {hint} {after}");
                 let sent = accepted(&sql, engine).sql;
                 let (_, left) = read(&sent);
                 assert_eq!((sent == sql, left == 1), (engine.has_hints(), engine.has_hints()), "{engine:?} {sql:?}");
@@ -2666,10 +2684,22 @@ mod tests {
             let vars = BTreeMap::new();
             prepare(sql, engine, &ctx(&vars)).err().map(|r| r.reason)
         };
-        for content in ["a('t')", "a(\"t\")", "a(`t`)", "a -- b\n", "a /* b", "a /", "$$t$$", "a;", "a\rb"] {
-            let sql = format!("SELECT /*+ {content}*/ a FROM t");
-            for engine in EVERY.into_iter().filter(|e| e.has_hints()) {
-                assert_eq!(reason(&sql, engine), Some("sql.hint_content"), "{engine:?} {sql}");
+        let refused = Some("sql.hint_content");
+        for engine in EVERY.into_iter().filter(|e| e.has_hints()) {
+            for content in ["a /* b", "a /", "a\rb", "a\u{2028}b"] {
+                let sql = format!("SELECT /*+ {content}*/ a FROM t");
+                assert_eq!(reason(&sql, engine), refused, "{engine:?} {sql}");
+            }
+            // Text in PostgreSQL's ordinary comment.
+            let ordinary = if engine == Engine::Postgres { None } else { refused };
+            for content in ["a('t')", "a(\"t\")", "a(`t`)", "a -- b\n", "a;"] {
+                let sql = format!("SELECT /*+ {content}*/ a FROM t");
+                assert_eq!(reason(&sql, engine), ordinary, "{engine:?} {sql}");
+            }
+            let names = if engine == Engine::Databricks { refused } else { None };
+            for content in ["a(t@qb)", "a(@SEL$1 t)", "a(t#1)"] {
+                let sql = format!("SELECT /*+ {content}*/ a FROM t");
+                assert_eq!(reason(&sql, engine), names, "{engine:?} {sql}");
             }
         }
         assert_eq!(reason("SELECT --+ a('t')\n a FROM t", Engine::Oracle), Some("sql.hint_content"));

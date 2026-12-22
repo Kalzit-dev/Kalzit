@@ -1035,8 +1035,8 @@ async fn mssql_client(url: &str) -> MssqlClient {
 
 /// The query as written and as sent have the same answer, errors with their place included.
 macro_rules! assert_same_answers {
-    ($pool:expr, $engine:expr, $number:ty) => {
-        for query in common::commented_queries("") {
+    ($pool:expr, $engine:expr, $number:ty, $hint:expr) => {
+        for query in common::commented_queries("").into_iter().chain([common::hinted_query($hint, "")]) {
             let mut answers = Vec::new();
             for sql in [query.clone(), common::sent($engine, &query)] {
                 let row = sqlx::query(sqlx::AssertSqlSafe(sql)).fetch_one($pool).await;
@@ -1086,7 +1086,7 @@ async fn comments_end_where_the_check_ends_them() {
             columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
         }
         common::comments_end_alike(Engine::Postgres, "", &columns);
-        assert_same_answers!(&pool, Engine::Postgres, i32);
+        assert_same_answers!(&pool, Engine::Postgres, i32, "/*+ Set(work_mem \"1GB\") */");
     }
     for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
         let Some(url) = env(name) else { continue };
@@ -1096,7 +1096,7 @@ async fn comments_end_where_the_check_ends_them() {
             columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
         }
         common::comments_end_alike(Engine::MySql, "", &columns);
-        assert_same_answers!(&pool, Engine::MySql, i64);
+        assert_same_answers!(&pool, Engine::MySql, i64, "/*+ QB_NAME(qb) NO_ICP(t@qb) */");
     }
     let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
     let mut columns = Vec::new();
@@ -1104,7 +1104,7 @@ async fn comments_end_where_the_check_ends_them() {
         columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
     }
     common::comments_end_alike(Engine::Sqlite, "", &columns);
-    assert_same_answers!(&pool, Engine::Sqlite, i64);
+    assert_same_answers!(&pool, Engine::Sqlite, i64, "");
     if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
         let (host, port, user, password, _) = parts(&url);
         let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];

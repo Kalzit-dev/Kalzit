@@ -1070,7 +1070,7 @@ sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped
 (`U&"..."`, `U&'...'`) are refused. SQL Server table hints other than `NOLOCK` and
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
 hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their place and line breaks
-stay, so positions in the database's errors stay right. Only plain hints (`/*+ INDEX(t) */`) go to
+stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
 the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks. MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
 server. PostgreSQL and MySQL/MariaDB run in a read-only transaction; SQLite opens the file
 read-only; every transaction is rolled back. PostgreSQL queries run with
@@ -3281,7 +3281,7 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
 | `sql.dash_comment_space` | | MySQL `--` followed by a non-ASCII space |
 | `sql.line_end` | | a carriage return without a line feed outside strings, quoted names and block comments; another line-end character in a comment that goes to the end of its line (`--`, `#` on MySQL and BigQuery, `//` on Snowflake); or on Databricks a `--` comment that ends in a backslash |
-| `sql.hint_content` | | a hint (`/*+ ... */`, Oracle also `--+`) of PostgreSQL, MySQL, Oracle or Databricks with anything but letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace in it |
+| `sql.hint_content` | | a hint (`/*+ ... */`, Oracle also `--+`) with a sign it may not hold. Databricks: letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace; MySQL/MariaDB and Oracle: also `@`, `$` and `#`; PostgreSQL: anything but another `/*` and line-end characters other than an ordinary line break |
 | `sql.nested_comment` | | Databricks: another `/*` inside a comment |
 | `sql.placeholder` | | hand-written `$1`, `?`, `@P1`, `:name` |
 | `sql.parse_error` | `detail` | the statement cannot be parsed for the check |
