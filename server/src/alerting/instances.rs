@@ -154,12 +154,13 @@ pub async fn save(
         }
     }
     for i in &step.instances {
+        let (last_value, has_value) = crate::db::optional_double(i.last_value);
         sqlx::query(
             "INSERT INTO alert_instances (rule_id, fingerprint, org_id, labels, state, state_since, pending_since, \
              pending_target, last_evaluated_at, last_value, last_error, missing_count, last_notified_at, \
              last_notified_state, last_notified_state_since, last_notified_reminders) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) \
-             ON CONFLICT (rule_id, fingerprint) DO UPDATE SET org_id = excluded.org_id, labels = excluded.labels, \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $17 = 1 THEN $10 END, $11, $12, $13, $14, $15, \
+             $16) ON CONFLICT (rule_id, fingerprint) DO UPDATE SET org_id = excluded.org_id, labels = excluded.labels, \
              state = excluded.state, state_since = excluded.state_since, pending_since = excluded.pending_since, \
              pending_target = excluded.pending_target, last_evaluated_at = excluded.last_evaluated_at, \
              last_value = excluded.last_value, last_error = excluded.last_error, \
@@ -177,13 +178,14 @@ pub async fn save(
         .bind(i.pending.map(|p| p.since))
         .bind(i.pending.map(|p| p.target.as_str()))
         .bind(i.last_evaluated_at)
-        .bind(i.last_value)
+        .bind(last_value)
         .bind(i.last_error.as_ref().map(json))
         .bind(i64::from(i.missing))
         .bind(i.last_notification.map(|n| n.at))
         .bind(i.last_notification.map(|n| n.state.as_str()))
         .bind(i.last_notification.map(|n| n.state_since))
         .bind(i64::from(i.last_notification.map_or(0, |n| n.reminders)))
+        .bind(has_value)
         .execute(&mut *conn)
         .await?;
     }
@@ -208,11 +210,12 @@ pub async fn save(
             continue;
         }
         *count += 1;
+        let (value, has_value) = crate::db::optional_double(t.value);
         sqlx::query(
             "INSERT INTO alert_history (id, org_id, rule_id, rule_name, fingerprint, labels, kind, from_state, \
              to_state, pending_target, value, error, silence_id, reason, at, datasource_id) \
-             VALUES ($1, $2, $3, $4, $5, $6, 'transition', $7, $8, $9, $10, $11, $12, $13, $14, \
-             (SELECT datasource_id FROM alert_rules WHERE id = $3))",
+             VALUES ($1, $2, $3, $4, $5, $6, 'transition', $7, $8, $9, CASE WHEN $15 = 1 THEN $10 END, $11, $12, $13, \
+             $14, (SELECT datasource_id FROM alert_rules WHERE id = $3))",
         )
         .bind(uuid::Uuid::now_v7().to_string())
         .bind(&org_id)
@@ -223,11 +226,12 @@ pub async fn save(
         .bind(t.from.as_str())
         .bind(t.to.as_str())
         .bind(t.pending_target.map(State::as_str))
-        .bind(t.value)
+        .bind(value)
         .bind(t.error.as_ref().map(json))
         .bind(t.silence_id.as_deref())
         .bind(t.reason.map(ResolveReason::as_str))
         .bind(t.at)
+        .bind(has_value)
         .execute(&mut *conn)
         .await?;
     }

@@ -274,6 +274,9 @@ pub async fn append(
 ) -> ApiResult<()> {
     let now = state.clock.now_ms();
     let mut tx = crate::db::begin(&state.db).await?;
+    // The chat's row first: its lock makes two messages at once take one number after the other
+    // on PostgreSQL too.
+    sqlx::query("UPDATE ai_chats SET updated_at = $1 WHERE id = $2").bind(now).bind(&chat.id).execute(&mut *tx).await?;
     let (next,): (i64,) =
         sqlx::query_as("SELECT CAST(COALESCE(MAX(seq), 0) + 1 AS BIGINT) FROM ai_chat_messages WHERE chat_id = $1")
             .bind(&chat.id)
@@ -287,7 +290,6 @@ pub async fn append(
         .bind(now)
         .execute(&mut *tx)
         .await?;
-    sqlx::query("UPDATE ai_chats SET updated_at = $1 WHERE id = $2").bind(now).bind(&chat.id).execute(&mut *tx).await?;
     if role == "user"
         && let Some(text) = content.get("text").and_then(Value::as_str)
     {

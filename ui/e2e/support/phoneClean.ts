@@ -66,7 +66,6 @@ const OWN_PIECES = /\b(alert|rule|policy|silence|contact|report)[-_]/;
  * them ("button.select.silence-matcher__op" is the kit's select, a kit-first fix of the audit).
  */
 function own(element: string): boolean {
-  if (element === "div.page > nav.tabs.alert-tabs") return false;
   const leaf = element.split(" > ").at(-1) ?? "";
   const first = leaf.split(".")[1];
   return first === undefined ? OWN_PIECES.test(element) : OWN_PIECES.test(first);

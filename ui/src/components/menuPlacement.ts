@@ -77,7 +77,9 @@ export function placeMenu(
       vertical = belowOrAbove(box, height, viewHeight, edge);
     }
   } else {
-    left = box.right - width;
+    // Its end on the button's end; where that runs past the window's start edge, its start on
+    // the button's start instead, so it stays under its button rather than against the edge.
+    left = box.right - width < edge ? box.left : box.right - width;
     vertical = belowOrAbove(box, height, viewHeight, edge);
   }
   const shown = vertical.max ?? height;

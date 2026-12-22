@@ -20,6 +20,7 @@ import {
 import { parseTraceOptions } from "./options";
 import { coversWaterfall } from "./sheet";
 import { checkoutSpans, checkoutTrace, searchFrame, TRACE_ID } from "./test/fixture";
+import { overviewLane } from "./Waterfall";
 
 // Whether the detail lies over the whole waterfall is a matter of layout, which jsdom has none
 // of: the tests say it.
@@ -551,6 +552,13 @@ describe("trace panel: list", () => {
     expect(within(rows[1] as HTMLElement).getByText("Error")).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("OK")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Duration per trace over time" })).toBeTruthy();
+    // Its axes: the longest duration, its half and zero on the left, the first and last start
+    // below.
+    const ticks = [...document.querySelectorAll(".trace-chart__tick")].map(
+      (tick) => tick.textContent,
+    );
+    expect(ticks).toEqual(["1.24 s", "620 ms", "0 ms"]);
+    expect(document.querySelectorAll(".trace-chart__x > span")).toHaveLength(2);
     // The search found as many traces as it asked for, and says so.
     expect(screen.getByRole("status").textContent).toContain("asked for 2 traces");
   });
@@ -670,5 +678,22 @@ describe("trace panel: options", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ events: false }));
     fireEvent.change(screen.getByLabelText("Closed from depth"), { target: { value: "4" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ collapseDepth: 4 }));
+  });
+});
+
+describe("trace panel: the overview strip", () => {
+  it("spreads the levels a trace has over the strip's height", () => {
+    // Five levels (depth 4): the rows fill the strip from top to bottom, 2 to 38 of its 40.
+    const first = overviewLane(0, 5);
+    expect(first.y).toBeCloseTo(2);
+    expect(first.height).toBeCloseTo(4.8);
+    expect(overviewLane(4, 5).y + 7.2).toBeCloseTo(38);
+    // Twelve levels or more: rows of 3, deeper spans in the last row.
+    expect(overviewLane(11, 30)).toEqual(overviewLane(29, 30));
+    expect(overviewLane(0, 12)).toEqual({ y: 2, height: 2 });
+    // One level: a bar of a shallow row, centred, not a block over the whole strip.
+    const one = overviewLane(0, 1);
+    expect(one.height).toBeLessThan(6);
+    expect(one.y).toBe(16);
   });
 });
