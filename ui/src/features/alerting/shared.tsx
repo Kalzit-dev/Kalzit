@@ -18,6 +18,7 @@ import {
   statusQuery,
 } from "./api";
 import { policiesQuery, routingAvailable } from "./policies";
+import { alertingErrorText } from "./reasons";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
@@ -27,8 +28,16 @@ export interface AlertingContext {
   orgId: string;
   permissions: OrgPermissions;
   status: AlertingStatus | undefined;
+  /** Why there is no status, for a page that cannot do without it; null while it loads. */
+  statusFailure: StatusFailure | null;
   canWrite: boolean;
   canContacts: boolean;
+}
+
+export interface StatusFailure {
+  /** Null while the status is asked again. */
+  error: unknown;
+  retry: () => void;
 }
 
 /** The organization, the person's alerting rights and the status every page reads. */
@@ -44,9 +53,45 @@ export function useAlerting(): AlertingContext {
     orgId,
     permissions,
     status: status.data,
+    // From the first failure until an answer arrives: the query is "pending" again whenever it is
+    // asked again (every 30 s, on "Try again", when another part of the page mounts), and a page
+    // that gave way to the wait each time would flash, or mount and unmount its parts without end.
+    statusFailure:
+      status.data === undefined && (status.isError || status.errorUpdateCount > 0)
+        ? { error: status.error, retry: () => void status.refetch() }
+        : null,
     canWrite: permissions.has("alerts:write"),
     canContacts: permissions.has("alerts:contacts"),
   };
+}
+
+/** In place of a page: what could not be loaded, why, and "Try again". */
+export function AlertingLoadFailed({
+  title,
+  error,
+  onRetry,
+}: {
+  title: string;
+  /** Null while it is asked again. */
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <EmptyState icon="alert" title={title} action={{ label: t("common.retry"), onClick: onRetry }}>
+      {error === null ? t("common.loading") : alertingErrorText(t, error)}
+    </EmptyState>
+  );
+}
+
+/** In place of a page for someone without `alerts:read`: its reads are never sent. */
+export function AlertingForbidden() {
+  const { t } = useI18n();
+  return (
+    <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
+      {t("alerting.forbidden.text")}
+    </EmptyState>
+  );
 }
 
 const STATE_KEYS: Record<AlertState | "paused" | "silenced", MessageKey> = {
@@ -256,9 +301,7 @@ export function AlertingLayout({
     return (
       <Page title={t("alerting.title")}>
         <Breadcrumbs crumbs={crumbs} />
-        <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
-          {t("alerting.forbidden.text")}
-        </EmptyState>
+        <AlertingForbidden />
       </Page>
     );
   }

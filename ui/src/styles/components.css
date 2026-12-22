@@ -722,6 +722,17 @@
     padding: var(--space-page-top) var(--space-gutter) var(--space-page-bottom);
   }
 
+  /*
+   * While an editor's save bar stands at the lower edge (SaveBar placement "form"), the main
+   * area has no bottom padding: the sticky bar holds at the padding's edge, so without it the
+   * bar rests on the window's edge with nothing of the page below it (final UI run FR-3).
+   */
+  @media (width >= 48rem) {
+    .shell__main:has(.save-bar--form) {
+      padding-block-end: 0;
+    }
+  }
+
   /* The page keeps the second column while the sidebar floats out of the grid (peek, focus mode). */
   .shell[data-layout="rail"] > .shell__main,
   .shell[data-layout="hidden"] > .shell__main {
@@ -730,8 +741,8 @@
   }
 
   /*
-   * The content uses the whole width: dashboards, Explore and lists are canvases. Forms,
-   * settings and running text keep the reading width themselves (--content-max-width).
+   * The content uses the whole width: dashboards and Explore are canvases. Pages (`.page`),
+   * lists, forms, settings and running text stop at the content width (--content-max-width).
    */
   .shell__content {
     min-width: 0;
@@ -888,10 +899,21 @@
 
   /* Page header */
 
+  /*
+   * One column for the page's header and body, up to the content width and on the main area's
+   * starting edge (final UI run FR-1, FR-2): lists, tables, forms and notices stop there, and the
+   * header's actions stay above them instead of at the window's far edge. Canvases (Explore)
+   * take `.page--full`; dashboards are no `.page`.
+   */
   .page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
+    max-width: var(--content-max-width);
+  }
+
+  .page--full {
+    max-width: none;
   }
 
   /* The heading on the left, the page's actions on the right (PageActions). */

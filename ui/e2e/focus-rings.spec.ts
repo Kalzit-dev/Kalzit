@@ -7,9 +7,12 @@ import {
   RING_WIDTHS,
   type RingState,
 } from "./support/frame-rules";
-import { openSweepPage, readKnown, settle } from "./support/guard-pages";
+import { guardVerdict, openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
+import { readRouteSeed } from "./support/routeSeed";
+import { REPORTING, SWEEP_MODE } from "./support/sweep-mode";
 import { expect, test } from "./support/test";
+import { GUARD_PAGES, type MoreExtras } from "./sweep/more-pages";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -33,8 +36,8 @@ const SMOKE = new Set(["general settings", "account", "home", "dashboard"]);
 
 /** Tab stops per page and width: enough for the header, the navigation and the first content. */
 const MAX_TABS = 80;
-/** Elements focused one by one per page and width. */
-const MAX_FOCUS = 400;
+/** Elements focused one by one per page and width; the UI sweep reaches all of them. */
+const MAX_FOCUS = REPORTING ? 10_000 : 400;
 /** Entries of the current page clicked per page and width (sidebar, section list, tabs). */
 const MAX_CURRENT = 4;
 /** How long a click on such an entry may wait for it to take clicks. */
@@ -86,7 +89,11 @@ async function viaTab(page: Page): Promise<MeasuredRing[]> {
   return rings;
 }
 
-async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
+async function viaClick(
+  page: Page,
+  path: string,
+  reopen: () => Promise<void>,
+): Promise<MeasuredRing[]> {
   const rings: MeasuredRing[] = [];
   const current = page.locator('[aria-current="page"]:visible');
   const count = Math.min(await current.count(), MAX_CURRENT);
@@ -107,9 +114,13 @@ async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
     await page.keyboard.press("ArrowDown");
     await settle(page);
     rings.push(...(await page.evaluate(measureFocusRings, { focus: null, max: 1 })));
-    // An entry of the current page that leads elsewhere (a parent of the page): back again.
+    // An entry of the current page that leads elsewhere (a parent of the page): open the page
+    // again as the sweep opens it. A step back is not enough: its address changes at once while
+    // the page it names draws a moment later, and the page comes back without its state (an
+    // editing dashboard as viewed, an open menu closed), so the next rings measured would be
+    // those of another page or state.
     if (new URL(page.url()).pathname !== path) {
-      await page.goBack();
+      await reopen();
       await settle(page);
     }
   }
@@ -122,7 +133,7 @@ async function viaFocus(page: Page): Promise<MeasuredRing[]> {
   return page.evaluate(measureFocusRings, { focus: FOCUSABLE, max: MAX_FOCUS });
 }
 
-for (const one of SWEEP_PAGES) {
+for (const one of GUARD_PAGES) {
   const tag = SMOKE.has(one.name) ? " @smoke" : "";
   test(`${one.name}: focus rings whole at ${RING_WIDTHS.join(", ")} px${tag}`, async ({
     page,
@@ -130,16 +141,21 @@ for (const one of SWEEP_PAGES) {
   }) => {
     test.setTimeout(5 * 60_000);
     const { opened, close } = await openSweepPage(page, browser, one, RING_WIDTHS[0]);
+    const { world, extras } = readRouteSeed();
     const seen: Seen[] = [];
     let measured = 0;
     try {
       const path = new URL(opened.url()).pathname;
+      const reopen = async () => {
+        await opened.goto(one.path(world, extras as MoreExtras));
+        await one.ready(opened, world, SWEEP_MODE.language);
+      };
       for (const width of RING_WIDTHS) {
         await opened.setViewportSize({ width, height: 900 });
         await settle(opened);
         const states: [RingState, () => Promise<MeasuredRing[]>][] = [
           ["tab", () => viaTab(opened)],
-          ["click, then ArrowDown", () => viaClick(opened, path)],
+          ["click, then ArrowDown", () => viaClick(opened, path, reopen)],
           ["focus() after a key", () => viaFocus(opened)],
         ];
         for (const [state, run] of states) {
@@ -155,9 +171,13 @@ for (const one of SWEEP_PAGES) {
     }
     test.info().annotations.push({ type: "rings measured", description: String(measured) });
     const result = ratchet(one.name, RING_WIDTHS, seen, KNOWN);
-    expect(
-      result.unexpected.length + result.fixed.length,
-      ratchetMessage(result, `e2e/${LIST}`),
-    ).toBe(0);
+    guardVerdict({
+      guard: "focus-rings",
+      run: "desktop",
+      page: one.name,
+      widths: RING_WIDTHS,
+      ...result,
+      message: ratchetMessage(result, `e2e/${LIST}`),
+    });
   });
 }

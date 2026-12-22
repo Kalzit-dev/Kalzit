@@ -62,11 +62,12 @@ function placed(template: string, name: string, value: ReactNode): ReactNode {
 
 /**
  * An address or a domain as one word: it never breaks at its hyphen ("nordlicht-" over
- * "logistik.example"), the line breaks before or after it.
+ * "logistik.example"), the line breaks before or after it, and inside it only when it is longer
+ * than the line.
  */
 function whole(text: string, key?: number): ReactNode {
   return (
-    <span key={key} className="no-break">
+    <span key={key} className="access__address">
       {text}
     </span>
   );

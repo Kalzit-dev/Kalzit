@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dateLocaleFor,
   dateTimeFormat,
@@ -34,6 +34,21 @@ describe("dateTimeFormat", () => {
     expect(dateTimeFormat(dateLocaleFor("en", "de"), twoDigits).format(morning)).toBe("09:30");
     expect(dateTimeFormat(dateLocaleFor("en", "en-GB"), twoDigits).format(morning)).toBe("09:30");
     expect(dateTimeFormat(dateLocaleFor("en", "iso"), twoDigits).format(morning)).toBe("09:30");
+  });
+
+  it("follows the browser's own clock where nobody chose a format", () => {
+    const morning = Date.UTC(2026, 11, 5, 8, 30);
+    const twoDigits = { hour: "2-digit", minute: "2-digit", ...BERLIN } as const;
+    const browser = vi.spyOn(navigator, "languages", "get");
+    try {
+      browser.mockReturnValue(["en-AU"]);
+      const twelve = dateTimeFormat(dateLocaleFor("en", null), twoDigits).format(morning);
+      expect(twelve.replace(/\s/g, " ").toLowerCase()).toBe("9:30 am");
+      browser.mockReturnValue(["fr-FR"]);
+      expect(dateTimeFormat(dateLocaleFor("en", null), twoDigits).format(morning)).toBe("09:30");
+    } finally {
+      browser.mockRestore();
+    }
   });
 
   it("keeps month and weekday names in the UI language", () => {

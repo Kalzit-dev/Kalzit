@@ -11,6 +11,8 @@ import {
   type Glitch,
   gatingFailures,
   isReadOnlyPost,
+  notApplicableMarkdown,
+  notOpenedMarkdown,
   type Probe,
   probeScript,
   routeOf,
@@ -46,6 +48,35 @@ describe("keys", () => {
   });
 });
 
+describe("what a glitch walk did not open", () => {
+  it("names each thing once with its reason and widths", () => {
+    const one = { page: "home", what: "Filter", reason: "it took no\n click within 3 s" };
+    const lines = notOpenedMarkdown([
+      { ...one, width: 1280 },
+      { ...one, width: 360 },
+      { ...one, width: 360 },
+      { page: "account", what: "Menu", reason: "over the limit of 6 per page", width: 360 },
+    ]).split("\n");
+    expect(lines.filter((line) => line.startsWith("- "))).toEqual([
+      "- account: Menu: over the limit of 6 per page [360 px]",
+      "- home: Filter: it took no click within 3 s [360, 1280 px]",
+    ]);
+  });
+
+  it("says nothing when everything opened", () => {
+    expect(notOpenedMarkdown([])).toBe("");
+  });
+});
+
+describe("what an engine cannot tell", () => {
+  it("is named for Firefox and WebKit, and nothing is missing in Chromium", () => {
+    expect(notApplicableMarkdown(["chromium"])).toBe("");
+    const said = notApplicableMarkdown(["chromium", "webkit"]);
+    expect(said).toContain("- layout-shift: not looked for in webkit");
+    expect(said).toContain("- long-frame: not looked for in webkit");
+  });
+});
+
 describe("layout shifts", () => {
   it("sums shifts into sessions as CLS does", () => {
     const sessions = shiftSessions([
@@ -72,6 +103,8 @@ describe("layout shifts", () => {
     const found = findGlitches([shift(0, 0.06), shift(100, 0.05)], []);
     expect(found.map((one) => one.category)).toEqual(["layout-shift"]);
     expect(found[0]?.key).toBe("layout-shift /admin/teams/:id main > div.list");
+    // Each shift of the session by itself, so the report tells one jump from several small ones.
+    expect(found[0]?.detail).toContain("shifts: 0.060 (main > div.list); 0.050 (main > div.list)");
   });
 });
 

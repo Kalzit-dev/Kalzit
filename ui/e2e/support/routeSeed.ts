@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type MoreExtras, seedMore } from "../sweep/more-pages";
 import { type Extras, type RuleTiming, seedExtras } from "../sweep/pages";
 import { Api } from "./api";
+import { REPORTING } from "./sweep-mode";
 import { createWorld, type World } from "./test";
 
 /**
@@ -12,7 +14,8 @@ import { createWorld, type World } from "./test";
  */
 export interface RouteSeed {
   world: World;
-  extras: Extras;
+  /** With the records of the pages only the UI sweep opens (`MoreExtras`) in the sweep. */
+  extras: Extras & Partial<MoreExtras>;
 }
 
 function seedFile(): string {
@@ -51,7 +54,9 @@ export async function seedRoutes(ruleTiming?: RuleTiming): Promise<RouteSeed> {
   }
   const world = await createWorld();
   // Last of all a SQLite source, so the newest source at the start is one the server can ask.
-  const extras = await seedExtras(world, ruleTiming);
+  const extras = REPORTING
+    ? await seedMore(world, ruleTiming)
+    : await seedExtras(world, ruleTiming);
   const seed: RouteSeed = { world, extras };
   writeFileSync(seedFile(), JSON.stringify(seed));
   return seed;

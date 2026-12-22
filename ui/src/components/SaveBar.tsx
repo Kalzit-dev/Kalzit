@@ -36,9 +36,12 @@ export interface SaveBarProps {
   label?: string | undefined;
   /**
    * `inline` stands in the flow instead of at the window's edge: for showing several bars at
-   * once (the kit's gallery). Editors keep the default.
+   * once (the kit's gallery). `form` is the edge bar of an editor whose form is one column of
+   * the settings width (alert rule, policy, contact point, report): on a wide screen the bar is
+   * as wide as that column and rests on the window's lower edge (final UI run FR-3). Other
+   * editors keep the default.
    */
-  placement?: "edge" | "inline" | undefined;
+  placement?: "edge" | "form" | "inline" | undefined;
 }
 
 /**
@@ -68,7 +71,13 @@ export function SaveBar({
   const fields = changes.join(", ");
   return (
     <section
-      className={placement === "inline" ? "save-bar save-bar--inline" : "save-bar"}
+      className={
+        placement === "inline"
+          ? "save-bar save-bar--inline"
+          : placement !== "edge"
+            ? "save-bar save-bar--form"
+            : "save-bar"
+      }
       aria-label={label ?? t("common.saveBar.label")}
     >
       <p className="save-bar__text">

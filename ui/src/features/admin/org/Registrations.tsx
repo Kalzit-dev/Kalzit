@@ -16,6 +16,7 @@ import { errorReason, reasonText } from "../../datasources/reasons";
 import { adminKeys, listServerSettings } from "../api";
 import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
+import { JUST_ASKED_MS } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { errorText } from "../errors";
 import "./invitations.css";
@@ -35,7 +36,12 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
   const queryClient = useQueryClient();
   const notice = useNotice();
   const headingId = useId();
-  const list = useQuery({ queryKey: registrationsKey, queryFn: listPendingRegistrations });
+  // The members page asked already, to draw this with the members (MembersPage.tsx).
+  const list = useQuery({
+    queryKey: registrationsKey,
+    queryFn: listPendingRegistrations,
+    staleTime: JUST_ASKED_MS,
+  });
   const settings = useQuery({ queryKey: adminKeys.serverSettings, queryFn: listServerSettings });
   const configured = settings.data?.find((s) => s.key === "registration.default_role")?.value;
   const defaultRole = ROLES.find((role) => role === configured) ?? "viewer";

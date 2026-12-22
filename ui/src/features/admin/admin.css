@@ -201,6 +201,30 @@
     font-size: var(--font-size-sm);
   }
 
+  /*
+   * Quotas (final UI run FR-4, FR-66): one field below the other with the form's gap, each as
+   * wide as a settings control, so a number field does not stretch over the column.
+   */
+  .admin-quotas {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .admin-quotas > .field {
+    max-width: var(--size-settings-control);
+  }
+
+  /* Deleting the organization: the text, then a button of its own size below it (FR-66). */
+  .admin-org-delete {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+
+  .admin-org-delete > p {
+    margin: 0;
+  }
+
   .admin-row__detail {
     display: grid;
     flex: 1 1 12rem;
@@ -241,6 +265,14 @@
     align-items: center;
     gap: var(--space-2);
     font-weight: var(--font-weight-medium);
+  }
+
+  /* The badges stay together: all beside the name, or all under it. */
+  .admin-person__badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
   }
 
   .admin-person__role {
@@ -287,6 +319,31 @@
     flex: 0 1 var(--size-column);
     min-width: 0;
     max-width: 100%;
+  }
+
+  /*
+   * Three filters share one row, or stand one below the other where the row has no room for all
+   * three: the basis is far below zero or far above the row's width, so never two and one.
+   */
+  .admin-filters--three > .field {
+    flex: 1 1 calc((3 * var(--size-field) + 2 * var(--space-3) - 100%) * 999);
+  }
+
+  /*
+   * The end of a role's row: "Built-in" and the "..." of an own role take the same room, so the
+   * counts before them line up. On a phone both follow their count under the name, at the start.
+   */
+  .admin-role-end {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  @media (width >= 48rem) {
+    .admin-role-end {
+      min-width: var(--size-label);
+    }
   }
 
   /* Long names in pickers must not push the page wider than a phone (360 px). */

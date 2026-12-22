@@ -29,6 +29,36 @@ for (const width of [1280, 1024]) {
   });
 }
 
+// Final UI run FR-1: pages are capped on a wide screen, but the list with its side panel open
+// takes the whole width, so the table beside the panel does not scroll sideways in its frame.
+test.describe("the data source list at 2560 px with its side panel open", () => {
+  test.use({ viewport: { width: 2560, height: 1440 }, locale: "de-DE" });
+
+  test("takes the whole width, the table does not scroll sideways", async ({ page, world }) => {
+    await signInOwner(page, "de");
+    await page.goto("/data-sources");
+    const table = page.getByRole("table");
+    const name = table.getByText(world.sourceName, { exact: true });
+    await loadSourceRow(page, name, "de");
+    // A click on the row itself, beside its links and buttons, opens the panel.
+    const cell = page.getByText(world.sourceName, { exact: true });
+    await table.getByRole("row").filter({ has: cell }).dispatchEvent("click");
+    await expect(page.locator(".ds-layout--drawer")).toBeVisible();
+    // The panel may hold a table of its own: the list's table by its class.
+    const sizes = await page.locator(".ds-table").evaluate((element) => {
+      const frame = element.parentElement as HTMLElement;
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return {
+        frame: [frame.scrollWidth, frame.clientWidth],
+        page: (element.closest(".page") as HTMLElement).getBoundingClientRect().width,
+        cap: 72 * rem,
+      };
+    });
+    expect(sizes.page).toBeGreaterThan(sizes.cap);
+    expect(sizes.frame[0]).toBeLessThanOrEqual(sizes.frame[1] ?? 0);
+  });
+});
+
 test.describe("the data source list on a phone", () => {
   test.use({ viewport: { width: 360, height: 900 }, locale: "de-DE" });
 

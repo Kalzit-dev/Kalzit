@@ -12,8 +12,8 @@ import { SERVER_ADMIN_PAGES, SERVER_ADMIN_VISITOR_PAGES, traceDashboard } from "
 /**
  * The pages the sweep visits: the main pages the layout and accessibility checks already open
  * (support/pages.ts), every other address of the router with what it needs to show content, each
- * section of the settings and the pages before sign-in. `routes.sweep.ts` holds the list against
- * the router, so a new route without a page here fails there.
+ * section of the settings and the pages before sign-in. `ui.sweep.ts` holds the list, with
+ * `more-pages.ts`, against the router, so a new route without a page fails there.
  */
 
 /** What the pages beyond the main ones need, made once per worker through the API. */
@@ -590,12 +590,3 @@ function uniqueNames(pages: SweepPage[]): SweepPage[] {
   }
   return pages;
 }
-
-/**
- * Routes no page above reaches, each with its reason. Routes that only send people on to another
- * address need no entry.
- */
-export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
-  "/anmelden/sso-test":
-    "the end of a test sign-in through an identity provider, which the e2e server has none of",
-};

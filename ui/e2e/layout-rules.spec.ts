@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { fixGuardClock } from "./support/guard-clock";
-import { quietNetwork } from "./support/guard-pages";
+import { guardVerdict, quietNetwork, signInGuard } from "./support/guard-pages";
 import { readGuardSeed } from "./support/guard-server";
 import { t } from "./support/i18n";
 import {
@@ -11,8 +11,8 @@ import {
   type Measured,
   type MeasuredKind,
   measureLayout,
-  PHONE_CONTEXT,
   PHONE_WIDTHS,
+  phoneContext,
   phoneHeight,
   ratchet,
   ratchetMessage,
@@ -20,8 +20,9 @@ import {
   type Violation,
   WIDTHS,
 } from "./support/layout-rules";
-import { MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
-import { expect, signInOwner, test } from "./support/test";
+import { type LayoutDetail, MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
+import { SWEEP_MODE } from "./support/sweep-mode";
+import { expect, test } from "./support/test";
 
 /**
  * The layout relation rules (support/layout-rules.ts) on every main page, at 360, 390, 768, 900,
@@ -59,7 +60,7 @@ let ownOrgId = "";
 let teamId = "";
 
 /** Pages beside MAIN_PAGES whose headers carry actions: an organization and a team. */
-const DETAIL_PAGES: readonly MainPage[] = [
+const DETAIL_PAGES: readonly (MainPage & { name: LayoutDetail })[] = [
   {
     // "Open" and "..." beside the organization's name: the header the "..." bug of 5 Dec was in.
     name: "organization",
@@ -157,7 +158,7 @@ const heightAt = (width: number) => (PHONE_WIDTHS.includes(width) ? phoneHeight(
 
 /** The two runs of every page: on a phone, then on a desktop. */
 const DEVICES = [
-  { label: "on a phone", widths: PHONE_WIDTHS, context: PHONE_CONTEXT },
+  { label: "on a phone", widths: PHONE_WIDTHS, context: phoneContext(SWEEP_MODE.browser) },
   {
     label: "on a desktop",
     widths: WIDTHS.filter((width) => !PHONE_WIDTHS.includes(width)),
@@ -179,7 +180,7 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
   const tag = SMOKE.has(main.name) ? " @smoke" : "";
   test(`${main.name}: layout rules at ${widths.join(", ")} px${tag}`, async ({ page, world }) => {
     measuredCounts.clear();
-    await signInOwner(page, "en");
+    await signInGuard(page);
     const seen: Seen[] = [];
     const note = (width: number, where: string, found: Violation[]) => {
       seen.push(...found.map((violation) => ({ page: main.name, width, where, violation })));
@@ -192,7 +193,7 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
       width: WIDTHS[0],
       height: widths.includes(WIDTHS[0]) ? heightAt(WIDTHS[0]) : 900,
     });
-    await openMainPage(page, main, world, "en");
+    await openMainPage(page, main, world, SWEEP_MODE.language);
     for (const width of widths) {
       await page.setViewportSize({ width, height: heightAt(width) });
       await page.emulateMedia({ colorScheme: "light" });
@@ -222,7 +223,14 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
     });
     measuredCounts.clear();
     const result = ratchet(main.name, widths, seen, KNOWN);
-    expect(result.unexpected.length + result.fixed.length, ratchetMessage(result)).toBe(0);
+    guardVerdict({
+      guard: "layout-rules",
+      run: widths.join(" "),
+      page: main.name,
+      widths,
+      ...result,
+      message: ratchetMessage(result),
+    });
   });
 }
 
@@ -236,9 +244,15 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
  */
 test("header rule: catches the actions wrapped under the title (the bug of #511) @smoke", async ({
   page,
+  glitches,
 }) => {
+  glitches.allow(
+    "layout-shift",
+    /admin\/server\/organizations\/:id section\.admin-section/,
+    "the test puts the header's style from before #511 back itself, which moves the page",
+  );
   await page.setViewportSize({ width: 360, height: 900 });
-  await signInOwner(page, "en");
+  await signInGuard(page);
   await page.goto(`/admin/server/organizations/${ownOrgId}`);
   const actions = page.locator('[data-layout-part="actions"]');
   await expect(actions.locator('[aria-haspopup="menu"]')).toBeVisible();

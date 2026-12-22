@@ -1,13 +1,14 @@
 import { checkoutTrace, searchFrame, TRACE_ID } from "../src/panels/trace/test/fixture";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
+import { selectOptionsOf } from "./support/select";
 import { expect, signInOwner, test } from "./support/test";
 import { loadSourceRow } from "./support/ui";
 
 /**
  * Kit pieces of the 0.8.6 UI pass (docs/quality/ui/ui-pass-086.md, batch K) on a phone, where
  * they used to fail: a row menu low in the window (UIP-3) and a tab row longer than the window
- * (UIP-38).
+ * (UIP-38), which is one select since the phone audit (phone audit D1).
  */
 test.describe("kit pieces on a phone", () => {
   test.use({ viewport: { width: 360, height: 900 }, locale: "de-DE" });
@@ -62,38 +63,66 @@ test.describe("kit pieces on a phone", () => {
     }
   });
 
-  test("a tab row longer than the window scrolls sideways in one line", async ({ page }) => {
+  test("a tab row longer than the window is one select with every tab", async ({ page }) => {
     await signInOwner(page, "de");
     const me = (await (await page.request.get("/api/me")).json()) as { orgs: { id: string }[] };
     const orgId = me.orgs[0]?.id ?? "";
     await page.goto(`/admin/server/organizations/${orgId}?tab=audit`);
-    const list = page.getByRole("tablist", { name: t("admin.orgPage.tabs", {}, "de") });
-    const tabs = list.getByRole("tab");
-    await expect(tabs.first()).toBeVisible();
-    const rows = await tabs.evaluateAll((all) =>
-      all.map((tab) => Math.round(tab.getBoundingClientRect().top)),
-    );
-    // One line, not two.
-    expect(new Set(rows).size).toBe(1);
-    const row = await list.evaluate((element) => ({
-      scrollWidth: element.scrollWidth,
-      clientWidth: element.clientWidth,
+    const name = t("admin.orgPage.tabs", {}, "de");
+    const overview = t("admin.orgPage.tab.overview", {}, "de");
+    const audit = t("admin.orgPage.tab.audit", {}, "de");
+    const select = page.getByRole("combobox", { name, exact: true });
+    await expect(select).toBeVisible();
+    // The row itself is gone, for the eye and for a screen reader.
+    const row = page.getByRole("tablist", { name });
+    await expect(row).toHaveCount(0);
+    // The select lies whole in the window, and the page does not get wider.
+    await expect(select).toBeInViewport({ ratio: 1 });
+    const page360 = await page.evaluate(() => ({
       pageWidth: document.documentElement.scrollWidth,
       windowWidth: document.documentElement.clientWidth,
     }));
-    // The row scrolls in itself; the page does not get wider.
-    expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
-    expect(row.pageWidth).toBeLessThanOrEqual(row.windowWidth);
-    // The chosen tab, the last one, is scrolled into the row's view.
-    const chosen = list.getByRole("tab", { selected: true });
-    await expect(chosen).toHaveText(t("admin.orgPage.tab.audit", {}, "de"));
-    await expect(chosen).toBeInViewport({ ratio: 1 });
-    // The arrow keys reach the first tab, which then shows whole.
-    await chosen.focus();
+    expect(page360.pageWidth).toBeLessThanOrEqual(page360.windowWidth);
+    // It shows the chosen tab, the last one, uncut.
+    const shown = select.locator(".select__label");
+    await expect(shown).toHaveText(audit);
+    const cut = await shown.evaluate((label) => label.scrollWidth - label.clientWidth);
+    expect(cut).toBeLessThanOrEqual(0);
+    // Its list holds every tab of the row, in the row's order, a count in brackets.
+    const hidden = page.locator(`.tabs[data-collapsed][aria-label="${name}"] .tabs__tab`);
+    const tabs = await hidden.evaluateAll((all) =>
+      all.map((tab) => {
+        const count = tab.querySelector(".tabs__count")?.textContent ?? null;
+        const whole = tab.textContent ?? "";
+        return count === null
+          ? whole.trim()
+          : `${whole.slice(0, whole.length - count.length).trim()} (${count})`;
+      }),
+    );
+    expect(tabs[0]).toBe(overview);
+    expect(tabs.at(-1)).toBe(audit);
+    const options = await selectOptionsOf(select);
+    await expect(options).toHaveText(tabs);
+    for (const option of await options.all()) {
+      await expect(option).toBeInViewport({ ratio: 1 });
+    }
+    await expect(options.last()).toHaveAttribute("aria-selected", "true");
+    // The keys reach the first tab, and the address follows.
     await page.keyboard.press("Home");
-    const first = list.getByRole("tab", { selected: true });
-    await expect(first).toHaveText(t("admin.orgPage.tab.overview", {}, "de"));
-    await expect(first).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+    await expect(shown).toHaveText(overview);
+    await expect(page).not.toHaveURL(/tab=audit/);
+    await expect(select).toBeFocused();
+    // Where the tabs fit, the row is back, on one line and with the same tab.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(select).toHaveCount(0);
+    await expect(row.getByRole("tab", { selected: true })).toHaveText(overview);
+    const rowTabs = row.getByRole("tab");
+    const tops = await rowTabs.evaluateAll((all) =>
+      all.map((tab) => Math.round(tab.getBoundingClientRect().top)),
+    );
+    expect(tops).toHaveLength(tabs.length);
+    expect(new Set(tops).size).toBe(1);
   });
 
   test("tabs in a short column keep their height and stay clickable (span detail)", async ({
@@ -145,14 +174,41 @@ test.describe("kit pieces on a phone", () => {
     await grid.locator('[data-span="00f067aa0ba902b7"]').click();
     const detail = page.getByRole("complementary", { name: t("traces.span", {}, "de") });
     await expect(detail.getByText("upstream timeout after 3 retries")).toBeVisible();
-    const tabs = detail.getByRole("tablist", { name: t("traces.span", {}, "de") });
-    // The row is as tall as its tabs: the column around it does not squeeze it.
-    const heights = await tabs.evaluate((row) => ({
-      row: row.getBoundingClientRect().height,
-      tab: Math.max(...[...row.children].map((tab) => tab.getBoundingClientRect().height)),
-    }));
-    expect(heights.row).toBeGreaterThanOrEqual(heights.tab);
-    await detail.getByRole("tab", { name: new RegExp(t("traces.tab.events", {}, "de")) }).click();
+    // The four tabs do not fit beside each other here: they are one select.
+    const select = detail.getByRole("combobox", { name: t("traces.span", {}, "de"), exact: true });
+    await expect(select).toBeVisible();
+    await expect(detail.getByRole("tablist")).toHaveCount(0);
+    // It is as tall as every control, and its place holds it: the column does not squeeze it.
+    const heights = await select.evaluate((button) => {
+      const probe = document.createElement("div");
+      probe.style.height = "var(--control-height)";
+      document.body.append(probe);
+      const control = probe.getBoundingClientRect().height;
+      probe.remove();
+      return {
+        control,
+        select: button.getBoundingClientRect().height,
+        content: button.scrollHeight,
+        place: button.closest(".tabs-select")?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    expect(heights.control).toBeGreaterThan(0);
+    expect(heights.select).toBeGreaterThanOrEqual(heights.control);
+    expect(heights.select).toBeGreaterThanOrEqual(heights.content);
+    expect(heights.place).toBeGreaterThanOrEqual(heights.select);
+    // Every tab with its count: the span has five attributes, two events and one link.
+    const choices = [
+      `${t("traces.tab.attributes", {}, "de")} (5)`,
+      `${t("traces.tab.events", {}, "de")} (2)`,
+      `${t("traces.tab.links", {}, "de")} (1)`,
+      t("traces.tab.resource", {}, "de"),
+    ];
+    const shown = select.locator(".select__label");
+    await expect(shown).toHaveText(choices[0] ?? "");
+    const options = await selectOptionsOf(select);
+    await expect(options).toHaveText(choices);
+    await options.nth(1).click();
+    await expect(shown).toHaveText(choices[1] ?? "");
     await expect(detail.getByText("connect timeout")).toBeVisible();
   });
 });

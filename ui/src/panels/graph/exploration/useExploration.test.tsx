@@ -7,7 +7,9 @@ import { buildGraphModel } from "../model";
 import type { Explorer } from "../useExplorer";
 import { EMPTY_VIEW_STATE } from "../viewState";
 import { runStoredStep } from "./api";
-import { useExploration } from "./useExploration";
+import { ExplorationNotices, REPLAY_NOTICE_MS } from "./ExplorationParts";
+import type { Exploration } from "./model";
+import { type ReplayState, useExploration } from "./useExploration";
 
 vi.mock("./api", () => ({ runStoredStep: vi.fn() }));
 const step = vi.mocked(runStoredStep);
@@ -200,6 +202,40 @@ describe("replaying a stored exploration", () => {
     await waitFor(() => expect(step).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(result.current.replay?.running).toBe(false));
     expect(result.current.replay?.troubles).toEqual([{ index: 0, why: "missing" }]);
+  });
+});
+
+describe("the notice while the steps run", () => {
+  it("comes only when they take a while, and leaves nothing behind", () => {
+    vi.useFakeTimers();
+    try {
+      const state: ReplayState = {
+        done: 0,
+        total: 2,
+        running: true,
+        troubles: [],
+        missing: [],
+        ambiguous: [],
+        blocked: null,
+      };
+      const notices = (replay: ReplayState) => (
+        <ExplorationNotices
+          exploration={STORED as unknown as Exploration}
+          replay={replay}
+          onCancel={vi.fn()}
+          onRetry={vi.fn()}
+        />
+      );
+      const { container, rerender } = render(notices(state));
+      act(() => vi.advanceTimersByTime(REPLAY_NOTICE_MS - 1));
+      expect(container.textContent).toBe("");
+      act(() => vi.advanceTimersByTime(1));
+      expect(container.textContent).not.toBe("");
+      rerender(notices({ ...state, done: 2, running: false }));
+      expect(container.textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

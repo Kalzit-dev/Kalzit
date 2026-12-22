@@ -41,6 +41,8 @@ export interface GraphToolbarProps {
   children?: ReactNode;
   /** The row's element, so the canvas tools in it can fold into "More" as it narrows. */
   measure?: ((element: HTMLElement | null) => void) | undefined;
+  /** The canvas tools are among the children: the row stays one row, its controls their width. */
+  tools?: boolean;
   /** Even folded, the canvas tools do not fit: the row wraps as the last resort. */
   wrap?: boolean;
 }
@@ -66,6 +68,7 @@ export function GraphToolbar({
   time,
   children,
   measure,
+  tools = false,
   wrap = false,
 }: GraphToolbarProps) {
   const { t } = useI18n();
@@ -79,6 +82,7 @@ export function GraphToolbar({
       role="group"
       aria-label={t("graph.toolbar", { title })}
       ref={measure}
+      data-tools={tools ? "" : undefined}
       data-wrap={wrap ? "" : undefined}
       // The layout rules of the e2e checks (e2e/support/layout-rules.ts): the sheets stay below it.
       data-layout-part="toolbar"

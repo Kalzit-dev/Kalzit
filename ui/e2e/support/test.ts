@@ -25,6 +25,7 @@ import {
 import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
 import { reportResizeLoops } from "./resizeLoops";
+import { REPORTING } from "./sweep-mode";
 
 interface Observed {
   text: string;
@@ -217,6 +218,8 @@ export interface ConsoleGuard {
    * sees the message and the address it came from, as in "error: Failed to load ... <url>".
    */
   allow(pattern: RegExp): void;
+  /** Watches a context the test opens itself too (`pageAs` does this for its own). */
+  watch(context: BrowserContext): Promise<void>;
   /** What the test allowed so far; contexts the test opens itself share it. */
   readonly allowed: readonly RegExp[];
   /**
@@ -399,6 +402,10 @@ class Guard {
 const GLITCH_BINDING = "__kalzitGlitch";
 /** The attachment that carries a test's findings to the report (glitch-reporter.ts). */
 export const GLITCH_ATTACHMENT = "glitches";
+/** The attachment with what the page logged, in the UI sweep (support/sweep-mode.ts). */
+export const CONSOLE_ATTACHMENT = "console-output";
+/** The attachment naming the menus, dialogs and states a glitch walk did not open. */
+export const NOT_OPENED_ATTACHMENT = "not-opened";
 /**
  * `KALZIT_E2E_SENTINELS=off` turns the sentinels off, to measure what they cost; a project turns
  * them off with `use: { sentinels: false }` (the timing budgets, whose numbers the probe would
@@ -717,16 +724,25 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(guardEnv);
   },
   consoleGuard: [
-    async ({ context }, use) => {
+    async ({ context }, use, testInfo) => {
       const allowed: RegExp[] = [];
       const guard = new Guard(allowed);
       await guard.watch(context);
       await use({
         allow: (pattern) => allowed.push(pattern),
         allowed,
+        watch: (other) => guard.watch(other),
         drain: () => guard.drain(),
         styleNotices: () => guard.styleNotices(),
       });
+      // The UI sweep writes down what the page logged; everywhere else it fails the test.
+      if (REPORTING) {
+        await testInfo.attach(CONSOLE_ATTACHMENT, {
+          body: JSON.stringify(await guard.drain()),
+          contentType: "application/json",
+        });
+        return;
+      }
       await guard.finish();
     },
     { auto: true },
@@ -755,7 +771,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
           contentType: "application/json",
         });
       }
-      const failing = gatingFailures(open, GATING, KNOWN_GLITCHES);
+      // The UI sweep reports them too: WebKit counts a part as failed when the page is left while
+      // it still loads, which the walks do all the time.
+      const failing = REPORTING ? [] : gatingFailures(open, GATING, KNOWN_GLITCHES);
       if (failing.length > 0) {
         const lines = failing.map((one) => `${one.category}: ${one.detail} (${one.url})`);
         throw new Error(

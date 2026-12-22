@@ -6,21 +6,26 @@ const ActionsSlotContext = createContext<HTMLElement | null>(null);
 
 /**
  * Page body inside the app shell: one h1 with an optional lead line on the left, the page's
- * actions on the right (PageActions, from anywhere inside), then the content.
+ * actions on the right (PageActions, from anywhere inside), then the content. Header and content
+ * share one column that stops at the content width (`--content-max-width`), so on a wide screen
+ * the actions stay next to the list or form they belong to; `width="full"` is for the canvases
+ * that use the whole window (Explore).
  */
 export function Page({
   title,
   lead,
+  width = "content",
   children,
 }: {
   title: string;
   lead?: string;
+  width?: "content" | "full";
   children: ReactNode;
 }) {
   // Set from a ref callback, so actions move into the header before the first paint.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <div className="page">
+    <div className={width === "full" ? "page page--full" : "page"}>
       {/* data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts). */}
       <div className="page__top" data-layout="header">
         <div className="page__header" data-layout-part="title">

@@ -4,6 +4,7 @@ import { type FormEvent, useId, useRef, useState } from "react";
 import { meQuery } from "../../../api/auth";
 import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
+import { listPendingRegistrations, registrationsKey } from "../../../auth/registrationApi";
 import { trimWhitespace } from "../../../auth/validation";
 import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
@@ -37,13 +38,18 @@ import {
 import { roleLabel } from "../catalog";
 import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
-import { usePagedList } from "../components/lists";
+import { JUST_ASKED_MS, usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
 import { errorText } from "../errors";
 import { ADD_MEMBER_ERRORS, MEMBER_ERRORS } from "../errorTexts";
-import { type IssuedInvitation, invitationKeys, sendPasswordLink } from "../invitationsApi";
+import {
+  type IssuedInvitation,
+  invitationKeys,
+  listInvitations,
+  sendPasswordLink,
+} from "../invitationsApi";
 import { allowedWhen, useAdminAccess } from "../sections";
 import { InviteDialog, LinksDialog, PendingInvitations } from "./Invitations";
 import { groupsText, holdsRole, RoleSelect, useRoles } from "./shared";
@@ -97,6 +103,23 @@ export function originText(t: Translate, member: Member): string {
   return joined === "" ? viaGroups : t("admin.members.originAlso", { joined, groups: viaGroups });
 }
 
+/** What a member is besides their role, together on one line: beside the name or under it. */
+function MemberBadges({ member, you }: { member: Member; you: boolean }) {
+  const { t } = useI18n();
+  if (!you && member.serverAdmin !== true && member.technical !== true) {
+    return null;
+  }
+  return (
+    <span className="admin-person__badges">
+      {you ? <Badge>{t("admin.members.you")}</Badge> : null}
+      {member.serverAdmin === true ? (
+        <Badge title={t("admin.members.serverAdminHint")}>{t("admin.members.serverAdmin")}</Badge>
+      ) : null}
+      {member.technical === true ? <Badge>{t("admin.members.technical")}</Badge> : null}
+    </span>
+  );
+}
+
 export function MembersPage() {
   const { dateLocale, t, language, timeZone } = useI18n();
   const { me } = appRoute.useRouteContext();
@@ -115,6 +138,33 @@ export function MembersPage() {
     adminKeys.members(orgId),
     (cursor) => listMembers(orgId, cursor),
     canRead,
+  );
+  // What stands above the members: asked for here with them, so the page is drawn once, whole,
+  // and no open request or invitation pushes the members down a moment later.
+  const requestsPiece = useQuery({
+    queryKey: ["admin", "registrations-piece"],
+    queryFn: () => REQUESTS.load().then(() => true),
+    enabled: access.isServerAdmin,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  const requests = useQuery({
+    queryKey: registrationsKey,
+    queryFn: listPendingRegistrations,
+    enabled: access.isServerAdmin,
+    staleTime: JUST_ASKED_MS,
+  });
+  const invitations = usePagedList(
+    invitationKeys.list(orgId),
+    (cursor) => listInvitations(orgId, cursor),
+    canInvite,
+    false,
+    JUST_ASKED_MS,
+  );
+  // Only for the first answer, a refusal included: the lists above read again when they mount
+  // after a failed read, and waiting for that would take them away again, over and over.
+  const waiting = [list.query, requestsPiece, requests, invitations.query].some(
+    (query) => query.isLoading && !query.isFetched && query.failureCount === 0,
   );
   const notice = useNotice();
   const [adding, setAdding] = useState(false);
@@ -306,9 +356,9 @@ export function MembersPage() {
       }
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      {access.isServerAdmin ? <LazyPiece source={REQUESTS} props={{ orgId }} /> : null}
-      {canInvite ? <PendingInvitations orgId={orgId} onLinks={setLinks} /> : null}
-      {list.items === undefined ? (
+      {access.isServerAdmin && !waiting ? <LazyPiece source={REQUESTS} props={{ orgId }} /> : null}
+      {canInvite && !waiting ? <PendingInvitations orgId={orgId} onLinks={setLinks} /> : null}
+      {list.items === undefined || waiting ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
         // The list's filter sits in its card's title line (board Access084, frame 13), never as
@@ -383,17 +433,7 @@ export function MembersPage() {
                             <div className="admin-person__text">
                               <span className="admin-person__name">
                                 {member.name}
-                                {member.userId === me.id ? (
-                                  <Badge>{t("admin.members.you")}</Badge>
-                                ) : null}
-                                {member.serverAdmin === true ? (
-                                  <Badge title={t("admin.members.serverAdminHint")}>
-                                    {t("admin.members.serverAdmin")}
-                                  </Badge>
-                                ) : null}
-                                {member.technical === true ? (
-                                  <Badge>{t("admin.members.technical")}</Badge>
-                                ) : null}
+                                <MemberBadges member={member} you={member.userId === me.id} />
                               </span>
                               <CutText className="admin-table__mono truncate" text={member.email} />
                             </div>

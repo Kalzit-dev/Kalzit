@@ -16,25 +16,41 @@ export interface AppRoute {
   file: string;
 }
 
-/** Every file that declares routes: the base routes, the router and each feature's routes file. */
+/**
+ * Every file under src that declares a route, wherever it lies: a routes file outside the usual
+ * folders (the handbook's) was once missed because only those were read.
+ */
 function routeFiles(): string[] {
-  const files = [join(SRC, "app", "baseRoutes.tsx"), join(SRC, "app", "router.tsx")];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(path);
-      } else if (/^routes\.tsx?$/.test(entry.name)) {
-        files.push(path);
-      }
-    }
-  };
-  walk(join(SRC, "features"));
-  return files;
+  return readdirSync(SRC, { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+    .map((name) => join(SRC, name))
+    .filter((file) => CALL.test(readFileSync(file, "utf8")))
+    .sort();
 }
 
+/** A route made anywhere in a file, also by a helper that answers it. */
+const CALL = /\bcreate(?:Root)?Route(?:WithContext<[^>]*>\(\))?\(\{/;
 const DECLARATION =
   /(?:export\s+)?const\s+(\w+)\s*=\s*create(?:Root)?Route(?:WithContext<[^>]*>\(\))?\(\{/g;
+
+/**
+ * Fails on a route `appRoutes` cannot read: one that is not `const name = createRoute({ … })`. A
+ * helper that only sends people on to another address is fine, as such routes need no page.
+ */
+function refuseUnread(file: string, text: string, read: readonly RegExpExecArray[]): void {
+  const calls = [...text.matchAll(new RegExp(CALL, "g"))];
+  calls.forEach((call, index) => {
+    const isRead = read.some(
+      (one) => one.index <= call.index && call.index < one.index + one[0].length,
+    );
+    const body = text.slice(call.index, calls[index + 1]?.index ?? text.length);
+    if (!isRead && (/\bcomponent:/.test(body) || !/redirect\w*\(/.test(body))) {
+      throw new Error(
+        `${file.slice(SRC.length + 1)}: a route that is not declared as "const name = createRoute({" is not read here`,
+      );
+    }
+  });
+}
 
 function joinPath(parent: string, path: string): string {
   const joined = `${parent.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
@@ -62,6 +78,7 @@ export function appRoutes(): AppRoute[] {
   for (const file of routeFiles()) {
     const text = readFileSync(file, "utf8");
     const starts = [...text.matchAll(DECLARATION)];
+    refuseUnread(file, text, starts);
     starts.forEach((match, index) => {
       const body = text.slice(match.index, starts[index + 1]?.index ?? text.length);
       const name = match[1] ?? "";

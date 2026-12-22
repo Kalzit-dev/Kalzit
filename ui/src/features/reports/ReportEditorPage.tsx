@@ -811,6 +811,7 @@ function ReportEditor({
       </div>
       {readOnly ? null : (
         <SaveBar
+          placement="form"
           changes={changes.map((part) => t(PART_LABELS[part]))}
           always={stored === undefined}
           saveLabel={stored === undefined ? t("reports.editor.create") : undefined}

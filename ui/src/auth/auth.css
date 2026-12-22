@@ -344,23 +344,30 @@
     color: var(--danger-text);
   }
 
+  /* One action takes the row; two of the same weight ("Cancel" next to "Sign out and accept")
+     share it. */
   .access-end__actions {
     display: flex;
-    flex-direction: column;
+    flex-flow: row wrap;
     gap: var(--space-2);
   }
 
-  /* Two actions of the same weight ("Cancel" next to "Sign out and accept") share the row. */
-  .access-end__actions:has(> :nth-child(2)) {
-    flex-flow: row wrap;
+  /* Side by side and equally wide while both fit, one below the other on a narrow phone: the
+     zero basis shares the row evenly, the minimum width (the label's, never wider than the row)
+     makes the row wrap before a label would run out of its button. A label wider than the whole
+     row breaks. */
+  .access-end__actions > * {
+    flex: 1 1 0;
+    min-width: fit-content;
+    white-space: normal;
   }
 
-  /* Side by side and equally wide while both fit, one below the other on a narrow phone: the
-     zero basis shares the row evenly, the minimum width (never wider than the row) makes the
-     row wrap before a label would be cut. */
-  .access-end__actions:has(> :nth-child(2)) > * {
-    flex: 1 1 0;
-    min-width: min(100%, max-content);
+  /* An address or a domain as one word: the line breaks before or after it, not at its hyphen;
+     inside it only when it is longer than the line. */
+  .access__address {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .access-end__actions > .button {
@@ -999,9 +1006,11 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  /* The column is as wide as the list: a wide table in a step scrolls in its own box. */
   .help__body ul,
   .help__body ol {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     margin: 0;
     padding-inline-start: var(--space-5);

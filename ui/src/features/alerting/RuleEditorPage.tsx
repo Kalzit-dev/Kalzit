@@ -297,7 +297,12 @@ function RuleEditor({
       setConflict(null);
       showToast({ message: t("alerting.editor.saved", { name: saved.name }) });
       queryClient.setQueryData([ALERTING_KEY, orgId, "rule", saved.id], saved);
-      await queryClient.invalidateQueries({ queryKey: [ALERTING_KEY, orgId] });
+      // Not the editor's own route check: a saved rule changes no policy, and the answer for its
+      // labels was just asked.
+      await queryClient.invalidateQueries({
+        queryKey: [ALERTING_KEY, orgId],
+        predicate: (query) => !query.queryKey.includes("route-labels"),
+      });
       if (stored === undefined) {
         // Saved: nothing is lost on the way to the new rule.
         leave.release();
@@ -1113,6 +1118,7 @@ function RuleEditor({
       ) : null}
       {readOnly ? null : (
         <SaveBar
+          placement="form"
           changes={changes.map((part) => t(PART_LABELS[part]))}
           // On a phone the bar also carries "Jetzt auswerten", so it stands without changes too.
           always={stored === undefined || phone}
