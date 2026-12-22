@@ -59,24 +59,24 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | Id | Severity | Status |
 |---|---|---|
 | UI-1 | major | not fixed; target 0.8.6 |
-| UI-2 | major | not fixed; target 0.8.6 |
+| UI-2 | major | fixed (`3b4709f43`, #495) |
 | UI-3 | major | not fixed; target 0.8.6 |
-| UI-4 | minor | not fixed; target 0.8.6 |
-| UI-5 | minor | not fixed; target 0.8.6 |
+| UI-4 | minor | fixed (`859384342`, #668) |
+| UI-5 | minor | fixed (`3b4709f43`, #495) |
 | UI-6 | minor | not fixed; target 0.8.6 |
-| UI-7 | minor | not fixed; target 0.8.6 |
+| UI-7 | minor | fixed (`c38f4f63e`, #547) |
 | UI-8 | minor | not fixed; target 0.8.6 |
-| UI-9 | minor | not fixed; target 0.8.6 |
+| UI-9 | minor | fixed (`0d43aa3cc`, #517) |
 | UI-10 | minor | not fixed; target 0.8.6 |
 | UI-11 | minor | not fixed; target 0.8.6 |
 | UI-12 | minor | not fixed; target 0.8.6 |
 | UI-13 | minor | not fixed; target 0.8.6 |
 | UI-14 | minor | not fixed; target 0.8.6 |
-| UI-15 | polish | not fixed; target 0.8.6 |
+| UI-15 | polish | fixed (`a57bc1dd3`, #716) |
 | UI-16 | polish | not fixed; target 0.8.6 |
 | UI-17 | polish | not fixed; target 0.8.6 |
 | UI-18 | polish | not fixed; target 0.8.6 |
-| UI-19 | polish | not fixed; target 0.8.6 |
+| UI-19 | polish | fixed (`534a487f0`, #533) |
 | UI-20 | polish | not fixed; target 0.8.6 |
 | UI-21 | polish | not fixed; target 0.8.6 |
 | UI-22 | polish | not fixed; target 0.8.6 |
@@ -122,7 +122,7 @@ blocker.
   (and `minmax(0, 44rem)` for `--wide`), or set `.admin-dialog` to
   `width: min(32rem, 100vw - 2 * var(--space-4))` with `min-width: 0`; this covers every
   `admin-dialog`, not only the preview. Check with a long report name at 360.
-- Status: not fixed; target 0.8.6
+- Status: fixed (`3b4709f43`, #495)
 
 ### UI-3 Graph canvas search scrolls sideways (major)
 
@@ -148,7 +148,7 @@ blocker.
   the window, so that half is to re-check after `af42fa50`.
 - Proposed fix: hide the size badge or move "Bearbeiten" into the panel menu below 48rem, so the
   header fits; re-check the menu's placement at 390 on main.
-- Status: not fixed; target 0.8.6
+- Status: fixed (`859384342`, #668)
 
 ### UI-5 Long dialogs keep their actions at the end of the scroll (minor)
 
@@ -163,7 +163,7 @@ blocker.
   clear error per field), so their buttons matter most.
 - Proposed fix: one sticky footer for long dialogs (`.admin-dialog` and `.dialog--large`) with the
   test and save buttons, and a sticky title; the error summary stays at the top.
-- Status: not fixed; target 0.8.6
+- Status: fixed (`3b4709f43`, #495)
 
 ### UI-6 Verwaltung > Nutzung: layout shift and cut tile labels (minor)
 
@@ -187,7 +187,7 @@ blocker.
   it, and it is the text that tells a beginner which kind to pick.
 - Proposed fix: allow two lines (`-webkit-line-clamp: 2`) and put the full text in `title`; at
   1440 the column has room for it.
-- Status: not fixed; target 0.8.6
+- Status: fixed (`c38f4f63e`, #547)
 
 ### UI-8 Explore history: entries named "{}" and names without their visible text (minor)
 
@@ -211,7 +211,7 @@ blocker.
   is not part of the name (WCAG 2.5.3), so "Zeile entfernen" said aloud does not hit the button.
 - Proposed fix: names that start with the visible text, for example "Zeile entfernen: Umsatz"
   (catalog keys `dashboardTools.rows.removeNamed` and `editNamed`).
-- Status: not fixed; target 0.8.6
+- Status: fixed (`0d43aa3cc`, #517)
 
 ### UI-10 Start: hint link only told apart by its color (minor)
 
@@ -287,7 +287,7 @@ blocker.
   so it is clipped together with the name.
 - Proposed fix: move the flag out of `.trace-row__name` (a sibling after it), or let
   `.trace-row__operation` shrink with `min-width: 0` and an ellipsis so the flag keeps its room.
-- Status: not fixed; target 0.8.6
+- Status: fixed (`a57bc1dd3`, #716)
 
 ### UI-16 Share dialog: the link field shows only part of the link (polish)
 
@@ -325,7 +325,7 @@ blocker.
   speichern".
 - Proposed fix: keep "…" in the row of "Dashboard speichern" (no wrap for the last group), or
   fold the refresh and share groups into "…" below 48rem.
-- Status: not fixed; target 0.8.6
+- Status: fixed (`534a487f0`, #533)
 
 ### UI-20 Panel editor table view shifts while scrolling (polish)
 

@@ -71,7 +71,7 @@ where it is more specific.
   measures, Konto and Verwaltung, the About page and the Jira speed-ups (released; the UI kit
   move and the AI for graphs moved on); 0.8.9 a fix release (owner decision 2026-12-14: the move
   to the `@kalzit/ui` kit with the German text pass, panel fixes, the browser error sweep and the
-  Reports and Alerting redesign); the AI for graphs comes with 0.9).
+  Reports and Alerting redesign); the AI for graphs comes with 0.10).
   Algorithms run in the database's library where there is one (read-only, on the result's
   subgraph), otherwise in Kalzit, with equivalent results; large graphs stay on Sigma with server
   aggregation, streaming and level of detail; no write-back.
@@ -174,7 +174,7 @@ skip or weaken a test.
 
 - M8 "Analysis depth": graph analysis first (0.8.1-0.8.4, TigerGraph patch 0.8.5, UI polish
   0.8.6, 0.8.7 and 0.8.8 (released: network profiles, graph scale, graph alert measures), the fix
-  release 0.8.9, AI for graphs 0.9; PLAN section 15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
+  release 0.8.9, AI for graphs 0.10; PLAN section 15), then deeper Explore and variables, dashboard tabs, XY and map panels, forecast and outlier
   steps, MCP server, plus "Performance und Tempo" (measured speed-ups, CI benchmarks) and the
   Grafana settings parity gaps and feature follow-ups deferred from M6 reviews.
 - M9: the community plugin store (registry repo `Kalzit-dev/kalzit-plugins`, website store pages
