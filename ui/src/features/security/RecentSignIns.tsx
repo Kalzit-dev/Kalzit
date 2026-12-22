@@ -187,23 +187,25 @@ export function RecentSignIns() {
   });
   return (
     <aside aria-labelledby="recent-sign-ins-title">
-      <Card className="sign-ins-card">
-        <h3 id="recent-sign-ins-title" className="sign-ins-card__title">
-          {t("security.signIns.title")}
-        </h3>
-        {list.data === undefined ? (
-          <LoadState error={list.error} onRetry={() => void list.refetch()} />
-        ) : (
-          <SignInList items={list.data.items} label={t("security.signIns.title")} />
-        )}
-        <Link
-          to="/account/$section"
-          params={{ section: "profile" }}
-          hash="sessions"
-          className="sign-ins-card__link"
-        >
-          {t("security.signIns.allSessions")}
-        </Link>
+      <Card>
+        <div className="sign-ins-card">
+          <h3 id="recent-sign-ins-title" className="sign-ins-card__title">
+            {t("security.signIns.title")}
+          </h3>
+          {list.data === undefined ? (
+            <LoadState error={list.error} onRetry={() => void list.refetch()} />
+          ) : (
+            <SignInList items={list.data.items} label={t("security.signIns.title")} />
+          )}
+          <Link
+            to="/account/$section"
+            params={{ section: "profile" }}
+            hash="sessions"
+            className="sign-ins-card__link"
+          >
+            {t("security.signIns.allSessions")}
+          </Link>
+        </div>
       </Card>
     </aside>
   );

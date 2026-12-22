@@ -333,8 +333,8 @@ export function SecuritySection({ email }: { email: string }) {
                                   </span>
                                 </td>
                                 <td className="security-passkeys__when">
-                                {date(passkey.createdAt)}
-                              </td>
+                                  {date(passkey.createdAt)}
+                                </td>
                                 <td className="security-passkeys__when">
                                   {passkey.lastUsedAt === null
                                     ? t("security.account.never")
