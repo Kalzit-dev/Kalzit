@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
+import { Field, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { placeMenu } from "../../components/menuPlacement";
 import { isInsideSelectPopup, Select } from "../../components/Select";
@@ -306,34 +308,18 @@ function FilterEditor({
       onKeyDown={onKeyDown}
     >
       <div className="filter-editor__fields">
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-key`}>
-            {t("dashboards.filters.key")}
-          </label>
-          <input
-            id={`${id}-key`}
+        <Field id={`${id}-key`} label={t("dashboards.filters.key")} error={tried ? keyError : null}>
+          <Input
             data-part="key"
-            className="input"
             value={key}
             maxLength={MAX_FILTER_KEY + 1}
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={tried && keyError !== null}
-            aria-describedby={tried && keyError !== null ? `${id}-key-error` : undefined}
             onChange={(event) => setKey(event.currentTarget.value)}
           />
-          {tried && keyError !== null ? (
-            <p className="field__error" id={`${id}-key-error`}>
-              {keyError}
-            </p>
-          ) : null}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-op`}>
-            {t("dashboards.filters.operator")}
-          </label>
+        </Field>
+        <Field id={`${id}-op`} label={t("dashboards.filters.operator")}>
           <Select
-            id={`${id}-op`}
             data-part="operator"
             value={operator}
             onChange={(next) => setOperator(next as FilterOperator)}
@@ -344,36 +330,28 @@ function FilterEditor({
               </option>
             ))}
           </Select>
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-value`}>
-            {t("dashboards.filters.value")}
-          </label>
-          <input
-            id={`${id}-value`}
+        </Field>
+        <Field
+          id={`${id}-value`}
+          label={t("dashboards.filters.value")}
+          error={tried ? valueError : null}
+        >
+          <Input
             data-part="value"
-            className="input"
             value={value}
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={tried && valueError !== null}
-            aria-describedby={tried && valueError !== null ? `${id}-value-error` : undefined}
             onChange={(event) => setValue(event.currentTarget.value)}
           />
-          {tried && valueError !== null ? (
-            <p className="field__error" id={`${id}-value-error`}>
-              {valueError}
-            </p>
-          ) : null}
-        </div>
+        </Field>
       </div>
       <div className="filter-editor__actions">
-        <button type="button" className="button button--secondary button--small" onClick={onClose}>
+        <Button size="small" onClick={onClose}>
           {t("dashboards.filters.cancel")}
-        </button>
-        <button type="button" className="button button--primary button--small" onClick={apply}>
+        </Button>
+        <Button variant="primary" size="small" onClick={apply}>
           {t("dashboards.filters.apply")}
-        </button>
+        </Button>
       </div>
     </div>,
     document.body,

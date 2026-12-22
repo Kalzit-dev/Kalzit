@@ -187,9 +187,21 @@ export function Field({
  * A hint line under a control or a group, in the field's look, for a control the field cannot
  * wrap (a row of controls, a code editor). Give the control `aria-describedby={id}`.
  */
-export function FieldHint({ id, children }: { id?: string | undefined; children: ReactNode }) {
+export function FieldHint({
+  id,
+  title,
+  truncate = false,
+  children,
+}: {
+  id?: string | undefined;
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
+  title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <p className="field__hint" id={id}>
+    <p className={truncate ? "field__hint truncate" : "field__hint"} id={id} title={title}>
       {children}
     </p>
   );
@@ -203,17 +215,23 @@ export function FieldHint({ id, children }: { id?: string | undefined; children:
  */
 export function FieldError({
   id,
+  title,
+  truncate = false,
   announce = true,
   children,
 }: {
   id?: string | undefined;
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
+  title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
   announce?: boolean;
   children: ReactNode;
 }) {
   return (
-    <p className="field__error" id={id} role={announce ? "alert" : undefined}>
+    <p className="field__error" id={id} title={title} role={announce ? "alert" : undefined}>
       <Icon name="alert" />
-      <span>{children}</span>
+      <span className={truncate ? "truncate" : undefined}>{children}</span>
     </p>
   );
 }

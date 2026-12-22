@@ -217,8 +217,7 @@
     "role=dialog": 1
   },
   "features/dashboards/AdhocFilters.tsx": {
-    "button": 7,
-    "input": 2,
+    "button": 5,
     "role=dialog": 1
   },
   "features/dashboards/AnnotationDialog.tsx": {
@@ -231,15 +230,8 @@
   "features/dashboards/DashboardGrid.tsx": {
     "button": 4
   },
-  "features/dashboards/DashboardLinks.tsx": {
-    "button": 1,
-    "role=menu": 1
-  },
   "features/dashboards/DashboardPage.tsx": {
     "button": 7
-  },
-  "features/dashboards/DashboardSettingsPage.tsx": {
-    "button": 11
   },
   "features/dashboards/DashboardsPage.tsx": {
     "button": 13
@@ -298,9 +290,6 @@
   "features/dashboards/SaveDialogs.tsx": {
     "button": 8
   },
-  "features/dashboards/SettingsParts.tsx": {
-    "button": 4
-  },
   "features/dashboards/TeamDialogs.tsx": {
     "button": 4,
     "input": 1
@@ -316,16 +305,10 @@
   "features/dashboards/TrashPage.tsx": {
     "button": 3
   },
-  "features/dashboards/VariableDependencies.tsx": {
-    "button": 2
-  },
   "features/dashboards/VariableMultiSelect.tsx": {
     "button": 6,
     "input": 1,
     "role=menu": 1
-  },
-  "features/dashboards/Variables.tsx": {
-    "input": 1
   },
   "features/dashboards/VersionsPage.tsx": {
     "button": 3

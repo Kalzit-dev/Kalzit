@@ -208,5 +208,7 @@
   "kitGallery.barPhone": "Speichern, mit Aktion fürs Telefon",
   "kitGallery.barActions": "Aktionen einer Seite",
   "kitGallery.silence": "Stummschalten",
-  "kitGallery.barNew": "Speichern, neuer Eintrag"
+  "kitGallery.barNew": "Speichern, neuer Eintrag",
+  "kitGallery.cutLines": "Gekürzte Zeilen",
+  "kitGallery.aLongError": "Die Adresse ist nicht erreichbar: Der Server hat nicht rechtzeitig geantwortet."
 }

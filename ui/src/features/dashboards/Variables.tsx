@@ -36,6 +36,7 @@ import { errorMessage } from "./ui/errors";
 import { VariableMultiSelect } from "./VariableMultiSelect";
 import "./dashboards.css";
 import "./dashboardTools.css";
+import { FieldError, FieldHint, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 
@@ -503,9 +504,9 @@ function VariableControl({
     const listId = variable.type === "textbox" ? undefined : `${id}-list`;
     control = (
       <>
-        <input
+        <Input
           id={id}
-          className="input variables__input"
+          className="variables__input"
           list={listId}
           value={includeAll && text === ALL_VALUE ? t("dashboards.variables.all") : text}
           onChange={(event) => setText(event.currentTarget.value)}
@@ -575,19 +576,19 @@ function VariableControl({
       </label>
       {control}
       {allTooLong ? (
-        <span className="field__hint" title={t("dashboards.variables.allTooLong")}>
+        <FieldHint title={t("dashboards.variables.allTooLong")} truncate>
           {t("dashboards.variables.allTooLong")}
-        </span>
+        </FieldHint>
       ) : null}
       {options.data?.truncated === true ? (
-        <span className="field__hint" title={t("dashboards.variables.truncated")}>
+        <FieldHint title={t("dashboards.variables.truncated")} truncate>
           {t("dashboards.variables.truncated")}
-        </span>
+        </FieldHint>
       ) : null}
       {optionsError === null ? null : (
-        <span className="field__error" id={`${id}-error`} title={optionsError}>
+        <FieldError id={`${id}-error`} announce={false} title={optionsError} truncate>
           {optionsError}
-        </span>
+        </FieldError>
       )}
     </div>
   );

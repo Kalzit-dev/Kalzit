@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { parseCss } from "../test/cssParse";
 import {
   Field,
   FieldError,
@@ -181,5 +184,59 @@ describe("FieldHint and FieldError", () => {
     expect(announced.id).toBe("e1");
     expect(announced.querySelector("svg")).not.toBeNull();
     expect(document.getElementById("e2")?.getAttribute("role")).toBeNull();
+  });
+
+  it("carry the whole text as a tooltip where the place cuts the line short", () => {
+    render(
+      <>
+        <FieldHint title="Ein langer Hinweis">Ein langer Hinweis</FieldHint>
+        <FieldError title="Ein langer Fehler" announce={false}>
+          Ein langer Fehler
+        </FieldError>
+      </>,
+    );
+    expect(screen.getByTitle("Ein langer Hinweis").className).toBe("field__hint");
+    expect(screen.getByTitle("Ein langer Fehler").className).toBe("field__error");
+  });
+
+  it("cut a line with an ellipsis on request: the hint itself, the error's words", () => {
+    render(
+      <>
+        <FieldHint title="Ein langer Hinweis" truncate>
+          Ein langer Hinweis
+        </FieldHint>
+        <FieldError title="Ein langer Fehler" truncate announce={false}>
+          Ein langer Fehler
+        </FieldError>
+      </>,
+    );
+    expect(screen.getByTitle("Ein langer Hinweis").className).toBe("field__hint truncate");
+    // The words shrink and cut themselves; the icon stays whole.
+    expect(screen.getByText("Ein langer Fehler").className).toBe("truncate");
+  });
+
+  // jsdom has no layout, so the test asks the sheet: which of its rules match, and what they set.
+  it("lets one long word break instead of widening its place", () => {
+    const rules = parseCss(readFileSync(resolve(import.meta.dirname, "field.css"), "utf8"));
+    render(
+      <>
+        <FieldHint>customer_lifetime_value</FieldHint>
+        <FieldError announce={false}>order_total_including_tax</FieldError>
+      </>,
+    );
+    const words = screen.getByText("order_total_including_tax");
+    for (const element of [
+      screen.getByText("customer_lifetime_value"),
+      words.parentElement as HTMLElement,
+      words,
+    ]) {
+      const set = rules
+        .filter((rule) =>
+          rule.selector.split(/,(?![^()]*\))/).some((selector) => element.matches(selector)),
+        )
+        .flatMap((rule) => rule.declarations.map((d) => `${d.property}: ${d.value}`));
+      expect(set, element.tagName).toContain("min-width: 0");
+      expect(set, element.tagName).toContain("overflow-wrap: anywhere");
+    }
   });
 });

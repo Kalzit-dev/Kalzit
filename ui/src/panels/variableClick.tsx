@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/i18n";
 import { clipChars } from "../lib/chars";
 import { setVariableFromClick, usePanelHost } from "./host";
 import "../features/dashboards/ui/shared.css";
-import { Input } from "../components/Field";
+import { Field, Input } from "../components/Field";
 import { Hint } from "../components/Hint";
 import { Select } from "../components/Select";
 import { OptionField } from "./optionFilter";
@@ -94,43 +94,39 @@ export function ClickVariableOptions({
   const choices = names.includes(variable) || variable === "" ? names : [variable, ...names];
   return (
     <>
-      <OptionField label={texts.trigger} value={variable} className="field">
-        <label className="field__label" htmlFor={id}>
-          {texts.trigger}
-        </label>
-        <Hint id={`${id}-hint`}>{names.length === 0 ? texts.none : texts.hint}</Hint>
-        <Select
-          id={id}
-          value={variable}
-          aria-describedby={`${id}-hint`}
-          onChange={(next) => onChange({ variable: next })}
-        >
-          <option value="">{texts.off}</option>
-          {choices.map((name) => (
-            <option key={name} value={name}>
-              ${name}
-            </option>
-          ))}
-        </Select>
+      <OptionField label={texts.trigger} value={variable}>
+        <Field id={id} label={texts.trigger}>
+          <Hint id={`${id}-hint`}>{names.length === 0 ? texts.none : texts.hint}</Hint>
+          <Select
+            value={variable}
+            aria-describedby={`${id}-hint`}
+            onChange={(next) => onChange({ variable: next })}
+          >
+            <option value="">{texts.off}</option>
+            {choices.map((name) => (
+              <option key={name} value={name}>
+                ${name}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </OptionField>
       {variable === "" ? null : (
-        <OptionField label={texts.source} value={source} className="field">
-          <label className="field__label" htmlFor={sourceId}>
-            {texts.source}
-          </label>
-          <Hint id={`${sourceId}-hint`}>{texts.sourceHint}</Hint>
-          <Input
-            id={sourceId}
-            mono
-            value={text}
-            maxLength={maxLength}
-            aria-describedby={`${sourceId}-hint`}
-            onChange={(event) => {
-              const next = event.currentTarget.value;
-              setText(next);
-              onChange({ source: next });
-            }}
-          />
+        <OptionField label={texts.source} value={source}>
+          <Field id={sourceId} label={texts.source}>
+            <Hint id={`${sourceId}-hint`}>{texts.sourceHint}</Hint>
+            <Input
+              mono
+              value={text}
+              maxLength={maxLength}
+              aria-describedby={`${sourceId}-hint`}
+              onChange={(event) => {
+                const next = event.currentTarget.value;
+                setText(next);
+                onChange({ source: next });
+              }}
+            />
+          </Field>
         </OptionField>
       )}
     </>
