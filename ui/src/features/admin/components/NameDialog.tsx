@@ -1,9 +1,9 @@
-import { Dialog } from "../../../components/Dialog";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
+import { Dialog } from "../../../components/Dialog";
 import { Notice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";

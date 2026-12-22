@@ -1,4 +1,3 @@
-import { ConfirmDialog } from "../../../components/Dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
@@ -9,6 +8,7 @@ import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { Input } from "../../../components/Field";
 import { List, Row, useRowKeys } from "../../../components/List";
 import { TextField } from "../../../components/TextField";
