@@ -80,22 +80,24 @@ describe("PagedSelect", () => {
   });
 
   it("never shows another option for a value that is not in the loaded pages", () => {
-    const control = () => screen.getByRole("combobox", { name: "Person" });
+    // What is seen; the control also holds every label unseen, for its width.
+    const seen = () =>
+      screen.getByRole("combobox", { name: "Person" }).querySelector(".select__label")?.textContent;
     const { rerender } = render(<People value="zoe" hasMore />);
-    expect(control().textContent).toContain("Not loaded yet");
-    expect(control().textContent).not.toContain("Ada");
+    expect(seen()).toBe("Not loaded yet");
     rerender(<People value="zoe" />);
-    expect(control().textContent).toContain("Not in the list");
+    expect(seen()).toBe("Not in the list");
     rerender(<People value="zoe" hasMore valueLabel="Zoe" />);
-    expect(control().textContent).toContain("Zoe");
+    expect(seen()).toBe("Zoe");
     rerender(<People value="" />);
-    expect(control().textContent).toContain("Choose…");
+    expect(seen()).toBe("Choose…");
   });
 
   it("says why the next page did not come, beside the list, and tries it again", async () => {
     const onMore = vi.fn();
     render(<People hasMore onMore={onMore} error="The server did not answer." />);
-    expect(screen.getByRole("combobox", { name: "Person" }).textContent).toContain("Ada");
+    const control = screen.getByRole("combobox", { name: "Person" });
+    expect(control.querySelector(".select__label")?.textContent).toBe("Ada");
     expect(screen.getByRole("alert").textContent).toBe("The server did not answer.");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onMore).toHaveBeenCalledTimes(1);

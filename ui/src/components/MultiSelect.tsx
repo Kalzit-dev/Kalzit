@@ -150,9 +150,7 @@ export function MultiSelect({
   const shown =
     needle === ""
       ? entries
-      : entries.filter(
-          (o) => folded(o.label).includes(needle) || folded(o.value).includes(needle),
-        );
+      : entries.filter((o) => folded(o.label).includes(needle) || folded(o.value).includes(needle));
   const summary = multiSelectSummary(
     value,
     options,
