@@ -44,6 +44,20 @@
     border: 0;
   }
 
+  /* Above the frame where the browser has no PDF viewer of its own (FR-44). */
+  .report-preview-page__hint {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-block-end: var(--border-width) solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .report-preview-page__hint-title {
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+  }
+
   .report-preview-page__pending {
     display: flex;
     flex-direction: column;

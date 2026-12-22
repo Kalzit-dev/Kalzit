@@ -146,6 +146,17 @@ describe("edit mode after its board", () => {
     expect(document.activeElement).toBe(toolbarAdd);
   });
 
+  it("keeps the focus on Add after an entry that stays on the page", async () => {
+    setup();
+    const { user } = await openEditing();
+    const toolbarAdd = screen.getByRole("button", { name: "Add" });
+    await user.click(toolbarAdd);
+    const pane = await screen.findByRole("dialog", { name: "Add" });
+    await user.click(within(pane).getByRole("button", { name: /^Row/ }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add" })).toBeNull());
+    expect(document.activeElement).toBe(toolbarAdd);
+  });
+
   it("has no add button at the canvas' end outside edit mode", async () => {
     setup();
     renderApp("/dashboards/d-main");

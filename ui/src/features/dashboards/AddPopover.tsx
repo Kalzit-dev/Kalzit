@@ -176,7 +176,13 @@ function AddPopover({
     const onResize = () => {
       if (window.innerWidth !== width) {
         width = window.innerWidth;
-        onClose(null);
+        // Closed with the focus inside, it goes back where it came from instead of to the page.
+        const opener = openerRef.current;
+        const back =
+          opener !== null && opener !== document.body && opener.isConnected
+            ? opener
+            : anchor.current;
+        onClose(ref.current?.contains(document.activeElement) === true ? back : null);
       } else {
         placePopover(anchor.current, ref.current);
       }
@@ -214,8 +220,11 @@ function AddPopover({
 
   const needle = query.trim().toLowerCase();
   const matches = (text: string) => needle === "" || text.toLowerCase().includes(needle);
+  // The focus goes back to where the popover opened from before the action runs: an action that
+  // stays on the page (a new row) leaves it there instead of on the page's body, and one that
+  // opens a dialog or another page moves it on from there.
   const run = (action: () => void) => () => {
-    onClose(null);
+    closeToOpener();
     action();
   };
   const tiles = TILES.flatMap((tile) => {

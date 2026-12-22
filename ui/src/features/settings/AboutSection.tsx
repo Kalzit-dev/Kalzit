@@ -62,6 +62,9 @@ export const ISSUES_URL = `${REPOSITORY_URL}/issues`;
  * (src/features/settings/releaseNotes). Their texts are the handbook's: they load together.
  */
 const RELEASE_NOTES = pieceSource<object>(() => import("./releaseNotes/ReleaseNotes"));
+// Asked for with the settings, not on the first look at About: the notes card is then drawn whole
+// with the page, instead of growing a moment later and moving the cards below it.
+void RELEASE_NOTES.load().catch(() => undefined);
 
 /** The website in the shown language: English at the root, German under /de/. */
 export function websiteUrl(language: Language, path = ""): string {
@@ -175,6 +178,12 @@ export function AboutSection() {
           <LazyPiece
             source={RELEASE_NOTES}
             props={{}}
+            // Where it still loads: about the height of the notes, so the cards below stay put.
+            pending={
+              <div aria-busy="true">
+                <Skeleton lines={8} />
+              </div>
+            }
             failed={(retry) => (
               <Notice
                 tone="info"
