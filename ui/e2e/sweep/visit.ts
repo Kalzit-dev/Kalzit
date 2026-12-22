@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import type { Finding } from "../support/audit";
 import { SWEEP_MODE } from "../support/sweep-mode";
 
@@ -26,6 +26,32 @@ export async function settle(page: Page): Promise<void> {
       }
     });
   });
+}
+
+/** The longest one page may take; a page that hangs costs its own look, not the walk's. */
+export const PAGE_LIMIT_MS = 120_000;
+
+/** What `work` answers, or an error after the limit: a hanging page answers no question. */
+export async function within<T>(limitMs: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`the page did not answer within ${limitMs / 1000} s`)),
+      limitMs,
+    );
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Closes every page of the context, and goes on when one of them hangs. */
+export async function closePages(context: BrowserContext): Promise<void> {
+  for (const page of context.pages()) {
+    await within(10_000, page.close()).catch(() => undefined);
+  }
 }
 
 /** A page that did not open or a check that did not run. */

@@ -29,7 +29,16 @@ import {
   type VariantResult,
   variantName,
 } from "./report";
-import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
+import {
+  closePages,
+  consoleFinding,
+  fileName,
+  PAGE_LIMIT_MS,
+  problem,
+  settle,
+  wantsShot,
+  within,
+} from "./visit";
 
 /**
  * The UI sweep (`npm run e2e:sweep`): every page in each theme, language and width, with the
@@ -193,14 +202,26 @@ for (const variant of VARIANTS) {
       });
       const pages: PageResult[] = [];
       for (const sweepPage of PAGES) {
-        const result = await visit(
-          sweepPage.signedOut === true ? visitor : context,
+        const from = Date.now();
+        const path = sweepPage.path(world, extras);
+        const where = sweepPage.signedOut === true ? visitor : context;
+        const visited = visit(
+          where,
           sweepPage,
           variant,
-          sweepPage.path(world, extras),
+          path,
           async (opened) => await sweepPage.prepare?.(opened, world),
           (opened) => sweepPage.ready(opened, world, variant.language),
         );
+        const hung = (error: unknown): PageResult => ({
+          page: sweepPage.name,
+          path,
+          url: path,
+          ms: Date.now() - from,
+          findings: [problem("the page hangs", error)],
+        });
+        const result = await within(PAGE_LIMIT_MS, visited).catch(hung);
+        await closePages(where);
         // What the pages wrote to the console, with the page that wrote it.
         for (const line of await consoleGuard.drain()) {
           result.findings.push(consoleFinding(line));

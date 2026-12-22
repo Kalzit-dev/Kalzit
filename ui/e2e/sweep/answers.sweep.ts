@@ -10,7 +10,16 @@ import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
 import { ALL_PAGES, type MoreExtras, seedMore } from "./more-pages";
 import { type PageResult, SWEEP_DIR, type WalkResult } from "./report";
-import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
+import {
+  closePages,
+  consoleFinding,
+  fileName,
+  PAGE_LIMIT_MS,
+  problem,
+  settle,
+  wantsShot,
+  within,
+} from "./visit";
 
 /**
  * The sweep's pages as other people and under other answers of the server than a full, quick 200:
@@ -175,7 +184,7 @@ async function walk(
     const opened = await context.newPage();
     let url = path;
     let shown = false;
-    try {
+    const visit = async () => {
       if (answer !== null) {
         await opened.route(/\/api\//, (route) => answerWith(route, answer).catch(() => undefined));
       }
@@ -192,11 +201,14 @@ async function walk(
         await opened.screenshot({ path: join(SWEEP_DIR, shot), type: "jpeg", quality: 65 });
         shown = true;
       }
+    };
+    try {
+      await within(PAGE_LIMIT_MS, visit());
     } catch (error) {
       findings.push(problem("the page did not open", error));
     }
-    await opened.unrouteAll({ behavior: "ignoreErrors" });
-    await opened.close();
+    await within(10_000, opened.unrouteAll({ behavior: "ignoreErrors" })).catch(() => undefined);
+    await closePages(context);
     for (const line of await drain()) {
       // The browser logs the answers the walk gives on purpose; anything else is the page's.
       if (answer !== null && /Failed to load resource/.test(line)) continue;
