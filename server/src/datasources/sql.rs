@@ -929,6 +929,7 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             b'q' | b'Q' if engine == Engine::Oracle && oracle_q_quote_at(bytes, i) => {
                 return reject("sql.quote_delimited_string", "q'...' strings are not allowed; write strings in ''");
             }
+            b'/' if engine == Engine::Databricks && bytes[i..].starts_with(b"/*+") => Some(skip_hint(sql, i)?),
             b'/' if bytes.get(i + 1) == Some(&b'*') => Some(skip_block_comment(
                 bytes,
                 i,
@@ -1621,6 +1622,18 @@ fn skip_block_comment(bytes: &[u8], start: usize, nested: bool) -> Result<usize,
         }
     }
     reject("sql.unclosed_comment", "unclosed comment")
+}
+
+/// The index after a Databricks hint (`/*+ BROADCAST(t) */`) at `start`. It holds names and
+/// numbers, no strings, quoted names or comments.
+fn skip_hint(sql: &str, start: usize) -> Result<usize, Rejected> {
+    let content = start + "/*+".len();
+    let Some(len) = sql[content..].find("*/") else { return reject("sql.unclosed_comment", "unclosed comment") };
+    let hint = &sql[content..content + len];
+    if hint.contains(['\'', '"', '`', '$']) || hint.contains("--") || hint.contains("/*") {
+        return reject("sql.hint_content", "a hint (/*+ ... */) may hold only names and numbers");
+    }
+    Ok(content + len + "*/".len())
 }
 
 /// `$$...$$` or `$tag$...$tag$`; `None` when the `$` does not open a dollar-quoted string.
@@ -2506,6 +2519,28 @@ mod tests {
             assert_eq!(reason(sql, engine), Some("sql.line_end"), "{engine:?} {sql:?}");
         }
         assert_eq!(reason("SELECT a -- b\\\nFROM t", Engine::Postgres), None);
+    }
+
+    #[test]
+    fn hints_hold_names_and_numbers() {
+        for sql in [
+            "SELECT /*+ BROADCAST(t) */ a FROM t",
+            "SELECT /*+ REPARTITION(3, a), MERGE(t, u) */ a FROM t",
+            "SELECT /*+*/ a FROM t",
+            "SELECT /* 'b' -- c */ a FROM t",
+        ] {
+            assert_eq!(accepted(sql, Engine::Databricks).sql, sql);
+        }
+        let reason = |sql: &str, engine| {
+            let vars = BTreeMap::new();
+            prepare(sql, engine, &ctx(&vars)).err().map(|r| r.reason)
+        };
+        for content in ["BROADCAST('t')", "BROADCAST(\"t\")", "BROADCAST(`t`)", "a -- b\n", "a /* b */", "$$t$$"] {
+            let sql = format!("SELECT /*+ {content} */ a FROM t");
+            assert_eq!(reason(&sql, Engine::Databricks), Some("sql.hint_content"), "{sql}");
+        }
+        assert_eq!(reason("SELECT /*+ BROADCAST(t) a FROM t", Engine::Databricks), Some("sql.unclosed_comment"));
+        assert_eq!(reason("SELECT /*+ BROADCAST('t') */ a FROM t", Engine::Postgres), None);
     }
 
     #[test]

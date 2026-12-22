@@ -3277,7 +3277,8 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.executable_comment` | | MySQL `/*! ... */` |
 | `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
 | `sql.dash_comment_space` | | MySQL `--` followed by a non-ASCII space |
-| `sql.line_end` | | a carriage return without a line feed outside strings and quoted names, another line-end character in a `--` or `#` comment, or on Databricks a `--` comment that ends in a backslash |
+| `sql.line_end` | | a carriage return without a line feed outside strings, quoted names and block comments; another line-end character in a comment that goes to the end of its line (`--`, `#` on MySQL and BigQuery, `//` on Snowflake); or on Databricks a `--` comment that ends in a backslash |
+| `sql.hint_content` | | a Databricks hint (`/*+ ... */`) with a string, a quoted name, a `$` or a comment in it |
 | `sql.placeholder` | | hand-written `$1`, `?`, `@P1`, `:name` |
 | `sql.parse_error` | `detail` | the statement cannot be parsed for the check |
 | `sql.unclosed_quote`, `sql.unclosed_bracket`, `sql.unclosed_comment`, `sql.unclosed_dollar_quote`, `sql.unclosed_variable`, `sql.unclosed_time_filter` | | an unclosed string, `[...]`, comment, `$tag$`, `${...}` or `$__timeFilter(` |

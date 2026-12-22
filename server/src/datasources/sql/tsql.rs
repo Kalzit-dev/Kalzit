@@ -546,6 +546,8 @@ pub(super) fn expr(expr: &Expr) -> Check {
             only(known, expr)
         }
         Expr::Collate { collation, .. } => object_name(collation, &[]),
+        // `{d '2026-01-31'}`; a type right before a value is no cast in SQL Server.
+        Expr::TypedString(typed) => only(typed.uses_odbc_syntax, expr),
         Expr::Value(value) => {
             let known = matches!(
                 value.value,
@@ -570,7 +572,6 @@ pub(super) fn expr(expr: &Expr) -> Check {
         | Expr::Substring { .. }
         | Expr::Trim { .. }
         | Expr::Nested(_)
-        | Expr::TypedString(_)
         | Expr::Case { .. }
         | Expr::Exists { .. }
         | Expr::Subquery(_)
@@ -642,9 +643,12 @@ mod tests {
         }
         // Values in a row at this place: the second one is a name for the first.
         let mut values = 0;
+        let mut ordered = false;
         let mut i = 0;
         while i < tokens.len() {
             let w = word(i);
+            // Behind a finished `ORDER BY`, where OFFSET is the clause and not a name.
+            let sorted = ordered && (values > 0 || ["asc", "desc"].contains(&word(i - 1).as_str()));
             match &tokens[i] {
                 Token::LParen => {
                     if values == 2 && word(i + 1) == "select" {
@@ -708,10 +712,11 @@ mod tests {
                     i += 2;
                     values = 0;
                 }
-                Token::Word(_) if w == "offset" && word(i + 2).starts_with("row") => {
-                    i += 2;
-                    values = 2;
+                Token::Word(_) if w == "order" => {
+                    ordered = true;
+                    values = 0;
                 }
+                Token::Word(_) if w == "offset" && sorted => values = 0,
                 Token::Word(_) if w == "fetch" => {
                     let Some(end) = (i..i + 5).find(|at| word(*at) == "only") else { return false };
                     i = end;
@@ -743,6 +748,7 @@ mod tests {
             "SELECT a, b AS c, d e FROM t AS x (NOLOCK) WHERE a = 1 AND b = 'x' ORDER BY a DESC",
             "SELECT TOP 5 a b FROM t x JOIN u ON x.a = u.a",
             "SELECT a FROM t ORDER BY a OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY",
+            "SELECT a FROM t ORDER BY a DESC OFFSET (5 + 1) * 2 ROWS",
             "WITH q AS (SELECT 1 AS a) SELECT a FROM q UNION ALL SELECT 2",
             "SELECT a AT TIME ZONE 'UTC' AS b FROM t",
             "SELECT a FROM t FOR JSON PATH, root('x')",
@@ -755,6 +761,7 @@ mod tests {
             "SELECT a FROM t b c",
             "SELECT a FROM (SELECT b c d) t",
             "SELECT a FROM t FOR JSON PATH b",
+            "SELECT a FROM t ORDER BY a OFFSET b 5 ROWS",
         ] {
             assert!(!is_select(sql), "{sql}");
         }
@@ -872,6 +879,8 @@ mod tests {
             "SELECT a FROM t MINUS SELECT b FROM u",
             "SELECT COUNT(*) FILTER (WHERE a = 1) FROM t",
             "SELECT INTERVAL '1' DAY",
+            "SELECT float 1",
+            "SELECT a FROM t WHERE b > DATE '2026-01-31'",
             "SELECT a == 1 FROM t",
             "SELECT 1a",
             "SELECT 1ea",
@@ -894,6 +903,7 @@ mod tests {
             "SELECT a AT TIME ZONE 'UTC' AT TIME ZONE 'Central European Standard Time' AS b FROM t",
             "SELECT LEFT(a, 2), RIGHT(a, 1), COALESCE(a, b), NULLIF(a, b), FORMAT(c, 'N2'), FLOOR(d) FROM t",
             "SELECT CURRENT_TIMESTAMP, SYSTEM_USER, @@VERSION, GETDATE()",
+            "SELECT date, {d '2026-01-31'} AS b FROM t",
             "SELECT TRY_CAST(a AS int), TRY_CONVERT(int, a), CONVERT(varchar(10), b, 120), CAST(c AS double precision) FROM t",
             "SELECT a, SUM(b) OVER (PARTITION BY a ORDER BY b ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM t",
             "SELECT STRING_AGG(a, ',') WITHIN GROUP (ORDER BY a) FROM t",

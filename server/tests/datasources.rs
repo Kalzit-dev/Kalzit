@@ -963,8 +963,10 @@ async fn mssql_runs_what_the_check_accepts() {
         assert_eq!(mssql_run(&mut client, sql).await, (1, None), "{sql}");
     }
     // Words that start a statement of SQL Server and are not reserved.
-    let others = ["throw", "send", "receive", "enable", "disable", "move", "get", "conversation"];
-    let words = sqlparser::keywords::ALL_KEYWORDS.iter().chain(MSSQL_RESERVED).chain(&others);
+    let starts = ["throw", "send", "receive", "enable", "disable", "move", "get", "conversation"];
+    // Listed as reserved by Microsoft, taken as names by the server.
+    let names = ["disk", "dump", "load", "precision", "securityaudit"];
+    let words = sqlparser::keywords::ALL_KEYWORDS.iter().chain(MSSQL_RESERVED).chain(&starts).chain(&names);
     let words: std::collections::BTreeSet<String> = words.map(|w| w.to_lowercase()).collect();
     let mut accepted: Vec<String> = fixed.map(String::from).to_vec();
     for query in ["SELECT a , b AS c FROM #t WHERE a = 1 ORDER BY a", "SELECT x.a FROM #t x JOIN #t y ON x.a = y.a"] {

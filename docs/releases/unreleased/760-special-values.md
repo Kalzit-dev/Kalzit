@@ -9,3 +9,5 @@
 - An alert rule whose evaluation ends unexpectedly shows the error and runs again at its next time.
 - SQL Server queries take only what SQL Server has in a `SELECT`, and need reserved words in brackets when they are names, such as `[order]`. The message names the part. `GROUP BY ALL` is no longer taken, and a number needs a space before the word behind it (`1 AS x`).
 - SQL queries need ordinary line breaks: a line that ends in another character, such as a carriage return alone, is refused with a message.
+- The SQL Server cheat sheet entry for distinct values is a query SQL Server takes (`SELECT DISTINCT TOP 100 ...`).
+- Hints in Databricks queries (`/*+ BROADCAST(t) */`) take only names and numbers.
