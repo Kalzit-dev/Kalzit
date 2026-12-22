@@ -1,6 +1,8 @@
 /* A select over a list that comes in pages, with "Show more" beside it (PagedSelect.tsx). */
 @layer kit.parts {
   .paged-select {
+    /* Holds its hidden status line, which would lengthen a scroll area further out. */
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

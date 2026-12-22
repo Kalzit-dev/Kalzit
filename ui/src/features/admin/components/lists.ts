@@ -23,12 +23,17 @@ export function usePagedList<P extends ListPage<unknown>>(
   });
   type T = P["items"][number];
   const items: T[] | undefined = query.data?.pages.flatMap((page) => page.items);
+  // What a picker says: why there is no list, or why its next page did not come. A loaded list
+  // that could not be loaded afresh is still good to choose from.
+  const pickerError =
+    query.data === undefined || query.isFetchNextPageError ? query.error : null;
   return {
     query,
+    pickerError,
     /** The loaded items as picker options, with the paging a picker needs. */
     picker: (option: (item: T) => { id: string; label: string }) => ({
       options: items?.map(option),
-      error: query.error,
+      error: pickerError,
       onRetry: () => void query.refetch(),
       hasMore: query.hasNextPage,
       onMore: () => void query.fetchNextPage(),

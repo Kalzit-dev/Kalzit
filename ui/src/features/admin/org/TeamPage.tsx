@@ -695,7 +695,7 @@ function AddTeamMemberDialog({
                 value={chosen?.id ?? ""}
                 onChange={setUserId}
                 options={options}
-                error={candidates.query.error}
+                error={candidates.pickerError}
                 onRetry={() => void candidates.query.refetch()}
                 hasMore={candidates.hasMore}
                 onMore={candidates.loadMore}
