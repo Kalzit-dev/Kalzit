@@ -630,7 +630,9 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
         </div>
         <AccessAlert>{passkeyView === "idle" ? alert : null}</AccessAlert>
         {passkeyView === "waiting" ? (
-          <Button block onClick={passkey.cancel}>{t("access.passkey.cancel")}</Button>
+          <Button block onClick={passkey.cancel}>
+            {t("access.passkey.cancel")}
+          </Button>
         ) : null}
         {passkeyView !== "idle" ? null : mode === "plain" ? (
           ready && passkeyButton !== null ? (

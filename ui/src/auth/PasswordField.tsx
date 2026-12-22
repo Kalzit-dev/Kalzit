@@ -130,9 +130,7 @@ export function PasswordField({
           {aside}
         </div>
       )}
-      {hint === undefined ? null : (
-        <FieldHint id={hintId}>{hint}</FieldHint>
-      )}
+      {hint === undefined ? null : <FieldHint id={hintId}>{hint}</FieldHint>}
       <div className="password">
         <Input
           ref={ref}
@@ -190,7 +188,9 @@ export function PasswordField({
       )}
       {showRules ? <PasswordRules id={rulesId} value={value} /> : null}
       {error === undefined ? null : (
-        <FieldError id={errorId} announce={false}>{error}</FieldError>
+        <FieldError id={errorId} announce={false}>
+          {error}
+        </FieldError>
       )}
     </div>
   );
