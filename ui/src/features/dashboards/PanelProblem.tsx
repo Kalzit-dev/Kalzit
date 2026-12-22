@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { tokenPx } from "../../components/menuPlacement";
 import { useI18n } from "../../i18n/i18n";
@@ -318,9 +319,8 @@ export function PanelProblemMarker({
               ) : null}
               <div className="panel-problem__actions">
                 {onRetry === undefined ? null : (
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     disabled={retrying}
                     onClick={() => {
                       close(true);
@@ -328,29 +328,24 @@ export function PanelProblemMarker({
                     }}
                   >
                     {t("common.retry")}
-                  </button>
+                  </Button>
                 )}
                 {onInspect === undefined ? null : (
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     onClick={() => {
                       close(false);
                       onInspect();
                     }}
                   >
                     {t("dashboards.panel.inspect")}
-                  </button>
+                  </Button>
                 )}
                 {copyable ? (
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
-                    onClick={() => void copy()}
-                  >
-                    <Icon name="copy" />
+                  <Button variant="ghost" size="small" icon="copy" onClick={() => void copy()}>
                     {t("dashboards.panelError.copy")}
-                  </button>
+                  </Button>
                 ) : null}
                 <Link
                   className="panel-problem__help"
@@ -403,23 +398,14 @@ export function PanelFailed({
       {onRetry === undefined && onInspect === undefined ? null : (
         <div className="panel-state__actions" data-no-image="">
           {onRetry === undefined ? null : (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={onRetry}
-              disabled={retrying}
-            >
+            <Button size="small" onClick={onRetry} disabled={retrying}>
               {t("common.retry")}
-            </button>
+            </Button>
           )}
           {onInspect === undefined ? null : (
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={onInspect}
-            >
+            <Button variant="ghost" size="small" onClick={onInspect}>
               {t("dashboards.panel.inspect")}
-            </button>
+            </Button>
           )}
         </div>
       )}

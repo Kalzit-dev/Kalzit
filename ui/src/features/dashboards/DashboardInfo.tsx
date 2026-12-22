@@ -1,8 +1,9 @@
+import { Dialog } from "../../components/Dialog";
 import { useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import type { Dashboard } from "./api";
 import { BROWSER_ZONE } from "./model";
-import { Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import "./toolbar.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 

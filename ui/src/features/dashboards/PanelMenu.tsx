@@ -7,8 +7,8 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "../../components/Icon";
-import { MenuEntries, type MenuEntry } from "../../components/Menu";
+import { Button } from "../../components/Button";
+import { Menu, MenuEntries, type MenuEntry } from "../../components/Menu";
 import { endAlignedLeft, tokenPx } from "../../components/menuPlacement";
 import { useI18n } from "../../i18n/i18n";
 import { useMenuButton } from "../../shell/useMenuButton";
@@ -125,7 +125,11 @@ export function PanelMenu({
 
   return (
     <div className="menu-anchor panel-menu__anchor" ref={anchorRef}>
-      <button
+      <Button
+        variant="ghost"
+        size="small"
+        className="panel-menu__button"
+        icon="more"
         ref={(element) => {
           buttonRef.current = element;
           if (typeof outerButtonRef === "function") {
@@ -134,8 +138,6 @@ export function PanelMenu({
             outerButtonRef.current = element;
           }
         }}
-        type="button"
-        className="button button--ghost button--small panel-menu__button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -144,22 +146,19 @@ export function PanelMenu({
         onPointerDown={(event) => event.stopPropagation()}
         onClick={menu.toggle}
         onKeyDown={menu.onButtonKeyDown}
-      >
-        <Icon name="more" />
-      </button>
+      />
       {open
         ? createPortal(
-            <div
+            <Menu
               ref={menuRef}
               id={menuId}
-              role="menu"
-              aria-label={t("dashboards.panel.menuNamed", { title })}
-              className="menu panel-menu"
+              label={t("dashboards.panel.menuNamed", { title })}
+              className="panel-menu"
               onKeyDown={onMenuKeyDown}
               onPointerDown={keep}
             >
               <MenuEntries entries={entries} onChosen={closeMenu} />
-            </div>,
+            </Menu>,
             document.body,
           )
         : null}

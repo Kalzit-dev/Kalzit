@@ -21,6 +21,7 @@ import { asSteps, isProjection, type StepsRun, stepFrames } from "../../analysis
 import type { DocumentSet, GraphSet, TimeRange } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { ContextMenu, menuInGroups, useContextMenu } from "../../components/ContextMenu";
+import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { WithTooltip } from "../../components/IconButton";
 import { LazyPiece } from "../../components/LazyPiece";
@@ -107,7 +108,7 @@ import {
   type TargetOutcome,
   tracesOf,
 } from "./results";
-import { Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorBodyMessage, errorMessage } from "./ui/errors";
 import { Inspect } from "./ui/Inspect";
 import {
@@ -1174,18 +1175,18 @@ export function PanelCard({
             <div className="panel-card__actions" data-no-image="">
               {edit === undefined ? null : (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    className="panel-card__handle"
+                    icon="grip"
                     ref={handleRef}
-                    className="button button--ghost button--small panel-card__handle"
                     aria-describedby={hintId}
                     aria-label={t("dashboards.panel.arrange", { title })}
                     title={t("dashboards.panel.arrangeHint")}
                     onKeyDown={onHandleKey}
                     onClick={() => edit.onSelect?.()}
-                  >
-                    <Icon name="grip" />
-                  </button>
+                  />
                   <span className="visually-hidden" id={hintId}>
                     {t("dashboards.panel.arrangeHint")}
                   </span>
@@ -1618,14 +1619,9 @@ export function PanelBody({
   // A failed request comes first: it must never read as "no query yet".
   const retry =
     onRetry === undefined ? null : (
-      <button
-        type="button"
-        className="button button--secondary button--small panel-error__retry"
-        onClick={onRetry}
-        disabled={fetching}
-      >
+      <Button size="small" className="panel-error__retry" onClick={onRetry} disabled={fetching}>
         {t("common.retry")}
-      </button>
+      </Button>
     );
   if (error !== null && problems === "marker") {
     return (
@@ -1858,13 +1854,9 @@ export function PanelBody({
               title: taken.title,
             })}
           </span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
-            onClick={() => interplayStore?.clear()}
-          >
+          <Button variant="ghost" size="small" onClick={() => interplayStore?.clear()}>
             {t("panels.interplay.clear")}
-          </button>
+          </Button>
         </p>
       )}
       {isTruncated(outcomes) ? (
@@ -1897,10 +1889,9 @@ function MoreButtons({
   return (
     <div className="panel-more" data-no-image="">
       {open.map(({ refId, cursor }) => (
-        <button
+        <Button
+          size="small"
           key={refId}
-          type="button"
-          className="button button--secondary button--small"
           disabled={more.loading !== null || more.disabled}
           onClick={() => more.load(refId, cursor)}
         >
@@ -1909,7 +1900,7 @@ function MoreButtons({
             : documents.length > 1
               ? t("documents.more.loadQuery", { refId })
               : t("documents.more.load")}
-        </button>
+        </Button>
       ))}
       {more.error === null ? null : (
         <p className="panel-note" role="alert">
@@ -2031,24 +2022,23 @@ function MiniToolbar({
       role="group"
       aria-label={t("dashboards.panel.actionsFor", { title })}
     >
-      <button
-        type="button"
-        className="button button--ghost button--small"
+      <Button
+        variant="ghost"
+        size="small"
+        icon="edit"
         aria-label={t("dashboards.panel.editNamed", { title })}
         onClick={onEdit}
       >
-        <Icon name="edit" />
         {t("dashboards.panel.edit")}
-      </button>
-      <button
-        type="button"
-        className="button button--ghost button--small"
+      </Button>
+      <Button
+        variant="ghost"
+        size="small"
+        icon="copy"
         aria-label={t("dashboards.panel.duplicateNamed", { title })}
         title={t("dashboards.panel.duplicate")}
         onClick={onDuplicate}
-      >
-        <Icon name="copy" />
-      </button>
+      />
     </div>
   );
 }
