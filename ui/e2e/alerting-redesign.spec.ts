@@ -390,6 +390,82 @@ test("a new rule has the bar from the start with “Regel anlegen”", async ({ 
   await expect(page.getByRole("switch", { name: t("alerting.editor.active") })).toHaveCount(0);
 });
 
+/**
+ * Final UI run FR-3: on a wide screen the bar is as wide as the form's column and rests whole on
+ * the window's lower edge, at the top of a long form and halfway down it. It stands after the
+ * editor's grid, never inside its form column: from there the bar would hold at the column's
+ * own end instead of the window's edge.
+ */
+async function expectBarOnEdge(page: Page, editor: string, form: string): Promise<void> {
+  const bar = page.getByRole("region", { name: t("common.saveBar.label") });
+  await expect(bar).toBeVisible();
+  const follows = await bar.evaluate((element, selector) => {
+    const siblings = [...(element.parentElement?.children ?? [])];
+    return (
+      element.closest(selector) === null &&
+      element.classList.contains("save-bar--form") &&
+      siblings.slice(0, siblings.indexOf(element)).some((sibling) => sibling.matches(selector))
+    );
+  }, editor);
+  expect(follows, `the bar follows ${editor} as its sibling`).toBe(true);
+  const height = page.viewportSize()?.height ?? 0;
+  const main = page.locator(".shell__main");
+  for (const share of [0, 0.5]) {
+    await main.evaluate((element, at) => {
+      element.scrollTop = (element.scrollHeight - element.clientHeight) * at;
+    }, share);
+    await expect
+      .poll(async () => {
+        const box = await bar.boundingBox();
+        return box === null ? null : Math.round(box.y + box.height);
+      })
+      .toBe(height);
+    const box = await bar.boundingBox();
+    expect(box?.y ?? -1).toBeGreaterThan(0);
+  }
+  // The form is longer than the window, so the halfway step above scrolled the page.
+  expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  const column = await page.locator(form).first().boundingBox();
+  const box = await bar.boundingBox();
+  expect(Math.abs((box?.width ?? 0) - (column?.width ?? -10))).toBeLessThanOrEqual(1);
+  expect(Math.abs((box?.x ?? 0) - (column?.x ?? -10))).toBeLessThanOrEqual(1);
+}
+
+for (const [width, height] of [
+  [1280, 720],
+  [2560, 1440],
+] as const) {
+  test.describe(`the rule editor's bar at ${width} px`, () => {
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
+
+    test("rests whole on the window's edge, as wide as its form", async ({ page }) => {
+      await optedInSource(unique("Alerting Breit"));
+      await signInOwner(page);
+      await page.goto("/alerting/rules/new");
+      await expectBarOnEdge(page, ".rule-editor", ".rule-editor__form");
+    });
+  });
+}
+
+// The other three editors with the bar: a low window, so that each form is longer than it.
+for (const width of [1280, 2560]) {
+  test.describe(`the editors' bars at ${width} px`, () => {
+    test.use({ viewport: { width, height: 480 }, reducedMotion: "reduce" });
+
+    for (const [name, path, editor, form] of [
+      ["policy", "/alerting/policies/new", ".policy-editor", ".alert-editor__form"],
+      ["report", "/reports/new", ".report-editor", ".report-editor__form"],
+      ["contact point", "/alerting/contact-points/new", ".contact-editor", ".contact-editor"],
+    ] as const) {
+      test(`${name}: the bar on the window's edge, as wide as its form`, async ({ page }) => {
+        await signInOwner(page);
+        await page.goto(path);
+        await expectBarOnEdge(page, editor, form);
+      });
+    }
+  });
+}
+
 for (const width of [360, 390]) {
   test.describe(`the rule editor at ${width} px`, () => {
     test.use({

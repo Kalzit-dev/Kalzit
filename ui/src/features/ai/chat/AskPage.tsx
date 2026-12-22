@@ -482,6 +482,7 @@ function AskChat({
       />
       <section
         className="ask__main"
+        data-scroll-nested="the conversation stays in view with its composer and scrolls on its own; the page scrolls the side pane"
         aria-label={t("ai.chat.conversation")}
         onKeyDown={onConversationKey}
       >

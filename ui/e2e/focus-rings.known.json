@@ -31,22 +31,8 @@
     "page": "dashboard",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "dashboard",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "dashboard",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "dashboard",
@@ -59,22 +45,8 @@
     "page": "dashboard editing",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (focus() after a key)"
-  },
-  {
-    "page": "dashboard editing",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "dashboard editing",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "dashboard editing",
@@ -87,22 +59,8 @@
     "page": "dashboard menu",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "dashboard menu",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "dashboard menu",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "dashboard menu",
@@ -115,22 +73,8 @@
     "page": "dashboard time picker",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "dashboard time picker",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "dashboard time picker",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "dashboard time picker",
@@ -213,22 +157,8 @@
     "page": "managed dashboard",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "managed dashboard",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "managed dashboard",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "managed dashboard",
@@ -241,22 +171,8 @@
     "page": "managed dashboard field",
     "width": 1280,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "managed dashboard field",
-    "width": 1280,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "managed dashboard field",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "managed dashboard field",
@@ -278,13 +194,6 @@
     "rule": "ring-clipped",
     "element": "tbody > tr.admin-table__row",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.admin-members-scroll > section.table-scroll on the left (4 px), right (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "new panel",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "div.cm-editor.ͼ1 > div.cm-scroller",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.editor-splits__lower > div.lower-pane on the bottom (4 px) (focus() after a key)"
   },
   {
     "page": "new panel",
@@ -385,20 +294,6 @@
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.options-pane__filter > div.options-pane__views on the left (4 px), top (4 px), bottom (4 px) (tab)"
   },
   {
-    "page": "playlist playing",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "playlist playing",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
     "page": "registration requests",
     "width": 1280,
     "rule": "ring-clipped",
@@ -411,13 +306,6 @@
     "rule": "ring-clipped",
     "element": "tbody > tr.admin-table__row",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by div.admin-members-scroll > section.table-scroll on the left (4 px), right (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "share dialog",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (focus() after a key)"
   },
   {
     "page": "share dialog",
@@ -430,22 +318,8 @@
     "page": "share dialog",
     "width": 1500,
     "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
-  },
-  {
-    "page": "share dialog",
-    "width": 1500,
-    "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 1280,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "trace dashboard",
@@ -481,13 +355,6 @@
     "rule": "ring-clipped",
     "element": "li.breadcrumbs__item > a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by nav.breadcrumbs > ol.breadcrumbs__list on the left (4 px), top (4 px), bottom (4 px) (tab)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 1500,
-    "rule": "ring-clipped",
-    "element": "div.menu-anchor.panel-menu__anchor > button.button.button--ghost",
-    "reason": "seed 2026-12-16 (TG-1, UT-14); focus ring cut by article.panel-card > header.panel-card__header on the bottom (2.5 px) (tab)"
   },
   {
     "page": "trace dashboard",

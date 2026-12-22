@@ -199,8 +199,8 @@
     --sidebar-rail-width: 3.5rem;
     --nav-row-height: 2rem;
     /*
-     * Reading width, for forms, settings and running text only. Dashboards, Explore and lists
-     * use the whole width of the window.
+     * The content width: pages with their lists, tables, forms and settings stop here.
+     * Dashboards and Explore use the whole width of the window.
      */
     --content-max-width: 72rem;
     /*

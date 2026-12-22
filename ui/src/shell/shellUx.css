@@ -997,9 +997,11 @@
 
   /* Start page: a greeting, the organization in numbers, dashboards as cards. */
 
+  /* Like every page, Start stops at the content width on a wide screen (final UI run FR-1). */
   .start {
     display: grid;
     gap: var(--space-8);
+    max-width: var(--content-max-width);
     container: start / inline-size;
   }
 

@@ -46,6 +46,16 @@
       padding-block: var(--space-top-bar-after) var(--space-2);
       background: var(--bg);
     }
+
+    /*
+     * Kiosk, TV and a playing playlist have no top bar: the row sticks at the top of the
+     * dashboard's own padding, where it already rests, so it takes no room above it and never
+     * moves down over the first panel (final UI run FR-49).
+     */
+    .dashboard--kiosk .dash-toolbar {
+      margin-block-start: 0;
+      padding-block-start: 0;
+    }
   }
 
   .dash-toolbar__start {

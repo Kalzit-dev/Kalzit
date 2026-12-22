@@ -89,6 +89,12 @@ describe("layout guards", () => {
     }
   });
 
+  it("gives the data source list the whole width while its side panel is open", () => {
+    // Final UI run FR-1: pages are capped, but table and panel side by side need more room.
+    const open = ".page:has(.ds-list .ds-layout--drawer)";
+    expect(value("features/datasources/datasources.css", open, "max-width")).toEqual(["none"]);
+  });
+
   it("fits Ask to the window on desktop, so the composer stays in view", () => {
     expect(
       value(
@@ -106,14 +112,22 @@ describe("layout guards", () => {
         /not \(max-width: 64rem\)/,
       ),
     ).toContain("auto");
-    // The main area does not scroll behind the panes where the page fits (GS-13), and the page
-    // keeps a least height, below which a short window scrolls it again.
-    expect(
-      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height: 32rem/),
-    ).toContain("hidden");
+    // The page keeps a least height, below which a short window scrolls it.
     expect(
       value("features/ai/chat/chat.css", ".ask", "min-height", /not \(max-width: 64rem\)/),
     ).toContain("var(--size-result)");
+    // The side pane grows with its content and the page scrolls it (final UI run FR-57, which
+    // replaces GS-13's main area without a scroll); the conversation holds below the top bar,
+    // a window high, so the composer stays in view while the page scrolls.
+    for (const property of ["overflow", "overflow-y"]) {
+      expect(value("features/ai/chat/chat.css", ".shell__main:has(.ask)", property)).toEqual([]);
+      expect(value("features/ai/chat/chat.css", ".ask-context", property)).toEqual([]);
+    }
+    const main = (property: string) =>
+      value("features/ai/chat/chat.css", ".ask__main", property, /not \(max-width: 64rem\)/);
+    expect(main("position")).toContain("sticky");
+    expect(main("height").join(" ")).toContain("100dvh");
+    expect(main("overflow-y")).toContain("auto");
   });
 
   it("keeps ids and keys in the plugin table on one line instead of crushing the name column", () => {

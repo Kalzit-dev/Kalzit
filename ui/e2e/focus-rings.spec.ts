@@ -9,6 +9,7 @@ import {
 } from "./support/frame-rules";
 import { openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
+import { readRouteSeed } from "./support/routeSeed";
 import { expect, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
 
@@ -86,7 +87,11 @@ async function viaTab(page: Page): Promise<MeasuredRing[]> {
   return rings;
 }
 
-async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
+async function viaClick(
+  page: Page,
+  path: string,
+  reopen: () => Promise<void>,
+): Promise<MeasuredRing[]> {
   const rings: MeasuredRing[] = [];
   const current = page.locator('[aria-current="page"]:visible');
   const count = Math.min(await current.count(), MAX_CURRENT);
@@ -107,9 +112,13 @@ async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
     await page.keyboard.press("ArrowDown");
     await settle(page);
     rings.push(...(await page.evaluate(measureFocusRings, { focus: null, max: 1 })));
-    // An entry of the current page that leads elsewhere (a parent of the page): back again.
+    // An entry of the current page that leads elsewhere (a parent of the page): open the page
+    // again as the sweep opens it. A step back is not enough: its address changes at once while
+    // the page it names draws a moment later, and the page comes back without its state (an
+    // editing dashboard as viewed, an open menu closed), so the next rings measured would be
+    // those of another page or state.
     if (new URL(page.url()).pathname !== path) {
-      await page.goBack();
+      await reopen();
       await settle(page);
     }
   }
@@ -130,16 +139,21 @@ for (const one of SWEEP_PAGES) {
   }) => {
     test.setTimeout(5 * 60_000);
     const { opened, close } = await openSweepPage(page, browser, one, RING_WIDTHS[0]);
+    const { world, extras } = readRouteSeed();
     const seen: Seen[] = [];
     let measured = 0;
     try {
       const path = new URL(opened.url()).pathname;
+      const reopen = async () => {
+        await opened.goto(one.path(world, extras));
+        await one.ready(opened, world, "en");
+      };
       for (const width of RING_WIDTHS) {
         await opened.setViewportSize({ width, height: 900 });
         await settle(opened);
         const states: [RingState, () => Promise<MeasuredRing[]>][] = [
           ["tab", () => viaTab(opened)],
-          ["click, then ArrowDown", () => viaClick(opened, path)],
+          ["click, then ArrowDown", () => viaClick(opened, path, reopen)],
           ["focus() after a key", () => viaFocus(opened)],
         ];
         for (const [state, run] of states) {

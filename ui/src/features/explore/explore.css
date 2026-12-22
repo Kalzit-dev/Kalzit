@@ -47,6 +47,15 @@
   }
 
   /*
+   * Explore is a canvas and keeps the whole width (`Page width="full"`), but its reading parts
+   * stop at the content width: the guide for a new query and the projection notice of a
+   * documents result (final UI run FR-1).
+   */
+  .explore :is(.help-start, .pipeline__projection) {
+    max-width: var(--content-max-width);
+  }
+
+  /*
    * The source on the left; time range and Run on the right, as on the blueprint. The source
    * asks for the width of a field and takes what the tools leave, up to its own width, so a long
    * data source name ends in an ellipsis before it pushes the tools to a second row.
