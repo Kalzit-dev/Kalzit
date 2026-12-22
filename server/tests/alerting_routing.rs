@@ -344,6 +344,41 @@ async fn groups_bundle_rules_wait_repeat_escalate_and_resolve() {
     t.finish().await;
 }
 
+/// The same through the policies: a member of a group without a value does not keep the values of
+/// the ones after it from being stored, when they join the group and when they change in it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_group_keeps_values_after_a_member_without_one() {
+    let mut t = TestApp::new().await;
+    let ds = t.source().await;
+    let team = t.webhook("Team Lager").await;
+    let root = t.root().await;
+    let body = json!({
+        "parentId": root["id"], "name": "Lager",
+        "matchers": [{ "label": "team", "op": "=", "value": "lager" }],
+        "groupBy": ["team"], "groupWaitSecs": 30, "groupIntervalSecs": 300, "repeatIntervalSecs": 3600,
+        "contactPointIds": [team],
+    });
+    t.ok(Method::POST, "/alerting/policies", Some(body)).await;
+    t.write("UPDATE m SET v = NULL; INSERT INTO m VALUES ('b', 2.0)").await;
+    let rule = t.rule(&ds, "Latenz", json!({ "noDataState": "no_data" })).await;
+    let sql = "SELECT state, value FROM alert_group_pending ORDER BY state";
+    for value in [2.0, 3.0] {
+        t.write(&format!("UPDATE m SET v = {value} WHERE host = 'b'")).await;
+        t.tick().await;
+        let r = t.ok(Method::GET, &format!("/alerting/rules/{rule}"), None).await;
+        assert_eq!(r["lastError"], Value::Null, "{r}");
+        let members: Vec<(String, Option<f64>)> = sqlx::query_as(sql).fetch_all(&t.state.db).await.unwrap();
+        assert_eq!(members, [("firing".to_string(), Some(value)), ("no_data".to_string(), None)]);
+        t.clock.advance_ms(MINUTE);
+    }
+    let fake = Fake::default();
+    groups::dispatch_due(&t.state).await.unwrap();
+    let sent = fake.take(&t).await;
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert_eq!(names(&sent[0].1).len(), 2, "{sent:?}");
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn repetitions_follow_the_policy_and_a_silence_holds_the_escalation() {
     let mut t = TestApp::new().await;
