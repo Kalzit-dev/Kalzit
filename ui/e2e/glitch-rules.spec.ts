@@ -442,11 +442,14 @@ async function openTrigger(
     () => false,
   );
   if (!clicked) {
-    const why = await trigger.evaluate((element) => {
+    const reason = (element: Element) => {
       if (element.matches(":disabled, [aria-disabled='true']")) return "it is disabled";
       const modals = Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']"));
       return modals.some((one) => !one.contains(element)) ? "an open dialog covers it" : "";
-    });
+    };
+    const why = await trigger
+      .evaluate(reason, undefined, { timeout: 1_000 })
+      .catch(() => "it went away before the click");
     return missed(why === "" ? "it took no click within 3 s" : why);
   }
   // A dialog that never showed is no opened state: skipped, as a click that failed.

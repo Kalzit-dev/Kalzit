@@ -99,6 +99,7 @@ async function answerWith(route: Route, answer: Answer): Promise<void> {
 async function readPage(page: Page, language: Language) {
   const main = page.locator("main").first();
   const root = (await main.count()) > 0 ? main : page.locator("body");
+  // biome-ignore lint/performance/useDomNodeTextContent: hidden text does not count as shown
   const text = (await root.innerText()).replace(/\s+/g, " ").trim();
   const seen = (selector: string) => root.locator(selector).filter({ visible: true }).count();
   return {
