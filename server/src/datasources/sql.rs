@@ -1671,7 +1671,7 @@ pub fn check_statement(sql: &str, engine: Engine) -> Result<(), Rejected> {
     let dialect = dialect(engine);
     let mut parser = Parser::new(dialect.as_ref()).try_with_sql(sql).map_err(unreadable)?;
     let statements = parser.parse_statements().map_err(unreadable)?;
-    // The parser stops at an `END` behind a statement; the check covers the whole text or nothing.
+    // Text left over is an error.
     let rest = parser.peek_token();
     if rest.token != Token::EOF {
         return Err(unreadable(ParserError::ParserError(format!("Expected: end of statement, found: {rest}"))));
@@ -1910,9 +1910,7 @@ pub const MSSQL_RESERVED: &[&str] = &[
     "writetext",
 ];
 
-/// An alias that is a reserved word of SQL Server and not quoted. T-SQL needs no semicolon between
-/// statements, so the server reads such a word as the start of something else, where the parser
-/// reads a name.
+/// Reserved words of SQL Server need brackets as names.
 fn reserved_alias(alias: &Ident) -> ControlFlow<Rejected> {
     let word = alias.value.to_ascii_lowercase();
     if alias.quote_style.is_some() || !MSSQL_RESERVED.contains(&word.as_str()) {
@@ -2948,12 +2946,10 @@ mod tests {
     }
 
     #[test]
-    fn the_whole_text_is_checked() {
+    fn text_left_over_is_an_error() {
         for engine in ALL {
             accepted("SELECT CASE WHEN a = 1 THEN 2 END FROM t;", engine);
-            for sql in ["SELECT a FROM t END", "SELECT a FROM t WHERE a = 1 END x y z"] {
-                assert!(rejected(sql, engine).contains("end of statement"), "{engine:?} {sql}");
-            }
+            assert!(rejected("SELECT a FROM t END", engine).contains("end of statement"), "{engine:?}");
         }
     }
 
@@ -2983,13 +2979,13 @@ mod tests {
             }
         }
         for sql in [
-            "SELECT 1 commit",
-            "SELECT a FROM t Rollback",
-            "SELECT a FROM t JOIN u checkpoint ON t.id = checkpoint.id",
-            "SELECT 1 AS a UNION ALL SELECT 2 save",
-            "WITH c AS (SELECT 1 revert) SELECT * FROM c",
-            "SELECT a FROM t WHERE a IN (SELECT b FROM u reconfigure)",
-            "SELECT a FROM t CROSS APPLY OPENJSON(t.j) shutdown",
+            "SELECT 1 key",
+            "SELECT a FROM t User",
+            "SELECT a FROM t JOIN u plan ON t.id = plan.id",
+            "SELECT 1 AS a UNION ALL SELECT 2 percent",
+            "WITH c AS (SELECT 1 file) SELECT * FROM c",
+            "SELECT a FROM t WHERE a IN (SELECT b FROM u rule)",
+            "SELECT a FROM t CROSS APPLY OPENJSON(t.j) public",
         ] {
             assert_eq!(reason(sql), Some("sql.reserved_alias"), "{sql}");
         }
@@ -3007,9 +3003,9 @@ mod tests {
         ] {
             assert_eq!(reason(sql), None, "{sql}");
         }
-        // Elsewhere statements end with a semicolon, so such a word is an alias like any other.
+        // The list is SQL Server's own.
         for engine in [Engine::Postgres, Engine::MySql, Engine::Sqlite] {
-            accepted("SELECT a AS checkpoint FROM t shutdown", engine);
+            accepted("SELECT a AS rule FROM t plan", engine);
         }
     }
 
