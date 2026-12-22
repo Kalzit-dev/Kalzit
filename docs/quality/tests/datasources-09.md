@@ -28,8 +28,9 @@ whose ids (TP, TR, TF, A) are used here.
 - **The plan:** one contract suite that every kind must pass, with a guard that fails when a new
   kind has no adapter; then one small PR per group. All new tests against real servers together
   take a few minutes, because building is the cost and not testing: the three data source jobs
-  compile for 38 minutes to run 83 seconds of tests. The contract suite lives in the library's test binary,
-  so those jobs need to build one binary instead of all of them, which pays for the additions.
+  compile for 38 minutes to run 83 seconds of tests. The contract suite lives in the library's test
+  binary. Once the cases of all kinds have moved there (after P8), those jobs need to build one binary
+  instead of all of them.
 
 ## How this was read
 
@@ -213,7 +214,7 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 |---|---|---|---|---|---|
 | DS-1 | Nothing forces a new kind to be tested. The registry test only compares names; each kind has its own idea of what to test. | high | L | Contract suite with a guard | open, P1 |
 | DS-2 | A connection that breaks after the first rows is tested with a fake for Neo4j and Memgraph only. A cut answer that looks complete would show wrong numbers. | high | M | Fault proxy: cut, stall, half-close, garbage; the answer must be an error, never a short result | open, P3 |
-| DS-3 | Tests with real servers return early and pass when the address is missing. Only the CI jobs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason and the jobs run them by name, so a run says "ignored" and not "ok" | open, P1 |
+| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | open, P1 |
 | DS-4 | TLS with a real session is tested for the HTTP client (Prometheus, Jira, Zabbix) and at night for TigerGraph. PostgreSQL and ClickHouse native stop after the handshake; MySQL, SQL Server, Oracle, MongoDB, Neo4j, Memgraph, Redis and Gremlin have none. | high | L | TLS proxy with a CA made in the test: right CA, wrong CA, wrong name, expired, skip option | open, P3 |
 | DS-5 | One server version per kind; versions the guide names are never tested (table above). | high | M | Oldest and newest supported version, weekly | open, P9 |
 | DS-6 | MongoDB 8.2 in CI ended support on 31 July 2026. | medium | S | 7.0 and 9.0 in the version run, 8.0 in the full run | open, P7 |
@@ -240,7 +241,7 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | DS-27 | An empty result, and exactly the row limit, are untested for most kinds. Off-by-one errors in the truncation note hide here. | medium | S | Contract cases: 0, limit - 1, limit, limit + 1 rows | open, P1 |
 | DS-28 | No test runs for longer than minutes. Leaked connections, cursors or memory stay unseen. | medium | M | Soak run, weekly | open, P12 |
 | DS-29 | Three nearly equal harnesses (`datasources.rs`, `datasources_sql_kv.rs`, `source_harness/mod.rs`), and own variants in `warehouses.rs`, `mongodb.rs` and `tigergraph_real.rs`. | low | M | One harness | open, P1 |
-| DS-30 | The data source jobs compile for 38 minutes to test for 83 seconds (TP-5). | medium | S | Build the library's test binary only | open, P1 |
+| DS-30 | The data source jobs compile for 38 minutes to test for 83 seconds (TP-5). | medium | S | Build the library's test binary only, after the real-server cases of all kinds have moved into it | open, P13 |
 | DS-31 | The TigerGraph nightly failed once in its last eight runs (18 December). The cause was not looked at here. | low | S | Read the log, fix the cause | open, P7 |
 
 ## Compared with industry practice
@@ -282,7 +283,8 @@ OWASP API Top 10, seen from the data sources:
 
 **Where.** A module `server/src/datasources/contract/`, compiled for tests only, inside the library's
 test binary. Three reasons: the fake servers are private to the library, the gate already builds and
-runs this binary on both systems, and the data source jobs then need one binary instead of all.
+runs this binary on both systems, and the data source jobs need one binary
+instead of all once every kind has moved (P13).
 The real run uses the same cases with another address, as Oracle and ClickHouse native do today
 (`cargo test --lib -- datasources::oracle`).
 
@@ -335,13 +337,13 @@ pinned by digest; after it is pulled nothing needs the internet. Certificates ar
 
 ## Plan
 
-In this order; P1 first, then P2 and P3, the others can run side by side in pairs. Each PR first
+In this order; P1 first, then P2 and P3, the others can run side by side in pairs; P13 needs P4 to P8. Each PR first
 shows its new tests failing where they find a fault, and fixes it in the same PR when it is small.
-Added times are estimates; each PR measures its own.
+All effort sizes and future run times in this file are estimates, not measured; each PR measures its own.
 
 | PR | Content | Findings | Effort | Runs in | Added time (estimate) |
 |---|---|---|---|---|---|
-| P1 | Contract suite, guard, cases C1, C2, C4, C6, C16, C17; adapters for sqlite, file, http_json, postgres, prometheus; the others listed as "adapter follows in P4 to P8", a list that may only shrink. Data source jobs build one binary | DS-1, 3, 23, 27, 29, 30 | L, two PRs | gate, full | gate +20 s; full: about -35 runner minutes (TP-5) |
+| P1 | Contract suite, guard, cases C1, C2, C4, C6, C16, C17; adapters for sqlite, file, http_json, postgres, prometheus; the others listed as "adapter follows in P4 to P8", a list that may only shrink. The existing tests with real servers stay until their kind has moved. Real cases are counted against the expected list, in the jobs and in `tools/local-ci` | DS-1, 3, 23, 27, 29 | L, two PRs | gate, full | gate +20 s, full +20 s |
 | P2 | Property tests for the remaining query readers; weekly mutation run; image pins | DS-7, 9, 10 | M, two PRs | gate; weekly | gate +30 s; weekly 1 to 2 h, own job |
 | P3 | Fault and TLS proxies, cases C3, C5, C7, C13 with fakes for all kinds that have an adapter | DS-2, 4 | L, two PRs | gate, full | gate +30 s |
 | P4 | SQL group: postgres, mysql, mariadb, mssql, oracle, both clickhouse; C8 to C15, servers in `Europe/Berlin` | DS-8, 12, 13 | L, three PRs | full | +60 to 90 s |
@@ -353,14 +355,16 @@ Added times are estimates; each PR measures its own.
 | P10 | Four shapes through alerts, public links, snapshots, reports | DS-25 | M | gate (fakes) | gate +20 s |
 | P11 | One browser test per kind: form, editor, answer, error, axe | DS-26 | M | full; 3 kinds in the gate | full +3 min, gate +15 s |
 | P12 | Soak: one hour, all fakes and five real servers; connections, open files and memory return to the start | DS-28 | M | weekly | 75 min, own workflow |
+| P13 | After P8: the last old test files with real servers go once every case of theirs runs in the suite; the data source jobs build one binary | DS-30 | S | full | about -35 runner minutes (TP-5) |
 
 ### What it costs
 
-- **Gate:** about two minutes more per system (sum of the estimates above).
-- **Full run:** about 6 to 7 runner minutes of tests and server start, 3 more in the browser, against
-  about 35 saved by P1. The data source jobs run beside the slowest job, so the length of the run
-  (123 to 129 minutes) does not grow because of them. The browser part does: P11 comes after the
-  e2e speed-up (TP-2, TP-3).
+- **Gate:** about two minutes more per system (estimate, sum of the table).
+- **Full run:** about 6 to 7 runner minutes of tests and server start and 3 more in the browser
+  (estimates). Until P13 this is an addition. P13 then saves about 35 runner minutes, an estimate of
+  the test audit (TP-5) that nobody has measured. The data source jobs run beside the slowest job, so
+  the length of the run (123 to 129 minutes) should not grow because of them. The browser part does:
+  P11 comes after the e2e speed-up (TP-2, TP-3).
 - **Weekly:** P2, P9 and P12 in their own workflows on Sunday, never in the way of a gate.
 - **Cache:** 11.2 GB of the 10 GB limit are used (TP-4). Nothing here saves a cache: the jobs read the
   cache `server` as today, the weekly runs build from scratch. Images are pulled, not cached.
@@ -375,7 +379,7 @@ The items of list A in `audit-089.md` stay as they are.
 ### Decided against
 
 - Real warehouses as a condition for a merge: needs accounts and the internet.
-- Databases in the gate: starting them takes 2 to 3 minutes and works on Linux only. The fakes run
+- Databases in the gate: starting them took close to 3 minutes in the measured run and works on Linux only. The fakes run
   the same cases, and the full run shows whether the fake was right.
 - A limit for line coverage: it rewards tests without checks.
 
