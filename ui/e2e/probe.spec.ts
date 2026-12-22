@@ -31,7 +31,7 @@ for (const language of ["en", "de"] as const) {
       } },
       { name: "s-variables", shoot: true, open: async (page: any, w: any, l: any) => {
         await page.goto(`/dashboards/${w.dashboardId}/settings`);
-        await page.getByText(t("dashboards.settingsPage.section.variables", {}, l), { exact: true }).first().click();
+        await page.getByRole("link", { name: t("dashboards.settingsPage.section.variables", {}, l) }).click();
         await page.locator(".settings__variables").waitFor();
         await page.getByRole("button", { name: t("dashboards.variables.add", {}, l) }).click();
       } },
@@ -52,6 +52,11 @@ for (const language of ["en", "de"] as const) {
         test.setTimeout(180_000);
         const { world, extras } = readRouteSeed();
         await page.setViewportSize({ width: 1280, height: 900 });
+        await page.route(/\/api\/me\/preferences$/, async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const answer = await route.fetch();
+          return route.fulfill({ json: { ...((await answer.json()) as object), language } });
+        });
         await signIn(page, OWNER.email, OWNER.password, language);
         await one.open(page, world, language, extras);
         mkdirSync(OUT, { recursive: true });
