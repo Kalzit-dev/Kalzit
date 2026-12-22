@@ -617,6 +617,18 @@ async function closeTrigger(page: Page, scope: string, url: string): Promise<voi
 }
 
 /**
+ * Until the app's frame took the window's new width: WebKit now and then tells the page of it
+ * late, and what stands there until then is the layout of the width before.
+ */
+async function frameFollows(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const sidebar = document.querySelector(".shell__sidebar");
+    const wide = matchMedia("(width >= 48rem)").matches;
+    return sidebar === null || (sidebar.getAttribute("role") === "banner") === wide;
+  });
+}
+
+/**
  * Checks a page at every width and theme. `reopen` opens a named state again at each width (a
  * popover closes when the window changes); it answers false where the state did not open.
  */
@@ -634,6 +646,7 @@ async function sweepState(
   const { reopen, again } = options;
   for (const width of widths) {
     await page.setViewportSize({ width, height: heightAt(width) });
+    if (REPORTING) await frameFollows(page);
     if (reopen !== undefined && !(await reopen(width))) continue;
     const url = page.url();
     for (const theme of GLITCH_THEMES) {
