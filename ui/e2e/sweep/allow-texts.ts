@@ -44,6 +44,18 @@ export const ALLOWED_TEXTS: readonly AllowedText[] = [
     reason: "a plugin's description comes from its catalog, in the language it was written in",
   },
   {
+    rule: "language",
+    pattern: /^Export$/,
+    page: /^handbook/,
+    reason: "the article's name, the same word in both languages",
+  },
+  {
+    rule: "language",
+    pattern: /^Noch nicht geprüft \/ Not yet enforced$/,
+    page: /^handbook/,
+    reason: "a term the glossary gives in both languages",
+  },
+  {
     rule: "raw-code",
     selector: ".admin-row__title[title]",
     reason: "the audit entry's tooltip gives the action's technical name, to search and filter by",

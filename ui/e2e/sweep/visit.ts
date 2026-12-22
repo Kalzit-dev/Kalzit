@@ -268,7 +268,6 @@ export async function notOpened(
 ): Promise<PageResult> {
   const kind = `the page ${error instanceof TooLate ? "hung" : "failed"} while ${step}`;
   const why = `${messageOf(error)}: ${log === undefined ? "no tab" : await log.describe()}`;
-  console.log(`HUNG ${known.page}: ${kind}: ${why}`);
   const taken = await log?.shoot(join(SWEEP_DIR, shot));
   return {
     ...known,

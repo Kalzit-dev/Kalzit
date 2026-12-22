@@ -56,6 +56,11 @@ describe("text rules", () => {
     const text = withoutNames("Select “Stand für die Filialen im Norden mxxzctktlv3o”", names);
     expect(text).toBe("Select “#”");
     expect(rules(text)).toEqual([]);
+    expect(withoutNames("Stand für die Filialen im Norden mxygpyuqsomp – Kalzit", names)).toBe(
+      "# – Kalzit",
+    );
+    const own = "Stand für die Filialen im Norden bearbeiten";
+    expect(withoutNames(own, names)).toBe(own);
   });
 
   it("finds raw codes and server errors outside code", () => {

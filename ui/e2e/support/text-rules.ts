@@ -238,12 +238,13 @@ export function textProblems(
 /**
  * A text with the names people gave their things taken out (each with the suffix `unique` in
  * support/api.ts adds, by which they are told from the app's own words), so a German dashboard
- * name does not make an English page German.
+ * name does not make an English page German. A suffix without a digit is told by its length.
  */
 export function withoutNames(text: string, names: readonly string[]): string {
   return names.reduce((rest, name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return rest.replace(new RegExp(`${escaped} (?=[a-z]*\\d)[a-z0-9]{4,14}\\b`, "g"), "#");
+    const suffix = "(?:(?=[a-z]*\\d)[a-z0-9]{4,14}|[a-z]{12})\\b";
+    return rest.replace(new RegExp(`${escaped} ${suffix}`, "g"), "#");
   }, text);
 }
 
