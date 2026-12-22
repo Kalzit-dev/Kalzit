@@ -342,10 +342,7 @@ export function UsersPage() {
       {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
-        <List
-          label={t("admin.users.title")}
-          {...withTrigger(keys.listProps, rowMenu.trigger)}
-        >
+        <List label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {users.map((user, index) => (
             <Row key={user.id} {...keys.rowProps(index)} {...rowMenu.row(user.id)}>
               <div className="admin-row__main">

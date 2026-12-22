@@ -12,7 +12,7 @@ import { isApiError } from "../../../api/client";
 import { Button, LinkButton } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
-import { Field as KitField, FieldError, Input, Textarea } from "../../../components/Field";
+import { FieldError, Input, Field as KitField, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";

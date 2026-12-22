@@ -595,10 +595,7 @@ function MappingDialog({
           label={t("sso.mappings.provider")}
           error={errors.providerId}
         >
-          <Select
-            value={providerId}
-            onChange={(next) => setProviderId(next)}
-          >
+          <Select value={providerId} onChange={(next) => setProviderId(next)}>
             {providers.map((provider) => (
               <option key={provider.id} value={provider.id}>
                 {provider.name}
@@ -636,10 +633,7 @@ function MappingDialog({
           {teams.isError ? (
             <Hint>{t("sso.mappings.teamsUnreadable")}</Hint>
           ) : (
-            <Select
-              value={teamId}
-              onChange={(next) => setTeamId(next)}
-            >
+            <Select value={teamId} onChange={(next) => setTeamId(next)}>
               <option value="">{t("sso.mappings.noTeam")}</option>
               {(teams.data?.items ?? []).map((team) => (
                 <option key={team.id} value={team.id}>
@@ -650,10 +644,7 @@ function MappingDialog({
           )}
         </Field>
         <Field id={`${ids}-role`} label={t("sso.mappings.role")} error={errors.role}>
-          <Select
-            value={role}
-            onChange={(next) => setRole(next as MappingRole)}
-          >
+          <Select value={role} onChange={(next) => setRole(next as MappingRole)}>
             {MAPPING_ROLES.map((option) => (
               <option key={option} value={option}>
                 {roleLabel(t, option, undefined)}
