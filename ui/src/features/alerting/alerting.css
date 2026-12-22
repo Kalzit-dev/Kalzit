@@ -337,6 +337,28 @@
     }
   }
 
+  /*
+   * The bar to save of the rule, policy and report editors stands below their two columns, as
+   * wide as the form's column (final UI run FR-3), worked out as the grid shares the page's
+   * width: both columns grow alike until the second reaches its limit, then the form's takes
+   * the rest, up to 44rem. One sheet for the three, so no two sheets set the same width.
+   */
+  @media not (max-width: 64rem) {
+    :is(.rule-editor, .policy-editor) ~ .save-bar--form {
+      max-width: min(
+        var(--size-settings-column),
+        max(100% - var(--space-6) - var(--size-result), (100% - var(--space-6)) / 2)
+      );
+    }
+
+    .report-editor ~ .save-bar--form {
+      max-width: min(
+        var(--size-settings-column),
+        max(100% - var(--space-6) - var(--size-settings-preview), (100% - var(--space-6)) / 2)
+      );
+    }
+  }
+
   .alert-editor__form,
   .alert-editor__side {
     display: flex;

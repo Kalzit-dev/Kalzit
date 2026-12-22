@@ -252,7 +252,6 @@ function SectionList({
   const access = useSettingsAccess();
   const navigate = useNavigate();
   const listRef = useRef<HTMLUListElement>(null);
-  const navRef = useRef<HTMLElement>(null);
   const headingAfterPointer = useHeadingAfterPointer();
   const currentPath = current === undefined ? undefined : framePath(current);
   const shown = sections.map((section) => section.slug).join(" ");
@@ -261,14 +260,15 @@ function SectionList({
   // view. Again once the permissions have arrived, since they add the sections above it.
   useEffect(() => {
     if (shown === "" || currentPath === undefined) return;
-    const nav = navRef.current;
-    if (nav === null) return;
+    // The list is what scrolls, not the navigation around it (final UI run FR-6).
+    const list = listRef.current;
+    if (list === null) return;
     // Compared, not put into a selector: the address may hold quotes.
-    const link = [...nav.querySelectorAll<HTMLElement>(".settings-nav__list [data-section]")].find(
+    const link = [...list.querySelectorAll<HTMLElement>("[data-section]")].find(
       (entry) => entry.dataset.section === currentPath,
     );
     if (link !== undefined) {
-      revealInside(nav, link);
+      revealInside(list, link);
     }
   }, [currentPath, shown]);
 
@@ -309,7 +309,6 @@ function SectionList({
     <nav
       className="settings-nav"
       aria-label={t(place === "account" ? "settings.frame.accountNav" : "settings.frame.adminNav")}
-      ref={navRef}
     >
       <div className="settings-nav__top">
         {place === "admin" ? (
