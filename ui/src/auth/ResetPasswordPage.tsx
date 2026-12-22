@@ -2,6 +2,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isApiError } from "../api/client";
+import { Button, buttonClass } from "../components/Button";
+import { FieldHint } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
 import { useI18n } from "../i18n/i18n";
@@ -97,7 +99,7 @@ function RequestLink() {
         title={t("access.reset.noMailTitle")}
         text={t("access.reset.noMailText")}
         action={
-          <Link to="/login" className="button button--secondary button--block">
+          <Link to="/login" className={buttonClass({ block: true })}>
             {t("access.reset.back")}
           </Link>
         }
@@ -131,9 +133,7 @@ function RequestLink() {
         status
         action={
           <>
-            <button
-              type="button"
-              className="button button--secondary"
+            <Button
               aria-disabled={waiting}
               onClick={() => {
                 if (waiting) return;
@@ -146,8 +146,8 @@ function RequestLink() {
                   ? t("access.reset.againIn", { time: formatWait(left) })
                   : t("access.reset.again")}
               </span>
-            </button>
-            <Link to="/login" className="button button--secondary">
+            </Button>
+            <Link to="/login" className={buttonClass()}>
               {t("access.reset.back")}
             </Link>
           </>
@@ -196,13 +196,11 @@ function RequestLink() {
           }}
           error={error}
         />
-        <button
+        <Button
           type="submit"
-          className={
-            waiting
-              ? "button button--block access__submit access__submit--waiting"
-              : "button button--primary button--block access__submit"
-          }
+          variant={waiting ? "ghost" : "primary"}
+          block
+          className={waiting ? "access__submit access__submit--waiting" : "access__submit"}
           aria-disabled={send.isPending || waiting}
         >
           {send.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
@@ -213,7 +211,7 @@ function RequestLink() {
           ) : (
             t("access.reset.send")
           )}
-        </button>
+        </Button>
       </form>
       <BackToSignIn />
     </>
@@ -256,13 +254,9 @@ function NewPassword({ token, onRequestNew }: { token: string; onRequestNew: () 
         title={t("access.reset.invalidTitle")}
         text={t("access.reset.invalidText")}
         action={
-          <button
-            type="button"
-            className="button button--primary button--block"
-            onClick={onRequestNew}
-          >
+          <Button variant="primary" block onClick={onRequestNew}>
             {t("access.reset.newLink")}
-          </button>
+          </Button>
         }
       />
     );
@@ -275,7 +269,7 @@ function NewPassword({ token, onRequestNew }: { token: string; onRequestNew: () 
         text={t("access.reset.doneText")}
         status
         action={
-          <Link to="/login" className="button button--primary button--block">
+          <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
             {t("access.toLogin")}
           </Link>
         }
@@ -364,15 +358,17 @@ function NewPassword({ token, onRequestNew }: { token: string; onRequestNew: () 
           }}
           error={error}
         />
-        <p className="field__hint">{t("access.reset.endsSessions")}</p>
-        <button
+        <FieldHint>{t("access.reset.endsSessions")}</FieldHint>
+        <Button
           type="submit"
-          className="button button--primary button--block access__submit"
+          variant="primary"
+          block
+          className="access__submit"
           aria-disabled={save.isPending}
         >
           {save.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
           {save.isPending ? t("access.reset.saving") : t("access.reset.save")}
-        </button>
+        </Button>
       </form>
     </>
   );

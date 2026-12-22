@@ -25,6 +25,7 @@ import { type ErrorCode, isApiError } from "../api/client";
 import type { LoginSearch } from "../app/baseRoutes";
 import { useBrandingSync } from "../appearance/api";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
+import { Button, LinkButton } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
@@ -557,13 +558,9 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
               : t("access.login.disabledTextOrganization", { organization })
           }
           action={
-            <button
-              type="button"
-              className="button button--secondary button--block"
-              onClick={() => setSsoArrival(null)}
-            >
+            <Button block onClick={() => setSsoArrival(null)}>
               {t("access.login.otherAccount")}
-            </button>
+            </Button>
           }
         />
       </AccessLayout>
@@ -581,13 +578,9 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   const passkeyIsMain = mode === "plain" && passkey.offered;
   const submitIsMain = (mode === "plain" && !passkey.offered) || mode === "expanded";
   const passkeyButton = passkey.offered ? (
-    <button
-      type="button"
-      className={
-        passkeyIsMain
-          ? "button button--primary button--block"
-          : "button button--secondary button--block"
-      }
+    <Button
+      variant={passkeyIsMain ? "primary" : "secondary"}
+      block
       aria-disabled={busy || undefined}
       onClick={() => {
         if (!busy) {
@@ -597,7 +590,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
     >
       {finished === "passkey" ? <Icon name="check" play /> : <Icon name="passkey" />}
       {t("access.passkey.button")}
-    </button>
+    </Button>
   ) : null;
   const returnTo = search.redirect ?? "/";
 
@@ -637,13 +630,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
         </div>
         <AccessAlert>{passkeyView === "idle" ? alert : null}</AccessAlert>
         {passkeyView === "waiting" ? (
-          <button
-            type="button"
-            className="button button--secondary button--block"
-            onClick={passkey.cancel}
-          >
-            {t("access.passkey.cancel")}
-          </button>
+          <Button block onClick={passkey.cancel}>{t("access.passkey.cancel")}</Button>
         ) : null}
         {passkeyView !== "idle" ? null : mode === "plain" ? (
           ready && passkeyButton !== null ? (
@@ -658,14 +645,13 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
               const going = leaving?.slug === provider.slug;
               const main = index === 0 && !submitIsMain;
               return (
-                <a
+                <LinkButton
                   key={provider.slug}
                   href={ssoStartUrl(provider.slug, returnTo)}
-                  className={
-                    main
-                      ? "button button--primary button--block"
-                      : "button button--secondary button--block"
-                  }
+                  variant={main ? "primary" : "secondary"}
+                  block
+                  // A long provider name wraps (auth.css): not held to one line.
+                  data-layout={undefined}
                   aria-disabled={leaving === null ? undefined : true}
                   onClick={(event) => startSso(event, provider)}
                 >
@@ -673,7 +659,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
                   {going
                     ? t("access.sso.leaving", { provider: provider.name })
                     : t("access.sso.button", { provider: provider.name })}
-                </a>
+                </LinkButton>
               );
             })}
             {passkeyButton}
@@ -685,14 +671,9 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
         ) : mode === "collapsed" ? (
           <>
             <p className="access__or">{t("access.sso.or")}</p>
-            <button
-              type="button"
-              className="button button--secondary button--block access__submit"
-              aria-expanded={false}
-              onClick={openForm}
-            >
+            <Button block className="access__submit" aria-expanded={false} onClick={openForm}>
               {t("access.sso.withPassword")}
-            </button>
+            </Button>
           </>
         ) : null}
         {ready && formShown && passkeyView === "idle" ? (
@@ -760,15 +741,12 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
                 {t("access.login.sharedComputerNote")}
               </span>
             </div>
-            <button
+            <Button
               type="submit"
-              className={
-                waiting
-                  ? "button button--block access__submit access__submit--waiting"
-                  : submitIsMain
-                    ? "button button--primary button--block access__submit"
-                    : "button button--secondary button--block access__submit"
-              }
+              // Waiting out a rate limit is quiet (auth.css): no fill and no frame of its own.
+              variant={waiting ? "ghost" : submitIsMain ? "primary" : "secondary"}
+              block
+              className={waiting ? "access__submit access__submit--waiting" : "access__submit"}
               aria-disabled={busy || waiting}
             >
               {finished === "password" ? (
@@ -777,7 +755,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
                 <Icon name="refresh" className="icon--busy" />
               ) : null}
               {waiting && !addressLocked ? <span className="access__wait">{submit}</span> : submit}
-            </button>
+            </Button>
           </>
         ) : null}
       </form>
