@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Field } from "../api/generated/shapes";
 import { setTimeZone, setWeekStart } from "../lib/timeSettings";
 import { exportPanel } from "./api";
-import { compile, DetailError, isoTime, numberText, parse, parseNumber } from "./expr";
+import { compile, DetailError, isoDate, isoTime, numberText, parse, parseNumber } from "./expr";
 import * as stats from "./stats";
 import { type NamedFrame, runSteps, type Step, withUnknown } from "./steps";
 
@@ -66,6 +66,8 @@ describe("expression language", () => {
     expect(numberText(1e21)).toBe("1e+21");
     expect(isoTime(-62_135_596_800_000)).toBe("0001-01-01T00:00:00.000Z");
     expect(isoTime(253_402_300_799_999)).toBe("9999-12-31T23:59:59.999Z");
+    expect(isoDate(253_402_300_799_999)).toBe("9999-12-31");
+    expect(isoDate(253_402_300_800_000)).toBe("10000-01-01");
     expect(parseNumber(" +.5 ")).toBe(0.5);
     for (const bad of ["", "0x10", "Infinity", "1_000", "1,5"]) {
       expect(parseNumber(bad), bad).toBeNull();

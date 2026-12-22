@@ -1,6 +1,13 @@
 //! Panics go through tracing as errors, so the log (kalzit.log for the Windows service) holds
 //! them and the Windows event log gets its short note; the default hook still prints them, which
 //! is what a console run shows.
+//!
+//! Work that repeats in the background runs through [`caught`], so a panic ends that one run and
+//! not the task that starts the next.
+
+use std::panic::AssertUnwindSafe;
+
+use futures_util::FutureExt;
 
 /// Installs the hook in front of the one already set (the default hook, normally).
 pub fn install() {
@@ -9,6 +16,16 @@ pub fn install() {
         log(info);
         previous(info);
     }));
+}
+
+/// Runs `work` to its end; `None` when it panicked. The hook has logged what happened by then;
+/// this adds which work (`what`) it ended.
+pub async fn caught<F: Future>(what: &str, work: F) -> Option<F::Output> {
+    let ended = AssertUnwindSafe(work).catch_unwind().await;
+    if ended.is_err() {
+        tracing::error!("{what}: stopped unexpectedly");
+    }
+    ended.ok()
 }
 
 /// Logs a panic as an error with target `kalzit::panic`: the thread, the place and the message.
@@ -41,6 +58,20 @@ mod tests {
         fn flush(&mut self) -> std::io::Result<()> {
             Ok(())
         }
+    }
+
+    #[tokio::test]
+    async fn work_that_panics_ends_alone() {
+        assert_eq!(super::caught("adding", async { 1 + 1 }).await, Some(2));
+        let sum = super::caught("adding", async {
+            tokio::task::yield_now().await;
+            if true {
+                panic!("no sum");
+            }
+            1
+        });
+        assert_eq!(sum.await, None);
+        assert_eq!(super::caught("adding", async { 2 + 2 }).await, Some(4));
     }
 
     #[test]

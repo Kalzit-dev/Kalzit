@@ -373,7 +373,11 @@ async fn content_of(
         Ok(Err(failure)) => {
             unavailable(failure.detail.reason, format!("step {}: {}", failure.index + 1, failure.detail.message))
         }
-        Err(e) => unavailable("reports.internal", format!("the steps stopped: {e}")),
+        // What stopped them is in the server log only.
+        Err(e) => {
+            tracing::error!("report steps: {e}");
+            unavailable("reports.internal", "the steps stopped unexpectedly".to_string())
+        }
     }
 }
 

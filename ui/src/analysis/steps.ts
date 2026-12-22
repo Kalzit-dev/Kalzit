@@ -33,6 +33,7 @@ import {
   daysInMonth,
   detail,
   FIELD_TYPE_OF,
+  isoDate,
   isoTime,
   MAX_TIME_MS,
   MIN_TIME_MS,
@@ -1201,7 +1202,7 @@ function pivot(
       cf.type === "time" && ms !== null
         ? isoTime(Math.trunc(ms))
         : cf.type === "date" && ms !== null
-          ? isoTime(Math.trunc(ms)).slice(0, 10)
+          ? isoDate(Math.trunc(ms))
           : (keyOf(first, cf.type) ?? "null");
     if (fields.some((f) => f.name === name)) {
       throw detail("steps.name_taken", `a field is already named ${name}`, { name });
@@ -1571,8 +1572,7 @@ function cellText(v: unknown, t: FieldType): string | null {
   if (t === "time" || t === "date") {
     const ms = numberAt(v);
     if (ms === null) return null;
-    const iso = isoTime(Math.floor(ms));
-    return t === "date" ? iso.slice(0, 10) : iso;
+    return t === "date" ? isoDate(Math.floor(ms)) : isoTime(Math.floor(ms));
   }
   return keyOf(v, t);
 }

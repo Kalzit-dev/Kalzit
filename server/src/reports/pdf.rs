@@ -17,7 +17,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
-use chrono::{NaiveDateTime, NaiveTime, TimeZone};
+use chrono::{NaiveDateTime, NaiveTime};
 use chrono_tz::Tz;
 use krilla::Document;
 use krilla::color::rgb;
@@ -33,6 +33,7 @@ use serde_json::Value;
 use super::gather::{Content, Gathered, PanelOut, Results};
 use super::look::{self, PALETTE, Rgb};
 use super::model::ReportLanguage;
+use super::range::local;
 use crate::analysis::steps::{NamedFrame, number_at};
 use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet};
 
@@ -503,10 +504,6 @@ fn with_unit(text: String, unit: Option<&str>) -> String {
         Some(u) if !u.is_empty() && u.chars().count() <= 8 && u != "none" && u != "short" => format!("{text} {u}"),
         _ => text,
     }
-}
-
-fn local(ms: i64, zone: Tz) -> Option<NaiveDateTime> {
-    zone.timestamp_millis_opt(ms).single().map(|t| t.naive_local())
 }
 
 /// A moment for the cover and tables: `14.11.2026 08:00` or `2026-11-14 08:00`.

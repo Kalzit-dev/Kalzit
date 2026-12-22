@@ -27,6 +27,7 @@ use crate::app::AppState;
 use crate::auth::ratelimit::{Capacity, RateLimiter};
 use crate::error::ApiResult;
 use crate::locks::MutexExt;
+use crate::panic_log::caught;
 
 /// How often the scheduler looks for due rules.
 const LOOK_EVERY: Duration = Duration::from_secs(1);
@@ -354,26 +355,69 @@ pub async fn due(state: &AppState) -> ApiResult<Vec<Start>> {
     };
     let now = state.clock.now_ms();
     let (starts, skipped) = state.alerting.planner.lock_or_recover().plan(now, &candidates, max_total);
+    let planned = Planned { planner: &state.alerting.planner, starts };
     for (rule_id, n) in skipped {
         state.metrics.alert_skipped(u64::try_from(n).unwrap_or(0));
-        sqlx::query("UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2")
-            .bind(n)
-            .bind(&rule_id)
-            .execute(&state.db)
-            .await?;
+        // The planned evaluations run even when a count cannot be stored.
+        let count = "UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2";
+        if let Err(e) = sqlx::query(count).bind(n).bind(&rule_id).execute(&state.db).await {
+            tracing::warn!(rule_id = %rule_id, "the skipped evaluations cannot be counted: {e}");
+        }
     }
-    Ok(starts)
+    Ok(planned.hand_over())
+}
+
+/// Evaluations that hold their places in the planner but are not handed over yet. Dropped before
+/// that, it frees the places.
+struct Planned<'a> {
+    planner: &'a std::sync::Mutex<Planner>,
+    starts: Vec<Start>,
+}
+
+impl Planned<'_> {
+    fn hand_over(mut self) -> Vec<Start> {
+        std::mem::take(&mut self.starts)
+    }
+}
+
+impl Drop for Planned<'_> {
+    fn drop(&mut self) {
+        let mut planner = self.planner.lock_or_recover();
+        self.starts.iter().for_each(|start| planner.finished(start));
+    }
+}
+
+/// The place an evaluation takes in the planner, freed when it is dropped: also when the
+/// evaluation ends unexpectedly or its task is stopped.
+struct Place<'a> {
+    state: &'a AppState,
+    start: &'a Start,
+}
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        self.state.alerting.planner.lock_or_recover().finished(self.start);
+    }
 }
 
 /// Evaluates `start` and frees its place, however it ended.
 pub async fn run(state: &AppState, start: &Start) {
-    if let Err(e) = super::evaluate::evaluate(state, &start.rule_id, start.tick).await {
-        tracing::warn!(rule_id = %start.rule_id, "alert rule evaluation failed: {}", e.message);
-        if let Err(e) = super::evaluate::record_failure(state, &start.rule_id, start.tick).await {
-            tracing::warn!(rule_id = %start.rule_id, "the failed evaluation cannot be recorded: {}", e.message);
-        }
+    run_with(state, start, super::evaluate::evaluate(state, &start.rule_id, start.tick)).await;
+}
+
+/// `run` with the evaluation given (tests let it end unexpectedly).
+#[doc(hidden)]
+pub async fn run_with(state: &AppState, start: &Start, evaluation: impl Future<Output = ApiResult<()>>) {
+    let _place = Place { state, start };
+    match caught("alert rule evaluation", evaluation).await {
+        Some(Ok(())) => return,
+        Some(Err(e)) => tracing::warn!(rule_id = %start.rule_id, "alert rule evaluation failed: {}", e.message),
+        None => tracing::warn!(rule_id = %start.rule_id, "alert rule evaluation failed unexpectedly"),
     }
-    state.alerting.planner.lock_or_recover().finished(start);
+    let recorded = super::evaluate::record_failure(state, &start.rule_id, start.tick);
+    if let Some(Err(e)) = caught("recording a failed evaluation", recorded).await {
+        tracing::warn!(rule_id = %start.rule_id, "the failed evaluation cannot be recorded: {}", e.message);
+    }
 }
 
 /// One look at the rules with every due evaluation run to its end (tests drive the scheduler with
@@ -403,18 +447,19 @@ pub fn spawn(state: AppState) {
             let leads = !state.cluster.coordinated() || state.cluster.is_leader();
             if leads && !rekeyed {
                 rekeyed = true;
-                if let Err(e) = super::groups::rekey_legacy(&state).await {
+                if let Some(Err(e)) = caught("alert groups", super::groups::rekey_legacy(&state)).await {
                     tracing::warn!("alert groups: the groups of 0.7.2 cannot be listed: {}", e.message);
                 }
             }
-            match due(&state).await {
-                Ok(starts) => {
+            match caught("alerting scheduler", due(&state)).await {
+                None => {}
+                Some(Ok(starts)) => {
                     for start in starts {
                         let state = state.clone();
                         state.background.clone().spawn(async move { run(&state, &start).await });
                     }
                 }
-                Err(e) => tracing::warn!("alerting scheduler: {}", e.message),
+                Some(Err(e)) => tracing::warn!("alerting scheduler: {}", e.message),
             }
         }
     });
@@ -545,6 +590,20 @@ mod tests {
             .map(|i| Candidate { org_limit: 4, datasource_limit: 2, ..rule(&format!("a{i}"), "o", &format!("d{i}")) })
             .collect();
         assert_eq!(p.plan(now, &rules, 8).0.len(), 4, "four in one organization");
+    }
+
+    #[test]
+    fn planned_evaluations_that_are_not_handed_over_free_their_places() {
+        let planner = std::sync::Mutex::new(Planner::default());
+        let rules = [rule("x", "o", "d"), rule("y", "o", "d")];
+        let now = 100 * MIN + MIN - 1;
+        let plan = |now| Planned { planner: &planner, starts: planner.lock_or_recover().plan(now, &rules, 8).0 };
+        let first = plan(now);
+        assert_eq!(first.starts.len(), 2);
+        drop(first);
+        let second = plan(now + MIN).hand_over();
+        assert_eq!(second.len(), 2, "the places were free again");
+        assert!(plan(now + 2 * MIN).starts.is_empty(), "those handed over keep theirs");
     }
 
     #[test]

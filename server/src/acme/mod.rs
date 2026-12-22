@@ -858,6 +858,9 @@ pub async fn http_challenge(State(state): State<AppState>, Path(token): Path<Str
     }
 }
 
+/// The pause after a look that ended unexpectedly.
+const AFTER_UNEXPECTED: Duration = Duration::from_secs(5 * 60);
+
 /// Orders and renews certificates until the server stops.
 pub fn spawn(state: AppState) {
     let stopping = state.background.stopping();
@@ -881,7 +884,15 @@ pub fn spawn(state: AppState) {
             }
             tokio::select! {
                 () = stopping.cancelled() => return,
-                () = state.acme.tick(&state) => {}
+                done = crate::panic_log::caught("certificate order", state.acme.tick(&state)) => {
+                    // Nothing says when to look again: a pause, so the same order does not spin.
+                    if done.is_none() {
+                        tokio::select! {
+                            () = stopping.cancelled() => return,
+                            () = tokio::time::sleep(AFTER_UNEXPECTED) => {}
+                        }
+                    }
+                }
             }
         }
     });
