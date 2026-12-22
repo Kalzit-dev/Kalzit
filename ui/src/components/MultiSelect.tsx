@@ -58,7 +58,8 @@ export function multiSelectSummary(
   }
   const chosen = new Set(value);
   if (options.length > 1 && options.every((o) => chosen.has(o.value))) {
-    return truncated ? text.count(value.length) : text.all;
+    // Only when it is exactly the options: a value the list no longer has is not "all".
+    return truncated || chosen.size > options.length ? text.count(value.length) : text.all;
   }
   const shown = value
     .slice(0, 2)
@@ -190,10 +191,13 @@ export function MultiSelect({
     searchRef.current?.focus();
   }
 
-  /** All matches while searching, else all options; what is chosen besides stays chosen. */
+  /** Exactly the options; while searching, the matches on top of what is chosen. */
   function selectAll() {
-    const added = needle === "" ? options : shown;
-    pass([...new Set([...value, ...added.map((o) => o.value)])]);
+    if (needle === "") {
+      onChange(options.map((o) => o.value));
+    } else {
+      pass([...new Set([...value, ...shown.map((o) => o.value)])]);
+    }
   }
 
   // Placed next to the button, closed on resize or scroll; Tab leaves it back at the button.
@@ -215,9 +219,14 @@ export function MultiSelect({
         );
   const required = field?.["aria-required"] === true;
 
-  // Opening a searchable menu puts the focus in the search; Down leads on to the entries.
+  // Opening a searchable menu puts the focus in the search; Down leads on to the entries. A list
+  // that arrives later and brings the search with it leaves the focus on the entry it is on.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open && searchable) {
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    const onEntry = document.activeElement?.closest('[role="menu"]') != null;
+    if (open && searchable && (opening || !onEntry)) {
       searchRef.current?.focus();
     }
   }, [open, searchable]);
@@ -327,7 +336,7 @@ export function MultiSelect({
                       label={all.label}
                       onSelect={() => onChange(allChosen ? [] : [all.value])}
                     />
-                  ) : truncated ? null : (
+                  ) : truncated || (needle !== "" && nothing !== null) ? null : (
                     <MenuItem
                       label={t(
                         needle === ""

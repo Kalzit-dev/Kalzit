@@ -81,7 +81,7 @@ export function Forms() {
           />
         </RadioGroup>
       </Case>
-      <Case name="RadioGroup: error, a field between, row">
+      <Case name="RadioGroup: error, a field between, row with hint and error">
         <RadioGroup
           label={g("kitGallery.kind")}
           value={null}
@@ -101,6 +101,8 @@ export function Forms() {
           value={language}
           onChange={setLanguage}
           layout="row"
+          hint={g("kitGallery.theFileIsSaved")}
+          error={g("kitGallery.chooseOne")}
         >
           <Radio value="alpha" label={g("kitGallery.alpha")} />
           <Radio value="beta" label={g("kitGallery.beta")} />

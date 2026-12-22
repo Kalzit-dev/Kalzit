@@ -4,6 +4,7 @@ import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
 import { stubPhone } from "../test/matchMedia";
+import { Dialog } from "./Dialog";
 import { Field } from "./Field";
 import { MultiSelect, type MultiSelectProps } from "./MultiSelect";
 
@@ -208,5 +209,75 @@ describe("MultiSelect", () => {
     const ref = createRef<HTMLButtonElement>();
     render(<Regions ref={ref} />);
     expect(ref.current).toBe(button());
+  });
+
+  it("selects exactly the options, and never says all with a value the list does not have", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Regions initial={["old", "north"]} onChange={onChange} />);
+    await user.click(button());
+    for (const name of ["East", "South", "West"]) {
+      await user.click(screen.getByRole("menuitemcheckbox", { name }));
+    }
+    expect(screen.getByRole("button", { name: "Regions: 5 values" })).toBeTruthy();
+    await user.click(screen.getByRole("menuitem", { name: "Select all" }));
+    expect(onChange).toHaveBeenLastCalledWith(["north", "east", "south", "west"]);
+    expect(screen.getByRole("button", { name: "Regions: All" })).toBeTruthy();
+  });
+
+  it("offers no matches to select where there is none", async () => {
+    const user = userEvent.setup();
+    render(<Regions allowCustom />);
+    await user.click(button());
+    await user.keyboard("zz");
+    expect(screen.queryByRole("menuitem", { name: "Select all matches" })).toBeNull();
+  });
+
+  it("leaves the focus on an entry when a longer list arrives", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Regions />);
+    await user.click(button());
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    const entry = screen.getByRole("menuitemcheckbox", { name: "North" });
+    expect(document.activeElement).toBe(entry);
+    const more = Array.from({ length: 8 }, (_, i) => ({ value: `r${i}`, label: `r${i}` }));
+    rerender(<Regions options={[...REGIONS, ...more]} />);
+    expect(screen.getByRole("searchbox")).toBeTruthy();
+    expect(document.activeElement).toBe(entry);
+  });
+
+  it("gives the focus back when a scroll moves its button away", async () => {
+    const user = userEvent.setup();
+    render(<Regions />);
+    await user.click(button());
+    vi.spyOn(button(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 40, 80, 24));
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it("stays a menu of its own inside a dialog", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Dialog title="Filter" onClose={onClose}>
+        <Regions allowCustom />
+        <button type="button">After</button>
+      </Dialog>,
+    );
+    await user.click(button());
+    await user.keyboard("no{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button());
+    // Tab in the menu goes back to its button, inside the dialog.
+    await user.click(button());
+    await user.keyboard("{Tab}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    // What was searched is no input the dialog keeps: Escape closes it at once.
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

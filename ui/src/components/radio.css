@@ -16,6 +16,11 @@
     gap: var(--space-1) var(--space-4);
   }
 
+  /* Hint and error stay under the choices. */
+  .radio-field--row > p {
+    flex-basis: 100%;
+  }
+
   .radio-field > legend {
     padding: 0;
   }

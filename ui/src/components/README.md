@@ -137,6 +137,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **PagedSelect**: a `Select`; the focus goes to it when "Show more" or "Try again" goes away, and
   the number of loaded entries is announced. Give `valueLabel` for a value that may stand on a
   later page.
+- **RadioGroup**: one tab stop; the arrow keys move and choose, also past other controls between
+  the radios.
+- **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
+  never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
   browser's picker, then the hex field; its line is announced politely.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
