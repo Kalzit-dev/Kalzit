@@ -2,6 +2,8 @@ import { createPrivateKey } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
+import type { Report } from "../../src/features/reports/api";
+import { nextRuns } from "../../src/features/reports/model";
 import { Api, baseUrl, fixturesDir } from "../support/api";
 import { t } from "../support/i18n";
 import {
@@ -161,7 +163,10 @@ async function openPage(
         return route.fulfill({ response });
       }
       const body: unknown = await response.json();
-      await route.fulfill({ response, json: atGalleryTime(body, Date.now()) });
+      await route.fulfill({
+        response,
+        json: atScheduledTime(atGalleryTime(body, Date.now())),
+      });
     });
   }
   // The data sources: the run's own addresses (ports on the loopback address, the temporary
@@ -362,6 +367,24 @@ function atGalleryTime(value: unknown, realNow: number): unknown {
   const isTimestamp =
     typeof value === "number" && Number.isInteger(value) && Math.abs(value - realNow) < 400 * DAY;
   return isTimestamp ? GALLERY_NOW + Math.round((value - realNow) / DAY) * DAY : value;
+}
+
+/**
+ * Gives every report of an answer the next run its schedule has after the gallery moment: moved
+ * by whole days like the other times, it would stand at the gallery's hour beside "daily 06:30".
+ */
+function atScheduledTime(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(atScheduledTime);
+  if (value === null || typeof value !== "object") return value;
+  const moved = Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, atScheduledTime(item)]),
+  );
+  if (typeof moved.nextRunAt !== "number") return moved;
+  const { schedule, timeZone } = value as Report;
+  const next = nextRuns(schedule, timeZone, GALLERY_NOW, 1)[0];
+  // The gallery's reports run daily, weekly and monthly; a cron schedule cannot be worked out here.
+  if (next === undefined) throw new Error(`no next run for ${JSON.stringify(schedule)}`);
+  return { ...moved, nextRunAt: next };
 }
 
 async function signIn(page: Page): Promise<void> {
