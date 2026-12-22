@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isRecord } from "../../../api/client";
+import { Button } from "../../../components/Button";
+import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { graphSchemaQuery } from "../../graphPatterns/api";
 import { datasourceQuery, schemaQuery } from "../api";
@@ -122,18 +124,11 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
         </label>
       </fieldset>
       {installed ? (
-        <div className="field">
-          <label className="field__label" htmlFor={pickId}>
-            {t("datasources.editor.gsql.query")}
-          </label>
+        <Field id={pickId} label={t("datasources.editor.gsql.query")}>
           {queries.length === 0 ? (
-            <p className="field__hint">{t("datasources.editor.gsql.noQueries")}</p>
+            <FieldHint>{t("datasources.editor.gsql.noQueries")}</FieldHint>
           ) : (
-            <Select
-              id={pickId}
-              value={value.installed}
-              onChange={(next) => withParams({ installed: next })}
-            >
+            <Select value={value.installed} onChange={(next) => withParams({ installed: next })}>
               {queries.includes(value.installed) ? null : (
                 <option value={value.installed}>{value.installed}</option>
               )}
@@ -145,10 +140,10 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             </Select>
           )}
           {declared === undefined ? null : declared.length === 0 ? (
-            <p className="field__hint">{t("datasources.editor.gsql.noParams")}</p>
+            <FieldHint>{t("datasources.editor.gsql.noParams")}</FieldHint>
           ) : (
             <div className="query-editor__params">
-              <p className="field__hint">{t("datasources.editor.gsql.declared")}</p>
+              <FieldHint>{t("datasources.editor.gsql.declared")}</FieldHint>
               <dl className="query-editor__macros">
                 {declared.map((param) => (
                   <div key={param.name}>
@@ -163,7 +158,7 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
               </dl>
             </div>
           )}
-        </div>
+        </Field>
       ) : (
         <>
           <CodeEditor
@@ -177,34 +172,24 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             }
             {...(onRun === undefined ? {} : { onRun })}
           />
-          <p className="field__hint" id={hintId}>
+          <FieldHint id={hintId}>
             <span className="keyboard-only">
               {t("datasources.editor.shortcuts", editorHintKeys())}
             </span>{" "}
             {t("datasources.editor.gsql.hint", { graph })}
             {known ? "" : ` ${t("datasources.editor.gsql.graphUnknown", { gap: GRAPH_GAP })}`}
-          </p>
+          </FieldHint>
           {value.gsql.trim() === "" ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={() => withParams({ gsql: gsqlTemplate(graph) })}
-            >
+            <Button size="small" onClick={() => withParams({ gsql: gsqlTemplate(graph) })}>
               {t("datasources.editor.gsql.template")}
-            </button>
+            </Button>
           ) : null}
         </>
       )}
-      <div className="field">
-        <label className="field__label" htmlFor={paramsId}>
-          {t("datasources.editor.gsql.params")}
-        </label>
-        <p className="field__hint" id={`${paramsId}-hint`}>
-          {t("datasources.editor.gsql.paramsHint")}
-        </p>
-        <textarea
-          id={paramsId}
-          className="input input--mono"
+      <Field id={paramsId} label={t("datasources.editor.gsql.params")}>
+        <FieldHint id={`${paramsId}-hint`}>{t("datasources.editor.gsql.paramsHint")}</FieldHint>
+        <Textarea
+          mono
           rows={3}
           value={paramsText}
           aria-invalid={parsed.error === true ? true : undefined}
@@ -222,11 +207,11 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
           }}
         />
         {parsed.error === true ? (
-          <p className="field__error" id={`${paramsId}-error`}>
+          <FieldError id={`${paramsId}-error`} announce={false}>
             {t("datasources.editor.gsql.paramsInvalid")}
-          </p>
+          </FieldError>
         ) : null}
-      </div>
+      </Field>
     </div>
   );
 }

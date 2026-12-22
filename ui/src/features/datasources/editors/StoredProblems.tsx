@@ -1,3 +1,5 @@
+import { Button } from "../../../components/Button";
+import { FieldError } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import "./sourceEditors.css";
 
@@ -19,12 +21,12 @@ export function StoredProblems({
   }
   return (
     <div className="source-query__status" role="alert">
-      <span className="field__error">
+      <FieldError announce={false}>
         {t("datasources.editor.storedProblems", { fields: problems.join(", ") })}
-      </span>
-      <button type="button" className="button button--secondary button--small" onClick={onRemove}>
+      </FieldError>
+      <Button size="small" onClick={onRemove}>
         {t("datasources.editor.storedProblemsRemove")}
-      </button>
+      </Button>
     </div>
   );
 }

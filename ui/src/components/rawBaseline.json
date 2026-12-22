@@ -349,37 +349,19 @@
     "role=listbox": 1
   },
   "features/datasources/editors/GraphModes.tsx": {
-    "button": 4
+    "button": 2
   },
   "features/datasources/editors/GsqlQueryEditor.tsx": {
-    "button": 1,
-    "input": 2,
-    "textarea": 1
-  },
-  "features/datasources/editors/HttpJsonQueryEditor.tsx": {
-    "button": 2,
-    "input": 4
-  },
-  "features/datasources/editors/MongoQueryEditor.tsx": {
-    "button": 6,
-    "input": 4
-  },
-  "features/datasources/editors/QueryEditor.tsx": {
-    "input": 1
-  },
-  "features/datasources/editors/SearchQueryEditor.tsx": {
-    "button": 1,
-    "input": 4
-  },
-  "features/datasources/editors/StoredProblems.tsx": {
-    "button": 1
-  },
-  "features/datasources/editors/TimeSeriesQueryEditors.tsx": {
     "input": 2
   },
+  "features/datasources/editors/MongoQueryEditor.tsx": {
+    "input": 2
+  },
+  "features/datasources/editors/SearchQueryEditor.tsx": {
+    "input": 1
+  },
   "features/datasources/editors/TraceQueryEditor.tsx": {
-    "button": 4,
-    "input": 8
+    "button": 2
   },
   "features/datasources/SourceActions.tsx": {
     "button": 7

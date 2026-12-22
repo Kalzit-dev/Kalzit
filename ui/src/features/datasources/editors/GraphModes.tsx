@@ -1,3 +1,4 @@
+import { Button } from "../../../components/Button";
 import "./editors.css";
 import { type ReactNode, useState } from "react";
 import { isRecord } from "../../../api/client";
@@ -211,14 +212,13 @@ export function GraphModes({
             }
           />
           <div className="graph-modes__actions">
-            <button
-              type="button"
-              className="button button--secondary button--small"
+            <Button
+              size="small"
               disabled={back?.state === "busy"}
               onClick={() => void openAsPattern()}
             >
               {t("datasources.editor.pattern.open")}
-            </button>
+            </Button>
           </div>
           <BackResult back={back} />
         </div>
@@ -235,14 +235,14 @@ export function GraphModes({
           {children}
           {drawable && text.trim() !== "" ? (
             <div className="graph-modes__back">
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 disabled={back?.state === "busy"}
                 onClick={() => void openAsPattern()}
               >
                 {t("datasources.editor.pattern.open")}
-              </button>
+              </Button>
               <BackResult back={back} />
             </div>
           ) : null}
