@@ -37,6 +37,8 @@
   "shell.preferences.reset": "Zurücksetzen",
   "shell.preferences.regionalChangedOrg": "geändert · Vorgabe von {org}: {format} ·",
   "shell.preferences.regionalChanged": "geändert · Vorgabe: {format} ·",
+  "shell.preferences.regionalDefaultNow": "Vorgabe: {format}",
+  "shell.preferences.regionalDefaultNowOrg": "Vorgabe von {org}: {format}",
   "shell.preferences.week.monday": "Montag",
   "shell.preferences.week.sunday": "Sonntag",
   "shell.preferences.week.saturday": "Samstag",

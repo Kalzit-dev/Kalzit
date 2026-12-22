@@ -568,6 +568,10 @@
     justify-content: space-between;
   }
 
+  .access__foot--end {
+    justify-content: flex-end;
+  }
+
   /*
    * Steps (setup, setting up a second factor): a rhombus per step in the row above the heading,
    * done and current ones filled, the current one larger, then "Step 2 of 4 · Your account".
@@ -836,6 +840,11 @@
 
   .theme-tile__preview--dark .theme-tile__side {
     background: var(--preview-dark-bg);
+  }
+
+  /* The dark preview on a dark page: a stronger frame, so the tile does not vanish. */
+  .theme-tile__preview--dark {
+    border-color: var(--border-strong);
   }
 
   .theme-tile__preview--dark .theme-tile__main {

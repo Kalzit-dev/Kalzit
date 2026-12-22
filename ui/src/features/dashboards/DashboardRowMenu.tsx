@@ -134,6 +134,7 @@ export function useDashboardRowMenu({
         key: "pin",
         kind: "checkbox",
         label: t("shell.pins.pinHere"),
+        icon: "pin",
         checked: pins.data.items.some((entry) => entry.id === item.id),
         onSelect: () =>
           pin.mutate({

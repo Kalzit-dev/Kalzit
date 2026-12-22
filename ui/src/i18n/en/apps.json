@@ -1,6 +1,7 @@
 {
   "apps.title": "Apps",
   "apps.unavailable": "App not available",
+  "apps.toStart": "Back to Start",
   "apps.by": "App by {publisher}",
   "apps.pages": "Pages",
   "apps.about": "About this app",

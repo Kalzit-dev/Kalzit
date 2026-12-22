@@ -67,6 +67,11 @@ export interface PanelHost {
     widen?: (() => void) | undefined;
     reset?: (() => void) | undefined;
   };
+  /**
+   * Explore names the result's count beside its tabs: a documents panel's status line leaves
+   * the count out and says how long the query took (`ms`) instead. Absent elsewhere.
+   */
+  countBeside?: { ms?: number | undefined };
   /** Opens a query in Explore's editor, unrun (a graph exploration as Cypher). */
   openInExplore?: (datasourceId: string, query: unknown) => void;
   /**

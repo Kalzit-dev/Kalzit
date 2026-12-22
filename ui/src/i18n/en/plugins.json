@@ -238,7 +238,7 @@
   "plugins.catalog.category.utilities": "Utilities",
   "plugins.catalog.trustedOnly": "Only trusted publishers",
   "plugins.catalog.search": "Search the catalog",
-  "plugins.catalog.searchPlaceholder": "Search plugins, e.g. BigQuery, map",
+  "plugins.catalog.searchPlaceholder": "e.g. BigQuery, map",
   "plugins.catalog.results": "Results: {count}",
   "plugins.catalog.none": "No plugin of the catalog matches.",
   "plugins.catalog.installHint": "“Install” downloads the package and opens the same check as for a file. The catalog never installs without your confirmation.",

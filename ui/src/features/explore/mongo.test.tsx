@@ -57,7 +57,7 @@ describe("Explore with MongoDB", () => {
     const { server, user } = await open();
     await addStage(user, "$match", MATCH);
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    expect(await screen.findByText("2 documents.")).toBeTruthy();
+    expect(await screen.findByText("2 documents")).toBeTruthy();
     // Documents open in their own view, beside their schema and the table of a projection,
     // with how many came back and how long it took.
     expect(screen.getByRole("tab", { name: "Documents" }).getAttribute("aria-selected")).toBe(
@@ -65,7 +65,9 @@ describe("Explore with MongoDB", () => {
     );
     expect(screen.getByRole("tab", { name: "Schema" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Table (projection)" })).toBeTruthy();
-    expect(screen.getByText(/^2 documents · \d+ ms$/)).toBeTruthy();
+    // The count stands once, beside the tabs; how long the query took is in the status line.
+    expect(screen.queryByText("2 documents.")).toBeNull();
+    expect(await screen.findByText(/^The query took \d+ ms\.$/)).toBeTruthy();
     // The stage text goes out as written, so its key order is kept.
     expect(sent(server).queries[0]?.query).toEqual({
       collection: "orders",
@@ -76,7 +78,7 @@ describe("Explore with MongoDB", () => {
   it("shows documents, their schema and the table of a projection as tabs", async () => {
     const { user } = await open();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    expect(await screen.findByText("3 documents.")).toBeTruthy();
+    expect(await screen.findByText("3 documents")).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: "Schema" }));
     expect(screen.getByRole("tabpanel", { name: "Schema" })).toBeTruthy();
     // The table needs a projection: a visible step the view adds on request.
@@ -96,7 +98,7 @@ describe("Explore with MongoDB", () => {
     const { server, user } = await open();
     await addStage(user, "$sort", '{"$sort": {"status": 1, "rating": -1}}');
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     expect(sent(server).queries[0]?.query).toEqual({
       collection: "orders",
       pipeline: '[\n{"$sort": {"status": 1, "rating": -1}}\n]',
@@ -139,7 +141,7 @@ describe("Explore with MongoDB", () => {
         pipeline: `[\n${MATCH}\n]`,
       }),
     );
-    expect(await screen.findByText("2 documents.")).toBeTruthy();
+    expect(await screen.findByText("2 documents")).toBeTruthy();
 
     // Enabled again, it runs in its new place.
     await user.click(screen.getAllByRole("checkbox", { name: "Run this stage" })[0] as HTMLElement);
@@ -209,7 +211,7 @@ describe("Explore with MongoDB", () => {
     fireEvent.change(screen.getByLabelText("Skip"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Limit"), { target: { value: "1" } });
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    expect(await screen.findByText("1 document.")).toBeTruthy();
+    expect(await screen.findByText("1 document")).toBeTruthy();
     expect(sent(server).queries[0]?.query).toEqual({
       collection: "orders",
       filter: '{"status": "paid"}',
@@ -223,7 +225,7 @@ describe("Explore with MongoDB", () => {
   it("turns a click on a value into a typed $match stage and runs it", async () => {
     const { server, user } = await open();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    expect(await screen.findByText("3 documents.")).toBeTruthy();
+    expect(await screen.findByText("3 documents")).toBeTruthy();
     const result = screen.getByRole("tree", { name: "Result" });
     await user.click(within(result).getAllByRole("treeitem")[1] as HTMLElement);
     const id = within(result)
@@ -239,7 +241,7 @@ describe("Explore with MongoDB", () => {
         pipeline: `[\n${stage}\n]`,
       }),
     );
-    expect(await screen.findByText("1 document.")).toBeTruthy();
+    expect(await screen.findByText("1 document")).toBeTruthy();
     // The filter is a visible stage of the query, editable like any other.
     expect(screen.getByRole("heading", { name: "Stage 1: $match" })).toBeTruthy();
     expect(screen.getByLabelText("Stage 1")).toHaveProperty("value", stage);
@@ -249,7 +251,7 @@ describe("Explore with MongoDB", () => {
     const { server, user, location } = await open();
     addDashboard(server.areas.dashboards, "d-ops", emptyModel("Operations"));
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     chooseOption(screen.getByLabelText("Visualization"), "timeseries");
     expect(screen.getByText(/Add a projection step/)).toBeTruthy();
 
@@ -307,7 +309,7 @@ describe("Explore with MongoDB, after review", () => {
     const { server, user } = await open();
     await addStage(user, "$match", MATCH);
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("2 documents.");
+    await screen.findByText("2 documents");
     // A draft stage after the run stays: the filter joins it instead of replacing it.
     await addStage(user, "$limit", '{"$limit": 1}');
     await filterByStatus(user);
@@ -324,7 +326,7 @@ describe("Explore with MongoDB, after review", () => {
     const { server, user } = await open();
     await addStage(user, "$match", MATCH);
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("2 documents.");
+    await screen.findByText("2 documents");
     const before = server.areas.datasources.queries.length;
     const typing = '{"$limit": ';
     fireEvent.change(screen.getByLabelText("Stage 1"), { target: { value: typing } });
@@ -339,14 +341,16 @@ describe("Explore with MongoDB, after review", () => {
     const { server, user } = await open();
     server.areas.datasources.mongo.orders = Array.from({ length: 1500 }, (_, i) => ({ n: i }));
     await user.click(screen.getByRole("button", { name: "Run query" }));
+    // The count beside the tabs; the status line says that more is loadable and the time.
+    expect(await screen.findByText("1,000 documents")).toBeTruthy();
     expect(
-      await screen.findByText("1,000 documents. Cut off at 1,000 documents. The source has more."),
+      await screen.findByText(
+        /^Cut off at 1,000 documents\. The source has more\. The query took \d+ ms\.$/,
+      ),
     ).toBeTruthy();
-    // While more pages exist, the count beside the tabs says it counts what is loaded.
-    expect(screen.getByText(/^1,000 documents loaded · \d+ ms$/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Load more documents" }));
-    expect(await screen.findByText("1,500 documents.")).toBeTruthy();
-    expect(screen.getByText(/^1,500 documents( · \d+ ms)?$/)).toBeTruthy();
+    expect(await screen.findByText("1,500 documents")).toBeTruthy();
+    expect(screen.getByText(/^The query took \d+ ms\.$/)).toBeTruthy();
     expect(sent(server).queries[0]).toMatchObject({ cursor: "1000" });
     expect(screen.queryByRole("button", { name: "Load more documents" })).toBeNull();
   });
@@ -421,7 +425,7 @@ describe("projection steps the server accepts, in Explore", () => {
   it("says at the field when two columns share a name, and saves nothing until fixed", async () => {
     const { user } = await open();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     await user.click(screen.getByRole("button", { name: "Add projection step" }));
     // No JSON among the types a step stores; bounds come with the fields.
     expect(optionLabels(screen.getByLabelText("Type of column 1"))).not.toContain("JSON");
@@ -454,7 +458,7 @@ describe("projection steps the server accepts, in Explore", () => {
     const { server, user, location } = await open();
     addDashboard(server.areas.dashboards, "d-ops", emptyModel("Operations"));
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     await user.click(screen.getByRole("button", { name: "Add projection step" }));
     fireEvent.change(screen.getByLabelText("Field path of column 1"), {
       target: { value: "total" },
@@ -476,7 +480,7 @@ describe("inspecting a documents result", () => {
   it("shows the query as the server executed it", async () => {
     const { user } = await open();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     await user.click(screen.getByRole("tab", { name: "Inspect" }));
     const inspect = screen.getByRole("tabpanel", { name: "Inspect" });
     expect(within(inspect).getByText("Executed query")).toBeTruthy();
@@ -499,7 +503,7 @@ describe("Explore after the delta review", () => {
       return fakeFetch(input, init);
     });
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     await user.click(screen.getByRole("button", { name: "Add projection step" }));
     fireEvent.change(screen.getByLabelText("Field path of column 1"), {
       target: { value: "total" },
@@ -538,7 +542,7 @@ describe("Explore after the delta review", () => {
       return fakeFetch(input, init);
     });
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("3 documents.");
+    await screen.findByText("3 documents");
     await user.click(screen.getByRole("button", { name: "Export…" }));
     const dialog = screen.getByRole("dialog", { name: "Export data" });
     // Documents are no table: their own formats, no CSV or Excel.
@@ -553,7 +557,7 @@ describe("Explore after the delta review", () => {
     const { user } = await open();
     await addStage(user, "$match", MATCH);
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText("2 documents.");
+    await screen.findByText("2 documents");
     fireEvent.change(screen.getByLabelText("Stage 1"), { target: { value: '{"$limit": ' } });
     await filterByStatus(user);
     expect(screen.getByText(/the query being edited has text that is not valid JSON/)).toBeTruthy();
@@ -572,7 +576,7 @@ describe("field distribution in Explore", () => {
     const { server, user } = await open();
     await addStage(user, "$limit", '{"$limit": 10}');
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByText(/^\d+ documents?\.$/);
+    await screen.findByText(/^\d+ documents?$/);
     chooseOption(screen.getByLabelText("Visualization"), "distribution");
     chooseOption(await screen.findByLabelText("Field path"), "status");
     expect(await screen.findByText(/^Across all \d+ documents? of the result$/)).toBeTruthy();

@@ -15,7 +15,9 @@ import {
   nextRuns,
   type ReportDraft,
   recipientsText,
+  scheduleOf,
   scheduleText,
+  upcomingFrom,
   validateDraft,
 } from "./model";
 import { hasListProblem } from "./ReportList";
@@ -184,6 +186,20 @@ describe("report editor logic", () => {
       nextRuns({ kind: "monthly", time: "08:00", day: 31 }, "UTC", Date.UTC(2027, 0, 31, 9), 2),
     ).toEqual([Date.UTC(2027, 1, 28, 8), Date.UTC(2027, 2, 31, 8)]);
     expect(nextRuns({ kind: "cron", expression: "0 7 * * *" }, "UTC", now)).toEqual([]);
+  });
+
+  it("starts the next runs of a stored schedule at the server's next run (FR-43)", () => {
+    // Monday 07:00 in Berlin, as the server keeps it; the browser's clock is a day later.
+    const stored = fakeReport("r1", { nextRunAt: Date.UTC(2026, 10, 16, 6) });
+    const now = Date.UTC(2026, 10, 17, 6);
+    const draft = draftFromReport(stored);
+    const runs = nextRuns(scheduleOf(draft), draft.timeZone, upcomingFrom(stored, draft, now), 1);
+    expect(runs).toEqual([Date.UTC(2026, 10, 16, 6)]);
+    // A changed schedule counts from now.
+    expect(upcomingFrom(stored, { ...draft, time: "08:00" }, now)).toBe(now);
+    expect(upcomingFrom(stored, { ...draft, timeZone: "UTC" }, now)).toBe(now);
+    expect(upcomingFrom(fakeReport("r2", { nextRunAt: null }), draft, now)).toBe(now);
+    expect(upcomingFrom(undefined, draft, now)).toBe(now);
   });
 
   it("runs a time the clocks skip at the first moment after the gap, as the server does", () => {
@@ -875,7 +891,7 @@ describe("Reports pages", () => {
         document.getElementById(send.getAttribute("aria-describedby") ?? "")?.textContent,
       ).toBe(t("reports.reason.mail_not_configured")),
     );
-    expect(await screen.findByText(/^No run yet\. The next one: /)).toBeTruthy();
+    expect(await screen.findByText(/^The next run is due /)).toBeTruthy();
   });
 
   it("starts a report from a dashboard with the range and values chosen there", async () => {

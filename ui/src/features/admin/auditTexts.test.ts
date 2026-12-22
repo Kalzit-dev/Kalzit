@@ -122,4 +122,31 @@ describe("audit details", () => {
     expect(details.facts).toEqual(["Expires: Dec 7, 2026, 9:30 AM", "shiny: yes"]);
     expect(details.raw).toEqual([]);
   });
+
+  it("writes sizes, durations and known fields in words; the browser's name apart", () => {
+    const details = auditDetails(
+      t("en"),
+      {
+        resourceType: "alert_silence",
+        resourceId: null,
+        summary: {
+          maxWindowMs: 315_360_000_000,
+          sizeBytes: 769,
+          externalRecipients: 2,
+          importedFrom: "grafana",
+          userAgent: "Mozilla/5.0",
+        },
+      },
+      "en",
+      "UTC",
+    );
+    expect(details.about).toBe("Silence");
+    expect(details.facts).toEqual([
+      "Longest time range: 3,650 days",
+      "Size: 769 bytes",
+      "External recipients: 2",
+      "Imported from: grafana",
+    ]);
+    expect(details.raw).toEqual(["userAgent: Mozilla/5.0"]);
+  });
 });

@@ -122,8 +122,11 @@ describe("panel errors", () => {
 
     await user.tab();
     expect(document.activeElement?.textContent).toBe("Technical details");
+    // Try again and Inspect are in the panel's body, which says it failed: not twice here.
+    expect(within(details).queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(within(details).queryByRole("button", { name: "Inspect" })).toBeNull();
     await user.tab();
-    expect(document.activeElement).toBe(within(details).getByRole("button", { name: "Try again" }));
+    expect(details.contains(document.activeElement)).toBe(true);
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /Problem in/ })).toBeNull());
@@ -178,10 +181,12 @@ describe("panel errors", () => {
       within(details).getByText("Technical details").closest("details")?.textContent,
     ).toContain("req-7f3a");
     expect(within(details).queryByRole("button", { name: "Copy details" })).toBeNull();
-    expect(within(details).getByRole("button", { name: "Try again" })).toBeTruthy();
+    // The body has Try again; the details do not repeat it.
+    expect(within(details).queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(within(orders).getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("runs the queries again from Try again, in the body and in the details", async () => {
+  it("runs the queries again from Try again in the body; the details leave it there", async () => {
     const server = setup([panel("p1", "Orders", [target("A", "SELECT 1")])]);
     let failing = true;
     failWhile(server, () => failing);
@@ -204,8 +209,11 @@ describe("panel errors", () => {
       within(orders).getByRole("button", { name: "Problem in “Orders”: show details" }),
     );
     const details = await screen.findByRole("dialog", { name: /Problem in “Orders”/ });
+    expect(within(details).queryByRole("button", { name: "Try again" })).toBeNull();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Problem in/ })).toBeNull());
     failing = false;
-    await user.click(within(details).getByRole("button", { name: "Try again" }));
+    await user.click(within(orders).getByRole("button", { name: "Try again" }));
     expect(await within(orders).findByText("Ada")).toBeTruthy();
     expect(within(orders).queryByRole("button", { name: /Problem in/ })).toBeNull();
   });

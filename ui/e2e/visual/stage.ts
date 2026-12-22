@@ -386,8 +386,11 @@ const IDS = ".admin-row__meta, .share-address .input, .admin-sa-secret__text";
 const ADDRESSES = ".share-address .input, .admin-sa-secret__text";
 /** The machine's name: the instances and the updates page. */
 const HOSTS = ".instances__server .updates-strong, .updates-strip__value .updates-strong";
-/** How long a query took: Explore's result bar, the panel editor's query stats. */
-const DURATIONS = ".explore__size, .target__stats";
+/**
+ * How long a query took: Explore's result bar and its documents' status line, the panel editor's
+ * query stats.
+ */
+const DURATIONS = ".explore__size, .doc-panel__summary, .target__stats";
 /** Free space in the data folder and the size of the database: the update checks. */
 const DISK = ".updates-checks__item .updates-muted";
 /**
