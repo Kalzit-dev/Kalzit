@@ -9,6 +9,11 @@
     max-width: 100%;
   }
 
+  /* In a form the control keeps its width when the choice gets shorter. */
+  .multi-select--field {
+    min-width: min(100%, var(--size-field));
+  }
+
   .multi-select--inline {
     display: flex;
     align-self: stretch;
@@ -68,6 +73,8 @@
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
+    /* A long value (a host name) wraps instead of moving the list sideways. */
+    overflow-wrap: anywhere;
   }
 
   .multi-select__search {

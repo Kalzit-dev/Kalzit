@@ -12,6 +12,7 @@ export interface FileButtonProps extends Omit<ButtonProps, "onClick" | "type"> {
  * A button that opens the browser's file picker ("Datei wählen", "Logo ersetzen"), for a row or a
  * form; a large target that also takes a dropped file is `FileDrop`. The button is the control:
  * it has the name, the focus and the description, the file input behind it is not shown at all.
+ * `accept` is no check: the picker can be switched to all files, so the caller looks at the file.
  */
 export function FileButton({ accept, onFile, children, ...rest }: FileButtonProps) {
   const input = useRef<HTMLInputElement>(null);

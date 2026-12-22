@@ -2,8 +2,11 @@
 @layer kit.parts {
   .color-input {
     display: grid;
-    gap: var(--space-2);
     min-width: 0;
+  }
+
+  .color-input__status:not(:empty) {
+    margin-block-start: var(--space-2);
   }
 
   .color-input__row {
@@ -27,6 +30,12 @@
     border-radius: var(--radius-md);
     background: var(--bg-raised);
     cursor: pointer;
+  }
+
+  .color-input__picker:disabled {
+    border-color: var(--border);
+    background: var(--bg-surface);
+    cursor: not-allowed;
   }
 
   .color-input--labelled .color-input__picker {

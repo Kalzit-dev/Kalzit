@@ -130,6 +130,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   MultiSelect: ["multi-select"],
   NativeSelect: ["select"],
   Notice: ["notice"],
+  PagedSelect: ["paged-select"],
   Pagination: ["pagination"],
   Progress: ["progress"],
   Row: ["list__row"],

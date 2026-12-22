@@ -16,12 +16,20 @@ export interface SwatchGroupProps<Value extends string>
   extends Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, "className" | "onChange" | "children"> {
   /** The group's name, shown above the swatches. */
   label: ReactNode;
+  /** The name is only read out, where a row or heading already says it. */
+  hideLabel?: boolean;
   /** The chosen option; null while none of them is. */
   value: Value | null;
   onChange: (value: Value) => void;
   options: readonly SwatchOption<Value>[];
   /** Swatches closer together, for rows such as threshold steps. */
   compact?: boolean;
+  /**
+   * A kit `Button` after the swatches, for what is no choice by itself: "Own color…", which opens
+   * a dialog each time it is pressed. Give it `aria-pressed` while an own colour is chosen, and
+   * the group the value null.
+   */
+  action?: ReactNode;
   /** Under the swatches, still part of the group: the field of an own colour. */
   children?: ReactNode;
 }
@@ -33,17 +41,19 @@ export interface SwatchGroupProps<Value extends string>
  */
 export function SwatchGroup<Value extends string>({
   label,
+  hideLabel = false,
   value,
   onChange,
   options,
   compact = false,
+  action,
   children,
   ...rest
 }: SwatchGroupProps<Value>) {
   const name = useId();
   return (
     <fieldset {...rest} className={compact ? "swatch-group swatch-group--compact" : "swatch-group"}>
-      <legend className="swatch-group__legend">{label}</legend>
+      <legend className={hideLabel ? "visually-hidden" : "swatch-group__legend"}>{label}</legend>
       <div className="swatch-group__options">
         {options.map((option) => {
           const id = `${name}-${option.value}`;
@@ -60,7 +70,7 @@ export function SwatchGroup<Value extends string>({
                 onChange={() => onChange(option.value)}
               />
               <label htmlFor={id} className="swatch-group__swatch" title={option.label}>
-                {option.swatch}
+                <span className="swatch-group__chip">{option.swatch}</span>
                 {mark === undefined ? null : (
                   <span className="swatch-group__mark" aria-hidden="true">
                     <Icon name={mark} />
@@ -71,6 +81,7 @@ export function SwatchGroup<Value extends string>({
             </span>
           );
         })}
+        {action}
       </div>
       {children}
     </fieldset>
