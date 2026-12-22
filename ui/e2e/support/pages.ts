@@ -472,3 +472,13 @@ export const MAIN_PAGES: readonly MainPage[] = [
     },
   },
 ];
+
+/** The pages beside MAIN_PAGES that layout-rules.spec.ts opens. */
+const LAYOUT_DETAILS = ["organization", "dashboard editing, panel selected", "team"] as const;
+export type LayoutDetail = (typeof LAYOUT_DETAILS)[number];
+
+/** Every page layout-rules.spec.ts looks at: the UI sweep's report asks for each. */
+export const LAYOUT_PAGES: readonly string[] = [
+  ...MAIN_PAGES.map((page) => page.name),
+  ...LAYOUT_DETAILS,
+];

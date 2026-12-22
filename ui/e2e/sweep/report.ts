@@ -5,8 +5,17 @@ import type { Check, Finding, Severity } from "../support/audit";
 import { SWEEP_STATES } from "../support/glitch-states";
 import type { NotOpenedState } from "../support/glitches";
 import { type Known, PHONE_WIDTHS, type Seen } from "../support/layout-rules";
+import { LAYOUT_PAGES } from "../support/pages";
 import { appRoutes, matchesRoute } from "../support/routes";
 import { limitsOf } from "../support/sweep-limits";
+import {
+  absent,
+  type GuardList,
+  guardGaps,
+  type Line,
+  type Retry,
+  retryLines,
+} from "../support/sweep-seen";
 import { ALL_PAGES, asked, HANDBOOK, pagesByAddress } from "./more-pages";
 
 /** Where the sweep writes: results per run, the screenshots and the report. */
@@ -43,6 +52,8 @@ export interface PageResult {
   cut?: boolean;
   /** What of the page was not looked at; the report fails on it. */
   unseen?: Unseen[];
+  /** The looks before this one that did not work out. */
+  retried?: Retry[];
   ms: number;
   findings: Finding[];
 }
@@ -51,6 +62,8 @@ export interface VariantResult {
   variant: Variant;
   started: number;
   ended: number;
+  /** The sign-ins that took more than one look. */
+  signIns: readonly Retry[];
   pages: PageResult[];
 }
 
@@ -59,6 +72,7 @@ export interface WalkResult {
   run: string;
   started: number;
   ended: number;
+  signIns: readonly Retry[];
   pages: PageResult[];
 }
 
@@ -444,11 +458,6 @@ function grouped(lines: readonly { text: string; at: string }[]): string[] {
   });
 }
 
-interface Line {
-  text: string;
-  at: string;
-}
-
 /** The parts of a sentinels' report (support/glitch-reporter.ts) the summary shows. */
 interface SentinelFile {
   findingsByKey: { key: string; known: string | null; tests: string[]; detail: string }[];
@@ -482,15 +491,17 @@ export interface Expected {
   walks: readonly string[];
 }
 
-/** The guards that walk the sweep's pages; layout-rules has a list of its own. */
-const PAGE_GUARDS = ["glitch-rules", "frames", "focus-rings"];
-
-/** The pages of the list that `seen` does not hold, one line per part. */
-function absent(part: string, wanted: readonly string[], seen: ReadonlySet<string>): Line[] {
-  return wanted
-    .filter((name) => !seen.has(name))
-    .map((name) => ({ text: `${name}: no result came`, at: part }));
-}
+/** What each guard looks at: the pages of the sweep, but for layout-rules, which has its own. */
+const GUARD_LISTS: readonly (GuardList & { guard: string })[] = [
+  {
+    guard: "glitch-rules",
+    names: [...ALL_PAGES, ...SWEEP_STATES].map((one) => one.name),
+    runs: [PHONE_WIDTHS[0] ?? 360, 1280],
+  },
+  { guard: "frames", names: ALL_PAGES.map((page) => page.name), runs: [] },
+  { guard: "focus-rings", names: ALL_PAGES.map((page) => page.name), runs: [] },
+  { guard: "layout-rules", names: LAYOUT_PAGES, runs: [PHONE_WIDTHS[0] ?? 360, 1280] },
+];
 
 /**
  * Everything the run should have looked at and did not: parts and pages without a result, pages
@@ -530,19 +541,9 @@ function notSeen(
   }
   for (const name of expected.guards) {
     const own = guards.filter((one) => `${one.guard}-${one.language}` === name);
-    if (own.length === 0) missed.push({ text: "no page of this guard", at: name });
-    if (own.length === 0 || !PAGE_GUARDS.some((guard) => name.startsWith(guard))) continue;
-    const pages = ALL_PAGES.map((page) => page.name);
-    if (!name.startsWith("glitch-rules")) {
-      missed.push(...absent(name, pages, names(own)));
-      continue;
-    }
-    // On a phone and on a desktop, the pages and the opened states.
-    const states = SWEEP_STATES.map((state) => state.name);
-    for (const device of [PHONE_WIDTHS[0], 1280]) {
-      const seen = names(own.filter((one) => one.widths.some((width) => width === device)));
-      missed.push(...absent(`${name}, ${device} px`, [...pages, ...states], seen));
-    }
+    const list = GUARD_LISTS.find((one) => name.startsWith(`${one.guard}-`));
+    if (list === undefined) throw new Error(`${name}: what this guard looks at is not listed`);
+    missed.push(...guardGaps(name, list, own));
   }
   const add = (page: PageResult, at: string) => {
     for (const { what, reason } of page.unseen ?? []) {
@@ -604,15 +605,32 @@ export function sweepSummary(expected: Expected): { markdown: string; missing: s
         at: variantName(one.variant),
       })),
   );
+  const late = [
+    ...results.map((one) => ({ ...one, at: variantName(one.variant) })),
+    ...walks.map((one) => ({ ...one, at: one.run })),
+  ].flatMap(({ at, signIns, pages }) => [
+    ...retryLines("", at, signIns),
+    ...pages.flatMap((page) => retryLines(page.page, at, page.retried ?? [])),
+  ]);
+  const later = [
+    "## Did not open at the first look",
+    "",
+    ...(late.length === 0 ? ["Nothing."] : grouped(late)),
+    "",
+  ];
+  // WebKit on Linux loses about one view in fifty by itself (SW-16); elsewhere one is news.
+  const news = late.length > 0 && engine?.browser !== "webkit";
   const lines = [
     `# UI sweep: ${engine === undefined ? "unknown engine" : `${engine.browser} ${engine.version}`}`,
     "",
+    ...(news ? later : []),
     "## Not looked at",
     "",
     ...(missing.length === 0
       ? ["Nothing: every page, state, menu and check below was looked at."]
       : missing),
     "",
+    ...(news ? [] : later),
     "## Not applicable",
     "",
     ...limitsOf(engine?.browser ?? "").map((one) => `- ${one.what}: ${one.reason}`),

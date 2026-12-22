@@ -20,7 +20,7 @@ import {
   type Violation,
   WIDTHS,
 } from "./support/layout-rules";
-import { MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
+import { type LayoutDetail, MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
 import { SWEEP_MODE } from "./support/sweep-mode";
 import { expect, test } from "./support/test";
 
@@ -60,7 +60,7 @@ let ownOrgId = "";
 let teamId = "";
 
 /** Pages beside MAIN_PAGES whose headers carry actions: an organization and a team. */
-const DETAIL_PAGES: readonly MainPage[] = [
+const DETAIL_PAGES: readonly (MainPage & { name: LayoutDetail })[] = [
   {
     // "Open" and "..." beside the organization's name: the header the "..." bug of 5 Dec was in.
     name: "organization",
