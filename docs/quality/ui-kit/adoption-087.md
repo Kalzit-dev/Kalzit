@@ -141,7 +141,7 @@ numbers are an upper bound for migration work, not a count of defects.
   `graph-style__badge` (kit: `Badge`), `menu__item graph-history__step` written by hand
   (`canvas/ToolStrip.tsx:370`), entries `graph-filterbar__entry` as raw buttons
   (`timebar/TimeBar.tsx:1519`, 8 raw buttons in that file).
-- **Fix:** after #602 and #604 merge: SegmentedControl for `graph__segment`, Popover for the two
+- **Fix:** after #602 and #604 (both merged): SegmentedControl for `graph__segment`, Popover for the two
   popups, ToolbarMenu for the time bar and quick menus, Tag for the chips, Badge for the style
   badge; then lower both baselines.
 - **Status:** not fixed: still on main (`graph__segment` 28 uses, `graph-style__badge` 23, `graph-filterbar__popup`). Target: ongoing per-area kit migration, no release assigned yet.
@@ -243,12 +243,12 @@ At most one area per PR, so each lowers its own baseline and the review stays sm
    split in two PRs: panel editor and tool dialogs, then the rest. No conflict.
 4. **Data sources and query editors** (KIT-02): `features/datasources` (207). No conflict.
 5. **AI, analyses, analysis, plugins, documents** (KIT-02/04/05): one PR per area. No conflict.
-6. **Graph** (KIT-03, KIT-10 graph part): `panels/graph`, after #602 and #604 merge (both change
-   `panels/graph/held`, `GraphPanel.tsx`, `GraphPanelBody.tsx`, `graph.css`, `exploration`).
+6. **Graph** (KIT-03, KIT-10 graph part): `panels/graph`, after #602 and #604 (both merged;
+   they change `panels/graph/held`, `GraphPanel.tsx`, `GraphPanelBody.tsx`, `graph.css`, `exploration`).
 7. **Verwaltung and Konto** (`features/admin`, `features/settings`, `features/security`, KIT-07):
    inside or after the settings builder `ux/settings-frame`; doing it separately now would conflict.
 8. **Sharing** (`features/sharing`, 12 classes, `share__tabs`, `share-range__menu`): after #602
-   (it changes the sharing catalog only, so the code may go earlier if needed).
+   (merged; it changes the sharing catalog only, so the code may go earlier if needed).
 
 Each PR runs the kit, cascade and style guards, the area's unit tests and its `@smoke` e2e flows,
 and updates the visual baselines of the screens it touches.

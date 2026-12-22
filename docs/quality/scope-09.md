@@ -12,9 +12,10 @@
 AI for graphs (#616) and the VictoriaLogs and VictoriaTraces sources move to 0.10.
 
 Checked against `origin/main` at `ebe316015` by reading code; nothing was run. "Checked: no" means
-the row is taken from its source and could not be settled by reading. Left out: what 0.8.9 still
-fixes (#752 to #757 and FR-50, 51, 53, 55, 69, 70, 75, 87 to 92, 95). Look at this list again once
-those are merged. Severity: high, medium, low. Effort: S up to half a day, M one or two days, L more.
+the row is taken from its source and could not be settled by reading. Left out: what 0.8.9
+fixes (#752 to #757 and FR-50, 51, 53, 55, 69, 70, 75, 87 to 92, 95; all merged since). Rows whose
+release says 0.8.9 were settled there after this list was made. Severity: high, medium, low.
+Effort: S up to half a day, M one or two days, L more.
 Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wait for it.
 
 ## Summary
@@ -32,7 +33,8 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
 | Total | 214 | 186 | 23 | 4 | 17 | 76 | 102 |
 
-One row is an owner question (TG-6) and has no release. One row may stand for several ids or many
+The counts are from the day of the list; six rows of 0.9.0 were settled in 0.8.9 since (TR-3, TR-4,
+TR-6, 752-7, 754-R1, 754-R2). One row is an owner question (TG-6) and has no release. One row may stand for several ids or many
 places (the known lists). No open exploitable security hole was found in these sources; this was no
 security review.
 
@@ -114,7 +116,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
 | 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.0 |
-| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix, not seen again | low | S | no | 0.9.0 |
+| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows | low | S | no | 0.9.0 |
 
 ## UI
 
@@ -186,7 +188,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | 754-10 | same | Audit sizes and durations ignore the regional number format | low | S | yes | 0.9.0 |
 | 753-2 | review of #753 | End-aligned time picker lacks the fallback placement (accepted then) | low | S | no | 0.9.0 |
 | 748-N2 | review of #748 | Collapsed tab row margin still applies in `reports.css` | low | S | yes | 0.9.0 |
-| 754-R1 | review of #754 | A doc comment sits above the wrong function | low | S | yes | 0.9.0 |
+| 754-R1 | review of #754 | A doc comment sits above the wrong function | low | S | yes | 0.8.9 (#767) |
 | A10 | review of #513 | Organisation tab keys are listed twice | low | S | yes | 0.9.0 |
 | 744-F5 | review of #744 | Plugin tables stack on their own instead of the kit `Table` | low | M | yes | 0.9.1 (kit) |
 | IC-1 | icons/board | Four icons missing from the icon board inventory | low | S | yes | 0.9.0 |
@@ -218,7 +220,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| TR-3 | test audit 0.8.9 (PR #756) | Performance budgets do not run when any other browser test fails | high | S | yes | 0.9.0 |
+| TR-3 | test audit 0.8.9 (PR #756) | Performance budgets do not run when any other browser test fails | high | S | yes | 0.8.9 (#766) |
 | TP-1 | same | Windows server tests spend most of their time compiling and linking | high | M | no | 0.9.0 |
 | TP-2 | same | Visual comparison makes the Linux e2e job the end of every gate | high | M | no | 0.9.0 |
 | TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.0 |
@@ -226,9 +228,9 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.0 |
 | G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested | high | L | yes | 0.9.0 |
 | G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 |
-| TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.9.0 |
+| TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.8.9 (#766) |
 | TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.0 |
-| TR-6 | same | The full run's PostgreSQL job leaves out ten test files | medium | S | no | 0.9.0 |
+| TR-6 | same | The full run's PostgreSQL job leaves out ten test files | medium | S | no | 0.8.9 (#766) |
 | TR-7 | same, flaky.log | "The page did not hold still" on Windows, cause unknown | medium | M | no | 0.9.0 |
 | TR-9 | same, flaky.log | Server tests compare with real time and fail under load | medium | M | no | 0.9.0 |
 | TR-10 | same, flaky.log | Time budgets inside UI unit tests fail under load | medium | M | no | 0.9.0 |
@@ -262,7 +264,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TG-4 | same | No rule that a setting's control stays beside its text | medium | S | yes | 0.9.0 |
 | TG-7 | same | The open-findings script is not part of the gate | medium | S | yes | 0.9.0 |
 | 745-F6 | review of #745 | The rerun log names the first run's failed tests even when others fail | medium | S | yes | 0.9.0 |
-| 752-7 | review of #752 | `final-run-089.md` still marks fixed rows "open" | medium | S | yes | 0.9.0 |
+| 752-7 | review of #752 | `final-run-089.md` still marks fixed rows "open" | medium | S | yes | 0.8.9 (#769) |
 | PG-3 | process/gaps | No cache warming and no test selection by changed path | medium | M | no | 0.9.0 |
 | PG-8 | same | No performance budgets per data source | medium | M | partly | 0.9.0 |
 | FL-1 | flaky.log | Excel export test failed once, likely shared spool files | low | S | no | 0.9.0 |
@@ -286,7 +288,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TG-8 | same | Settings frame and rows are not in the kit gallery guard | low | L | no | 0.9.1 (kit) |
 | R681-T1 | review of #681 | No test for a test run without a mail server | low | S | yes | 0.9.0 |
 | R672-F7 | review of #672 | No browser test of free colours on XY and map panels | low | S | yes | 0.9.0 |
-| 754-R2 | review of #754 | No test for the 12-hour clock of the browser layout | low | S | yes | 0.9.0 |
+| 754-R2 | review of #754 | No test for the 12-hour clock of the browser layout | low | S | yes | 0.8.9 (#767) |
 | 751-R1 | review of #751 | Confirm dialog fit is checked only by reading CSS | low | S | no | 0.9.0 |
 | VIS-1 | visual/masks | Sidebar masked on one visual screen | low | M | yes | 0.9.0 |
 | RO-2 | ui/resize-observer | Two unit tests for element sizes missing | low | S | yes | 0.9.0 |
@@ -324,7 +326,7 @@ self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as 
 
 ### 0.9.0
 
-1. Merge what 0.8.9 still has open, then mark `final-run-089.md` (752-7, QS-1).
+1. Bring the remaining statuses up to date (QS-1); `final-run-089.md` is done (752-7).
 2. Phone dashboards first: list and one filter row (M-7), then the "Filter" button and sheet
    (M-12) with the edit bar (M-13), then M-8 to M-11 and M-23 (M-23 may wait for the panel
    editor's kit move).
