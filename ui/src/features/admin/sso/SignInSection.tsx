@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
-import { useTabsFit } from "../../../components/Tabs";
+import { TabPanel, Tabs } from "../../../components/Tabs";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { fetchOverview, type Requirement, securityKeys } from "../../security/api";
 import { SectionActions } from "../../settings/SectionActions";
@@ -79,24 +79,6 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
     });
   }
 
-  const fit = useTabsFit({
-    label: t("sso.tabs"),
-    value: tab,
-    items: SIGN_IN_TABS.map((name) => ({ key: name, label: t(TAB_LABEL[name]) })),
-    onChange: (key) => choose(key as (typeof SIGN_IN_TABS)[number]),
-  });
-  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
-    const index = SIGN_IN_TABS.indexOf(tab);
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (step === 0) {
-      return;
-    }
-    event.preventDefault();
-    const next = SIGN_IN_TABS[(index + step + SIGN_IN_TABS.length) % SIGN_IN_TABS.length] ?? tab;
-    choose(next);
-    document.getElementById(`${tabsId}-${next}-tab`)?.focus();
-  }
-
   if (overview.data === undefined) {
     return <LoadState error={overview.error} onRetry={() => void overview.refetch()} />;
   }
@@ -145,31 +127,17 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
           </Button>
         )}
       </SectionActions>
-      <div
-        className="tabs"
-        role="tablist"
-        aria-label={t("sso.tabs")}
-        onKeyDown={onTabKey}
-        {...fit.row}
-      >
-        {SIGN_IN_TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${tabsId}-${name}-tab`}
-            className="tabs__tab"
-            aria-selected={tab === name}
-            aria-controls={`${tabsId}-${name}`}
-            tabIndex={tab === name ? 0 : -1}
-            onClick={() => choose(name)}
-          >
-            {t(TAB_LABEL[name])}
-            {counts[name] === null ? null : <span className="sso__count">{counts[name]}</span>}
-          </button>
-        ))}
-      </div>
-      {fit.select}
+      <Tabs
+        label={t("sso.tabs")}
+        idBase={tabsId}
+        tabs={SIGN_IN_TABS.map((name) => ({
+          key: name,
+          label: t(TAB_LABEL[name]),
+          count: counts[name] ?? undefined,
+        }))}
+        value={tab}
+        onChange={choose}
+      />
       {tab === "providers" ? (
         <dl className="sso-strip">
           <div className="sso-strip__cell">
@@ -208,33 +176,30 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
           </div>
         </dl>
       ) : null}
-      {/* A stack, so a tab's cards and the note under them keep the gap between them. */}
-      <div
-        role="tabpanel"
-        className="sso-stack"
-        id={`${tabsId}-${tab}`}
-        aria-labelledby={`${tabsId}-${tab}-tab`}
-      >
-        {tab === "providers" ? (
-          <ProvidersTab
-            overview={data}
-            adding={adding === "provider"}
-            onAdded={() => setAdding(null)}
-          />
-        ) : tab === "mappings" ? (
-          <MappingsTab
-            providers={data.providers}
-            mappings={mappings}
-            adding={adding === "mapping"}
-            onAdded={() => setAdding(null)}
-          />
-        ) : (
-          <>
-            <LocalTab local={local} />
-            {twoFactor}
-          </>
-        )}
-      </div>
+      <TabPanel idBase={tabsId} value={tab}>
+        {/* A stack, so a tab's cards and the note under them keep the gap between them. */}
+        <div className="sso-stack">
+          {tab === "providers" ? (
+            <ProvidersTab
+              overview={data}
+              adding={adding === "provider"}
+              onAdded={() => setAdding(null)}
+            />
+          ) : tab === "mappings" ? (
+            <MappingsTab
+              providers={data.providers}
+              mappings={mappings}
+              adding={adding === "mapping"}
+              onAdded={() => setAdding(null)}
+            />
+          ) : (
+            <>
+              <LocalTab local={local} />
+              {twoFactor}
+            </>
+          )}
+        </div>
+      </TabPanel>
     </div>
   );
 }

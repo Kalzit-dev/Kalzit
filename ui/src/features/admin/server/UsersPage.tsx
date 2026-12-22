@@ -15,7 +15,9 @@ import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
+import { ConfirmDialog, Dialog, DialogText } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
+import { List, Row } from "../../../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
@@ -41,7 +43,6 @@ import {
   type UserSort,
   updateUser,
 } from "../api";
-import { ConfirmDialog, Dialog, DialogText } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { NameDialog } from "../components/NameDialog";
@@ -54,6 +55,7 @@ import { LOCK_ERRORS, SERVER_ADMIN_ERRORS } from "../errorTexts";
 import { allowedWhen, useAdminAccess } from "../sections";
 import { fetchSignInOverview, ssoKeys } from "../sso/api";
 import { newPasswordMessage } from "../validation";
+import "../admin.css";
 import "../components/titleLink.css";
 
 const appRoute = getRouteApi("/_app");
@@ -340,18 +342,9 @@ export function UsersPage() {
       {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
-        <ul
-          className="admin-list"
-          aria-label={t("admin.users.title")}
-          {...withTrigger(keys.listProps, rowMenu.trigger)}
-        >
+        <List label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {users.map((user, index) => (
-            <li
-              key={user.id}
-              className="admin-row"
-              {...keys.rowProps(index)}
-              {...rowMenu.row(user.id)}
-            >
+            <Row key={user.id} {...keys.rowProps(index)} {...rowMenu.row(user.id)}>
               <div className="admin-row__main">
                 <span className="admin-row__title">
                   <Link
@@ -401,9 +394,9 @@ export function UsersPage() {
                   entries={rowEntries(user)}
                 />
               </div>
-            </li>
+            </Row>
           ))}
-        </ul>
+        </List>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {creating ? (
@@ -455,7 +448,7 @@ export function UsersPage() {
                 confirming?.kind === "lock" ? LOCK_ERRORS : SERVER_ADMIN_ERRORS,
               )
         }
-        onClose={() => setConfirming(null)}
+        onCancel={() => setConfirming(null)}
         onConfirm={() => {
           if (confirming !== null) {
             confirm.mutate(confirming);
