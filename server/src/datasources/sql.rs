@@ -2961,7 +2961,7 @@ mod tests {
     fn sql_server_reserved_words_are_no_aliases_without_quotes() {
         let reason = |sql: &str| {
             let vars = BTreeMap::new();
-            prepare(sql, Engine::MsSql, &ctx(&vars)).err().map(|r| r.detail.reason)
+            prepare(sql, Engine::MsSql, &ctx(&vars)).err().map(|r| r.reason)
         };
         for word in MSSQL_RESERVED {
             for sql in [
