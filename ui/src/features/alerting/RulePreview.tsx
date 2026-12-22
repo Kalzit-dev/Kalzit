@@ -95,11 +95,11 @@ export function RulePreview({
         <div aria-live="polite">
           {run.isPending ? <p className="loading">{t("alerting.preview.running")}</p> : null}
           {run.isError ? (
-            <p className={routeMissing(run.error) ? "alert-note" : "field__error"}>
-              {routeMissing(run.error)
-                ? t("alerting.preview.missing")
-                : alertingErrorText(t, run.error)}
-            </p>
+            routeMissing(run.error) ? (
+              <p className="alert-note">{t("alerting.preview.missing")}</p>
+            ) : (
+              <FieldError announce={false}>{alertingErrorText(t, run.error)}</FieldError>
+            )
           ) : null}
           {preview === undefined ? (
             run.isIdle ? (

@@ -1,5 +1,7 @@
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { DocumentSet, Frame } from "../api/generated/shapes";
+import { Button } from "../components/Button";
+import { Field, FieldError, FieldHint } from "../components/Field";
 import { IconButton } from "../components/IconButton";
 import { Select } from "../components/Select";
 import { useI18n } from "../i18n/i18n";
@@ -229,22 +231,20 @@ export function LogsView(props: LogsViewProps) {
             ))}
           </Select>
         </div>
-        <button
-          type="button"
-          className="button button--secondary button--small"
+        <Button
+          size="small"
           aria-pressed={prefs.wrap}
           onClick={() => update({ wrap: !prefs.wrap })}
         >
           {t("logs.wrap")}
-        </button>
-        <button
-          type="button"
-          className="button button--secondary button--small"
+        </Button>
+        <Button
+          size="small"
           aria-pressed={prefs.prettify}
           onClick={() => update({ prettify: !prefs.prettify })}
         >
           {t("logs.prettify")}
-        </button>
+        </Button>
         <div className="preference">
           <label htmlFor={`${fieldsId}-dedup`}>{t("logs.dedup.label")}</label>
           <Select
@@ -259,15 +259,14 @@ export function LogsView(props: LogsViewProps) {
             ))}
           </Select>
         </div>
-        <button
-          type="button"
-          className="button button--secondary button--small"
+        <Button
+          size="small"
           aria-expanded={fieldsOpen || askText}
           aria-controls={`${fieldsId}-fields`}
           onClick={() => setFieldsOpen(!fieldsOpen)}
         >
           {t("logs.fields.button")}
-        </button>
+        </Button>
       </div>
       {fieldsOpen || askText ? (
         <FieldChoice
@@ -288,21 +287,13 @@ export function LogsView(props: LogsViewProps) {
         <p className="logs__tip">
           {t("logs.order.newestLoaded", { count: number.format(lines.length) })}{" "}
           {props.onOrder === undefined ? null : (
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => props.onOrder?.("oldest")}
-            >
+            <Button variant="ghost" size="small" onClick={() => props.onOrder?.("oldest")}>
               {t("logs.order.loadOldest")}
-            </button>
+            </Button>
           )}
         </p>
       ) : null}
-      {problem === null ? null : (
-        <p className="field__error" role="alert">
-          {problem}
-        </p>
-      )}
+      {problem === null ? null : <FieldError>{problem}</FieldError>}
       {askText ? null : lines.length === 0 ? (
         <div className="logs__empty">
           <h3>{t("logs.empty.title")}</h3>
@@ -409,16 +400,12 @@ function FieldChoice({
           </p>
         </div>
       ) : (
-        <p className="field__hint">{t("logs.fields.lead")}</p>
+        <FieldHint>{t("logs.fields.lead")}</FieldHint>
       )}
       <div className="logs__field-row">
         {rows.map((row) => (
-          <div key={row.key} className="field">
-            <label className="field__label" htmlFor={`${id}-${row.key}`}>
-              {row.label}
-            </label>
+          <Field key={row.key} id={`${id}-${row.key}`} label={row.label}>
             <Select
-              id={`${id}-${row.key}`}
               value={row.value}
               onChange={(next) => onChoose({ [row.key]: next === "" ? undefined : next })}
             >
@@ -432,7 +419,7 @@ function FieldChoice({
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
         ))}
       </div>
     </section>
@@ -626,13 +613,9 @@ function LineList({
       </div>
       {shown < rows.length ? (
         <div ref={endRef} className="logs__more">
-          <button
-            type="button"
-            className="button button--secondary button--small"
-            onClick={() => setShown(shown + PAGE)}
-          >
+          <Button size="small" onClick={() => setShown(shown + PAGE)}>
             {t("logs.showMore", { count: Math.min(PAGE, rows.length - shown) })}
-          </button>
+          </Button>
         </div>
       ) : null}
     </>
@@ -668,16 +651,16 @@ function LineText({ line, prettify }: { line: LogLine; prettify: boolean }) {
         <span className="logs__hint">{t("logs.prettifyTooBig")}</span>
       ) : null}
       {long && !whole ? (
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           onClick={(event) => {
             event.stopPropagation();
             setWhole(true);
           }}
         >
           {t("logs.wholeLine")}
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -712,13 +695,9 @@ function LineDetails({
   return (
     <section className="logs__details" aria-label={t("logs.details")}>
       <div className="logs__details-head">
-        <button
-          type="button"
-          className="button button--secondary button--small"
-          onClick={() => onCopy(line.text)}
-        >
+        <Button size="small" onClick={() => onCopy(line.text)}>
           {t("logs.copyLine")}
-        </button>
+        </Button>
         {line.timeMs === null ? null : (
           <span className="logs__full-time">{fullTime(line.timeMs, dateLocale, timeZone)}</span>
         )}
