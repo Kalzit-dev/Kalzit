@@ -55,6 +55,22 @@
     min-width: 0;
   }
 
+  /* A fieldset with a layout of its own, as the screens have it: no frame, its legend on a row of
+     its own above the wrapping check boxes. */
+  .kit-gallery__checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .kit-gallery__checks legend {
+    width: 100%;
+    margin-block-end: var(--space-1);
+  }
+
   /* A part that takes the row's width: a table, a list, a notice. */
   .kit-gallery__fill {
     flex: 1 1 100%;
