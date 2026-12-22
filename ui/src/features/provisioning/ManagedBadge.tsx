@@ -3,16 +3,18 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Provisioned, ResourceKind } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useCurrentOrg } from "../../org/useOrg";
 import { useAdminAccess } from "../admin/sections";
-import { Dialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { PROVISIONING_KEY, unlockResource } from "./api";
+import "../dashboards/ui/shared.css";
 import "./provisioning.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
 
@@ -239,7 +241,7 @@ export function UnlockDialog({
       title={t("provisioning.unlock.title", { name })}
       describedBy={textId}
       onClose={onClose}
-      actions={
+      footer={
         <>
           <Button onClick={onClose} data-autofocus>
             {t("dashboards.dialog.cancel")}
@@ -261,9 +263,9 @@ export function UnlockDialog({
         </ul>
       </div>
       {unlock.isError ? (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" icon={null} role="alert">
           {errorMessage(t, unlock.error)}
-        </p>
+        </Notice>
       ) : null}
     </Dialog>
   );

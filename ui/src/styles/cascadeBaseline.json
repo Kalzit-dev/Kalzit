@@ -802,8 +802,6 @@
     "features/sharing/sharing.css .share-address__url { text-overflow }",
     "features/sharing/sharing.css .share-fixed__lock { color }",
     "features/sharing/sharing.css .share-page__refresh { padding-inline }",
-    "features/sharing/sharing.css .share__tabs { border-block-end }",
-    "features/sharing/sharing.css .share__tabs { padding-block-end }",
     "handbook/handbook.css .hb-app { vertical-align }",
     "handbook/handbook.css .hb-external .icon { height }",
     "handbook/handbook.css .hb-side__toggle { display }",
