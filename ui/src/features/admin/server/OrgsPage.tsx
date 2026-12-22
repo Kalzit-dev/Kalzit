@@ -238,7 +238,7 @@ export function OrgsPage() {
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {list.firstPage === undefined ? null : (
         <p className="admin-row__meta">
-          {t("admin.orgs.summary", {
+          {t(list.firstPage.total === 1 ? "admin.orgs.summaryOne" : "admin.orgs.summary", {
             total: list.firstPage.total,
             trash: list.firstPage.inTrash,
           })}

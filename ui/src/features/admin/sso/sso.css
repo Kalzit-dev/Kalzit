@@ -165,6 +165,11 @@
     min-width: 0;
   }
 
+  /* The provider's address on one line: cut at a column's width, whole in its title. */
+  .sso-provider__address {
+    max-width: var(--size-column);
+  }
+
   .sso-provider__name {
     font-weight: var(--font-weight-medium);
   }
@@ -186,6 +191,11 @@
   .sso-status {
     display: grid;
     gap: var(--space-half);
+  }
+
+  /* "last sign-in …" on one line. */
+  .sso-status__last {
+    white-space: nowrap;
   }
 
   .sso-decides {

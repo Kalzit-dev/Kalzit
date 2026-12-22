@@ -461,22 +461,27 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
               label={t("alerting.contact.column.kind")}
               hint={point === null ? undefined : t("alerting.contactPage.kindFixed")}
             >
-              <div>
-                <SegmentedControl
-                  label={t("alerting.contact.column.kind")}
-                  value={draft.kind}
-                  disabled={point !== null}
-                  options={CONTACT_KINDS.map((value) => ({
-                    value,
-                    label: t(`alerting.contact.kind.${value}`),
-                  }))}
-                  onChange={(value) => {
-                    set({ kind: value as ContactKind });
-                    setTested(null);
-                    setOffer(null);
-                  }}
-                />
-              </div>
+              {/* A saved point's kind is fixed: plain text at every width, not choices that look
+                  clickable (a segmented control on wide screens, a select on phones). */}
+              {point === null ? (
+                <div>
+                  <SegmentedControl
+                    label={t("alerting.contact.column.kind")}
+                    value={draft.kind}
+                    options={CONTACT_KINDS.map((value) => ({
+                      value,
+                      label: t(`alerting.contact.kind.${value}`),
+                    }))}
+                    onChange={(value) => {
+                      set({ kind: value as ContactKind });
+                      setTested(null);
+                      setOffer(null);
+                    }}
+                  />
+                </div>
+              ) : (
+                <span>{t(`alerting.contact.kind.${draft.kind}`)}</span>
+              )}
             </Field>
             {draft.kind === "mail" && !mailConfigured ? (
               <Notice

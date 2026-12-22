@@ -363,6 +363,16 @@
     gap: var(--space-3);
   }
 
+  /* A lone field (a policy's name) spans the card, so its hint is not wrapped under the field;
+     the field keeps a field's width. */
+  .alert-head-fields > .field:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .alert-head-fields > .field:only-child .input {
+    max-width: var(--size-field);
+  }
+
   .alert-switch-row {
     display: inline-flex;
     gap: var(--space-2);

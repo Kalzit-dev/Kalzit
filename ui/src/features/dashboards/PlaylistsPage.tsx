@@ -113,7 +113,7 @@ function PlaylistList({ orgId }: { orgId: string }) {
               <div className="tool-card__main">
                 <h2 className="tool-card__title">{playlist.name}</h2>
                 <p className="field__hint">
-                  {t("playlists.summary", {
+                  {t(playlist.items.length === 1 ? "playlists.summaryOne" : "playlists.summary", {
                     count: playlist.items.length,
                     interval: intervalLabel(t, playlist.intervalSeconds),
                   })}

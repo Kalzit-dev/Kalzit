@@ -62,7 +62,6 @@ export function RegistrationSection() {
   ];
   const enabledSetting = byKey.get("registration.enabled");
   const missing = checks.filter((check) => !check.ok).map((check) => check.text);
-  const why = `${t("serverAdmin.signup.needs")}: ${missing.join("; ")}`;
   return (
     <div className="s75-wrap">
       <div className="s75-split">
@@ -75,7 +74,17 @@ export function RegistrationSection() {
               title={settingText(t, enabledSetting).label ?? enabledSetting.key}
               titleId={switchId}
               description={settingText(t, enabledSetting).description}
-              note={<span id={`${switchId}-why`}>{why}</span>}
+              note={
+                // What is missing as a short list, not one sentence of requirements.
+                <div id={`${switchId}-why`} className="s75-needs">
+                  <span>{t("serverAdmin.signup.needs")}</span>
+                  <ul>
+                    {missing.map((text) => (
+                      <li key={text}>{text}</li>
+                    ))}
+                  </ul>
+                </div>
+              }
               found={found === enabledSetting.key}
             >
               <Switch

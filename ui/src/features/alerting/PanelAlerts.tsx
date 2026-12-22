@@ -253,6 +253,14 @@ export function PanelAlertBadge({ rules, title }: { rules: readonly BadgeRule[];
       ? t(firing === 1 ? "alerting.badge.firingOne" : "alerting.badge.firing", { count: firing })
       : t("alerting.badge.named", { state: stateText, count: rules.length });
   const quiet = state === null || state === "ok" || state === "paused";
+  // On a panel, "No data" or "Error" alone reads as the panel's own result; the chip says these
+  // are the rule's.
+  const chipText =
+    state === "no_data"
+      ? t("alerting.badge.chip.no_data")
+      : state === "error"
+        ? t("alerting.badge.chip.error")
+        : stateText;
   return (
     <>
       <button
@@ -270,7 +278,7 @@ export function PanelAlertBadge({ rules, title }: { rules: readonly BadgeRule[];
           name={state === "silenced" || state === "paused" ? "bellOff" : "bell"}
           play={seen.rises > 0 && state === "firing"}
         />
-        {quiet ? null : <span aria-hidden="true">{stateText}</span>}
+        {quiet ? null : <span aria-hidden="true">{chipText}</span>}
       </button>
       <Dialog
         open={open}

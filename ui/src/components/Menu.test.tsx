@@ -64,6 +64,22 @@ describe("Menu", () => {
     expect(screen.getByRole("menuitemcheckbox").getAttribute("aria-checked")).toBe("false");
   });
 
+  it("keeps the icon of an unchecked checkbox item and shows the check once it is chosen", () => {
+    render(
+      <Menu label="Dashboard">
+        <MenuItem kind="checkbox" label="Anheften" icon="pin" checked={false} onSelect={() => {}} />
+        <MenuItem kind="checkbox" label="Angeheftet" icon="pin" checked onSelect={() => {}} />
+      </Menu>,
+    );
+    const [unpinned, pinned] = screen.getAllByRole("menuitemcheckbox");
+    const unchecked = unpinned?.querySelector(".toolbar-menu__check svg");
+    const checked = pinned?.querySelector(".toolbar-menu__check svg");
+    // Unchecked: its own icon, not an empty slot; checked: the check in its place.
+    expect(unchecked).not.toBeNull();
+    expect(checked).not.toBeNull();
+    expect(checked?.innerHTML).not.toBe(unchecked?.innerHTML);
+  });
+
   it("announces a disabled item but does nothing when it is chosen", () => {
     const select = vi.fn();
     render(

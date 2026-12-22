@@ -47,11 +47,9 @@
     overflow-wrap: anywhere;
   }
 
+  /* Plain text: "No proxy" is words, not an address. */
   .outbound__way {
     color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-sm);
-    font-variant-ligatures: none;
   }
 
   .outbound__meta {

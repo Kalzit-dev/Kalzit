@@ -111,7 +111,7 @@
   "jira.contact.status": "Status",
   "jira.contact.statusId": "Status (ID)",
   "jira.contact.statusHint": "Aus dem Workflow des Vorgangstyps.",
-  "jira.contact.dedup": "Ein Alert, ein Vorgang: Solange der Vorgang offen ist, kommen neue oder behobene Instanzen und Eskalationen als Kommentar dazu, eine Wiederholung ohne Änderung fügt nichts hinzu. Ist er geschlossen, legt das nächste Feuern einen neuen Vorgang an, der den alten nennt.",
+  "jira.contact.dedup": "Ein Alert, ein Vorgang: Solange der Vorgang offen ist, kommen neue oder behobene Alert-Instanzen und Eskalationen als Kommentar dazu, eine Wiederholung ohne Änderung fügt nichts hinzu. Ist er geschlossen, legt das nächste Feuern einen neuen Vorgang an, der den alten nennt.",
   "jira.contact.required": "Pflichtfelder des Projekts",
   "jira.contact.requiredHint": "Dieser Vorgangstyp verlangt Felder, die Kalzit nicht füllt. Lege feste Werte fest oder wähle einen anderen Vorgangstyp.",
   "jira.contact.fieldUnsupported": "Kalzit kann Felder dieser Art nicht füllen. Mache das Feld im Projekt optional oder nimm einen anderen Vorgangstyp.",
