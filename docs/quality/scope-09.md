@@ -102,7 +102,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
 | PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | 0.9.0 |
 | PERF-U4 | same | Large answers are sent uncompressed and parsed on the UI main thread | low | M | partly | 0.9.0 |
-| FR-93 | ui/final-run-089 | Graph algorithms block the main thread for up to 3 s | medium | L | yes | 0.9.0 |
+| FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); needs a performance profile | medium | L | yes | 0.9.0 |
 | SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.0 |
 
 ## Reliability

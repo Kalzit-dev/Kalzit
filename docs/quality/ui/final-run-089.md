@@ -43,8 +43,8 @@ wrong; low = untidy. Each row has a Status: open, or fixed (commit) / not fixed 
 
 Status on 2026-12-22, checked against the fix PRs, the code and the pictures of kalzit-visual at
 `705a3983`: 84 fixed, 8 partly, 1 not fixed, 4 no fault. A status names the pull request and its
-commit on main; "partly" says what is left and, where it is decided, the release it comes in. No
-current picture shows the fixed place of FR-18, FR-50, FR-52, FR-62 (1280 px), FR-68 and FR-69:
+commit on main; "partly" says what is left and the release it comes in, or that it stays on purpose.
+No current picture shows the fixed place of FR-18, FR-50, FR-52, FR-62 (1280 px), FR-68 and FR-69:
 their status rests on the code. The README pictures have not been drawn again since.
 
 ## Across many screens
@@ -117,7 +117,7 @@ their status rests on the code. The README pictures have not been drawn again si
 
 | Id | Screen | Width, theme | What is wrong | Sev. | Proposed fix | Evidence | Status |
 |---|---|---|---|---|---|---|---|
-| FR-47 | dashboard-failed-panels | 1280, 360 light | The error popover and the panel's own error both say "The query failed" with Try again and Inspect twice; the popover covers the inline text ("The...he" visible). | medium | One error surface per panel. | S/1280/dashboard-failed-panels--light.png | partly: since #754 (ebe316015) Try again and Inspect show once; left: the opened details still lie over the panel's own text, release not decided |
+| FR-47 | dashboard-failed-panels | 1280, 360 light | The error popover and the panel's own error both say "The query failed" with Try again and Inspect twice; the popover covers the inline text ("The...he" visible). | medium | One error surface per panel. | S/1280/dashboard-failed-panels--light.png | partly: since #754 (ebe316015) Try again and Inspect show once; left: the opened details still lie over the panel's own text (0.9.0) |
 | FR-48 | new-panel | all | The title field shows "New panel" next to a grey "Untitled panel" and has a heavy dark outline without focus. | medium | Value or placeholder, quiet border, focus ring only on `:focus-visible`. | S/1280/new-panel--light.png | fixed in #753 (7ac48fcc0) |
 | FR-49 | playlist-playing | 1280, 3440 | The panel's top edge is hidden under the kiosk toolbar. | medium | Top offset below the toolbar. | S/1280/playlist-playing--light.png | fixed in #752 (10fd4d399) |
 | FR-50 | dashboard-documents (RP-2) | 1440 dark | "Most common values" is cut mid-row at the panel's bottom; the Outliers column is cut on the right; "Find paths" label wraps. | medium | The documents field panel scrolls its body or grows; table fits its pane. | docs/screenshots/dashboard-documents-dark.png | fixed in #753 (7ac48fcc0) ("Find paths", Outliers); "Most common values" is no fault, it scrolls inside its panel |
@@ -230,7 +230,7 @@ onto a second line in the 48-60rem range beside the sidebar.
 
 | Id | Screen | Width, theme | What is wrong | Sev. | Proposed fix | Evidence | Status |
 |---|---|---|---|---|---|---|---|
-| FR-97 | plugin page (and every tab row) in German | 48-60rem, both | No German picture of any tab row exists; the plugin details row (51 % longer) probably wraps onto two lines between 768 and 960 px. | low | A German variant of the tab-row screens (plugin-page, sign-in-settings, trace-span-events) at 390 and 900 px in the visual run, or the glitch rule `controls-wrap` in German; shorten "Manifest-Datei" to "Manifest". | `ui/src/i18n/de/plugins.json:377-381`, `ui/e2e/visual/screens.visual.ts:78` | partly: shorter German labels in #754 (ebe316015), German pictures at 390 and 1280 px in #753 (7ac48fcc0); left: no picture between 768 and 960 px, where the row may wrap, release not decided |
+| FR-97 | plugin page (and every tab row) in German | 48-60rem, both | No German picture of any tab row exists; the plugin details row (51 % longer) probably wraps onto two lines between 768 and 960 px. | low | A German variant of the tab-row screens (plugin-page, sign-in-settings, trace-span-events) at 390 and 900 px in the visual run, or the glitch rule `controls-wrap` in German; shorten "Manifest-Datei" to "Manifest". | `ui/src/i18n/de/plugins.json:377-381`, `ui/e2e/visual/screens.visual.ts:78` | partly: shorter German labels in #754 (ebe316015), German pictures at 390 and 1280 px in #753 (7ac48fcc0); left: no picture between 768 and 960 px, where the row may wrap; pictures, and a fix if it wraps badly, in 0.9.0 |
 
 ## Proposed fix PRs (at most four)
 

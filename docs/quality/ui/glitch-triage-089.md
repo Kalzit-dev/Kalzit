@@ -49,7 +49,7 @@ of them writes anything twice.
 
 | Id | Page | Run | What | Sev. | Proposed fix | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| GT-14 | /dashboards/:id, panel editors, /explore, /explore/saved/:id | L, W | Graphs hold the page for 0.25 to 2.1 s (`onclick`, `MessagePort`, `Response.text`, `setTimeout`, picture export; 11 keys): clicks and typing wait | medium | FR-93: work out layout and algorithms in the worker | `graph-algorithms.spec.ts` (2125 ms, W), `graph-filters.spec.ts` (998 ms, L) | open, planned for 0.9 |
+| GT-14 | /dashboards/:id, panel editors, /explore, /explore/saved/:id | L, W | Graphs hold the page for 0.25 to 2.1 s (`onclick`, `MessagePort`, `Response.text`, `setTimeout`, picture export; 11 keys): clicks and typing wait | medium | FR-93: no algorithm runs in the browser; profile the drawing and the layout first | `graph-algorithms.spec.ts` (2125 ms, W), `graph-filters.spec.ts` (998 ms, L) | open, planned for 0.9 |
 | GT-15 | /alerting/contact-points/:id | L, W | After "Done" in the secret dialog the keyboard focus is nowhere; the next Tab starts at the top | medium | SEN-8: give the focus to the page's heading or the save bar's place when the opener is gone (`Dialog.tsx`) | `alerting-redesign.spec.ts` | open |
 | GT-16 | /dashboards, /dashboards/:id/panels/:id/edit | W | The same after creating a dashboard and after saving in the panel editor's dialog (2 keys) | medium | as GT-15 | `flows.spec.ts`, `panel-axes-legend.spec.ts` | open |
 | GT-17 | /admin/server/organizations/:id | L | The audit tab's filters move by 0.246 when the entries arrive (phone) | medium | SEN-2: keep the filter row's height | `ui-kit-086.spec.ts` | open |
