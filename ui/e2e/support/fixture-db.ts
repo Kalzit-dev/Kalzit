@@ -7,6 +7,12 @@ export const REGIONS = ["Nord", "Ost", "Süd", "West"] as const;
 const STEP_MINUTES = 5;
 const HOURS = 6;
 
+/**
+ * How far the sales go on after the setup in a run on the real clock (global-setup.ts): longer
+ * than any run takes, so "the last hour" is full of readings from its first test to its last.
+ */
+export const AHEAD_MS = 4 * 60 * 60 * 1000;
+
 /** SQLite's own text form for times (`datetime()` writes it), in UTC. */
 function sqliteTime(ms: number): string {
   return new Date(ms).toISOString().replace("T", " ").replace("Z", "");
@@ -33,13 +39,14 @@ function writeDense(db: DatabaseSync, now: number): void {
 }
 
 /**
- * Writes the fixture database: sales per region every five minutes over the last six hours, so
- * Explore's default range (the last hour) and a dashboard's (the last six hours) both find rows.
- * Built at setup time from code, so no binary file is committed and the times are recent: the
- * last reading is as old as the run, so a test that asks for the last hour and may start an hour
- * into it writes its own (without the `dense` table).
+ * Writes the fixture database: sales per region every five minutes from six hours before `now`
+ * to `until`, so Explore's default range (the last hour) and a dashboard's (the last six hours)
+ * both find rows. Built at setup time from code, so no binary file is committed. A run on the
+ * real clock passes an `until` after its end (`AHEAD_MS`): sales that stop at the setup leave the
+ * last hour empty once the run is an hour old. A query without a time filter then answers rows of
+ * the coming hours too. The `dense` table always ends at `now`; its panels show 30 hours.
  */
-export function writeSalesDatabase(file: string, now = Date.now(), dense = true): void {
+export function writeSalesDatabase(file: string, now: number, until = now): void {
   const db = new DatabaseSync(file);
   try {
     db.exec(`
@@ -53,7 +60,7 @@ export function writeSalesDatabase(file: string, now = Date.now(), dense = true)
     const insert = db.prepare("INSERT INTO sales (ts, region, amount) VALUES (?, ?, ?)");
     const start = now - HOURS * 60 * 60 * 1000;
     db.exec("BEGIN");
-    for (let t = start, step = 0; t <= now; t += STEP_MINUTES * 60 * 1000, step += 1) {
+    for (let t = start, step = 0; t <= until; t += STEP_MINUTES * 60 * 1000, step += 1) {
       REGIONS.forEach((region, index) => {
         // A deterministic wave per region, so the series differ and never repeat a value.
         const amount = 100 * (index + 1) + 20 * Math.sin(step / 6 + index) + step;
@@ -61,7 +68,7 @@ export function writeSalesDatabase(file: string, now = Date.now(), dense = true)
       });
     }
     db.exec("COMMIT");
-    if (dense) writeDense(db, now);
+    writeDense(db, now);
   } finally {
     db.close();
   }
