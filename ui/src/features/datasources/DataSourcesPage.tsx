@@ -734,10 +734,7 @@ function SourceOverview({
               {partial ? t("datasources.filter.noneLoading") : t("datasources.filter.noneText")}
             </EmptyState>
           ) : (
-            <div
-              className="ds-table-frame"
-              data-scroll-nested="with the side panel open the columns keep their least width and the table scrolls sideways in its frame"
-            >
+            <div className="ds-table-frame">
               <ContextMenu {...rowMenu.props} />
               <table
                 className="data-table data-table--stack ds-table"
@@ -777,16 +774,16 @@ function SourceOverview({
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.kind")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.team")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.status24")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" className="ds-table__used" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.usedIn")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" className="ds-table__date" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.changed")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader}>
@@ -882,7 +879,11 @@ function SourceOverview({
                             </span>
                           </span>
                         </td>
-                        <td {...STACK_ROLES.cell} data-label={t("datasources.column.team")}>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="ds-table__team"
+                          data-label={t("datasources.column.team")}
+                        >
                           <TeamCell teams={details?.teams} />
                         </td>
                         <td {...STACK_ROLES.cell} data-label={t("datasources.column.status24")}>
@@ -898,7 +899,11 @@ function SourceOverview({
                             </span>
                           )}
                         </td>
-                        <td {...STACK_ROLES.cell} data-label={t("datasources.column.usedIn")}>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="ds-table__used"
+                          data-label={t("datasources.column.usedIn")}
+                        >
                           {details === undefined ? (
                             <span className="data-table__muted">–</span>
                           ) : (

@@ -15,7 +15,7 @@ import { Page } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
@@ -769,7 +769,7 @@ function ReportEditor({
                 {status === undefined
                   ? null
                   : `${t("reports.editor.limit", {
-                      size: formatBytes(status.limits.maxAttachmentBytes, language),
+                      size: formatLimitBytes(status.limits.maxAttachmentBytes, language),
                     })} `}
                 {stored === undefined || stored.ownerId === me.id
                   ? t("reports.rights.yours")

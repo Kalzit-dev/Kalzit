@@ -1093,10 +1093,7 @@
     }
   }
 
-  /*
-   * Cells break only a word that fits nowhere: with the side panel open the frame scrolls instead
-   * of squeezing a column until its words break letter by letter.
-   */
+  /* Cells break only a word that fits nowhere. */
   .data-table.ds-table td {
     overflow-wrap: break-word;
   }
@@ -1113,18 +1110,12 @@
 
   /*
    * Fixed columns (UIP-2): the table is as wide as its frame, the name column takes what the
-   * others leave, and a long name or path is cut with its whole text in the title. With the side
-   * panel open the columns keep a least width and the frame scrolls instead; on a phone the rows
-   * stack, with the panel open as well (phone audit M-5).
+   * others leave, and a long name or path is cut with its whole text in the title. It never
+   * scrolls sideways: with less room (the side panel open, a small window) columns give way, see
+   * below; on a phone the rows stack, with the panel open as well (phone audit M-5).
    */
   .ds-table {
     table-layout: fixed;
-  }
-
-  @media (width >= 48rem) {
-    .ds-layout--drawer .ds-table {
-      min-width: calc(var(--size-form) + var(--size-field));
-    }
   }
 
   .ds-table__col-check {
@@ -1153,6 +1144,57 @@
 
   .ds-table__col-actions {
     width: calc(2 * var(--control-height) + var(--space-1) + 2 * var(--space-3));
+  }
+
+  /*
+   * The columns that give way by the room of the list, in the order of what the side panel tells
+   * anyway: the dashboards, the teams, then the last change. The others share their width, and
+   * the row's actions always stay in view.
+   */
+  @media (width >= 48rem) {
+    @container ds-list (width < 58rem) {
+      .ds-table__col-used,
+      .ds-table__used {
+        display: none;
+      }
+
+      .ds-table__col-kind,
+      .ds-table__col-status {
+        width: 18%;
+      }
+
+      .ds-table__col-changed {
+        width: 16%;
+      }
+    }
+
+    @container ds-list (width < 52rem) {
+      .ds-table__col-team,
+      .ds-table__team {
+        display: none;
+      }
+
+      .ds-table__col-kind,
+      .ds-table__col-status {
+        width: 21%;
+      }
+
+      .ds-table__col-changed {
+        width: 19%;
+      }
+    }
+
+    @container ds-list (width < 44rem) {
+      .ds-table__col-changed,
+      .ds-table__date {
+        display: none;
+      }
+
+      .ds-table__col-kind,
+      .ds-table__col-status {
+        width: 25%;
+      }
+    }
   }
 
   /* The mark stays beside the name; the name and its path are cut at the column's end. */
@@ -1218,6 +1260,8 @@
   /* The kind on its line, its badges below it, wrapping among themselves. */
   .ds-table__kind {
     display: grid;
+    /* Never wider than the column, so a long badge is cut in it instead of lying over the next. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--space-1);
     min-width: 0;
@@ -1460,12 +1504,14 @@
     font-size: var(--font-size-xs);
   }
 
-  /*
-   * A status line that does not fit its column narrows its sparkline first, so the time stays
-   * beside its line; only a column too narrow for even a short line wraps the time under it.
-   */
+  /* A status line that does not fit its column narrows its sparkline: the time stays beside it. */
   .ds-table .ds-cell__line {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+  }
+
+  .ds-table .ds-status__ms {
+    flex: none;
+    white-space: nowrap;
   }
 
   /* A badge longer than its column (a plugin's publisher) is cut there, whole in its title. */
@@ -1476,8 +1522,9 @@
     text-overflow: ellipsis;
   }
 
-  /* The columns of the board need room: a narrow window scrolls the table, not the page. */
+  /* The list's columns give way by this box's width (above). */
   .ds-table-frame {
+    container: ds-list / inline-size;
     /* The containing block of the hidden labels inside, so the frame clips them too. */
     position: relative;
     min-width: 0;
@@ -1530,7 +1577,7 @@
   /* In the table's status line (above): the sparkline narrows first. */
   .ds-table .ds-sparkline {
     flex: 0 1 var(--size-sparkline-width);
-    min-width: var(--space-8);
+    min-width: var(--space-4);
   }
 
   .ds-sparkline polyline {

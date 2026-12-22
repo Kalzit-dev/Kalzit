@@ -325,8 +325,12 @@ export function ProvidersTab({
                       <span className="visually-hidden">{t("sso.providers.order")}</span>
                     </th>
                     <th scope="col">{t("sso.providers.name")}</th>
-                    <th scope="col">{t("sso.providers.kind")}</th>
-                    <th scope="col">{t("sso.providers.place")}</th>
+                    <th scope="col" className="sso-table__kind">
+                      {t("sso.providers.kind")}
+                    </th>
+                    <th scope="col" className="sso-table__place">
+                      {t("sso.providers.place")}
+                    </th>
                     <th scope="col">{t("sso.providers.status")}</th>
                     <th scope="col" className="sso-table__number">
                       {t("sso.providers.people")}
@@ -386,12 +390,12 @@ export function ProvidersTab({
                             </span>
                           </span>
                         </td>
-                        <td>
+                        <td className="sso-table__kind">
                           <span className="sso-pill">
                             {kindLabel(t, provider.kind, provider.flavor)}
                           </span>
                         </td>
-                        <td>
+                        <td className="sso-table__place">
                           {!provider.enabled
                             ? t("sso.providers.placeHidden")
                             : directory

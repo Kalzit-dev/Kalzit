@@ -11,7 +11,7 @@ import { Notice } from "../../components/Notice";
 import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../styles/breakpoints";
@@ -206,8 +206,8 @@ function PreviewBody({
       {tooLarge && maxBytes !== undefined && file !== undefined ? (
         <Notice tone="warning">
           {t("reports.previewPage.tooLarge", {
-            size: formatBytes(mailBytes, language),
-            max: formatBytes(maxBytes, language),
+            size: formatLimitBytes(mailBytes, language),
+            max: formatLimitBytes(maxBytes, language),
           })}
         </Notice>
       ) : null}
@@ -275,10 +275,10 @@ function PreviewBody({
                       </span>
                       <span className="report-preview-page__muted">
                         {maxBytes === undefined
-                          ? formatBytes(mailBytes, language)
+                          ? formatLimitBytes(mailBytes, language)
                           : t("reports.preview.size", {
-                              size: formatBytes(mailBytes, language),
-                              max: formatBytes(maxBytes, language),
+                              size: formatLimitBytes(mailBytes, language),
+                              max: formatLimitBytes(maxBytes, language),
                             })}
                       </span>
                     </span>

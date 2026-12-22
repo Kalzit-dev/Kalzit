@@ -290,14 +290,14 @@
   }
 
   .security-passkeys__table th {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-3);
     color: var(--text-muted);
     font-weight: var(--font-weight-medium);
     text-align: start;
   }
 
   .security-passkeys__table td {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: var(--border-width) solid var(--border);
     vertical-align: middle;
   }
@@ -370,14 +370,14 @@
   }
 
   .security-policy th {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     color: var(--text-muted);
     font-weight: var(--font-weight-medium);
     text-align: start;
   }
 
   .security-policy td {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: var(--border-width) solid var(--border);
   }
 
@@ -492,7 +492,7 @@
     .security-passkeys__table tr {
       display: grid;
       gap: var(--space-1);
-      padding: var(--space-2) 0;
+      padding: var(--space-2) var(--space-3);
       border-top: var(--border-width) solid var(--border);
     }
 

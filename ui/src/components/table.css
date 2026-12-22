@@ -37,6 +37,24 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
+  /*
+   * Row actions are never scrolled away: while a table is wider than its box, its last column
+   * stays at the box's end when it holds a control, over the columns that pass under it, with a
+   * hairline between them. A data grid has no actions; on a phone the rows stack instead.
+   */
+  @media (width >= 48rem) {
+    .table-scroll[data-overflows]
+      > table:not([data-grid]):has(tbody td:last-child :is(button, a))
+      > :is(thead, tbody)
+      > tr
+      > :is(th, td):last-child {
+      position: sticky;
+      inset-inline-end: 0;
+      background: var(--bg-raised);
+      box-shadow: inset var(--border-width) 0 var(--border);
+    }
+  }
+
   .table th,
   .table td {
     height: var(--size-row);

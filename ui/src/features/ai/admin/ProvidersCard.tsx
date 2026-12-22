@@ -136,9 +136,13 @@ export function ProvidersCard({
               <tr>
                 <th scope="col">{t("ai.admin.providers.name")}</th>
                 <th scope="col">{t("ai.admin.providers.kind")}</th>
-                <th scope="col">{t("ai.admin.providers.baseUrl")}</th>
+                <th scope="col" className="ai-table__url">
+                  {t("ai.admin.providers.baseUrl")}
+                </th>
                 <th scope="col">{t("ai.admin.providers.model")}</th>
-                <th scope="col">{t("ai.admin.providers.leaves")}</th>
+                <th scope="col" className="ai-table__leaves">
+                  {t("ai.admin.providers.leaves")}
+                </th>
                 <th scope="col">{t("ai.admin.providers.status")}</th>
                 {canWrite ? (
                   <th scope="col">
@@ -193,20 +197,22 @@ export function ProvidersCard({
                         {provider.baseUrl}
                       </span>
                     </td>
-                    <td>
-                      <span className="ai-mono" translate="no">
+                    <td className="ai-table__model">
+                      <span className="ai-mono truncate" translate="no" title={provider.model}>
                         {provider.model}
                       </span>
                     </td>
-                    <td>
+                    <td className="ai-table__leaves">
                       {provider.leavesOwnNetwork === false ? (
                         t("ai.admin.providers.leavesNo")
                       ) : (
                         <span>
                           {t("ai.admin.providers.leavesYes")}
-                          {" · "}
-                          <span className="ai-mono" translate="no">
-                            {providerHost(provider.baseUrl)}
+                          <span className="ai-table__host">
+                            {" · "}
+                            <span className="ai-mono" translate="no">
+                              {providerHost(provider.baseUrl)}
+                            </span>
                           </span>
                           {provider.leavesOwnNetworkEstimated === true ? (
                             <span className="ai-muted ai-small">

@@ -345,9 +345,7 @@ function AddPopover({
                 onClick={run(() => actions.addPanel(tile.type))}
               >
                 <Icon name={tile.icon} />
-                <span className="truncate" title={tile.label}>
-                  {tile.label}
-                </span>
+                <span>{tile.label}</span>
               </button>
             ))}
             {needle === "" ? (

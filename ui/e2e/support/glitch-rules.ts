@@ -24,6 +24,9 @@
  *   (a ghost button's label indented against the text over it).
  * - `stray-close`: a "Close" at the foot of a dialog or pane: the X belongs in the title (owner
  *   decision of 2026-12-04: one Close per dialog, the X in the title, footers for real actions).
+ * - `action-cut`: at 768 px and wider, a button or link partly or fully outside the box that
+ *   scrolls sideways around it, before anyone scrolled: the row actions at the end of a table
+ *   wider than its frame. Data grids (query results) are left out.
  * - `controls-wrap`: a small group of buttons broken over lines on a wide screen, or a short
  *   button label broken over lines.
  *
@@ -170,6 +173,15 @@ export interface MeasuredOutside {
   how: "past its dialog" | "cut by" | "past the viewport";
 }
 
+export interface MeasuredCutAction {
+  kind: "cut-action";
+  element: string;
+  box: Box;
+  /** The box that scrolls sideways, at rest. */
+  frame: string;
+  frameBox: Box;
+}
+
 export interface MeasuredPane {
   kind: "pane";
   element: string;
@@ -220,6 +232,7 @@ export type GlitchMeasured =
   | MeasuredOverlap
   | MeasuredClipped
   | MeasuredOutside
+  | MeasuredCutAction
   | MeasuredPane
   | MeasuredEdges
   | MeasuredClose
@@ -381,6 +394,24 @@ function judgeOutside(one: MeasuredOutside): GlitchViolation[] {
   ];
 }
 
+function judgeCutAction(one: MeasuredCutAction): GlitchViolation[] {
+  const past = Math.max(one.frameBox.x - one.box.x, right(one.box) - right(one.frameBox));
+  if (past <= OUTSIDE_MIN_PX) {
+    return [];
+  }
+  const all = one.box.x >= right(one.frameBox) || right(one.box) <= one.frameBox.x;
+  return [
+    {
+      rule: "action-cut",
+      element: one.element,
+      box: one.box,
+      detail: all
+        ? `out of sight in ${one.frame}: it shows only after scrolling sideways`
+        : `cut by ${one.frame} by ${px(past)}: the rest shows only after scrolling sideways`,
+    },
+  ];
+}
+
 function judgePane(one: MeasuredPane): GlitchViolation[] {
   if (one.fill !== null && one.fill.trim() !== "") {
     return [];
@@ -463,6 +494,8 @@ export function judgeGlitch(one: GlitchMeasured): GlitchViolation[] {
       return judgeClipped(one);
     case "outside":
       return judgeOutside(one);
+    case "cut-action":
+      return judgeCutAction(one);
     case "pane":
       return judgePane(one);
     case "edges":
@@ -1102,6 +1135,26 @@ export function measureGlitches(options: {
       }
       if (upStyle.position === "absolute") escaping = true;
       if (upStyle.position === "fixed") break;
+    }
+  }
+
+  // action-cut: against every box around it that scrolls sideways and has not been scrolled
+  if (options.width >= options.wrapMinWidth) {
+    const GRID = '[data-grid], [role="grid"], [role="treegrid"]';
+    for (const box of elements) {
+      if (!/^(auto|scroll|overlay)$/.test(styleOf(box).overflowX)) continue;
+      if (box.scrollWidth - box.clientWidth <= 2 || box.scrollLeft !== 0) continue;
+      const rect = rectOf(box);
+      for (const action of box.querySelectorAll('button, a[href], [role="button"]')) {
+        if (!shown.has(action) || action.closest(GRID) !== null) continue;
+        found.push({
+          kind: "cut-action",
+          element: nameOf(action),
+          box: boxOf(rectOf(action)),
+          frame: nameOf(box),
+          frameBox: boxOf(rect),
+        });
+      }
     }
   }
 

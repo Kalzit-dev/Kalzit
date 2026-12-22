@@ -198,6 +198,28 @@
     white-space: nowrap;
   }
 
+  /*
+   * With less room the providers give way so Edit and the menu stay in view: first the place
+   * (the order of the rows shows it) and the one-line texts, then the kind (its mark stays
+   * beside the name).
+   */
+  @container settings-main (width < 64rem) {
+    .sso-table__place {
+      display: none;
+    }
+
+    .sso-status__last,
+    .sso-table__kind .sso-pill {
+      white-space: normal;
+    }
+  }
+
+  @container settings-main (width < 46rem) {
+    .sso-table__kind {
+      display: none;
+    }
+  }
+
   .sso-decides {
     display: inline-flex;
     align-items: center;

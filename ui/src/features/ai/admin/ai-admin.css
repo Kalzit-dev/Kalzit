@@ -303,8 +303,38 @@
     max-width: 20rem;
   }
 
-  .ai-table__url > .ai-mono {
+  .ai-table td.ai-table__model {
+    max-width: var(--size-column);
+  }
+
+  :is(.ai-table__url, .ai-table__model) > .ai-mono {
     display: block;
+  }
+
+  /*
+   * With less room the columns give way so Edit stays in view: the host repeats the base URL,
+   * "data leaves the server" the line under the name, and the address is in the form.
+   */
+  @container settings-main (width < 72rem) {
+    .ai-table__host {
+      display: none;
+    }
+
+    .ai-table td.ai-table__url {
+      max-width: var(--size-field);
+    }
+  }
+
+  @container settings-main (width < 60rem) {
+    .ai-table__leaves {
+      display: none;
+    }
+  }
+
+  @container settings-main (width < 48rem) {
+    .ai-table__url {
+      display: none;
+    }
   }
 
   .ai-table th.ai-table__label {
