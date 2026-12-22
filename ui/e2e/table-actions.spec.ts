@@ -95,6 +95,12 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
             const frame = element.parentElement as HTMLElement;
             return frame.scrollWidth - frame.clientWidth;
           });
+          const spilled = await table.evaluate((element) =>
+            [...element.querySelectorAll("td")]
+              .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+              .map((cell) => cell.textContent ?? ""),
+          );
+          found.push(...spilled.map((text) => `${width} px: "${text}" runs out of its cell`));
           if (past > 1) found.push(`${width} px: the table is ${past} px wider than its frame`);
         }
         expect(found).toEqual([]);
