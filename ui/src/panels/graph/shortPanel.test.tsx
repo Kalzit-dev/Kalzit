@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryRequest } from "../../api/generated/shapes";
 import { emptyModel, type PanelModel } from "../../features/dashboards/model";
 import { addDashboard } from "../../features/dashboards/test/fakeDashboards";
@@ -12,9 +12,9 @@ import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { COMPACT_BELOW_REM, isShort } from "./shortPanel";
 
-beforeAll(async () => {
-  await import("./GraphPanels");
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await import("./GraphPanels");
 
 const SRC = resolve(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(resolve(SRC, path), "utf8");
