@@ -177,19 +177,41 @@ describe("style work while a page is used", () => {
     );
   });
 
+  it("reads every rule: none is nested in another, where this guard would not see it", () => {
+    const nested = readSheets(SRC_DIR).flatMap(({ file, rules: sheet }) =>
+      sheet
+        .filter((rule) => rule.declarations.some(({ property }) => property.includes("{")))
+        .map((rule) => `${file}:${rule.line} ${rule.selector}`),
+    );
+    expect(nested).toEqual([]);
+    const [outer] = parseCss(".a:has(.b) { color: red; & > * { flex: none } }");
+    expect(outer?.declarations.some(({ property }) => property.includes("{"))).toBe(true);
+  });
+
   it("catches a bare subject after a :has(), and no other", () => {
     for (const selector of [
       ".a:has(> :nth-child(2)) > *",
       ".a:has(.b) > :not(.c)",
       ".a:has(.b) .d > :first-child",
       ".a:not(:has(.b)) *",
+      ".a:has(.b) > :is(*)",
+      ".a:has(.b) > :where(.c, *)",
+      ":is(.a:has(.b) > *)",
+      ":where(.a:has(.b) > *) .c",
+      ".a:has(.b) > :hover",
+      ".a:has(.b) > :empty",
+      ".a:has(.b) div",
     ]) {
       expect(restylesEverything(selector), selector).toBe(true);
     }
     for (const selector of [
       ".a:has(.b)",
       ".a:has(.b) > .c",
+      ".a:has(.b) > .c:hover",
+      ".a:has(.b) div.c",
+      ".a:has(.b) > :is(.c, .d)",
       ".a:has(.b) :is(tbody, tr, td)",
+      ":is(.a:has(.b), .c)",
       ".a:has(.b) > [data-c]",
       ".a > *",
       ".a > :not(:has(.b))",

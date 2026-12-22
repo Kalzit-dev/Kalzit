@@ -365,21 +365,40 @@ export function subjectOf(selector: string): Subject {
   return { tag, classes: [...new Set(classes)].sort(), state: states.join(""), states };
 }
 
+/** Tags few enough on a page to name a subject on their own; a `div` or `span` is nearly `*`. */
+const NARROW_TAGS: ReadonlySet<string> = new Set(["thead", "tbody", "tfoot", "tr", "th", "td"]);
+
+/** The arguments of the `:is()` and `:where()` of one compound, each a complex selector. */
+function alternatives(states: readonly string[]): string[][] {
+  return states.flatMap((state) => {
+    const list = /^:(?:is|where)\(([\s\S]*)\)$/.exec(state)?.[1];
+    return list === undefined ? [] : [splitList(list)];
+  });
+}
+
+/** Whether the subject has a class, an id, an attribute or a narrow tag; a state names nothing. */
+function namesSubject(selector: string): boolean {
+  const { tag, classes, states } = subjectOf(selector);
+  return (
+    classes.length > 0 ||
+    (tag !== null && NARROW_TAGS.has(tag)) ||
+    states.some((state) => /^[[#]/.test(state)) ||
+    alternatives(states).some((list) => list.every(namesSubject))
+  );
+}
+
 /**
- * Whether a selector hangs a subject without a tag, class or attribute on a `:has()` further out
+ * Whether a selector hangs a subject without a name of its own on a `:has()` further out
  * (`.a:has(> .b) > *`). The browser keeps one list of what a changed `:has()` may restyle, for
  * the whole page: such a subject puts everything on it, so every node added below any element
  * with a `:has()` rule restyles all of that element's content.
  */
 export function restylesEverything(selector: string): boolean {
   const parts = compounds(selector);
-  if (!parts.slice(0, -1).some((part) => part.includes(":has("))) return false;
-  const { tag, classes, states } = subjectOf(selector);
-  return (
-    tag === null &&
-    classes.length === 0 &&
-    states.every((state) => /^(::|:not\(|:(first|last|nth|only)-)/.test(state))
-  );
+  if (parts.slice(0, -1).some((part) => part.includes(":has(")) && !namesSubject(selector)) {
+    return true;
+  }
+  return parts.some((part) => alternatives(subjectOf(part).states).flat().some(restylesEverything));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,8 +1,9 @@
 @layer features {
   /*
-   * A panel's cell (PanelCard, SharedBoard) belongs to the card alone. Registered as not inherited,
-   * a new cell restyles the card; inherited, it restyled everything inside each panel that gives
-   * way while another one is dragged.
+   * A panel's cell (PanelCard, SharedBoard) belongs to the card alone. Registered as not
+   * inherited, a new cell restyles the card; inherited, it restyled everything inside each panel
+   * that gives way while another one is dragged. A registration holds for the whole page: an
+   * element that reads one of these names sets it itself (as the waterfall's spans do with --w).
    */
   @property --col {
     syntax: "*";
