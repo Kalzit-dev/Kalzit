@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Check, Finding, Severity } from "../support/audit";
+import type { NotOpenedState } from "../support/glitches";
+import type { Known, Seen } from "../support/layout-rules";
 import { appRoutes, matchesRoute } from "../support/routes";
 import { UNVISITED_ROUTES } from "./pages";
 
@@ -40,6 +42,25 @@ export interface VariantResult {
   pages: PageResult[];
 }
 
+/** A walk over the pages as someone else or under other server answers (answers.sweep.ts). */
+export interface WalkResult {
+  run: string;
+  started: number;
+  ended: number;
+  pages: PageResult[];
+}
+
+/** What a page guard wrote down in the sweep (`guardVerdict`, support/guard-pages.ts). */
+interface GuardFile {
+  guard: string;
+  run: string;
+  page: string;
+  language: string;
+  unexpected: Seen[];
+  fixed: Known[];
+  notOpened: NotOpenedState[];
+}
+
 const RANK: Record<Severity, number> = { broken: 0, off: 1, polish: 2 };
 const TITLE: Record<Severity, string> = {
   broken: "Broken",
@@ -60,15 +81,21 @@ interface Joined {
   seen: { variant: string; detail: string; shot?: string; rect?: Finding["rect"] }[];
 }
 
-function readResults(): VariantResult[] {
-  const dir = join(SWEEP_DIR, "results");
+/** Every JSON file of a folder of the sweep; none when the folder is not there. */
+function readFolder<T>(folder: string): T[] {
+  const dir = join(SWEEP_DIR, folder);
   if (!existsSync(dir)) {
     return [];
   }
   return readdirSync(dir)
     .filter((name) => name.endsWith(".json"))
-    .map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as VariantResult)
-    .sort((a, b) => variantName(a.variant).localeCompare(variantName(b.variant)));
+    .map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as T);
+}
+
+function readResults(): VariantResult[] {
+  return readFolder<VariantResult>("results").sort((a, b) =>
+    variantName(a.variant).localeCompare(variantName(b.variant)),
+  );
 }
 
 function join_(results: VariantResult[]): Joined[] {
@@ -380,4 +407,104 @@ export function writeReport(now: number): string {
   const open = findings.filter((f) => f.allowed === undefined);
   const count = (severity: Severity) => open.filter((f) => f.severity === severity).length;
   return `ui sweep: ${count("broken")} broken, ${count("off")} clearly off, ${count("polish")} polish, ${findings.length - open.length} allowed; ${join(SWEEP_DIR, "report.html")}`;
+}
+
+/** Lines joined over where they were seen: the text once, then its places. */
+function grouped(lines: readonly { text: string; at: string }[]): string[] {
+  const places = new Map<string, Set<string>>();
+  for (const { text, at } of lines) {
+    places.set(text, (places.get(text) ?? new Set<string>()).add(at));
+  }
+  return [...places].map(([text, at]) => {
+    const list = [...at];
+    const more = list.length > 6 ? `, and ${list.length - 6} more` : "";
+    return `- ${text.replace(/\s+/g, " ")} [${list.slice(0, 6).join(", ")}${more}]`;
+  });
+}
+
+/**
+ * The page guards and the walks in one Markdown text, with the sweep's own counts on top, and the
+ * parts that were asked for and brought nothing.
+ */
+export function sweepSummary(expected: {
+  variants: readonly string[];
+  guards: readonly string[];
+  walks: readonly string[];
+}): { markdown: string; missing: string[] } {
+  const results = readResults();
+  const guards = readFolder<GuardFile>("guards");
+  const walks = readFolder<WalkResult>("walks").sort((a, b) => a.run.localeCompare(b.run));
+  const has = {
+    variants: new Set(results.map((one) => variantName(one.variant))),
+    guards: new Set(guards.map((one) => `${one.guard}-${one.language}`)),
+    walks: new Set(walks.map((one) => one.run)),
+  };
+  const missing = (["variants", "guards", "walks"] as const).flatMap((part) =>
+    expected[part].filter((name) => !has[part].has(name)).map((name) => `${part}: ${name}`),
+  );
+  const open = join_(results).filter((one) => one.allowed === undefined);
+  const count = (severity: Severity) => open.filter((one) => one.severity === severity).length;
+  const lines = [
+    "# UI sweep: summary",
+    "",
+    `Pages: ${results.length} variants, ${count("broken")} broken, ${count("off")} clearly off, ${count("polish")} polish (report.html, report.md).`,
+    ...(missing.length === 0 ? [] : ["", `Missing: ${missing.join("; ")}.`]),
+    "",
+    "| Check | Broken | Clearly off | Polish |",
+    "| --- | ---: | ---: | ---: |",
+    ...[...new Set(open.map((one) => one.check))].sort().map((check) => {
+      const of = (severity: Severity) =>
+        open.filter((one) => one.check === check && one.severity === severity).length;
+      return `| ${check} | ${of("broken")} | ${of("off")} | ${of("polish")} |`;
+    }),
+    "",
+    "## Page guards",
+    "",
+    "| Guard | Pages | Not known | Known and gone | Not opened |",
+    "| --- | ---: | ---: | ---: | ---: |",
+  ];
+  for (const name of [...has.guards].sort()) {
+    const own = guards.filter((one) => `${one.guard}-${one.language}` === name);
+    const sum = (part: "unexpected" | "fixed" | "notOpened") =>
+      own.reduce((total, one) => total + one[part].length, 0);
+    lines.push(
+      `| ${name} | ${new Set(own.map((one) => one.page)).size} | ${sum("unexpected")} | ${sum("fixed")} | ${sum("notOpened")} |`,
+    );
+  }
+  const seen = guards.flatMap((one) =>
+    one.unexpected.map((found) => ({
+      text: `${one.guard} ${found.violation.rule}: \`${found.violation.element}\``,
+      at: `${one.page} ${one.language} ${found.width}`,
+    })),
+  );
+  if (seen.length > 0) {
+    lines.push("", "### Not known", "", ...grouped(seen));
+  }
+  const missed = guards.flatMap((one) =>
+    one.notOpened.map((item) => ({
+      text: `${item.what}: ${item.reason}`,
+      at: `${item.page} ${one.language} ${item.width}`,
+    })),
+  );
+  if (missed.length > 0) {
+    lines.push("", "### Not opened", "", ...grouped(missed));
+  }
+  lines.push("", "## Roles and answers", "");
+  for (const walk of walks) {
+    const found = walk.pages.flatMap((page) =>
+      page.findings
+        .filter((one) => one.allowed === undefined)
+        .map((one) => ({
+          text: `${one.severity} ${one.check}: ${one.kind} ${one.element === "" ? "" : `\`${one.element}\``}`,
+          at: page.page,
+        })),
+    );
+    lines.push(
+      `### ${walk.run}: ${walk.pages.length} pages, ${found.length} findings`,
+      "",
+      ...grouped(found),
+      "",
+    );
+  }
+  return { markdown: `${lines.join("\n")}\n`, missing };
 }

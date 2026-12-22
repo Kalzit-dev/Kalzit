@@ -9,7 +9,9 @@ import { defineConfig, devices } from "@playwright/test";
  * e2e/.output/ui-sweep (report.html, report.md, report.json, shots/). The same global setup as
  * the e2e tests starts the real binary.
  *
- * `KALZIT_SWEEP_PAGES` (a regular expression on page names) narrows a run to some pages,
+ * .github/workflows/ui-sweep.yml runs it on GitHub, by hand, with the page guards.
+ *
+ * `KALZIT_SWEEP_WIDTHS` ("360,1280") sets the widths, `KALZIT_SWEEP_PAGES` (a regular expression on page names) narrows a run to some pages,
  * `--grep "dark, de, 390"` to some variants.
  */
 export default defineConfig({
@@ -21,7 +23,14 @@ export default defineConfig({
   workers: Number(process.env.KALZIT_SWEEP_WORKERS ?? 4),
   timeout: 45 * 60_000,
   expect: { timeout: 10_000 },
-  reporter: [["list"]],
+  // The glitch sentinels' findings (support/glitches.ts) next to the sweep's report.
+  reporter: [
+    ["list"],
+    [
+      "./support/glitch-reporter.ts",
+      { outputDir: join(import.meta.dirname, ".output", "ui-sweep", "sentinels") },
+    ],
+  ],
   use: {
     ...devices["Desktop Chrome"],
     // The setup test reads English; each sweep run sets its own language.

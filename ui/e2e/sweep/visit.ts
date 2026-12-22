@@ -1,0 +1,48 @@
+import type { Page } from "@playwright/test";
+import type { Finding } from "../support/audit";
+
+/** What the sweep's walks (ui.sweep.ts, answers.sweep.ts) share on a page. */
+
+export const fileName = (name: string) => name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+
+/** Waits until the page stopped changing for a moment: data arrived, fonts are in. */
+export async function settle(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((done) => {
+      let timer = setTimeout(finish, 250);
+      const limit = setTimeout(finish, 3000);
+      const observer = new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(finish, 250);
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      function finish() {
+        clearTimeout(timer);
+        clearTimeout(limit);
+        observer.disconnect();
+        done();
+      }
+    });
+  });
+}
+
+/** A page that did not open or a check that did not run. */
+export const problem = (kind: string, error: unknown): Finding => ({
+  check: "open",
+  severity: "broken",
+  element: "",
+  label: "",
+  kind,
+  detail: (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "",
+});
+
+/** A line the page wrote to the console. */
+export const consoleFinding = (line: string): Finding => ({
+  check: "console",
+  severity: "off",
+  element: "",
+  label: "",
+  kind: line.replace(/https?:\/\/[^\s)]+/g, "<url>").slice(0, 160),
+  detail: line,
+});

@@ -10,9 +10,13 @@ import {
   type Finding,
   measure,
 } from "../support/audit";
+import { seriousViolations } from "../support/axe";
+import { PHONE_CONTEXT } from "../support/layout-rules";
 import { appRoutes, matchesRoute } from "../support/routes";
 import { test as base, expect, signInOwner } from "../support/test";
+import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
+import { ALLOWED_TEXTS } from "./allow-texts";
 import { type Extras, SWEEP_PAGES, type SweepPage, seedExtras, UNVISITED_ROUTES } from "./pages";
 import {
   type PageResult,
@@ -21,12 +25,14 @@ import {
   type VariantResult,
   variantName,
 } from "./report";
+import { consoleFinding, fileName, problem, settle } from "./visit";
 
 /**
  * The UI sweep (`npm run e2e:sweep`): every page in each theme, language and width, with the
- * checks of support/audit.ts. Findings go into the report (e2e/.output/ui-sweep), never into a
- * failed test; the checklist and the findings of the last pass are in
- * docs/quality/ui-pass-2026-11.md.
+ * checks of support/audit.ts, the text rules (support/text-rules.ts) and axe. Findings go into
+ * the report (e2e/.output/ui-sweep), never into a failed test; the checklist and the findings of
+ * the last pass are in docs/quality/ui-pass-2026-11.md. Roles and server answers are walked in
+ * answers.sweep.ts.
  */
 
 const test = base.extend<object, { extras: Extras }>({
@@ -38,53 +44,51 @@ const test = base.extend<object, { extras: Extras }>({
   ],
 });
 
+/** The height of the window at each width a run may ask for (KALZIT_SWEEP_WIDTHS). */
+const HEIGHTS: Readonly<Record<number, number>> = {
+  360: 780,
+  390: 844,
+  768: 1024,
+  1024: 768,
+  1280: 800,
+  1440: 900,
+  1920: 1080,
+  2560: 1440,
+  3440: 1440,
+};
+const WIDTHS = (process.env.KALZIT_SWEEP_WIDTHS ?? "1440,1024,390").split(",").map(Number);
+
 const VARIANTS: Variant[] = (["light", "dark"] as const).flatMap((theme) =>
   (["en", "de"] as const).flatMap((language) =>
-    [
-      { width: 1440, height: 900 },
-      { width: 1024, height: 768 },
-      { width: 390, height: 844 },
-    ].map((size) => ({ theme, language, ...size })),
+    WIDTHS.map((width) => {
+      const height = HEIGHTS[width];
+      if (height === undefined) {
+        throw new Error(`KALZIT_SWEEP_WIDTHS: ${width} is none of ${Object.keys(HEIGHTS).join()}`);
+      }
+      return { theme, language, width, height };
+    }),
   ),
 );
+/** Below this width the page opens as on a phone: touch, no hover, a mobile viewport. */
+const PHONE_BELOW = 768;
 
 const ONLY = new RegExp(process.env.KALZIT_SWEEP_PAGES ?? "", "i");
 const PAGES = SWEEP_PAGES.filter((page) => ONLY.test(page.name));
 /** The tallest screenshot; a longer page is cut there. */
 const MAX_SHOT_HEIGHT = 6000;
 
-const fileName = (name: string) => name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-
-/** Waits until the page stopped changing for a moment: data arrived, fonts are in. */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise<void>((done) => {
-      let timer = setTimeout(finish, 250);
-      const limit = setTimeout(finish, 3000);
-      const observer = new MutationObserver(() => {
-        clearTimeout(timer);
-        timer = setTimeout(finish, 250);
-      });
-      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-      function finish() {
-        clearTimeout(timer);
-        clearTimeout(limit);
-        observer.disconnect();
-        done();
-      }
-    });
-  });
+/** An axe rule the page breaks, as support/axe.ts writes it ("rule (impact): help", elements). */
+function axeFinding(text: string): Finding {
+  const [head = "", first = ""] = text.split("\n");
+  return {
+    check: "axe",
+    severity: head.includes("(critical)") ? "broken" : "off",
+    element: first.trim().split(": ")[0] ?? "",
+    label: "",
+    kind: head,
+    detail: text.replace(/\s+/g, " ").slice(0, 600),
+  };
 }
-
-const problem = (kind: string, error: unknown): Finding => ({
-  check: "open",
-  severity: "broken",
-  element: "",
-  label: "",
-  kind,
-  detail: (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "",
-});
 
 async function visit(
   context: BrowserContext,
@@ -106,6 +110,10 @@ async function visit(
     await settle(page);
     reached = true;
     findings.push(...(await auditLayout(page, sweepPage.name, ALLOWED)));
+    findings.push(
+      ...(await auditTexts(page, sweepPage.name, variant.language, ALLOWED_TEXTS)),
+      ...(await seriousViolations(page)).map(axeFinding),
+    );
   } catch (error) {
     findings.push(
       problem(reached ? "the checks did not run" : "the page did not reach its state", error),
@@ -144,9 +152,10 @@ async function visit(
 for (const variant of VARIANTS) {
   const locale = variant.language === "de" ? "de-DE" : "en-US";
   const viewport = { width: variant.width, height: variant.height };
+  const device = variant.width < PHONE_BELOW ? PHONE_CONTEXT : {};
 
   test.describe(`${variant.theme}, ${variant.language}, ${variant.width} px`, () => {
-    test.use({ colorScheme: variant.theme, locale, viewport });
+    test.use({ colorScheme: variant.theme, locale, viewport, ...device });
 
     test("every page", async ({ browser, context, page, world, extras, consoleGuard }) => {
       const started = Date.now();
@@ -167,6 +176,7 @@ for (const variant of VARIANTS) {
         viewport,
         colorScheme: variant.theme,
         reducedMotion: "reduce",
+        ...device,
       });
       const pages: PageResult[] = [];
       for (const sweepPage of PAGES) {
@@ -180,14 +190,7 @@ for (const variant of VARIANTS) {
         );
         // What the pages wrote to the console, with the page that wrote it.
         for (const line of await consoleGuard.drain()) {
-          result.findings.push({
-            check: "console",
-            severity: "off",
-            element: "",
-            label: "",
-            kind: line.replace(/https?:\/\/[^\s)]+/g, "<url>").slice(0, 160),
-            detail: line,
-          });
+          result.findings.push(consoleFinding(line));
         }
         pages.push(result);
       }

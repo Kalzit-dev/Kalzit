@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { fixGuardClock } from "./support/guard-clock";
+import { guardVerdict, signInGuard } from "./support/guard-pages";
 import { readGuardSeed } from "./support/guard-server";
 import { t } from "./support/i18n";
 import {
@@ -20,7 +21,8 @@ import {
   WIDTHS,
 } from "./support/layout-rules";
 import { MAIN_PAGES, type MainPage, openMainPage } from "./support/pages";
-import { expect, signInOwner, test } from "./support/test";
+import { SWEEP_MODE } from "./support/sweep-mode";
+import { expect, test } from "./support/test";
 
 /**
  * The layout relation rules (support/layout-rules.ts) on every main page, at 360, 390, 768, 900,
@@ -178,7 +180,7 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
   const tag = SMOKE.has(main.name) ? " @smoke" : "";
   test(`${main.name}: layout rules at ${widths.join(", ")} px${tag}`, async ({ page, world }) => {
     measuredCounts.clear();
-    await signInOwner(page, "en");
+    await signInGuard(page);
     const seen: Seen[] = [];
     const note = (width: number, where: string, found: Violation[]) => {
       seen.push(...found.map((violation) => ({ page: main.name, width, where, violation })));
@@ -191,7 +193,7 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
       width: WIDTHS[0],
       height: widths.includes(WIDTHS[0]) ? heightAt(WIDTHS[0]) : 900,
     });
-    await openMainPage(page, main, world, "en");
+    await openMainPage(page, main, world, SWEEP_MODE.language);
     for (const width of widths) {
       await page.setViewportSize({ width, height: heightAt(width) });
       await page.emulateMedia({ colorScheme: "light" });
@@ -221,7 +223,14 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
     });
     measuredCounts.clear();
     const result = ratchet(main.name, widths, seen, KNOWN);
-    expect(result.unexpected.length + result.fixed.length, ratchetMessage(result)).toBe(0);
+    guardVerdict({
+      guard: "layout-rules",
+      run: widths.join(" "),
+      page: main.name,
+      widths,
+      ...result,
+      message: ratchetMessage(result),
+    });
   });
 }
 
@@ -237,7 +246,7 @@ test("header rule: catches the actions wrapped under the title (the bug of #511)
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 900 });
-  await signInOwner(page, "en");
+  await signInGuard(page);
   await page.goto(`/admin/server/organizations/${ownOrgId}`);
   const actions = page.locator('[data-layout-part="actions"]');
   await expect(actions.locator('[aria-haspopup="menu"]')).toBeVisible();

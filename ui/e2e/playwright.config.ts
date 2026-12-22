@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { SWEEP_MODE } from "./support/sweep-mode";
 
 const CI = process.env.CI !== undefined && process.env.CI !== "";
 /**
@@ -91,7 +92,8 @@ export default defineConfig<{ sentinels: boolean }>({
       dependencies: ["setup"],
       testMatch: /\.spec\.ts$/,
       testIgnore: BUDGETS,
-      use: { ...devices["Desktop Chrome"] },
+      // English, but for the guard specs of the UI sweep in German (support/sweep-mode.ts).
+      use: { ...devices["Desktop Chrome"], locale: SWEEP_MODE.locale },
     },
     // The performance budgets run last and alone, so no other test shares the CPU with them, and
     // without the glitch sentinels, whose probe would change what the budgets measure.

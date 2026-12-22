@@ -19,7 +19,8 @@ export const CHECKS = [
   "focus",
   "state-frame",
 ] as const;
-export type Check = (typeof CHECKS)[number] | "console" | "open";
+/** The list's checks, and what the sweep adds: texts (text-rules.ts), axe, console, opening. */
+export type Check = (typeof CHECKS)[number] | "text" | "axe" | "console" | "open";
 
 /** broken: content lost or unusable; off: clearly wrong to the eye or a rule; polish: finish. */
 export type Severity = "broken" | "off" | "polish";

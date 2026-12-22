@@ -11,6 +11,7 @@ import {
   type Glitch,
   gatingFailures,
   isReadOnlyPost,
+  notOpenedMarkdown,
   type Probe,
   probeScript,
   routeOf,
@@ -43,6 +44,26 @@ describe("keys", () => {
     expect(stableText("Could not save Übersicht mizx3k9a2f: 3 errors")).toBe(
       "Could not save Übersicht #: # errors",
     );
+  });
+});
+
+describe("what a glitch walk did not open", () => {
+  it("names each thing once with its reason and widths", () => {
+    const one = { page: "home", what: "Filter", reason: "it took no\n click within 3 s" };
+    const lines = notOpenedMarkdown([
+      { ...one, width: 1280 },
+      { ...one, width: 360 },
+      { ...one, width: 360 },
+      { page: "account", what: "Menu", reason: "over the limit of 6 per page", width: 360 },
+    ]).split("\n");
+    expect(lines.filter((line) => line.startsWith("- "))).toEqual([
+      "- account: Menu: over the limit of 6 per page [360 px]",
+      "- home: Filter: it took no click within 3 s [360, 1280 px]",
+    ]);
+  });
+
+  it("says nothing when everything opened", () => {
+    expect(notOpenedMarkdown([])).toBe("");
   });
 });
 

@@ -583,6 +583,36 @@ export function summarize(
   };
 }
 
+/** A menu, dialog or state a glitch walk did not open (glitch-rules.spec.ts). */
+export interface NotOpenedState {
+  page: string;
+  width: number;
+  what: string;
+  reason: string;
+}
+
+/** The report's list of what was not opened, one line per page, thing and reason; empty for none. */
+export function notOpenedMarkdown(list: readonly NotOpenedState[]): string {
+  const widths = new Map<string, Set<number>>();
+  for (const one of list) {
+    const line = `- ${one.page}: ${one.what}: ${one.reason.replace(/\s+/g, " ").trim()}`;
+    widths.set(line, (widths.get(line) ?? new Set()).add(one.width));
+  }
+  if (widths.size === 0) {
+    return "";
+  }
+  return `${[
+    "## Not opened",
+    "",
+    "Menus, dialogs and states the glitch rules did not see, with the reason (report only).",
+    "",
+    ...[...widths]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([line, at]) => `${line} [${[...at].sort((a, b) => a - b).join(", ")} px]`),
+    "",
+  ].join("\n")}\n`;
+}
+
 /**
  * The probe, as the text of an init script: runs in every document before its scripts. Records
  * go to the runner through the binding as they happen and stay in `window.__kalzitGlitches`, from

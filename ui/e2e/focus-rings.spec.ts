@@ -7,7 +7,7 @@ import {
   RING_WIDTHS,
   type RingState,
 } from "./support/frame-rules";
-import { openSweepPage, readKnown, settle } from "./support/guard-pages";
+import { guardVerdict, openSweepPage, readKnown, settle } from "./support/guard-pages";
 import { ratchet, ratchetMessage, type Seen } from "./support/layout-rules";
 import { expect, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -155,9 +155,13 @@ for (const one of SWEEP_PAGES) {
     }
     test.info().annotations.push({ type: "rings measured", description: String(measured) });
     const result = ratchet(one.name, RING_WIDTHS, seen, KNOWN);
-    expect(
-      result.unexpected.length + result.fixed.length,
-      ratchetMessage(result, `e2e/${LIST}`),
-    ).toBe(0);
+    guardVerdict({
+      guard: "focus-rings",
+      run: "desktop",
+      page: one.name,
+      widths: RING_WIDTHS,
+      ...result,
+      message: ratchetMessage(result, `e2e/${LIST}`),
+    });
   });
 }

@@ -399,6 +399,8 @@ class Guard {
 const GLITCH_BINDING = "__kalzitGlitch";
 /** The attachment that carries a test's findings to the report (glitch-reporter.ts). */
 export const GLITCH_ATTACHMENT = "glitches";
+/** The attachment naming the menus, dialogs and states a glitch walk did not open. */
+export const NOT_OPENED_ATTACHMENT = "not-opened";
 /**
  * `KALZIT_E2E_SENTINELS=off` turns the sentinels off, to measure what they cost; a project turns
  * them off with `use: { sentinels: false }` (the timing budgets, whose numbers the probe would
