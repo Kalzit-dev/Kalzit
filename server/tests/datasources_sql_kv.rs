@@ -484,6 +484,22 @@ async fn oracle_comments_end_where_the_check_ends_them() {
     common::comments_end_alike(kalzit::datasources::sql::Engine::Oracle, "FROM dual", &columns);
 }
 
+/// The length of each string the statement check takes, as Oracle counts it, is the one the check
+/// reads.
+#[tokio::test]
+async fn oracle_strings_have_the_length_the_check_reads() {
+    let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
+    let (host, port, user, password, service) = parts(&url);
+    let target = format!("{host}:{port}/{service}");
+    let c = oracle_rs::Connection::connect(&target, &user, &password.unwrap_or_default()).await.unwrap();
+    for (sql, expected) in common::string_queries(kalzit::datasources::sql::Engine::Oracle, "LENGTH", "FROM dual") {
+        let answer = c.query(&sql, &[]).await.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
+        let numbers: Vec<Option<i64>> = (0..2).map(|at| answer.rows[0].get(at).and_then(|v| v.as_i64())).collect();
+        assert_eq!(numbers, [expected, Some(2)], "{sql:?}");
+    }
+    let _ = c.close().await;
+}
+
 /// Oracle: macros and variables as binds, exact numbers, the schema, refused writes and calls.
 #[tokio::test]
 async fn oracle_reads_in_read_only_transactions() {

@@ -1049,6 +1049,83 @@ macro_rules! assert_same_answers {
     };
 }
 
+/// The length of each string the statement check takes, as the server counts it, is the one the
+/// check reads.
+macro_rules! assert_same_lengths {
+    ($pool:expr, $engine:expr, $length:expr, $number:ty) => {
+        for (sql, expected) in common::string_queries($engine, $length, "") {
+            let row = sqlx::query(sqlx::AssertSqlSafe(sql.clone())).fetch_one($pool).await;
+            let row = row.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
+            if let Some(expected) = expected {
+                assert_eq!(i64::from(row.get::<$number, _>(0)), expected, "{sql:?}");
+            }
+            assert_eq!(i64::from(row.get::<$number, _>(1)), 2, "{sql:?}");
+        }
+    };
+}
+
+#[tokio::test]
+async fn strings_have_the_length_the_check_reads() {
+    use kalzit::datasources::sql::Engine;
+    use sqlx::Row;
+    if let Some(url) = env("KALZIT_TEST_MSSQL_URL") {
+        let mut client = mssql_client(&url).await;
+        for (sql, expected) in common::string_queries(Engine::MsSql, "LEN", "") {
+            let rows = client.simple_query(sql.clone()).await.unwrap().into_first_result().await;
+            let rows = rows.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
+            assert_eq!(rows[0].get::<i32, _>(0).map(i64::from), expected, "{sql:?}");
+            assert_eq!(rows[0].get::<i32, _>(1), Some(2), "{sql:?}");
+        }
+        // SQL Server has no such prefix: the word is a column and the string its name.
+        let mut stream = client.simple_query("SELECT X'1F' FROM (SELECT 1 AS X) AS q").await.unwrap();
+        let name = stream.columns().await.unwrap().unwrap()[0].name().to_string();
+        assert_eq!(name, "1F");
+        stream.into_results().await.unwrap();
+    }
+    if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
+        let pool = sqlx::PgPool::connect(&url).await.unwrap();
+        assert_same_lengths!(&pool, Engine::Postgres, "length", i32);
+        // A string goes on in the next line with the escapes of its first part; `$` belongs to names.
+        for (sql, expected) in [("SELECT length(E'a'\n'\\'b')", 3), ("SELECT a$$ FROM (SELECT 4 AS a$$) AS q", 4)] {
+            let (number,): (i32,) = sqlx::query_as(sql).fetch_one(&pool).await.unwrap();
+            assert_eq!(number, expected, "{sql:?}");
+        }
+    }
+    for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
+        let Some(url) = env(name) else { continue };
+        let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+        assert_same_lengths!(&pool, Engine::MySql, "CHAR_LENGTH", i64);
+    }
+    let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+    assert_same_lengths!(&pool, Engine::Sqlite, "length", i64);
+    if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
+        let (host, port, user, password, _) = parts(&url);
+        let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
+        for (sql, expected) in common::string_queries(Engine::ClickHouse, "lengthUTF8", "") {
+            let text = format!("{sql} FORMAT JSONCompact SETTINGS output_format_json_quote_64bit_integers = 0");
+            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, text).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
+            let row = &answer["data"][0];
+            assert!(expected.is_none() || row[0].as_i64() == expected, "{sql:?}: {answer}");
+            assert_eq!(row[1], json!(2), "{sql:?}: {answer}");
+        }
+    }
+    if let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") {
+        let (host, port, _, _, database) = parts(&url);
+        let base = format!("http://{host}:{port}/api/v3");
+        let line = "kalzit_lines n=1".to_string();
+        setup_request(Method::POST, &format!("{base}/write_lp?db={database}"), &[], line).await;
+        let json = [("content-type", "application/json".to_string())];
+        for (sql, expected) in common::string_queries(Engine::DataFusion, "character_length", "") {
+            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
+            assert!(expected.is_none() || answer[0]["a"].as_i64() == expected, "{sql:?}: {answer}");
+            assert_eq!(answer[0]["b"], json!(2), "{sql:?}: {answer}");
+        }
+    }
+}
+
 /// Where each server ends a `--` comment, compared with the statement check, and that a query
 /// without its comments has the same answer.
 #[tokio::test]

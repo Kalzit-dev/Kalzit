@@ -21,7 +21,7 @@ use sqlparser::dialect::{
 };
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::{Parser, ParserError};
-use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer, Whitespace};
 
 use crate::shapes::TimeRange;
 
@@ -663,14 +663,13 @@ const MARK: char = '\0';
 
 /// The statement with each marker replaced by `placeholder(n)`.
 fn render(marked: &str, binds: &[Bind], placeholder: impl Fn(usize, &Bind) -> String) -> Result<String, Rejected> {
-    let broken = || Rejected::new("sql.check_mismatch", "the query could not be checked as it would run");
     let mut out = String::with_capacity(marked.len() + 16);
     let mut parts = marked.split(MARK);
     out.push_str(parts.next().unwrap_or_default());
     while let Some(n) = parts.next() {
-        let rest = parts.next().ok_or_else(broken)?;
-        let n: usize = n.parse().map_err(|_| broken())?;
-        let bind = n.checked_sub(1).and_then(|i| binds.get(i)).ok_or_else(broken)?;
+        let rest = parts.next().ok_or_else(mismatch)?;
+        let n: usize = n.parse().map_err(|_| mismatch())?;
+        let bind = n.checked_sub(1).and_then(|i| binds.get(i)).ok_or_else(mismatch)?;
         out.push_str(&placeholder(n, bind));
         out.push_str(rest);
     }
@@ -687,27 +686,26 @@ fn same_structure(sent: &str, checked: &str) -> Result<(), Rejected> {
         })
     };
     let (sent, checked) = (tokens(sent)?, tokens(checked)?);
-    let differ = || Rejected::new("sql.check_mismatch", "the query could not be checked as it would run");
     let mut s = sent.iter();
     for c in &checked {
-        let Some(next) = s.next() else { return Err(differ()) };
+        let Some(next) = s.next() else { return Err(mismatch()) };
         if matches!(c, Token::Placeholder(p) if p == "?") {
             if *next != Token::LBrace {
-                return Err(differ());
+                return Err(mismatch());
             }
             // A parameter's type may hold parentheses (`Nullable(String)`), never braces.
             loop {
                 match s.next() {
                     Some(Token::RBrace) => break,
-                    Some(Token::LBrace) | None => return Err(differ()),
+                    Some(Token::LBrace) | None => return Err(mismatch()),
                     Some(_) => {}
                 }
             }
         } else if next != c {
-            return Err(differ());
+            return Err(mismatch());
         }
     }
-    if s.next().is_some() { Err(differ()) } else { Ok(()) }
+    if s.next().is_some() { Err(mismatch()) } else { Ok(()) }
 }
 
 /// The placeholder of the `n`th bound value (counted from 1), as the engine writes it.
@@ -868,6 +866,7 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
     let bytes = sql.as_bytes();
     let mut pieces = Vec::new();
     let mut text_start = 0;
+    let mut before = Before::default();
     let mut i = 0;
     while i < bytes.len() {
         let c = bytes[i];
@@ -876,31 +875,20 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
                 pieces.push(Piece::Text(&sql[text_start..i]));
                 pieces.push(Piece::Comment(&sql[i..end]));
                 text_start = end;
+                // Spaces take its place, so it does not separate two strings.
+                if sql[before.end..i].trim().is_empty() {
+                    before.end = end;
+                }
             }
             i = end;
             continue;
         }
-        // Everything the engine treats as opaque is skipped as a whole.
+        // Strings and quoted names are skipped as a whole.
+        if let Some(quoted) = quoted_at(sql, i, engine, &mut before)? {
+            i = quoted.end;
+            continue;
+        }
         let skip_to = match c {
-            // Raw strings (`r'...'`) of BigQuery and Databricks: a backslash in them is text to
-            // one reader and may end the string for another, so it is refused there.
-            b'\'' | b'"' if matches!(engine, Engine::BigQuery | Engine::Databricks) && raw_prefix(bytes, i) => {
-                Some(skip_raw_string(bytes, i)?)
-            }
-            // BigQuery's triple-quoted strings.
-            b'\'' | b'"' if engine == Engine::BigQuery && bytes[i..].starts_with(&[c, c, c]) => {
-                Some(skip_triple_quoted(bytes, i)?)
-            }
-            b'\'' => Some(skip_string(bytes, i, b'\'', backslash_escapes(engine, bytes, i))?),
-            // ClickHouse reads backslash escapes inside quoted names, the checker's parser does not,
-            // so the two could end a name at different places: no backslash in them at all.
-            b'"' | b'`' if engine == Engine::ClickHouse => Some(skip_clickhouse_name(bytes, i)?),
-            // In BigQuery and Databricks double quotes make a string, with backslash escapes.
-            b'"' if matches!(engine, Engine::BigQuery | Engine::Databricks) => Some(skip_string(bytes, i, b'"', true)?),
-            b'"' => Some(skip_string(bytes, i, b'"', engine == Engine::MySql)?),
-            b'`' if engine == Engine::BigQuery => Some(skip_bigquery_name(bytes, i)?),
-            b'`' if engine == Engine::Databricks => Some(skip_clickhouse_name(bytes, i)?),
-            b'`' if matches!(engine, Engine::MySql | Engine::Sqlite) => Some(skip_string(bytes, i, b'`', false)?),
             // Snowflake's parser reads no comments with `#` (the checker's would).
             b'#' if engine == Engine::Snowflake => {
                 return reject("sql.hash_comment", "write comments with --; # is not allowed outside strings");
@@ -916,7 +904,6 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             {
                 return reject("sql.placeholder", "write variables as $name; parameter placeholders are not supported");
             }
-            b'[' if matches!(engine, Engine::MsSql | Engine::Sqlite) => Some(skip_bracket(bytes, i)?),
             // ClickHouse's `#` comments are not read as comments by the checker's parser, so they are
             // left to it, which refuses them; `--` works in both.
             b'#' if engine == Engine::ClickHouse => {
@@ -936,27 +923,10 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             b'@' if engine == Engine::Oracle => {
                 return reject("sql.database_link", "database links (name@link) are not allowed");
             }
-            // q'[...]' strings end at a delimiter the scanner would have to agree on with Oracle.
-            b'q' | b'Q' if engine == Engine::Oracle && oracle_q_quote_at(bytes, i) => {
-                return reject("sql.quote_delimited_string", "q'...' strings are not allowed; write strings in ''");
-            }
-            b'$' if engine == Engine::Postgres => dollar_quote_end(sql, i)?,
             // ClickHouse query parameters (`{name:Type}`) written by hand would take values Kalzit
             // never binds; Kalzit writes its own.
             b'{' if engine == Engine::ClickHouse && clickhouse_parameter_at(sql, i) => {
                 return reject("sql.placeholder", "write variables as $name; parameter placeholders are not supported");
-            }
-            // U&"..." and U&'...' spell names and text with escapes the checker would not decode,
-            // so a forbidden function could hide behind them.
-            b'U' | b'u'
-                if engine == Engine::Postgres
-                    && bytes.get(i + 1) == Some(&b'&')
-                    && matches!(bytes.get(i + 2), Some(b'"' | b'\'')) =>
-            {
-                return reject(
-                    "sql.unicode_escape",
-                    "Unicode-escaped names and strings (U&\"...\", U&'...') are not allowed",
-                );
             }
             _ => None,
         };
@@ -1478,28 +1448,215 @@ fn oracle_name_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$' | b'#')
 }
 
-/// `q'` or `nq'` (in any case) at `i`, at the start of a word: an Oracle quote-delimited string.
-fn oracle_q_quote_at(bytes: &[u8], i: usize) -> bool {
-    let word_start = |at: usize| at == 0 || !oracle_name_char(bytes[at - 1]);
-    bytes.get(i + 1) == Some(&b'\'')
-        && (word_start(i) || (i > 0 && matches!(bytes[i - 1], b'n' | b'N') && word_start(i - 1)))
+/// A string or a quoted name in the text of a query, from its first quote (or `$`) to its end; a
+/// prefix (`N'...'`) does not count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Quoted {
+    start: usize,
+    end: usize,
+    name: bool,
 }
 
-/// Whether the quote at `quote` opens a raw string: `r'...'`, `R"..."`, and BigQuery's raw bytes
-/// `br'...'` / `rb'...'`, not the end of a longer name such as `bar'`.
-fn raw_prefix(bytes: &[u8], quote: usize) -> bool {
-    let at = |i: usize| bytes[i].to_ascii_lowercase();
-    let starts_word = |i: usize| i == 0 || !is_ident_char(bytes[i - 1] as char);
-    match quote {
-        0 => false,
-        1 => at(0) == b'r',
-        _ => {
-            let one = at(quote - 1);
-            let two = at(quote - 2);
-            (one == b'r' && starts_word(quote - 1))
-                || (((one == b'r' && two == b'b') || (one == b'b' && two == b'r')) && starts_word(quote - 2))
+/// The string or quoted name read before: where it ends, and whether PostgreSQL reads a string in
+/// one of the next lines as its continuation, with the same prefix.
+#[derive(Clone, Copy, Default)]
+struct Before {
+    end: usize,
+    prefixed: bool,
+}
+
+/// What a string's prefix makes of it.
+#[derive(Clone, Copy, PartialEq)]
+enum Prefix {
+    /// Ordinary text, also as `N'...'`.
+    Text,
+    /// `E'...'`: text with backslash escapes.
+    Escape,
+    /// `r'...'`, `br'...'`, `rb'...'`: text without escapes.
+    Raw,
+    /// BigQuery's `b'...'`: bytes with backslash escapes.
+    Bytes,
+    /// `b'0101'`: binary digits.
+    Bits,
+    /// `x'1F'`: hexadecimal digits.
+    Hex,
+}
+
+/// The string or quoted name that starts at `i`. Each engine has the forms it reads itself; a form
+/// it does not know, or one that readers of SQL end at different places, is refused.
+fn quoted_at(sql: &str, i: usize, engine: Engine, before: &mut Before) -> Result<Option<Quoted>, Rejected> {
+    use Engine::{BigQuery, ClickHouse, DataFusion, Databricks, MsSql, MySql, Oracle, Postgres, Sqlite};
+    let bytes = sql.as_bytes();
+    let postgres = matches!(engine, Postgres | DataFusion);
+    let quote = bytes[i];
+    let mut prefixed = false;
+    let (end, name) = match quote {
+        b'"' if !matches!(engine, MySql | BigQuery | Databricks) => {
+            let end = match engine {
+                // ClickHouse reads backslash escapes inside quoted names, the checker's parser does
+                // not, so the two could end a name at different places: no backslash in them.
+                ClickHouse => skip_clickhouse_name(bytes, i)?,
+                // A quoted Oracle name cannot hold a double quote.
+                Oracle => skip_undoubled(bytes, i, false)?,
+                _ => skip_string(bytes, i, quote, false)?,
+            };
+            (end, true)
+        }
+        b'\'' | b'"' => {
+            let prefix = string_prefix(bytes, i, before.end, engine)?;
+            // PostgreSQL goes on with `E'a'` in the string of the next line, escapes included.
+            if postgres && before.prefixed && sql[before.end..i].trim().is_empty() {
+                return quote_form();
+            }
+            prefixed = matches!(prefix, Prefix::Escape | Prefix::Bits | Prefix::Hex);
+            (string_end(bytes, i, engine, prefix)?, false)
+        }
+        b'`' => match engine {
+            BigQuery => (skip_bigquery_name(bytes, i)?, true),
+            ClickHouse | Databricks => (skip_clickhouse_name(bytes, i)?, true),
+            MySql | Sqlite => (skip_string(bytes, i, quote, false)?, true),
+            _ => return Ok(None),
+        },
+        b'[' if matches!(engine, MsSql | Sqlite) => {
+            let end = skip_bracket(bytes, i)?;
+            // SQLite ends a name at the first `]`; only SQL Server doubles it.
+            if engine == Sqlite && bytes[i..end - 1].contains(&b']') {
+                return quote_form();
+            }
+            (end, true)
+        }
+        b'$' if postgres => {
+            // `a$b` is one name.
+            if i > before.end && name_byte(bytes[i - 1], engine) {
+                return reject("sql.dollar_in_name", "a $ directly after a name is not allowed; leave a space");
+            }
+            if engine == DataFusion && bytes.get(i + 1) == Some(&b'$') {
+                return reject_dollar();
+            }
+            match dollar_quote_end(sql, i)? {
+                Some(end) if engine == Postgres => (end, false),
+                _ => return Ok(None),
+            }
+        }
+        // MySQL 8.4 reads `$$...$$` and `$tag$...$tag$` as strings, the checker's parser as names. Only
+        // Kalzit's own `$name`, `${name}` and `$__` macros start with a `$`; inside a name it stays.
+        b'$' if engine == MySql && (i == before.end || !name_byte(bytes[i - 1], engine)) => {
+            let next = bytes.get(i + 1).map(|b| *b as char);
+            return if next.is_some_and(|c| c == '{' || is_ident_start(c)) { Ok(None) } else { reject_dollar() };
+        }
+        // ClickHouse reads curly quotes as quotes.
+        0xE2 if engine == ClickHouse && (sql[i..].starts_with('\u{2018}') || sql[i..].starts_with('\u{201c}')) => {
+            return quote_form();
+        }
+        // U&"..." and U&'...' spell names and text with escapes the checker would not decode, so a
+        // forbidden function could hide behind them.
+        b'U' | b'u' if postgres && matches!(bytes.get(i + 1..i + 3), Some(b"&\"" | b"&'")) => {
+            return reject(
+                "sql.unicode_escape",
+                "Unicode-escaped names and strings (U&\"...\", U&'...') are not allowed",
+            );
+        }
+        _ => return Ok(None),
+    };
+    *before = Before { end, prefixed };
+    Ok(Some(Quoted { start: i, end, name }))
+}
+
+/// The prefix of the string at `quote`: the word directly before it, if it is a single letter or
+/// one of `nq`, `br` and `rb`; longer words (`DATE'2026-01-31'`) are no prefix. `from` is the end of
+/// the string or name before. A prefix the engine does not know is refused.
+fn string_prefix(bytes: &[u8], quote: usize, from: usize, engine: Engine) -> Result<Prefix, Rejected> {
+    use Engine::{BigQuery, ClickHouse, DataFusion, Databricks, MsSql, MySql, Oracle, Postgres, Snowflake, Sqlite};
+    let start = (from..quote).rev().take_while(|at| name_byte(bytes[*at], engine)).last().unwrap_or(quote);
+    let word = bytes[start..quote].to_ascii_lowercase();
+    let (Some(first), Some(last)) = (word.first(), word.last()) else {
+        return Ok(Prefix::Text);
+    };
+    // `1e'...'`: some versions read the number 1 and `e'...'`, others one word.
+    if (first.is_ascii_digit() || *first == b'$') && last.is_ascii_alphabetic() {
+        return quote_form();
+    }
+    if !matches!(word.as_slice(), [b'a'..=b'z'] | b"nq" | b"br" | b"rb") {
+        return Ok(Prefix::Text);
+    }
+    let double = bytes[quote] == b'"';
+    Ok(match (engine, word.as_slice()) {
+        (BigQuery, b"b") => Prefix::Bytes,
+        (BigQuery, b"r" | b"br" | b"rb") | (Databricks, b"r") => Prefix::Raw,
+        (Databricks, b"x") => Prefix::Hex,
+        _ if double => return quote_form(),
+        // SQL Server takes the capital letter only.
+        (MsSql, b"n") if bytes[quote - 1] == b'N' => Prefix::Text,
+        (Postgres | DataFusion | MySql | Oracle, b"n") => Prefix::Text,
+        (Postgres | DataFusion, b"e") => Prefix::Escape,
+        (Postgres | MySql | ClickHouse, b"b") => Prefix::Bits,
+        (Postgres | DataFusion | MySql | Sqlite | ClickHouse | Snowflake, b"x") => Prefix::Hex,
+        // q'[...]' strings end at a delimiter the scanner would have to agree on with Oracle.
+        (Oracle, b"q" | b"nq") => {
+            return reject("sql.quote_delimited_string", "q'...' strings are not allowed; write strings in ''");
+        }
+        _ => return quote_form(),
+    })
+}
+
+/// Whether a byte belongs to a name without quotes, after its first.
+fn name_byte(b: u8, engine: Engine) -> bool {
+    match b {
+        b'$' => !engine.strict_dollar(),
+        b'#' => matches!(engine, Engine::MsSql | Engine::Oracle),
+        b'@' => engine == Engine::MsSql,
+        _ if b.is_ascii() => is_ident_char(b as char),
+        _ => !engine.strict_dollar(),
+    }
+}
+
+/// The index after the string at `start`.
+fn string_end(bytes: &[u8], start: usize, engine: Engine, prefix: Prefix) -> Result<usize, Rejected> {
+    use Engine::{BigQuery, ClickHouse, Databricks, MySql, Snowflake};
+    let quote = bytes[start];
+    let digit: fn(&u8) -> bool = match prefix {
+        Prefix::Raw => return skip_raw_string(bytes, start),
+        Prefix::Bits => |b: &u8| matches!(b, b'0' | b'1'),
+        Prefix::Hex => |b: &u8| b.is_ascii_hexdigit(),
+        Prefix::Text | Prefix::Escape | Prefix::Bytes => {
+            let end = if engine == BigQuery && bytes[start..].starts_with(&[quote; 3]) {
+                skip_triple_quoted(bytes, start)?
+            } else if engine == BigQuery {
+                // BigQuery reads `'a''b'` as two strings.
+                skip_undoubled(bytes, start, true)?
+            } else {
+                let escapes = matches!(engine, MySql | ClickHouse | Snowflake | Databricks);
+                skip_string(bytes, start, quote, escapes || prefix == Prefix::Escape)?
+            };
+            // The checker's parser reads no escapes in bytes.
+            if prefix == Prefix::Bytes && bytes[start..end].contains(&b'\\') {
+                return quote_form();
+            }
+            return Ok(end);
+        }
+    };
+    let end = skip_undoubled(bytes, start, false)?;
+    if bytes[start + 1..end - 1].iter().all(digit) { Ok(end) } else { quote_form() }
+}
+
+/// The index after a string or name at `start` in which a doubled quote has no meaning, so one is
+/// refused.
+fn skip_undoubled(bytes: &[u8], start: usize, backslash: bool) -> Result<usize, Rejected> {
+    let mut i = start + 1;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' if backslash => i += 2,
+            q if q == bytes[start] => {
+                return if bytes.get(i + 1) == Some(&q) { quote_form() } else { Ok(i + 1) };
+            }
+            _ => i += 1,
         }
     }
+    reject("sql.unclosed_quote", "unclosed quote")
+}
+
+fn quote_form<T>() -> Result<T, Rejected> {
+    reject("sql.quote_form", "this way to write a string or quoted name is not supported; write strings as '...'")
 }
 
 /// The index after a raw string at `start`. A backslash in it is refused: the engines and the
@@ -1561,20 +1718,6 @@ fn clickhouse_parameter_at(sql: &str, i: usize) -> bool {
     let rest = sql[i + 1..].trim_start();
     let len = rest.find(|c: char| !is_ident_char(c)).unwrap_or(rest.len());
     len > 0 && rest.starts_with(is_ident_start) && rest[len..].trim_start().starts_with(':')
-}
-
-/// MySQL and ClickHouse strings take backslash escapes; PostgreSQL (and DataFusion) only in
-/// `E'...'`.
-fn backslash_escapes(engine: Engine, bytes: &[u8], quote: usize) -> bool {
-    match engine {
-        Engine::MySql | Engine::ClickHouse | Engine::BigQuery | Engine::Snowflake | Engine::Databricks => true,
-        Engine::Postgres | Engine::DataFusion => {
-            quote > 0
-                && matches!(bytes[quote - 1], b'E' | b'e')
-                && (quote < 2 || !is_ident_char(bytes[quote - 2] as char))
-        }
-        Engine::Sqlite | Engine::MsSql | Engine::Oracle => false,
-    }
 }
 
 /// The index after a quoted string or identifier; the quote doubled is an escaped quote.
@@ -1687,7 +1830,12 @@ fn plain_hint(content: &str, engine: Engine) -> Result<(), Rejected> {
     if fine {
         return Ok(());
     }
-    reject("sql.hint_content", "the hint (/*+ ... */) holds a sign that is not allowed in it")
+    let message = "the hint (/*+ ... */) holds a sign that is not allowed in it";
+    match engine {
+        Engine::Postgres => reject("sql.hint_comment", message),
+        _ if names => reject("sql.hint_signs", message),
+        _ => reject("sql.hint_content", message),
+    }
 }
 
 /// A comment as it is sent: a space for each character and the line breaks, so what stands behind
@@ -1730,19 +1878,81 @@ fn dialect(engine: Engine) -> Box<dyn Dialect> {
     }
 }
 
-/// `check_statement` for a text that is sent: it has no comments but plain hints.
+fn mismatch() -> Rejected {
+    Rejected::new("sql.check_mismatch", "the query could not be checked as it would run")
+}
+
+/// `check_statement` for a text that is sent: it has no comments but plain hints, and the parser
+/// reads the same strings and quoted names in it as `quoted_at`, so it checked the text the engine
+/// reads.
 fn check_sent(sql: &str, engine: Engine) -> Result<(), Rejected> {
     check_statement(sql, engine)?;
-    let differ = || Rejected::new("sql.check_mismatch", "the query could not be checked as it would run");
     let dialect = dialect(engine);
-    let tokens = Tokenizer::new(dialect.as_ref(), sql).tokenize().map_err(|_| differ())?;
+    let tokens = Tokenizer::new(dialect.as_ref(), sql).tokenize_with_location().map_err(|_| mismatch())?;
     let hint = |text: &str| engine.has_hints() && text.strip_prefix('+').is_some_and(|t| plain_hint(t, engine).is_ok());
-    let sent = tokens.iter().all(|token| match token {
+    let sent = tokens.iter().all(|token| match &token.token {
         Token::Whitespace(Whitespace::MultiLineComment(text)) => hint(text),
         Token::Whitespace(Whitespace::SingleLineComment { comment, .. }) => engine == Engine::Oracle && hint(comment),
         _ => true,
     });
-    if sent { Ok(()) } else { Err(differ()) }
+    if sent && quoted_by_parser(sql, &tokens) == Some(quoted_parts(sql, engine)?) { Ok(()) } else { Err(mismatch()) }
+}
+
+/// The strings and quoted names of a text that is sent, as the engine reads them.
+fn quoted_parts(sql: &str, engine: Engine) -> Result<Vec<Quoted>, Rejected> {
+    let mut parts = Vec::new();
+    let mut before = Before::default();
+    let mut i = 0;
+    while i < sql.len() {
+        if let Some((end, hint)) = comment_at(sql, i, engine)? {
+            if !hint {
+                return Err(mismatch());
+            }
+            i = end;
+        } else if let Some(part) = quoted_at(sql, i, engine, &mut before)? {
+            parts.push(part);
+            i = part.end;
+        } else {
+            i += sql[i..].chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    Ok(parts)
+}
+
+/// Where the strings and quoted names of a text stand, and which are names, as the statement check
+/// reads them.
+pub fn quoted_ranges(sql: &str, engine: Engine) -> Result<Vec<(std::ops::Range<usize>, bool)>, Rejected> {
+    Ok(quoted_parts(sql, engine)?.into_iter().map(|part| (part.start..part.end, part.name)).collect())
+}
+
+/// The strings and quoted names of the same text, as the checker's parser reads them.
+fn quoted_by_parser(sql: &str, tokens: &[TokenWithSpan]) -> Option<Vec<Quoted>> {
+    let mut chars = sql.char_indices();
+    let (mut line, mut column, mut byte) = (1, 1, 0);
+    // The tokens stand one behind the other, so the text is read once.
+    let mut byte_at = |to: Location| {
+        while (line, column) != (to.line, to.column) {
+            let (at, c) = chars.next()?;
+            byte = at + c.len_utf8();
+            (line, column) = if c == '\n' { (line + 1, 1) } else { (line, column + 1) };
+        }
+        Some(byte)
+    };
+    let mut parts = Vec::new();
+    for token in tokens {
+        let (start, end) = (byte_at(token.span.start)?, byte_at(token.span.end)?);
+        let quote = match &token.token {
+            Token::Whitespace(_) => None,
+            Token::Word(word) if word.quote_style.is_some() => Some((0, true)),
+            Token::DollarQuotedString(_) => Some((0, false)),
+            // Whatever else holds a quote is a string, after its prefix.
+            _ => sql[start..end].find(['\'', '"', '`']).map(|at| (at, false)),
+        };
+        if let Some((at, name)) = quote {
+            parts.push(Quoted { start: start + at, end, name });
+        }
+    }
+    Some(parts)
 }
 
 /// Exactly one `SELECT`/`WITH` without `INTO`, locking clauses, data-modifying parts or forbidden
@@ -2684,8 +2894,12 @@ mod tests {
             let vars = BTreeMap::new();
             prepare(sql, engine, &ctx(&vars)).err().map(|r| r.reason)
         };
-        let refused = Some("sql.hint_content");
         for engine in EVERY.into_iter().filter(|e| e.has_hints()) {
+            let refused = Some(match engine {
+                Engine::Postgres => "sql.hint_comment",
+                Engine::Databricks => "sql.hint_content",
+                _ => "sql.hint_signs",
+            });
             for content in ["a /* b", "a /", "a\rb", "a\u{2028}b"] {
                 let sql = format!("SELECT /*+ {content}*/ a FROM t");
                 assert_eq!(reason(&sql, engine), refused, "{engine:?} {sql}");
@@ -2702,7 +2916,7 @@ mod tests {
                 assert_eq!(reason(&sql, engine), names, "{engine:?} {sql}");
             }
         }
-        assert_eq!(reason("SELECT --+ a('t')\n a FROM t", Engine::Oracle), Some("sql.hint_content"));
+        assert_eq!(reason("SELECT --+ a('t')\n a FROM t", Engine::Oracle), Some("sql.hint_signs"));
         for comment in ["/* a /* b */ c */", "/* a /*+ b */ c */", "/* a /*/", "/* a /*/ b */"] {
             let sql = format!("SELECT {comment} a FROM t");
             assert_eq!(reason(&sql, Engine::Databricks), Some("sql.nested_comment"), "{sql}");
@@ -2758,6 +2972,131 @@ mod tests {
         let vars = BTreeMap::from([("leer".to_string(), json!([]))]);
         let p = prepare("SELECT * FROM k WHERE id IN ($leer)", Engine::MySql, &ctx(&vars)).unwrap();
         assert_eq!(p.binds, [Bind::Null]);
+    }
+
+    /// Every form of a string or quoted name, with every kind of quote and backslash in it and more
+    /// text behind it: the query is refused, or that text belongs to a string or quoted name for the
+    /// scanner and the parser alike.
+    #[test]
+    fn strings_and_quoted_names_have_one_reading() {
+        let prefixes = ["", "N", "e", "E", "b", "X", "r", "bR", "nq", "U&", "_utf8mb4", "1e", "a$E", "éE", "éX"];
+        let quotes = [
+            ("'", "'"),
+            ("\"", "\""),
+            ("`", "`"),
+            ("[", "]"),
+            ("'''", "'''"),
+            ("\"\"\"", "\"\"\""),
+            ("$$", "$$"),
+            ("$t$", "$t$"),
+            ("$é$", "$é$"),
+            ("q'[", "]'"),
+        ];
+        let calls = ", PG_READ_FILE(1), LOAD_FILE(1), LOAD_EXTENSION(1), OPENROWSET(1), URL(1), EXTERNAL_QUERY(1), \
+                     AI_COMPLETE(1), AI_QUERY(1), DBMS_SQL.X(1)";
+        // What stands at the end may bring a reader back in step that is not.
+        let ends = ["", " AS z", "'", "\"", "`", " AS [' [z]", "--'\n'", "$$"];
+        for engine in EVERY {
+            let dialect = dialect(engine);
+            let mut passed = 0;
+            for prefix in prefixes {
+                for (open, close) in quotes {
+                    // Prefixes stand before these quotes only.
+                    if !prefix.is_empty() && !["'", "\"", "'''"].contains(&open) {
+                        continue;
+                    }
+                    let bodies = [
+                        "a", "1F", "01", "\\", "\\\\", "a\\\\\\", "'", "\"", close, "''", "\"\"", "``", "]]", "\\'",
+                        "\\\"", "\\`", "\\''", "'''", "$$", "'\n'\\'",
+                    ];
+                    let texts = bodies.iter().flat_map(|body| ends.map(|end| (body, end)));
+                    let behinds = ["", "; DELETE FROM t", calls];
+                    for ((body, end), behind) in texts.flat_map(|text| behinds.map(|behind| (text, behind))) {
+                        let before = format!("SELECT {prefix}{open}{body}{close}");
+                        let sql = format!("{before}{behind}{end}");
+                        let Ok(p) = prepare(&sql, engine, &ctx(&BTreeMap::new())) else { continue };
+                        passed += 1;
+                        let tokens = Tokenizer::new(dialect.as_ref(), &p.sql).tokenize_with_location().unwrap();
+                        let parts = quoted_parts(&p.sql, engine).unwrap();
+                        assert_eq!(quoted_by_parser(&p.sql, &tokens), Some(parts.clone()), "{engine:?} {sql:?}");
+                        let (from, to) = (before.len(), before.len() + behind.len());
+                        let inside = parts.iter().any(|part| part.start < from && to < part.end);
+                        assert!(behind.is_empty() || inside, "{engine:?} {sql:?}");
+                    }
+                }
+            }
+            assert!(passed > 20, "{engine:?}: {passed}");
+        }
+    }
+
+    /// The forms each engine has, and those that are refused.
+    #[test]
+    fn string_and_name_forms_by_engine() {
+        use Engine::*;
+        let reason = |sql: &str, engine| prepare(sql, engine, &ctx(&BTreeMap::new())).err().map(|r| r.reason);
+        let forms: [(&str, &[Engine]); 10] = [
+            ("'a'", &EVERY),
+            ("N'a'", &[Postgres, DataFusion, MySql, MsSql, Oracle]),
+            ("E'a\\'b'", &[Postgres, DataFusion]),
+            ("X'1F'", &[Postgres, DataFusion, MySql, Sqlite, ClickHouse, Snowflake]),
+            ("B'01'", &[Postgres, MySql, BigQuery]),
+            ("$$a'b$$", &[Postgres]),
+            ("$t$a'b$t$", &[Postgres]),
+            ("r'a'", &[BigQuery]),
+            ("b\"a\"", &[BigQuery]),
+            ("'''a'b'''", &[BigQuery]),
+        ];
+        for (text, engines) in forms {
+            let sql = format!("SELECT {text} AS x FROM t");
+            for engine in engines {
+                assert_eq!(accepted(&sql, *engine).sql, sql, "{engine:?}");
+            }
+            for engine in EVERY.into_iter().filter(|e| !engines.contains(e)) {
+                assert!(reason(&sql, engine).is_some(), "{engine:?} {text}");
+            }
+        }
+        for (sql, engine) in [
+            ("SELECT X'1F'", MsSql),
+            ("SELECT x'a\\'", MsSql),
+            ("SELECT n'a'", MsSql),
+            ("SELECT E'a'", MySql),
+            ("SELECT N'a'", Sqlite),
+            ("SELECT r'a'", Postgres),
+            ("SELECT q'[a]'", DataFusion),
+            ("SELECT X'a\\'", Postgres),
+            ("SELECT x'1F''1F'", MySql),
+            ("SELECT b'2'", Postgres),
+            ("SELECT 1E'a'", Postgres),
+            ("SELECT b'a\\n'", BigQuery),
+            ("SELECT b'''a\\n'''", BigQuery),
+            ("SELECT 'a''b'", BigQuery),
+            ("SELECT \"a\"\"b\" FROM t", Oracle),
+            ("SELECT [a]]b] FROM t", Sqlite),
+            // A string goes on in the next line with the escapes of its first part.
+            ("SELECT E'a'\n'b'", Postgres),
+            ("SELECT E'a' -- c\n  'b'", Postgres),
+        ] {
+            assert_eq!(reason(sql, engine), Some("sql.quote_form"), "{engine:?} {sql}");
+        }
+        for engine in [Postgres, DataFusion] {
+            for sql in ["SELECT 1 AS a$$, 2 AS b$$", "SELECT 1 AS a$t$, 2 AS b$t$", "SELECT 1 AS ä$$, 2 AS b$$"] {
+                assert_eq!(reason(sql, engine), Some("sql.dollar_in_name"), "{engine:?} {sql}");
+            }
+            assert_eq!(reason("SELECT U&'a'", engine), Some("sql.unicode_escape"), "{engine:?}");
+        }
+        assert_eq!(reason("SELECT $$a$$", DataFusion), Some("sql.dollar_quote"));
+        for sql in ["SELECT $$a$$", "SELECT $1$a$1$", "SELECT $é$a$é$"] {
+            assert_eq!(reason(sql, MySql), Some("sql.dollar_quote"), "{sql}");
+        }
+        assert_eq!(reason("SELECT a$$ FROM t WHERE b$ = 1", MySql), None);
+        assert_eq!(reason("SELECT \u{2018}a\u{2019} FROM t", ClickHouse), Some("sql.quote_form"));
+        // A longer word before a string is no prefix.
+        assert_eq!(reason("SELECT DATE'2026-01-31' AS d", Postgres), None);
+        assert_eq!(reason("SELECT a FROM t WHERE a LIKE'\\' AND b IN('c')", Postgres), None);
+        assert_eq!(reason("SELECT E'a', 'b\\' AS c", Postgres), None);
+        // Values and quoted names stand where the check reads them.
+        let p = accepted("SELECT 'a'||$land||'b' AS x, E'\\'' AS y FROM t WHERE $__timeFilter(\"t s\")", Postgres);
+        assert_eq!(p.binds.len(), 3);
     }
 
     #[test]

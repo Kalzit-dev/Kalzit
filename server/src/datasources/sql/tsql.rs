@@ -177,6 +177,9 @@ pub(super) fn tokens(tokens: &[Token]) -> Check {
                     let plain = digits.bytes().all(|b| b.is_ascii_digit() || b == b'.');
                     only(plain && digits.matches('.').count() <= 1, money)?;
                 }
+                if let Token::HexStringLiteral(digits) = token {
+                    only(digits.bytes().all(|b| b.is_ascii_hexdigit()), format!("X'{digits}'"))?;
+                }
                 // A space keeps a number and a name apart.
                 if let Some(Token::Word(word)) = tokens.get(i + 1) {
                     return unknown(format!("{token}{word}"));

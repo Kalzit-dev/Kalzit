@@ -340,6 +340,75 @@ pub fn sent(engine: kalzit::datasources::sql::Engine, sql: &str) -> String {
     sent
 }
 
+/// Queries that ask the server for the length of a string in the ways to write one, as far as the
+/// statement check takes them, with the length by the check's reading: `None` where the string
+/// holds digits of bytes or bits. The second column is always 2. `length` is the server's function
+/// that counts characters.
+pub fn string_queries(
+    engine: kalzit::datasources::sql::Engine,
+    length: &str,
+    from: &str,
+) -> Vec<(String, Option<i64>)> {
+    use kalzit::datasources::sql::{Context, Engine, prepare, quoted_ranges};
+    let variables = std::collections::BTreeMap::new();
+    let mut queries = Vec::new();
+    for prefix in ["", "n", "N", "e", "E", "b", "B", "x", "X", "r", "R", "q", "_utf8mb4", "1e", "é"] {
+        for (open, close) in [("'", "'"), ("\"", "\""), ("$$", "$$"), ("$t$", "$t$"), ("'''", "'''"), ("'[", "]'")] {
+            for body in [
+                "a", "01", "1F", "ä€", "a\nb", "a]b", "a'b", "a\"b", "a''b", "''a", "a\"\"b", "a\\", "a\\\\", "a\\'b",
+                "a\\\"b", "a\\''b", "a\\\\''b", "a$b", "a$$b", "a'\n'b", "a' 'b", "a--b", "a/*b",
+            ] {
+                let sql = format!("SELECT {length}({prefix}{open}{body}{close}) AS a, {length}('bc') AS b {from}");
+                let context = Context {
+                    range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+                    interval_ms: 1_000,
+                    variables: &variables,
+                    identifiers: None,
+                    identifier_variables: None,
+                    filters: &[],
+                    column_types: None,
+                };
+                let Ok(sent) = prepare(&sql, engine, &context) else { continue };
+                assert_eq!(sent.sql, sql, "{engine:?}");
+                let strings = quoted_ranges(&sql, engine).unwrap();
+                // Two parts are the string and `'bc'`.
+                let [(at, name), _] = strings.as_slice() else { continue };
+                if *name {
+                    continue;
+                }
+                let before = sql[..at.start].chars().next_back().unwrap().to_ascii_lowercase();
+                let text = &sql[at.clone()];
+                let expected = if text.starts_with('$') {
+                    let tag = text[1..].find('$').unwrap() + 2;
+                    Some(text[tag..text.len() - tag].chars().count())
+                } else if before == 'b' || before == 'x' {
+                    // DataFusion takes the length of text only.
+                    if engine == Engine::DataFusion {
+                        continue;
+                    }
+                    None
+                } else {
+                    let escapes = matches!(engine, Engine::MySql | Engine::ClickHouse) || before == 'e';
+                    let quote = text.chars().next().unwrap();
+                    let mut inner = text[1..text.len() - 1].chars();
+                    let mut count = 0;
+                    while let Some(c) = inner.next() {
+                        if c == quote || (c == '\\' && escapes) {
+                            inner.next();
+                        }
+                        count += 1;
+                    }
+                    Some(count)
+                };
+                queries.push((sql, expected.map(|n| n as i64)));
+            }
+        }
+    }
+    println!("{engine:?}: {} strings", queries.len());
+    assert!(queries.len() > 12, "{engine:?}: {queries:?}");
+    queries
+}
+
 /// The statement check ends a comment where the server does, or refuses the query. `columns` has
 /// the number of columns the server answered to each of `line_end_queries`.
 pub fn comments_end_alike(engine: kalzit::datasources::sql::Engine, from: &str, columns: &[usize]) {

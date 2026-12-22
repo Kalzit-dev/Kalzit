@@ -1071,7 +1071,14 @@ sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
 hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their place and line breaks
 stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
-the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks. MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
+the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks.
+Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
+(PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, InfluxDB 3), `E'...'` (PostgreSQL, InfluxDB 3),
+`X'1F'` with hexadecimal digits (all but SQL Server, Oracle and BigQuery), `B'01'` with binary digits
+(PostgreSQL, MySQL/MariaDB, ClickHouse), BigQuery's `b'...'` without a backslash, and `r'...'`
+(BigQuery, Databricks). `$$...$$` and `$tag$...$tag$` are PostgreSQL's only. Another form, a string
+that goes on in the next line after `E'...'`, a doubled quote on BigQuery (`'a''b'`) and `]]` in a
+SQLite name are refused (`sql.quote_form`). MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
 server. PostgreSQL and MySQL/MariaDB run in a read-only transaction; SQLite opens the file
 read-only; every transaction is rolled back. PostgreSQL queries run with
 `standard_conforming_strings = on`; MySQL/MariaDB sessions run with `sql_mode =
@@ -3278,10 +3285,13 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.not_tsql` | `name` | a clause, operator or value SQL Server does not have in a `SELECT` (such as `LIMIT`) |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
-| `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
+| `sql.unicode_escape` | | PostgreSQL, InfluxDB 3: `U&"..."`, `U&'...'` |
+| `sql.quote_form` | | a string or quoted name in a form the engine does not have or Kalzit does not read (see [SQL kinds](#sql-kinds-sql-)) |
 | `sql.dash_comment_space` | | MySQL `--` followed by a non-ASCII space |
 | `sql.line_end` | | a carriage return without a line feed outside strings, quoted names and block comments; another line-end character in a comment that goes to the end of its line (`--`, `#` on MySQL and BigQuery, `//` on Snowflake); or on Databricks a `--` comment that ends in a backslash |
-| `sql.hint_content` | | a hint (`/*+ ... */`, Oracle also `--+`) with a sign it may not hold. Databricks: letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace; MySQL/MariaDB and Oracle: also `@`, `$` and `#`; PostgreSQL: anything but another `/*` and line-end characters other than an ordinary line break |
+| `sql.hint_content` | | Databricks: a hint (`/*+ ... */`) with a sign other than letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace |
+| `sql.hint_signs` | | MySQL/MariaDB, Oracle (also `--+`): the same, where `@`, `$` and `#` are allowed too |
+| `sql.hint_comment` | | PostgreSQL: a hint with another `/*`, a `/` at its end or line-end characters other than an ordinary line break |
 | `sql.nested_comment` | | Databricks: another `/*` inside a comment |
 | `sql.placeholder` | | hand-written `$1`, `?`, `@P1`, `:name` |
 | `sql.parse_error` | `detail` | the statement cannot be parsed for the check |
@@ -3323,15 +3333,15 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.nul_character` | | the query contains a NUL character |
 | `sql.identifier_backslash` | | ClickHouse, BigQuery, Databricks: a backslash inside a quoted name, which the engine would read as an escape |
 | `sql.hash_comment` | | ClickHouse, Snowflake: `#` outside strings; write comments with `--` |
-| `sql.dollar_in_name` | | ClickHouse, BigQuery, Snowflake, Databricks: `$` directly after a name character (`a$b`, Snowflake's `SYSTEM$...` functions) |
-| `sql.dollar_quote` | | ClickHouse, BigQuery, Snowflake, Databricks: a `$` other than in `$name`, `${name}` and `$__` macros, such as here-doc and dollar-quoted strings (`$$...$$`, `$tag$...$tag$`) or Snowflake's `$1` |
+| `sql.dollar_in_name` | | PostgreSQL, InfluxDB 3, ClickHouse, BigQuery, Snowflake, Databricks: `$` directly after a name character (`a$b`, Snowflake's `SYSTEM$...` functions) |
+| `sql.dollar_quote` | | ClickHouse, BigQuery, Snowflake, Databricks: a `$` other than in `$name`, `${name}` and `$__` macros, such as here-doc and dollar-quoted strings (`$$...$$`, `$tag$...$tag$`) or Snowflake's `$1`; InfluxDB 3: `$$`; MySQL/MariaDB: the same at the start of a word (`$$...$$`) |
 | `sql.identifier_characters` | `name` | an identifier variable's value with a NUL; in ClickHouse with a backtick, double quote or backslash; in BigQuery with a backtick or backslash; in Databricks with a backslash |
 | `sql.raw_string` | | BigQuery, Databricks: a raw string (`r'...'`) with a backslash, or a raw triple-quoted string |
 | `sql.stage_reference` | | Snowflake: a stage (`@name`), which reads files |
 | `sql.path_table` | `name` | Databricks: a table named by a file format and path (``parquet.`/data` ``), which reads files |
 | `bigquery.not_select` | `type` | BigQuery's dry run reads the statement as `type` (such as `SCRIPT` or `INSERT`), not `SELECT` |
 | `bigquery.bytes_limit` | `bytes`, `limit` (from the dry run), or `detail` (from BigQuery) | the query would read more bytes than the source's `maximumBytesBilled` |
-| `sql.check_mismatch` | | ClickHouse: the checked statement and the statement to send do not match |
+| `sql.check_mismatch` | | the statement could not be checked as the engine would read it: its comments, strings or quoted names are read differently by the check (ClickHouse also: the checked statement and the statement to send do not match) |
 | `sql.database_link` | | Oracle: a database link (`table@link`) |
 | `sql.quote_delimited_string` | | Oracle: a `q'...'` string |
 | `graphite.empty` | | the target is empty |
