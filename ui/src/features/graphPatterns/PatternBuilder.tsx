@@ -506,9 +506,7 @@ export function PatternBuilder({
             <h3 className="pattern-schema__caption" id={`${id}-query`}>
               {t("graphPatterns.query.title")}
             </h3>
-            <FieldHint>
-              {t("graphPatterns.query.follows", { language: languageName })}
-            </FieldHint>
+            <FieldHint>{t("graphPatterns.query.follows", { language: languageName })}</FieldHint>
             <Button
               variant="ghost"
               size="small"
