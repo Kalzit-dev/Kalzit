@@ -33,8 +33,9 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
 | Total | 214 | 186 | 23 | 4 | 17 | 76 | 102 |
 
-The counts are from the day of the list; six rows of 0.9.0 were settled in 0.8.9 since (TR-3, TR-4,
-TR-6, 752-7, 754-R1, 754-R2). One row is an owner question (TG-6) and has no release. One row may stand for several ids or many
+The counts are from the day of the list. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
+TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
+FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither. One row is an owner question (TG-6) and has no release. One row may stand for several ids or many
 places (the known lists). No open exploitable security hole was found in these sources; this was no
 security review.
 
@@ -187,7 +188,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | 754-5 | review of #754 | "changed by X, 9:30" does not say it is today | low | S | yes | 0.9.0 |
 | 754-10 | same | Audit sizes and durations ignore the regional number format | low | S | yes | 0.9.0 |
 | 753-2 | review of #753 | End-aligned time picker lacks the fallback placement (accepted then) | low | S | no | 0.9.0 |
-| 748-N2 | review of #748 | Collapsed tab row margin still applies in `reports.css` | low | S | yes | 0.9.0 |
+| 748-N2 | review of #748 | Collapsed tab row margin still applies in `reports.css` | low | S | yes | 0.8.9 (#753) |
 | 754-R1 | review of #754 | A doc comment sits above the wrong function | low | S | yes | 0.8.9 (#767) |
 | A10 | review of #513 | Organisation tab keys are listed twice | low | S | yes | 0.9.0 |
 | 744-F5 | review of #744 | Plugin tables stack on their own instead of the kit `Table` | low | M | yes | 0.9.1 (kit) |
@@ -200,6 +201,11 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | RG-18 | rights/audit | Team member lists can offer actions the server refuses | low | S | yes | 0.9.0 |
 | RG-41 | same | The members list has no search | low | S | yes | 0.9.0 |
 | RG-45 | same | Refusal screens do not link to "Why not?" | low | S | no | 0.9.0 |
+| FR-44 | ui/final-run-089 (SW-3) | Safari shows no PDF in the report preview, only a note above the frame: serve the PDF from an address of its own | medium | M | yes | 0.9.0 |
+| FR-47 | ui/final-run-089 | A failed panel's opened error details lie over the panel's own error text | medium | S | yes | 0.9.0 |
+| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder) | low | S | no | 0.9.0 |
+| FR-92 | same | A saved exploration that takes over a second to replay still moves the graph when it reopens | low | S | yes | 0.9.0 |
+| FR-97 | same | No German picture of the plugin page's tab row between 768 and 960 px, where it may wrap: add pictures, and a fix if it wraps badly | low | S | no | 0.9.0 |
 
 ## Server and data sources
 
