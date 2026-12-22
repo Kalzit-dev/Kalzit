@@ -1440,15 +1440,13 @@ function SourceMenu({
         variant="entry"
         data-entry=""
         aria-pressed={pressed}
+        detail={t("graphCanvas.time.entryCount", {
+          count: number.format(e.withValue),
+          total: number.format(e.inScope),
+        })}
         onClick={() => onPick(source)}
       >
-        <span className="graph-filterbar__entry-name">{filterName(t, e)}</span>
-        <span className="graph-filterbar__entry-kind">
-          {t("graphCanvas.time.entryCount", {
-            count: number.format(e.withValue),
-            total: number.format(e.inScope),
-          })}
-        </span>
+        {filterName(t, e)}
       </Button>
     );
   };
@@ -1482,7 +1480,7 @@ function SourceMenu({
               aria-pressed={sourceKey(life) === activeKey}
               onClick={() => onPick(life)}
             >
-              <span className="graph-filterbar__entry-name">{sourceName(t, life)}</span>
+              {sourceName(t, life)}
             </Button>
           ))}
           {own === null ? (
@@ -1490,15 +1488,13 @@ function SourceMenu({
               variant="entry"
               data-entry=""
               disabled={targets.length === 0}
+              detail={t("graphCanvas.time.ownLifeHint")}
               onClick={() => {
                 const first = targets[0];
                 if (first !== undefined) setOwn({ target: first, start: "", end: "" });
               }}
             >
-              <span className="graph-filterbar__entry-name">{t("graphCanvas.time.ownLife")}</span>
-              <span className="graph-filterbar__entry-kind">
-                {t("graphCanvas.time.ownLifeHint")}
-              </span>
+              {t("graphCanvas.time.ownLife")}
             </Button>
           ) : (
             <OwnLifetime
@@ -1513,9 +1509,13 @@ function SourceMenu({
         </section>
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.readAs")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.readAs")}</h3>
-          <Button variant="entry" data-entry="" onClick={onReadAs}>
-            <span className="graph-filterbar__entry-name">{t("graphCanvas.time.readAs")}</span>
-            <span className="graph-filterbar__entry-kind">{t("graphCanvas.time.readAsHint")}</span>
+          <Button
+            variant="entry"
+            data-entry=""
+            detail={t("graphCanvas.time.readAsHint")}
+            onClick={onReadAs}
+          >
+            {t("graphCanvas.time.readAs")}
           </Button>
         </section>
         {bar.sources.length > 1 ? (
@@ -1563,11 +1563,9 @@ function SourceMenu({
               aria-pressed={bar.step === step}
               onClick={() => onStep(step)}
             >
-              <span className="graph-filterbar__entry-name">
-                {step === "auto"
-                  ? t("graphCanvas.time.unitAuto", { unit: t(`graphCanvas.time.unit.${unit}`) })
-                  : t(`graphCanvas.time.unit.${step}`)}
-              </span>
+              {step === "auto"
+                ? t("graphCanvas.time.unitAuto", { unit: t(`graphCanvas.time.unit.${unit}`) })
+                : t(`graphCanvas.time.unit.${step}`)}
             </Button>
           ))}
           <p className="graph-filterbar__note">{t("graphCanvas.time.stepNote")}</p>

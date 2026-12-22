@@ -60,7 +60,7 @@ describe("the kit gallery", () => {
     ).toEqual([]);
   });
 
-  it("has a section for every group the visual comparison takes", async () => {
+  it("has a section for every group the visual comparison takes, and no other", async () => {
     const root = createRootRoute({ component: Gallery });
     const router = createRouter({
       routeTree: root,
@@ -71,6 +71,9 @@ describe("the kit gallery", () => {
     for (const group of GROUPS) {
       expect(container.querySelector(`#kit-${group}`)).not.toBeNull();
     }
+    // A group missing from GROUPS (e2e/visual/kitGallery.ts) would never be pictured.
+    const drawn = [...container.querySelectorAll(".kit-gallery__group")].map((group) => group.id);
+    expect(drawn.sort()).toEqual(GROUPS.map((group) => `kit-${group}`).sort());
   });
 
   it("has the same keys, none empty, no formal address", () => {

@@ -126,7 +126,8 @@
   }
 
   /* An item with content of its own has no slot for the check: chosen, it is tinted as well. */
-  .menu__item--own[aria-checked="true"] {
+  .menu__item--own[aria-checked="true"],
+  .menu__item--own[aria-checked="true"][aria-disabled="true"]:hover {
     background: var(--bg-hover);
   }
 
@@ -176,5 +177,17 @@
    */
   .menu--inline {
     position: static;
+  }
+
+  /*
+   * The tint of a chosen item without a check slot is gone with forced colors: a frame says so
+   * instead, taken out of the padding, so the item keeps its size.
+   */
+  @media (forced-colors: active) {
+    .menu__item--own[aria-checked="true"] {
+      padding: calc(var(--space-1) - var(--border-width))
+        calc(var(--space-2) - var(--border-width));
+      border: var(--border-width) solid CanvasText;
+    }
   }
 }

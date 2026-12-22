@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import { CutText } from "./CutText";
 import { Icon, type IconName } from "./Icon";
 
 /**
@@ -12,8 +13,8 @@ import { Icon, type IconName } from "./Icon";
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
  * - `entry`: one entry of a list in a popover (a property to filter by, a time source): as wide as
- *   the list, its name at the start and a quieter fact at the end; chosen (`aria-pressed`) it has a
- *   quiet fill and a stronger weight.
+ *   the list, its name at the start, cut with an ellipsis where it is too long, and a quieter
+ *   fact at the end (`detail`); chosen (`aria-pressed`) it has a quiet fill.
  */
 export type ButtonVariant =
   | "primary"
@@ -76,14 +77,25 @@ function Content({
   iconEnd,
   playIcon = false,
   children,
+  detail,
   loading,
-}: ContentProps & { loading: boolean }) {
+  entry = false,
+}: ContentProps & { detail?: ReactNode; loading: boolean; entry?: boolean }) {
   // While busy the leading icon turns into the refresh icon, which spins (components.css).
   const lead = loading ? "refresh" : icon;
   return (
     <>
       {lead === undefined ? null : <Icon name={lead} play={playIcon && !loading} />}
-      {children}
+      {!entry ? (
+        children
+      ) : typeof children === "string" ? (
+        <CutText className="button__name" text={children} />
+      ) : (
+        <span className="button__name">{children}</span>
+      )}
+      {detail === undefined || detail === null ? null : (
+        <span className="button__detail">{detail}</span>
+      )}
       {iconEnd === undefined ? null : <Icon name={iconEnd} />}
     </>
   );
@@ -98,6 +110,8 @@ export interface ButtonProps
    * nothing until it is done. The leading icon spins in the meantime.
    */
   loading?: boolean | undefined;
+  /** A quieter fact after the text, never cut: how many, which range (the `entry` variant). */
+  detail?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -114,6 +128,7 @@ export function Button({
   iconEnd,
   playIcon,
   loading = false,
+  detail,
   children,
   type = "button",
   onClick,
@@ -126,7 +141,7 @@ export function Button({
       type={type}
       className={buttonClass({ variant, size, block, className })}
       // The label stays on one line and inside the button (e2e/support/layout-rules.ts). An entry
-      // holds parts of its own, and the place decides how a long name is cut.
+      // cuts a long name itself, whole in the name's title.
       data-layout={variant === "entry" ? undefined : "one-line"}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
@@ -139,7 +154,14 @@ export function Button({
         onClick?.(event);
       }}
     >
-      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} loading={loading}>
+      <Content
+        icon={icon}
+        iconEnd={iconEnd}
+        playIcon={playIcon}
+        detail={detail}
+        loading={loading}
+        entry={variant === "entry"}
+      >
         {children}
       </Content>
     </button>

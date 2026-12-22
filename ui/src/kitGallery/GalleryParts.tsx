@@ -353,18 +353,19 @@ export function Entries() {
   const g = useGalleryText();
   return (
     <Group id="kit-entries" title={g("kitGallery.listEntries")}>
-      <Case name="Button: entry, chosen, disabled">
-        <div className="kit-gallery__fill">
-          <Button variant="entry" block>
-            <span>{g("kitGallery.production")}</span>
-            <span>3</span>
+      <Case name="Button: entry, chosen, long name, disabled">
+        <div className="kit-gallery__menu-room">
+          <Button variant="entry" block detail="3">
+            {g("kitGallery.production")}
           </Button>
-          <Button variant="entry" block aria-pressed>
-            <span>{g("kitGallery.staging")}</span>
-            <span>12</span>
+          <Button variant="entry" block detail="12" aria-pressed>
+            {g("kitGallery.staging")}
           </Button>
-          <Button variant="entry" block disabled>
-            <span>{g("kitGallery.archived")}</span>
+          <Button variant="entry" block detail="1.204">
+            {g("kitGallery.aLongNameThat")}
+          </Button>
+          <Button variant="entry" block detail="0" disabled>
+            {g("kitGallery.archived")}
           </Button>
         </div>
       </Case>

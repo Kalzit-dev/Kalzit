@@ -605,11 +605,14 @@ function AddFilter({
           <section key={key} className="graph-filterbar__group" aria-label={group.title}>
             <h3 className="graph-filterbar__group-title">{group.title}</h3>
             {group.entries.map((entry) => (
-              <Button key={entry.key} variant="entry" data-entry="" onClick={() => onPick(entry)}>
-                <span className="graph-filterbar__entry-name">
-                  {propertyName(t, entry.property)}
-                </span>
-                <span className="graph-filterbar__entry-kind">{entryText(t, format, entry)}</span>
+              <Button
+                key={entry.key}
+                variant="entry"
+                data-entry=""
+                detail={entryText(t, format, entry)}
+                onClick={() => onPick(entry)}
+              >
+                {propertyName(t, entry.property)}
               </Button>
             ))}
           </section>
@@ -661,7 +664,7 @@ function FilterCard(props: CardProps) {
     <div className="graph-filterbar__card">
       <p className="graph-filterbar__card-head">
         <span className="graph-filterbar__card-name">{filterName(t, filter)}</span>
-        <span className="graph-filterbar__entry-kind">{kindWord}</span>
+        <span className="graph-filterbar__card-kind">{kindWord}</span>
       </p>
       {missing ? (
         <p className="graph-filterbar__note">

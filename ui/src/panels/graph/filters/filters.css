@@ -173,8 +173,7 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* An entry's parts (the kit's Button entry): the name is cut, the fact after it stays whole. */
-  .graph-filterbar__entry-name,
+  /* A filter's name over its editor is cut, the kind after it stays whole. */
   .graph-filterbar__card-name {
     overflow: hidden;
     font-weight: var(--font-weight-medium);
@@ -182,7 +181,7 @@
     white-space: nowrap;
   }
 
-  .graph-filterbar__entry-kind {
+  .graph-filterbar__card-kind {
     flex: none;
     color: var(--text-muted);
     font-size: var(--font-size-xs);

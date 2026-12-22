@@ -287,14 +287,15 @@ function ImageDialog({
     >
       <div className="graph-export__form">
         <Field readOnlyValue label={t("analysis.export.format")}>
-          <SegmentedControl
-            className="graph-export__segmented"
-            size="small"
-            label={t("analysis.export.format")}
-            value={format}
-            options={IMAGE_FORMATS.map((f) => ({ value: f, label: t(`graph.export.${f}`) }))}
-            onChange={setFormat}
-          />
+          <div className="graph-export__choice">
+            <SegmentedControl
+              size="small"
+              label={t("analysis.export.format")}
+              value={format}
+              options={IMAGE_FORMATS.map((f) => ({ value: f, label: t(`graph.export.${f}`) }))}
+              onChange={setFormat}
+            />
+          </div>
         </Field>
         <fieldset className="radio-group">
           <legend className="field__label">{t("graph.export.scope")}</legend>
@@ -316,17 +317,18 @@ function ImageDialog({
           ))}
         </fieldset>
         <Field readOnlyValue label={t("graph.export.background")}>
-          <SegmentedControl
-            className="graph-export__segmented"
-            size="small"
-            label={t("graph.export.background")}
-            value={background}
-            options={BACKGROUNDS.map((b) => ({
-              value: b,
-              label: t(`graph.export.background.${b}`),
-            }))}
-            onChange={setBackground}
-          />
+          <div className="graph-export__choice">
+            <SegmentedControl
+              size="small"
+              label={t("graph.export.background")}
+              value={background}
+              options={BACKGROUNDS.map((b) => ({
+                value: b,
+                label: t(`graph.export.background.${b}`),
+              }))}
+              onChange={setBackground}
+            />
+          </div>
         </Field>
         {format === "pdf" ? (
           <fieldset className="radio-group">

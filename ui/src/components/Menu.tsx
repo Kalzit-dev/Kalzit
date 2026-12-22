@@ -103,14 +103,20 @@ export function MenuItemContent({
   );
 }
 
-export interface MenuItemProps extends Omit<MenuItemContentProps, "checked" | "label"> {
-  /** What the item shows: the icon's slot, this label, and the keys or note after it. */
-  label?: ReactNode;
-  /**
-   * Content of its own instead of a label with its slot (a layout with its drawing and what it
-   * does, a step of a history). Without the slot a chosen item carries a quiet tint as well.
-   */
-  children?: ReactNode;
+/** An item with a label: the icon's slot, the label, and the keys or note after it. */
+type LabelledContent = Omit<MenuItemContentProps, "checked"> & { children?: undefined };
+
+/**
+ * An item with content of its own (a layout with its drawing and what it does, a step of a
+ * history), which then has no icon, note or keys from the kit. Without the slot for the check a
+ * chosen item carries a quiet tint as well. The item is a button and its content is its name, so
+ * the content is text, icons and spans only: nothing that takes focus or a click of its own.
+ */
+type OwnContent = { children: NonNullable<ReactNode> } & {
+  [Prop in Exclude<keyof MenuItemContentProps, "checked">]?: undefined;
+};
+
+interface MenuItemBase {
   /** The item is where things stand now (the step of a history that is shown). */
   current?: "step" | undefined;
   /**
@@ -140,6 +146,8 @@ export interface MenuItemProps extends Omit<MenuItemContentProps, "checked" | "l
   lang?: string | undefined;
   ref?: Ref<HTMLButtonElement>;
 }
+
+export type MenuItemProps = MenuItemBase & (LabelledContent | OwnContent);
 
 export function MenuItem({
   kind = "action",

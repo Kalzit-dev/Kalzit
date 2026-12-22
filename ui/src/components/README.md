@@ -49,9 +49,10 @@ page says when to use which.
 | A menu's entries                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                   | hand-built `menu__item` rows            |
 
 `Button variant="entry"` is one entry of a list in a popover (a property to filter by, a time
-source): the name at the start, a quieter fact at the end, `aria-pressed` for the chosen one. A
-`MenuItem` with children draws content of its own instead of a label with its icon slot (`current`
-marks a step of a history).
+source): the name at the start, cut with an ellipsis where it is too long, a quieter fact at the end
+(`detail`), `aria-pressed` for the chosen one. A `MenuItem` with children draws content of its own
+instead of a label with its icon slot (`current` marks a step of a history): text, icons and spans
+only, nothing that takes focus or a click of its own.
 
 ### Choices and input
 
