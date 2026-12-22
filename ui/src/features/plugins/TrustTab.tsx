@@ -500,9 +500,7 @@ function AddKeyDialog({
               setCompared(false);
             }}
           />
-          <FieldHint id={`${keyId}-hint`}>
-            {t("plugins.trust.publicKeyHint")}
-          </FieldHint>
+          <FieldHint id={`${keyId}-hint`}>{t("plugins.trust.publicKeyHint")}</FieldHint>
           {keyError === undefined ? null : <FieldError>{keyError}</FieldError>}
         </Field>
         {fingerprint === null ? null : (
