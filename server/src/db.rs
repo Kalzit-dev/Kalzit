@@ -491,6 +491,16 @@ pub async fn begin_on(conn: &mut sqlx::AnyConnection) -> Result<Transaction<'_, 
     if conn.backend_name() == "SQLite" { conn.begin_with("BEGIN IMMEDIATE").await } else { conn.begin().await }
 }
 
+/// A `DOUBLE PRECISION` that may be NULL, as the two values to bind for it: the number (0 when there
+/// is none) and whether there is one, for `CASE WHEN $flag = 1 THEN $number END`. Never bind an
+/// `Option<f64>` to a statement on Kalzit's own database: sqlx 0.9.0 declares a missing one to
+/// PostgreSQL as `real`. The connection keeps the statement prepared that way, and every later
+/// number on it (8 bytes where 4 are expected) fails with "incorrect binary data format". sqlx
+/// 0.9.1 declares it right.
+pub fn optional_double(value: Option<f64>) -> (f64, i64) {
+    (value.unwrap_or(0.0), i64::from(value.is_some()))
+}
+
 tokio::task_local! {
     /// Set once a transaction of the current request has committed (see `commit`).
     static COMMITTED: Cell<bool>;

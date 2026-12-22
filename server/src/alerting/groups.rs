@@ -256,23 +256,25 @@ pub async fn sync(
                 instance.last_error.as_ref().map(|e| serde_json::to_string(e).expect("errors always serialize"));
             let instance_labels = serde_json::to_string(&instance.labels).expect("labels always serialize");
             let match_labels = serde_json::to_string(labels).expect("labels always serialize");
+            let (value, has_value) = crate::db::optional_double(instance.last_value);
             let changed = match stored {
                 Some(row) => {
                     sqlx::query(
                         "UPDATE alert_group_pending SET labels = $1, match_labels = $2, state = $3, state_since = $4, \
-                         value = $5, error = $6, reason = NULL, skip_contact_points = NULL, updated_at = $7 \
-                         WHERE group_id = $8 AND rule_id = $9 AND fingerprint = $10",
+                         value = CASE WHEN $11 = 1 THEN $5 END, error = $6, reason = NULL, skip_contact_points = NULL, \
+                         updated_at = $7 WHERE group_id = $8 AND rule_id = $9 AND fingerprint = $10",
                     )
                     .bind(&instance_labels)
                     .bind(&match_labels)
                     .bind(instance.state.as_str())
                     .bind(instance.since)
-                    .bind(instance.last_value)
+                    .bind(value)
                     .bind(&error)
                     .bind(now)
                     .bind(group_id)
                     .bind(rule.id)
                     .bind(&instance.fingerprint)
+                    .bind(has_value)
                     .execute(&mut *conn)
                     .await?;
                     row.2 != instance.state.as_str() || row.3 != instance.since
@@ -281,7 +283,7 @@ pub async fn sync(
                     sqlx::query(
                         "INSERT INTO alert_group_pending (group_id, rule_id, fingerprint, org_id, labels, match_labels, \
                          state, state_since, value, error, joined_at, updated_at) \
-                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)",
+                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $12 = 1 THEN $9 END, $10, $11, $11)",
                     )
                     .bind(group_id)
                     .bind(rule.id)
@@ -291,9 +293,10 @@ pub async fn sync(
                     .bind(&match_labels)
                     .bind(instance.state.as_str())
                     .bind(instance.since)
-                    .bind(instance.last_value)
+                    .bind(value)
                     .bind(&error)
                     .bind(now)
+                    .bind(has_value)
                     .execute(&mut *conn)
                     .await?;
                     true
@@ -375,9 +378,11 @@ async fn resolve_row(
     skip: Option<&BTreeSet<String>>,
     now: i64,
 ) -> ApiResult<()> {
+    let (value, has_value) = crate::db::optional_double(value);
     sqlx::query(
-        "UPDATE alert_group_pending SET state = 'ok', state_since = $1, value = $2, error = NULL, reason = $3, \
-         skip_contact_points = $4, updated_at = $5 WHERE group_id = $6 AND rule_id = $7 AND fingerprint = $8",
+        "UPDATE alert_group_pending SET state = 'ok', state_since = $1, value = CASE WHEN $9 = 1 THEN $2 END, \
+         error = NULL, reason = $3, skip_contact_points = $4, updated_at = $5 \
+         WHERE group_id = $6 AND rule_id = $7 AND fingerprint = $8",
     )
     .bind(since)
     .bind(value)
@@ -387,6 +392,7 @@ async fn resolve_row(
     .bind(group_id)
     .bind(rule_id)
     .bind(fingerprint)
+    .bind(has_value)
     .execute(&mut *conn)
     .await?;
     sqlx::query(MARK_DUE).bind(group_id).execute(&mut *conn).await?;
