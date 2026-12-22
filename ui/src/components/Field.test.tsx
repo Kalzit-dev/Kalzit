@@ -195,4 +195,20 @@ describe("FieldHint and FieldError", () => {
     expect(screen.getByTitle("Ein langer Hinweis").className).toBe("field__hint");
     expect(screen.getByTitle("Ein langer Fehler").className).toBe("field__error");
   });
+
+  it("cut a line with an ellipsis on request: the hint itself, the error's words", () => {
+    render(
+      <>
+        <FieldHint title="Ein langer Hinweis" truncate>
+          Ein langer Hinweis
+        </FieldHint>
+        <FieldError title="Ein langer Fehler" truncate announce={false}>
+          Ein langer Fehler
+        </FieldError>
+      </>,
+    );
+    expect(screen.getByTitle("Ein langer Hinweis").className).toBe("field__hint truncate");
+    // The words shrink and cut themselves; the icon stays whole.
+    expect(screen.getByText("Ein langer Fehler").className).toBe("truncate");
+  });
 });

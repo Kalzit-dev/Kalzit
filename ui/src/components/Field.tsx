@@ -190,15 +190,18 @@ export function Field({
 export function FieldHint({
   id,
   title,
+  truncate = false,
   children,
 }: {
   id?: string | undefined;
-  /** The whole text as a tooltip, where the place cuts the line short (a toolbar). */
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
   title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
   children: ReactNode;
 }) {
   return (
-    <p className="field__hint" id={id} title={title}>
+    <p className={truncate ? "field__hint truncate" : "field__hint"} id={id} title={title}>
       {children}
     </p>
   );
@@ -213,19 +216,22 @@ export function FieldHint({
 export function FieldError({
   id,
   title,
+  truncate = false,
   announce = true,
   children,
 }: {
   id?: string | undefined;
-  /** The whole text as a tooltip, where the place cuts the line short (a toolbar). */
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
   title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
   announce?: boolean;
   children: ReactNode;
 }) {
   return (
     <p className="field__error" id={id} title={title} role={announce ? "alert" : undefined}>
       <Icon name="alert" />
-      <span>{children}</span>
+      <span className={truncate ? "truncate" : undefined}>{children}</span>
     </p>
   );
 }

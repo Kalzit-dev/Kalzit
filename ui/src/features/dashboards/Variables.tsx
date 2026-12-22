@@ -576,17 +576,17 @@ function VariableControl({
       </label>
       {control}
       {allTooLong ? (
-        <FieldHint title={t("dashboards.variables.allTooLong")}>
+        <FieldHint title={t("dashboards.variables.allTooLong")} truncate>
           {t("dashboards.variables.allTooLong")}
         </FieldHint>
       ) : null}
       {options.data?.truncated === true ? (
-        <FieldHint title={t("dashboards.variables.truncated")}>
+        <FieldHint title={t("dashboards.variables.truncated")} truncate>
           {t("dashboards.variables.truncated")}
         </FieldHint>
       ) : null}
       {optionsError === null ? null : (
-        <FieldError id={`${id}-error`} announce={false} title={optionsError}>
+        <FieldError id={`${id}-error`} announce={false} title={optionsError} truncate>
           {optionsError}
         </FieldError>
       )}
