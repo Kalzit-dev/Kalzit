@@ -17,7 +17,7 @@ import {
 } from "./history";
 import "./explore.css";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { FieldError, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
 
 /** How long typing pauses before the search goes to the server. */
@@ -169,9 +169,7 @@ export function HistoryPanel({
       {history.isPending ? (
         <p className="loading">{t("common.loading")}</p>
       ) : history.isError ? (
-        <p className="field__error" role="alert">
-          {errorMessage(t, history.error)}
-        </p>
+        <FieldError>{errorMessage(t, history.error)}</FieldError>
       ) : entries.length === 0 ? (
         <p className="explore-history__empty">
           {filtered ? t("explore.history.noMatch") : t("explore.history.empty")}
