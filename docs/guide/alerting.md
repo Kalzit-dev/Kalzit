@@ -254,8 +254,8 @@ Contact points show recipients only as a count (or shortened) and webhooks only 
 
 On a phone the rule list is one column: state and since when, the name, and the sentence or the
 error's reason. A rule's **Silence** and **Edit** stand in a bar at the lower edge, and the editor
-has **Evaluate now** next to saving there; the result opens as a sheet from below. The tabs scroll
-sideways with shorter names.
+has **Evaluate now** next to saving there; the result opens as a sheet from below. Tabs that do
+not fit in the row become one selection list.
 
 ## Limits and settings
 
