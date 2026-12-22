@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Field } from "../../components/Field";
+import { Field, FieldGroup } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
@@ -119,88 +119,89 @@ function GraphKeys({
   const change = (at: number, patch: Partial<InterplayKey>) =>
     onChange(value.map((k, i) => (i === at ? { ...k, ...patch } : k)));
   return (
-    <fieldset className="interplay-editor__list">
-      <legend className="field__label">{t("interplay.editor.keys")}</legend>
-      {value.length === 0 ? <Hint>{t("interplay.editor.noKeys")}</Hint> : null}
-      {value.map((entry, at) => {
-        const choices = [...new Set([...labels, ...(entry.label === "" ? [] : [entry.label])])];
-        const duplicate = value.some(
-          (k, i) => i < at && k.label === entry.label && k.key === entry.key,
-        );
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
-          <div key={at} className="settings__item interplay-editor__entry">
-            <Field label={t("interplay.editor.label")} id={`${id}-${at}-label`}>
-              <Select value={entry.label} onChange={(label) => change(at, { label })}>
-                <option value="" disabled>
-                  {t("interplay.editor.chooseLabel")}
-                </option>
-                {choices.map((label) => (
-                  <option key={label} value={label}>
-                    {label}
+    <FieldGroup label={t("interplay.editor.keys")}>
+      <div className="interplay-editor__list">
+        {value.length === 0 ? <Hint>{t("interplay.editor.noKeys")}</Hint> : null}
+        {value.map((entry, at) => {
+          const choices = [...new Set([...labels, ...(entry.label === "" ? [] : [entry.label])])];
+          const duplicate = value.some(
+            (k, i) => i < at && k.label === entry.label && k.key === entry.key,
+          );
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
+            <div key={at} className="settings__item interplay-editor__entry">
+              <Field label={t("interplay.editor.label")} id={`${id}-${at}-label`}>
+                <Select value={entry.label} onChange={(label) => change(at, { label })}>
+                  <option value="" disabled>
+                    {t("interplay.editor.chooseLabel")}
                   </option>
-                ))}
-              </Select>
-            </Field>
-            <TextField
-              label={t("interplay.editor.property")}
-              value={entry.property}
-              maxLength={MAX_INTERPLAY_TEXT}
-              onValueChange={(property) => change(at, { property })}
-              error={nameProblem(entry.property) ? t("interplay.editor.nameRequired") : undefined}
-              mono
-              autoComplete="off"
-            />
-            <TextField
-              label={t("interplay.editor.key")}
-              hint={t("interplay.editor.keyHint")}
-              value={entry.key}
-              maxLength={MAX_INTERPLAY_TEXT}
-              onValueChange={(key) => change(at, { key })}
-              error={
-                nameProblem(entry.key)
-                  ? t("interplay.editor.nameRequired")
-                  : duplicate
-                    ? t("interplay.editor.duplicate")
-                    : undefined
-              }
-              mono
-              autoComplete="off"
-            />
-            <div>
-              <Button
-                variant="ghost"
-                size="small"
-                onClick={() => onChange(value.filter((_, i) => i !== at))}
-              >
-                {t("interplay.editor.removeKey", { key: entry.key || entry.property })}
-              </Button>
+                  {choices.map((label) => (
+                    <option key={label} value={label}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <TextField
+                label={t("interplay.editor.property")}
+                value={entry.property}
+                maxLength={MAX_INTERPLAY_TEXT}
+                onValueChange={(property) => change(at, { property })}
+                error={nameProblem(entry.property) ? t("interplay.editor.nameRequired") : undefined}
+                mono
+                autoComplete="off"
+              />
+              <TextField
+                label={t("interplay.editor.key")}
+                hint={t("interplay.editor.keyHint")}
+                value={entry.key}
+                maxLength={MAX_INTERPLAY_TEXT}
+                onValueChange={(key) => change(at, { key })}
+                error={
+                  nameProblem(entry.key)
+                    ? t("interplay.editor.nameRequired")
+                    : duplicate
+                      ? t("interplay.editor.duplicate")
+                      : undefined
+                }
+                mono
+                autoComplete="off"
+              />
+              <div>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() => onChange(value.filter((_, i) => i !== at))}
+                >
+                  {t("interplay.editor.removeKey", { key: entry.key || entry.property })}
+                </Button>
+              </div>
             </div>
+          );
+        })}
+        {value.length >= MAX_INTERPLAY_ENTRIES ? (
+          <Hint>{t("interplay.editor.full", { count: MAX_INTERPLAY_ENTRIES })}</Hint>
+        ) : (
+          <div>
+            <Button
+              size="small"
+              onClick={() =>
+                onChange([
+                  ...value,
+                  {
+                    label: value.length === 0 && labels.length === 1 ? (labels[0] ?? "") : "",
+                    property: "",
+                    key: "",
+                  },
+                ])
+              }
+            >
+              {t("interplay.editor.addKey")}
+            </Button>
           </div>
-        );
-      })}
-      {value.length >= MAX_INTERPLAY_ENTRIES ? (
-        <Hint>{t("interplay.editor.full", { count: MAX_INTERPLAY_ENTRIES })}</Hint>
-      ) : (
-        <div>
-          <Button
-            size="small"
-            onClick={() =>
-              onChange([
-                ...value,
-                {
-                  label: value.length === 0 && labels.length === 1 ? (labels[0] ?? "") : "",
-                  property: "",
-                  key: "",
-                },
-              ])
-            }
-          >
-            {t("interplay.editor.addKey")}
-          </Button>
-        </div>
-      )}
-    </fieldset>
+        )}
+      </div>
+    </FieldGroup>
   );
 }
 
@@ -237,93 +238,94 @@ function FieldKeys({
   });
   const full = value.fields.length >= MAX_INTERPLAY_ENTRIES;
   return (
-    <fieldset className="interplay-editor__list">
-      <legend className="field__label">{t("interplay.editor.fields")}</legend>
-      {keys.length === 0 ? (
-        <Hint>{t("interplay.editor.noDashboardKeys")}</Hint>
-      ) : (
-        <ul className="interplay-editor__status" aria-label={t("interplay.editor.status")}>
-          {status.map(({ key, field }) => (
-            <li key={key}>
-              <span className="interplay-editor__key">{key}</span>{" "}
-              {field === null
-                ? t("interplay.editor.keyMissing")
-                : t("interplay.editor.keyFrom", { field })}
-            </li>
-          ))}
-        </ul>
-      )}
-      {suggestions.length === 0 || full ? null : (
-        <div className="interplay-editor__suggestions">
-          {suggestions.map(({ key, field }) => (
-            <Button
-              variant="ghost"
-              size="small"
-              key={key}
-              onClick={() => onChange([...value.fields, { field, key }])}
-            >
-              {t("interplay.editor.suggest", { field, key })}
-            </Button>
-          ))}
-        </div>
-      )}
-      {value.fields.map((entry, at) => {
-        const choices = [...new Set([...fields, ...(entry.field === "" ? [] : [entry.field])])];
-        const duplicate = value.fields.some(
-          (f, i) => i < at && f.field === entry.field && f.key === entry.key,
-        );
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
-          <div key={at} className="settings__item interplay-editor__entry">
-            <Field label={t("interplay.editor.field")} id={`${id}-${at}-field`}>
-              <Select value={entry.field} onChange={(field) => change(at, { field })}>
-                <option value="" disabled>
-                  {t("interplay.editor.chooseField")}
-                </option>
-                {choices.map((field) => (
-                  <option key={field} value={field}>
-                    {field}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <TextField
-              label={t("interplay.editor.key")}
-              hint={t("interplay.editor.keyHint")}
-              value={entry.key}
-              maxLength={MAX_INTERPLAY_TEXT}
-              onValueChange={(key) => change(at, { key })}
-              error={
-                nameProblem(entry.key)
-                  ? t("interplay.editor.nameRequired")
-                  : duplicate
-                    ? t("interplay.editor.duplicate")
-                    : undefined
-              }
-              mono
-              autoComplete="off"
-            />
-            <div>
+    <FieldGroup label={t("interplay.editor.fields")}>
+      <div className="interplay-editor__list">
+        {keys.length === 0 ? (
+          <Hint>{t("interplay.editor.noDashboardKeys")}</Hint>
+        ) : (
+          <ul className="interplay-editor__status" aria-label={t("interplay.editor.status")}>
+            {status.map(({ key, field }) => (
+              <li key={key}>
+                <span className="interplay-editor__key">{key}</span>{" "}
+                {field === null
+                  ? t("interplay.editor.keyMissing")
+                  : t("interplay.editor.keyFrom", { field })}
+              </li>
+            ))}
+          </ul>
+        )}
+        {suggestions.length === 0 || full ? null : (
+          <div className="interplay-editor__suggestions">
+            {suggestions.map(({ key, field }) => (
               <Button
                 variant="ghost"
                 size="small"
-                onClick={() => onChange(value.fields.filter((_, i) => i !== at))}
+                key={key}
+                onClick={() => onChange([...value.fields, { field, key }])}
               >
-                {t("interplay.editor.removeField", { field: entry.field || entry.key })}
+                {t("interplay.editor.suggest", { field, key })}
               </Button>
-            </div>
+            ))}
           </div>
-        );
-      })}
-      {full ? (
-        <Hint>{t("interplay.editor.full", { count: MAX_INTERPLAY_ENTRIES })}</Hint>
-      ) : (
-        <div>
-          <Button size="small" onClick={() => onChange([...value.fields, { field: "", key: "" }])}>
-            {t("interplay.editor.addField")}
-          </Button>
-        </div>
-      )}
-    </fieldset>
+        )}
+        {value.fields.map((entry, at) => {
+          const choices = [...new Set([...fields, ...(entry.field === "" ? [] : [entry.field])])];
+          const duplicate = value.fields.some(
+            (f, i) => i < at && f.field === entry.field && f.key === entry.key,
+          );
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
+            <div key={at} className="settings__item interplay-editor__entry">
+              <Field label={t("interplay.editor.field")} id={`${id}-${at}-field`}>
+                <Select value={entry.field} onChange={(field) => change(at, { field })}>
+                  <option value="" disabled>
+                    {t("interplay.editor.chooseField")}
+                  </option>
+                  {choices.map((field) => (
+                    <option key={field} value={field}>
+                      {field}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <TextField
+                label={t("interplay.editor.key")}
+                hint={t("interplay.editor.keyHint")}
+                value={entry.key}
+                maxLength={MAX_INTERPLAY_TEXT}
+                onValueChange={(key) => change(at, { key })}
+                error={
+                  nameProblem(entry.key)
+                    ? t("interplay.editor.nameRequired")
+                    : duplicate
+                      ? t("interplay.editor.duplicate")
+                      : undefined
+                }
+                mono
+                autoComplete="off"
+              />
+              <div>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() => onChange(value.fields.filter((_, i) => i !== at))}
+                >
+                  {t("interplay.editor.removeField", { field: entry.field || entry.key })}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+        {full ? (
+          <Hint>{t("interplay.editor.full", { count: MAX_INTERPLAY_ENTRIES })}</Hint>
+        ) : (
+          <div>
+            <Button size="small" onClick={() => onChange([...value.fields, { field: "", key: "" }])}>
+              {t("interplay.editor.addField")}
+            </Button>
+          </div>
+        )}
+      </div>
+    </FieldGroup>
   );
 }
