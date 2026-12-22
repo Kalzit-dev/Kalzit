@@ -1,15 +1,15 @@
+import { ConfirmDialog } from "../../../components/Dialog";
+import { Field } from "../../../components/Field";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
-import { Hint } from "../../../components/Hint";
 import { List, Row } from "../../../components/List";
 import { Select } from "../../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
 import { adminKeys, createTeam, deleteTeam, listTeams, type Team } from "../api";
-import { ConfirmDialog } from "../components/Dialog";
 import { usePagedList } from "../components/lists";
 import { NameDialog } from "../components/NameDialog";
 import { Notice, useNotice } from "../components/Notice";
@@ -19,6 +19,7 @@ import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
 import { allowedWhen, useAdminAccess, useAdminLinks } from "../sections";
 import { holdsRole, useRoles } from "./shared";
+import "../admin.css";
 import "../components/titleLink.css";
 
 export function TeamsPage() {
@@ -152,7 +153,7 @@ export function TeamsPage() {
               ? null
               : errorText(t, remove.error, TEAM_ERRORS)
         }
-        onClose={() => setDeleting(null)}
+        onCancel={() => setDeleting(null)}
         onConfirm={() => {
           if (transferTo === "") {
             setChoiceMissing(true);
@@ -162,12 +163,12 @@ export function TeamsPage() {
         }}
       >
         <p>{t("admin.teams.deleteText", { name: deleting?.name ?? "" })}</p>
-        <div className="field">
-          <label className="field__label" htmlFor={transferId}>
-            {t("admin.teams.transferTo")}
-          </label>
+        <Field
+          id={transferId}
+          label={t("admin.teams.transferTo")}
+          hint={t("admin.teams.transferHint")}
+        >
           <Select
-            id={transferId}
             value={transferTo}
             onChange={(next) => {
               setTransferTo(next);
@@ -185,8 +186,7 @@ export function TeamsPage() {
                 </option>
               ))}
           </Select>
-          <Hint>{t("admin.teams.transferHint")}</Hint>
-        </div>
+        </Field>
       </ConfirmDialog>
     </Section>
   );

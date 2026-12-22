@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../../../components/Dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
@@ -34,7 +35,6 @@ import {
   updateMyName,
 } from "../api";
 import { membershipRoleLabel, PERMISSION_GROUPS, PERMISSION_TEXT } from "../catalog";
-import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -409,7 +409,7 @@ function SessionsSection() {
         confirmLabel={t("admin.account.revokeOthersConfirm")}
         busy={revokeOthers.isPending}
         error={revokeOthers.error === null ? null : errorText(t, revokeOthers.error)}
-        onClose={() => setConfirming(false)}
+        onCancel={() => setConfirming(false)}
         onConfirm={() => revokeOthers.mutate()}
       >
         {t("admin.account.revokeOthersText")}
@@ -488,7 +488,7 @@ function OrganizationsSection() {
         confirmLabel={t("admin.account.orgLeaveConfirm")}
         busy={leave.isPending}
         error={leaveError}
-        onClose={() => setLeaving(null)}
+        onCancel={() => setLeaving(null)}
         onConfirm={() => {
           if (leaving !== null) {
             leave.mutate(leaving);

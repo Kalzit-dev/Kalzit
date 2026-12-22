@@ -17,4 +17,11 @@
     font-size: var(--font-size-xs);
     overflow-wrap: anywhere;
   }
+
+  /* An address nobody confirmed (EmailConfirmation): the text, the button and the answer. */
+  .admin-account__confirm {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+  }
 }

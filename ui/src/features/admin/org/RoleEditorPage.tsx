@@ -1,3 +1,4 @@
+import { Field, Textarea } from "../../../components/Field";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -5,7 +6,6 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
@@ -13,7 +13,6 @@ import { isApiError } from "../../../api/client";
 import { characterCount, trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
@@ -478,33 +477,22 @@ function DescriptionField({
   ref?: Ref<HTMLTextAreaElement>;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const count = characterCount(value.trim());
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {t("admin.roles.description")}
-      </label>
-      <textarea
+    <Field
+      label={t("admin.roles.description")}
+      hint={t("admin.roles.descriptionCount", { count, max: MAX_ROLE_DESCRIPTION })}
+      error={error}
+    >
+      <Textarea
         ref={ref}
-        id={id}
-        className="input admin-textarea"
+        className="admin-textarea"
         value={value}
         rows={3}
-        aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={`${id}-count${error === undefined ? "" : ` ${id}-error`}`}
         onChange={(event) => onChange(event.currentTarget.value)}
         onBlur={onBlur}
       />
-      <Hint id={`${id}-count`}>
-        {t("admin.roles.descriptionCount", { count, max: MAX_ROLE_DESCRIPTION })}
-      </Hint>
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`}>
-          {error}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 

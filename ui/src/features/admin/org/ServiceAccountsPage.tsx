@@ -1,3 +1,6 @@
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
+import { Switch } from "../../../components/Switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useId, useRef, useState } from "react";
@@ -37,7 +40,6 @@ import {
 } from "../api";
 import { roleLabel } from "../catalog";
 import { DateField, isBadDay, parseDay } from "../components/DateField";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime, startOfDay, startOfNextDay } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
@@ -56,6 +58,7 @@ import {
   validAccountName,
 } from "./serviceAccountRules";
 import { holdsRole, RoleSelect, useRoles } from "./shared";
+import "../admin.css";
 
 /** "3 hours ago", in the short style of the lists. */
 function useAgo() {
@@ -493,7 +496,7 @@ function AccountDetail({
         confirmLabel={t("admin.serviceAccounts.revoke")}
         busy={revoke.isPending}
         error={revoke.error === null ? null : errorMessage(t, revoke.error)}
-        onClose={() => setRevoking(null)}
+        onCancel={() => setRevoking(null)}
         onConfirm={() => {
           if (revoking !== null) {
             revoke.mutate(revoking);
@@ -513,7 +516,7 @@ function AccountDetail({
         confirmLabel={t("admin.common.delete")}
         busy={remove.isPending}
         error={remove.error === null ? null : errorMessage(t, remove.error)}
-        onClose={() => setDeleting(false)}
+        onCancel={() => setDeleting(false)}
         onConfirm={() => remove.mutate()}
       >
         {t("admin.serviceAccounts.deleteText", { name: account.name })}
@@ -609,10 +612,7 @@ function CreateAccountDialog({
         value={description}
         onValueChange={setDescription}
       />
-      <div className="field">
-        <label className="field__label" htmlFor={roleId}>
-          {t("admin.serviceAccounts.role")}
-        </label>
+      <Field id={roleId} label={t("admin.serviceAccounts.role")}>
         <Hint>{t("admin.serviceAccounts.roleHint")}</Hint>
         <RoleSelect
           id={roleId}
@@ -622,7 +622,7 @@ function CreateAccountDialog({
           exclude={["owner"]}
           onChange={setRole}
         />
-      </div>
+      </Field>
       {formError === null ? null : (
         <Notice tone="danger" role="alert">
           {formError}
@@ -801,13 +801,9 @@ function CreateTokenDialog({
             : t("admin.serviceAccounts.expiryRule")}
         </Hint>
       </fieldset>
-      <div className="field">
-        <label className="field__label" htmlFor={ipsId}>
-          {t("admin.serviceAccounts.allowedIpsOptional")}
-        </label>
-        <textarea
-          id={ipsId}
-          className="input admin-textarea admin-table__mono"
+      <Field id={ipsId} label={t("admin.serviceAccounts.allowedIpsOptional")}>
+        <Textarea
+          className="admin-textarea admin-table__mono"
           rows={3}
           spellCheck={false}
           value={ips}
@@ -815,13 +811,9 @@ function CreateTokenDialog({
           aria-describedby={`${ipsId}-hint${ipError === undefined ? "" : ` ${ipsId}-error`}`}
           onChange={(event) => setIps(event.currentTarget.value)}
         />
-        {ipError === undefined ? null : (
-          <p className="field__error" id={`${ipsId}-error`} role="alert">
-            {ipError}
-          </p>
-        )}
-        <Hint id={`${ipsId}-hint`}>{t("admin.serviceAccounts.allowedIpsHint")}</Hint>
-      </div>
+        {ipError === undefined ? null : <FieldError id={`${ipsId}-error`}>{ipError}</FieldError>}
+        <FieldHint id={`${ipsId}-hint`}>{t("admin.serviceAccounts.allowedIpsHint")}</FieldHint>
+      </Field>
       {formError === null ? null : (
         <Notice tone="danger" role="alert">
           {formError}
@@ -870,14 +862,11 @@ function TokenShownDialog({ created, onClose }: { created: CreatedToken; onClose
         </Button>
       }
     >
-      <div className="notice">
-        <span>
-          <strong>{t("admin.serviceAccounts.onlyNow")}</strong>{" "}
-          {t("admin.serviceAccounts.onlyNowText")}
-        </span>
-      </div>
-      <div className="field">
-        <span className="field__label">{t("admin.serviceAccounts.token")}</span>
+      <Notice icon={null}>
+        <strong>{t("admin.serviceAccounts.onlyNow")}</strong>{" "}
+        {t("admin.serviceAccounts.onlyNowText")}
+      </Notice>
+      <Field readOnlyValue label={t("admin.serviceAccounts.token")}>
         <div className="admin-sa-secret">
           <span className="admin-sa-secret__text" translate="no">
             {created.token}
@@ -889,7 +878,7 @@ function TokenShownDialog({ created, onClose }: { created: CreatedToken; onClose
         <p className="visually-hidden" role="status">
           {copied ? t("admin.serviceAccounts.copied") : ""}
         </p>
-      </div>
+      </Field>
       {example === null ? null : (
         <pre className="admin-sa-example" translate="no">
           {example}
@@ -997,12 +986,8 @@ function ScimCard({ orgId }: { orgId: string }) {
           </p>
         </div>
         {status === undefined ? null : (
-          <input
-            type="checkbox"
-            role="switch"
-            className="settings-switch"
+          <Switch
             checked={status.enabled}
-            aria-checked={status.enabled}
             aria-label={t("admin.serviceAccounts.scimSwitch")}
             aria-describedby={`${switchId}-lead`}
             aria-disabled={toggle.isPending ? true : undefined}
@@ -1020,8 +1005,7 @@ function ScimCard({ orgId }: { orgId: string }) {
           <LoadState error={current.error} onRetry={() => void current.refetch()} />
         ) : (
           <>
-            <div className="field">
-              <span className="field__label">{t("admin.serviceAccounts.scimEndpoint")}</span>
+            <Field readOnlyValue label={t("admin.serviceAccounts.scimEndpoint")}>
               <div className="admin-sa-secret">
                 <span className="admin-sa-secret__text" translate="no">
                   {status.endpoint}
@@ -1039,7 +1023,7 @@ function ScimCard({ orgId }: { orgId: string }) {
               <p className="visually-hidden" role="status">
                 {copied ? t("admin.serviceAccounts.copied") : ""}
               </p>
-            </div>
+            </Field>
             {token === null ? (
               <div className="admin-sa-card__row admin-sa-card__row--plain admin-sa-card__row--flush">
                 <p className="admin-empty">{t("admin.serviceAccounts.scimNone")}</p>
@@ -1161,7 +1145,7 @@ function ScimCard({ orgId }: { orgId: string }) {
         confirmLabel={t("admin.serviceAccounts.scimNew")}
         busy={create.isPending}
         error={create.error === null ? null : errorMessage(t, create.error)}
-        onClose={() => setAsking(null)}
+        onCancel={() => setAsking(null)}
         onConfirm={() => create.mutate()}
       >
         {t("admin.serviceAccounts.scimReplaceText")}
@@ -1172,7 +1156,7 @@ function ScimCard({ orgId }: { orgId: string }) {
         confirmLabel={t("admin.serviceAccounts.revoke")}
         busy={revoke.isPending}
         error={revoke.error === null ? null : errorMessage(t, revoke.error)}
-        onClose={() => setAsking(null)}
+        onCancel={() => setAsking(null)}
         onConfirm={() => revoke.mutate()}
       >
         {t("admin.serviceAccounts.scimRevokeText")}

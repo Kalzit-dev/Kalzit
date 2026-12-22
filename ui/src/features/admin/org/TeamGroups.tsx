@@ -1,3 +1,4 @@
+import { Dialog } from "../../../components/Dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
@@ -19,12 +20,12 @@ import {
   type TeamGroups,
   unlinkTeamGroup,
 } from "../api";
-import { Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import type { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
+import "../admin.css";
 
 /**
  * "Gruppen aus der Anmeldung" (board Access084, frame 11; D7): the groups of the providers a

@@ -1,3 +1,5 @@
+import { Button } from "../../../components/Button";
+import { Notice } from "../../../components/Notice";
 import { type ReactNode, useId } from "react";
 import { EmptyState } from "../../../components/EmptyState";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
@@ -118,11 +120,17 @@ export function LoadState({ error, onRetry }: { error: unknown; onRetry: () => v
     );
   }
   return (
-    <div className="notice notice--danger" role="alert">
-      <div className="admin-notice__text">{errorText(t, error)}</div>
-      <button type="button" className="admin-link-button" onClick={onRetry}>
-        {t("common.retry")}
-      </button>
-    </div>
+    <Notice
+      tone="danger"
+      icon={null}
+      role="alert"
+      actions={
+        <Button variant="link" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      }
+    >
+      {errorText(t, error)}
+    </Notice>
   );
 }

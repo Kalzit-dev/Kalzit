@@ -68,9 +68,6 @@
   "features/admin/components/PagedSelect.tsx": {
     "button": 1
   },
-  "features/admin/components/Section.tsx": {
-    "button": 1
-  },
   "features/admin/org/Invitations.tsx": {
     "input": 1,
     "textarea": 1
@@ -82,9 +79,7 @@
     "textarea": 1
   },
   "features/admin/org/ServiceAccountsPage.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
+    "button": 1
   },
   "features/admin/server/AccountDialogs.tsx": {
     "role=dialog": 1

@@ -1,3 +1,4 @@
+import { FieldError, FieldHint } from "../../../components/Field";
 import { useMutation } from "@tanstack/react-query";
 import { expectShape, request } from "../../../api/client";
 import { Button } from "../../../components/Button";
@@ -34,7 +35,7 @@ export function EmailConfirmation({ email }: { email: string }) {
         : ((reason === undefined ? undefined : reasonText(t, reason)) ?? errorText(t, send.error));
   }
   return (
-    <div className="field">
+    <div className="admin-account__confirm">
       <Hint>{t("admin.account.unconfirmed")}</Hint>
       <div>
         <Button
@@ -46,9 +47,13 @@ export function EmailConfirmation({ email }: { email: string }) {
           {t("admin.account.confirmSend")}
         </Button>
       </div>
-      <p className={send.error === null ? "field__hint" : "field__error"} role="status">
-        {status}
-      </p>
+      <div role="status">
+        {send.error === null ? (
+          <FieldHint>{status}</FieldHint>
+        ) : (
+          <FieldError announce={false}>{status}</FieldError>
+        )}
+      </div>
     </div>
   );
 }

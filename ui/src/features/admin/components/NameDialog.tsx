@@ -1,3 +1,4 @@
+import { Dialog } from "../../../components/Dialog";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
@@ -8,7 +9,7 @@ import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { type ErrorTexts, errorText } from "../errors";
 import { nameMessage } from "../validation";
-import { Dialog } from "./Dialog";
+import "../admin.css";
 
 /**
  * Asks for one name (a new team, renaming an organization). The name is checked as the server

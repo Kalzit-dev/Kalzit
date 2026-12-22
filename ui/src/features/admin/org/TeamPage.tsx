@@ -1,3 +1,4 @@
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { type FormEvent, useDeferredValue, useId, useState } from "react";
@@ -30,7 +31,6 @@ import {
   type TeamRole,
 } from "../api";
 import { isBuiltInRole, roleLabel } from "../catalog";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -43,6 +43,7 @@ import { type AdminTo, allowedWhen, useAdminAccess } from "../sections";
 import { groupsText, holdsRole, useRoles } from "./shared";
 import { TeamGroupsCard } from "./TeamGroups";
 import { TeamSettingsCard } from "./TeamSettings";
+import "../admin.css";
 
 const TEAM_ROLE_TEXT = {
   member: "admin.teams.teamRole.member",
@@ -525,7 +526,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
         confirmLabel={t("admin.common.remove")}
         busy={remove.isPending}
         error={remove.error === null ? null : removeErrorText(t, remove.error)}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (removing !== null) {
             remove.mutate(removing);
