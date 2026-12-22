@@ -45,11 +45,12 @@ describe("AI, server section", () => {
     expect(url.getAttribute("title")).toBe("http://llm.internal:11434/v1");
     expect(url.classList).toContain("truncate");
     expect(url.closest("td")?.classList).toContain("ai-table__url");
-    expect(within(local).getByText("llm.internal:11434")).toBeTruthy();
+    // The host is in the address already; a second time it pushed Edit out of the card.
+    expect(within(local).queryByText("llm.internal:11434")).toBeNull();
     expect(within(local).getByText("Ready")).toBeTruthy();
     const cloud = rows[2] as HTMLElement;
     expect(within(cloud).getByText("Anthropic")).toBeTruthy();
-    expect(within(cloud).getByText("api.anthropic.com")).toBeTruthy();
+    expect(within(cloud).getByText(/^Yes/).closest("td")?.classList).toContain("ai-table__leaves");
     expect(within(cloud).getByText("Key refused")).toBeTruthy();
     expect(within(card).getByRole("button", { name: "Edit Cloud" })).toBeTruthy();
     // With several providers, one can be chosen per function; empty is the default.

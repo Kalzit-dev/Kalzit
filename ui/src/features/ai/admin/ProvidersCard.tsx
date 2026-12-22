@@ -5,13 +5,7 @@ import { Card } from "../../../components/Card";
 import { Icon } from "../../../components/Icon";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { LoadState } from "../../admin/components/Section";
-import {
-  type AiProvider,
-  type AiScope,
-  aiAdminKeys,
-  listAiProviders,
-  providerHost,
-} from "../adminApi";
+import { type AiProvider, type AiScope, aiAdminKeys, listAiProviders } from "../adminApi";
 import { kindLabel, ProviderDialog } from "./ProviderDialog";
 import "../../datasources/datasources.css";
 import "./ai-admin.css";
@@ -135,10 +129,16 @@ export function ProvidersCard({
             <thead>
               <tr>
                 <th scope="col">{t("ai.admin.providers.name")}</th>
-                <th scope="col">{t("ai.admin.providers.kind")}</th>
-                <th scope="col">{t("ai.admin.providers.baseUrl")}</th>
+                <th scope="col" className="ai-table__kind">
+                  {t("ai.admin.providers.kind")}
+                </th>
+                <th scope="col" className="ai-table__url">
+                  {t("ai.admin.providers.baseUrl")}
+                </th>
                 <th scope="col">{t("ai.admin.providers.model")}</th>
-                <th scope="col">{t("ai.admin.providers.leaves")}</th>
+                <th scope="col" className="ai-table__leaves">
+                  {t("ai.admin.providers.leaves")}
+                </th>
                 <th scope="col">{t("ai.admin.providers.status")}</th>
                 {canWrite ? (
                   <th scope="col">
@@ -182,7 +182,7 @@ export function ProvidersCard({
                         </span>
                       </span>
                     </td>
-                    <td>{kindLabel(t, provider.kind)}</td>
+                    <td className="ai-table__kind">{kindLabel(t, provider.kind)}</td>
                     {/* Cut with the whole address in its tooltip: Edit always stays in view. */}
                     <td className="ai-table__url">
                       <span
@@ -193,21 +193,17 @@ export function ProvidersCard({
                         {provider.baseUrl}
                       </span>
                     </td>
-                    <td>
-                      <span className="ai-mono" translate="no">
+                    <td className="ai-table__model">
+                      <span className="ai-mono truncate" translate="no" title={provider.model}>
                         {provider.model}
                       </span>
                     </td>
-                    <td>
+                    <td className="ai-table__leaves">
                       {provider.leavesOwnNetwork === false ? (
                         t("ai.admin.providers.leavesNo")
                       ) : (
                         <span>
                           {t("ai.admin.providers.leavesYes")}
-                          {" · "}
-                          <span className="ai-mono" translate="no">
-                            {providerHost(provider.baseUrl)}
-                          </span>
                           {provider.leavesOwnNetworkEstimated === true ? (
                             <span className="ai-muted ai-small">
                               {" "}
