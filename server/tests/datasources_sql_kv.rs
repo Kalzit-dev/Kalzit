@@ -484,30 +484,39 @@ async fn oracle_comments_end_where_the_check_ends_them() {
     common::comments_end_alike(kalzit::datasources::sql::Engine::Oracle, "FROM dual", &columns);
 }
 
-/// The length of each string and each quoted name the statement check takes are for Oracle what the
-/// check reads.
+/// Strings and quoted names in every form the statement check takes are for Oracle what the check
+/// reads. It asks everything and fails once with the full list.
 #[tokio::test]
-async fn oracle_strings_and_names_are_what_the_check_reads() {
+async fn oracle_reads_strings_and_names_like_the_check() {
     let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
     let (host, port, user, password, service) = parts(&url);
-    let target = format!("{host}:{port}/{service}");
-    let c = oracle_rs::Connection::connect(&target, &user, &password.unwrap_or_default()).await.unwrap();
-    for (sql, expected) in common::string_queries(kalzit::datasources::sql::Engine::Oracle, "LENGTH", "FROM dual") {
-        let answer = c.query(&sql, &[]).await.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
+    let (target, password) = (format!("{host}:{port}/{service}"), password.unwrap_or_default());
+    let mut c = oracle_rs::Connection::connect(&target, &user, &password).await.unwrap();
+    let ask = async |sql: String| -> Result<common::Answer, String> {
+        let answer = c.query(&sql, &[]).await;
+        let answer = match answer {
+            Ok(answer) => answer,
+            // A refused statement can end the driver's session, so the next one gets its own.
+            Err(e) => {
+                if let Ok(next) = oracle_rs::Connection::connect(&target, &user, &password).await {
+                    c = next;
+                }
+                return Err(e.to_string());
+            }
+        };
+        let row = answer.rows.first().ok_or("no row")?;
         // The driver hands NUMBER values over as text or as numbers.
         let number = |at: usize| {
-            let value = answer.rows[0].get(at)?;
+            let value = row.get(at)?;
             value.as_i64().or_else(|| value.as_str()?.trim().parse().ok())
         };
-        let numbers = [number(0), number(1)];
-        assert_eq!(numbers, [expected, Some(2)], "{sql:?}");
-    }
-    for (sql, expected) in common::name_queries(kalzit::datasources::sql::Engine::Oracle, "FROM dual") {
-        let answer = c.query(&sql, &[]).await.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
-        let names: Vec<&str> = answer.columns.iter().map(|column| column.name.as_str()).collect();
-        assert_eq!(names, [expected.as_str(), "B"], "{sql:?}");
-    }
+        let names = answer.columns.iter().map(|column| column.name.clone()).collect();
+        Ok(common::Answer { names, numbers: vec![number(0), number(1)] })
+    };
+    let engine = kalzit::datasources::sql::Engine::Oracle;
+    let differences = common::reading_differences("Oracle", engine, "LENGTH", "FROM dual", ask).await;
     let _ = c.close().await;
+    common::assert_no_differences(&differences);
 }
 
 /// Oracle: macros and variables as binds, exact numbers, the schema, refused writes and calls.
@@ -622,6 +631,27 @@ async fn oracle_reads_in_read_only_transactions() {
 }
 
 // ---- ClickHouse, native protocol ----
+
+/// The same for ClickHouse over the native protocol, through the data source.
+#[tokio::test]
+async fn clickhouse_native_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_CLICKHOUSE_NATIVE_URL") else { return };
+    let (host, port, user, password, database) = parts(&url);
+    let settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    let t = T::new().await;
+    let id = t.create("clickhouse_native", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let ask = async |sql: String| -> Result<common::Answer, String> {
+        let r = t.query(&id, json!({ "sql": sql }), json!({})).await;
+        let Some(fields) = r["result"]["frame"]["fields"].as_array() else { return Err(r.to_string()) };
+        let names = fields.iter().map(|f| f["name"].as_str().unwrap_or_default().to_string()).collect();
+        let numbers = fields.iter().map(|f| common::number(&f["values"][0])).collect();
+        Ok(common::Answer { names, numbers })
+    };
+    let engine = kalzit::datasources::sql::Engine::ClickHouse;
+    let differences = common::reading_differences("ClickHouse native", engine, "lengthUTF8", "", ask).await;
+    t.finish().await;
+    common::assert_no_differences(&differences);
+}
 
 /// ClickHouse over the native protocol: parameters, types, the schema, refused writes.
 #[tokio::test]

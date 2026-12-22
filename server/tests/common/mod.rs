@@ -453,6 +453,57 @@ pub fn name_queries(engine: kalzit::datasources::sql::Engine, from: &str) -> Vec
     queries
 }
 
+/// What a server answered to a query: the names of its columns and the numbers of its first row.
+#[derive(Debug)]
+pub struct Answer {
+    pub names: Vec<String>,
+    pub numbers: Vec<Option<i64>>,
+}
+
+/// A number a server wrote as a number or as text.
+pub fn number(value: &serde_json::Value) -> Option<i64> {
+    value.as_i64().or_else(|| value.as_str()?.trim().parse().ok())
+}
+
+/// Asks a server every query of `string_queries` and `name_queries` and returns each answer that
+/// differs from the check's reading, errors included, so that a test shows all of them at once.
+pub async fn reading_differences(
+    server: &str,
+    engine: kalzit::datasources::sql::Engine,
+    length: &str,
+    from: &str,
+    mut ask: impl AsyncFnMut(String) -> Result<Answer, String>,
+) -> Vec<String> {
+    use kalzit::datasources::sql::Engine;
+    let mut differences = Vec::new();
+    for (sql, expected) in string_queries(engine, length, from) {
+        let answer = ask(sql.clone()).await.map(|answer| answer.numbers);
+        // The length of bytes and bits is not compared, only the column after them.
+        let same = match answer.as_deref() {
+            Ok([first, second]) => (expected.is_none() || *first == expected) && *second == Some(2),
+            _ => false,
+        };
+        if !same {
+            differences.push(format!("{server}: {sql:?}: expected {expected:?} and 2, answered {answer:?}"));
+        }
+    }
+    // Oracle writes names without quotes in capital letters.
+    let second = if engine == Engine::Oracle { "B" } else { "b" };
+    for (sql, expected) in name_queries(engine, from) {
+        let answer = ask(sql.clone()).await.map(|answer| answer.names);
+        if answer.as_ref().is_ok_and(|names| *names == [expected.as_str(), second]) {
+            continue;
+        }
+        differences.push(format!("{server}: {sql:?}: expected {expected:?} and {second:?}, answered {answer:?}"));
+    }
+    differences
+}
+
+/// Fails with the whole list.
+pub fn assert_no_differences(differences: &[String]) {
+    assert!(differences.is_empty(), "{} differences:\n{}", differences.len(), differences.join("\n"));
+}
+
 /// The statement check ends a comment where the server does, or refuses the query. `columns` has
 /// the number of columns the server answered to each of `line_end_queries`.
 pub fn comments_end_alike(engine: kalzit::datasources::sql::Engine, from: &str, columns: &[usize]) {

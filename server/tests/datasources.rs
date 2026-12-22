@@ -39,6 +39,7 @@ use http_body_util::BodyExt;
 use kalzit::app::{AppState, router};
 use kalzit::clock::ManualClock;
 use kalzit::config::Config;
+use kalzit::datasources::sql::Engine;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -940,7 +941,7 @@ async fn mssql_statements(client: &mut MssqlClient, sql: &str) -> Option<usize> 
 /// before it runs anything. Every keyword goes into every gap of a few queries.
 #[tokio::test]
 async fn mssql_runs_what_the_check_accepts() {
-    use kalzit::datasources::sql::{Engine, MSSQL_RESERVED, check_statement};
+    use kalzit::datasources::sql::{MSSQL_RESERVED, check_statement};
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
     let mut client = mssql_client(&url).await;
     for sql in ["CREATE TABLE #t (a int, b int)", "INSERT INTO #t VALUES (1, 2)", "BEGIN TRANSACTION"] {
@@ -1049,118 +1050,138 @@ macro_rules! assert_same_answers {
     };
 }
 
-/// The length of each string and each quoted name the statement check takes are for the server what
-/// the check reads.
-macro_rules! assert_same_reading {
-    ($pool:expr, $engine:expr, $length:expr, $number:ty) => {
-        for (sql, expected) in common::string_queries($engine, $length, "") {
-            let row = sqlx::query(sqlx::AssertSqlSafe(sql.clone())).fetch_one($pool).await;
-            let row = row.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
-            if let Some(expected) = expected {
-                assert_eq!(i64::from(row.get::<$number, _>(0)), expected, "{sql:?}");
-            }
-            assert_eq!(i64::from(row.get::<$number, _>(1)), 2, "{sql:?}");
-        }
-        for (sql, expected) in common::name_queries($engine, "") {
-            let row = sqlx::query(sqlx::AssertSqlSafe(sql.clone())).fetch_one($pool).await;
-            let row = row.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
-            let names: Vec<&str> = row.columns().iter().map(|column| column.name()).collect();
-            assert_eq!(names, [expected.as_str(), "b"], "{sql:?}");
+// Strings and quoted names in every form the statement check takes, asked on each server. One test
+// per server: each asks everything, fails once with the full list, and fails if its server cannot
+// be reached.
+
+/// Asks one query through a pool.
+macro_rules! ask_pool {
+    ($pool:expr) => {
+        async |sql: String| -> Result<common::Answer, String> {
+            use sqlx::{Column, Row};
+            let row = sqlx::query(sqlx::AssertSqlSafe(sql)).fetch_one($pool).await.map_err(|e| e.to_string())?;
+            let number = |at: usize| {
+                let short = || row.try_get::<i32, _>(at).map(i64::from);
+                row.try_get::<i64, _>(at).or_else(|_| short()).ok()
+            };
+            let names = row.columns().iter().map(|column| column.name().to_string()).collect();
+            Ok(common::Answer { names, numbers: vec![number(0), number(1)] })
         }
     };
 }
 
 #[tokio::test]
-async fn strings_and_names_are_what_the_check_reads() {
-    use kalzit::datasources::sql::Engine;
-    use sqlx::{Column, Row};
-    if let Some(url) = env("KALZIT_TEST_MSSQL_URL") {
-        let mut client = mssql_client(&url).await;
-        for (sql, expected) in common::string_queries(Engine::MsSql, "LEN", "") {
-            let rows = client.simple_query(sql.clone()).await.unwrap().into_first_result().await;
-            let rows = rows.unwrap_or_else(|e| panic!("{sql:?}: {e}"));
-            assert_eq!(rows[0].get::<i32, _>(0).map(i64::from), expected, "{sql:?}");
-            assert_eq!(rows[0].get::<i32, _>(1), Some(2), "{sql:?}");
-        }
-        for (sql, expected) in common::name_queries(Engine::MsSql, "") {
-            let mut stream = client.simple_query(sql.clone()).await.unwrap();
-            let columns = stream.columns().await.unwrap_or_else(|e| panic!("{sql:?}: {e}")).unwrap();
-            let names: Vec<String> = columns.iter().map(|column| column.name().to_string()).collect();
-            assert_eq!(names, [expected.as_str(), "b"], "{sql:?}");
-            stream.into_results().await.unwrap();
-        }
-        // SQL Server has no such prefix: the word is a column and the string its name.
-        let mut stream = client.simple_query("SELECT X'1F' FROM (SELECT 1 AS X) AS q").await.unwrap();
-        let name = stream.columns().await.unwrap().unwrap()[0].name().to_string();
-        assert_eq!(name, "1F");
-        stream.into_results().await.unwrap();
+async fn mssql_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    let mut client = mssql_client(&url).await;
+    let mut ask = async |sql: String| -> Result<common::Answer, String> {
+        let stream = client.simple_query(sql).await.map_err(|e| e.to_string())?;
+        let rows = stream.into_first_result().await.map_err(|e| e.to_string())?;
+        let row = rows.first().ok_or("no row")?;
+        let number = |at: usize| row.try_get::<i32, _>(at).ok().flatten().map(i64::from);
+        let names = row.columns().iter().map(|column| column.name().to_string()).collect();
+        Ok(common::Answer { names, numbers: vec![number(0), number(1)] })
+    };
+    // SQL Server has no such prefix: the word is a column and the string its name.
+    let word = ask("SELECT X'1F' FROM (SELECT 1 AS X) AS q".to_string()).await.map(|answer| answer.names);
+    let mut differences = common::reading_differences("SQL Server", Engine::MsSql, "LEN", "", ask).await;
+    if !word.as_ref().is_ok_and(|names| *names == ["1F"]) {
+        differences.push(format!("SQL Server: a word before a string: {word:?}"));
     }
-    if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
-        // One connection, so its temporary types are there for every query.
-        let pool = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.unwrap();
-        for sql in ["CREATE DOMAIN pg_temp._utf8mb4 AS text", "CREATE DOMAIN pg_temp.é AS text"] {
-            sqlx::query(sql).execute(&pool).await.unwrap();
-        }
-        assert_same_reading!(&pool, Engine::Postgres, "length", i32);
-        // A string goes on in the next line with the escapes of its first part; `$` belongs to names.
-        for (sql, expected) in [("SELECT length(E'a'\n'\\'b')", 3), ("SELECT a$$ FROM (SELECT 4 AS a$$) AS q", 4)] {
-            let (number,): (i32,) = sqlx::query_as(sql).fetch_one(&pool).await.unwrap();
-            assert_eq!(number, expected, "{sql:?}");
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn postgres_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
+    // One connection, so its temporary types are there for every query.
+    let pool = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.unwrap();
+    for sql in ["CREATE DOMAIN pg_temp._utf8mb4 AS text", "CREATE DOMAIN pg_temp.é AS text"] {
+        sqlx::query(sql).execute(&pool).await.unwrap();
+    }
+    let ask = ask_pool!(&pool);
+    let mut differences = common::reading_differences("PostgreSQL", Engine::Postgres, "length", "", ask).await;
+    // A string goes on in the next line with the escapes of its first part; `$` belongs to names.
+    for (sql, expected) in [("SELECT length(E'a'\n'\\'b')", 3), ("SELECT a$$ FROM (SELECT 4 AS a$$) AS q", 4)] {
+        let answer = sqlx::query_scalar::<_, i32>(sql).fetch_one(&pool).await.map_err(|e| e.to_string());
+        if answer != Ok(expected) {
+            differences.push(format!("PostgreSQL: {sql:?}: expected {expected}, answered {answer:?}"));
         }
     }
-    for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
-        let Some(url) = env(name) else { continue };
-        let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
-        assert_same_reading!(&pool, Engine::MySql, "CHAR_LENGTH", i64);
-    }
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn mysql_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_MYSQL_URL") else { return };
+    let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+    let ask = ask_pool!(&pool);
+    let differences = common::reading_differences("MySQL", Engine::MySql, "CHAR_LENGTH", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn mariadb_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_MARIADB_URL") else { return };
+    let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+    let ask = ask_pool!(&pool);
+    let differences = common::reading_differences("MariaDB", Engine::MySql, "CHAR_LENGTH", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn sqlite_reads_strings_and_names_like_the_check() {
     let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
-    assert_same_reading!(&pool, Engine::Sqlite, "length", i64);
-    if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
-        let (host, port, user, password, _) = parts(&url);
-        let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
-        for (sql, expected) in common::string_queries(Engine::ClickHouse, "lengthUTF8", "") {
-            let text = format!("{sql} FORMAT JSONCompact SETTINGS output_format_json_quote_64bit_integers = 0");
-            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, text).await;
-            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
-            let row = &answer["data"][0];
-            assert!(expected.is_none() || row[0].as_i64() == expected, "{sql:?}: {answer}");
-            assert_eq!(row[1], json!(2), "{sql:?}: {answer}");
-        }
-        for (sql, expected) in common::name_queries(Engine::ClickHouse, "") {
-            let text = format!("{sql} FORMAT JSONCompact");
-            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, text).await;
-            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
-            let names = [&answer["meta"][0]["name"], &answer["meta"][1]["name"]];
-            assert_eq!(names, [&json!(expected), &json!("b")], "{sql:?}: {answer}");
-        }
-    }
-    if let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") {
-        let (host, port, _, _, database) = parts(&url);
-        let base = format!("http://{host}:{port}/api/v3");
-        let line = "kalzit_lines n=1".to_string();
-        setup_request(Method::POST, &format!("{base}/write_lp?db={database}"), &[], line).await;
-        let json = [("content-type", "application/json".to_string())];
-        for (sql, expected) in common::string_queries(Engine::DataFusion, "character_length", "") {
-            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
-            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
-            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
-            assert!(expected.is_none() || answer[0]["a"].as_i64() == expected, "{sql:?}: {answer}");
-            assert_eq!(answer[0]["b"], json!(2), "{sql:?}: {answer}");
-        }
-        for (sql, expected) in common::name_queries(Engine::DataFusion, "") {
-            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
-            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
-            let answer: Value = serde_json::from_str(&answer).unwrap_or_else(|e| panic!("{sql:?}: {e}: {answer}"));
-            assert_eq!(answer, json!([{ expected: 1, "b": 2 }]), "{sql:?}");
-        }
-    }
+    let ask = ask_pool!(&pool);
+    let differences = common::reading_differences("SQLite", Engine::Sqlite, "length", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn clickhouse_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") else { return };
+    let (host, port, user, password, _) = parts(&url);
+    let base = format!("http://{host}:{port}/");
+    let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
+    let ask = async |sql: String| -> Result<common::Answer, String> {
+        let answer = try_request(Method::POST, &base, &auth, format!("{sql} FORMAT JSONCompact")).await?;
+        let answer: Value = serde_json::from_str(&answer).map_err(|e| format!("{e}: {answer}"))?;
+        let name = |at: usize| answer["meta"][at]["name"].as_str().unwrap_or_default().to_string();
+        let numbers = (0..2).map(|at| common::number(&answer["data"][0][at])).collect();
+        Ok(common::Answer { names: vec![name(0), name(1)], numbers })
+    };
+    let differences = common::reading_differences("ClickHouse", Engine::ClickHouse, "lengthUTF8", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn influxdb3_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") else { return };
+    let (host, port, _, _, database) = parts(&url);
+    let base = format!("http://{host}:{port}/api/v3");
+    let line = "kalzit_lines n=1".to_string();
+    setup_request(Method::POST, &format!("{base}/write_lp?db={database}"), &[], line).await;
+    let query = format!("{base}/query_sql");
+    let headers = [("content-type", "application/json".to_string())];
+    let ask = async |sql: String| -> Result<common::Answer, String> {
+        let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+        let answer = try_request(Method::POST, &query, &headers, body).await?;
+        let rows: Vec<Value> = serde_json::from_str(&answer).map_err(|e| format!("{e}: {answer}"))?;
+        let row = rows.first().and_then(Value::as_object).ok_or("no row")?;
+        // The names are the keys of an object: every first name here sorts before `b`.
+        let mut names: Vec<String> = row.keys().cloned().collect();
+        names.sort();
+        let numbers = names.iter().map(|name| common::number(&row[name])).collect();
+        Ok(common::Answer { names, numbers })
+    };
+    let differences = common::reading_differences("InfluxDB 3", Engine::DataFusion, "character_length", "", ask).await;
+    common::assert_no_differences(&differences);
 }
 
 /// Where each server ends a `--` comment, compared with the statement check, and that a query
 /// without its comments has the same answer.
 #[tokio::test]
 async fn comments_end_where_the_check_ends_them() {
-    use kalzit::datasources::sql::Engine;
     use sqlx::{AssertSqlSafe, Row};
     let queries = common::line_end_queries("");
     if let Some(url) = env("KALZIT_TEST_MSSQL_URL") {
@@ -2272,6 +2293,16 @@ fn setup_client() -> kalzit::http::HttpClient {
 
 /// Sends a setup request (a write the source itself never sends) and answers the body as text.
 async fn setup_request(method: reqwest::Method, url: &str, headers: &[(&str, String)], body: String) -> String {
+    try_request(method, url, headers, body).await.unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// The text of a successful answer, or what went wrong.
+async fn try_request(
+    method: reqwest::Method,
+    url: &str,
+    headers: &[(&str, String)],
+    body: String,
+) -> Result<String, String> {
     let mut map = reqwest::header::HeaderMap::new();
     for (name, value) in headers {
         map.insert(reqwest::header::HeaderName::from_bytes(name.as_bytes()).unwrap(), value.parse().unwrap());
@@ -2279,11 +2310,10 @@ async fn setup_request(method: reqwest::Method, url: &str, headers: &[(&str, Str
     let res = setup_client()
         .send_with_body(method, reqwest::Url::parse(url).unwrap(), map, Some(body.into_bytes()))
         .await
-        .unwrap();
+        .map_err(|e| format!("{url}: {e:?}"))?;
     let status = res.status();
-    let text = res.text().await.unwrap();
-    assert!(status.is_success(), "{url}: {status}: {text}");
-    text
+    let text = res.text().await.map_err(|e| format!("{url}: {e:?}"))?;
+    if status.is_success() { Ok(text) } else { Err(format!("{url}: {status}: {text}")) }
 }
 
 fn now_ms() -> i64 {
