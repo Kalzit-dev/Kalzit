@@ -132,7 +132,8 @@ async function look(page: Page, language: Language, answer: Answer | null): Prom
   const { text, heading, waiting, notice } = await readPage(page, language);
   if (text.length < 3 && !waiting) findings.push(shown("the page is blank", "broken", text));
   // A page may wait for its data before it says its title.
-  if (!heading && answer !== "loading") findings.push(shown("no visible page heading", "off", text));
+  if (!heading && answer !== "loading")
+    findings.push(shown("no visible page heading", "off", text));
   if (waiting && answer !== "loading") {
     findings.push(shown("the page still waits after every answer came", "off", text));
   }
@@ -143,9 +144,7 @@ async function look(page: Page, language: Language, answer: Answer | null): Prom
     const said = [t("errors.forbidden", {}, language), t("errors.internal", {}, language)];
     if (!notice && !said.some((message) => text.includes(message))) {
       // Some of these pages lose only what the shell shows beside them.
-      findings.push(
-        shown("the page does not say that its data did not come", "polish", text),
-      );
+      findings.push(shown("the page does not say that its data did not come", "polish", text));
     }
   }
   return findings;

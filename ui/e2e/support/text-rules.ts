@@ -237,17 +237,14 @@ export function textProblems(
 
 /**
  * A text with the names people gave their things taken out (each with the suffix `unique` in
- * support/api.ts adds, by which they are told from the app's own words), so a German dashboard name does not make an English page German.
+ * support/api.ts adds, by which they are told from the app's own words), so a German dashboard
+ * name does not make an English page German.
  */
 export function withoutNames(text: string, names: readonly string[]): string {
-  return names.reduce(
-    (rest, name) =>
-      rest.replace(
-        new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} [a-z0-9]{10,14}\\b`, "g"),
-        "#",
-      ),
-    text,
-  );
+  return names.reduce((rest, name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return rest.replace(new RegExp(`${escaped} (?=[a-z]*\\d)[a-z0-9]{4,14}\\b`, "g"), "#");
+  }, text);
 }
 
 /** The findings of a page's texts, the allowed ones with their reason. */

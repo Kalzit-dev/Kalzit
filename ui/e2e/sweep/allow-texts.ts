@@ -22,6 +22,28 @@ export const ALLOWED_TEXTS: readonly AllowedText[] = [
     reason: "descriptions the seed gives an app and a role, in German on both languages' pages",
   },
   {
+    rule: "language",
+    pattern: /^total$/,
+    page: /^saved analysis/,
+    reason: "a column named by the seeded query (SUM(amount) AS total)",
+  },
+  {
+    rule: "language",
+    selector: ".ds-kinds__name",
+    reason: "the data source's own name; Graphite is also the English name of a theme",
+  },
+  {
+    rule: "language",
+    pattern: /^(GET|HEAD|POST|PUT|PATCH|DELETE)$/,
+    page: /cors/,
+    reason: "HTTP methods",
+  },
+  {
+    rule: "language",
+    selector: ".catalog-card .plugins-hint",
+    reason: "a plugin's description comes from its catalog, in the language it was written in",
+  },
+  {
     rule: "raw-code",
     selector: ".admin-row__title[title]",
     reason: "the audit entry's tooltip gives the action's technical name, to search and filter by",

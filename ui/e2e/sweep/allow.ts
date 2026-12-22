@@ -36,6 +36,12 @@ export const ALLOWED: readonly Allowed[] = [
   },
   {
     check: "target-size",
+    selector: ".shell__resizer",
+    reason:
+      "the sidebar's edge is a splitter: 8 px wide, as long as the window, and it moves with the arrow keys",
+  },
+  {
+    check: "target-size",
     selector: ".splitter",
     reason:
       "a splitter is a 12 px line between two panes; it is as long as the pane and moves with the arrow keys",
