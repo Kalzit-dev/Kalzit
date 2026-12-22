@@ -7,9 +7,10 @@ changes it makes on purpose, before anything was called a fault. No product code
 
 | Verdict | Keys |
 | --- | ---: |
-| Wrong alarm: the test causes it, or the measure does not hold | 17 |
-| Fixed by #753, merged since | 3 |
-| Real fault | 36 |
+| Wrong alarm: the test causes it, or the measure does not hold | 12 |
+| Not judged: long frames, which have no measured limit yet | 5 |
+| Fixed by #753, merged since | 1 |
+| Real fault | 38 |
 
 The server error on the profile page (GT-1) is no fault: `toast.spec.ts` answers that save itself
 with 500. Of the five requests sent twice, one is real (GT-20) and only wasteful: it reads. None
@@ -31,14 +32,18 @@ of them writes anything twice.
 | GT-8 | /admin/server/datasources | L, W | Scroll jump of the section list | none | The list brings the current section into view, as it should. | `focus-rings.spec.ts` | not a fault |
 | GT-9 | /admin/org/members, /dashboards/:id/panels/new | L, W | Focus lost from a dialog's button (2 keys) | none | The focus ring check takes the focus away itself (`blur()`) to start its Tab walk. | `focus-rings.spec.ts` | not a fault |
 | GT-10 | /admin/server/organizations/:id | L, W | Layout shift 0.381 of the section | none | Only in the test that rebuilds the bug of #511: it hides the header's buttons and changes the title's style by hand. The value is the same in all six reports looked at. FR-89 rests on this key too. | `layout-rules.spec.ts`, "header rule" | confirmed: the sweep opens this page and its tabs in 16 variants, and none moves by 0.1 |
-| GT-11 | /setup, /admin/server/about, /explore, /dashboards/:id (no script, `import.then`, `setTimeout`, `ResizeObserver`) | L, W | Long frames of 258 to 436 ms (5 keys) | none | First load, or frames with no script to blame, on a shared runner that also runs the server and the databases. The category has no measured limit yet (SEN-11). | glitches.md | not judged; needs a limit measured on a person's machine |
+
+## Not judged
+
+| Id | Page | Run | What | Sev. | Why it is not judged | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GT-11 | /setup, /admin/server/about, /explore, /dashboards/:id (no script, `import.then`, `setTimeout`, `ResizeObserver`) | L, W | Long frames of 258 to 436 ms (5 keys) | open | First load, or frames with no script to blame, on a shared runner that also runs the server and the databases. The category has no measured limit yet (SEN-11). | glitches.md | not judged; needs a limit measured on a person's machine |
 
 ## Fixed by a pull request of the final run (#753, merged)
 
 | Id | Page | Run | What | Sev. | Proposed fix | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | GT-12 | /dashboards/:id | W | Focus lost after an entry of the Add pane is chosen | low | FR-94 | `glitch-rules.spec.ts` | fixed in #753 |
-| GT-13 | /admin/server/about | L, W | Layout shifts of 0.158 and 0.221 (2 keys) | medium | FR-88: keep the cards' height until their data is there | `about.spec.ts`, `glitch-rules.spec.ts` | smaller in #753 (0.292 to about 0.105), still just over the limit of 0.1 |
 
 ## Real faults, worst first
 
@@ -50,6 +55,7 @@ of them writes anything twice.
 | GT-17 | /admin/server/organizations/:id | L | The audit tab's filters move by 0.246 when the entries arrive (phone) | medium | SEN-2: keep the filter row's height | `ui-kit-086.spec.ts` | open |
 | GT-18 | /reports/:id/preview, /admin/server/ai, /dashboards/:id (held graph) | L, W | Layout shifts of 0.16 to 0.19 (3 keys): cards or crumbs come in above what is there | medium | Keep the height of what is still loading; FR-91 for the held graph (its answers are the test's own, the movement is the page's) | `frames.spec.ts`, `glitch-rules.spec.ts`, `graph-held.spec.ts` | open |
 | GT-19 | / | L | Quick links on Start move by 0.18 | medium | SEN-1 | `panel-clipping.spec.ts`, `ui-kit-086.spec.ts` | open |
+| GT-13 | /admin/server/about | L, W | Layout shifts of 0.158 and 0.221 (2 keys) | medium | FR-88: keep the cards' height until their data is there | `about.spec.ts`, `glitch-rules.spec.ts` | open: smaller since #753 (0.292 to about 0.105), still just over the limit of 0.1 |
 | GT-20 | /alerting/rules/new | L, W | `POST …/alerting/policies/route` twice within 28 ms to 0.5 s with the same body | low | FR-95: its query is under the policies' key, so saving a policy or rule asks again; give it a key of its own or a short `staleTime`. It only reads | `alerting.spec.ts`, `alerting-redesign.spec.ts` | open, left out of #753 |
 | GT-21 | /alerting/rules/:id, /alerting/rules/:id/edit | L, W | Layout shifts of 0.137 to 0.169 (3 keys) | low | Keep the height of the activity card and of the steps' last line | `frames.spec.ts`, `focus-rings.spec.ts` | open |
 | GT-22 | /explore, /explore/saved/:id | L, W | Layout shifts of 0.102 to 0.152 (5 keys): side pane, graph summary, projection step, help footer, graph body | low | SEN-5, FR-92: keep the summary line's and the side pane's place | `layout.spec.ts`, `graph.spec.ts`, `opensearch.spec.ts`, `graph-explorations.spec.ts` | open |
@@ -70,7 +76,6 @@ list above or `final-run-089.md` names, worst first. Counted once per fault, not
 | SW-16 | Any page, no pattern (44 different ones) | WebKit | In 58 of 2,544 views the page did not finish loading within 60 s; each opened at once on a second try. Cause unknown: the page, or this build of WebKit on Linux | medium until known | Open the app some fifty times in Safari; if a tab stays empty, look for the request that hangs | pages, run 50980332518 | open; to be confirmed in Safari |
 | SW-4 | /admin/server/updates | all | "Loading…" stays above the error when the state cannot be read | low | Show one of the two | answers failing and refused | open |
 | SW-5 | /help/installation, phone | all | Lines are cut off at the right by 36 to 63 px | medium | `help__body`: let long file names break | pages, 360 px | open |
-| SW-6 | /dashboards | all | The dashboard's name shows no keyboard focus | medium | Give `.dashboard-row__link` the ring | pages, focus check | open |
 | SW-7 | /register (inbox), phone | Firefox, WebKit; German in all | Title and text are cut by 4 px; in German the wait text runs out of its button | low | Let the button's text wrap | pages, `frames` | open |
 | SW-8 | "No access", dashboard, playlist, data source and app that cannot be shown | all | The page has no `h1`; the title is an `h2` or missing (58 pages as editor, 59 as viewer, 8 with failing answers) | low | One heading level for full-page states | roles and answers | open |
 | SW-9 | /admin/org/audit, /admin/server/audit | all | Raw field names in the entries: `contactPoints`, `routing`, `seenTips`; on the plugin page the shape `frame` | low | Names from the catalog | text rules | open |
@@ -80,6 +85,12 @@ list above or `final-run-089.md` names, worst first. Counted once per fault, not
 | SW-13 | Teams, members, provisioning, plugins, data sources, about, rule and policy editor | all | Texts wider than their boxes: "+3 more teams", narrow table heads, "Active", links | low | Per place | pages | open |
 | SW-14 | Panel editors, dashboard editing, instances, provisioning, data source drawer | all, mostly German | Cut focus rings, buttons on two lines, tabs 2 px too wide, a scroller in a scroller | low | Per place | guards | open |
 | SW-15 | /alerting/rules/new, /admin/server/outbound, /explore/saved/:id | Firefox, WebKit | "ResizeObserver loop completed with undelivered notifications" now and then | low | Move the change into the next frame | console | open |
+
+### Wrong alarm of the sweep
+
+| Id | Page | What | Why it is none | Status |
+| --- | --- | --- | --- | --- |
+| SW-6 | /dashboards | The dashboard's name shows no keyboard focus | The ring is on the whole row on purpose (`.dashboard-row:has(.dashboard-row__link:focus-visible)`, `dashboards.css`); the check looked no higher than two elements above the link | the check looks at the row too, with a probe (`support/audit.ts`, `ui.sweep.ts`) |
 
 ## What to change in the sentinels
 

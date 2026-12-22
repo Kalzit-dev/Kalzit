@@ -212,7 +212,9 @@ async function walk(
         ...(await look(opened, language, answer)),
         ...(await auditTexts(opened, name, language, ALLOWED_TEXTS, SEEDED_NAMES)),
         // The rest of the layout is judged with the full page; what breaks is what counts here.
-        ...(await auditLayout(opened, name, ALLOWED)).filter((found) => found.severity === "broken"),
+        ...(await auditLayout(opened, name, ALLOWED)).filter(
+          (found) => found.severity === "broken",
+        ),
       );
       const shown = wantsShot(findings);
       if (shown) {

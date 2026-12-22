@@ -520,7 +520,13 @@ function notSeen(
     const own = name.startsWith("role-")
       ? people.filter((page) => page.signedOut !== true)
       : people;
-    missed.push(...absent(name, own.map((page) => page.name), names(pages)));
+    missed.push(
+      ...absent(
+        name,
+        own.map((page) => page.name),
+        names(pages),
+      ),
+    );
   }
   for (const name of expected.guards) {
     const own = guards.filter((one) => `${one.guard}-${one.language}` === name);
@@ -593,7 +599,10 @@ export function sweepSummary(expected: Expected): { markdown: string; missing: s
   const cut = results.flatMap((one) =>
     one.pages
       .filter((page) => page.cut === true)
-      .map((page) => ({ text: page.page.replace(new RegExp(`^${HANDBOOK}.*`), "handbook articles"), at: variantName(one.variant) })),
+      .map((page) => ({
+        text: page.page.replace(new RegExp(`^${HANDBOOK}.*`), "handbook articles"),
+        at: variantName(one.variant),
+      })),
   );
   const lines = [
     `# UI sweep: ${engine === undefined ? "unknown engine" : `${engine.browser} ${engine.version}`}`,
@@ -611,7 +620,12 @@ export function sweepSummary(expected: Expected): { markdown: string; missing: s
     "",
     ...(cut.length === 0
       ? []
-      : ["Pictures that end before the page does (the checks read all of it):", "", ...grouped(cut), ""]),
+      : [
+          "Pictures that end before the page does (the checks read all of it):",
+          "",
+          ...grouped(cut),
+          "",
+        ]),
     `Pages: ${results.length} variants, ${count("broken")} broken, ${count("off")} clearly off, ${count("polish")} polish (report.html, report.md).`,
     "",
     "| Check | Broken | Clearly off | Polish |",
