@@ -21,7 +21,7 @@ use sqlparser::dialect::{
 };
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::{Parser, ParserError};
-use sqlparser::tokenizer::{Token, Tokenizer};
+use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
 
 use crate::shapes::TimeRange;
 
@@ -52,6 +52,12 @@ pub enum Engine {
 }
 
 impl Engine {
+    /// The engines that read hints for a query in comments (`/*+ ... */`; PostgreSQL with the
+    /// extension pg_hint_plan).
+    fn has_hints(self) -> bool {
+        matches!(self, Engine::Postgres | Engine::MySql | Engine::Oracle | Engine::Databricks)
+    }
+
     /// The warehouse engines, which share ClickHouse's strict rules for `$`: a `$` stands only in
     /// Kalzit's own `$name`, `${name}` and `$__` macros (Snowflake's `$$` strings, `$1` columns
     /// and `SYSTEM$` functions are refused).
@@ -88,7 +94,7 @@ pub enum Bind {
 
 #[derive(Debug, PartialEq)]
 pub struct Prepared {
-    /// The statement as sent: macros and variables replaced by placeholders.
+    /// The statement as sent: macros and variables replaced by placeholders, comments by spaces.
     pub sql: String,
     pub binds: Vec<Bind>,
     /// The gaps to fill in the result, from the first `$__timeGroup(col, interval, fill)` that
@@ -132,7 +138,7 @@ impl Prepared {
                 None => placeholder,
             }
         })?;
-        check_statement(&sql, engine)?;
+        check_sent(&sql, engine)?;
         Ok(sql)
     }
 }
@@ -266,6 +272,8 @@ const FORBIDDEN_FUNCTIONS: &[&str] = &[
 enum Piece<'s> {
     /// SQL text passed through unchanged.
     Text(&'s str),
+    /// A comment, sent as spaces (`blank`).
+    Comment(&'s str),
     /// `$__timeFilter(col)`, with the column expression.
     TimeFilter(&'s str),
     TimeFrom,
@@ -506,6 +514,7 @@ pub fn prepare(sql: &str, engine: Engine, ctx: &Context<'_>) -> Result<Prepared,
     for piece in &pieces {
         match piece {
             Piece::Text(t) => out.push_str(t),
+            Piece::Comment(comment) => blank(comment, &mut out),
             Piece::TimeFilter(col) if engine == Engine::Sqlite => {
                 // SQLite has no time type: a column holds text (ISO 8601 with "T" or a space,
                 // with or without a zone) or Unix seconds or milliseconds as numbers. Text
@@ -642,7 +651,7 @@ pub fn prepare(sql: &str, engine: Engine, ctx: &Context<'_>) -> Result<Prepared,
     }
     let sent = render(&out, &binds, |n, b| engine_placeholder(engine, n, b, false))?;
     let checked = render(&out, &binds, |n, b| engine_placeholder(engine, n, b, true))?;
-    check_statement(&checked, engine)?;
+    check_sent(&checked, engine)?;
     if engine == Engine::ClickHouse {
         same_structure(&sent, &checked)?;
     }
@@ -862,6 +871,15 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
     let mut i = 0;
     while i < bytes.len() {
         let c = bytes[i];
+        if let Some((end, hint)) = comment_at(sql, i, engine)? {
+            if !hint {
+                pieces.push(Piece::Text(&sql[text_start..i]));
+                pieces.push(Piece::Comment(&sql[i..end]));
+                text_start = end;
+            }
+            i = end;
+            continue;
+        }
         // Everything the engine treats as opaque is skipped as a whole.
         let skip_to = match c {
             // Raw strings (`r'...'`) of BigQuery and Databricks: a backslash in them is text to
@@ -883,12 +901,10 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             b'`' if engine == Engine::BigQuery => Some(skip_bigquery_name(bytes, i)?),
             b'`' if engine == Engine::Databricks => Some(skip_clickhouse_name(bytes, i)?),
             b'`' if matches!(engine, Engine::MySql | Engine::Sqlite) => Some(skip_string(bytes, i, b'`', false)?),
-            // BigQuery comments with `#`; Snowflake's parser reads none (the checker's would).
-            b'#' if engine == Engine::BigQuery => Some(skip_line(sql, i, engine)?),
+            // Snowflake's parser reads no comments with `#` (the checker's would).
             b'#' if engine == Engine::Snowflake => {
                 return reject("sql.hash_comment", "write comments with --; # is not allowed outside strings");
             }
-            b'/' if engine == Engine::Snowflake && bytes.get(i + 1) == Some(&b'/') => Some(skip_line(sql, i, engine)?),
             // `@stage` reads files from a Snowflake stage.
             b'@' if engine == Engine::Snowflake => {
                 return reject("sql.stage_reference", "stages (@name) are not allowed; Kalzit reads only tables");
@@ -901,13 +917,8 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
                 return reject("sql.placeholder", "write variables as $name; parameter placeholders are not supported");
             }
             b'[' if matches!(engine, Engine::MsSql | Engine::Sqlite) => Some(skip_bracket(bytes, i)?),
-            b'-' if bytes.get(i + 1) == Some(&b'-') => match line_comment_after_dashes(sql, i + 2, engine)? {
-                true => Some(skip_line(sql, i, engine)?),
-                false => None,
-            },
             // ClickHouse's `#` comments are not read as comments by the checker's parser, so they are
             // left to it, which refuses them; `--` works in both.
-            b'#' if engine == Engine::MySql => Some(skip_line(sql, i, engine)?),
             b'#' if engine == Engine::ClickHouse => {
                 return reject("sql.hash_comment", "write comments with --; # is not allowed outside strings");
             }
@@ -929,15 +940,6 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             b'q' | b'Q' if engine == Engine::Oracle && oracle_q_quote_at(bytes, i) => {
                 return reject("sql.quote_delimited_string", "q'...' strings are not allowed; write strings in ''");
             }
-            b'/' if engine == Engine::Databricks && bytes[i..].starts_with(b"/*+") => Some(skip_hint(sql, i)?),
-            b'/' if bytes.get(i + 1) == Some(&b'*') => Some(skip_block_comment(
-                bytes,
-                i,
-                matches!(
-                    engine,
-                    Engine::Postgres | Engine::MsSql | Engine::ClickHouse | Engine::DataFusion | Engine::Databricks
-                ),
-            )?),
             b'$' if engine == Engine::Postgres => dollar_quote_end(sql, i)?,
             // ClickHouse query parameters (`{name:Type}`) written by hand would take values Kalzit
             // never binds; Kalzit writes its own.
@@ -1057,14 +1059,49 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
     Ok(pieces)
 }
 
+/// The end of the comment that starts at `i`, and whether it is a hint, which is sent as it is.
+fn comment_at(sql: &str, i: usize, engine: Engine) -> Result<Option<(usize, bool)>, Rejected> {
+    let bytes = sql.as_bytes();
+    let rest = &bytes[i..];
+    if engine.has_hints() && rest.starts_with(b"/*+") {
+        let end = first_block_end(sql, i)?;
+        plain_hint(&sql[i + 3..end - 2])?;
+        return Ok(Some((end, true)));
+    }
+    if rest.starts_with(b"/*") {
+        // Databricks nests some comments and not others, so there one holds no other.
+        if engine == Engine::Databricks {
+            let end = first_block_end(sql, i)?;
+            if sql[i + 2..end - 1].contains("/*") {
+                return reject("sql.nested_comment", "a comment (/* ... */) may not hold another /*");
+            }
+            return Ok(Some((end, false)));
+        }
+        let nested = matches!(engine, Engine::Postgres | Engine::MsSql | Engine::ClickHouse | Engine::DataFusion);
+        return Ok(Some((skip_block_comment(bytes, i, nested)?, false)));
+    }
+    let line = match engine {
+        Engine::MySql if rest.starts_with(b"--") => line_comment_after_dashes(sql, i + 2)?,
+        Engine::MySql | Engine::BigQuery if rest[0] == b'#' => true,
+        Engine::Snowflake if rest.starts_with(b"//") => true,
+        _ => rest.starts_with(b"--"),
+    };
+    if !line {
+        return Ok(None);
+    }
+    let end = skip_line(sql, i, engine)?;
+    let hint = engine == Engine::Oracle && rest.starts_with(b"--+");
+    if hint {
+        plain_hint(&sql[i + 3..end])?;
+    }
+    Ok(Some((end, hint)))
+}
+
 /// Whether `--` (ending before `next`) starts a comment. MySQL and MariaDB need a space or a
 /// control character after it; the checker's parser accepts any Unicode whitespace there. Where
 /// the two would disagree (a non-ASCII space) the query is refused, so the checked text is the
 /// executed text.
-fn line_comment_after_dashes(sql: &str, next: usize, engine: Engine) -> Result<bool, Rejected> {
-    if engine != Engine::MySql {
-        return Ok(true);
-    }
+fn line_comment_after_dashes(sql: &str, next: usize) -> Result<bool, Rejected> {
     match sql[next..].chars().next() {
         Some(c) if c.is_ascii() => Ok(c.is_ascii_whitespace() || c.is_ascii_control()),
         Some(c) if c.is_whitespace() => {
@@ -1624,16 +1661,31 @@ fn skip_block_comment(bytes: &[u8], start: usize, nested: bool) -> Result<usize,
     reject("sql.unclosed_comment", "unclosed comment")
 }
 
-/// The index after a Databricks hint (`/*+ BROADCAST(t) */`) at `start`. It holds names and
-/// numbers, no strings, quoted names or comments.
-fn skip_hint(sql: &str, start: usize) -> Result<usize, Rejected> {
-    let content = start + "/*+".len();
-    let Some(len) = sql[content..].find("*/") else { return reject("sql.unclosed_comment", "unclosed comment") };
-    let hint = &sql[content..content + len];
-    if hint.contains(['\'', '"', '`', '$']) || hint.contains("--") || hint.contains("/*") {
-        return reject("sql.hint_content", "a hint (/*+ ... */) may hold only names and numbers");
+/// The index after the first `*/` of the comment at `start`.
+fn first_block_end(sql: &str, start: usize) -> Result<usize, Rejected> {
+    match sql[start + 2..].find("*/") {
+        Some(len) => Ok(start + 2 + len + 2),
+        None => reject("sql.unclosed_comment", "unclosed comment"),
     }
-    Ok(content + len + "*/".len())
+}
+
+/// A hint holds names, numbers and `. , = ( )`, so every reader sees the same in it.
+fn plain_hint(content: &str) -> Result<(), Rejected> {
+    let plain = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | ',' | '=' | '(' | ')' | ' ' | '\t' | '\n');
+    if content.replace("\r\n", "\n").chars().all(plain) {
+        return Ok(());
+    }
+    reject("sql.hint_content", "a hint (/*+ ... */) may hold only names, numbers and . , = ( )")
+}
+
+/// A comment as it is sent: a space for each character and the line breaks, so what stands behind
+/// it keeps its place.
+fn blank(comment: &str, out: &mut String) {
+    let mut chars = comment.chars().peekable();
+    while let Some(c) = chars.next() {
+        let line_break = c == '\n' || (c == '\r' && chars.peek() == Some(&'\n'));
+        out.push(if line_break { c } else { ' ' });
+    }
 }
 
 /// `$$...$$` or `$tag$...$tag$`; `None` when the `$` does not open a dollar-quoted string.
@@ -1664,6 +1716,21 @@ fn dialect(engine: Engine) -> Box<dyn Dialect> {
         Engine::Snowflake => Box::new(SnowflakeDialect {}),
         Engine::Databricks => Box::new(DatabricksDialect {}),
     }
+}
+
+/// `check_statement` for a text that is sent: it has no comments but plain hints.
+fn check_sent(sql: &str, engine: Engine) -> Result<(), Rejected> {
+    check_statement(sql, engine)?;
+    let differ = || Rejected::new("sql.check_mismatch", "the query could not be checked as it would run");
+    let dialect = dialect(engine);
+    let tokens = Tokenizer::new(dialect.as_ref(), sql).tokenize().map_err(|_| differ())?;
+    let hint = |text: &str| engine.has_hints() && text.strip_prefix('+').is_some_and(|t| plain_hint(t).is_ok());
+    let sent = tokens.iter().all(|token| match token {
+        Token::Whitespace(Whitespace::MultiLineComment(text)) => hint(text),
+        Token::Whitespace(Whitespace::SingleLineComment { comment, .. }) => engine == Engine::Oracle && hint(comment),
+        _ => true,
+    });
+    if sent { Ok(()) } else { Err(differ()) }
 }
 
 /// Exactly one `SELECT`/`WITH` without `INTO`, locking clauses, data-modifying parts or forbidden
@@ -2445,6 +2512,18 @@ mod tests {
     use serde_json::json;
 
     const ALL: [Engine; 4] = [Engine::Postgres, Engine::MySql, Engine::Sqlite, Engine::MsSql];
+    const EVERY: [Engine; 10] = [
+        Engine::Postgres,
+        Engine::MySql,
+        Engine::Sqlite,
+        Engine::MsSql,
+        Engine::ClickHouse,
+        Engine::DataFusion,
+        Engine::Oracle,
+        Engine::BigQuery,
+        Engine::Snowflake,
+        Engine::Databricks,
+    ];
 
     fn ctx(vars: &BTreeMap<String, Value>) -> Context<'_> {
         Context {
@@ -2477,18 +2556,7 @@ mod tests {
             let vars = BTreeMap::new();
             prepare(sql, engine, &ctx(&vars)).err().map(|r| r.reason)
         };
-        for engine in [
-            Engine::Postgres,
-            Engine::MySql,
-            Engine::Sqlite,
-            Engine::MsSql,
-            Engine::ClickHouse,
-            Engine::DataFusion,
-            Engine::Oracle,
-            Engine::BigQuery,
-            Engine::Snowflake,
-            Engine::Databricks,
-        ] {
+        for engine in EVERY {
             for sql in [
                 "SELECT a -- b\nFROM t",
                 "SELECT a -- b\r\nFROM t\r\n",
@@ -2521,26 +2589,97 @@ mod tests {
         assert_eq!(reason("SELECT a -- b\\\nFROM t", Engine::Postgres), None);
     }
 
+    /// Each kind of comment in each gap of a query: spaces and line breaks are left of it, and all
+    /// else is sent, and was checked, as it is written.
+    #[test]
+    fn comments_are_sent_as_spaces() {
+        for engine in EVERY {
+            let mut comments = vec!["/* 'a \" ` ; ä\n b\r\n */", "/**/", "-- it's /* \"ä\n", "--\r\n"];
+            match engine {
+                Engine::MySql | Engine::BigQuery => comments.push("# it's\n"),
+                Engine::Snowflake => comments.push("// it's\n"),
+                Engine::Postgres | Engine::MsSql | Engine::ClickHouse | Engine::DataFusion => {
+                    comments.push("/* a /* b */ c */");
+                }
+                _ => {}
+            }
+            let name = match engine {
+                Engine::MsSql => "[x -- y]",
+                Engine::Postgres | Engine::DataFusion | Engine::Oracle | Engine::Snowflake => "\"x /* y\"",
+                _ => "`x -- y`",
+            };
+            let parts = ["SELECT", "a", "AS", "b", ",", "'-- /* x */'", ",", name, "FROM", "t", "WHERE", "c", "=", "1"];
+            let read = |sql: &str| {
+                let dialect = dialect(engine);
+                let mut tokens = Tokenizer::new(dialect.as_ref(), sql).tokenize().unwrap();
+                let comment = |t: &Token| {
+                    use Whitespace::{MultiLineComment, SingleLineComment};
+                    matches!(t, Token::Whitespace(MultiLineComment(_) | SingleLineComment { .. }))
+                };
+                let comments = tokens.iter().filter(|t| comment(t)).count();
+                tokens.retain(|t| !matches!(t, Token::Whitespace(_)));
+                (tokens, comments)
+            };
+            let breaks = |sql: &str| -> Vec<usize> {
+                sql.chars().enumerate().filter(|(_, c)| *c == '\n').map(|(at, _)| at).collect()
+            };
+            for gap in 0..=parts.len() {
+                let (before, after) = (parts[..gap].join(" "), parts[gap..].join(" "));
+                for comment in &comments {
+                    let sql = format!("{before}{comment}{after}");
+                    let sent = accepted(&sql, engine).sql;
+                    assert_eq!(sent.chars().count(), sql.chars().count(), "{engine:?} {sql:?}");
+                    assert_eq!(breaks(&sent), breaks(&sql), "{engine:?} {sql:?}");
+                    assert!(sent.starts_with(&before) && sent.ends_with(&after), "{engine:?} {sql:?}: {sent:?}");
+                    let ((sent_tokens, left), (tokens, written)) = (read(&sent), read(&sql));
+                    assert_eq!((left, written), (0, 1), "{engine:?} {sql:?}: {sent:?}");
+                    assert_eq!(sent_tokens, tokens, "{engine:?} {sql:?}");
+                }
+                let sql = format!("{before} /*+ INDEX(t) */ {after}");
+                let sent = accepted(&sql, engine).sql;
+                let (_, left) = read(&sent);
+                assert_eq!((sent == sql, left == 1), (engine.has_hints(), engine.has_hints()), "{engine:?} {sql:?}");
+            }
+        }
+        // Values are bound outside comments only.
+        let p = accepted("SELECT a -- $land\nFROM t WHERE c = $land /* $land */ AND d = 1", Engine::Postgres);
+        assert_eq!(p.sql, format!("SELECT a {}\nFROM t WHERE c = $1 {} AND d = 1", " ".repeat(8), " ".repeat(11)));
+        assert_eq!(p.binds.len(), 1);
+    }
+
     #[test]
     fn hints_hold_names_and_numbers() {
-        for sql in [
-            "SELECT /*+ BROADCAST(t) */ a FROM t",
-            "SELECT /*+ REPARTITION(3, a), MERGE(t, u) */ a FROM t",
-            "SELECT /*+*/ a FROM t",
-            "SELECT /* 'b' -- c */ a FROM t",
-        ] {
-            assert_eq!(accepted(sql, Engine::Databricks).sql, sql);
+        for engine in EVERY.into_iter().filter(|e| e.has_hints()) {
+            for sql in [
+                "SELECT /*+ BROADCAST(t) */ a FROM t",
+                "SELECT /*+ REPARTITION(3, a), MERGE(t, u) */ a FROM t",
+                "SELECT /*+\n SET_VAR(a.b_c = 1.5)\r\n\tb\n*/ a FROM t",
+                "SELECT /*+*/ a FROM t",
+            ] {
+                assert_eq!(accepted(sql, engine).sql, sql, "{engine:?}");
+            }
         }
+        let line = "SELECT --+ INDEX(t)\n a FROM t";
+        assert_eq!(accepted(line, Engine::Oracle).sql, line);
+        assert_eq!(accepted(line, Engine::Postgres).sql, format!("SELECT {}\n a FROM t", " ".repeat(12)));
         let reason = |sql: &str, engine| {
             let vars = BTreeMap::new();
             prepare(sql, engine, &ctx(&vars)).err().map(|r| r.reason)
         };
-        for content in ["BROADCAST('t')", "BROADCAST(\"t\")", "BROADCAST(`t`)", "a -- b\n", "a /* b */", "$$t$$"] {
-            let sql = format!("SELECT /*+ {content} */ a FROM t");
-            assert_eq!(reason(&sql, Engine::Databricks), Some("sql.hint_content"), "{sql}");
+        for content in ["a('t')", "a(\"t\")", "a(`t`)", "a -- b\n", "a /* b", "a /", "$$t$$", "a;", "a\rb"] {
+            let sql = format!("SELECT /*+ {content}*/ a FROM t");
+            for engine in EVERY.into_iter().filter(|e| e.has_hints()) {
+                assert_eq!(reason(&sql, engine), Some("sql.hint_content"), "{engine:?} {sql}");
+            }
         }
+        assert_eq!(reason("SELECT --+ a('t')\n a FROM t", Engine::Oracle), Some("sql.hint_content"));
+        for comment in ["/* a /* b */ c */", "/* a /*+ b */ c */", "/* a /*/", "/* a /*/ b */"] {
+            let sql = format!("SELECT {comment} a FROM t");
+            assert_eq!(reason(&sql, Engine::Databricks), Some("sql.nested_comment"), "{sql}");
+        }
+        assert_eq!(reason("SELECT /*/ b */ a FROM t", Engine::Databricks), None);
         assert_eq!(reason("SELECT /*+ BROADCAST(t) a FROM t", Engine::Databricks), Some("sql.unclosed_comment"));
-        assert_eq!(reason("SELECT /*+ BROADCAST('t') */ a FROM t", Engine::Postgres), None);
+        assert_eq!(reason("SELECT /*+ BROADCAST('t') */ a FROM t", Engine::MsSql), None);
     }
 
     #[test]
@@ -2597,9 +2736,6 @@ mod tests {
             ("SELECT '$land' AS a", Engine::Postgres),
             ("SELECT 'it''s $land' AS a", Engine::Sqlite),
             ("SELECT \"$land\" FROM t", Engine::Postgres),
-            ("SELECT 1 -- $land\n", Engine::MySql),
-            ("SELECT 1 # $land\n", Engine::MySql),
-            ("SELECT 1 /* $land /* nested */ $land */", Engine::Postgres),
             ("SELECT $tag$ $land $tag$", Engine::Postgres),
             ("SELECT $$ $land $$", Engine::Postgres),
             ("SELECT [$land] FROM t", Engine::MsSql),
@@ -2609,6 +2745,13 @@ mod tests {
             let p = accepted(sql, engine);
             assert!(p.binds.is_empty(), "{engine:?} {sql}: {p:?}");
             assert_eq!(p.sql, sql);
+        }
+        for (sql, engine) in [
+            ("SELECT 1 -- $land\n", Engine::MySql),
+            ("SELECT 1 # $land\n", Engine::MySql),
+            ("SELECT 1 /* $land /* nested */ $land */", Engine::Postgres),
+        ] {
+            assert!(accepted(sql, engine).binds.is_empty(), "{engine:?} {sql}");
         }
         // Outside the string the variable is replaced; umlauts around it stay intact.
         let p = accepted("SELECT 'Grüße' AS gruß, $land AS ländle", Engine::Postgres);
@@ -3170,7 +3313,7 @@ mod tests {
             ("SELECT 1 # $land\n", Engine::BigQuery),
             ("SELECT `$land` FROM t", Engine::Databricks),
             ("SELECT \"$land\" AS a", Engine::Databricks),
-            ("SELECT 1 /* a /* $land */ b */", Engine::Databricks),
+            ("SELECT 1 /* a $land b */", Engine::Databricks),
             ("SELECT 1 // $land\n", Engine::Snowflake),
             ("SELECT \"$land\" FROM t", Engine::Snowflake),
         ] {

@@ -311,6 +311,30 @@ pub fn line_end_queries(from: &str) -> Vec<(char, String)> {
         .to_vec()
 }
 
+/// A query of the numbers 1 and 2 with comments between its parts, and one that names a column
+/// that does not exist behind them.
+pub fn commented_queries(from: &str) -> [String; 2] {
+    ["2", "kalzit_none"].map(|b| format!("SELECT /* ä\n 'b */ 1 AS a, -- it's; c\n /* d */ {b} AS b -- e\n{from}"))
+}
+
+/// The text Kalzit sends for `sql`, without its comments.
+pub fn sent(engine: kalzit::datasources::sql::Engine, sql: &str) -> String {
+    use kalzit::datasources::sql::{Context, prepare};
+    let variables = std::collections::BTreeMap::new();
+    let context = Context {
+        range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+        interval_ms: 1_000,
+        variables: &variables,
+        identifiers: None,
+        identifier_variables: None,
+        filters: &[],
+        column_types: None,
+    };
+    let sent = prepare(sql, engine, &context).unwrap().sql;
+    assert!(!sent.contains("/*") && !sent.contains("--"), "{engine:?}: {sent}");
+    sent
+}
+
 /// The statement check ends a comment where the server does, or refuses the query. `columns` has
 /// the number of columns the server answered to each of `line_end_queries`.
 pub fn comments_end_alike(engine: kalzit::datasources::sql::Engine, from: &str, columns: &[usize]) {

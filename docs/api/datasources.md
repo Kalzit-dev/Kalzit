@@ -1047,7 +1047,8 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   mismatch.
 - SQLite reads the file's current schema on every query, so a table recreated with other column
   types answers with its new types at once.
-- `meta.executedQuery` is the statement as sent, with placeholders instead of values.
+- `meta.executedQuery` is the statement as sent, with placeholders instead of values and, for
+  SQL, spaces instead of comments.
 - Hitting the row limit (`datasources.max_rows`, the source's `maxRows`, the query's `limit`) or the
   response memory limit (`datasources.max_response_bytes`, default 128 MiB, shared by all queries
   of the request and counted as the results hold them in memory: 32 bytes per value plus string
@@ -1068,7 +1069,9 @@ such as WAL switches, statistics resets, replication slots, backups, advisory lo
 sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped names and strings
 (`U&"..."`, `U&'...'`) are refused. SQL Server table hints other than `NOLOCK` and
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
-hints (`OPTION (...)`) are refused. MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
+hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their place and line breaks
+stay, so positions in the database's errors stay right. Only plain hints (`/*+ INDEX(t) */`) go to
+the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks. MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
 server. PostgreSQL and MySQL/MariaDB run in a read-only transaction; SQLite opens the file
 read-only; every transaction is rolled back. PostgreSQL queries run with
 `standard_conforming_strings = on`; MySQL/MariaDB sessions run with `sql_mode =
@@ -3278,7 +3281,8 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
 | `sql.dash_comment_space` | | MySQL `--` followed by a non-ASCII space |
 | `sql.line_end` | | a carriage return without a line feed outside strings, quoted names and block comments; another line-end character in a comment that goes to the end of its line (`--`, `#` on MySQL and BigQuery, `//` on Snowflake); or on Databricks a `--` comment that ends in a backslash |
-| `sql.hint_content` | | a Databricks hint (`/*+ ... */`) with a string, a quoted name, a `$` or a comment in it |
+| `sql.hint_content` | | a hint (`/*+ ... */`, Oracle also `--+`) of PostgreSQL, MySQL, Oracle or Databricks with anything but letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace in it |
+| `sql.nested_comment` | | Databricks: another `/*` inside a comment |
 | `sql.placeholder` | | hand-written `$1`, `?`, `@P1`, `:name` |
 | `sql.parse_error` | `detail` | the statement cannot be parsed for the check |
 | `sql.unclosed_quote`, `sql.unclosed_bracket`, `sql.unclosed_comment`, `sql.unclosed_dollar_quote`, `sql.unclosed_variable`, `sql.unclosed_time_filter` | | an unclosed string, `[...]`, comment, `$tag$`, `${...}` or `$__timeFilter(` |

@@ -1033,7 +1033,24 @@ async fn mssql_client(url: &str) -> MssqlClient {
     tiberius::Client::connect(config, tcp.compat_write()).await.unwrap()
 }
 
-/// Where each server ends a `--` comment, compared with the statement check.
+/// The query as written and as sent have the same answer, errors with their place included.
+macro_rules! assert_same_answers {
+    ($pool:expr, $engine:expr, $number:ty) => {
+        for query in common::commented_queries("") {
+            let mut answers = Vec::new();
+            for sql in [query.clone(), common::sent($engine, &query)] {
+                let row = sqlx::query(sqlx::AssertSqlSafe(sql)).fetch_one($pool).await;
+                let numbers = row.map(|row| (row.get::<$number, _>(0), row.get::<$number, _>(1)));
+                answers.push(numbers.map_err(|e| format!("{e:?}")));
+            }
+            assert_eq!(answers[0], answers[1], "{query}");
+            assert_eq!(answers[0].is_err(), query.contains("kalzit_none"), "{answers:?}");
+        }
+    };
+}
+
+/// Where each server ends a `--` comment, compared with the statement check, and that a query
+/// without its comments has the same answer.
 #[tokio::test]
 async fn comments_end_where_the_check_ends_them() {
     use kalzit::datasources::sql::Engine;
@@ -1048,6 +1065,19 @@ async fn comments_end_where_the_check_ends_them() {
             stream.into_results().await.unwrap();
         }
         common::comments_end_alike(Engine::MsSql, "", &columns);
+        for query in common::commented_queries("") {
+            let mut answers = Vec::new();
+            for sql in [query.clone(), common::sent(Engine::MsSql, &query)] {
+                let rows = match client.simple_query(sql).await {
+                    Ok(stream) => stream.into_first_result().await,
+                    Err(e) => Err(e),
+                };
+                let numbers = rows.map(|rows| (rows[0].get::<i32, _>(0), rows[0].get::<i32, _>(1)));
+                answers.push(numbers.map_err(|e| format!("{e:?}")));
+            }
+            assert_eq!(answers[0], answers[1], "{query}");
+            assert_eq!(answers[0].is_err(), query.contains("kalzit_none"), "{answers:?}");
+        }
     }
     if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
         let pool = sqlx::PgPool::connect(&url).await.unwrap();
@@ -1056,6 +1086,7 @@ async fn comments_end_where_the_check_ends_them() {
             columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
         }
         common::comments_end_alike(Engine::Postgres, "", &columns);
+        assert_same_answers!(&pool, Engine::Postgres, i32);
     }
     for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
         let Some(url) = env(name) else { continue };
@@ -1065,6 +1096,7 @@ async fn comments_end_where_the_check_ends_them() {
             columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
         }
         common::comments_end_alike(Engine::MySql, "", &columns);
+        assert_same_answers!(&pool, Engine::MySql, i64);
     }
     let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
     let mut columns = Vec::new();
@@ -1072,6 +1104,7 @@ async fn comments_end_where_the_check_ends_them() {
         columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
     }
     common::comments_end_alike(Engine::Sqlite, "", &columns);
+    assert_same_answers!(&pool, Engine::Sqlite, i64);
     if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
         let (host, port, user, password, _) = parts(&url);
         let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
@@ -1083,6 +1116,13 @@ async fn comments_end_where_the_check_ends_them() {
             columns.push(answer["meta"].as_array().unwrap().len());
         }
         common::comments_end_alike(Engine::ClickHouse, "", &columns);
+        let [query, _] = common::commented_queries("");
+        for sql in [query.clone(), common::sent(Engine::ClickHouse, &query)] {
+            let sql = format!("{sql} FORMAT JSONCompact");
+            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, sql).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            assert_eq!(answer["data"], json!([[1, 2]]), "{answer}");
+        }
     }
     if let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") {
         let (host, port, _, _, database) = parts(&url);
@@ -1099,6 +1139,13 @@ async fn comments_end_where_the_check_ends_them() {
             columns.push(answer[0].as_object().unwrap().len());
         }
         common::comments_end_alike(Engine::DataFusion, "", &columns);
+        let [query, _] = common::commented_queries("");
+        for sql in [query.clone(), common::sent(Engine::DataFusion, &query)] {
+            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            assert_eq!(answer, json!([{ "a": 1, "b": 2 }]));
+        }
     }
 }
 
