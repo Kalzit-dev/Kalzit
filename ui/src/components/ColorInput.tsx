@@ -108,6 +108,8 @@ export function ColorInput({
       }
       return;
     }
+    // A colour is set again: a later null is a reset, not the echo of an earlier text.
+    sent.current = undefined;
     setText((current) =>
       parseHexColor(withHash(current, hashOptional)) === parseHexColor(next) ? current : next,
     );
