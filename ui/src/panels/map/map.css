@@ -637,7 +637,7 @@
   }
 
   .map-editor__layers > .field__label,
-  .map-editor__layers > .field__hint {
+  .map-editor__layers > .hint {
     margin: 0;
   }
 

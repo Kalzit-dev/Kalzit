@@ -1301,8 +1301,7 @@
   .viz-editor__group {
     display: grid;
     gap: var(--space-3);
-    padding: 0;
-    border: 0;
+    width: 100%;
   }
 
   /* Panel picker */
@@ -1630,11 +1629,6 @@
   .colors-editor {
     display: grid;
     gap: var(--space-3);
-  }
-
-  .colors-editor__preview {
-    display: grid;
-    gap: var(--space-1);
   }
 
   .colors-editor__swatches {

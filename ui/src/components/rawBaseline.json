@@ -632,9 +632,6 @@
   "panels/table/index.tsx": {
     "button": 2
   },
-  "panels/trace/SpanDetail.tsx": {
-    "button": 1
-  },
   "panels/trace/TraceList.tsx": {
     "button": 2
   },

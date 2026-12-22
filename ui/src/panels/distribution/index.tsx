@@ -18,7 +18,7 @@ import { useStyleVars } from "../styleVars";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import "../../documents/documents.css";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { Field, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 import { OptionField } from "../optionFilter";
@@ -309,19 +309,18 @@ function DistributionEditor({ options, onChange }: PanelEditorProps<Distribution
   const id = useId();
   const hintId = useId();
   return (
-    <OptionField label={t("documents.distribution.path")} value={options.path} className="field">
-      <label className="field__label" htmlFor={id}>
-        {t("documents.distribution.path")}
-      </label>
-      <Hint id={hintId}>{t("documents.distribution.pathHint")}</Hint>
-      <Input
-        id={id}
-        mono
-        value={options.path}
-        maxLength={MAX_PATH_CHARS}
-        aria-describedby={hintId}
-        onChange={(event) => onChange({ path: event.currentTarget.value })}
-      />
+    <OptionField label={t("documents.distribution.path")} value={options.path}>
+      <Field label={t("documents.distribution.path")} id={id}>
+        <Hint id={hintId}>{t("documents.distribution.pathHint")}</Hint>
+        <Input
+          id={id}
+          mono
+          value={options.path}
+          maxLength={MAX_PATH_CHARS}
+          aria-describedby={hintId}
+          onChange={(event) => onChange({ path: event.currentTarget.value })}
+        />
+      </Field>
     </OptionField>
   );
 }
