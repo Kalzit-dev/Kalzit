@@ -75,28 +75,29 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
   });
 }
 
-test("the calendar stays in the window when a month has one more week", {
+test("the calendar keeps its size and its place from month to month", {
   tag: "@smoke",
 }, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await signInOwner(page);
   await page.goto("/admin/org/audit");
   const filters = page.getByRole("search", { name: t("admin.audit.filters") });
-  // July 2026 has five weeks from Monday on, August six.
   await filters.getByLabel(t("admin.audit.from"), { exact: true }).fill("2026-07-15");
   const label = t("serverAdmin.audit.pickFrom");
-  const button = filters.getByRole("button", { name: label, exact: true });
-  await button.evaluate((element) => element.scrollIntoView({ block: "start" }));
-  await button.click();
+  await filters.getByRole("button", { name: label, exact: true }).click();
   const popover = filters.getByRole("dialog", { name: label });
-  await expect(popover.getByRole("row")).toHaveCount(6);
-  // A window whose lower edge is just below the calendar, with no room for one more week.
-  const bottom = await popover.evaluate((box) => box.getBoundingClientRect().bottom);
-  await page.setViewportSize({ width: 360, height: Math.ceil(bottom) + 12 });
-  await expect.poll(() => misplaced(page, popover)).toEqual(WHOLE);
-  await popover.getByRole("button", { name: t("toolbar.calendar.nextMonth") }).click();
-  await expect(popover.getByRole("row")).toHaveCount(7);
-  await expect.poll(() => misplaced(page, popover)).toEqual(WHOLE);
+  const next = popover.getByRole("button", { name: t("toolbar.calendar.nextMonth") });
+  const place = async () => ({ box: await popover.boundingBox(), next: await next.boundingBox() });
+  const first = await place();
+  // From July 2026: five weeks, six in August, four in February 2027 (weeks from Monday on).
+  const weeks = new Set<number>();
+  for (let month = 0; month < 12; month += 1) {
+    weeks.add(await popover.getByRole("row").count());
+    expect(await misplaced(page, popover), `month ${month}`).toEqual(WHOLE);
+    expect(await place(), `month ${month}`).toEqual(first);
+    await next.click();
+  }
+  expect([...weeks].sort()).toEqual([5, 6, 7]);
 });
 
 test("every day a token may expire on can be reached in its dialog", async ({ page }) => {
@@ -209,7 +210,7 @@ for (const language of ["en", "de"] as const) {
             const inScroller = (element: Element): boolean => {
               const box = element.parentElement;
               if (box === null || box === root) return false;
-              return /auto|scroll|hidden/.test(getComputedStyle(box).overflowX) || inScroller(box);
+              return /auto|scroll/.test(getComputedStyle(box).overflowX) || inScroller(box);
             };
             const first = [...root.querySelectorAll("*")].find(
               (element) => element.getBoundingClientRect().right > edge && !inScroller(element),

@@ -116,17 +116,6 @@ export function Popover({
     };
   });
 
-  // Placed anew when its own content grows or shrinks (a month with one more week).
-  useEffect(() => {
-    const box = ref.current;
-    if (!open || box === null || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() => place());
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [open]);
-
   // Focus moving on closes it, as a menu does: out of the popover, and out of its button too when
   // Tab went back there first. On the button itself it stays: a press closes it there, and closed
   // already, the same press would open it again.

@@ -2060,13 +2060,25 @@ describe("contrast in every theme", () => {
   it("keeps content sizes out of min(), max() and clamp(), which makes a declaration invalid", () => {
     // `min-width: min(100%, max-content)` is dropped by every browser without a word; a content
     // size stands alone or in minmax() and fit-content().
-    const inMath =
-      /(?<![\w-])(?:min|max|clamp)\((?:[^()]|\([^()]*\))*(?<![\w-])(?:(?:min|max|fit)-content|auto)(?![\w-])/;
-    expect(inMath.test("min(100%, max-content)")).toBe(true);
-    expect(inMath.test("minmax(min(100%, 10rem), max-content) auto")).toBe(false);
+    const inMath = (value: string) => {
+      const open: string[] = [];
+      for (const [token] of value.matchAll(/[\w-]*\(|\)|[\w-]+/g)) {
+        if (token === ")") {
+          open.pop();
+        } else if (token.endsWith("(")) {
+          open.push(token);
+        } else if (/^(?:(?:min|max|fit)-content|auto)$/.test(token)) {
+          if (open.some((name) => /^(?:min|max|clamp)\($/.test(name))) return true;
+        }
+      }
+      return false;
+    };
+    expect(inMath("min(100%, max-content)")).toBe(true);
+    expect(inMath("min(calc(var(--a) * (2 + 1)), max-content)")).toBe(true);
+    expect(inMath("minmax(min(100%, 10rem), max-content) auto")).toBe(false);
     const wrong = allRules().flatMap((rule) =>
       rule.declarations
-        .filter(({ value }) => inMath.test(value))
+        .filter(({ value }) => inMath(value))
         .map(({ property, value }) => `${rule.file}: ${rule.selector} { ${property}: ${value} }`),
     );
     expect(wrong).toEqual([]);
