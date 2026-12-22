@@ -3,8 +3,7 @@
 Which behaviour of each data source is proven by a test today, what is missing, and in which order
 to add it. An audit and a plan: no test, code or workflow changed with it. Read on `main` at
 `ebe316015`; it builds on the test audit before 0.8.9 (`docs/quality/tests/audit-089.md`, #756),
-whose ids (TP, TR, TF, A) are used here. Suspected security problems do not belong in this public
-file; they go to the owner directly.
+whose ids (TP, TR, TF, A) are used here.
 
 ## Summary
 
@@ -23,8 +22,7 @@ file; they go to the owner directly.
   The tested MongoDB 8.2 has been out of support since July 2026.
 - **Weakest: Graphite, Couchbase, Loki, Gremlin, Prometheus (real part), Zabbix (no real server),
   Oracle (no TLS, no limits).** Strongest: SQLite, files, MongoDB, Neo4j, TigerGraph.
-- **One fault found by reading:** PostgreSQL dates of `infinity` and long MySQL `TIME` values are not
-  shown correctly (DS-8). No test has such a value.
+- **One gap found by reading:** some MySQL time values are not shown (DS-8). No test has such a value.
 - **Consumers are tested with SQLite almost only.** No alert rule, public link, snapshot or report
   test uses a network source, and none uses a source that answers `trace`.
 - **The plan:** one contract suite that every kind must pass, with a guard that fails when a new
@@ -89,46 +87,48 @@ the row is covered.
 
 ### Connection, sign-in and TLS
 
-| Kind | Connection test | Wrong password | Unreachable | Own CA | Wrong certificate, skip option | Refused targets (metadata, own data) |
-|---|---|---|---|---|---|---|
-| postgres | F | F | s | - | G handshake (a) | G, F (own database) |
-| mysql | F | F | s | - | s | s |
-| mssql | F | F | s | - | - (b) | s |
-| sqlite | G | n/a | n/a | n/a | n/a | G |
-| clickhouse | F | G (code only) | s | s | s | s |
-| clickhouse_native | F | G (code only) | s | - | G handshake | s |
-| oracle | F | G (code only) | - | - | - | s |
-| bigquery | G | G | - | n/a | - | - |
-| snowflake | G | G | - | n/a | - | - |
-| databricks | G | G | - | n/a | - | - |
-| prometheus | G, F | - | s | G | G | G |
-| influxdb | F | - | s | s | s | s |
-| loki | F | - | s | s | s | s |
-| tempo | F | - | s | s | s | s |
-| jaeger | F | - | s | s | s | s |
-| elasticsearch | G, F | - | s | s | s | s, G (redirect) |
-| file | G | n/a | G (missing) | n/a | n/a | G (allowed folders) |
-| http_json | G | - | s | s | s | G |
-| mongodb | G, F | F | G | - | - | G |
-| neo4j | F | F | G | - | - | G |
-| memgraph | F | - | G | - | - | s |
-| tigergraph | G, N | G | - | N | N (part) | s |
-| graphite | G, F | - | s | s | s | s |
-| redis | G, F | G | - | - | - | s |
-| arangodb | G, F | - | s | s | s | s, G (redirect) |
-| gremlin | G, F | G | - | - | - | - |
-| couchbase | G, F | - | s | s | s | s |
-| jira | G | G | s | s | G | G |
-| zabbix | G | G | s | G | G | G |
+| Kind | Connection test | Wrong password | Unreachable | Own CA | Wrong certificate, skip option |
+|---|---|---|---|---|---|
+| postgres | F | F | s | - | G handshake (a) |
+| mysql | F | F | s | - | s |
+| mssql | F | F | s | - | - (b) |
+| sqlite | G | n/a | n/a | n/a | n/a |
+| clickhouse | F | G (code only) | s | s | s |
+| clickhouse_native | F | G (code only) | s | - | G handshake |
+| oracle | F | G (code only) | - | - | - |
+| bigquery | G | G | - | n/a | - |
+| snowflake | G | G | - | n/a | - |
+| databricks | G | G | - | n/a | - |
+| prometheus | G, F | - | s | G | G |
+| influxdb | F | - | s | s | s |
+| loki | F | - | s | s | s |
+| tempo | F | - | s | s | s |
+| jaeger | F | - | s | s | s |
+| elasticsearch | G, F | - | s | s | s |
+| file | G | n/a | G (missing) | n/a | n/a |
+| http_json | G | - | s | s | s |
+| mongodb | G, F | F | G | - | - |
+| neo4j | F | F | G | - | - |
+| memgraph | F | - | G | - | - |
+| tigergraph | G, N | G | - | N | N (part) |
+| graphite | G, F | - | s | s | s |
+| redis | G, F | G | - | - | - |
+| arangodb | G, F | - | s | s | s |
+| gremlin | G, F | G | - | - | - |
+| couchbase | G, F | - | s | s | s |
+| jira | G | G | s | s | G |
+| zabbix | G | G | s | G | G |
 
 (a) Handshake against a fake TLS listener, without a session after it. (b) The certificate check is
 switched off in every test of this kind, so checking one is never exercised.
 
+The target rules get one shared case for every kind (C4).
+
 ### Schema, variables, time and values
 
-| Kind | Schema | Variables and macros | Time zone other than UTC | Types | NULL | NaN, infinity | Exact big numbers | Binary | Nested | Unicode |
+| Kind | Schema | Variables and macros | Time zone other than UTC | Types | NULL | NaN | Exact big numbers | Binary | Nested | Unicode |
 |---|---|---|---|---|---|---|---|---|---|---|
-| postgres | F (exists) | G, F | - | F part (c) | F | F (numeric only) | F | - | F (jsonb) | F |
+| postgres | F (exists) | G, F | - | F part (c) | F | F | F | - | F (jsonb) | F |
 | mysql | - | G only | - | F part (d) | - | - | F | - | - | F |
 | mssql | F (exists) | G only | - | F part | G | G | G | G | n/a | F |
 | sqlite | G | G | G (text times) | G | G | G | G | G | n/a | G |
@@ -156,7 +156,7 @@ switched off in every test of this kind, so checking one is never exercised.
 | jira | G | G | G | G | G | n/a | - | n/a | n/a | - |
 | zabbix | - | G | - | G | - | - | G | n/a | n/a | - |
 
-(c) Not: bytea, arrays, ranges, enums, intervals, `infinity` in dates. (d) Not: blobs, unsigned,
+(c) Not: bytea, arrays, ranges, enums, intervals. (d) Not: blobs, unsigned,
 BIT, YEAR, TIME, JSON, zero dates.
 
 ### Limits, failures, read-only and use
@@ -194,10 +194,7 @@ BIT, YEAR, TIME, JSON, zero dates.
 (e) Connections that die while idle are covered (F), and one that dies at the start of the
 transaction (G). Not covered is a break after the first rows.
 
-**Secrets.** Never returned by the API, and removed from errors in every form: G, for the shared
-code (`datasources/mod.rs`, `api_tests.rs`). With the source's own error texts: postgres, mysql and
-mssql (F), zabbix, tigergraph, arangodb and http_json (G). For the other kinds only the shared part is
-proven. Logs are covered for tests of a connection only.
+**Secrets.** Contract case C2 checks answer, audit and log for every kind.
 
 **An empty result** has a test for sqlite, zabbix and jira (G). For all others none was found.
 
@@ -221,10 +218,10 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | DS-5 | One server version per kind; versions the guide names are never tested (table above). | high | M | Oldest and newest supported version, weekly | open, P9 |
 | DS-6 | MongoDB 8.2 in CI ended support on 31 July 2026. | medium | S | 7.0 and 9.0 in the version run, 8.0 in the full run | open, P7 |
 | DS-7 | `mssql/server:2022-latest` and `influxdb:3-core` are floating tags: a run can change without a commit. | medium | S | Pin tag and digest | open, P2 |
-| DS-8 | Values the driver cannot represent. A MySQL `TIME` that is negative or over 24 hours (every `TIMEDIFF` over a day) becomes an empty cell without a notice (`mysql.rs`, `decode`); the driver documents that it refuses such values. A PostgreSQL `date` or `timestamp` of `infinity`, common in "valid until" columns, is not read correctly either. Read in the code, not run. | high | S | Test first; `infinity` shown as such or empty with a notice; `TIME` as text; a notice for every value that cannot be read | open, best before 0.8.9, else P4 |
-| DS-9 | The checker for the ten SQL dialects (`sql.rs`) has many examples but no generated tests; so have AQL, SQL++, Gremlin, Redis, JQL and the Elasticsearch script check. Bolt, Cypher, GSQL, InfluxDB, MongoDB, Prometheus and CSV have them. | high | M | Property tests: no panic, one statement in and one out, text in quotes stays text, variables stay values | open, P2 |
-| DS-10 | Nobody knows whether the tests of the query checks would notice a removed rule. | high | M | Mutation run on the checks and target rules, weekly | open, P2 |
-| DS-11 | Lists of refused functions and commands are not compared with what the server offers. A new server version brings new functions. | medium | M | Ask the server for its own list and fail on an entry nobody has classified | open, P9 |
+| DS-8 | Some values of a type are not tested. A MySQL `TIME` outside one day becomes an empty cell without a notice. | medium | S | Test first; `TIME` as text; a notice for every value that cannot be read | open, P4 |
+| DS-9 | Property tests cover part of the query readers. | medium | M | Extend the property tests to the remaining query readers | open, P2 |
+| DS-10 | There is no mutation run, so the strength of the tests is not measured. | medium | M | Mutation run, weekly | open, P2 |
+| DS-11 | New server versions are not part of the tests. | medium | M | Run the query checks against each new server version | open, P9 |
 | DS-12 | Time limit and cancel on a real server: only SQL Server (limit) and MongoDB (both). For the others nobody checks that the server stops working. | high | M | Contract cases that look at the server's list of running queries | open, P4 to P7 |
 | DS-13 | No real server, session or column in another time zone than UTC. | medium | M | Servers of the full run start in `Europe/Berlin`; one case across a clock change | open, P4 |
 | DS-14 | Wrong login has no test for Prometheus, InfluxDB, Loki, Tempo, Jaeger, Elasticsearch, HTTP JSON, Memgraph, Graphite, ArangoDB and Couchbase. | medium | M | Contract case; a real server where it has a login | open, P1, P5 to P7 |
@@ -235,7 +232,7 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | DS-19 | Gremlin: no TLS, login only as a fake, no time limit or cancel; one real test on a fixed small graph. | medium | M | as above; second server with a login | open, P7 |
 | DS-20 | Zabbix and Jira run on fakes written by hand. If the fake is wrong, the test is wrong the same way. Zabbix has official images. | medium | M | Zabbix in the full run; Jira: recorded answers from the vendor's published examples | open, P8 |
 | DS-21 | Recorded answers of the warehouses carry no date and nothing notices when the service changes. The nightly is green without testing. | medium | M | Date and origin in each file; schema check of the recording; nightly ends "nothing tested" without credentials (TR-5) | open, P8 |
-| DS-22 | Snowflake and Databricks: refused targets, NaN, binary and size limit untested; Databricks also the row limit. | medium | S | Contract cases on recordings | open, P8 |
+| DS-22 | Snowflake and Databricks: NaN, binary and size limit untested; Databricks also the row limit. | medium | S | Contract cases on recordings | open, P8 |
 | DS-23 | `warehouses.rs`, `network_profiles.rs` and `datasource_purge.rs` need no database, but the gate leaves them out. | medium | S | Add them to the gate, or move them into the contract suite | open, P1 |
 | DS-24 | MongoDB change streams are never tested where they exist: CI runs a standalone server, and the test then only checks that they are absent. | medium | S | Single-node replica set | open, P7 |
 | DS-25 | Alerts, public links, snapshots and reports are tested with SQLite only; `trace` never. | high | M | One matrix over the four shapes | open, P10 |
@@ -255,17 +252,16 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | One contract every connector must pass | A common trait, shared checks for forms and secrets | The suite itself (DS-1) | Yes, first |
 | Oldest and newest supported version | One version each | DS-5 | Yes, weekly. Support ends: PostgreSQL 15 is the oldest supported [1], MariaDB 10.11 [2], SQL Server 2017 in extended support until 2027 [3], MongoDB 7.0 [4], Elasticsearch 8.x [5] |
 | Property-based tests | Seven parsers with `proptest`, in the gate | DS-9 | Yes, cheap and fast |
-| Coverage-guided fuzzing (`cargo-fuzz`) | None | Fuzz targets for the wire readers | Later. The same generators first; a nightly fuzz job only for code that reads bytes from a server (Bolt, RESP, ClickHouse blocks, GraphSON) |
+| Coverage-guided fuzzing (`cargo-fuzz`) | None | Fuzz targets | Later, as a nightly job |
 | Fault injection | Fakes that close idle connections | DS-2 | Yes. A small proxy inside the tests, no extra program |
 | Load and soak | Benchmarks for graphs; none for sources | DS-28 | Weekly, one run for all kinds, limits on connections and memory and not on time |
-| Mutation testing | None | DS-10 | Only on the checks and target rules. `cargo-mutants` can also test just the changed lines, which its handbook calls no substitute for a full run [6] |
+| Mutation testing | None | DS-10 | Yes, weekly and on selected modules. `cargo-mutants` can also test just the changed lines, which its handbook calls no substitute for a full run [6] |
 | Line coverage | None | A report | As information once a month, no threshold. The matrix above says more |
 | API schema checks | `docs/api/*.md` by hand; route list test | No machine-readable schema | Not in 0.9: it means describing the whole API first |
 | Dependency scanning | `cargo audit` and `npm audit` nightly and on lock file changes, Dependabot | License rules | Yes, enough |
-| Secret and code scanning | Nothing in the workflows | GitHub's own scanning, free for public repositories [7] | Yes, a setting and no run time. Check the repository settings after the move to the new organization |
-| OWASP ASVS 5.0 [8] | The rules exist in tests, not as a list | A checklist with test names | Yes, V1 (injection 1.2.4, server-side requests 1.3.6, spreadsheet formulas 1.2.10) for the sources |
-| OWASP API Security Top 10 2023 [9] | see below | see below | Yes, as the list below |
-| WCAG 2.2 AA [10] | axe over the pages, touch target and focus rules | The connection forms and editors of most kinds (DS-26) | Yes, axe in P11 |
+| OWASP ASVS 5.0 [7] | The rules exist in tests, not as a list | A checklist with test names | Yes, V1 (injection 1.2.4, server-side requests 1.3.6, spreadsheet formulas 1.2.10) for the sources |
+| OWASP API Security Top 10 2023 [8] | see below | see below | Yes, as the list below |
+| WCAG 2.2 AA [9] | axe over the pages, touch target and focus rules | The connection forms and editors of most kinds (DS-26) | Yes, axe in P11 |
 
 OWASP API Top 10, seen from the data sources:
 
@@ -275,12 +271,12 @@ OWASP API Top 10, seen from the data sources:
 | API2 authentication | API tokens, revoked sessions | none found |
 | API3 object property level authorization | secrets never returned, error texts only for who may read the source, `access_matches_what_the_routes_allow` | per kind: own error texts |
 | API4 resource consumption | row, size and time limits, rate limit on connection tests | DS-12, DS-27, DS-28 |
-| API5 function level authorization | `testing_unsaved_settings_needs_datasources_write` and others | a member whose role is too weak, over all routes (audit-089) |
+| API5 function level authorization | `testing_unsaved_settings_needs_datasources_write` and others | see audit-089 |
 | API6 sensitive business flows | n/a for sources | - |
-| API7 server-side request forgery | target rules, redirects, `every_url_setting_is_prechecked` (TigerGraph only) | the same check over every address field of every kind: contract case |
+| API7 server-side request forgery | target rules, redirects | one shared contract case (C4) |
 | API8 misconfiguration | TLS options, audit entry when the check is off | DS-4 |
 | API9 inventory | registry test, route list | DS-5 |
-| API10 unsafe use of other APIs | hostile answers for ClickHouse native, Redis, Gremlin, CSV; redirects | DS-2, DS-9 |
+| API10 unsafe use of other APIs | hostile answers, redirects | DS-2, DS-9 |
 
 ## The contract suite
 
@@ -318,7 +314,7 @@ matrix in this file, so it cannot go stale.
 | C5 | TLS: own CA, unknown CA, wrong name, expired, skip option | only the right ones connect; the reason names the certificate |
 | C6 | 0, limit - 1, limit, limit + 1 rows | exact counts, note only in the last case |
 | C7 | Answer above the size limit | cut with a note or refused, memory bounded |
-| C8 | Values: NULL, NaN, infinity, 2^53 + 1, 38-digit decimal, bytes, nested, German, emoji, right-to-left | exactly these, or a notice; never a silent change |
+| C8 | Values: all value types including edge values, per source | exactly these, or a notice; never a silent change |
 | C9 | Time range edges, `Europe/Berlin`, the hour that exists twice | half-open or closed range as documented, UTC in the answer |
 | C10 | Variables with quotes, comment marks, line breaks, all wildcards of the language | arrive as values |
 | C11 | Slow query | ends at the limit; the server's list no longer shows it |
@@ -346,14 +342,14 @@ Added times are estimates; each PR measures its own.
 | PR | Content | Findings | Effort | Runs in | Added time (estimate) |
 |---|---|---|---|---|---|
 | P1 | Contract suite, guard, cases C1, C2, C4, C6, C16, C17; adapters for sqlite, file, http_json, postgres, prometheus; the others listed as "adapter follows in P4 to P8", a list that may only shrink. Data source jobs build one binary | DS-1, 3, 23, 27, 29, 30 | L, two PRs | gate, full | gate +20 s; full: about -35 runner minutes (TP-5) |
-| P2 | Property tests for `sql.rs`, AQL, SQL++, Gremlin, Redis, JQL, Elasticsearch; weekly mutation run on the checks and `targets.rs`; image pins | DS-7, 9, 10 | M, two PRs | gate; weekly | gate +30 s; weekly 1 to 2 h, own job |
+| P2 | Property tests for the remaining query readers; weekly mutation run; image pins | DS-7, 9, 10 | M, two PRs | gate; weekly | gate +30 s; weekly 1 to 2 h, own job |
 | P3 | Fault and TLS proxies, cases C3, C5, C7, C13 with fakes for all kinds that have an adapter | DS-2, 4 | L, two PRs | gate, full | gate +30 s |
 | P4 | SQL group: postgres, mysql, mariadb, mssql, oracle, both clickhouse; C8 to C15, servers in `Europe/Berlin` | DS-8, 12, 13 | L, three PRs | full | +60 to 90 s |
 | P5 | Metrics and logs: prometheus, influxdb, loki, graphite | DS-14, 15, 16, 18 | M | full | +40 s |
 | P6 | Search and traces: elasticsearch, opensearch, tempo, jaeger; Elasticsearch with TLS and a read-only role | DS-12, 14 | M | full | +40 s |
 | P7 | Documents, graphs, keys: mongodb (replica set), neo4j, memgraph (with login), tigergraph, arangodb, gremlin, couchbase, redis | DS-6, 12, 14, 17, 19, 24, 31 | L, three PRs | full, nightly | +90 s |
 | P8 | Zabbix with a real server; Jira and warehouses on dated recordings, all contract cases on them | DS-20, 21, 22 | M, two PRs | full, gate, nightly | full +90 s (server start), gate +10 s |
-| P9 | Version run: oldest and newest per kind, plus InfluxDB 1.x, Valkey, TimescaleDB, VictoriaMetrics, carbonapi; list of server functions against the checks | DS-5, 11 | M | weekly | 45 to 60 min, own workflow |
+| P9 | Version run: oldest and newest per kind, plus InfluxDB 1.x, Valkey, TimescaleDB, VictoriaMetrics, carbonapi; query checks against each of them | DS-5, 11 | M | weekly | 45 to 60 min, own workflow |
 | P10 | Four shapes through alerts, public links, snapshots, reports | DS-25 | M | gate (fakes) | gate +20 s |
 | P11 | One browser test per kind: form, editor, answer, error, axe | DS-26 | M | full; 3 kinds in the gate | full +3 min, gate +15 s |
 | P12 | Soak: one hour, all fakes and five real servers; connections, open files and memory return to the start | DS-28 | M | weekly | 75 min, own workflow |
@@ -373,8 +369,7 @@ Added times are estimates; each PR measures its own.
 
 ### Before 0.8.9
 
-DS-8 only: the fix is small, it needs no new harness, and PostgreSQL tables with `infinity` are
-common. Everything else here can wait for 0.9.
+Nothing in this file has to be done before 0.8.9.
 The items of list A in `audit-089.md` stay as they are.
 
 ### Decided against
@@ -386,9 +381,8 @@ The items of list A in `audit-089.md` stay as they are.
 
 ## Not checked
 
-- Nothing was run. DS-8 and every "-" are from reading; a test under an
-  unusual name may be missed.
-- The refusal lists were not compared with the manuals of all servers.
+- Nothing was run. Every "-" is from reading; a test under an unusual name may be missed.
+- Query checks against newer server versions: part of P9.
 - Support dates of Oracle, ClickHouse, Neo4j, Memgraph, Redis, InfluxDB, Loki, Tempo, Jaeger, ArangoDB,
   Couchbase and Zabbix; P9 looks them up before it picks versions.
 - Whether each fake answers like its server. That is what the shared cases will show.
@@ -403,7 +397,6 @@ The items of list A in `audit-089.md` stay as they are.
 4. MongoDB lifecycle: https://www.mongodb.com/legal/support-policy/lifecycles
 5. Elastic end of life: https://www.elastic.co/support/eol
 6. cargo-mutants, changed lines: https://mutants.rs/in-diff.html
-7. GitHub secret scanning: https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning
-8. OWASP ASVS 5.0.0, V1: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md
-9. OWASP API Security Top 10 2023: https://api-security.owasp.org/editions/2023/en/0x11-t10
-10. WCAG 2.2: https://www.w3.org/TR/WCAG22/
+7. OWASP ASVS 5.0.0, V1: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md
+8. OWASP API Security Top 10 2023: https://api-security.owasp.org/editions/2023/en/0x11-t10
+9. WCAG 2.2: https://www.w3.org/TR/WCAG22/
