@@ -19,6 +19,20 @@ describe("buttonClass", () => {
 });
 
 describe("Button", () => {
+  it("draws an entry of a list with its name and a quieter fact", () => {
+    render(
+      <Button variant="entry" aria-pressed detail="19 bis 349">
+        weight
+      </Button>,
+    );
+    const entry = screen.getByRole("button", { pressed: true });
+    expect(entry.className).toBe("button button--entry");
+    // It cuts a long name itself instead of holding its whole text to one line.
+    expect(entry.hasAttribute("data-layout")).toBe(false);
+    expect(entry.querySelector(".button__name")?.textContent).toBe("weight");
+    expect(entry.querySelector(".button__detail")?.textContent).toBe("19 bis 349");
+  });
+
   it("is a plain button by default, so it never submits a form by accident", () => {
     const submit = vi.fn((event: Event) => event.preventDefault());
     render(

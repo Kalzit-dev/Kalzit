@@ -572,18 +572,14 @@
     "button": 2,
     "input": 1
   },
-  "panels/graph/canvas/ToolStrip.tsx": {
-    "button": 2
-  },
   "panels/graph/ExplorerBar.tsx": {
     "button": 2
   },
   "panels/graph/export/ExportDialogs.tsx": {
-    "button": 1,
     "input": 4
   },
   "panels/graph/filters/FilterBar.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 2,
     "role=dialog": 1
   },
@@ -597,7 +593,6 @@
     "button": 2
   },
   "panels/graph/layouts/LayoutMenu.tsx": {
-    "button": 3,
     "role=menu": 1
   },
   "panels/graph/Legend.tsx": {
@@ -617,7 +612,7 @@
     "button": 1
   },
   "panels/graph/timebar/TimeBar.tsx": {
-    "button": 8,
+    "button": 3,
     "role=dialog": 1
   },
   "panels/interplay/InterplayChip.tsx": {

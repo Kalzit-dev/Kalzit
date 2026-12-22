@@ -208,5 +208,6 @@
   "kitGallery.barPhone": "Save, with a phone action",
   "kitGallery.barActions": "Actions of a page",
   "kitGallery.silence": "Silence",
-  "kitGallery.barNew": "Save, new item"
+  "kitGallery.barNew": "Save, new item",
+  "kitGallery.listEntries": "Entries of a list"
 }

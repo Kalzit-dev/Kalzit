@@ -126,6 +126,55 @@
     background: var(--bg-hover);
   }
 
+  /*
+   * An entry of a list in a popover: the text of the place, the name at the start, cut where it is
+   * too long, and a quieter fact at the end. The list scrolls, so the focus ring is drawn inside.
+   */
+  .button--entry {
+    align-items: baseline;
+    justify-content: space-between;
+    min-height: var(--size-target-min);
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font-weight: var(--font-weight-regular);
+    line-height: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .button--entry:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-hover);
+  }
+
+  .button--entry[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-active);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .button--entry:is(:disabled, [aria-disabled="true"]) {
+    color: var(--text-muted);
+  }
+
+  .button--entry:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-offset));
+  }
+
+  .button__name {
+    overflow: hidden;
+    font-weight: var(--font-weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .button__detail {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
   /* A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). */
   .link-button {
     padding: var(--space-1) var(--space-2);
@@ -142,5 +191,16 @@
   /* It reads as a link, so it answers the pointer as one: a stronger line, no box around it. */
   .link-button:hover {
     text-decoration-thickness: var(--link-underline-hover);
+  }
+
+  /*
+   * The fill of a chosen entry is gone with forced colors: a frame says so instead, taken out of
+   * the padding, so the entry keeps its size.
+   */
+  @media (forced-colors: active) {
+    .button--entry[aria-pressed="true"] {
+      padding: calc(var(--space-1) - var(--border-width)) calc(var(--space-2) - var(--border-width));
+      border: var(--border-width) solid CanvasText;
+    }
   }
 }

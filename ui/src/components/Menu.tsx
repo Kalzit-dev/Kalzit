@@ -103,7 +103,27 @@ export function MenuItemContent({
   );
 }
 
-export interface MenuItemProps extends Omit<MenuItemContentProps, "checked"> {
+/** An item with a label: the icon's slot, the label, and the keys or note after it. */
+type LabelledContent = Omit<MenuItemContentProps, "checked"> & { children?: undefined };
+
+/**
+ * An item with content of its own (a layout with its drawing and what it does, a step of a
+ * history), which then has no icon, note or keys from the kit. Without the slot for the check a
+ * chosen item carries a quiet tint as well. The item is a button and its content is its name, so
+ * the content is text, icons and spans only: nothing that takes focus or a click of its own.
+ */
+type OwnContent = { children: NonNullable<ReactNode> } & {
+  [Prop in Exclude<keyof MenuItemContentProps, "checked">]?: undefined;
+};
+
+interface MenuItemBase {
+  /** The item is where things stand now (the step of a history that is shown). */
+  current?: "step" | undefined;
+  /**
+   * The item is reached with Tab: for the chosen item of a menu that keeps controls of its own
+   * under the items, so Tab leads there and back. In every other menu Tab leaves the menu.
+   */
+  tabStop?: boolean | undefined;
   /** `radio` and `checkbox` items carry `checked`; a radio item is one choice out of its group. */
   kind?: "action" | "radio" | "checkbox";
   checked?: boolean | undefined;
@@ -127,6 +147,8 @@ export interface MenuItemProps extends Omit<MenuItemContentProps, "checked"> {
   ref?: Ref<HTMLButtonElement>;
 }
 
+export type MenuItemProps = MenuItemBase & (LabelledContent | OwnContent);
+
 export function MenuItem({
   kind = "action",
   checked,
@@ -136,6 +158,9 @@ export function MenuItem({
   reason,
   name,
   lang,
+  children,
+  current,
+  tabStop = false,
   ref,
   ...content
 }: MenuItemProps) {
@@ -143,6 +168,8 @@ export function MenuItem({
   const role =
     kind === "radio" ? "menuitemradio" : kind === "checkbox" ? "menuitemcheckbox" : "menuitem";
   const choice = kind !== "action";
+  const own = children !== undefined;
+  const look = menuItemClass({ danger });
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is set only with the roles menuitemradio and menuitemcheckbox, which take it.
     <button
@@ -150,9 +177,10 @@ export function MenuItem({
       type="button"
       role={role}
       // Only the arrow keys move between items; Tab leaves the menu.
-      tabIndex={-1}
-      className={menuItemClass({ danger })}
+      tabIndex={tabStop ? 0 : -1}
+      className={own ? `${look} menu__item--own` : look}
       lang={lang}
+      aria-current={current}
       aria-checked={choice ? checked === true : undefined}
       aria-disabled={off ? true : undefined}
       aria-label={name}
@@ -164,7 +192,15 @@ export function MenuItem({
         }
       }}
     >
-      <MenuItemContent {...content} checked={choice ? checked === true : undefined} />
+      {own ? (
+        children
+      ) : (
+        <MenuItemContent
+          {...content}
+          label={content.label}
+          checked={choice ? checked === true : undefined}
+        />
+      )}
     </button>
   );
 }
