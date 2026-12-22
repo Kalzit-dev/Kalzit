@@ -353,6 +353,30 @@ describe("Policy pages without the alerting status", () => {
     }
   }
 
+  for (const path of [
+    "/alerting/policies/new",
+    "/alerting/policies/p-lager",
+    "/alerting/contact-points/mailbox",
+  ]) {
+    it(`says that ${path} is closed to someone who may not see alerting`, async () => {
+      const server = installFakeServer({
+        signedIn: true,
+        user: {
+          ...TEST_USER,
+          isServerAdmin: false,
+          orgs: [{ id: "o1", name: "MouseWerk", role: "tester" }],
+        },
+        rolePermissions: { tester: ["dashboards:read"] },
+      });
+      renderApp(path);
+      expect(
+        await screen.findByRole("heading", { name: t("alerting.forbidden.title") }),
+      ).toBeTruthy();
+      expect(screen.queryByText(t("common.loading"))).toBeNull();
+      expect(server.calls.some((call) => call.path.endsWith("/alerting/policies"))).toBe(false);
+    });
+  }
+
   it("does not open the form as if there were no contact points when they fail", async () => {
     const { user } = open("/alerting/policies/p-lager", "admin", (server) =>
       server.failNext("/api/orgs/o1/alerting/contact-points", 500, "internal"),

@@ -116,8 +116,21 @@ export function Popover({
     };
   });
 
-  const onOutsidePointer = useEffectEvent((event: PointerEvent) => {
-    const target = event.target;
+  // Placed anew when its own content grows or shrinks (a month with one more week).
+  useEffect(() => {
+    const box = ref.current;
+    if (!open || box === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(() => place());
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [open]);
+
+  // Focus moving on closes it, as a menu does: out of the popover, and out of its button too when
+  // Tab went back there first. On the button itself it stays: a press closes it there, and closed
+  // already, the same press would open it again.
+  const onOutside = useEffectEvent((target: EventTarget | null) => {
     if (
       target instanceof Node &&
       ref.current?.contains(target) !== true &&
@@ -131,9 +144,13 @@ export function Popover({
     if (!open) {
       return;
     }
-    const listener = (event: PointerEvent) => onOutsidePointer(event);
+    const listener = (event: Event) => onOutside(event.target);
     document.addEventListener("pointerdown", listener);
-    return () => document.removeEventListener("pointerdown", listener);
+    document.addEventListener("focusin", listener);
+    return () => {
+      document.removeEventListener("pointerdown", listener);
+      document.removeEventListener("focusin", listener);
+    };
   }, [open]);
 
   if (!open) {
@@ -148,18 +165,6 @@ export function Popover({
       className={size === "wide" ? "popover popover--wide" : "popover"}
       // Focusable, so a click on its text keeps focus inside instead of closing it.
       tabIndex={-1}
-      onBlur={(event) => {
-        // Leaving the popover with Tab closes it, as a menu does. Its own button closes it itself:
-        // closed here already, the same press would open it again.
-        const next = event.relatedTarget;
-        if (
-          next instanceof Node &&
-          !event.currentTarget.contains(next) &&
-          anchorRef.current?.contains(next) !== true
-        ) {
-          onClose(false);
-        }
-      }}
     >
       <Heading
         className={hideTitle ? "popover__title visually-hidden" : "popover__title"}

@@ -1523,8 +1523,13 @@ describe("library panels", () => {
     server.failNext("/api/orgs/o1/library-panels/lib-1/uses", 500, "internal");
     await user.click(within(editor).getByRole("button", { name: "Back to dashboard" }));
     const warning = await screen.findByRole("dialog", { name: "Change library panel?" });
-    await user.click(await within(warning).findByRole("button", { name: "Try again" }));
+    const retry = await within(warning).findByRole("button", { name: "Try again" });
+    // Nobody confirms a change without knowing how far it goes.
+    const save = within(warning).getByRole("button", { name: "Change everywhere" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    await user.click(retry);
     expect(await within(warning).findByText(/is shown by 1 dashboards/)).toBeTruthy();
+    expect((save as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("makes a library panel from a panel", async () => {
@@ -1613,6 +1618,7 @@ describe("library panels", () => {
     );
     await user.click(within(editor).getByRole("button", { name: "Back to dashboard" }));
     const warning = await screen.findByRole("dialog", { name: "Change library panel?" });
+    await within(warning).findByText(/is shown by 1 dashboards/);
     await user.click(within(warning).getByRole("button", { name: "Change everywhere" }));
     await waitFor(() => expect(server.areas.dashboardFeatures.libraryPanels[0]?.version).toBe(2));
   });

@@ -169,8 +169,8 @@ function PreviewBody({
   const [url, setUrl] = useState<string | null>(null);
   // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
   const phone = usePhone();
-  // A browser without a PDF viewer of its own may show an empty frame: a line above it says so.
   const [emptyUrl, setEmptyUrl] = useState<string | null>(null);
+  // A browser without a PDF viewer of its own may show an empty frame: a line above it says so.
   const viewer =
     typeof navigator === "undefined" ||
     (navigator.pdfViewerEnabled !== false && (url === null || emptyUrl !== url));

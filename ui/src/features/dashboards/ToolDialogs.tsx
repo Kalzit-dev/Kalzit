@@ -648,7 +648,8 @@ export function LibrarySaveDialog({
             type="button"
             className="button button--primary"
             onClick={onConfirm}
-            disabled={busy}
+            // Not before it is known how many dashboards change.
+            disabled={busy || count === null}
           >
             {t("libraryPanels.saveConfirm")}
           </button>

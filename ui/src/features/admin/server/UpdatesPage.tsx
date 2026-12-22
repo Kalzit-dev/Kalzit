@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, type ReactNode, useId, useRef, useState } from "react";
+import { isApiError } from "../../../api/client";
 import { shouldRetryQuery } from "../../../api/retry";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
@@ -57,6 +58,14 @@ import { type DateLocale, dateTimeFormat } from "../../../lib/regionalFormat";
 
 /** Phases in which the status changes by itself; the page asks again every second. */
 const BUSY = new Set(["checking", "downloading", "applying", "restarting"]);
+
+/** What a proxy answers while the server behind it is away. */
+const PROXY_DOWN = new Set([502, 503, 504]);
+
+/** Nothing answered, or a proxy in front of the server said that it does not answer. */
+function serverAway(error: unknown): boolean {
+  return isApiError(error, "network") || (isApiError(error) && PROXY_DOWN.has(error.status));
+}
 
 /** The text of a reason the server reported, else its English message. */
 function reasonOf(t: Translate, view: ReasonView): string {
@@ -187,12 +196,13 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
     enabled: access.isServerAdmin,
     refetchInterval: (query) =>
       query.state.data !== undefined && BUSY.has(query.state.data.job.phase) ? 1000 : false,
-    // While an update restarts the server the page waits for it to come back. A first read that
-    // fails is tried again like any other: half a minute of "Loading…" says nothing.
+    // While an update restarts the server the page waits for it to come back, also when it was
+    // loaded anew meanwhile. A first read the server itself refuses or fails is tried again like
+    // any other: half a minute of "Loading…" would say nothing.
     retry: (count, error) =>
-      queryClient.getQueryData(updateKeys.status) === undefined
-        ? shouldRetryQuery(count, error)
-        : count < 30,
+      queryClient.getQueryData(updateKeys.status) !== undefined || serverAway(error)
+        ? count < 30
+        : shouldRetryQuery(count, error),
     retryDelay: 1000,
   });
   const settings = useQuery({

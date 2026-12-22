@@ -75,6 +75,30 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
   });
 }
 
+test("the calendar stays in the window when a month has one more week", {
+  tag: "@smoke",
+}, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInOwner(page);
+  await page.goto("/admin/org/audit");
+  const filters = page.getByRole("search", { name: t("admin.audit.filters") });
+  // July 2026 has five weeks from Monday on, August six.
+  await filters.getByLabel(t("admin.audit.from"), { exact: true }).fill("2026-07-15");
+  const label = t("serverAdmin.audit.pickFrom");
+  const button = filters.getByRole("button", { name: label, exact: true });
+  await button.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await button.click();
+  const popover = filters.getByRole("dialog", { name: label });
+  await expect(popover.getByRole("row")).toHaveCount(6);
+  // A window whose lower edge is just below the calendar, with no room for one more week.
+  const bottom = await popover.evaluate((box) => box.getBoundingClientRect().bottom);
+  await page.setViewportSize({ width: 360, height: Math.ceil(bottom) + 12 });
+  await expect.poll(() => misplaced(page, popover)).toEqual(WHOLE);
+  await popover.getByRole("button", { name: t("toolbar.calendar.nextMonth") }).click();
+  await expect(popover.getByRole("row")).toHaveCount(7);
+  await expect.poll(() => misplaced(page, popover)).toEqual(WHOLE);
+});
+
 test("every day a token may expire on can be reached in its dialog", async ({ page }) => {
   const owner = await Api.owner();
   // Lowercase letters, digits and hyphens only.

@@ -215,6 +215,34 @@ describe("updates page", () => {
     expect(await screen.findByRole("region", { name: "Available release" })).toBeTruthy();
   });
 
+  it("comes back by itself when it is loaded while the server restarts", async () => {
+    let away = 4;
+    await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: () => {
+        updatesRoutes(status());
+        const answered = globalThis.fetch;
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (away > 0 && String(input).startsWith("/api/admin/updates")) {
+              away -= 1;
+              // Nothing answers, then a proxy says that the server does not.
+              if (away % 2 === 1) throw new TypeError("Failed to fetch");
+              return new Response("Bad Gateway", { status: 502 });
+            }
+            return answered(input, init);
+          }),
+        );
+      },
+    });
+    // Four failures, one second apart: more than any other first read is tried.
+    expect(
+      await screen.findByRole("region", { name: "Available release" }, { timeout: 10_000 }),
+    ).toBeTruthy();
+    expect(away).toBe(0);
+  }, 20_000);
+
   it("shows the installed version, the release with its notes and the checks before it", async () => {
     await openAdmin("/admin/server/updates", {
       isServerAdmin: true,
