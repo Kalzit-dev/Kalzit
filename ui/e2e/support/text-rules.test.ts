@@ -16,7 +16,8 @@ describe("text rules", () => {
     expect(rules("common.undo")).toEqual(["raw-key"]);
     expect(rules("Open {name} now")).toEqual(["placeholder"]);
     // Label names in templates and variables are what the text is about.
-    expect(rules("Such as {{job}} on ${name}")).toEqual([]);
+    const dollar = "$";
+    expect(rules(`Such as {{job}} on ${dollar}{name}`)).toEqual([]);
   });
 
   it("finds values that are none, in code too", () => {

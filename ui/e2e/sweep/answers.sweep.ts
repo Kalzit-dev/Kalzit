@@ -85,22 +85,19 @@ async function answerWith(route: Route, answer: Answer): Promise<void> {
 }
 
 /** What the page shows, as a person would take it in. */
-function readPage(page: Page, language: Language) {
-  return page.evaluate(
-    ({ loading }) => {
-      const main = document.querySelector("main") ?? document.body;
-      const shown = (element: Element) => element.checkVisibility({ visibilityProperty: true });
-      const some = (selector: string) => [...main.querySelectorAll(selector)].some(shown);
-      return {
-        text: main.innerText.replace(/\s+/g, " ").trim(),
-        heading: [...document.querySelectorAll("h1")].some(shown),
-        waiting:
-          some('[aria-busy="true"], [role="progressbar"]') || main.innerText.includes(loading),
-        notice: some('[role="alert"], [role="status"], .empty-state, .notice'),
-      };
-    },
-    { loading: t("common.loading", {}, language) },
-  );
+async function readPage(page: Page, language: Language) {
+  const main = page.locator("main").first();
+  const root = (await main.count()) > 0 ? main : page.locator("body");
+  const text = (await root.innerText()).replace(/\s+/g, " ").trim();
+  const seen = (selector: string) => root.locator(selector).filter({ visible: true }).count();
+  return {
+    text,
+    heading: (await page.locator("h1").filter({ visible: true }).count()) > 0,
+    waiting:
+      (await seen('[aria-busy="true"], [role="progressbar"]')) > 0 ||
+      text.includes(t("common.loading", {}, language)),
+    notice: (await seen('[role="alert"], [role="status"], .empty-state, .notice')) > 0,
+  };
 }
 
 const shown = (kind: string, severity: Finding["severity"], detail: string): Finding => ({
