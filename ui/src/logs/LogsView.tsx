@@ -293,9 +293,7 @@ export function LogsView(props: LogsViewProps) {
           )}
         </p>
       ) : null}
-      {problem === null ? null : (
-        <FieldError>{problem}</FieldError>
-      )}
+      {problem === null ? null : <FieldError>{problem}</FieldError>}
       {askText ? null : lines.length === 0 ? (
         <div className="logs__empty">
           <h3>{t("logs.empty.title")}</h3>
