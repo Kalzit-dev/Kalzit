@@ -139,7 +139,7 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text);
-    font-weight: inherit;
+    font-weight: var(--font-weight-regular);
     line-height: inherit;
     text-align: start;
     cursor: pointer;

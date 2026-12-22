@@ -352,7 +352,7 @@ export function Layout() {
 export function Entries() {
   const g = useGalleryText();
   return (
-    <Group id="kit-entries" title={g("kitGallery.entries")}>
+    <Group id="kit-entries" title={g("kitGallery.listEntries")}>
       <Case name="Button: entry, chosen, disabled">
         <div className="kit-gallery__fill">
           <Button variant="entry" block>
