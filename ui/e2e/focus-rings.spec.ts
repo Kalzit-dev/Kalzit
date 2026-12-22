@@ -90,6 +90,10 @@ async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
   const rings: MeasuredRing[] = [];
   const current = page.locator('[aria-current="page"]:visible');
   const count = Math.min(await current.count(), MAX_CURRENT);
+  // The page's title, to know it is shown again after a step back (below).
+  const title = page.getByRole("heading", { level: 1 }).first();
+  const text = (await title.isVisible()) ? await title.textContent() : null;
+  const name = text?.trim() || null;
   for (let index = 0; index < count; index += 1) {
     const entry = current.nth(index);
     if (!(await entry.isVisible())) {
@@ -108,8 +112,14 @@ async function viaClick(page: Page, path: string): Promise<MeasuredRing[]> {
     await settle(page);
     rings.push(...(await page.evaluate(measureFocusRings, { focus: null, max: 1 })));
     // An entry of the current page that leads elsewhere (a parent of the page): back again.
+    // The address changes at once, the page it names may draw a moment later: until its title
+    // is back, the page left is still on screen and its rings would count for this one.
     if (new URL(page.url()).pathname !== path) {
       await page.goBack();
+      if (name !== null) {
+        const heading = page.getByRole("heading", { level: 1, name, exact: true });
+        await expect(heading.first()).toBeVisible();
+      }
       await settle(page);
     }
   }

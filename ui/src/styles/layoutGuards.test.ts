@@ -89,6 +89,12 @@ describe("layout guards", () => {
     }
   });
 
+  it("gives the data source list the whole width while its side panel is open", () => {
+    // Final UI run FR-1: pages are capped, but table and panel side by side need more room.
+    const open = ".page:has(.ds-list .ds-layout--drawer)";
+    expect(value("features/datasources/datasources.css", open, "max-width")).toEqual(["none"]);
+  });
+
   it("fits Ask to the window on desktop, so the composer stays in view", () => {
     expect(
       value(
