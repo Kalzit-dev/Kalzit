@@ -52,7 +52,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* A small pill: the default provider, "Text for everyone", an excluded field. */
+  /* A small pill: the default provider, "Text for everyone". */
   .ai-chip {
     display: inline-flex;
     flex: none;
@@ -67,26 +67,9 @@
     white-space: nowrap;
   }
 
-  .ai-chip--field {
+  /* An excluded field in the kit's tag: its name in the text color. */
+  .ai-field-name {
     color: var(--text);
-  }
-
-  .ai-chip__remove {
-    display: grid;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-
-  .ai-chip__remove:hover {
-    color: var(--text);
-  }
-
-  .ai-chip__remove:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* Status strip below the switch while AI is on. */
@@ -386,8 +369,6 @@
   }
 
   .ai-dialog__value {
-    display: grid;
-    gap: var(--space-half);
     margin: 0;
   }
 
@@ -457,6 +438,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .ai-chips__list > li {
+    display: flex;
   }
 
   .ai-chips__input {

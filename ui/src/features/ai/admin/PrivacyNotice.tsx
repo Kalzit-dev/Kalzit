@@ -1,11 +1,13 @@
 import { useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { Dialog } from "../../../components/Dialog";
+import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import type { Setting } from "../../admin/api";
 import { settingText } from "../../admin/catalog";
-import { Dialog } from "../../admin/components/Dialog";
 import { type Changes, lockedBadge, lockHint, RowFrame } from "../../settings/rows";
+import "../../admin/admin.css";
 import "./ai-admin.css";
 import { TableScroll } from "../../../components/Table";
 
@@ -95,6 +97,10 @@ function NoticeTextRow({
   const lock = lockHint(t, setting);
   const error = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
   const tooLong = Array.from(draft).length > MAX_NOTICE_CHARS;
+  const hint = t("ai.admin.privacy.additionHint", {
+    count: Array.from(draft).length,
+    max: MAX_NOTICE_CHARS,
+  });
   return (
     <RowFrame
       id={rowId}
@@ -143,30 +149,21 @@ function NoticeTextRow({
           </>
         }
       >
-        <div className="field">
-          <label className="field__label" htmlFor={fieldId}>
-            {text.label ?? setting.key}
-          </label>
-          <textarea
-            id={fieldId}
-            className="input settings-textarea"
+        <Field id={fieldId} label={text.label ?? setting.key}>
+          <Textarea
+            className="settings-textarea"
             rows={6}
             value={draft}
             aria-invalid={tooLong ? true : undefined}
             aria-describedby={`${fieldId}-hint`}
             onChange={(event) => setDraft(event.currentTarget.value)}
           />
-          <p
-            className={tooLong ? "field__error" : "field__hint"}
-            id={`${fieldId}-hint`}
-            role={tooLong ? "alert" : undefined}
-          >
-            {t("ai.admin.privacy.additionHint", {
-              count: Array.from(draft).length,
-              max: MAX_NOTICE_CHARS,
-            })}
-          </p>
-        </div>
+          {tooLong ? (
+            <FieldError id={`${fieldId}-hint`}>{hint}</FieldError>
+          ) : (
+            <FieldHint id={`${fieldId}-hint`}>{hint}</FieldHint>
+          )}
+        </Field>
       </Dialog>
     </RowFrame>
   );
