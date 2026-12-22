@@ -348,7 +348,13 @@ export function Layout() {
   );
 }
 
-/** A hint and an error in a place too narrow for them: one line, the whole text as a tooltip. */
+/** A name without a break in it, as a column or a typed pattern may be. */
+const LONG_WORD = "customer_lifetime_value_in_euros_including_tax";
+
+/**
+ * A hint and an error in a place too narrow for them: cut to one line with the whole text as a
+ * tooltip, or one long word that breaks.
+ */
 export function CutLines() {
   const g = useGalleryText();
   const hint = g("kitGallery.aLongNameThat");
@@ -363,6 +369,12 @@ export function CutLines() {
           <FieldError title={error} truncate announce={false}>
             {error}
           </FieldError>
+        </div>
+      </Case>
+      <Case name="FieldHint and FieldError with one long word: it breaks">
+        <div className="kit-gallery__narrow">
+          <FieldHint>{LONG_WORD}</FieldHint>
+          <FieldError announce={false}>{LONG_WORD}</FieldError>
         </div>
       </Case>
     </Group>
