@@ -68,6 +68,7 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
         working-directory: ui
+      - run: git fetch --depth=1 origin main:refs/remotes/origin/main
       - run: npm run typecheck
         if: ${{ !cancelled() }}
         working-directory: ui
@@ -82,6 +83,88 @@ jobs:
         with:
           name: biome-patch
           path: biome.patch
+  # Temporary: SW-3 and SW-16 without Kalzit.
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - run: npx playwright install --with-deps webkit chromium firefox
+        working-directory: ui
+      - run: node e2e/probe/engines.mjs webkit 2500
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: node e2e/probe/engines.mjs chromium 300
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: node e2e/probe/engines.mjs firefox 300
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - name: Safari itself
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        working-directory: ui
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          sleep 3
+          node e2e/probe/safari.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: probe-${{ matrix.os }}
+          path: ui/probe-shots
+  # Temporary: a few of Kalzit's pages in WebKit on macOS, many times.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+      KALZIT_SWEEP_BROWSER: webkit
+      KALZIT_E2E_BROWSERS: webkit
+      KALZIT_SWEEP_WIDTHS: 1280,1024
+      KALZIT_SWEEP_WORKERS: 3
+      KALZIT_SWEEP_PAGES: ^(home|dashboards|dashboard|report preview|alert rules|contact points|members, read only|explore|login|sign in)$
+      KALZIT_E2E_LOG_LEVEL: info,tower_http=debug,kalzit::app=debug
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
+        with:
+          toolchain: stable
+      - run: npm run build
+        working-directory: ui
+      - run: cargo build --profile e2e --locked -p kalzit
+      - run: npx playwright install --with-deps webkit chromium
+        working-directory: ui
+      - run: npx playwright test -c e2e/sweep.config.ts "--grep=light,.en," --repeat-each=20
+        working-directory: ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: macos-sweep
+          path: ui/e2e/.output/ui-sweep
+          include-hidden-files: true
   build:
     name: build
     runs-on: ubuntu-latest
