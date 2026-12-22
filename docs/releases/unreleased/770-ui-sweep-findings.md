@@ -6,5 +6,9 @@
   forever. The same goes for the last backup runs, the question before a library panel is saved,
   and dialogs that ask for your second factor.
 - Updates says at once why its status cannot be read, instead of after half a minute.
+- The handbook's articles fit the screen of a phone; wide tables and code lines scroll in their own
+  box.
+- In Safari, which may leave the preview of a report empty, the page now says so and points to Open
+  and Download.
 - After creating an account, long email addresses and button labels no longer run out of their
   place on narrow phones.

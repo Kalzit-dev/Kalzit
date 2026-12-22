@@ -5,8 +5,8 @@ import { expect, signInOwner, test } from "./support/test";
 
 /**
  * What the UI sweep before 0.8.9 found (docs/quality/ui/glitch-triage-089.md): the day field's
- * calendar on narrow windows (SW-1), the policy pages without the alerting status (SW-2) and the
- * end of the self-registration on a phone (SW-7).
+ * calendar on narrow windows (SW-1), the policy pages without the alerting status (SW-2), the end
+ * of the self-registration on a phone (SW-7) and the handbook's articles on a phone (SW-17).
  */
 
 /** The page's width beyond the window, and every day of the calendar that is not whole in it. */
@@ -156,6 +156,50 @@ for (const { status, code } of [
       await expect(failed, path).toBeHidden();
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
     }
+  });
+}
+
+for (const language of ["en", "de"] as const) {
+  test.describe(`the handbook on a phone in ${language}`, () => {
+    test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+    test("no article is wider than the screen", async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width: 360, height: 800 });
+      await signInOwner(page, language);
+      await page.goto("/handbook/overview");
+      await expect(page.locator(".hb-article h1")).toBeVisible();
+      const articles = await page
+        .locator("a.hb-nav__link")
+        .evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? ""));
+      expect(articles.length).toBeGreaterThan(30);
+      const wrong: string[] = [];
+      for (const article of articles) {
+        await page.goto(article);
+        await expect(page.locator(".hb-article h1"), article).toBeVisible();
+        for (const width of [360, 320]) {
+          await page.setViewportSize({ width, height: 800 });
+          const out = await page.locator(".hb-article").evaluate((root) => {
+            const edge = root.getBoundingClientRect().right + 1;
+            // What stands in a box that scrolls sideways may be wider than it.
+            const inScroller = (element: Element): boolean => {
+              const box = element.parentElement;
+              if (box === null || box === root) return false;
+              return /auto|scroll|hidden/.test(getComputedStyle(box).overflowX) || inScroller(box);
+            };
+            const first = [...root.querySelectorAll("*")].find(
+              (element) => element.getBoundingClientRect().right > edge && !inScroller(element),
+            );
+            const beyond = document.documentElement.scrollWidth - window.innerWidth;
+            return first === undefined && beyond <= 0
+              ? null
+              : `${first?.tagName} "${first?.textContent?.slice(0, 40)}", page +${beyond}`;
+          });
+          if (out !== null) wrong.push(`${article} at ${width} px: ${out}`);
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
   });
 }
 
