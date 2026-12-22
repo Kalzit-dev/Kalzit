@@ -166,10 +166,15 @@ test("the details opened by a key take the focus, and Escape gives it back", asy
   await page.keyboard.press("Enter");
   const details = detailsOf(page, BROKEN);
   await expect(details).toBeVisible();
-  // Tab goes through the details: Technical details, then Try again.
+  // Tab goes through the details: Technical details, then Copy details. Try again is the body's
+  // alone (one error surface per panel).
+  await expect(details.getByRole("button", { name: t("common.retry") })).toHaveCount(0);
   await page.keyboard.press("Tab");
+  await expect(details.locator("summary")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(details.getByRole("button", { name: t("common.retry") })).toBeFocused();
+  await expect(
+    details.getByRole("button", { name: t("dashboards.panelError.copy") }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
   await expect(marker).toBeFocused();

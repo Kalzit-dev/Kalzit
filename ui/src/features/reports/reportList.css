@@ -64,33 +64,33 @@
   }
 
   /*
-   * The report and what it sends take the free width; every other column keeps the width of its
-   * one line, so a row is as tall as its name and content. The content's line ends in an ellipsis
-   * instead of setting the column's width (CutText then has it whole in the title). Narrower than
-   * the columns need this way, the cells wrap.
+   * Every column but the report's keeps the width of its one line, so a row is as tall as its
+   * name and content. Narrower than the columns need this way, the cells wrap.
    */
   @container report-list (width >= 44rem) {
-    .report-list__table td {
+    .report-list__table :is(th, td):not(:first-child) {
       white-space: nowrap;
+    }
+  }
+
+  /*
+   * A laptop with the sidebar open: closer cells, and the report takes all the room they leave.
+   * What it sends ends in an ellipsis instead of a second line (whole in the title, CutText).
+   */
+  @container report-list (44rem <= width < 58rem) {
+    .report-list__table :is(th, td) {
+      padding-inline: var(--space-2);
     }
 
     .report-list__table td:first-child {
       width: 100%;
       max-width: 0;
-      white-space: normal;
     }
 
     .report-list__table td:first-child > .report-list__sub {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-  }
-
-  /* A laptop with the sidebar open: closer cells, so the name keeps its room. */
-  @container report-list (44rem <= width < 58rem) {
-    .report-list__table :is(th, td) {
-      padding-inline: var(--space-2);
     }
   }
 
