@@ -6,3 +6,4 @@
 - In the administration, the badges of a member stay together, the counts of the roles line up and the filters of the organizations share one row.
 - The buttons of Backups stay beside the title.
 - The step catalog keeps its height while you search, and a saved exploration no longer moves its drawing when its steps load quickly.
+- In Explore, a graph no longer jumps down a line when the toolbar finishes loading.
