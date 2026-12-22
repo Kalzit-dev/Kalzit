@@ -1008,8 +1008,6 @@
     "shell/shellUx.css @media screen and (width >= 48rem) .shell > .toaster { inset-inline-start }",
     "shell/shellUx.css @media screen and (width >= 48rem) .shell[data-layout=\"hidden\"] > .toaster { inset-inline-start }",
     "shell/shellUx.css @media screen and (width >= 48rem) .shell[data-layout=\"rail\"] > .toaster { inset-inline-start }",
-    "styles/components.css .loading { color }",
-    "styles/components.css .loading { font-size }",
     "styles/components.css .nav-group__chevron { transition }",
     "styles/components.css .nav-group__toggle[aria-expanded=\"true\"] .nav-group__chevron { transform }",
     "styles/components.css .shell__alert:empty { position }"
