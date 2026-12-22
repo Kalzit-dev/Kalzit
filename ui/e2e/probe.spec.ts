@@ -39,6 +39,7 @@ for (const language of ["en", "de"] as const) {
         await page.goto(`/dashboards/${w.dashboardId}`); await startEditing(page, l);
         await page.getByRole("button", { name: t("toolbar.add", {}, l), exact: true }).first().click();
         await page.locator(".dash-add__tile").first().waitFor();
+        await page.waitForTimeout(500); mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${l}-add-pane.png` });
       } },
       ...SWEEP_PAGES.filter((o) => o.signedOut !== true).map((one) => ({
         name: one.name, shoot: /^(account|ask|dashboard settings|reports|trace waterfall|trace dashboard)$/.test(one.name),
