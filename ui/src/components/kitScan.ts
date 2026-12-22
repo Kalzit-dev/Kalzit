@@ -67,6 +67,7 @@ export const KIT_MODULES = new Set([
   "components/ColorInput.tsx",
   "components/MultiSelect.tsx",
   "components/Form.tsx",
+  "components/PagedSelect.tsx",
   "components/Radio.tsx",
 ]);
 

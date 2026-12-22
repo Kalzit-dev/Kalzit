@@ -78,4 +78,53 @@ describe("PagedSelect", () => {
     );
     expect(screen.getByRole("button", { name: "Mehr anzeigen" })).toBeTruthy();
   });
+
+  it("never shows another option for a value that is not in the loaded pages", () => {
+    const control = () => screen.getByRole("combobox", { name: "Person" });
+    const { rerender } = render(<People value="zoe" hasMore />);
+    expect(control().textContent).toContain("Not loaded yet");
+    expect(control().textContent).not.toContain("Ada");
+    rerender(<People value="zoe" />);
+    expect(control().textContent).toContain("Not in the list");
+    rerender(<People value="zoe" hasMore valueLabel="Zoe" />);
+    expect(control().textContent).toContain("Zoe");
+    rerender(<People value="" />);
+    expect(control().textContent).toContain("Choose…");
+  });
+
+  it("says why the next page did not come, beside the list, and tries it again", async () => {
+    const onMore = vi.fn();
+    render(<People hasMore onMore={onMore} error="The server did not answer." />);
+    expect(screen.getByRole("combobox", { name: "Person" }).textContent).toContain("Ada");
+    expect(screen.getByRole("alert").textContent).toBe("The server did not answer.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves the focus to the list and says how much is there once the last page came", async () => {
+    const { rerender } = render(<People options={PEOPLE.slice(0, 1)} hasMore />);
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    rerender(<People options={PEOPLE.slice(0, 1)} hasMore loadingMore />);
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
+    rerender(<People />);
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Person" }));
+    expect(screen.getByRole("status").textContent).toBe("Entries loaded: 2");
+  });
+
+  it("moves the focus to the list after the first page was tried again", async () => {
+    const { rerender } = render(<People options={undefined} error="No answer." />);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    rerender(<People options={undefined} />);
+    rerender(<People />);
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Person" }));
+  });
+
+  it("leaves the focus alone when the person went on in the meantime", async () => {
+    const { rerender } = render(<People hasMore />);
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    (document.activeElement as HTMLElement).blur();
+    rerender(<People hasMore loadingMore />);
+    rerender(<People />);
+    expect(document.activeElement).toBe(document.body);
+  });
 });

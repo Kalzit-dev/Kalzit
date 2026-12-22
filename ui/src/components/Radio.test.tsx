@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Input } from "./Field";
 import { Radio, RadioGroup, type RadioGroupProps } from "./Radio";
@@ -95,5 +95,33 @@ describe("RadioGroup", () => {
     expect(first?.name).not.toBe(second?.name);
     await userEvent.click(screen.getAllByText("Any")[0] as HTMLElement);
     expect(second?.checked).toBe(true);
+  });
+
+  it("shows none as chosen after a reset, and for a value without a radio", () => {
+    const group = (value: Length | null) => (
+      <RadioGroup label="Path length" value={value} onChange={() => undefined}>
+        <Radio value="one" label="One step" />
+        <Radio value="range" label="A range" />
+      </RadioGroup>
+    );
+    const chosen = () => screen.getAllByRole<HTMLInputElement>("radio").map((r) => r.checked);
+    const { rerender } = render(group("one"));
+    expect(chosen()).toEqual([true, false]);
+    rerender(group(null));
+    expect(chosen()).toEqual([false, false]);
+    rerender(group("any"));
+    expect(chosen()).toEqual([false, false]);
+  });
+
+  it("takes the focus back at the chosen radio, else at the first", () => {
+    const ref = createRef<Pick<HTMLElement, "focus">>();
+    const { unmount } = render(<Lengths id="length" initial="range" ref={ref} />);
+    expect(screen.getByRole("group").id).toBe("length");
+    ref.current?.focus();
+    expect(document.activeElement).toBe(radio("A range 1 to 3"));
+    unmount();
+    render(<Lengths initial={null} ref={ref} />);
+    ref.current?.focus();
+    expect(document.activeElement).toBe(radio("One step"));
   });
 });

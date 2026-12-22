@@ -91,4 +91,15 @@
     color: inherit;
     cursor: pointer;
   }
+
+  .tag__remove[aria-disabled="true"] {
+    color: var(--border-control);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .tag__remove[aria-disabled="true"] {
+      color: GrayText;
+    }
+  }
 }

@@ -89,6 +89,11 @@ export interface FieldProps {
   hint?: ReactNode;
   /** What is wrong with the value; marks the control invalid. */
   error?: ReactNode;
+  /**
+   * Says the error at once (`alert`), for one that comes after the fact: a server's refusal of
+   * what was sent, while the focus is elsewhere. Off for a check that runs while someone types.
+   */
+  announceError?: boolean;
   /** The value is needed: announced with the control (`aria-required`). */
   required?: boolean;
   /**
@@ -115,6 +120,7 @@ export function Field({
   label,
   hint,
   error,
+  announceError = false,
   required = false,
   readOnlyValue = false,
   className,
@@ -140,10 +146,9 @@ export function Field({
         </p>
       ) : null}
       {hasError ? (
-        <p className="field__error" id={errorId}>
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
+        <FieldError id={errorId} announce={announceError}>
+          {error}
+        </FieldError>
       ) : null}
     </>
   );

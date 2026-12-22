@@ -1,6 +1,13 @@
 /* A target for a file (FileDrop.tsx): dropped on it, or chosen with a click or a key. */
 @layer kit.parts {
+  /* The box, and under it why a file was refused. */
   .file-drop {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .file-drop__box {
     /* Positioned: the hidden file input stays inside it, not against the page. */
     position: relative;
     display: flex;
@@ -19,26 +26,26 @@
     cursor: pointer;
   }
 
-  .file-drop--large {
+  .file-drop--large > .file-drop__box {
     padding-block: var(--space-8);
   }
 
-  .file-drop--tile {
+  .file-drop--tile > .file-drop__box {
     min-height: var(--size-file-drop);
     padding: var(--space-4);
   }
 
-  .file-drop:hover:not([data-disabled]),
-  .file-drop[data-over] {
+  .file-drop__box:hover:not([data-disabled]),
+  .file-drop__box[data-over] {
     background: var(--bg-hover);
   }
 
-  .file-drop:has(:focus-visible) {
+  .file-drop__box:has(:focus-visible) {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
   }
 
-  .file-drop[data-disabled] {
+  .file-drop__box[data-disabled] {
     color: var(--text-muted);
     cursor: not-allowed;
   }
@@ -83,7 +90,7 @@
   }
 
   @media (forced-colors: active) {
-    .file-drop[data-over] {
+    .file-drop__box[data-over] {
       border-style: solid;
       border-color: Highlight;
     }

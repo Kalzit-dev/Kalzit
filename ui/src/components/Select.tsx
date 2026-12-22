@@ -22,6 +22,8 @@ import { Icon } from "./Icon";
 import { useEllipsisTitle } from "./useEllipsisTitle";
 import "./select.css";
 
+export { isInsideSelectPopup } from "./selectPopup";
+
 /** One entry of the list, read from an `<option>` child. */
 export interface SelectOption {
   value: string;
@@ -98,16 +100,6 @@ function collect(children: ReactNode, group: string | undefined, out: SelectOpti
   });
 }
 
-/**
- * Whether a node is inside an open select's list. The list is drawn at the end of the page, so
- * focus moving into its search field leaves the surrounding part of the page only in the DOM; a
- * handler that acts when focus leaves treats the list as still inside.
- */
-export function isInsideSelectPopup(node: EventTarget | null): boolean {
-  const element = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
-  return element?.closest("[data-select-popup]") != null;
-}
-
 /** The options described by `<option>` and `<optgroup>` children, in order. */
 export function readOptions(children: ReactNode): SelectOption[] {
   const out: SelectOption[] = [];
@@ -128,6 +120,8 @@ export interface SelectProps extends ButtonProps {
   children: ReactNode;
   /** A search field above the list: on for long lists by default. */
   searchable?: boolean | undefined;
+  /** What the list says when it shows no option; "No matching options" when left out. */
+  emptyText?: string | undefined;
   /** Submits the value with a surrounding form under this name. */
   name?: string | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;
@@ -146,6 +140,7 @@ export function Select({
   onChange,
   children,
   searchable,
+  emptyText,
   name,
   disabled,
   className,
@@ -609,7 +604,7 @@ export function Select({
               </div>
               {visible.length === 0 ? (
                 <p className="select-popup__empty" role="status">
-                  {t("common.select.noMatches")}
+                  {emptyText ?? t("common.select.noMatches")}
                 </p>
               ) : null}
             </div>,

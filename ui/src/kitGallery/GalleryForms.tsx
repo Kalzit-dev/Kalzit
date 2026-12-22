@@ -4,12 +4,13 @@ import { Field, FieldPart, Input } from "../components/Field";
 import { Form, FormActions } from "../components/Form";
 import { Radio, RadioGroup } from "../components/Radio";
 import { Select } from "../components/Select";
+import { Tag } from "../components/Tag";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
 
 /*
- * The fourth part of the gallery: the plain form, a choice in words and a field of two controls.
+ * The fifth part of the gallery: the plain form, a choice in words and a field of two controls.
  * A group of its own, so the pictures of the other groups stay as they are.
  */
 
@@ -23,29 +24,31 @@ export function Forms() {
   return (
     <Group id="kit-forms" title={g("kitGallery.forms")}>
       <Case name="Form, FormActions">
-        <Form onSubmit={none} className="kit-gallery__fill">
-          <Field label={g("kitGallery.name")}>
-            <Input defaultValue={g("kitGallery.production")} />
-          </Field>
-          <Field label={g("kitGallery.nodeType")} hint={g("kitGallery.typesHint")}>
-            <Select value="alpha" onChange={none}>
-              <option value="alpha">{g("kitGallery.alpha")}</option>
-            </Select>
-            <FieldPart label={g("kitGallery.addAnother")}>
-              <Select value="" onChange={none}>
-                <option value="" hidden>
-                  {g("kitGallery.addAnother")}
-                </option>
-                <option value="beta">{g("kitGallery.beta")}</option>
+        <div className="kit-gallery__fill">
+          <Form onSubmit={none}>
+            <Field label={g("kitGallery.name")}>
+              <Input defaultValue={g("kitGallery.production")} />
+            </Field>
+            <Field label={g("kitGallery.nodeType")} hint={g("kitGallery.typesHint")}>
+              <Select value="alpha" onChange={none}>
+                <option value="alpha">{g("kitGallery.alpha")}</option>
               </Select>
-            </FieldPart>
-          </Field>
-          <FormActions>
-            <Button type="submit" variant="primary">
-              {g("kitGallery.save")}
-            </Button>
-          </FormActions>
-        </Form>
+              <FieldPart label={g("kitGallery.addAnother")}>
+                <Select value="" onChange={none}>
+                  <option value="" hidden>
+                    {g("kitGallery.addAnother")}
+                  </option>
+                  <option value="beta">{g("kitGallery.beta")}</option>
+                </Select>
+              </FieldPart>
+            </Field>
+            <FormActions>
+              <Button type="submit" variant="primary">
+                {g("kitGallery.save")}
+              </Button>
+            </FormActions>
+          </Form>
+        </div>
       </Case>
       <Case name="RadioGroup: description, detail, disabled, hint">
         <RadioGroup
@@ -97,6 +100,16 @@ export function Forms() {
           <Radio value="alpha" label={g("kitGallery.alpha")} />
           <Radio value="beta" label={g("kitGallery.beta")} />
         </RadioGroup>
+      </Case>
+      <Case name="Tag: cannot be removed right now">
+        <Tag
+          onRemove={none}
+          removeLabel={g("kitGallery.removeTagTeamOps")}
+          removeTitle={g("kitGallery.removeTagTeamOps")}
+          removeDisabled
+        >
+          {g("kitGallery.teamOps")}
+        </Tag>
       </Case>
     </Group>
   );

@@ -60,4 +60,9 @@ describe("ListToolbar", () => {
     );
     expect(container.querySelector(".list-toolbar")?.getAttribute("role")).toBeNull();
   });
+
+  it("points the search at the list it searches", () => {
+    render(<ListSearch label="Suchen" value="" onChange={() => {}} aria-controls="hits" />);
+    expect(screen.getByRole("searchbox").getAttribute("aria-controls")).toBe("hits");
+  });
 });

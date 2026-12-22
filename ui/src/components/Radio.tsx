@@ -1,4 +1,13 @@
-import { createContext, type InputHTMLAttributes, type ReactNode, use, useId } from "react";
+import {
+  createContext,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  use,
+  useId,
+  useImperativeHandle,
+  useRef,
+} from "react";
 import { FieldError, FieldHint } from "./Field";
 import { type RadioChoice, radioProps } from "./radioProps";
 import "./radio.css";
@@ -8,7 +17,10 @@ const RadioContext = createContext<RadioChoice<string> | null>(null);
 export interface RadioGroupProps<Value extends string> {
   /** What is chosen: the group's legend, in a field label's look. */
   label: ReactNode;
-  /** The chosen radio's value; null while none is chosen. */
+  /**
+   * The chosen radio's value; null while none is chosen. A value that has no radio (any more)
+   * shows none as chosen: say so with `error`.
+   */
   value: Value | null;
   onChange: (value: Value) => void;
   /** Shown under the group, before any error; both are read with the group. */
@@ -19,10 +31,12 @@ export interface RadioGroupProps<Value extends string> {
   hideLabel?: boolean;
   /** Under each other, or side by side where there is room (short words in a toolbar). */
   layout?: "stack" | "row";
-  /** The id base for the hint and the error; generated when left out. */
+  /** The group's id, and the base of the hint's and the error's; generated when left out. */
   id?: string | undefined;
   /** Further classes for the place the group sits in (layout only). */
   className?: string | undefined;
+  /** To bring the focus back to the group, after a refusal: the chosen radio, else the first. */
+  ref?: Ref<Pick<HTMLElement, "focus">> | undefined;
   /** `Radio`s, and other controls that belong to one of them. */
   children: ReactNode;
 }
@@ -42,10 +56,19 @@ export function RadioGroup<Value extends string>({
   layout = "stack",
   id: givenId,
   className,
+  ref,
   children,
 }: RadioGroupProps<Value>) {
   const generated = useId();
   const id = givenId ?? generated;
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  useImperativeHandle(ref, () => ({
+    focus: (options?: FocusOptions) => {
+      const find = (which: string) =>
+        fieldset.current?.querySelector<HTMLInputElement>(`input[type="radio"]${which}:enabled`);
+      (find(":checked") ?? find(""))?.focus(options);
+    },
+  }));
   const hasHint = hint !== undefined && hint !== null && hint !== false;
   const hasError = error !== undefined && error !== null && error !== false;
   const description = [hasError ? `${id}-error` : null, hasHint ? `${id}-hint` : null]
@@ -61,7 +84,12 @@ export function RadioGroup<Value extends string>({
     onChange: (next) => onChange(next as Value),
   };
   return (
-    <fieldset className={classes} aria-describedby={description === "" ? undefined : description}>
+    <fieldset
+      ref={fieldset}
+      id={id}
+      className={classes}
+      aria-describedby={description === "" ? undefined : description}
+    >
       <legend className={hideLabel ? "visually-hidden" : "field__label"}>{label}</legend>
       <RadioContext value={group}>{children}</RadioContext>
       {hasHint ? <FieldHint id={`${id}-hint`}>{hint}</FieldHint> : null}

@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
+import { stubPhone } from "../test/matchMedia";
 import { Field } from "./Field";
 import { MultiSelect, type MultiSelectProps } from "./MultiSelect";
 
@@ -117,5 +118,95 @@ describe("MultiSelect", () => {
     await user.click(button());
     await user.type(screen.getByRole("searchbox", { name: "Werte suchen" }), "zz");
     expect(screen.getByRole("menu").textContent).toContain("Keine Treffer");
+  });
+
+  it("keeps a value outside the options in the list until the menu closes", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Regions initial={["old"]} onChange={onChange} />);
+    await user.click(button());
+    const old = screen.getByRole("menuitemcheckbox", { name: "old" });
+    await user.click(old);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    // Unticked by mistake: the row and the focus are still there, and it can be ticked again.
+    expect(document.activeElement).toBe(screen.getByRole("menuitemcheckbox", { name: "old" }));
+    await user.keyboard(" ");
+    expect(onChange).toHaveBeenLastCalledWith(["old"]);
+    await user.keyboard(" {Escape}");
+    await user.click(button());
+    expect(screen.queryByRole("menuitemcheckbox", { name: "old" })).toBeNull();
+  });
+
+  it("goes back to the search after a typed value was used", async () => {
+    const user = userEvent.setup();
+    render(<Regions allowCustom />);
+    await user.click(button());
+    await user.keyboard("centre");
+    await user.click(screen.getByRole("menuitem", { name: /centre/ }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+  });
+
+  it("announces what the search finds, and selects the matches only", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Regions initial={["west"]} onChange={onChange} allowCustom />);
+    await user.click(button());
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    await user.keyboard("TH");
+    expect(status.textContent).toBe("Matches: 2");
+    await user.click(screen.getByRole("menuitem", { name: "Select all matches" }));
+    expect(onChange).toHaveBeenLastCalledWith(["north", "south", "west"]);
+  });
+
+  it("finds a text however its accents are stored", async () => {
+    const user = userEvent.setup();
+    const options = [{ value: "k", label: "Ko\u0308ln" }];
+    render(<Regions options={options} allowCustom />);
+    await user.click(button());
+    await user.keyboard("k\u00f6ln");
+    expect(screen.getByRole("menuitemcheckbox")).toBeTruthy();
+  });
+
+  it("says that only the loaded values were searched when the list is cut short", async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 12 }, (_, i) => ({ value: `h${i}`, label: `h${i}` }));
+    render(<Regions options={many} truncated />);
+    await user.click(button());
+    await user.keyboard("zz");
+    expect(screen.getByRole("status").textContent).toBe("No match in the values loaded so far");
+  });
+
+  it("gives the focus back to its button when a resize closes it", async () => {
+    const user = userEvent.setup();
+    render(<Regions />);
+    await user.click(button());
+    expect(document.activeElement).not.toBe(button());
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it("is a sheet on a phone when the list is long, and stays open on a resize", async () => {
+    stubPhone();
+    const user = userEvent.setup();
+    const many = Array.from({ length: 12 }, (_, i) => ({ value: `h${i}`, label: `h${i}` }));
+    const { unmount } = render(<Regions options={many} />);
+    await user.click(button());
+    const sheet = screen.getByRole("menu").parentElement;
+    expect(sheet?.hasAttribute("data-sheet")).toBe(true);
+    // The keyboard on the screen that the search brings up resizes the window.
+    fireEvent(window, new Event("resize"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    unmount();
+    render(<Regions />);
+    await user.click(button());
+    expect(screen.getByRole("menu").parentElement?.hasAttribute("data-sheet")).toBe(false);
+  });
+
+  it("gives its button to a ref", () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(<Regions ref={ref} />);
+    expect(ref.current).toBe(button());
   });
 });

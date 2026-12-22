@@ -1,17 +1,32 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type Ref,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
 import { useFloatingMenu } from "../shell/useFloatingMenu";
 import { useMenuButton } from "../shell/useMenuButton";
+import { usePhone } from "../styles/breakpoints";
 import { controlId, useFieldControl } from "./Field";
 import { Icon } from "./Icon";
 import { MenuHeading, MenuItem, MenuSeparator } from "./Menu";
+import { useEllipsisTitle } from "./useEllipsisTitle";
 import "./select.css";
 import "./multiSelect.css";
 
 /** More options than this get a search field in the menu. */
 const SEARCH_FROM = 8;
+/** From this many options on, the menu is a sheet from the bottom edge on a phone, as a select's. */
+const SHEET_FROM = 8;
+
+/** A text as the search compares it: whatever the case, and however its accents are stored. */
+const folded = (text: string) => text.normalize("NFC").toLocaleLowerCase();
 
 export interface MultiSelectOption {
   value: string;
@@ -41,12 +56,15 @@ export function multiSelectSummary(
   if (allValue !== undefined && value.includes(allValue)) {
     return text.all;
   }
-  const labels = value.map((v) => options.find((o) => o.value === v)?.label ?? v);
-  if (options.length > 1 && options.every((o) => value.includes(o.value))) {
+  const chosen = new Set(value);
+  if (options.length > 1 && options.every((o) => chosen.has(o.value))) {
     return truncated ? text.count(value.length) : text.all;
   }
-  const shown = labels.slice(0, 2).join(", ");
-  return labels.length > 2 ? `${shown} ${text.more(labels.length - 2)}` : shown;
+  const shown = value
+    .slice(0, 2)
+    .map((v) => options.find((o) => o.value === v)?.label ?? v)
+    .join(", ");
+  return value.length > 2 ? `${shown} ${text.more(value.length - 2)}` : shown;
 }
 
 export interface MultiSelectProps {
@@ -73,6 +91,8 @@ export interface MultiSelectProps {
   disabled?: boolean;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** The button, to bring the focus back to it. */
+  ref?: Ref<HTMLButtonElement> | undefined;
 }
 
 /**
@@ -80,7 +100,8 @@ export interface MultiSelectProps {
  * "Select all" (or an entry of its own for all), "None" and, for a long list, a search that has
  * the focus on opening. With typed values allowed, a search that matches no value offers to use
  * it. The menu stays open while values are toggled; Escape closes it and returns focus to the
- * button. A few choices that fit the form are `Checkbox`es in a `FieldGroup`.
+ * button. On a phone a long list is a sheet from below. A few choices that fit the form are
+ * `Checkbox`es in a `FieldGroup`.
  */
 export function MultiSelect({
   id,
@@ -95,28 +116,42 @@ export function MultiSelect({
   describedBy,
   disabled = false,
   className,
+  ref,
 }: MultiSelectProps) {
   const { t } = useI18n();
   const field = useFieldControl();
-  const menu = useMenuButton();
-  const { open, anchorRef, buttonRef, menuRef, menuId } = menu;
   const [query, setQuery] = useState("");
+  // Values outside the options that were chosen since the menu opened: they keep their row until
+  // it closes, so one unticked by mistake can be ticked again and the focus stays on it.
+  const [kept, setKept] = useState<readonly string[]>([]);
+  const listed = new Set(options.map((o) => o.value));
+  const isOutside = (v: string) => v !== all?.value && !listed.has(v);
+  const menu = useMenuButton({
+    // A menu starts without a search, and with a row for each chosen value.
+    onOpen: () => {
+      setQuery("");
+      setKept(value.filter(isOutside));
+    },
+  });
+  const { open, anchorRef, buttonRef, menuRef, menuId } = menu;
+  const requiredId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Values the options no longer list (a stored value, a value set by a click) stay choosable.
   const allChosen = all !== undefined && value.includes(all.value);
-  const listed = new Set(options.map((o) => o.value));
+  const chosen = new Set(value);
   const entries: MultiSelectOption[] = [
-    ...value.filter((v) => v !== all?.value && !listed.has(v)).map((v) => ({ value: v, label: v })),
+    ...[...new Set([...kept, ...value])].filter(isOutside).map((v) => ({ value: v, label: v })),
     ...options,
   ];
   const searchable = entries.length > SEARCH_FROM || allowCustom;
-  const needle = query.trim().toLowerCase();
+  const sheet = usePhone() && entries.length >= SHEET_FROM;
+  const needle = folded(query.trim());
   const shown =
     needle === ""
       ? entries
       : entries.filter(
-          (o) => o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle),
+          (o) => folded(o.label).includes(needle) || folded(o.value).includes(needle),
         );
   const summary = multiSelectSummary(
     value,
@@ -135,24 +170,52 @@ export function MultiSelect({
   const typed = query.trim();
   const offerTyped = allowCustom && typed !== "" && !entries.some((o) => o.value === typed);
 
+  /** Passes values on in the options' order, not the order of clicking. */
+  function pass(next: readonly string[]) {
+    const order = new Map(entries.map((o, index) => [o.value, index]));
+    onChange([...next].sort((a, b) => (order.get(a) ?? -1) - (order.get(b) ?? -1)));
+  }
+
   function toggle(toggled: string) {
+    if (isOutside(toggled)) {
+      setKept((current) => (current.includes(toggled) ? current : [...current, toggled]));
+    }
     // Choosing a value leaves "All"; it is a choice of its own, not one more value.
-    const chosen = value.filter((v) => v !== all?.value);
-    const next = chosen.includes(toggled)
-      ? chosen.filter((v) => v !== toggled)
-      : [...chosen, toggled];
-    // Keep the options' order, not the order of clicking.
-    const order = entries.map((o) => o.value);
-    onChange(next.sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+    const others = value.filter((v) => v !== all?.value && v !== toggled);
+    pass(chosen.has(toggled) ? others : [...others, toggled]);
   }
 
   function takeTyped() {
     toggle(typed);
     setQuery("");
+    // The entry for the typed value goes with the text; the next one can be typed right away.
+    searchRef.current?.focus();
+  }
+
+  /** All matches while searching, else all options; what is chosen besides stays chosen. */
+  function selectAll() {
+    const added = needle === "" ? options : shown;
+    pass([...new Set([...value, ...added.map((o) => o.value)])]);
   }
 
   // Placed next to the button, closed on resize or scroll; Tab leaves it back at the button.
-  const floatingKeyDown = useFloatingMenu(menu);
+  const floatingKeyDown = useFloatingMenu(menu, sheet ? "sheet" : "below");
+  const cutSummary = useEllipsisTitle<HTMLSpanElement>(summary);
+
+  useImperativeHandle(ref, () => buttonRef.current as HTMLButtonElement);
+
+  // Why the list is empty: nothing there, no match, or none in the part that is loaded.
+  const nothing =
+    shown.length > 0
+      ? null
+      : t(
+          entries.length === 0
+            ? "common.multiSelect.empty"
+            : truncated
+              ? "common.multiSelect.noMatchesLoaded"
+              : "common.multiSelect.noMatches",
+        );
+  const required = field?.["aria-required"] === true;
 
   // Opening a searchable menu puts the focus in the search; Down leads on to the entries.
   useEffect(() => {
@@ -205,17 +268,23 @@ export function MultiSelect({
         aria-controls={open ? menuId : undefined}
         aria-label={t("common.multiSelect.value", { label, value: summary })}
         aria-describedby={
-          [field?.["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined
+          [required ? requiredId : null, field?.["aria-describedby"], describedBy]
+            .filter(Boolean)
+            .join(" ") || undefined
         }
-        onClick={() => {
-          setQuery("");
-          menu.toggle();
-        }}
+        onClick={menu.toggle}
         onKeyDown={menu.onButtonKeyDown}
       >
-        <span className="multi-select__summary">{summary}</span>
+        <span ref={cutSummary.ref} className="multi-select__summary" title={cutSummary.title}>
+          {summary}
+        </span>
         {framed ? null : <Icon name="chevronDown" className="multi-select__chevron" />}
       </button>
+      {required ? (
+        <span id={requiredId} hidden>
+          {t("common.multiSelect.required")}
+        </span>
+      ) : null}
       {open
         ? createPortal(
             // biome-ignore lint/a11y/useSemanticElements: a popup of a search and a menu, not a field set
@@ -224,6 +293,8 @@ export function MultiSelect({
               role="group"
               aria-label={label}
               className="menu multi-select__menu"
+              data-select-popup=""
+              data-sheet={sheet ? "" : undefined}
               onKeyDown={onMenuKeyDown}
               // A click in the menu is the menu's, not a click outside that closes it.
               onPointerDown={(event) => event.stopPropagation()}
@@ -242,6 +313,12 @@ export function MultiSelect({
                   onKeyDown={onSearchKeyDown}
                 />
               ) : null}
+              {/* What the search finds, for a screen reader; the menu itself says nothing. */}
+              <p className="visually-hidden" role="status">
+                {needle === ""
+                  ? ""
+                  : (nothing ?? t("common.multiSelect.matches", { count: shown.length }))}
+              </p>
               <div id={menuId} role="menu" aria-label={label} className="multi-select__options">
                 {/* biome-ignore lint/a11y/useSemanticElements: a group of menu items, not a field set */}
                 <div role="group" aria-label={t("common.multiSelect.quick")}>
@@ -254,8 +331,12 @@ export function MultiSelect({
                     />
                   ) : truncated ? null : (
                     <MenuItem
-                      label={t("common.multiSelect.selectAll")}
-                      onSelect={() => onChange(options.map((o) => o.value))}
+                      label={t(
+                        needle === ""
+                          ? "common.multiSelect.selectAll"
+                          : "common.multiSelect.selectMatches",
+                      )}
+                      onSelect={selectAll}
                     />
                   )}
                   <MenuItem label={t("common.multiSelect.clear")} onSelect={() => onChange([])} />
@@ -269,20 +350,14 @@ export function MultiSelect({
                       onSelect={takeTyped}
                     />
                   ) : null}
-                  {shown.length === 0 && !offerTyped ? (
-                    <MenuHeading>
-                      {t(
-                        entries.length === 0
-                          ? "common.multiSelect.empty"
-                          : "common.multiSelect.noMatches",
-                      )}
-                    </MenuHeading>
+                  {nothing !== null && !offerTyped ? (
+                    <MenuHeading>{nothing}</MenuHeading>
                   ) : (
                     shown.map((option) => (
                       <MenuItem
                         key={option.value}
                         kind="checkbox"
-                        checked={value.includes(option.value)}
+                        checked={chosen.has(option.value)}
                         label={option.label}
                         onSelect={() => toggle(option.value)}
                       />
