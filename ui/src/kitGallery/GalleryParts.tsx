@@ -232,7 +232,7 @@ export function Parts() {
         </div>
       </Case>
       <Case name="FieldLabel names a fieldset with a layout of its own">
-        <fieldset>
+        <fieldset className="kit-gallery__checks">
           <FieldLabel>{g("kitGallery.notifyBy")}</FieldLabel>
           <Checkbox label={g("kitGallery.mail")} checked={false} onChange={() => undefined} />
           <Checkbox label={g("kitGallery.chat")} checked={false} onChange={() => undefined} />
