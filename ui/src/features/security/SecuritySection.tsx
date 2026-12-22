@@ -7,13 +7,13 @@ import { AccessNotice } from "../../auth/AccessLayout";
 import { PasswordField } from "../../auth/PasswordField";
 import { Badge } from "../../components/Badge";
 import { Card } from "../../components/Card";
+import { Dialog, DialogText } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { List, Row } from "../../components/List";
 import { Notice as KitNotice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { KeysInText, keysSlot } from "../../shortcuts/Keys";
-import { Dialog, DialogText } from "../admin/components/Dialog";
 import { Notice, useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
@@ -222,170 +222,186 @@ export function SecuritySection({ email }: { email: string }) {
               </Badge>
             }
           >
-            <div className="security-row">
-              <div className="security-row__text">
-                <h4 className="security-row__title">
-                  <Icon name="phone" />
-                  {t("security.setup.app")}
-                </h4>
-                <p className="security-row__meta">
-                  {s.totp === null
+            <List flush>
+              <Row
+                density="comfortable"
+                titleAs="h4"
+                title={
+                  <>
+                    <Icon name="phone" />
+                    {t("security.setup.app")}
+                  </>
+                }
+                meta={
+                  s.totp === null
                     ? t("security.setup.appHint")
                     : s.totp.lastUsedAt === null
                       ? t("security.account.appSinceUnused", { date: date(s.totp.createdAt) })
                       : t("security.account.appSince", {
                           date: date(s.totp.createdAt),
                           used: date(s.totp.lastUsedAt),
-                        })}
-                </p>
-              </div>
-              <div className="security-row__actions">
-                {s.allowed.totp ? (
-                  <Button size="small" onClick={() => setOpen({ kind: "totp" })}>
-                    {s.totp === null ? t("security.account.setUp") : t("security.account.redo")}
-                  </Button>
-                ) : null}
-                {s.totp === null ? null : (
-                  <Button
-                    variant="ghost-danger"
-                    size="small"
-                    className="security-remove"
-                    onClick={() => askRemove({ kind: "removeTotp" }, t("security.setup.app"))}
-                  >
-                    {t("security.account.remove")}
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="security-passkeys">
-              <div className="security-passkeys__head">
-                <div className="security-row__text">
-                  <h4 className="security-row__title">
-                    <Icon name="passkey" />
-                    {t("security.account.passkeys")}
-                    <span className="security-count">{s.passkeys.length}</span>
-                  </h4>
-                  <p className="security-row__meta">{t("security.account.passkeysLead")}</p>
-                </div>
-                {s.allowed.passkey ? (
-                  <Button size="small" onClick={() => setOpen({ kind: "passkey" })}>
-                    <Icon name="plus" />
-                    {t("security.account.addPasskey")}
-                  </Button>
-                ) : null}
-              </div>
-              {s.passkeys.length === 0 ? null : (
-                <div className="security-passkeys__frame">
-                  <table className="security-passkeys__table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{t("security.account.colName")}</th>
-                        <th scope="col">{t("security.account.colAdded")}</th>
-                        <th scope="col">{t("security.account.colUsed")}</th>
-                        <th scope="col">
-                          <span className="visually-hidden">
-                            {t("security.account.colActions")}
-                          </span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {s.passkeys.map((passkey) =>
-                        renaming === passkey.id ? (
-                          <tr key={passkey.id}>
-                            <td colSpan={4}>
-                              <RenameField
-                                passkey={passkey}
-                                onDone={async (name) => {
-                                  setRenaming(null);
-                                  if (name !== null && name !== passkey.name) {
-                                    try {
-                                      await renamePasskey(passkey.id, name);
-                                      await refresh();
-                                      notice.show({
-                                        message: t("security.account.passkeyRenamed", { name }),
-                                      });
-                                    } catch (failure) {
-                                      notice.showError(errorText(t, failure));
-                                    }
-                                  }
-                                }}
-                              />
-                            </td>
-                          </tr>
-                        ) : (
-                          <tr key={passkey.id}>
-                            <td>
-                              <span className="security-passkeys__name">
-                                <Icon name="passkey" />
-                                {passkey.name}
-                              </span>
-                            </td>
-                            <td className="security-passkeys__when">{date(passkey.createdAt)}</td>
-                            <td className="security-passkeys__when">
-                              {passkey.lastUsedAt === null
-                                ? t("security.account.never")
-                                : dateTime(passkey.lastUsedAt)}
-                            </td>
-                            <td>
-                              <div className="security-passkeys__actions">
-                                <Button
-                                  variant="ghost"
-                                  size="small"
-                                  aria-label={t("security.account.renameNamed", {
-                                    name: passkey.name,
-                                  })}
-                                  onClick={() => setRenaming(passkey.id)}
-                                >
-                                  {t("security.account.rename")}
-                                </Button>
-                                <Button
-                                  variant="ghost-danger"
-                                  size="small"
-                                  className="security-remove"
-                                  aria-label={t("security.account.removeNamed", {
-                                    name: passkey.name,
-                                  })}
-                                  onClick={() =>
-                                    askRemove({ kind: "removePasskey", passkey }, passkey.name)
-                                  }
-                                >
-                                  {t("security.account.remove")}
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ),
+                        })
+                }
+                actions={
+                  s.allowed.totp || s.totp !== null ? (
+                    <>
+                      {s.allowed.totp ? (
+                        <Button size="small" onClick={() => setOpen({ kind: "totp" })}>
+                          {s.totp === null
+                            ? t("security.account.setUp")
+                            : t("security.account.redo")}
+                        </Button>
+                      ) : null}
+                      {s.totp === null ? null : (
+                        <Button
+                          variant="ghost-danger"
+                          size="small"
+                          className="security-remove"
+                          onClick={() => askRemove({ kind: "removeTotp" }, t("security.setup.app"))}
+                        >
+                          {t("security.account.remove")}
+                        </Button>
                       )}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+                    </>
+                  ) : null
+                }
+              />
 
-            <div className="security-row">
-              <div className="security-row__text">
-                <h4 className="security-row__title">
-                  <Icon name="keyboard" />
-                  {t("security.codes.list")}
-                </h4>
-                <p className="security-row__meta">
-                  {s.recoveryCodes === null
+              <Row density="comfortable">
+                <div className="security-passkeys">
+                  <div className="security-passkeys__head">
+                    <div className="security-row__text">
+                      <h4 className="security-row__title">
+                        <Icon name="passkey" />
+                        {t("security.account.passkeys")}
+                        <span className="security-count">{s.passkeys.length}</span>
+                      </h4>
+                      <p className="security-row__meta">{t("security.account.passkeysLead")}</p>
+                    </div>
+                    {s.allowed.passkey ? (
+                      <Button size="small" onClick={() => setOpen({ kind: "passkey" })}>
+                        <Icon name="plus" />
+                        {t("security.account.addPasskey")}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {s.passkeys.length === 0 ? null : (
+                    <div className="security-passkeys__frame">
+                      <table className="security-passkeys__table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t("security.account.colName")}</th>
+                            <th scope="col">{t("security.account.colAdded")}</th>
+                            <th scope="col">{t("security.account.colUsed")}</th>
+                            <th scope="col">
+                              <span className="visually-hidden">
+                                {t("security.account.colActions")}
+                              </span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {s.passkeys.map((passkey) =>
+                            renaming === passkey.id ? (
+                              <tr key={passkey.id}>
+                                <td colSpan={4}>
+                                  <RenameField
+                                    passkey={passkey}
+                                    onDone={async (name) => {
+                                      setRenaming(null);
+                                      if (name !== null && name !== passkey.name) {
+                                        try {
+                                          await renamePasskey(passkey.id, name);
+                                          await refresh();
+                                          notice.show({
+                                            message: t("security.account.passkeyRenamed", { name }),
+                                          });
+                                        } catch (failure) {
+                                          notice.showError(errorText(t, failure));
+                                        }
+                                      }
+                                    }}
+                                  />
+                                </td>
+                              </tr>
+                            ) : (
+                              <tr key={passkey.id}>
+                                <td>
+                                  <span className="security-passkeys__name">
+                                    <Icon name="passkey" />
+                                    {passkey.name}
+                                  </span>
+                                </td>
+                                <td className="security-passkeys__when">{date(passkey.createdAt)}</td>
+                                <td className="security-passkeys__when">
+                                  {passkey.lastUsedAt === null
+                                    ? t("security.account.never")
+                                    : dateTime(passkey.lastUsedAt)}
+                                </td>
+                                <td>
+                                  <div className="security-passkeys__actions">
+                                    <Button
+                                      variant="ghost"
+                                      size="small"
+                                      aria-label={t("security.account.renameNamed", {
+                                        name: passkey.name,
+                                      })}
+                                      onClick={() => setRenaming(passkey.id)}
+                                    >
+                                      {t("security.account.rename")}
+                                    </Button>
+                                    <Button
+                                      variant="ghost-danger"
+                                      size="small"
+                                      className="security-remove"
+                                      aria-label={t("security.account.removeNamed", {
+                                        name: passkey.name,
+                                      })}
+                                      onClick={() =>
+                                        askRemove({ kind: "removePasskey", passkey }, passkey.name)
+                                      }
+                                    >
+                                      {t("security.account.remove")}
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ),
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </Row>
+
+              <Row
+                density="comfortable"
+                titleAs="h4"
+                title={
+                  <>
+                    <Icon name="keyboard" />
+                    {t("security.codes.list")}
+                  </>
+                }
+                meta={
+                  s.recoveryCodes === null
                     ? t("security.account.codesNone")
                     : t("security.account.codesMeta", {
                         remaining: s.recoveryCodes.remaining,
                         total: s.recoveryCodes.total,
                         date: date(s.recoveryCodes.createdAt),
-                      })}
-                </p>
-              </div>
-              {count === 0 ? null : (
-                <Button size="small" onClick={() => setOpen({ kind: "regenerate" })}>
-                  {t("security.account.regenerate")}
-                </Button>
-              )}
-            </div>
+                      })
+                }
+                actions={
+                  count === 0 ? null : (
+                    <Button size="small" onClick={() => setOpen({ kind: "regenerate" })}>
+                      {t("security.account.regenerate")}
+                    </Button>
+                  )
+                }
+              />
+            </List>
           </Card>
         </div>
         <RecentSignIns />
@@ -870,7 +886,7 @@ function TotpDialog({
       open
       title={t("security.dialog.appTitle")}
       onClose={onClose}
-      wide
+      size="medium"
       onSubmit={confirmed && setup !== null ? onSubmit : undefined}
       footer={
         confirmed && setup !== null ? (
@@ -1029,7 +1045,7 @@ function CodesDialog({
           onClose();
         }
       }}
-      wide
+      size="medium"
       footer={
         <Button
           variant="primary"

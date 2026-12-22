@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Button } from "../components/Button";
+import { FieldHint } from "../components/Field";
 import { Segmented } from "../features/settings/rows";
 import { useI18n } from "../i18n/i18n";
 import {
@@ -48,12 +49,12 @@ export function ThemeChoice({
   };
 
   return (
-    <fieldset className="field theme-choice" aria-labelledby={titleId}>
+    <fieldset className="theme-choice" aria-labelledby={titleId}>
       <div className="theme-choice__heading">
         <span className="field__label" id={titleId}>
           {t("shell.preferences.theme")}
         </span>
-        <span className="field__hint">{t("shell.preferences.themeLead")}</span>
+        <FieldHint>{t("shell.preferences.themeLead")}</FieldHint>
       </div>
       <div className="theme-choice__mode">
         <span className="theme-choice__label" id={modeId}>

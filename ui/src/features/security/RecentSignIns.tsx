@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { Dialog, DialogText } from "../../components/Dialog";
 import { useI18n } from "../../i18n/i18n";
-import { Dialog, DialogText } from "../admin/components/Dialog";
 import { usePagedList } from "../admin/components/lists";
 import { LoadState } from "../admin/components/Section";
 import { deviceOf, fetchMySignIns, fetchUserSignIns, type SignIn, signInKeys } from "./signIns";
@@ -185,23 +186,25 @@ export function RecentSignIns() {
     queryFn: ({ signal }) => fetchMySignIns(ACCOUNT_LIMIT, undefined, signal),
   });
   return (
-    <aside className="security-card sign-ins-card" aria-labelledby="recent-sign-ins-title">
-      <h3 id="recent-sign-ins-title" className="sign-ins-card__title">
-        {t("security.signIns.title")}
-      </h3>
-      {list.data === undefined ? (
-        <LoadState error={list.error} onRetry={() => void list.refetch()} />
-      ) : (
-        <SignInList items={list.data.items} label={t("security.signIns.title")} />
-      )}
-      <Link
-        to="/account/$section"
-        params={{ section: "profile" }}
-        hash="sessions"
-        className="sign-ins-card__link"
-      >
-        {t("security.signIns.allSessions")}
-      </Link>
+    <aside aria-labelledby="recent-sign-ins-title">
+      <Card className="sign-ins-card">
+        <h3 id="recent-sign-ins-title" className="sign-ins-card__title">
+          {t("security.signIns.title")}
+        </h3>
+        {list.data === undefined ? (
+          <LoadState error={list.error} onRetry={() => void list.refetch()} />
+        ) : (
+          <SignInList items={list.data.items} label={t("security.signIns.title")} />
+        )}
+        <Link
+          to="/account/$section"
+          params={{ section: "profile" }}
+          hash="sessions"
+          className="sign-ins-card__link"
+        >
+          {t("security.signIns.allSessions")}
+        </Link>
+      </Card>
     </aside>
   );
 }
@@ -221,7 +224,7 @@ export function UserSignInsDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={t("security.signIns.adminTitle", { name: user.name })}
       onClose={onClose}
     >
