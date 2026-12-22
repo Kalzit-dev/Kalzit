@@ -9,7 +9,8 @@ export const fileName = (name: string) => name.replace(/[^a-z0-9]+/gi, "-").toLo
 /** Waits until the page stopped changing for a moment: data arrived, fonts are in. */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    await document.fonts.ready;
+    // WebKit now and then never settles its promise; a page is looked at all the same.
+    await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))]);
     await new Promise<void>((done) => {
       let timer = setTimeout(finish, 250);
       const limit = setTimeout(finish, 3000);

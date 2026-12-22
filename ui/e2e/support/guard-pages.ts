@@ -65,8 +65,10 @@ export function guardVerdict(result: GuardResult): void {
   const dir = join(SWEEP_MODE.reportDir, "guards");
   mkdirSync(dir, { recursive: true });
   const { message: _message, ...kept } = result;
+  // The languages run apart and their files meet in one folder.
+  const name = slug(`${result.guard} ${SWEEP_MODE.language} ${result.page} ${result.run}`);
   writeFileSync(
-    join(dir, `${slug(`${result.guard} ${result.page} ${result.run}`)}.json`),
+    join(dir, `${name}.json`),
     JSON.stringify({
       ...kept,
       language: SWEEP_MODE.language,

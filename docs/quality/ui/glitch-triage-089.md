@@ -8,7 +8,7 @@ changes it makes on purpose, before anything was called a fault. No product code
 | Verdict | Keys |
 | --- | ---: |
 | Wrong alarm: the test causes it, or the measure does not hold | 17 |
-| Fixed by an open pull request (#753) | 3 |
+| Fixed by #753, merged since | 3 |
 | Real fault | 36 |
 
 The server error on the profile page (GT-1) is no fault: `toast.spec.ts` answers that save itself
@@ -30,10 +30,10 @@ of them writes anything twice.
 | GT-7 | /admin/org/members | L, W | Scroll jump of the page | none | Playwright scrolls the row's button into view before it clicks. | `glitch-rules.spec.ts`, phone | not a fault |
 | GT-8 | /admin/server/datasources | L, W | Scroll jump of the section list | none | The list brings the current section into view, as it should. | `focus-rings.spec.ts` | not a fault |
 | GT-9 | /admin/org/members, /dashboards/:id/panels/new | L, W | Focus lost from a dialog's button (2 keys) | none | The focus ring check takes the focus away itself (`blur()`) to start its Tab walk. | `focus-rings.spec.ts` | not a fault |
-| GT-10 | /admin/server/organizations/:id | L, W | Layout shift 0.381 of the section | none | Only in the test that rebuilds the bug of #511: it hides the header's buttons and changes the title's style by hand. The value is the same in all six reports looked at. FR-89 rests on this key too. | `layout-rules.spec.ts`, "header rule" | @ORG@ |
+| GT-10 | /admin/server/organizations/:id | L, W | Layout shift 0.381 of the section | none | Only in the test that rebuilds the bug of #511: it hides the header's buttons and changes the title's style by hand. The value is the same in all six reports looked at. FR-89 rests on this key too. | `layout-rules.spec.ts`, "header rule" | confirmed: the sweep opens this page and its tabs in 16 variants, and none moves by 0.1 |
 | GT-11 | /setup, /admin/server/about, /explore, /dashboards/:id (no script, `import.then`, `setTimeout`, `ResizeObserver`) | L, W | Long frames of 258 to 436 ms (5 keys) | none | First load, or frames with no script to blame, on a shared runner that also runs the server and the databases. The category has no measured limit yet (SEN-11). | glitches.md | not judged; needs a limit measured on a person's machine |
 
-## Fixed by an open pull request
+## Fixed by a pull request of the final run (#753, merged)
 
 | Id | Page | Run | What | Sev. | Proposed fix | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -54,7 +54,31 @@ of them writes anything twice.
 | GT-21 | /alerting/rules/:id, /alerting/rules/:id/edit | L, W | Layout shifts of 0.137 to 0.169 (3 keys) | low | Keep the height of the activity card and of the steps' last line | `frames.spec.ts`, `focus-rings.spec.ts` | open |
 | GT-22 | /explore, /explore/saved/:id | L, W | Layout shifts of 0.102 to 0.152 (5 keys): side pane, graph summary, projection step, help footer, graph body | low | SEN-5, FR-92: keep the summary line's and the side pane's place | `layout.spec.ts`, `graph.spec.ts`, `opensearch.spec.ts`, `graph-explorations.spec.ts` | open |
 | GT-23 | Panel editor | L, W | The step catalog moves by 0.141 when its key hints appear | low | FR-92 | `graph-algorithms.spec.ts` | open |
-| GT-24 | /admin/server/network, updates, backups, plugins, /admin/org/members, /admin/org/teams/:id, /reports/new | L, W | Layout shifts of 0.102 to 0.165 (7 keys) when the cards' data arrives | low | FR-90, SEN-7: a placeholder of the final height | `layout.spec.ts`, `frames.spec.ts`, `a11y.spec.ts`, `plugins.spec.ts` | open |
+| GT-24 | /admin/server/network, updates, backups, plugins, /admin/org/members, /admin/org/teams/:id, /admin/server/organizations/:id/teams/:id, /reports/new | L, W | Layout shifts of 0.102 to 0.165 (7 keys) when the cards' data arrives | low | FR-90, SEN-7: a placeholder of the final height | `layout.spec.ts`, `frames.spec.ts`, `a11y.spec.ts`, `plugins.spec.ts` | open |
+
+## What the UI sweep found besides
+
+The sweep on GitHub (`ui/e2e/README.md`, "The UI sweep on GitHub") opened every page in German and
+English in Chromium, Firefox and WebKit (run 50949016025 at `5b466bf00`). What it found and no
+list above or `final-run-089.md` names, worst first. Counted once per fault, not per page.
+
+| Id | Page | Engine | What | Sev. | Proposed fix | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SW-1 | /admin/org/audit, /admin/server/audit, phone | all | "Pick a date on a calendar" makes the page a million pixels wide (999,682 px in Chromium and WebKit, 17,895,338 px in Firefox); the days lie outside the screen | high | `dateField.css`: the popover is `max-content` wide and the calendar's table `100%`; give the popover a width | `glitch-rules`, 360 px | open |
+| SW-2 | /alerting/policies, /alerting/policies/new, /alerting/policies/:id | all | When the alerting status fails or is refused, the page loads for ever: no error, no retry | high | `PolicyEditorPage.tsx`, `PoliciesPage.tsx`: the policies wait for `status`; show the status' own error | answers failing and refused | open |
+| SW-3 | /reports/:id/preview | WebKit | The PDF does not show: "Refused to load blob: … frame-ancestors". "Open" and "Download" beside it still work | medium | The page's `frame-ancestors 'none'` counts for its own blob in WebKit; serve the preview from an address of its own with `frame-ancestors 'self'`. The line #753 added asks `pdfViewerEnabled`, which Safari answers with yes | console of the page | open; to be confirmed in Safari |
+| SW-4 | /admin/server/updates | all | "Loading…" stays above the error when the state cannot be read | low | Show one of the two | answers failing and refused | open |
+| SW-5 | /help/installation, phone | all | Lines are cut off at the right by 36 to 63 px | medium | `help__body`: let long file names break | pages, 360 px | open |
+| SW-6 | /dashboards | all | The dashboard's name shows no keyboard focus | medium | Give `.dashboard-row__link` the ring | pages, focus check | open |
+| SW-7 | /register (inbox), phone | Firefox, WebKit; German in all | Title and text are cut by 4 px; in German the wait text runs out of its button | low | Let the button's text wrap | pages, `frames` | open |
+| SW-8 | "No access", dashboard, playlist, data source and app that cannot be shown | all | The page has no `h1`; the title is an `h2` or missing (58 pages as editor, 59 as viewer, 8 with failing answers) | low | One heading level for full-page states | roles and answers | open |
+| SW-9 | /admin/org/audit, /admin/server/audit | all | Raw field names in the entries: `contactPoints`, `routing`, `seenTips`; on the plugin page the shape `frame` | low | Names from the catalog | text rules | open |
+| SW-10 | /alerting/rules/:id, its history, /alerting/policies | Chromium, WebKit | The accessible name lacks the visible text (`.toolbar-menu__button`, the root policy) | low | Begin the name with the visible text | axe | open |
+| SW-11 | /alerting/contact-points/new and :id, /help/installation, phone | Chromium, WebKit | Code boxes that scroll sideways cannot be reached with the keyboard | low | `tabindex="0"` and a name | axe | open |
+| SW-12 | Playlist on a TV | Chromium | The page is 10 px wider than what is seen: the scroll bar's place covers its right edge | low | No reserved scroll bar in TV mode | pages | open |
+| SW-13 | Teams, members, provisioning, plugins, data sources, about, rule and policy editor | all | Texts wider than their boxes: "+3 more teams", narrow table heads, "Active", links | low | Per place | pages | open |
+| SW-14 | Panel editors, dashboard editing, instances, provisioning, data source drawer | all, mostly German | Cut focus rings, buttons on two lines, tabs 2 px too wide, a scroller in a scroller | low | Per place | guards | open |
+| SW-15 | /alerting/rules/new, /admin/server/outbound, /explore/saved/:id | Firefox, WebKit | "ResizeObserver loop completed with undelivered notifications" now and then | low | Move the change into the next frame | console | open |
 
 ## What to change in the sentinels
 
