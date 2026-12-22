@@ -258,8 +258,19 @@
    */
   .step-catalog__dialog {
     display: grid;
+    align-content: start;
     gap: var(--space-3);
     min-width: 0;
+  }
+
+  /*
+   * One height for every shape and search, as far as the window has it: the centred dialog does
+   * not jump when the list gets shorter or longer. A phone's dialog fills the screen anyway.
+   */
+  @media (width >= 48rem) {
+    .step-catalog__dialog {
+      min-height: min(36rem, 100dvh - 12rem);
+    }
   }
 
   .step-catalog__search {

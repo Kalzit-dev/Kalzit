@@ -156,6 +156,7 @@
 
   /* ---- list of traces ---- */
   .trace-chart {
+    container-type: inline-size;
     flex: none;
     display: grid;
     gap: var(--space-1);
@@ -253,6 +254,14 @@
     width: 100%;
     height: 5rem;
     overflow: visible;
+  }
+
+  /* A narrow panel (a phone) is a low one too: a flatter plot leaves the first trace its room. */
+  @container (width < 28rem) {
+    .trace-chart__y,
+    .trace-chart__plot {
+      height: 3rem;
+    }
   }
 
   .trace-chart__grid {
@@ -451,9 +460,9 @@
 
   /*
    * A list narrower than its four kept columns (a panel on a phone): each trace is two lines,
-   * its id, duration and status on the first, its root service and operation across the whole
-   * width on the second, instead of a root column a few letters wide. The header keeps only its
-   * sort buttons, as one quiet line above the rows; the table's roles are spelled out
+   * its id, counts, duration and status on the first, its root service and operation across the
+   * whole width on the second, instead of a root column a few letters wide. The header keeps
+   * only its sort buttons, as one quiet line above the rows; the table's roles are spelled out
    * (TraceList.tsx), so rows and columns are still heard. After the rules above, so it wins.
    */
   @container (width < 28rem) {
@@ -492,9 +501,10 @@
     }
 
     .trace-list__table tbody tr {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: var(--space-1) var(--space-2);
       padding: var(--space-2);
       border-bottom: var(--border-width) solid var(--border);
@@ -510,9 +520,29 @@
       border-bottom: 0;
     }
 
+    .trace-list__table td:first-child {
+      margin-inline-end: auto;
+    }
+
+    /* The start stays left out; the counts come back with their words, the header has none here. */
+    .trace-list__table td.trace-list__extra:not(.trace-list__count) {
+      display: none;
+    }
+
+    .trace-list__table td.trace-list__count {
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      white-space: nowrap;
+    }
+
+    /* The label is the column header's text, which the cell already has: not read twice. */
+    .trace-list__table td.trace-list__count[data-label]::after {
+      content: " " attr(data-label) / "";
+    }
+
     .trace-list__table td.trace-list__root-cell {
-      grid-row: 2;
-      grid-column: 1 / -1;
+      flex: 0 0 100%;
+      order: 1;
       width: auto;
       max-width: none;
     }

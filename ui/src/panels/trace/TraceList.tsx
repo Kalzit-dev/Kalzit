@@ -175,12 +175,20 @@ export function TraceList({
                     </td>
                   ) : null}
                   {has("spans") && known.spans ? (
-                    <td className="trace-list__num trace-list__extra" {...STACK_ROLES.cell}>
+                    <td
+                      className="trace-list__num trace-list__extra trace-list__count"
+                      data-label={row.spans === undefined ? undefined : t("traces.col.spans")}
+                      {...STACK_ROLES.cell}
+                    >
                       {row.spans ?? ""}
                     </td>
                   ) : null}
                   {has("services") && known.services ? (
-                    <td className="trace-list__num trace-list__extra" {...STACK_ROLES.cell}>
+                    <td
+                      className="trace-list__num trace-list__extra trace-list__count"
+                      data-label={row.services === undefined ? undefined : t("traces.col.services")}
+                      {...STACK_ROLES.cell}
+                    >
                       {row.services ?? ""}
                     </td>
                   ) : null}

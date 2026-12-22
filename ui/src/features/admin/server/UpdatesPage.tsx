@@ -337,7 +337,9 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
           />
         </div>
       )}
-      {after}
+      {/* Once the status above stands (or could not load): shown earlier, the settings would be
+          pushed down as it arrives. */}
+      {data !== undefined || status.isError || status.failureCount > 0 ? after : null}
       <ConfirmDialog
         confirm={confirm}
         data={data}

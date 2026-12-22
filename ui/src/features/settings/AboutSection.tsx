@@ -202,6 +202,7 @@ export function AboutSection() {
       </Card>
       <InstallationCard
         about={about.data}
+        failed={about.isError}
         serverAdmin={serverAdmin}
         themeLabel={t(theme.label)}
         text={text}
@@ -460,6 +461,7 @@ function UpdateRow({
  */
 function InstallationCard({
   about,
+  failed,
   serverAdmin,
   themeLabel,
   text,
@@ -467,6 +469,7 @@ function InstallationCard({
   previewRef,
 }: {
   about: About | undefined;
+  failed: boolean;
   serverAdmin: boolean;
   themeLabel: string;
   text: string;
@@ -476,6 +479,8 @@ function InstallationCard({
   const { t, language } = useI18n();
   const warnings = (about?.configWarnings ?? []).filter((code) => code in CONFIG_WARNING);
   const server = about === undefined ? null : serverLine(about);
+  // While they load, a server admin's lines stand in their place, so nothing below moves.
+  const wait = about === undefined && serverAdmin && !failed;
   const browser = browserLine(browserOf(navigator.userAgent));
   return (
     <Card title={t("settings.about.installation")} titleAs="h2" className="about-install">
@@ -489,25 +494,29 @@ function InstallationCard({
         </CardBody>
       )}
       <List flush>
-        {server === null ? null : (
+        {server === null && !wait ? null : (
           <Fact
             title={t("settings.about.server")}
             meta={t("settings.about.serverHint")}
             value={server}
           />
         )}
-        {about?.database === undefined ? null : (
+        {about?.database === undefined && !wait ? null : (
           <Fact
             title={t("settings.about.database")}
             meta={t("settings.about.databaseHint")}
-            value={databaseName(about.database)}
+            value={about?.database === undefined ? null : databaseName(about.database)}
           />
         )}
-        {about?.dataDir === undefined ? null : (
+        {about?.dataDir === undefined && !wait ? null : (
           <Fact
             title={t("settings.about.dataDir")}
             meta={t("settings.about.dataDirHint")}
-            value={t(`settings.about.dataDir.${about.dataDir}` as MessageKey)}
+            value={
+              about?.dataDir === undefined
+                ? null
+                : t(`settings.about.dataDir.${about.dataDir}` as MessageKey)
+            }
           />
         )}
         <Fact
@@ -545,10 +554,17 @@ const CONFIG_WARNING: Record<string, MessageKey> = {
   "config.database_password_in_file": "settings.about.warning.databasePasswordInFile",
 };
 
-function Fact({ title, meta, value }: { title: string; meta?: string; value: string }) {
+/** One line of the installation; `null` as the value while it loads. */
+function Fact({ title, meta, value }: { title: string; meta?: string; value: string | null }) {
   return (
     <Row density="comfortable" title={title} titleAs="h3" meta={meta}>
-      <span className="about-value">{value}</span>
+      {value === null ? (
+        <div aria-busy="true">
+          <Skeleton lines={1} />
+        </div>
+      ) : (
+        <span className="about-value">{value}</span>
+      )}
     </Row>
   );
 }

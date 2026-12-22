@@ -236,7 +236,13 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
  */
 test("header rule: catches the actions wrapped under the title (the bug of #511) @smoke", async ({
   page,
+  glitches,
 }) => {
+  glitches.allow(
+    "layout-shift",
+    /admin\/server\/organizations\/:id section\.admin-section/,
+    "the test puts the header's style from before #511 back itself, which moves the page",
+  );
   await page.setViewportSize({ width: 360, height: 900 });
   await signInOwner(page, "en");
   await page.goto(`/admin/server/organizations/${ownOrgId}`);

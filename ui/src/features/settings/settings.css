@@ -288,7 +288,8 @@
   }
 
   .settings-section__heading {
-    flex: 1 1 var(--size-header-heading);
+    /* Narrow enough that three actions stay beside the title at the section's width. */
+    flex: 1 1 min(var(--size-field), 60%);
     min-width: 0;
   }
 
@@ -376,7 +377,7 @@
 
   /* A row reached through the search or a link: a quiet tint for a moment, never a frame. */
   .settings-row--found {
-    background: var(--bg-active);
+    background: var(--bg-found);
   }
 
   .settings-row:focus-visible {

@@ -243,6 +243,14 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* The badges stay together: all beside the name, or all under it. */
+  .admin-person__badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .admin-person__role {
     display: inline-flex;
     flex-wrap: wrap;
@@ -287,6 +295,23 @@
     flex: 0 1 var(--size-column);
     min-width: 0;
     max-width: 100%;
+  }
+
+  /* Three filters on one row at the section's width, never the last one alone on a second. */
+  .admin-filters--three > .field {
+    flex-basis: var(--size-field);
+  }
+
+  /*
+   * The end of a role's row: "Built-in" and the "..." of an own role take the same room, so the
+   * counts before them line up.
+   */
+  .admin-role-end {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: var(--size-label);
   }
 
   /* Long names in pickers must not push the page wider than a phone (360 px). */
