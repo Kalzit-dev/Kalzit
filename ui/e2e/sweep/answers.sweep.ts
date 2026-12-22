@@ -10,7 +10,7 @@ import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS } from "./allow-texts";
 import { type Extras, SWEEP_PAGES, seedExtras } from "./pages";
 import { type PageResult, SWEEP_DIR, type WalkResult } from "./report";
-import { consoleFinding, fileName, problem, settle } from "./visit";
+import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
 
 /**
  * The sweep's pages as other people and under other answers of the server than a full, quick 200:
@@ -156,6 +156,7 @@ async function walk(
     const shot = `shots/${run}/${fileName(name)}.jpg`;
     const opened = await context.newPage();
     let url = path;
+    let shown = false;
     try {
       if (answer !== null) {
         await opened.route(/\/api\//, (route) => answerWith(route, answer).catch(() => undefined));
@@ -170,7 +171,10 @@ async function walk(
         // The rest of the layout is judged with the full page; what breaks is what counts here.
         ...(await auditLayout(opened, name, ALLOWED)).filter((one) => one.severity === "broken"),
       );
-      await opened.screenshot({ path: join(SWEEP_DIR, shot), type: "jpeg", quality: 65 });
+      if (wantsShot(findings)) {
+        await opened.screenshot({ path: join(SWEEP_DIR, shot), type: "jpeg", quality: 65 });
+        shown = true;
+      }
     } catch (error) {
       findings.push(problem("the page did not open", error));
     }
@@ -185,7 +189,7 @@ async function walk(
       page: name,
       path,
       url,
-      shot,
+      ...(shown ? { shot } : {}),
       ms: Date.now() - from,
       findings: findings.map(({ ref: _ref, ...finding }) => finding),
     });

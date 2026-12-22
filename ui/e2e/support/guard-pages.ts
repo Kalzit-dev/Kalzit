@@ -55,7 +55,7 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 /**
  * Judges a guard's page: anything new, or known and gone, fails the test. In the UI sweep
  * (support/sweep-mode.ts) it is written down instead; known entries that are gone count there
- * for the English pages only, which the lists hold.
+ * for the English pages in Chromium only, which the lists hold.
  */
 export function guardVerdict(result: GuardResult): void {
   if (!REPORTING) {
@@ -70,7 +70,7 @@ export function guardVerdict(result: GuardResult): void {
     JSON.stringify({
       ...kept,
       language: SWEEP_MODE.language,
-      fixed: SWEEP_MODE.language === "en" ? result.fixed : [],
+      fixed: SWEEP_MODE.language === "en" && SWEEP_MODE.browser === "chromium" ? result.fixed : [],
       notOpened: result.notOpened ?? [],
     }),
   );

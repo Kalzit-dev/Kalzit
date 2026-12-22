@@ -30,8 +30,8 @@ import {
   FIELD_TEXT_PX,
   judge,
   measurePhone,
-  PHONE_CONTEXT,
   PHONE_WIDTHS,
+  phoneContext,
   phoneHeight,
   ratchet,
   ratchetByElement,
@@ -551,7 +551,12 @@ async function verdict(sweep: Sweep, widths: readonly number[]): Promise<void> {
 
 /** The two runs of every page and state: on a phone, then on a desktop. */
 const DEVICES = [
-  { label: "on a phone", widths: PHONE_WIDTHS, context: PHONE_CONTEXT, openAt: 360 },
+  {
+    label: "on a phone",
+    widths: PHONE_WIDTHS,
+    context: phoneContext(SWEEP_MODE.browser),
+    openAt: 360,
+  },
   {
     label: "on a desktop",
     widths: DESKTOP_WIDTHS,
@@ -580,7 +585,7 @@ for (const device of DEVICES) {
         test.setTimeout(TEST_MS);
         const { opened, close } = await openSweepPage(page, browser, one, device.openAt, {
           height:
-            PHONE_WIDTHS.includes(device.openAt) && device.context.isMobile
+            PHONE_WIDTHS.includes(device.openAt) && device.context.hasTouch
               ? phoneHeight(device.openAt)
               : 900,
           context: device.context,

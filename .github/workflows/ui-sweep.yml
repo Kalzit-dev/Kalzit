@@ -11,7 +11,12 @@ name: UI sweep
 # focus-rings, layout-rules) in both languages; and the pages as a viewer and an editor, and with
 # answers held back, empty, refused and failing. It reports and gates nothing: a finding fails no
 # job, only a page or a part that could not be looked at does. The report is in the run's summary
-# and, with the pictures, in the artifact `ui-sweep-report`.
+# and, with the pictures, in the artifact `ui-sweep-report-<browser>`.
+#
+# Firefox and WebKit look at the same pages, roles and answers, and run the guards in English. They
+# keep pictures only of what broke. What rests on an API only Chromium has is named as not
+# applicable in their report; `ui-sweep-engines` lists what only they show. The visual comparison
+# (visual.yml) stays Chromium's.
 
 on:
   # Temporary: proves the workflow before it is on main.
@@ -19,6 +24,11 @@ on:
     branches: [test/ui-sweep-089]
   workflow_dispatch:
     inputs:
+      browser:
+        description: The engine to look with
+        type: choice
+        options: [all, chromium, firefox, webkit]
+        default: all
       pages:
         description: Only pages whose name matches this regular expression (not for the guards)
         type: string
@@ -75,132 +85,81 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  part:
-    name: ${{ matrix.name }}
+  chromium:
+    name: chromium
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: pages-light-en, config: sweep, args: "--grep=light,.en," }
-          - { name: pages-light-de, config: sweep, args: "--grep=light,.de," }
-          - { name: pages-dark-en, config: sweep, args: "--grep=dark,.en," }
-          - { name: pages-dark-de, config: sweep, args: "--grep=dark,.de," }
-          - { name: answers, config: sweep, args: "--grep=roles.and.answers|the.sweep.itself" }
-          - { name: glitches-en-1, language: en, args: "e2e/glitch-rules.spec.ts --shard=1/3" }
-          - { name: glitches-en-2, language: en, args: "e2e/glitch-rules.spec.ts --shard=2/3" }
-          - { name: glitches-en-3, language: en, args: "e2e/glitch-rules.spec.ts --shard=3/3" }
-          - { name: glitches-de-1, language: de, args: "e2e/glitch-rules.spec.ts --shard=1/3" }
-          - { name: glitches-de-2, language: de, args: "e2e/glitch-rules.spec.ts --shard=2/3" }
-          - { name: glitches-de-3, language: de, args: "e2e/glitch-rules.spec.ts --shard=3/3" }
-          - name: guards-en
-            language: en
-            args: e2e/frames.spec.ts e2e/focus-rings.spec.ts e2e/layout-rules.spec.ts
-          - name: guards-de
-            language: de
-            args: e2e/frames.spec.ts e2e/focus-rings.spec.ts e2e/layout-rules.spec.ts
-    env:
-      PART: ${{ matrix.name }}
-      ARGS: ${{ matrix.args }}
-      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
-      KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin
-      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
-      KALZIT_SWEEP_WIDTHS: ${{ inputs.widths || '360,1024,1280,3440' }}
-      KALZIT_SWEEP_PAGES: ${{ inputs.pages }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - run: npm ci
-        working-directory: ui
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ui-sweep-binaries
-          path: target/e2e
-      - run: chmod +x target/e2e/kalzit target/e2e/kalzit-test-plugin
-      - name: Playwright version
-        id: playwright
-        working-directory: ui
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Restore Playwright browsers
-        id: browsers
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .playwright-browsers
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Chromium
-        if: steps.browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 10
-        working-directory: ui
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install chromium && exit 0
-            echo "::warning::installing the browser failed (attempt $attempt of 3)"
-          done
-          exit 1
-      - name: Runner image
-        id: image
-        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-      - name: Restore browser system packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/kalzit-browser-debs
-          key: browser-debs-${{ steps.image.outputs.name }}-playwright-${{ steps.playwright.outputs.version }}
-          restore-keys: browser-debs-
-      - name: Install browser system packages
-        timeout-minutes: 12
-        working-directory: ui
-        run: |
-          DEPS_CACHE="$HOME/.cache/kalzit-browser-debs" ../.github/scripts/browser-deps.sh \
-            node node_modules/@playwright/test/cli.js install-deps chromium
-      - name: Pages
-        if: matrix.config == 'sweep'
-        working-directory: ui
-        env:
-          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
-        # One argument, though it holds a "|": quoted.
-        run: npx playwright test -c e2e/sweep.config.ts "$ARGS"
-      - name: Page guards
-        if: matrix.config != 'sweep'
-        working-directory: ui
-        env:
-          KALZIT_SWEEP_REPORT: ${{ github.workspace }}/ui/e2e/.output/ui-sweep
-          KALZIT_SWEEP_LANGUAGE: ${{ matrix.language }}
-          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
-        run: |
-          read -ra args <<< "$ARGS"
-          npx playwright test -c e2e/playwright.config.ts --project chromium "${args[@]}"
-      # The sentinels' report under this part's name, so the parts' folders can be laid together.
-      - name: Collect
-        if: ${{ !cancelled() }}
-        working-directory: ui/e2e/.output
-        run: |
-          sentinels="ui-sweep/sentinels-$PART"
-          mkdir -p "$sentinels"
-          for file in ui-sweep/sentinels/glitches.{md,json} glitches.{md,json}; do
-            if [ -f "$file" ]; then mv "$file" "$sentinels/"; fi
-          done
-          rm -rf ui-sweep/sentinels
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: ui-sweep-part-${{ matrix.name }}
-          path: ui/e2e/.output/ui-sweep
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 3
+    if: ${{ contains(fromJSON('["", "all", "chromium"]'), inputs.browser || '') }}
+    uses: ./.github/workflows/ui-sweep-browser.yml
+    with:
+      browser: chromium
+      widths: ${{ inputs.widths || '360,1024,1280,3440' }}
+      pages: ${{ inputs.pages || '' }}
+      guards: >-
+        glitch-rules-en frames-en focus-rings-en layout-rules-en
+        glitch-rules-de frames-de focus-rings-de layout-rules-de
+      parts: |
+        [
+          {"name": "pages-light-en", "args": "--grep=light,.en,", "language": ""},
+          {"name": "pages-light-de", "args": "--grep=light,.de,", "language": ""},
+          {"name": "pages-dark-en", "args": "--grep=dark,.en,", "language": ""},
+          {"name": "pages-dark-de", "args": "--grep=dark,.de,", "language": ""},
+          {"name": "answers", "args": "--grep=roles.and.answers|the.sweep.itself", "language": ""},
+          {"name": "glitches-en-1", "args": "e2e/glitch-rules.spec.ts --shard=1/3", "language": "en"},
+          {"name": "glitches-en-2", "args": "e2e/glitch-rules.spec.ts --shard=2/3", "language": "en"},
+          {"name": "glitches-en-3", "args": "e2e/glitch-rules.spec.ts --shard=3/3", "language": "en"},
+          {"name": "glitches-de-1", "args": "e2e/glitch-rules.spec.ts --shard=1/3", "language": "de"},
+          {"name": "glitches-de-2", "args": "e2e/glitch-rules.spec.ts --shard=2/3", "language": "de"},
+          {"name": "glitches-de-3", "args": "e2e/glitch-rules.spec.ts --shard=3/3", "language": "de"},
+          {"name": "guards-en", "args": "e2e/frames.spec.ts e2e/focus-rings.spec.ts e2e/layout-rules.spec.ts", "language": "en"},
+          {"name": "guards-de", "args": "e2e/frames.spec.ts e2e/focus-rings.spec.ts e2e/layout-rules.spec.ts", "language": "de"}
+        ]
 
-  report:
-    name: report
-    needs: part
-    if: ${{ !cancelled() && needs.part.result != 'skipped' }}
+  firefox:
+    name: firefox
+    needs: build
+    if: ${{ contains(fromJSON('["", "all", "firefox"]'), inputs.browser || '') }}
+    uses: ./.github/workflows/ui-sweep-browser.yml
+    with:
+      browser: firefox
+      widths: ${{ inputs.widths || '360,1024,1280,3440' }}
+      pages: ${{ inputs.pages || '' }}
+      guards: glitch-rules-en frames-en focus-rings-en layout-rules-en
+      parts: |
+        [
+          {"name": "pages-en", "args": "--grep=(light|dark),.en,", "language": ""},
+          {"name": "pages-de", "args": "--grep=(light|dark),.de,", "language": ""},
+          {"name": "answers", "args": "--grep=roles.and.answers|the.sweep.itself", "language": ""},
+          {"name": "glitches-en-1", "args": "e2e/glitch-rules.spec.ts --shard=1/3", "language": "en"},
+          {"name": "glitches-en-2", "args": "e2e/glitch-rules.spec.ts --shard=2/3", "language": "en"},
+          {"name": "glitches-en-3", "args": "e2e/glitch-rules.spec.ts --shard=3/3", "language": "en"},
+          {"name": "guards-en", "args": "e2e/frames.spec.ts e2e/focus-rings.spec.ts e2e/layout-rules.spec.ts", "language": "en"}
+        ]
+
+  webkit:
+    name: webkit
+    needs: build
+    if: ${{ contains(fromJSON('["", "all", "webkit"]'), inputs.browser || '') }}
+    uses: ./.github/workflows/ui-sweep-browser.yml
+    with:
+      browser: webkit
+      widths: ${{ inputs.widths || '360,1024,1280,3440' }}
+      pages: ${{ inputs.pages || '' }}
+      guards: glitch-rules-en frames-en focus-rings-en layout-rules-en
+      parts: |
+        [
+          {"name": "pages-en", "args": "--grep=(light|dark),.en,", "language": ""},
+          {"name": "pages-de", "args": "--grep=(light|dark),.de,", "language": ""},
+          {"name": "answers", "args": "--grep=roles.and.answers|the.sweep.itself", "language": ""},
+          {"name": "glitches-en-1", "args": "e2e/glitch-rules.spec.ts --shard=1/3", "language": "en"},
+          {"name": "glitches-en-2", "args": "e2e/glitch-rules.spec.ts --shard=2/3", "language": "en"},
+          {"name": "glitches-en-3", "args": "e2e/glitch-rules.spec.ts --shard=3/3", "language": "en"},
+          {"name": "guards-en", "args": "e2e/frames.spec.ts e2e/focus-rings.spec.ts e2e/layout-rules.spec.ts", "language": "en"}
+        ]
+
+  engines:
+    name: only in one engine
+    needs: [chromium, firefox, webkit]
+    if: ${{ !cancelled() && contains(fromJSON('["", "all"]'), inputs.browser || '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -216,31 +175,25 @@ jobs:
         working-directory: ui
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ui-sweep-part-*
-          merge-multiple: true
-          path: ui/e2e/.output/ui-sweep
-      - name: One report
+          name: ui-sweep-report-chromium
+          path: engines/chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-sweep-report-firefox
+          path: engines/firefox
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-sweep-report-webkit
+          path: engines/webkit
+      - name: Compare
         working-directory: ui
         env:
-          WIDTHS: ${{ inputs.widths || '360,1024,1280,3440' }}
-          KALZIT_SWEEP_EXPECT_GUARDS: >-
-            glitch-rules-en glitch-rules-de frames-en frames-de focus-rings-en focus-rings-de
-            layout-rules-en layout-rules-de
-          KALZIT_SWEEP_EXPECT_WALKS: >-
-            role-viewer role-editor loading-en loading-de empty-en empty-de refused-en refused-de
-            failing-en failing-de
-        run: |
-          variants=""
-          for width in ${WIDTHS//,/ }; do
-            for look in light-en light-de dark-en dark-de; do variants+="$look-$width "; done
-          done
-          KALZIT_SWEEP_EXPECT_VARIANTS="$variants" \
-            npx playwright test -c e2e/sweep-report.config.ts
+          KALZIT_SWEEP_COMPARE: ${{ github.workspace }}/engines
+        run: npx playwright test -c e2e/sweep-report.config.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
         with:
-          name: ui-sweep-report
-          path: ui/e2e/.output/ui-sweep
+          name: ui-sweep-engines
+          path: ui/e2e/.output/ui-sweep/engines.md
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30

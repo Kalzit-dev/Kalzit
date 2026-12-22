@@ -211,7 +211,14 @@ nothing and gates nothing: a finding fails no job, only something that could not
   (`support/sweep-mode.ts`). `KALZIT_SWEEP_REPORT` works on CI in this workflow only, so no gate
   can lose a failure to it. The known lists hold the English pages: in German everything is new.
 
-The run's summary has the counts and the grouped findings; the artifact `ui-sweep-report` holds
+- **Browsers** (`-f browser=chromium|firefox|webkit`, all three by default): each in jobs and a
+  report of its own (`ui-sweep-browser.yml`), so a slow one holds up no other. Firefox and WebKit
+  look at the same pages, roles and answers and run the guards in English; they keep a picture only
+  where something broke. What rests on an API only Chromium has (the sentinels' `layout-shift` and
+  `long-frame`, in Firefox also the phone viewport) is listed as not applicable, never as passed.
+  `engines.md` in the artifact `ui-sweep-engines` holds what only one of them shows.
+
+The run's summary has the counts and the grouped findings; the artifact `ui-sweep-report-<browser>` holds
 `report.html` with the pictures, `report.md`, `summary.md`, the guards' files and the glitch
 sentinels per part (`sentinels-<part>/`).
 

@@ -583,6 +583,33 @@ export function summarize(
   };
 }
 
+/**
+ * Categories that rest on performance entries only Chromium has. The probe finds none of them in
+ * the other engines, which must not read as "nothing wrong": the reports name them as not
+ * applicable. The sweep checks that the list is true (e2e/sweep/ui.sweep.ts).
+ */
+export const CHROMIUM_ONLY: readonly { category: Category; entryType: string }[] = [
+  { category: "layout-shift", entryType: "layout-shift" },
+  { category: "long-frame", entryType: "long-animation-frame" },
+];
+
+/** What the sentinels could not look for in these engines, for the report; empty for Chromium. */
+export function notApplicableMarkdown(engines: readonly string[]): string {
+  const others = engines.filter((engine) => engine !== "chromium");
+  if (others.length === 0) {
+    return "";
+  }
+  return `${[
+    "## Not applicable",
+    "",
+    ...CHROMIUM_ONLY.map(
+      ({ category, entryType }) =>
+        `- ${category}: not looked for in ${others.join(", ")}, which has no \`${entryType}\` entries`,
+    ),
+    "",
+  ].join("\n")}\n`;
+}
+
 /** A menu, dialog or state a glitch walk did not open (glitch-rules.spec.ts). */
 export interface NotOpenedState {
   page: string;

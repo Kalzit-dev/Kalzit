@@ -25,6 +25,7 @@ import {
 import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
 import { reportResizeLoops } from "./resizeLoops";
+import { REPORTING } from "./sweep-mode";
 
 interface Observed {
   text: string;
@@ -399,6 +400,8 @@ class Guard {
 const GLITCH_BINDING = "__kalzitGlitch";
 /** The attachment that carries a test's findings to the report (glitch-reporter.ts). */
 export const GLITCH_ATTACHMENT = "glitches";
+/** The attachment with what the page logged, in the UI sweep (support/sweep-mode.ts). */
+export const CONSOLE_ATTACHMENT = "console-output";
 /** The attachment naming the menus, dialogs and states a glitch walk did not open. */
 export const NOT_OPENED_ATTACHMENT = "not-opened";
 /**
@@ -719,7 +722,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(guardEnv);
   },
   consoleGuard: [
-    async ({ context }, use) => {
+    async ({ context }, use, testInfo) => {
       const allowed: RegExp[] = [];
       const guard = new Guard(allowed);
       await guard.watch(context);
@@ -729,6 +732,14 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
         drain: () => guard.drain(),
         styleNotices: () => guard.styleNotices(),
       });
+      // The UI sweep writes down what the page logged; everywhere else it fails the test.
+      if (REPORTING) {
+        await testInfo.attach(CONSOLE_ATTACHMENT, {
+          body: JSON.stringify(await guard.drain()),
+          contentType: "application/json",
+        });
+        return;
+      }
       await guard.finish();
     },
     { auto: true },

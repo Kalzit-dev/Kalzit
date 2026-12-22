@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Finding } from "../support/audit";
+import { SWEEP_MODE } from "../support/sweep-mode";
 
 /** What the sweep's walks (ui.sweep.ts, answers.sweep.ts) share on a page. */
 
@@ -46,3 +47,8 @@ export const consoleFinding = (line: string): Finding => ({
   kind: line.replace(/https?:\/\/[^\s)]+/g, "<url>").slice(0, 160),
   detail: line,
 });
+
+/** Every page has its picture in Chromium; the other engines show only where something broke. */
+export const wantsShot = (findings: readonly Finding[]) =>
+  SWEEP_MODE.browser === "chromium" ||
+  findings.some((one) => one.severity === "broken" && one.allowed === undefined);

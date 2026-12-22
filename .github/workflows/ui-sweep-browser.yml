@@ -1,0 +1,183 @@
+name: UI sweep of one browser
+
+# The parts of the UI sweep in one engine, and their report. Called by ui-sweep.yml, once per
+# browser, so a slow one holds up no other; it has no trigger of its own.
+
+on:
+  workflow_call:
+    inputs:
+      browser:
+        description: chromium, firefox or webkit
+        type: string
+        required: true
+      parts:
+        description: The jobs, as a JSON list of name, args and (for the page guards) language
+        type: string
+        required: true
+      guards:
+        description: The guards and languages the parts have to bring, such as "frames-en"
+        type: string
+        required: true
+      widths:
+        type: string
+        required: true
+      pages:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.parts) }}
+    env:
+      PART: ${{ matrix.name }}
+      ARGS: ${{ matrix.args }}
+      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+      KALZIT_E2E_PLUGIN_BINARY: ${{ github.workspace }}/target/e2e/kalzit-test-plugin
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+      KALZIT_SWEEP_BROWSER: ${{ inputs.browser }}
+      # The browsers of playwright.config.ts beside Chromium, which the setup always needs.
+      KALZIT_E2E_BROWSERS: ${{ inputs.browser }}
+      KALZIT_SWEEP_WIDTHS: ${{ inputs.widths }}
+      KALZIT_SWEEP_PAGES: ${{ inputs.pages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-sweep-binaries
+          path: target/e2e
+      - run: chmod +x target/e2e/kalzit target/e2e/kalzit-test-plugin
+      - name: Playwright version
+        id: playwright
+        working-directory: ui
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright browsers
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .playwright-browsers
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install the browsers
+        if: steps.browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        working-directory: ui
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install chromium firefox webkit && exit 0
+            echo "::warning::installing the browsers failed (attempt $attempt of 3)"
+          done
+          exit 1
+      - name: Runner image
+        id: image
+        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Restore browser system packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kalzit-browser-debs
+          key: browser-debs-${{ steps.image.outputs.name }}-playwright-${{ steps.playwright.outputs.version }}
+          restore-keys: browser-debs-
+      - name: Install browser system packages
+        timeout-minutes: 12
+        working-directory: ui
+        run: |
+          DEPS_CACHE="$HOME/.cache/kalzit-browser-debs" ../.github/scripts/browser-deps.sh \
+            node node_modules/@playwright/test/cli.js install-deps chromium "$KALZIT_SWEEP_BROWSER"
+      - name: Pages
+        if: matrix.language == ''
+        working-directory: ui
+        env:
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
+        # One argument, though it holds a "|": quoted.
+        run: npx playwright test -c e2e/sweep.config.ts "$ARGS"
+      - name: Page guards
+        if: matrix.language != ''
+        working-directory: ui
+        env:
+          KALZIT_SWEEP_REPORT: ${{ github.workspace }}/ui/e2e/.output/ui-sweep
+          KALZIT_SWEEP_LANGUAGE: ${{ matrix.language }}
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
+        run: |
+          read -ra args <<< "$ARGS"
+          npx playwright test -c e2e/playwright.config.ts --project "$KALZIT_SWEEP_BROWSER" "${args[@]}"
+      # The sentinels' report under this part's name, so the parts' folders can be laid together.
+      - name: Collect
+        if: ${{ !cancelled() }}
+        working-directory: ui/e2e/.output
+        run: |
+          sentinels="ui-sweep/sentinels-$PART"
+          mkdir -p "$sentinels"
+          for file in ui-sweep/sentinels/glitches.{md,json} glitches.{md,json}; do
+            if [ -f "$file" ]; then mv "$file" "$sentinels/"; fi
+          done
+          rm -rf ui-sweep/sentinels
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-sweep-part-${{ inputs.browser }}-${{ matrix.name }}
+          path: ui/e2e/.output/ui-sweep
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 3
+
+  report:
+    name: report
+    needs: part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ui-sweep-part-${{ inputs.browser }}-*
+          merge-multiple: true
+          path: ui/e2e/.output/ui-sweep
+      - name: One report
+        working-directory: ui
+        env:
+          WIDTHS: ${{ inputs.widths }}
+          KALZIT_SWEEP_EXPECT_GUARDS: ${{ inputs.guards }}
+          KALZIT_SWEEP_EXPECT_WALKS: >-
+            role-viewer role-editor loading-en loading-de empty-en empty-de refused-en refused-de
+            failing-en failing-de
+        run: |
+          variants=""
+          for width in ${WIDTHS//,/ }; do
+            for look in light-en light-de dark-en dark-de; do variants+="$look-$width "; done
+          done
+          KALZIT_SWEEP_EXPECT_VARIANTS="$variants" \
+            npx playwright test -c e2e/sweep-report.config.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-sweep-report-${{ inputs.browser }}
+          path: ui/e2e/.output/ui-sweep
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

@@ -11,6 +11,7 @@ import {
   type Glitch,
   gatingFailures,
   isReadOnlyPost,
+  notApplicableMarkdown,
   notOpenedMarkdown,
   type Probe,
   probeScript,
@@ -64,6 +65,15 @@ describe("what a glitch walk did not open", () => {
 
   it("says nothing when everything opened", () => {
     expect(notOpenedMarkdown([])).toBe("");
+  });
+});
+
+describe("what an engine cannot tell", () => {
+  it("is named for Firefox and WebKit, and nothing is missing in Chromium", () => {
+    expect(notApplicableMarkdown(["chromium"])).toBe("");
+    const said = notApplicableMarkdown(["chromium", "webkit"]);
+    expect(said).toContain("- layout-shift: not looked for in webkit");
+    expect(said).toContain("- long-frame: not looked for in webkit");
   });
 });
 

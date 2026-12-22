@@ -1,5 +1,13 @@
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { FIREFOX_PREFS } from "./support/firefox";
+import { SWEEP_MODE } from "./support/sweep-mode";
+
+const DEVICES = {
+  chromium: devices["Desktop Chrome"],
+  firefox: devices["Desktop Firefox"],
+  webkit: devices["Desktop Safari"],
+};
 
 /**
  * The UI sweep (`npm run e2e:sweep`), run on demand and not part of the test run: every page in
@@ -11,6 +19,7 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * .github/workflows/ui-sweep.yml runs it on GitHub, by hand, with the page guards.
  *
+ * `KALZIT_SWEEP_BROWSER` (firefox, webkit) looks with another engine than Chromium,
  * `KALZIT_SWEEP_WIDTHS` ("360,1280") sets the widths, `KALZIT_SWEEP_PAGES` (a regular expression
  * on page names) narrows a run to some pages, `--grep "dark, de, 390"` to some variants.
  */
@@ -41,6 +50,16 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /first-run\.setup\.ts/ },
-    { name: "sweep", dependencies: ["setup"], testMatch: /sweep[\\/].*\.sweep\.ts$/ },
+    {
+      name: "sweep",
+      dependencies: ["setup"],
+      testMatch: /sweep[\\/].*\.sweep\.ts$/,
+      use: {
+        ...DEVICES[SWEEP_MODE.browser],
+        ...(SWEEP_MODE.browser === "firefox"
+          ? { launchOptions: { firefoxUserPrefs: FIREFOX_PREFS } }
+          : {}),
+      },
+    },
   ],
 });

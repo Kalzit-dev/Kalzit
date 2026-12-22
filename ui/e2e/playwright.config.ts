@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { SWEEP_MODE } from "./support/sweep-mode";
+import { FIREFOX_PREFS } from "./support/firefox";
+import { REPORTING, SWEEP_MODE } from "./support/sweep-mode";
 
 const CI = process.env.CI !== undefined && process.env.CI !== "";
 /**
@@ -26,17 +27,11 @@ const browsers = (process.env.KALZIT_E2E_BROWSERS ?? "chromium,firefox,webkit")
   .map((name) => name.trim())
   .filter((name) => name !== "");
 
-const ENGINE_CHECKS = /editor-csp\.spec\.ts/;
+/** The page guards, which the UI sweep also runs in the other engines (support/sweep-mode.ts). */
+const PAGE_GUARDS = /(glitch-rules|frames|focus-rings|layout-rules)\.spec\.ts/;
+const ENGINE_CHECKS = REPORTING ? PAGE_GUARDS : /editor-csp\.spec\.ts/;
 /** Timing budgets (Chromium only: they slow the CPU down through the DevTools protocol). */
 const BUDGETS = /budget\.spec\.ts/;
-
-/**
- * Firefox classifies the test server's address as a bounce tracker when a test navigates without
- * a user gesture and logs a console warning about it, which the console guard (support/test.ts)
- * would count as the page's own output. The protection is a browser privacy feature, not part of
- * what the tests check, so it is off.
- */
-const FIREFOX_PREFS = { "privacy.bounceTrackingProtection.mode": 0 };
 
 const others = [
   {
@@ -107,7 +102,11 @@ export default defineConfig<{ sentinels: boolean }>({
       name: browser.name,
       dependencies: ["setup"],
       testMatch: ENGINE_CHECKS,
-      use: { ...browser.device, launchOptions: browser.launchOptions },
+      use: {
+        ...browser.device,
+        locale: SWEEP_MODE.locale,
+        launchOptions: browser.launchOptions,
+      },
     })),
   ],
 });

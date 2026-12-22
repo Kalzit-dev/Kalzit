@@ -11,8 +11,8 @@ import {
   type Measured,
   type MeasuredKind,
   measureLayout,
-  PHONE_CONTEXT,
   PHONE_WIDTHS,
+  phoneContext,
   phoneHeight,
   ratchet,
   ratchetMessage,
@@ -158,7 +158,7 @@ const heightAt = (width: number) => (PHONE_WIDTHS.includes(width) ? phoneHeight(
 
 /** The two runs of every page: on a phone, then on a desktop. */
 const DEVICES = [
-  { label: "on a phone", widths: PHONE_WIDTHS, context: PHONE_CONTEXT },
+  { label: "on a phone", widths: PHONE_WIDTHS, context: phoneContext(SWEEP_MODE.browser) },
   {
     label: "on a desktop",
     widths: WIDTHS.filter((width) => !PHONE_WIDTHS.includes(width)),

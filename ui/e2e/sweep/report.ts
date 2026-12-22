@@ -50,6 +50,13 @@ export interface WalkResult {
   pages: PageResult[];
 }
 
+/** Which engine looked, and what it cannot tell (ui.sweep.ts, "says what this engine cannot tell"). */
+export interface EngineFile {
+  browser: string;
+  version: string;
+  notApplicable: string[];
+}
+
 /** What a page guard wrote down in the sweep (`guardVerdict`, support/guard-pages.ts). */
 interface GuardFile {
   guard: string;
@@ -82,8 +89,8 @@ interface Joined {
 }
 
 /** Every JSON file of a folder of the sweep; none when the folder is not there. */
-function readFolder<T>(folder: string): T[] {
-  const dir = join(SWEEP_DIR, folder);
+function readFolder<T>(folder: string, root = SWEEP_DIR): T[] {
+  const dir = join(root, folder);
   if (!existsSync(dir)) {
     return [];
   }
@@ -444,9 +451,18 @@ export function sweepSummary(expected: {
   );
   const open = join_(results).filter((one) => one.allowed === undefined);
   const count = (severity: Severity) => open.filter((one) => one.severity === severity).length;
+  const engineFile = join(SWEEP_DIR, "engine.json");
+  const engine = existsSync(engineFile)
+    ? (JSON.parse(readFileSync(engineFile, "utf8")) as EngineFile)
+    : undefined;
+  if (engine === undefined) {
+    missing.push("engine.json");
+  }
   const lines = [
-    "# UI sweep: summary",
+    `# UI sweep: ${engine === undefined ? "unknown engine" : `${engine.browser} ${engine.version}`}`,
     "",
+    ...(engine?.notApplicable ?? []).map((what) => `- Not applicable: ${what}`),
+    ...((engine?.notApplicable ?? []).length === 0 ? [] : [""]),
     `Pages: ${results.length} variants, ${count("broken")} broken, ${count("off")} clearly off, ${count("polish")} polish (report.html, report.md).`,
     ...(missing.length === 0 ? [] : ["", `Missing: ${missing.join("; ")}.`]),
     "",
@@ -507,4 +523,59 @@ export function sweepSummary(expected: {
     );
   }
   return { markdown: `${lines.join("\n")}\n`, missing };
+}
+
+/** A finding of one engine by what it is, without its measured values, and where it was seen. */
+interface EngineFinding {
+  text: string;
+  at: string;
+  severity: Severity | "guard";
+}
+
+function engineFindings(root: string): Map<string, EngineFinding> {
+  const found = new Map<string, EngineFinding>();
+  const add = (page: string, text: string, at: string, severity: EngineFinding["severity"]) => {
+    const key = `${page}|${text}`;
+    if (!found.has(key)) found.set(key, { text, at: `${page} ${at}`, severity });
+  };
+  const addPage = (page: PageResult, at: string) => {
+    for (const one of page.findings) {
+      if (one.allowed !== undefined) continue;
+      add(page.page, `${one.check}: ${one.kind} \`${one.element}\``, at, one.severity);
+    }
+  };
+  for (const result of readFolder<VariantResult>("results", root)) {
+    for (const page of result.pages) addPage(page, variantName(result.variant));
+  }
+  for (const walk of readFolder<WalkResult>("walks", root)) {
+    for (const page of walk.pages) addPage({ ...page, page: `${page.page} (${walk.run})` }, "1280");
+  }
+  for (const file of readFolder<GuardFile>("guards", root)) {
+    for (const { violation, width } of file.unexpected) {
+      const text = `${file.guard} ${violation.rule}: \`${violation.element}\``;
+      add(file.page, text, `${file.language}-${width}`, "guard");
+    }
+  }
+  return found;
+}
+
+/**
+ * What only one of the other engines shows: its findings that Chromium's sweep of the same pages
+ * does not have, worst first. `roots` are the engines' result folders by name.
+ */
+export function engineOnly(roots: Readonly<Record<string, string>>): string {
+  const chromium = engineFindings(roots.chromium ?? "");
+  const lines = ["# UI sweep: only in one engine", ""];
+  for (const [browser, root] of Object.entries(roots)) {
+    if (browser === "chromium") continue;
+    const own = [...engineFindings(root)].filter(([key]) => !chromium.has(key));
+    lines.push(`## ${browser}: ${own.length} findings Chromium does not have`, "");
+    for (const severity of ["broken", "off", "guard", "polish"] as const) {
+      const list = own.map(([, one]) => one).filter((one) => one.severity === severity);
+      if (list.length === 0) continue;
+      lines.push(`### ${severity === "guard" ? "Page guards" : TITLE[severity]}`, "");
+      lines.push(...grouped(list), "");
+    }
+  }
+  return `${lines.join("\n")}\n`;
 }

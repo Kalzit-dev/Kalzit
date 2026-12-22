@@ -11,21 +11,24 @@ import {
   measure,
 } from "../support/audit";
 import { seriousViolations } from "../support/axe";
-import { PHONE_CONTEXT } from "../support/layout-rules";
+import { CHROMIUM_ONLY } from "../support/glitches";
+import { phoneContext } from "../support/layout-rules";
 import { appRoutes, matchesRoute } from "../support/routes";
+import { SWEEP_MODE } from "../support/sweep-mode";
 import { test as base, expect, signInOwner } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
 import { ALLOWED_TEXTS } from "./allow-texts";
 import { type Extras, SWEEP_PAGES, type SweepPage, seedExtras, UNVISITED_ROUTES } from "./pages";
 import {
+  type EngineFile,
   type PageResult,
   SWEEP_DIR,
   type Variant,
   type VariantResult,
   variantName,
 } from "./report";
-import { consoleFinding, fileName, problem, settle } from "./visit";
+import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
 
 /**
  * The UI sweep (`npm run e2e:sweep`): every page in each theme, language and width, with the
@@ -129,8 +132,10 @@ async function visit(
     }
     const measured = await measure(page, findings);
     findings.splice(0, findings.length, ...measured);
-    await page.screenshot({ path: join(SWEEP_DIR, shot), type: "jpeg", quality: 72 });
-    shown = shot.replaceAll("\\", "/");
+    if (wantsShot(findings)) {
+      await page.screenshot({ path: join(SWEEP_DIR, shot), type: "jpeg", quality: 72 });
+      shown = shot.replaceAll("\\", "/");
+    }
     if (reached) {
       findings.push(...(await auditFocus(page, sweepPage.name, ALLOWED)));
     }
@@ -152,7 +157,7 @@ async function visit(
 for (const variant of VARIANTS) {
   const locale = variant.language === "de" ? "de-DE" : "en-US";
   const viewport = { width: variant.width, height: variant.height };
-  const device = variant.width < PHONE_BELOW ? PHONE_CONTEXT : {};
+  const device = variant.width < PHONE_BELOW ? phoneContext(SWEEP_MODE.browser) : {};
 
   test.describe(`${variant.theme}, ${variant.language}, ${variant.width} px`, () => {
     test.use({ colorScheme: variant.theme, locale, viewport, ...device });
@@ -206,6 +211,27 @@ for (const variant of VARIANTS) {
 }
 
 test.describe("the sweep itself", () => {
+  test("says what this engine cannot tell", async ({ page, browser }) => {
+    await page.goto("/login");
+    const known = await page.evaluate(() => [...(PerformanceObserver.supportedEntryTypes ?? [])]);
+    const missing = CHROMIUM_ONLY.filter((one) => !known.includes(one.entryType));
+    // The reports name these categories as not applicable by the engine's name.
+    expect(missing).toEqual(SWEEP_MODE.browser === "chromium" ? [] : CHROMIUM_ONLY);
+    const engine: EngineFile = {
+      browser: SWEEP_MODE.browser,
+      version: browser.version(),
+      notApplicable: [
+        ...missing.map(
+          (one) => `${one.category} (glitch sentinels): no "${one.entryType}" entries here`,
+        ),
+        ...(SWEEP_MODE.browser === "firefox"
+          ? ["phone viewport: no mobile viewport here, a phone is its width and touch"]
+          : []),
+      ],
+    };
+    writeFileSync(join(SWEEP_DIR, "engine.json"), JSON.stringify(engine));
+  });
+
   test("knows every route of the router", () => {
     const paths = SWEEP_PAGES.map((page) =>
       page.path(
