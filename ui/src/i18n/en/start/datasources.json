@@ -93,6 +93,7 @@
   "datasources.reason.sql.executable_comment": "MySQL comments of the form /*!…*/ are not allowed.",
   "datasources.reason.sql.unicode_escape": "U& strings are not allowed.",
   "datasources.reason.sql.dash_comment_space": "Put an ordinary space after -- in a comment.",
+  "datasources.reason.sql.line_end": "End each line with an ordinary line break. The query has another line-end character or a comment that ends in \\.",
   "datasources.reason.sql.placeholder": "Use variables ($name) instead of placeholders like $1, ? or :name.",
   "datasources.reason.sql.parse_error": "Kalzit could not read the statement to check it: {detail}",
   "datasources.reason.sql.unclosed_quote": "A string is not closed.",

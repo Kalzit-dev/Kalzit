@@ -959,12 +959,15 @@ pub async fn dispatch_due(state: &AppState) -> ApiResult<usize> {
             break;
         }
         for (group_id, org_id) in fresh {
-            if !orgs.contains_key(&org_id) {
-                orgs.insert(org_id.clone(), org_view(state, &org_id, now).await?);
-            }
-            let view = &orgs[&org_id];
-            // A group that cannot be handled leaves the others their turn.
-            match caught("alert group", dispatch_one(state, view, &group_id)).await {
+            let handled = async {
+                if !orgs.contains_key(&org_id) {
+                    orgs.insert(org_id.clone(), org_view(state, &org_id, now).await?);
+                }
+                dispatch_one(state, &orgs[&org_id], &group_id).await
+            };
+            // A group that cannot be handled leaves the others their turn, also when it is its
+            // organization that cannot be read.
+            match caught("alert group", handled).await {
                 Some(Ok(n)) => {
                     recorded += n;
                     continue;

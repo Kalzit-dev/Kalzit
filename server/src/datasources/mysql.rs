@@ -453,11 +453,14 @@ impl Decoder {
             Self::Date => row
                 .try_get::<chrono::NaiveDate, _>(i)
                 .map(|d| d.and_hms_opt(0, 0, 0).map_or(Value::Null, |t| json!(super::naive_to_ms(t)))),
-            // A TIME is also a duration, from -838:59:59 to 838:59:59.
-            Self::Time => row
-                .try_get::<chrono::NaiveTime, _>(i)
-                .map(|t| json!(t.to_string()))
-                .or_else(|_| row.try_get::<MySqlTime, _>(i).map(|t| json!(duration_text(&t)))),
+            // A TIME is also a duration, from -838:59:59 to 838:59:59. Read as a time of day only
+            // where it is one: that type drops the sign.
+            Self::Time => row.try_get::<MySqlTime, _>(i).and_then(|t| {
+                if t.sign() == MySqlTimeSign::Negative || t.hours() >= 24 {
+                    return Ok(json!(duration_text(&t)));
+                }
+                row.try_get::<chrono::NaiveTime, _>(i).map(|t| json!(t.to_string()))
+            }),
             Self::Json => row.try_get::<Value, _>(i),
             Self::Unsupported => return (Value::Null, false),
         };

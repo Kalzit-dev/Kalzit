@@ -12,8 +12,8 @@ use std::ops::ControlFlow;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Expr, ObjectName, ObjectNamePart, Query, Select, SetExpr, Statement, TableAlias, TableFactor, Visit,
-    Visitor,
+    BinaryOperator, Expr, ObjectName, ObjectNamePart, Query, Select, SetExpr, Statement, TableAlias, TableFactor,
+    Visit, Visitor,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
@@ -884,11 +884,11 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             b'`' if engine == Engine::Databricks => Some(skip_clickhouse_name(bytes, i)?),
             b'`' if matches!(engine, Engine::MySql | Engine::Sqlite) => Some(skip_string(bytes, i, b'`', false)?),
             // BigQuery comments with `#`; Snowflake's parser reads none (the checker's would).
-            b'#' if engine == Engine::BigQuery => Some(skip_line(bytes, i)),
+            b'#' if engine == Engine::BigQuery => Some(skip_line(sql, i, engine)?),
             b'#' if engine == Engine::Snowflake => {
                 return reject("sql.hash_comment", "write comments with --; # is not allowed outside strings");
             }
-            b'/' if engine == Engine::Snowflake && bytes.get(i + 1) == Some(&b'/') => Some(skip_line(bytes, i)),
+            b'/' if engine == Engine::Snowflake && bytes.get(i + 1) == Some(&b'/') => Some(skip_line(sql, i, engine)?),
             // `@stage` reads files from a Snowflake stage.
             b'@' if engine == Engine::Snowflake => {
                 return reject("sql.stage_reference", "stages (@name) are not allowed; Kalzit reads only tables");
@@ -902,15 +902,16 @@ fn scan(sql: &str, engine: Engine) -> Result<Vec<Piece<'_>>, Rejected> {
             }
             b'[' if matches!(engine, Engine::MsSql | Engine::Sqlite) => Some(skip_bracket(bytes, i)?),
             b'-' if bytes.get(i + 1) == Some(&b'-') => match line_comment_after_dashes(sql, i + 2, engine)? {
-                true => Some(skip_line(bytes, i)),
+                true => Some(skip_line(sql, i, engine)?),
                 false => None,
             },
             // ClickHouse's `#` comments are not read as comments by the checker's parser, so they are
             // left to it, which refuses them; `--` works in both.
-            b'#' if engine == Engine::MySql => Some(skip_line(bytes, i)),
+            b'#' if engine == Engine::MySql => Some(skip_line(sql, i, engine)?),
             b'#' if engine == Engine::ClickHouse => {
                 return reject("sql.hash_comment", "write comments with --; # is not allowed outside strings");
             }
+            b'\r' if bytes.get(i + 1) != Some(&b'\n') => return line_end(),
             // `a$b` is one name in ClickHouse, but Kalzit would read `$b` as a variable.
             b'$' if engine.strict_dollar() && i > 0 && is_ident_char(bytes[i - 1] as char) => {
                 return reject("sql.dollar_in_name", "a $ directly after a name is not allowed; leave a space");
@@ -1572,8 +1573,30 @@ fn skip_bracket(bytes: &[u8], start: usize) -> Result<usize, Rejected> {
     reject("sql.unclosed_bracket", "unclosed [")
 }
 
-fn skip_line(bytes: &[u8], start: usize) -> usize {
-    bytes[start..].iter().position(|&b| b == b'\n').map_or(bytes.len(), |p| start + p + 1)
+/// Characters that end a line for some readers of SQL and not for others. A comment up to the end
+/// of its line has none of them, so everyone agrees on where it ends: at `\n` or `\r\n`.
+const OTHER_LINE_ENDS: [char; 6] = ['\r', '\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}'];
+
+fn line_end<T>() -> Result<T, Rejected> {
+    reject(
+        "sql.line_end",
+        "end each line with an ordinary line break; the query has another line-end character or a comment that ends \
+         in a backslash",
+    )
+}
+
+/// The index after the comment at `start`, which goes to the end of its line.
+fn skip_line(sql: &str, start: usize, engine: Engine) -> Result<usize, Rejected> {
+    let Some(len) = sql[start..].find('\n') else {
+        return if sql[start..].contains(OTHER_LINE_ENDS) { line_end() } else { Ok(sql.len()) };
+    };
+    let comment = &sql[start..start + len];
+    let comment = comment.strip_suffix('\r').unwrap_or(comment);
+    // Databricks goes on with the comment in the next line after a backslash.
+    if comment.contains(OTHER_LINE_ENDS) || (engine == Engine::Databricks && comment.ends_with('\\')) {
+        return line_end();
+    }
+    Ok(start + len + 1)
 }
 
 /// PostgreSQL and SQL Server nest block comments; MySQL and SQLite end at the first `*/`.
@@ -1733,7 +1756,8 @@ fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
 }
 
 /// The reserved words of Transact-SQL (Microsoft's list "Reserved keywords"), in lower case. None
-/// of them names a column or table without quotes.
+/// of them names a column or table without quotes. The list also has DISK, DUMP, LOAD, PRECISION
+/// and SECURITYAUDIT, which SQL Server takes as names.
 pub const MSSQL_RESERVED: &[&str] = &[
     "add",
     "all",
@@ -1782,12 +1806,10 @@ pub const MSSQL_RESERVED: &[&str] = &[
     "delete",
     "deny",
     "desc",
-    "disk",
     "distinct",
     "distributed",
     "double",
     "drop",
-    "dump",
     "else",
     "end",
     "errlvl",
@@ -1830,7 +1852,6 @@ pub const MSSQL_RESERVED: &[&str] = &[
     "left",
     "like",
     "lineno",
-    "load",
     "merge",
     "national",
     "nocheck",
@@ -1855,7 +1876,6 @@ pub const MSSQL_RESERVED: &[&str] = &[
     "percent",
     "pivot",
     "plan",
-    "precision",
     "primary",
     "print",
     "proc",
@@ -1879,7 +1899,6 @@ pub const MSSQL_RESERVED: &[&str] = &[
     "rule",
     "save",
     "schema",
-    "securityaudit",
     "select",
     "semantickeyphrasetable",
     "semanticsimilaritydetailstable",
@@ -2437,6 +2456,56 @@ mod tests {
     fn accepted(sql: &str, engine: Engine) -> Prepared {
         let vars = BTreeMap::from([("land".to_string(), json!("Österreich")), ("ids".to_string(), json!([1, 2, 3]))]);
         prepare(sql, engine, &ctx(&vars)).unwrap_or_else(|e| panic!("{engine:?} rejected {sql}: {e}"))
+    }
+
+    #[test]
+    fn lines_end_in_an_ordinary_line_break() {
+        let reason = |sql: &str, engine| {
+            let vars = BTreeMap::new();
+            prepare(sql, engine, &ctx(&vars)).err().map(|r| r.reason)
+        };
+        for engine in [
+            Engine::Postgres,
+            Engine::MySql,
+            Engine::Sqlite,
+            Engine::MsSql,
+            Engine::ClickHouse,
+            Engine::DataFusion,
+            Engine::Oracle,
+            Engine::BigQuery,
+            Engine::Snowflake,
+            Engine::Databricks,
+        ] {
+            for sql in [
+                "SELECT a -- b\nFROM t",
+                "SELECT a -- b\r\nFROM t\r\n",
+                "SELECT a FROM t -- b",
+                "SELECT a /* b\rc\u{2028} */ FROM t",
+                "SELECT '\r\u{85}' AS a FROM t",
+            ] {
+                assert_eq!(reason(sql, engine), None, "{engine:?} {sql:?}");
+            }
+            for end in OTHER_LINE_ENDS {
+                for sql in [
+                    format!("SELECT a -- b{end}c\nFROM t"),
+                    format!("SELECT a -- b{end}\r\nFROM t"),
+                    format!("SELECT a FROM t -- b{end}"),
+                ] {
+                    assert_eq!(reason(&sql, engine), Some("sql.line_end"), "{engine:?} {sql:?}");
+                }
+            }
+            assert_eq!(reason("SELECT a\rFROM t", engine), Some("sql.line_end"), "{engine:?}");
+        }
+        for (sql, engine) in [
+            ("SELECT a # b\rc\nFROM t", Engine::MySql),
+            ("SELECT a # b\rc\nFROM t", Engine::BigQuery),
+            ("SELECT a // b\rc\nFROM t", Engine::Snowflake),
+            ("SELECT a -- b\\\nFROM t", Engine::Databricks),
+            ("SELECT a -- b\\\r\nFROM t", Engine::Databricks),
+        ] {
+            assert_eq!(reason(sql, engine), Some("sql.line_end"), "{engine:?} {sql:?}");
+        }
+        assert_eq!(reason("SELECT a -- b\\\nFROM t", Engine::Postgres), None);
     }
 
     #[test]

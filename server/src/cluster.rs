@@ -809,15 +809,9 @@ fn spawn_heartbeat(state: AppState, postgres: bool) {
                 tracing::warn!("renewing the leader lease: {e}");
             }
             caught("counting the other servers", check_peers(&state, &cluster)).await;
-            if cluster.is_leader()
-                && last_maintenance.is_none_or(|at| at.elapsed() >= MAINTENANCE_EVERY)
-                && caught(
-                    "claiming the clean-up",
-                    leader_claim(&state, "cluster:maintain", MAINTENANCE_EVERY, MAINTENANCE_EVERY),
-                )
-                .await
-                    == Some(true)
-            {
+            let due = cluster.is_leader() && last_maintenance.is_none_or(|at| at.elapsed() >= MAINTENANCE_EVERY);
+            let claim = leader_claim(&state, "cluster:maintain", MAINTENANCE_EVERY, MAINTENANCE_EVERY);
+            if due && caught("claiming the clean-up", claim).await == Some(true) {
                 last_maintenance = Some(Instant::now());
                 match caught("removing old cluster rows", maintain(&state)).await {
                     None => {}
@@ -965,9 +959,7 @@ async fn listen(state: &AppState) {
                 let mut since = Instant::now();
                 match (failures >= LISTEN_WARN_AFTER, ended.take()) {
                     (true, _) => {
-                        tracing::info!(
-                            "listening for changes of the other servers again after {failures} failed tries"
-                        )
+                        tracing::info!("listening for changes of the other servers again after {failures} failed tries")
                     }
                     (false, Some(why)) => tracing::info!(
                         "the notification connection to the database was closed ({why}); connected again"
@@ -998,9 +990,7 @@ async fn listen(state: &AppState) {
                                 );
                             }
                             since = Instant::now();
-                            tracing::info!(
-                                "the notification connection to the database was closed; connected again"
-                            );
+                            tracing::info!("the notification connection to the database was closed; connected again");
                             cluster.note_listener(&mut listener).await;
                             cluster.wake.notify_one();
                         }

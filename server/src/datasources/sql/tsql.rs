@@ -79,7 +79,6 @@ const SELECT_WORDS: &[&str] = &[
     "over",
     "percent",
     "pivot",
-    "precision",
     "right",
     "rowguidcol",
     "select",
@@ -149,6 +148,12 @@ const FUNCTION_WORDS: &[&str] = &[
     "user",
 ];
 
+/// Words that are no part of a `SELECT` side by side, though each may be a name.
+const OTHER_PHRASES: &[&str] = &["limit all", "move conversation", "get conversation", "send on conversation"];
+
+/// The options of `FOR XML` and `FOR JSON`.
+const FOR_OPTIONS: &[&str] = &["elements", "binary", "root", "type", "include_null_values", "without_array_wrapper"];
+
 fn unknown(part: impl Display) -> Check {
     let part = part.to_string();
     let short: String = part.chars().take(60).collect();
@@ -209,14 +214,42 @@ pub(super) fn tokens(tokens: &[Token]) -> Check {
             other => return unknown(other),
         }
     }
+    phrases(tokens)
+}
+
+/// What the parser takes but does not keep, and so shows only in the words: `LIMIT ALL`, a comma
+/// without an option behind it in `FOR XML` and `FOR JSON`, and `OTHER_PHRASES`.
+fn phrases(tokens: &[Token]) -> Check {
+    let words = plain_words(tokens);
+    let tokens: Vec<&Token> = tokens.iter().filter(|t| !matches!(t, Token::Whitespace(_))).collect();
+    let word = |i: usize| words.get(i).map_or("", String::as_str);
+    let is = |i: usize, sign: &Token| tokens.get(i).is_some_and(|t| *t == sign);
+    for i in 0..words.len() {
+        let other = OTHER_PHRASES.iter().find(|p| p.split(' ').enumerate().all(|(at, w)| word(i + at) == w));
+        if let Some(phrase) = other {
+            return unknown(phrase.to_uppercase());
+        }
+        let clause = word(i + 1);
+        if word(i) != "for" || !["xml", "json"].contains(&clause) {
+            continue;
+        }
+        // The mode and each option may have a name in parentheses: `PATH('row')`, `ROOT('rows')`.
+        let behind = |at: usize| if is(at, &Token::LParen) { at + 3 } else { at };
+        let mut at = behind(i + 3);
+        while is(at, &Token::Comma) {
+            let option = word(at + 1);
+            if !FOR_OPTIONS.contains(&option) {
+                return unknown(format!("FOR {}, {option}", clause.to_uppercase()).trim_end());
+            }
+            at = behind(if option == "binary" { at + 3 } else { at + 2 });
+        }
+    }
     FINE
 }
 
 fn plain_word(word: &Word) -> Check {
     let lower = word.value.to_lowercase();
-    if word.quote_style.is_some()
-        || SELECT_WORDS.contains(&lower.as_str())
-        || !MSSQL_RESERVED.contains(&lower.as_str())
+    if word.quote_style.is_some() || SELECT_WORDS.contains(&lower.as_str()) || !MSSQL_RESERVED.contains(&lower.as_str())
     {
         return FINE;
     }
@@ -225,20 +258,24 @@ fn plain_word(word: &Word) -> Check {
 
 /// `NEXT VALUE FOR`, whatever stands between the words.
 pub(super) fn reads_a_sequence(tokens: &[Token]) -> bool {
-    let words: Vec<&Token> = tokens.iter().filter(|t| !matches!(t, Token::Whitespace(_))).collect();
-    let is = |token: &Token, text: &str| {
-        matches!(token, Token::Word(w) if w.quote_style.is_none() && w.value.eq_ignore_ascii_case(text))
+    plain_words(tokens).windows(3).any(|w| *w == ["next", "value", "for"])
+}
+
+/// The words without quotes in lower case, with nothing in the place of every other token.
+/// Whitespace is left out.
+fn plain_words(tokens: &[Token]) -> Vec<String> {
+    let tokens = tokens.iter().filter(|t| !matches!(t, Token::Whitespace(_)));
+    let word = |t: &Token| match t {
+        Token::Word(w) if w.quote_style.is_none() => w.value.to_lowercase(),
+        _ => String::new(),
     };
-    words.windows(3).any(|w| is(w[0], "next") && is(w[1], "value") && is(w[2], "for"))
+    tokens.map(word).collect()
 }
 
 /// A name: a reserved word without quotes is one only where `allowed` has it.
 fn name(ident: &Ident, allowed: &[&str]) -> Check {
     let lower = ident.value.to_lowercase();
-    if ident.quote_style.is_some()
-        || allowed.contains(&lower.as_str())
-        || !MSSQL_RESERVED.contains(&lower.as_str())
-    {
+    if ident.quote_style.is_some() || allowed.contains(&lower.as_str()) || !MSSQL_RESERVED.contains(&lower.as_str()) {
         return FINE;
     }
     ControlFlow::Break(reserved(&ident.value))
@@ -492,8 +529,10 @@ pub(super) fn expr(expr: &Expr) -> Check {
         Expr::BinaryOp { op, .. } => only(known_operator(op), expr),
         Expr::AnyOp { compare_op, .. } | Expr::AllOp { compare_op, .. } => only(known_operator(compare_op), expr),
         Expr::UnaryOp { op, .. } => {
-            let known =
-                matches!(op, UnaryOperator::Plus | UnaryOperator::Minus | UnaryOperator::Not | UnaryOperator::BitwiseNot);
+            let known = matches!(
+                op,
+                UnaryOperator::Plus | UnaryOperator::Minus | UnaryOperator::Not | UnaryOperator::BitwiseNot
+            );
             only(known, expr)
         }
         Expr::Like { any, .. } => only(!any, expr),
@@ -582,18 +621,18 @@ mod tests {
 
     /// Reserved words with no place in a `SELECT`.
     const OTHER_WORDS: &str = "alter backup begin break bulk checkpoint close commit continue create dbcc \
-        deallocate declare delete deny drop dump exec execute goto grant if insert kill load merge open print \
-        raiserror readtext reconfigure restore return revert revoke rollback save set setuser shutdown truncate \
+        deallocate declare delete deny drop exec execute goto grant if insert kill merge open print raiserror \
+        readtext reconfigure restore return revert revoke rollback save set setuser shutdown truncate \
         update updatetext use waitfor while writetext";
 
     /// A small reader of a `SELECT` in Transact-SQL that goes by the words alone, to compare with.
     fn is_select(sql: &str) -> bool {
-        let tokens: Vec<Token> = Tokenizer::new(&MsSqlDialect {}, sql)
-            .tokenize()
-            .unwrap()
-            .into_iter()
-            .filter(|t| !matches!(t, Token::Whitespace(_)))
-            .collect();
+        let mut tokens = Tokenizer::new(&MsSqlDialect {}, sql).tokenize().unwrap();
+        tokens.retain(|t| !matches!(t, Token::Whitespace(_)));
+        reads_as_select(&tokens)
+    }
+
+    fn reads_as_select(tokens: &[Token]) -> bool {
         let word = |i: usize| match tokens.get(i) {
             Some(Token::Word(w)) if w.quote_style.is_none() => w.value.to_lowercase(),
             _ => String::new(),
@@ -611,6 +650,7 @@ mod tests {
                     if values == 2 && word(i + 1) == "select" {
                         return false;
                     }
+                    let start = i + 1;
                     let mut depth = 0;
                     loop {
                         match tokens.get(i) {
@@ -624,6 +664,10 @@ mod tests {
                         }
                         i += 1;
                     }
+                    // What stands in parentheses and selects is read the same way.
+                    if ["select", "with"].contains(&word(start).as_str()) && !reads_as_select(&tokens[start..i]) {
+                        return false;
+                    }
                     values = values.max(1);
                 }
                 Token::Comma | Token::SemiColon => values = 0,
@@ -636,8 +680,17 @@ mod tests {
                     }
                     values = 0;
                 }
-                // `FOR JSON`, `FOR XML` and `FOR SYSTEM_TIME` have their own words.
-                Token::Word(_) if w == "for" => return true,
+                // Ends the query: the mode, then options, each with a name in parentheses at most.
+                Token::Word(_) if w == "for" => {
+                    let mode = ["auto", "path", "raw", "explicit"].contains(&word(i + 2).as_str());
+                    if !mode || !["json", "xml"].contains(&word(i + 1).as_str()) {
+                        return false;
+                    }
+                    let signs = |t: &Token| matches!(t, Token::Comma | Token::LParen | Token::RParen);
+                    let option = |t: &Token| matches!(t, Token::Word(w) if FOR_OPTIONS.contains(&w.value.as_str()));
+                    let text = |t: &Token| matches!(t, Token::SingleQuotedString(_));
+                    return tokens[i + 3..].iter().all(|t| signs(t) || option(t) || text(t));
+                }
                 Token::Word(_) if w == "as" => values = 1,
                 Token::Word(_) if w == "end" || VALUE_WORDS.contains(&w.as_str()) => values += 1,
                 Token::Word(_) if w == "top" => {
@@ -692,10 +745,17 @@ mod tests {
             "SELECT a FROM t ORDER BY a OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY",
             "WITH q AS (SELECT 1 AS a) SELECT a FROM q UNION ALL SELECT 2",
             "SELECT a AT TIME ZONE 'UTC' AS b FROM t",
+            "SELECT a FROM t FOR JSON PATH, root('x')",
         ] {
             assert!(is_select(sql), "{sql}");
         }
-        for sql in ["SELECT a b c", "SELECT a b (SELECT c)", "SELECT a FROM t b c"] {
+        for sql in [
+            "SELECT a b c",
+            "SELECT a b (SELECT c)",
+            "SELECT a FROM t b c",
+            "SELECT a FROM (SELECT b c d) t",
+            "SELECT a FROM t FOR JSON PATH b",
+        ] {
             assert!(!is_select(sql), "{sql}");
         }
     }
@@ -711,7 +771,7 @@ mod tests {
         let words = ALL_KEYWORDS.iter().chain(MSSQL_RESERVED).map(|w| w.to_lowercase());
         let words: Vec<String> = words.collect::<std::collections::BTreeSet<String>>().into_iter().collect();
         let accepted = |words: &[String]| {
-            let mut accepted = 0;
+            let mut accepted = 0_usize;
             for query in queries {
                 let parts: Vec<&str> = query.split(' ').collect();
                 for gap in 1..=parts.len() {
@@ -737,6 +797,28 @@ mod tests {
         assert!(accepted > 1000, "{accepted} queries passed");
     }
 
+    /// Comments, line breaks and strings right beside a word: read as the tokens they are.
+    #[test]
+    fn what_stands_between_the_words_changes_nothing() {
+        for sql in [
+            "SELECT a -- b c d\n FROM t",
+            "SELECT a -- b c d\r\n FROM t",
+            "SELECT a/* b /* c */ d */FROM t",
+            "SELECT 'a'b FROM t",
+            "SELECT a FROM t -- b",
+            "SELECT a FROM t send",
+            "SELECT move, get, send, receive, enable FROM conversation",
+            "SELECT a FROM t JOIN conversation ON conversation.id = t.id",
+            "SELECT CASE WHEN a = 1 THEN 2 END conversation FROM t",
+            "SELECT a FROM t FOR XML PATH('row'), ROOT('rows'), TYPE",
+            "SELECT a FROM t FOR XML RAW, BINARY BASE64, ELEMENTS",
+            "SELECT a FROM t FOR JSON PATH, INCLUDE_NULL_VALUES, WITHOUT_ARRAY_WRAPPER",
+            "SELECT a, (SELECT b FROM u FOR JSON AUTO), c FROM t",
+        ] {
+            assert_eq!(reason(sql), None, "{sql}");
+        }
+    }
+
     #[test]
     fn other_reserved_words_need_brackets_everywhere() {
         for word in OTHER_WORDS.split(' ') {
@@ -758,6 +840,14 @@ mod tests {
     fn clauses_and_operators_of_other_servers_are_refused() {
         for sql in [
             "SELECT a FROM t LIMIT 5",
+            "SELECT a FROM t LIMIT ALL",
+            "SELECT a FROM t limit/**/all",
+            "SELECT a FROM t FOR XML PATH, , TYPE",
+            "SELECT a FROM t FOR JSON PATH,",
+            "SELECT a FROM t FOR JSON PATH, b",
+            "SELECT a FROM t MOVE CONVERSATION",
+            "SELECT a FROM t GET CONVERSATION",
+            "SELECT a FROM t JOIN send ON conversation (a)",
             "SELECT a FROM t OFFSET 5",
             "SELECT a FROM t OFFSET 5 ROWS",
             "SELECT a FROM t ORDER BY a OFFSET 5",
@@ -798,6 +888,7 @@ mod tests {
             "SELECT DISTINCT TOP (5) PERCENT a FROM dbo.t ORDER BY a",
             "SELECT TOP 5 WITH TIES a FROM t ORDER BY a DESC",
             "SELECT * FROM t; ",
+            "SELECT load, t.disk AS dump, precision FROM t",
             "SELECT x.*, t.[limit], t.offset, t.format FROM t CROSS JOIN u x",
             "SELECT -a, ~b, a % 2, a & 1, a | 2, a ^ 3, N'ä', 0x1F, $12.50, 1.5e3, NULL FROM t",
             "SELECT a AT TIME ZONE 'UTC' AT TIME ZONE 'Central European Standard Time' AS b FROM t",

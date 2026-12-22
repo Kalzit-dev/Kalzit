@@ -34,6 +34,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::connect_info::MockConnectInfo;
 use axum::http::{Method, Request, StatusCode, header};
+use futures_util::TryStreamExt;
 use http_body_util::BodyExt;
 use kalzit::app::{AppState, router};
 use kalzit::clock::ManualClock;
@@ -905,19 +906,67 @@ async fn mssql_reserves_the_same_words() {
     assert_eq!(names, ["ergebnis"], "words SQL Server takes as a name");
 }
 
-/// What the statement check accepts is a read with one result. Every keyword goes into every gap
-/// of a few queries.
+type MssqlClient = tiberius::Client<tokio_util::compat::Compat<tokio::net::TcpStream>>;
+
+/// How many results `sql` gave, and the number and class of the error that ended it.
+async fn mssql_run(client: &mut MssqlClient, sql: &str) -> (usize, Option<(u32, u8)>) {
+    let error = |e: tiberius::error::Error| match e {
+        tiberius::error::Error::Server(e) => Some((e.code(), e.class())),
+        other => panic!("{sql}: {other}"),
+    };
+    let mut results = 0;
+    let mut stream = match client.simple_query(sql).await {
+        Ok(stream) => stream,
+        Err(e) => return (results, error(e)),
+    };
+    loop {
+        match stream.try_next().await {
+            Ok(Some(item)) => results += usize::from(item.as_metadata().is_some()),
+            Ok(None) => return (results, None),
+            Err(e) => return (results, error(e)),
+        }
+    }
+}
+
+/// How many statements SQL Server reads in `sql`, those without a result included; `None` when it
+/// cannot plan them. Needs `SET SHOWPLAN_ALL ON`, which plans and runs nothing.
+async fn mssql_statements(client: &mut MssqlClient, sql: &str) -> Option<usize> {
+    let rows = client.simple_query(sql).await.ok()?.into_results().await.ok()?;
+    // A statement is the root of its plan.
+    Some(rows.iter().flatten().filter(|row| row.get::<i32, _>("Parent") == Some(0)).count())
+}
+
+/// What the statement check accepts is one statement with one result, or a query SQL Server refuses
+/// before it runs anything. Every keyword goes into every gap of a few queries.
 #[tokio::test]
 async fn mssql_runs_what_the_check_accepts() {
-    use kalzit::datasources::sql::{Engine, check_statement};
+    use kalzit::datasources::sql::{Engine, MSSQL_RESERVED, check_statement};
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
     let mut client = mssql_client(&url).await;
     for sql in ["CREATE TABLE #t (a int, b int)", "INSERT INTO #t VALUES (1, 2)", "BEGIN TRANSACTION"] {
         client.simple_query(sql).await.unwrap().into_results().await.unwrap();
     }
-    let words = sqlparser::keywords::ALL_KEYWORDS.iter().chain(kalzit::datasources::sql::MSSQL_RESERVED);
+    let fixed = [
+        "SELECT a -- b\nFROM #t",
+        "SELECT a -- b\r\nFROM #t",
+        "SELECT a FROM #t -- b",
+        "SELECT a/* b /* c */ d */FROM #t",
+        "SELECT 'a'b FROM #t",
+        "SELECT N'a'b FROM #t",
+        "SELECT 0x1F b FROM #t",
+        "SELECT CASE WHEN a = 1 THEN 2 END conversation FROM #t",
+        "SELECT a FROM #t FOR JSON PATH, INCLUDE_NULL_VALUES",
+        "SELECT a FROM #t FOR XML PATH('row'), ROOT('rows')",
+    ];
+    for sql in fixed {
+        assert_eq!(check_statement(sql, Engine::MsSql).map_err(|e| e.message), Ok(()), "{sql}");
+        assert_eq!(mssql_run(&mut client, sql).await, (1, None), "{sql}");
+    }
+    // Words that start a statement of SQL Server and are not reserved.
+    let others = ["throw", "send", "receive", "enable", "disable", "move", "get", "conversation"];
+    let words = sqlparser::keywords::ALL_KEYWORDS.iter().chain(MSSQL_RESERVED).chain(&others);
     let words: std::collections::BTreeSet<String> = words.map(|w| w.to_lowercase()).collect();
-    let mut accepted = Vec::new();
+    let mut accepted: Vec<String> = fixed.map(String::from).to_vec();
     for query in ["SELECT a , b AS c FROM #t WHERE a = 1 ORDER BY a", "SELECT x.a FROM #t x JOIN #t y ON x.a = y.a"] {
         let parts: Vec<&str> = query.split(' ').collect();
         for gap in 1..=parts.len() {
@@ -933,21 +982,42 @@ async fn mssql_runs_what_the_check_accepts() {
         }
     }
     let mut ran = 0;
+    let mut refused = std::collections::BTreeMap::<u32, usize>::new();
     for queries in accepted.chunks(50) {
         for sql in queries {
-            // Some are refused by the server: an unknown function, a missing column.
-            let Ok(stream) = client.simple_query(sql.as_str()).await else { continue };
-            let Ok(results) = stream.into_results().await else { continue };
-            assert_eq!(results.len(), 1, "{sql}");
-            ran += 1;
+            match mssql_run(&mut client, sql).await {
+                (results, None) => {
+                    assert_eq!(results, 1, "{sql}");
+                    ran += 1;
+                }
+                // An unknown function or a missing column: refused as a whole, before any result.
+                // A value that cannot be converted (245) or two rows for one value (512) end the
+                // one result.
+                (results, Some((code, class))) => {
+                    assert!(results == 0 || (results == 1 && [245, 512].contains(&code)), "{code}: {sql}");
+                    assert!(class <= 16, "{code} of class {class}: {sql}");
+                    *refused.entry(code).or_default() += 1;
+                }
+            }
         }
         let open = client.simple_query("SELECT @@TRANCOUNT").await.unwrap().into_row().await.unwrap().unwrap();
         assert_eq!(open.get::<i32, _>(0), Some(1), "{queries:#?}");
     }
+    println!("{ran} of {} queries ran, refused by error number: {refused:?}", accepted.len());
     assert!(ran > 1000, "{ran} of {} queries ran", accepted.len());
+    client.simple_query("SET SHOWPLAN_ALL ON").await.unwrap().into_results().await.unwrap();
+    assert_eq!(mssql_statements(&mut client, "SELECT a FROM #t; UPDATE #t SET a = a").await, Some(2));
+    let mut planned = 0;
+    for sql in &accepted {
+        if let Some(statements) = mssql_statements(&mut client, sql).await {
+            assert_eq!(statements, 1, "{sql}");
+            planned += 1;
+        }
+    }
+    assert!(planned >= ran, "{planned} planned, {ran} ran");
 }
 
-async fn mssql_client(url: &str) -> tiberius::Client<tokio_util::compat::Compat<tokio::net::TcpStream>> {
+async fn mssql_client(url: &str) -> MssqlClient {
     use tokio_util::compat::TokioAsyncWriteCompatExt;
     let (host, port, user, password, database) = parts(url);
     let mut config = tiberius::Config::new();
@@ -959,6 +1029,75 @@ async fn mssql_client(url: &str) -> tiberius::Client<tokio_util::compat::Compat<
     kalzit::http::ensure_crypto_provider();
     let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await.unwrap();
     tiberius::Client::connect(config, tcp.compat_write()).await.unwrap()
+}
+
+/// Where each server ends a `--` comment, compared with the statement check.
+#[tokio::test]
+async fn comments_end_where_the_check_ends_them() {
+    use kalzit::datasources::sql::Engine;
+    use sqlx::{AssertSqlSafe, Row};
+    let queries = common::line_end_queries("");
+    if let Some(url) = env("KALZIT_TEST_MSSQL_URL") {
+        let mut client = mssql_client(&url).await;
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            let mut stream = client.simple_query(sql).await.unwrap();
+            columns.push(stream.columns().await.unwrap().unwrap().len());
+            stream.into_results().await.unwrap();
+        }
+        common::comments_end_alike(Engine::MsSql, "", &columns);
+    }
+    if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
+        let pool = sqlx::PgPool::connect(&url).await.unwrap();
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
+        }
+        common::comments_end_alike(Engine::Postgres, "", &columns);
+    }
+    for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
+        let Some(url) = env(name) else { continue };
+        let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
+        }
+        common::comments_end_alike(Engine::MySql, "", &columns);
+    }
+    let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+    let mut columns = Vec::new();
+    for (_, sql) in &queries {
+        columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
+    }
+    common::comments_end_alike(Engine::Sqlite, "", &columns);
+    if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
+        let (host, port, user, password, _) = parts(&url);
+        let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            let sql = format!("{sql} FORMAT JSONCompact");
+            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, sql).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            columns.push(answer["meta"].as_array().unwrap().len());
+        }
+        common::comments_end_alike(Engine::ClickHouse, "", &columns);
+    }
+    if let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") {
+        let (host, port, _, _, database) = parts(&url);
+        let base = format!("http://{host}:{port}/api/v3");
+        // The database exists from its first line on.
+        let line = "kalzit_lines n=1".to_string();
+        setup_request(Method::POST, &format!("{base}/write_lp?db={database}"), &[], line).await;
+        let json = [("content-type", "application/json".to_string())];
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            columns.push(answer[0].as_object().unwrap().len());
+        }
+        common::comments_end_alike(Engine::DataFusion, "", &columns);
+    }
 }
 
 #[tokio::test]

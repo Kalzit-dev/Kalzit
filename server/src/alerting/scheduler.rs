@@ -359,13 +359,8 @@ pub async fn due(state: &AppState) -> ApiResult<Vec<Start>> {
     for (rule_id, n) in skipped {
         state.metrics.alert_skipped(u64::try_from(n).unwrap_or(0));
         // The planned evaluations run even when a count cannot be stored.
-        let counted =
-            sqlx::query("UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2")
-                .bind(n)
-                .bind(&rule_id)
-                .execute(&state.db)
-                .await;
-        if let Err(e) = counted {
+        let count = "UPDATE alert_rules SET skipped_evaluations = skipped_evaluations + $1 WHERE id = $2";
+        if let Err(e) = sqlx::query(count).bind(n).bind(&rule_id).execute(&state.db).await {
             tracing::warn!(rule_id = %rule_id, "the skipped evaluations cannot be counted: {e}");
         }
     }

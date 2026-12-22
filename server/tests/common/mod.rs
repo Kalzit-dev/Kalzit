@@ -302,3 +302,38 @@ pub async fn database() -> Option<PgSchema> {
         None => None,
     }
 }
+
+/// Line-end characters behind a `--` comment, each with a query whose second column stands behind
+/// it: the server answers two columns where the character ends the comment.
+pub fn line_end_queries(from: &str) -> Vec<(char, String)> {
+    ['\n', '\r', '\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}']
+        .map(|end| (end, format!("SELECT 1 AS a -- x{end}, 2 AS b\n{from}")))
+        .to_vec()
+}
+
+/// The statement check ends a comment where the server does, or refuses the query. `columns` has
+/// the number of columns the server answered to each of `line_end_queries`.
+pub fn comments_end_alike(engine: kalzit::datasources::sql::Engine, from: &str, columns: &[usize]) {
+    use kalzit::datasources::sql::{Context, prepare};
+    let variables = std::collections::BTreeMap::new();
+    let queries = line_end_queries(from);
+    assert_eq!(columns.len(), queries.len());
+    let ends: Vec<char> = queries.iter().zip(columns).filter(|(_, n)| **n == 2).map(|((end, _), _)| *end).collect();
+    println!("{engine:?} ends a comment at {ends:?}");
+    assert!(ends.contains(&'\n'), "{engine:?}: {columns:?}");
+    for (end, sql) in queries {
+        let context = Context {
+            range: kalzit::shapes::TimeRange { from: 0, to: 60_000 },
+            interval_ms: 1_000,
+            variables: &variables,
+            identifiers: None,
+            identifier_variables: None,
+            filters: &[],
+            column_types: None,
+        };
+        // What passes was read with the comment ending at the line feed only.
+        let passes = prepare(&sql, engine, &context).is_ok();
+        assert_eq!(passes, end == '\n', "{engine:?} {end:?}");
+        assert!(!passes || ends.contains(&end), "{engine:?} {end:?}");
+    }
+}

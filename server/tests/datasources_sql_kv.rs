@@ -461,6 +461,21 @@ async fn oracle_readable_read_only(target: &str, user: &str, password: &str, tab
     }
 }
 
+/// Where Oracle ends a `--` comment, compared with the statement check.
+#[tokio::test]
+async fn oracle_comments_end_where_the_check_ends_them() {
+    let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
+    let (host, port, user, password, service) = parts(&url);
+    let target = format!("{host}:{port}/{service}");
+    let c = oracle_rs::Connection::connect(&target, &user, &password.unwrap_or_default()).await.unwrap();
+    let mut columns = Vec::new();
+    for (_, sql) in common::line_end_queries("FROM dual") {
+        columns.push(c.query(&sql, &[]).await.unwrap().columns.len());
+    }
+    let _ = c.close().await;
+    common::comments_end_alike(kalzit::datasources::sql::Engine::Oracle, "FROM dual", &columns);
+}
+
 /// Oracle: macros and variables as binds, exact numbers, the schema, refused writes and calls.
 #[tokio::test]
 async fn oracle_reads_in_read_only_transactions() {
