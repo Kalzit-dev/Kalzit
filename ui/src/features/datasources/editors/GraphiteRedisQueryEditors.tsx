@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
+import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { type KeysSchema, type PromSchema, schemaQuery } from "../api";
 import { parseGraphiteQuery, parseRedisQuery } from "../queryKinds";
@@ -194,11 +195,11 @@ export function GraphiteQueryEditor({
         complete={(text, cursor, explicit) => graphiteCompletions(text, cursor, metrics, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
         {t("datasources.editor.graphiteHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       <MacroHelp macros={GRAPHITE_MACROS} lead="datasources.editor.promMacrosLead" />
     </div>
   );
@@ -230,11 +231,11 @@ export function RedisQueryEditor({
         complete={(text, cursor, explicit) => redisCompletions(text, cursor, keys, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <p className="field__hint" id={hintId}>
+      <FieldHint id={hintId}>
         <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
         {t("datasources.editor.redisHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </p>
+      </FieldHint>
       <MacroHelp macros={REDIS_MACROS} lead="datasources.editor.promMacrosLead" />
     </div>
   );

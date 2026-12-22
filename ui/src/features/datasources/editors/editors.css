@@ -17,6 +17,11 @@
     min-width: var(--size-field);
   }
 
+  /* A choice that fills its field, as the inputs beside it do. */
+  .query-editor__fill {
+    width: 100%;
+  }
+
   .query-editor__help {
     font-size: var(--font-size-sm);
   }
