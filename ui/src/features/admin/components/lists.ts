@@ -25,8 +25,7 @@ export function usePagedList<P extends ListPage<unknown>>(
   const items: T[] | undefined = query.data?.pages.flatMap((page) => page.items);
   // What a picker says: why there is no list, or why its next page did not come. A loaded list
   // that could not be loaded afresh is still good to choose from.
-  const pickerError =
-    query.data === undefined || query.isFetchNextPageError ? query.error : null;
+  const pickerError = query.data === undefined || query.isFetchNextPageError ? query.error : null;
   return {
     query,
     pickerError,
