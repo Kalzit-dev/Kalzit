@@ -70,6 +70,8 @@ const SECTIONS = [
   ["admin.teams.title", "/admin/org/teams"],
   ["admin.roles.title", "/admin/org/roles"],
   ["admin.audit.title", "/admin/org/audit"],
+  // Listed for a server admin on the organization's level too (final UI run FR-64).
+  ["usage.title", "/admin/org/usage"],
   ["usage.title", "/admin/server/usage"],
   ["admin.users.title", "/admin/server/users"],
   ["admin.orgs.title", "/admin/server/organizations"],

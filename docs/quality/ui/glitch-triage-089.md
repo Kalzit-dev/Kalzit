@@ -97,6 +97,10 @@ list above or `final-run-089.md` names, worst first. Counted once per fault, not
 | SW-6 | /dashboards | The dashboard's name shows no keyboard focus | The ring is on the whole row on purpose (`.dashboard-row:has(.dashboard-row__link:focus-visible)`, `dashboards.css`); the check looked no higher than two elements above the link | the check looks at the row too, with a probe (`support/audit.ts`, `ui.sweep.ts`) |
 | SW-16 | Any page, no pattern | In WebKit on Linux 58 of 2,544 views (run 50980332518), 28 (run 51002360630) and 47 (run 51012871335) in part of the pages got no answer to the page's own address within 60 s; nearly all opened on the second try | The browser's fault, not Kalzit's: a bare Node server without any Kalzit code shows the same, 30 of 2,500 views, and it had received and answered each of those requests. WebKit on macOS: 0 of 2,500; Safari 27.2: 0 of 500 (run 51012871335). While a page of Kalzit hung, the server answered the same address to another client in milliseconds. The report preview that never opened for the editor was the same hang: it opens on the first look since | the sweep looks again, up to five times where WebKit never began with the page, and says how the server took the request (`sweep/visit.ts`) |
 
+Two lines of the console are no fault either. Firefox's 36,000 warnings "Empty string passed to
+getElementById()" came from the tests' own scripts, which are corrected. WebKit's "stars" and
+"recents … due to access control checks" are requests cut off because the test left the page.
+
 ### SW-3 in Safari
 
 What a page sees of the frame, measured in Safari 27.2 itself and in WebKit on macOS with a small

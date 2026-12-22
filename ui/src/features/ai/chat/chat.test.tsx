@@ -368,6 +368,14 @@ describe("Fragen", () => {
     expect(within(bar).getByRole("link", { name: "New chat" }).getAttribute("href")).toBe("/ask");
   });
 
+  it("marks only the conversation as a scroller of its own, not the whole page", async () => {
+    // Final UI run FR-57: a wider mark would quietly allow every nested scroller on the page.
+    open("/ask", USABLE);
+    await screen.findByRole("form", { name: "Ask a question" });
+    const marked = [...document.querySelectorAll("[data-scroll-nested]")];
+    expect(marked.map((element) => element.className)).toEqual(["ask__main"]);
+  });
+
   it("chooses sources with + Source and leaves out one that is gone", async () => {
     const { server, user } = open("/ask?chat=c-gone", USABLE);
     server.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };

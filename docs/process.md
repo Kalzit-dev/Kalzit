@@ -151,6 +151,11 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   fix. A full-suite failure on `main` is bisected to the merge that caused it and reverted
   through a pull request; an intermittent one (every failed job passed on its rerun) is
   reported for a fix instead. Nothing is skipped, quarantined or retried into a pass.
+- **One run shows every failure** (`ci.yml`, runs on GitHub). The server tests go on after a
+  failing test binary, and the steps after a failed one still run. In the full suite the
+  performance budgets are a step of their own that also runs after a failed browser test, and
+  the `postgres` job runs the server's whole test suite on PostgreSQL, so a new test file is
+  covered without a list to extend. The job fails when any part does.
 - **Areas.** Docs and boards run only the change detection test (and `roadmap` for the
   README's progress bars). A change under `.github/` or `tools/local-ci/`, or a path no area
   knows, runs everything of the stage.

@@ -53,22 +53,17 @@ wait_for() {
 
 changes_test() { .github/scripts/changes.test.sh; }
 
+# The whole test suite of the server with Kalzit's own database on PostgreSQL (ci.yml, job
+# `postgres`, and postgres-nightly.yml): the same command, with no list of files to keep.
 postgres() {
-  cargo test --locked --no-run --test api --test access --test analyses --test dashboard_features \
-    --test settings_dashboards --test shell --test explore_history --test team_spaces --test cluster \
-    --test two_factor --test sso --test mail_invitations --test service_accounts --test db_copy \
-    --test app_plugins --test access_backups
+  cargo test --locked -p kalzit --no-run
   services_lock
   trap 'remove_containers kalzit-ci-postgres; services_unlock' EXIT
-  container kalzit-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_USER=kalzit -e POSTGRES_DB=kalzit \
-    -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
-  wait_for PostgreSQL 60 docker exec kalzit-ci-postgres pg_isready -U kalzit
-  export KALZIT_TEST_POSTGRES_URL=postgres://kalzit@localhost:5432/kalzit KALZIT_TEST_REQUIRE_POSTGRES=1
-  cargo test --locked --test api --test access --test analyses --test dashboard_features \
-    --test settings_dashboards --test shell --test explore_history --test team_spaces --test cluster \
-    --test two_factor postgres -- --nocapture
-  cargo test --locked --test sso --test mail_invitations --test service_accounts --test db_copy \
-    --test app_plugins --test access_backups -- --nocapture
+  container kalzit-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_USER=kalzit \
+    -e POSTGRES_PASSWORD=kalzit-ci-pg -e POSTGRES_DB=kalzit postgres:17
+  wait_for PostgreSQL 60 docker exec kalzit-ci-postgres pg_isready -h 127.0.0.1 -U kalzit
+  export KALZIT_TEST_POSTGRES_URL=postgres://kalzit:kalzit-ci-pg@localhost:5432/kalzit KALZIT_TEST_REQUIRE_POSTGRES=1
+  cargo test --locked -p kalzit --no-fail-fast
 }
 
 ldap() {

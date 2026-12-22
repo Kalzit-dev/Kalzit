@@ -10,6 +10,7 @@
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
+    container: usage / inline-size;
   }
 
   .usage > * {
@@ -49,6 +50,28 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /*
+   * The five totals in rows that never leave one tile alone (final UI run FR-64): all five in a
+   * row where they fit, three and two below that, one per row on a phone.
+   */
+  @container usage (width >= 28rem) {
+    .usage-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container usage (width >= 48rem) {
+    .usage-tiles {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @container usage (width < 28rem) {
+    .usage-tiles {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .usage-tile {

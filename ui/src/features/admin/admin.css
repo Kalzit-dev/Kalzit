@@ -201,6 +201,30 @@
     font-size: var(--font-size-sm);
   }
 
+  /*
+   * Quotas (final UI run FR-4, FR-66): one field below the other with the form's gap, each as
+   * wide as a settings control, so a number field does not stretch over the column.
+   */
+  .admin-quotas {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .admin-quotas > .field {
+    max-width: var(--size-settings-control);
+  }
+
+  /* Deleting the organization: the text, then a button of its own size below it (FR-66). */
+  .admin-org-delete {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+
+  .admin-org-delete > p {
+    margin: 0;
+  }
+
   .admin-row__detail {
     display: grid;
     flex: 1 1 12rem;
