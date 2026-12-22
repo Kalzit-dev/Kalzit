@@ -26,33 +26,19 @@
   "auth/AccessLayout.tsx": {
     "button": 1
   },
-  "auth/ConfirmEmailPage.tsx": {
-    "button": 1
-  },
-  "auth/InvitePage.tsx": {
-    "button": 4
-  },
-  "auth/LoginPage.tsx": {
-    "button": 5
-  },
   "auth/PasswordField.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "auth/RegisterPage.tsx": {
     "button": 5
   },
-  "auth/ResetPasswordPage.tsx": {
-    "button": 4
-  },
   "auth/SetupCode.tsx": {
-    "button": 2
+    "button": 1
   },
   "auth/SetupDone.tsx": {
     "button": 1
   },
   "auth/SetupPage.tsx": {
-    "button": 5,
     "input": 1
   },
   "documents/DocumentTree.tsx": {

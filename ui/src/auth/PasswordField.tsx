@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { FieldError, FieldHint, Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n/i18n";
 import { characterCount, MIN_PASSWORD_LENGTH, passwordStrength } from "./validation";
@@ -129,16 +130,12 @@ export function PasswordField({
           {aside}
         </div>
       )}
-      {hint === undefined ? null : (
-        <p className="field__hint" id={hintId}>
-          {hint}
-        </p>
-      )}
+      {hint === undefined ? null : <FieldHint id={hintId}>{hint}</FieldHint>}
       <div className="password">
-        <input
+        <Input
           ref={ref}
           id={id}
-          className="input password__input"
+          className="password__input"
           type={visible ? "text" : "password"}
           name={name}
           autoComplete={autoComplete}
@@ -191,10 +188,9 @@ export function PasswordField({
       )}
       {showRules ? <PasswordRules id={rulesId} value={value} /> : null}
       {error === undefined ? null : (
-        <p className="field__error" id={errorId}>
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
+        <FieldError id={errorId} announce={false}>
+          {error}
+        </FieldError>
       )}
     </div>
   );
