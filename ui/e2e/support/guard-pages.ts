@@ -78,9 +78,9 @@ export function guardVerdict(result: GuardResult): void {
 
 /**
  * Opens a sweep page at the given width (and height, 900 px unless given), signed in as the owner
- * (`signInGuard`), or in a context of its own for the pages before sign-in, made with `context` (the
- * phone context of the test's own page). Returns the page and a function that closes what it
- * opened.
+ * (`signInGuard`), or in a context of its own for the pages before sign-in, made with `context`
+ * (the phone context of the test's own page). Returns the page and a function that closes what
+ * it opened.
  */
 export async function openSweepPage(
   page: Page,

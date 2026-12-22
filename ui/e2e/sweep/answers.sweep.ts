@@ -94,7 +94,8 @@ function readPage(page: Page, language: Language) {
       return {
         text: main.innerText.replace(/\s+/g, " ").trim(),
         heading: [...document.querySelectorAll("h1")].some(shown),
-        waiting: some('[aria-busy="true"], [role="progressbar"]') || main.innerText.includes(loading),
+        waiting:
+          some('[aria-busy="true"], [role="progressbar"]') || main.innerText.includes(loading),
         notice: some('[role="alert"], [role="status"], .empty-state, .notice'),
       };
     },
@@ -199,9 +200,7 @@ test.describe("roles and answers", () => {
   for (const role of ["viewer", "editor"] as const) {
     test(`every page as ${role}`, async ({ page, world, extras, consoleGuard }) => {
       const owner = await Api.owner();
-      const member = await owner
-        .createMember(`Sweep ${role}`, role)
-        .finally(() => owner.dispose());
+      const member = await owner.createMember(`Sweep ${role}`, role).finally(() => owner.dispose());
       await signIn(page, member.email, member.password, "en");
       const pages = pagesOf(world, extras);
       expect(pages.length).toBeGreaterThan(0);

@@ -11,8 +11,8 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * .github/workflows/ui-sweep.yml runs it on GitHub, by hand, with the page guards.
  *
- * `KALZIT_SWEEP_WIDTHS` ("360,1280") sets the widths, `KALZIT_SWEEP_PAGES` (a regular expression on page names) narrows a run to some pages,
- * `--grep "dark, de, 390"` to some variants.
+ * `KALZIT_SWEEP_WIDTHS` ("360,1280") sets the widths, `KALZIT_SWEEP_PAGES` (a regular expression
+ * on page names) narrows a run to some pages, `--grep "dark, de, 390"` to some variants.
  */
 export default defineConfig({
   testDir: ".",

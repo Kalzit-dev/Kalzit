@@ -72,7 +72,7 @@ const KIND: Record<TextRule, string> = {
 
 const other = (language: Language): Language => (language === "de" ? "en" : "de");
 
-/** A text with its numbers and placeholders evened out: "3 rows" and "{count} rows" are "# rows". */
+/** A text with its numbers and placeholders evened out: "3 rows", "{count} rows" are "# rows". */
 const shape = (text: string) =>
   text
     .replace(/\{\w+\}/g, "#")
@@ -93,7 +93,9 @@ const shapes: Record<Language, ReadonlySet<string>> = {
 
 /** English words on -s that are no plurals, or the same for one and many. */
 const NO_PLURAL = new Set(
-  "is was has does this its as us ms ns plus minus less always status access process series".split(" "),
+  "is was has does this its as us ms ns plus minus less always status access process series".split(
+    " ",
+  ),
 );
 
 /**
@@ -250,7 +252,8 @@ export function checkTexts(
           one.rule === rule &&
           (one.language === undefined || one.language === language) &&
           (one.page === undefined || one.page.test(pageName)) &&
-          (one.pattern === undefined || one.pattern.test(rule === "language" ? text.text : match)) &&
+          (one.pattern === undefined ||
+            one.pattern.test(rule === "language" ? text.text : match)) &&
           (one.selector === undefined || text.selectors.includes(index)),
       )?.reason;
       // An allowed place does not hide the same word somewhere else.
