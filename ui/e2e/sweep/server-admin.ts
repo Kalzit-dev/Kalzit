@@ -484,7 +484,7 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
     ready: async (page, _world, language) => {
       await page
         .getByRole("table", { name: t("serverAdmin.requests.title", {}, language) })
-        .getByRole("button", { name: t("sso.unmapped.refuse", {}, language) })
+        .getByRole("button", { name: t("serverAdmin.requests.decline", {}, language) })
         .first()
         .click();
       await expect(page.getByRole("alertdialog")).toBeVisible();

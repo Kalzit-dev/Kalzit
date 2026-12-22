@@ -94,13 +94,16 @@ test("a failed panel shows a calm marker with details, and Try again runs it aga
     details.getByRole("link", { name: t("dashboards.panelError.handbook") }),
   ).toHaveAttribute("href", /\/handbook\/panels#when-a-panel-shows-an-error$/);
 
-  // Try again from the details runs the panel's query again.
+  // Try again is the body's: the details do not repeat it (one error surface per panel), and
+  // the body's runs the panel's query again.
+  await expect(details.getByRole("button", { name: t("common.retry") })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
   const again = page.waitForRequest(
     (request) => request.method() === "POST" && request.url().includes("/panels/p-broken/query"),
   );
-  await details.getByRole("button", { name: t("common.retry") }).click();
+  await broken.getByRole("button", { name: t("common.retry") }).click();
   await again;
-  await expect(details).toHaveCount(0);
   await expect(broken.getByText(t("dashboards.panelError.title"))).toBeVisible();
 });
 

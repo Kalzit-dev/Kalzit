@@ -64,7 +64,7 @@ test("MongoDB in Explore: stages with a preview, the schema, the distribution ov
       .fill(MONGO_FIXTURE.collection, { timeout: STEP_MS });
     await run.click({ timeout: STEP_MS });
     await expect(result).toContainText(
-      de("documents.summary.countMany", { count: MONGO_FIXTURE.documents }),
+      de("explore.size.documentsMany", { count: MONGO_FIXTURE.documents }),
       { timeout: STEP_MS },
     );
   });
@@ -89,7 +89,7 @@ test("MongoDB in Explore: stages with a preview, the schema, the distribution ov
       timeout: STEP_MS,
     });
     await run.click({ timeout: STEP_MS });
-    await expect(result).toContainText(de("documents.summary.countMany", { count: OST }), {
+    await expect(result).toContainText(de("explore.size.documentsMany", { count: OST }), {
       timeout: STEP_MS,
     });
   });

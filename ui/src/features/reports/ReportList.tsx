@@ -241,7 +241,8 @@ export function ReportList(props: ReportListProps) {
  */
 function PhoneReportRow({ report, ...props }: ReportListProps & { report: Report }) {
   const { t, dateLocale } = useI18n();
-  const time = useReportTime();
+  // In the schedule's zone, as the report's own page writes its next run.
+  const time = useReportTime(report.timeZone);
   const quiet = report.paused || report.suspended !== null;
   const problem = problemText(t, report);
   const third =
@@ -286,7 +287,8 @@ function PhoneReportRow({ report, ...props }: ReportListProps & { report: Report
 
 function ReportRow({ report, ...props }: ReportListProps & { report: Report }) {
   const { t, dateLocale } = useI18n();
-  const time = useReportTime();
+  // In the schedule's zone, as the report's own page writes its next run.
+  const time = useReportTime(report.timeZone);
   const quiet = report.paused || report.suspended !== null;
   const problem = problemText(t, report);
   const takeover = props.takeover?.(report);

@@ -107,6 +107,10 @@ describe("catalogs", () => {
       "Let’s Encrypt (ACME)",
       // Who resolves names for a proxy: the proxy itself.
       "Proxy",
+      // The regional format of the browser, with an example (as "Browser" is used in German).
+      "Browser ({example})",
+      // A plugin's manifest file, the German word as well (the tab of the plugin details).
+      "Manifest",
       // A duration in milliseconds.
       "{ms} ms",
       // A graph legend entry: a style rule's words with the label it is for, and a community by

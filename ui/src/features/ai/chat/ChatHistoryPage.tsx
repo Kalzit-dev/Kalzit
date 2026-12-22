@@ -135,8 +135,9 @@ export function ChatHistoryPage() {
         {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
         {list.isSuccess && items.length === 0 ? (
           search.trim() === "" ? (
+            // Its own text: the page's subtitle above already says who sees chats and how long.
             <EmptyState icon="history" title={t("ai.chat.historyEmpty")}>
-              {lead ?? ""}
+              {t("ai.chat.historyEmptyText")}
             </EmptyState>
           ) : (
             <p className="ask-result__note">{t("ai.chat.noMatch")}</p>

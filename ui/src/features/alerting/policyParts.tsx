@@ -80,17 +80,20 @@ export function WayText({ node }: { node: PolicyNode }) {
   const path = pathOf(node);
   return (
     <span className="alert-way">
-      {path.map((policy, index) => (
+      {/* The separator is an item of its own: the row's gap spaces it evenly on both sides. */}
+      {path.flatMap((policy, index) => [
+        ...(index === 0
+          ? []
+          : [
+              <span key={`${policy.id}-sep`} className="alert-way__sep" aria-hidden="true">
+                ›
+              </span>,
+            ]),
         <span key={policy.id}>
-          {index === 0 ? null : (
-            <span className="alert-way__sep" aria-hidden="true">
-              {" › "}
-            </span>
-          )}
           {index === 0 ? null : <span className="visually-hidden">, </span>}
-          <span>{policy.name}</span>
-        </span>
-      ))}
+          {policy.name}
+        </span>,
+      ])}
     </span>
   );
 }

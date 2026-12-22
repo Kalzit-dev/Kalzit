@@ -8,6 +8,7 @@
   "playlists.emptyText": "Create a playlist and add dashboards or tags to it.",
   "playlists.emptyTextViewer": "Playlists that editors create appear here.",
   "playlists.summary": "{count} entries, every {interval}",
+  "playlists.summaryOne": "1 entry, every {interval}",
   "playlists.seconds": "{n} s",
   "playlists.minutes": "{n} min",
   "playlists.play": "Play",

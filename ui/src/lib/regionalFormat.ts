@@ -316,11 +316,42 @@ export function dateTimeFormat(
   if (layout === "iso") {
     return new IsoFormat(names, options);
   }
+  const shown = twelveHourNumeric(layout, options);
   if (base(names) === base(layout)) {
-    return new Intl.DateTimeFormat(layout, options);
+    return new Intl.DateTimeFormat(layout, shown);
   }
-  return new NamedFormat(layout, names, options);
+  return new NamedFormat(layout, names, shown);
 }
+
+/**
+ * A 12-hour clock writes the hour without a leading zero ("9:30 AM"), as its time styles do: a
+ * two-digit hour asked for a 24-hour clock ("09:30") would else read "09:30 AM" on one screen
+ * and "9:30 AM" on the next.
+ */
+function twelveHourNumeric(
+  layout: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormatOptions {
+  if (options.hour !== "2-digit") {
+    return options;
+  }
+  // One probe per layout and clock asked for, not one per formatter.
+  const key = `${layout}|${options.hour12 ?? ""}|${options.hourCycle ?? ""}`;
+  let twelve = TWELVE_HOUR.get(key);
+  if (twelve === undefined) {
+    const { hourCycle } = new Intl.DateTimeFormat(layout, {
+      hour: "numeric",
+      hour12: options.hour12,
+      hourCycle: options.hourCycle,
+    }).resolvedOptions();
+    twelve = hourCycle === "h11" || hourCycle === "h12";
+    TWELVE_HOUR.set(key, twelve);
+  }
+  return twelve ? { ...options, hour: "numeric" } : options;
+}
+
+/** Whether a layout with a given clock writes 12 hours, by layout and clock. */
+const TWELVE_HOUR = new Map<string, boolean>();
 
 /**
  * One date as `Date.toLocaleString` would write it (date and time, or what `options` ask for),

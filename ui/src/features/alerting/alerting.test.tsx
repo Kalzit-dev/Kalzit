@@ -611,10 +611,11 @@ describe("Alerting pages", () => {
     const row = name.closest("tr");
     if (row === null) throw new Error("the rule's row");
     const full = t("alerting.rules.silencedUntil", {
+      // A 12-hour clock writes the hour without a leading zero ("3:18 PM").
       at: new Intl.DateTimeFormat("en", {
         day: "2-digit",
         month: "2-digit",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
       }).format(endsAt),
     });

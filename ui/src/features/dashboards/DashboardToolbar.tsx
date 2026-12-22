@@ -280,6 +280,7 @@ export function DashboardToolbar({
       key: "pin",
       kind: "checkbox",
       label: t("shell.pins.pinHere"),
+      icon: "pin",
       checked: pin.pinned,
       onSelect: pin.toggle,
     });
@@ -321,6 +322,7 @@ export function DashboardToolbar({
     more.push({
       key: "reports",
       label: t("dashboards.reports.count", { count: reports.count }),
+      icon: "report",
       onSelect: reports.open,
     });
   }

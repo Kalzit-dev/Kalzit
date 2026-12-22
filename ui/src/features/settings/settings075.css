@@ -164,6 +164,12 @@
   }
 
   /* Checks of a prerequisite or a test, one per line. */
+  /* What self-registration still needs, under its switch: a short list. */
+  .s75-needs ul {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-5);
+  }
+
   .s75-checks {
     display: grid;
     gap: var(--space-2);
