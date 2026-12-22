@@ -894,7 +894,7 @@ async fn a_run_that_ends_unexpectedly_fails_and_the_others_go_out() {
     );
     assert!(!run.to_string().contains("innere Einzelheit"), "the cause stays in the server log: {run}");
     let run = &t.runs(&ids[1]).await[0];
-    assert_eq!(run["status"], "sent", "{run}");
+    assert_eq!(run["status"], "ok", "{run}");
     // The other report, and the failure mail to the creator.
     let mails = fake.take();
     assert_eq!(mails.iter().map(|m| m.to.as_str()).collect::<Vec<_>>(), ["lea@example.de"; 2], "{mails:?}");
