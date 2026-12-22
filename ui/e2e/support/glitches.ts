@@ -115,9 +115,11 @@ export function isReadOnlyPost(url: string): boolean {
   return READ_ONLY_POST.test(path);
 }
 
-/** What the probe in the page records; `doc` and `seq` identify a record across deliveries. */
+/**
+ * What the probe in the page records; `doc` and `seq` identify a record across deliveries.
+ * `moved` says how far each source of a shift went and how its height changed, in px.
+ */
 export type Probe = { doc: string; seq: number; at: number; url: string } & (
-  /** `moved`: how far each source went and how its height changed, in px. */
   | { type: "shift"; value: number; sources: string[]; moved?: string[] }
   | { type: "frame"; duration: number; blocking: number; script: string }
   | { type: "focus-lost"; from: string; scope: string }

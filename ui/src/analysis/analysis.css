@@ -265,11 +265,16 @@
 
   /*
    * One height for every shape and search, as far as the window has it: the centred dialog does
-   * not jump when the list gets shorter or longer. A phone's dialog fills the screen anyway.
+   * not jump when the list gets shorter or longer. A longer list scrolls in the dialog's body,
+   * whose own padding ends above it. A phone's dialog fills the screen anyway.
    */
   @media (width >= 48rem) {
     .step-catalog__dialog {
-      min-height: min(36rem, 100dvh - 12rem);
+      height: min(48rem, 100dvh - 12rem);
+    }
+
+    .step-catalog__columns {
+      padding-block-end: var(--space-4);
     }
   }
 

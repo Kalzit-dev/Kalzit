@@ -230,31 +230,32 @@ function NextStep({
             }}
           />
         </div>
-        {/* Also before the types are known, so the bar keeps its height when they arrive. */}
-        <fieldset className="graph-steps__types">
-          <legend className="field__label">{t("graph.steps.types")}</legend>
-          <Checkbox
-            label={t("graph.steps.allTypes", { count: number.format(edgeTypes.length) })}
-            checked={allTypes}
-            onChange={() => set({ types: [] })}
-            disabled={allTypes}
-          />
-          {edgeTypes.map((type) => (
+        {edgeTypes.length === 0 ? null : (
+          <fieldset className="graph-steps__types">
+            <legend className="field__label">{t("graph.steps.types")}</legend>
             <Checkbox
-              key={type}
-              label={type}
-              className="graph-steps__type"
-              checked={!allTypes && settings.types.includes(type)}
-              onChange={(event) => {
-                const on = event.currentTarget.checked;
-                const next = on
-                  ? [...settings.types, type]
-                  : settings.types.filter((x) => x !== type);
-                set({ types: next.length === edgeTypes.length ? [] : next });
-              }}
+              label={t("graph.steps.allTypes", { count: number.format(edgeTypes.length) })}
+              checked={allTypes}
+              onChange={() => set({ types: [] })}
+              disabled={allTypes}
             />
-          ))}
-        </fieldset>
+            {edgeTypes.map((type) => (
+              <Checkbox
+                key={type}
+                label={type}
+                className="graph-steps__type"
+                checked={!allTypes && settings.types.includes(type)}
+                onChange={(event) => {
+                  const on = event.currentTarget.checked;
+                  const next = on
+                    ? [...settings.types, type]
+                    : settings.types.filter((x) => x !== type);
+                  set({ types: next.length === edgeTypes.length ? [] : next });
+                }}
+              />
+            ))}
+          </fieldset>
+        )}
         <div className="graph-steps__field">
           <label className="field__label" htmlFor={directionId}>
             {t("graph.steps.direction")}
