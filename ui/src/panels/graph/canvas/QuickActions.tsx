@@ -3,6 +3,7 @@ import { summaryNumber, summarySentence } from "../../../analysis/algoText";
 import { isApiError, request } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { FieldHint } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { IconButton } from "../../../components/IconButton";
 import { SegmentedControl } from "../../../components/SegmentedControl";
@@ -633,8 +634,10 @@ export function QuickSheet({
           ) : null}
           {details === null ? null : (
             <table className="data-table graph-quick__details">
-              <caption className="field__hint">
-                {t("graphCanvas.quick.details", { n: String(state.current + 1) })}
+              <caption>
+                <FieldHint>
+                  {t("graphCanvas.quick.details", { n: String(state.current + 1) })}
+                </FieldHint>
               </caption>
               <thead>
                 <tr>
@@ -741,7 +744,7 @@ export function QuickSheet({
               {shown.map((r) => (
                 <li key={r.id}>
                   <span className="graph-quick__rank">{r.rank}</span> {caption(r.id)}{" "}
-                  <span className="field__hint">{summaryNumber(r.score, language)}</span>
+                  <span className="graph-quick__score">{summaryNumber(r.score, language)}</span>
                 </li>
               ))}
             </ol>
