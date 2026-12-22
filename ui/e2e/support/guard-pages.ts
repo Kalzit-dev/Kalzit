@@ -80,6 +80,25 @@ export function guardVerdict(result: GuardResult): void {
   );
 }
 
+interface Kept {
+  local: [string, string][];
+  session: [string, string][];
+}
+
+/** Runs in the page. */
+const readStorage = (): Kept => ({
+  local: Object.entries(localStorage),
+  session: Object.entries(sessionStorage),
+});
+
+/** Runs in the page. */
+function writeStorage(kept: Kept): void {
+  localStorage.clear();
+  sessionStorage.clear();
+  for (const [name, value] of kept.local) localStorage.setItem(name, value);
+  for (const [name, value] of kept.session) sessionStorage.setItem(name, value);
+}
+
 /**
  * Opens a sweep page at the given width (and height, 900 px unless given), signed in as the owner
  * (`signInGuard`), or in a context of its own for the pages before sign-in, made with `context`
@@ -120,11 +139,19 @@ export async function openSweepPage(
     }
   }
   await one.prepare?.(opened, world);
-  const again = async () => {
+  const open = async () => {
     await opened.goto(one.path(world, extras));
     await one.ready(opened, world, SWEEP_MODE.language);
   };
-  await again();
+  // What a page keeps in the browser (a folded sidebar or section, a draft) is no part of the
+  // page opened anew. Put back on a plain answer, where no app writes it again as it leaves.
+  const kept = REPORTING ? await opened.evaluate(readStorage).catch(() => null) : null;
+  const again = async () => {
+    await opened.goto("/healthz");
+    await opened.evaluate(writeStorage, kept ?? { local: [], session: [] });
+    await open();
+  };
+  await open();
   return { opened, close, again };
 }
 

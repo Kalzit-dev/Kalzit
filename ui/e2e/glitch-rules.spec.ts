@@ -446,7 +446,10 @@ async function openTrigger(
   if (!clicked) {
     const reason = (element: Element) => {
       if (element.matches(":disabled, [aria-disabled='true']")) return "it is disabled";
-      const modals = Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']"));
+      // The phone's navigation is a dialog that stays in the page, inert, while it is closed.
+      const modals = Array.from(
+        document.querySelectorAll("dialog[open], [aria-modal='true']"),
+      ).filter((one) => one.closest("[inert]") === null);
       return modals.some((one) => !one.contains(element)) ? "an open dialog covers it" : "";
     };
     const why = await trigger
@@ -486,7 +489,10 @@ const OPENED = 'button[aria-expanded="true"]:not([disabled])';
 /** Why nobody can press the marked trigger; "" when somebody can. Runs in the page. */
 function whyBlocked(element: Element): string {
   if (element.matches(":disabled, [aria-disabled='true']")) return "it is switched off here";
-  const modals = Array.from(document.querySelectorAll("dialog[open], [aria-modal='true']"));
+  // The phone's navigation is a dialog that stays in the page, inert, while it is closed.
+  const modals = Array.from(
+    document.querySelectorAll("dialog[open], [aria-modal='true']"),
+  ).filter((one) => one.closest("[inert]") === null);
   return modals.some((one) => !one.contains(element)) ? "the page's open dialog covers it" : "";
 }
 

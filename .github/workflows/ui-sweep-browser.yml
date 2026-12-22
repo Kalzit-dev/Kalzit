@@ -49,6 +49,8 @@ jobs:
       KALZIT_E2E_BROWSERS: ${{ inputs.browser }}
       KALZIT_SWEEP_WIDTHS: ${{ inputs.widths }}
       KALZIT_SWEEP_PAGES: ${{ inputs.pages }}
+      # Every request in the server's log: a page that hangs is told apart by it (sweep/visit.ts).
+      KALZIT_E2E_LOG_LEVEL: info,tower_http=debug,kalzit::app=debug
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

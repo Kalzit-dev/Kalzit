@@ -13,7 +13,10 @@ import { type Extras, type RuleTiming, SWEEP_PAGES, type SweepPage, seedExtras }
  * suite and the entries of the guards' known lists.
  */
 
-/** Someone who reads the organization and manages nothing, with a language of their own. */
+/**
+ * An editor: reads the members and the teams (a viewer may not) and manages nothing, with a
+ * language of their own.
+ */
 export interface Reader {
   email: string;
   password: string;
@@ -39,7 +42,7 @@ export async function seedMore(
   const extras = await seedExtras(world, ruleTiming);
   const owner = await Api.owner();
   const reader = async (name: string, language: Language): Promise<Reader> => {
-    const { email, password } = await owner.createMember(unique(name), "viewer");
+    const { email, password } = await owner.createMember(unique(name), "editor");
     const own = await Api.signIn(email, password);
     try {
       const answer = await own.context.patch("/api/me/preferences", { data: { language } });
@@ -193,8 +196,13 @@ const ENDS: Readonly<Record<string, RegExp>> = {
   "earlier settings address": /^\/(?:account|admin\/(?:org|server))\/[^/]+$/,
 };
 
+/** Where a Grafana address stands or ends when the server does not say which dashboard it is. */
+const GRAFANA_UNANSWERED = /^\/(?:d\/.+|dashboards(?:\/[^/]+)?)$/;
+
 /** The pages whose subject is that something is not there. */
 const SHOWS_ERROR: ReadonlySet<string> = new Set([
+  "page not found",
+  "app unavailable",
   "public link unavailable",
   "public exploration unavailable",
   "public exploration snapshot unavailable",
@@ -203,8 +211,12 @@ export const mayShowError = (name: string) => SHOWS_ERROR.has(name);
 
 const clean = (path: string) => (path.split(/[?#]/)[0] ?? "").replace(/(.)\/$/, "$1");
 
-/** Whether the page ended where it should, given the address it was opened at. */
-export function endedRight(name: string, path: string, url: string): boolean {
+/**
+ * Whether the page ended where it should, given the address it was opened at; `answered` is false
+ * when the server's answers are held back, refused or failing.
+ */
+export function endedRight(name: string, path: string, url: string, answered = true): boolean {
+  if (!answered && name.startsWith("Grafana address")) return GRAFANA_UNANSWERED.test(clean(url));
   return ENDS[name]?.test(clean(url)) ?? clean(path) === clean(url);
 }
 

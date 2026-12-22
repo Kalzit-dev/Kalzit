@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page, Request } from "@playwright/test";
+import { OUTPUT_DIR } from "../global-setup";
 import type { Finding } from "../support/audit";
 import { catalogs, type Language } from "../support/i18n";
 import { SWEEP_MODE } from "../support/sweep-mode";
@@ -66,6 +68,43 @@ const MAX_NAMED = 8;
 /** How long a hanging page may take to say what it waits for. */
 const DESCRIBE_MS = 3_000;
 
+/**
+ * Whether a request that got no answer reached the server, from its log (KALZIT_E2E_LOG_LEVEL),
+ * and whether the server answers the same address to somebody else meanwhile. Together they tell
+ * a server that hangs from a browser that never asked.
+ */
+async function serverSays(request: Request, askedAt: number): Promise<string> {
+  const { pathname, search } = new URL(request.url());
+  let arrived = "the server's log is not there";
+  try {
+    const wanted = ` uri=${pathname}${search} `;
+    const lines = readFileSync(join(OUTPUT_DIR, "server.log"), "utf8")
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: the colors of the log
+      .replace(/\u001b\[[0-9;]*m/g, "")
+      .split("\n")
+      .filter((line) => line.includes("started processing request"));
+    const own = lines.filter((line) => {
+      const at = Date.parse(line.split(/\s+/, 1)[0] ?? "");
+      return line.includes(wanted) && at >= askedAt - 1_000;
+    });
+    arrived =
+      lines.length === 0
+        ? "the server logs no requests"
+        : `it arrived at the server ${own.length} times`;
+  } catch {
+    // Said above.
+  }
+  const from = Date.now();
+  const other = await fetch(request.url(), {
+    redirect: "manual",
+    signal: AbortSignal.timeout(DESCRIBE_MS),
+  }).then(
+    (answer) => `${answer.status} after ${Date.now() - from} ms`,
+    () => "no answer",
+  );
+  return `${arrived}; asked by another client the server says: ${other}`;
+}
+
 const seconds = (from: number) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
 
 interface OpenRequest {
@@ -113,11 +152,17 @@ export class RequestLog {
     return `${names.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
   }
 
-  describe(page: Page): string {
+  async describe(page: Page): Promise<string> {
     // Playwright hears no end of a request whose page was closed under it.
     const gone = (one: OpenRequest) => one.page?.isClosed() === true;
     const own = (one: OpenRequest) => one.page === page || one.page === null;
-    return `open requests: ${this.named((one) => own(one) && !gone(one))}; open when earlier pages were closed: ${this.named(gone)}`;
+    const document = [...this.open].find(
+      ([request, one]) =>
+        own(one) && !gone(one) && one.answered === undefined && request.isNavigationRequest(),
+    );
+    const server =
+      document === undefined ? "" : ` (${await serverSays(document[0], document[1].at)})`;
+    return `open requests: ${this.named((one) => own(one) && !gone(one))}${server}; open when earlier pages were closed: ${this.named(gone)}`;
   }
 }
 
@@ -170,7 +215,7 @@ export class PageLog {
       }),
     ).catch(() => `the page's scripts did not answer within ${DESCRIBE_MS / 1000} s`);
     const events = this.events.length === 0 ? "nothing happened" : this.events.join(", ");
-    return `${events}; ${inside}; ${this.requests.describe(this.page)}`;
+    return `${events}; ${inside}; ${await this.requests.describe(this.page)}`;
   }
 }
 
