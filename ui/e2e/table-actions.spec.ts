@@ -95,9 +95,8 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
             const frame = element.parentElement as HTMLElement;
             return frame.scrollWidth - frame.clientWidth;
           });
-          // The tap area of a row's checkbox reaches past its cell on purpose (.check-target).
           const spilled = await table.evaluate((element) =>
-            [...element.querySelectorAll("td:not(:has(.check-target))")]
+            [...element.querySelectorAll("td")]
               .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
               .map((cell) => cell.textContent ?? ""),
           );

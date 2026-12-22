@@ -1142,8 +1142,13 @@
     width: 14%;
   }
 
+  /* Its two icon buttons, each its icon and its padding wide (button.css), and the cell's own. */
   .ds-table__col-actions {
-    width: calc(2 * var(--control-height) + var(--space-1) + 2 * var(--space-3));
+    width: calc(
+      2 * max(var(--control-height), var(--icon-size) + 2 * (var(--space-3) + var(--border-width))) +
+      2 *
+      var(--space-3)
+    );
   }
 
   /*
