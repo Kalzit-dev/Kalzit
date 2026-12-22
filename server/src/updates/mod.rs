@@ -1268,7 +1268,7 @@ pub fn spawn_background(state: AppState) {
                 () = stopping.cancelled() => return,
                 () = tokio::time::sleep(TICK) => {}
             }
-            state.updates.tick(&state).await;
+            crate::panic_log::caught("updates", state.updates.tick(&state)).await;
         }
     });
 }

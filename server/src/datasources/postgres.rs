@@ -365,6 +365,7 @@ impl DataSourcePlugin for Postgres {
             if casts.is_empty() { prepared.sql.clone() } else { prepared.with_casts(Engine::Postgres, &casts)? };
         let decoders: Vec<Decoder> =
             statement.columns().iter().map(|c| Decoder::for_type(c.type_info().name())).collect();
+        let names: Vec<String> = statement.columns().iter().map(|c| c.name().to_string()).collect();
         let columns = statement
             .columns()
             .iter()
@@ -420,6 +421,8 @@ impl DataSourcePlugin for Postgres {
             0
         };
         let batch = req.limits.max_rows.saturating_add(1).min(FETCH_BATCH);
+        // Per column: how many of its dates and times have no moment in the calendar.
+        let mut no_moment = vec![0_u64; decoders.len()];
         // Not cached: FETCH describes the rows of whichever cursor is open when it is prepared.
         let fetch = format!("FETCH FORWARD {batch} FROM {CURSOR}");
         'read: loop {
@@ -440,14 +443,34 @@ impl DataSourcePlugin for Postgres {
             let mut read = 0;
             while let Some(row) = rows.try_next().await.map_err(failed)? {
                 read += 1;
-                let values = decoders.iter().enumerate().map(|(i, d)| d.decode(&row, i, money_scale)).collect();
+                let values: Vec<Value> =
+                    decoders.iter().enumerate().map(|(i, d)| d.decode(&row, i, money_scale)).collect();
+                let left_empty: Vec<usize> = decoders
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, d)| {
+                        d.is_moment() && values[*i].is_null() && row.try_get_raw(*i).is_ok_and(|v| !v.is_null())
+                    })
+                    .map(|(i, _)| i)
+                    .collect();
                 if !frame.push_row(values) {
                     break 'read;
+                }
+                for i in left_empty {
+                    no_moment[i] += 1;
                 }
             }
             if read < batch {
                 break;
             }
+        }
+        for (name, count) in names.iter().zip(no_moment).filter(|(_, count)| *count > 0) {
+            let message = format!(
+                "{count} values of {name} are infinite or outside the calendar and are left empty; cast {name} to \
+                 text in the query to see them"
+            );
+            let detail = Detail::new("frame.time_out_of_range", message).with("column", name).with("count", count);
+            frame.notice(NoticeSeverity::Warning, detail);
         }
         tx.rollback().await.map_err(failed)?;
         Ok(QueryResult::Frame { frame: frame.finish() })
@@ -547,6 +570,11 @@ impl Decoder {
         }
     }
 
+    /// Whether the column holds moments, which `date_ms` and `timestamp_ms` may leave empty.
+    fn is_moment(self) -> bool {
+        matches!(self, Self::TimestampTz | Self::Timestamp | Self::Date)
+    }
+
     /// One cell; `money_scale` is the fraction digits of the server's MONEY.
     fn decode(self, row: &PgRow, i: usize, money_scale: u32) -> Value {
         if row.try_get_raw(i).map_or(true, |v| v.is_null()) {
@@ -576,16 +604,18 @@ impl Decoder {
             }
             Self::Text => row.try_get::<String, _>(i).map(|s| json!(s)),
             Self::Uuid => {
-                let raw = row.try_get_raw(i).ok().and_then(|r| r.as_bytes().ok().map(<[u8]>::to_vec));
-                return raw.and_then(|b| uuid::Uuid::from_slice(&b).ok()).map_or(Value::Null, |u| json!(u.to_string()));
+                return raw_bytes(row, i)
+                    .and_then(|b| uuid::Uuid::from_slice(&b).ok())
+                    .map_or(Value::Null, |u| json!(u.to_string()));
             }
-            Self::TimestampTz => {
-                row.try_get::<chrono::DateTime<chrono::Utc>, _>(i).map(|t| json!(t.timestamp_millis()))
+            // Read from the raw value: the driver's own conversion adds it to 2000-01-01 unchecked.
+            Self::TimestampTz | Self::Timestamp => {
+                return raw_bytes(row, i).and_then(|b| timestamp_ms(&b)).map_or(Value::Null, |ms| json!(ms));
             }
-            Self::Timestamp => row.try_get::<chrono::NaiveDateTime, _>(i).map(|t| json!(super::naive_to_ms(t))),
-            Self::Date => row
-                .try_get::<chrono::NaiveDate, _>(i)
-                .map(|d| d.and_hms_opt(0, 0, 0).map_or(Value::Null, |t| json!(super::naive_to_ms(t)))),
+            Self::Date => return raw_bytes(row, i).and_then(|b| date_ms(&b)).map_or(Value::Null, |ms| json!(ms)),
+            Self::Time if raw_bytes(row, i).is_some_and(|b| b == END_OF_DAY_US.to_be_bytes()) => {
+                return json!("24:00:00");
+            }
             Self::Time => row.try_get::<chrono::NaiveTime, _>(i).map(|t| json!(t.to_string())),
             Self::Interval => row.try_get::<PgInterval, _>(i).map(|iv| json!(format_interval(&iv))),
             Self::Json => row.try_get::<Value, _>(i),
@@ -599,8 +629,44 @@ fn finite(f: f64) -> Value {
     serde_json::Number::from_f64(f).map_or(Value::Null, Value::Number)
 }
 
-/// ISO 8601, like `P1M2DT3.5S`.
+/// The value as the server sent it, in PostgreSQL's binary form.
+fn raw_bytes(row: &PgRow, i: usize) -> Option<Vec<u8>> {
+    row.try_get_raw(i).ok().and_then(|raw| raw.as_bytes().ok().map(<[u8]>::to_vec))
+}
+
+/// Days from 1970-01-01 to 2000-01-01, where PostgreSQL's dates and times count from.
+const EPOCH_DAYS: i64 = 10_957;
+/// `TIME '24:00:00'`, the end of the day, in microseconds.
+const END_OF_DAY_US: i64 = 86_400_000_000;
+
+/// A binary DATE (days since 2000-01-01) as the Unix ms of its midnight. `infinity`,
+/// `-infinity` and days outside the calendar have none.
+fn date_ms(bytes: &[u8]) -> Option<i64> {
+    let days = i32::from_be_bytes(bytes.try_into().ok()?);
+    if days == i32::MAX || days == i32::MIN {
+        return None;
+    }
+    chrono::DateTime::from_timestamp((i64::from(days) + EPOCH_DAYS) * 86_400, 0).map(|t| t.timestamp_millis())
+}
+
+/// A binary TIMESTAMP or TIMESTAMPTZ (microseconds since 2000-01-01, in UTC) as Unix ms.
+/// `infinity`, `-infinity` and moments outside the calendar have none.
+fn timestamp_ms(bytes: &[u8]) -> Option<i64> {
+    let us = i64::from_be_bytes(bytes.try_into().ok()?);
+    if us == i64::MAX || us == i64::MIN {
+        return None;
+    }
+    let unix = us.checked_add(EPOCH_DAYS * 86_400_000_000)?;
+    chrono::DateTime::from_timestamp_micros(unix).map(|t| t.timestamp_millis())
+}
+
+/// ISO 8601, like `P1M2DT3.5S`; the infinite intervals of PostgreSQL 17 as PostgreSQL names them.
 fn format_interval(iv: &PgInterval) -> String {
+    match (iv.months, iv.days, iv.microseconds) {
+        (i32::MAX, i32::MAX, i64::MAX) => return "infinity".into(),
+        (i32::MIN, i32::MIN, i64::MIN) => return "-infinity".into(),
+        _ => {}
+    }
     let seconds = iv.microseconds as f64 / 1_000_000.0;
     format!("P{}M{}DT{}S", iv.months, iv.days, seconds)
 }
@@ -663,6 +729,37 @@ fn money_text(bytes: &[u8], scale: u32) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn special_dates_and_times_have_no_moment() {
+        let day = |days: i32| date_ms(&days.to_be_bytes());
+        assert_eq!(day(0), Some(946_684_800_000));
+        assert_eq!(day(-10_958), Some(-86_400_000));
+        // 2026-10-25, 0001-01-01 and 4713-01-01 BC, PostgreSQL's first January.
+        assert_eq!(day(9_794), Some(1_792_886_400_000));
+        assert_eq!(day(-730_119), Some(-62_135_596_800_000));
+        assert!(day(-2_451_507).is_some());
+        // infinity, -infinity and 5874897-12-31, PostgreSQL's last day.
+        for days in [i32::MAX, i32::MIN, i32::MAX - 1, i32::MIN + 1, 2_145_031_948] {
+            assert_eq!(day(days), None, "{days}");
+        }
+        let time = |us: i64| timestamp_ms(&us.to_be_bytes());
+        assert_eq!(time(0), Some(946_684_800_000));
+        assert_eq!(time(-1), Some(946_684_799_999));
+        assert_eq!(time(846_244_800_123_456), Some(1_792_929_600_123));
+        for us in [i64::MAX, i64::MIN, i64::MAX - 1, i64::MIN + 1, 9_223_371_331_199_999_999] {
+            assert_eq!(time(us), None, "{us}");
+        }
+        assert_eq!((date_ms(&[0, 1]), timestamp_ms(&[])), (None, None), "too short to be one");
+    }
+
+    #[test]
+    fn intervals_are_iso_durations_or_infinite() {
+        let text = |months, days, microseconds| format_interval(&PgInterval { months, days, microseconds });
+        assert_eq!(text(1, 2, 3_500_000), "P1M2DT3.5S");
+        assert_eq!(text(i32::MAX, i32::MAX, i64::MAX), "infinity");
+        assert_eq!(text(i32::MIN, i32::MIN, i64::MIN), "-infinity");
+    }
 
     #[test]
     fn auto_requires_tls_towards_public_addresses_only() {

@@ -97,7 +97,8 @@ where it is more specific.
   only the typed query text; per-source excluded fields never reach a model (shared redaction
   helper); a first-use notice per person and provider is acknowledged before the first call;
   token counts, no currency; keys in the encrypted secret store; every call audited without its
-  content. Plain calls first, the agent chat after (docs/PLAN.md, M4; board `AI.dc.html`).
+  content (tool calls are recorded with their query, without result data; owner decision
+  2026-12-22). Plain calls first, the agent chat after (docs/PLAN.md, M4; board `AI.dc.html`).
 - First graph sources: Neo4j, Memgraph and TigerGraph. All common standard sources are supported too
   (PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, Prometheus, Elasticsearch, ...; see
   `docs/PLAN.md` section 3).

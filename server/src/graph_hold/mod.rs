@@ -719,8 +719,10 @@ pub fn spawn_sweeper(state: AppState) {
         loop {
             tokio::select! {
                 () = stopping.cancelled() => return,
-                _ = tick.tick() => state.graph_results.sweep(state.clock.monotonic_ms()),
+                _ = tick.tick() => {}
             }
+            let sweep = async { state.graph_results.sweep(state.clock.monotonic_ms()) };
+            crate::panic_log::caught("dropping expired graph results", sweep).await;
         }
     });
 }

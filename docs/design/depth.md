@@ -15,8 +15,8 @@ and speed; this file covers what a user can set, see and control.
   no screenshots, code or logos. The reference screenshots stay outside the repository, in a local
   scratch folder of the researcher. Nothing in the product is to be copied from them: layouts,
   names and wording are Kalzit's own and follow `feel.md` and the guidelines.
-- **Kalzit's state.** Read from the code on `main`, with file references. The open PRs are marked
-  where they close a gap: #32 (rows, repeats, annotations, links, playlists, library panels, kiosk,
+- **Kalzit's state.** Read from the code on `main`, with file references. The PRs open
+  on that day (all merged since) are marked where they close a gap: #32 (rows, repeats, annotations, links, playlists, library panels, kiosk,
   JSON model) and #27 (document panels, pipeline editor).
 - **Gap size.** `none`: on par or ahead. `S`: one focused change. `M`: one PR of real work. `L`:
   several PRs or a new subsystem.

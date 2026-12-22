@@ -8,6 +8,7 @@ use std::time::Duration;
 use futures_util::TryStreamExt;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::mysql::types::{MySqlTime, MySqlTimeSign};
 use sqlx::mysql::{MySqlConnectOptions, MySqlPoolOptions, MySqlRow, MySqlSslMode};
 use sqlx::{Column as _, Executor, Row, SqlSafeStr, Statement, TypeInfo, ValueRef};
 
@@ -452,7 +453,14 @@ impl Decoder {
             Self::Date => row
                 .try_get::<chrono::NaiveDate, _>(i)
                 .map(|d| d.and_hms_opt(0, 0, 0).map_or(Value::Null, |t| json!(super::naive_to_ms(t)))),
-            Self::Time => row.try_get::<chrono::NaiveTime, _>(i).map(|t| json!(t.to_string())),
+            // A TIME is also a duration, from -838:59:59 to 838:59:59. Read as a time of day only
+            // where it is one: that type drops the sign.
+            Self::Time => row.try_get::<MySqlTime, _>(i).and_then(|t| {
+                if t.sign() == MySqlTimeSign::Negative || t.hours() >= 24 {
+                    return Ok(json!(duration_text(&t)));
+                }
+                row.try_get::<chrono::NaiveTime, _>(i).map(|t| json!(t.to_string()))
+            }),
             Self::Json => row.try_get::<Value, _>(i),
             Self::Unsupported => return (Value::Null, false),
         };
@@ -462,6 +470,16 @@ impl Decoder {
 
 fn finite(f: f64) -> Value {
     serde_json::Number::from_f64(f).map_or(Value::Null, Value::Number)
+}
+
+/// A TIME that is no time of day, as MySQL writes it: `-01:30:00`, `100:00:00.500000`.
+fn duration_text(t: &MySqlTime) -> String {
+    let sign = if t.sign() == MySqlTimeSign::Negative { "-" } else { "" };
+    let whole = format!("{sign}{:02}:{:02}:{:02}", t.hours(), t.minutes(), t.seconds());
+    match t.microseconds() {
+        0 => whole,
+        us => format!("{whole}.{us:06}"),
+    }
 }
 
 /// A DECIMAL as the server wrote it, when it is a plain decimal (sign, digits, point).
@@ -486,6 +504,14 @@ mod tests {
     use crate::datasources::targets::TargetPolicy;
 
     const CLIENT_LOCAL_FILES: u32 = 0x80;
+
+    #[test]
+    fn times_beyond_a_day_are_written_as_durations() {
+        let time = |sign, h, m, s, us| duration_text(&MySqlTime::new(sign, h, m, s, us).unwrap());
+        assert_eq!(time(MySqlTimeSign::Negative, 1, 30, 0, 0), "-01:30:00");
+        assert_eq!(time(MySqlTimeSign::Positive, 838, 59, 59, 0), "838:59:59");
+        assert_eq!(time(MySqlTimeSign::Positive, 24, 0, 5, 250_000), "24:00:05.250000");
+    }
 
     #[test]
     fn auto_requires_tls_towards_public_addresses_only() {

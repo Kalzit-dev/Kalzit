@@ -48,6 +48,7 @@ use tokio::sync::Notify;
 use crate::app::AppState;
 use crate::db::{JobError, Schedule};
 use crate::locks::{MutexExt, RwLockExt};
+use crate::panic_log::caught;
 
 /// The NOTIFY channel; the payload is empty, the rows in `cluster_events` are what counts.
 pub const CHANNEL: &str = "kalzit_cluster";
@@ -787,7 +788,7 @@ fn spawn_heartbeat(state: AppState, postgres: bool) {
             if cluster.stopped.load(Ordering::SeqCst) || stopping.is_cancelled() {
                 return;
             }
-            if let Err(e) = heartbeat(&state, &cluster, postgres).await {
+            if let Some(Err(e)) = caught("heartbeat", heartbeat(&state, &cluster, postgres)).await {
                 tracing::debug!("writing the heartbeat: {e}");
             }
             if !postgres {
@@ -804,18 +805,18 @@ fn spawn_heartbeat(state: AppState, postgres: bool) {
                 }
                 continue;
             }
-            if let Err(e) = lead(&state, &cluster).await {
+            if let Some(Err(e)) = caught("leader lease", lead(&state, &cluster)).await {
                 tracing::warn!("renewing the leader lease: {e}");
             }
-            check_peers(&state, &cluster).await;
-            if cluster.is_leader()
-                && last_maintenance.is_none_or(|at| at.elapsed() >= MAINTENANCE_EVERY)
-                && leader_claim(&state, "cluster:maintain", MAINTENANCE_EVERY, MAINTENANCE_EVERY).await
-            {
+            caught("counting the other servers", check_peers(&state, &cluster)).await;
+            let due = cluster.is_leader() && last_maintenance.is_none_or(|at| at.elapsed() >= MAINTENANCE_EVERY);
+            let claim = leader_claim(&state, "cluster:maintain", MAINTENANCE_EVERY, MAINTENANCE_EVERY);
+            if due && caught("claiming the clean-up", claim).await == Some(true) {
                 last_maintenance = Some(Instant::now());
-                match maintain(&state).await {
-                    Ok(()) => leader_done(&state, "cluster:maintain").await,
-                    Err(e) => tracing::debug!("removing old cluster rows: {e}"),
+                match caught("removing old cluster rows", maintain(&state)).await {
+                    None => {}
+                    Some(Ok(())) => leader_done(&state, "cluster:maintain").await,
+                    Some(Err(e)) => tracing::debug!("removing old cluster rows: {e}"),
                 }
             }
         }
@@ -875,7 +876,12 @@ fn spawn_writer(state: AppState) {
                 if pending.is_empty() {
                     break;
                 }
-                if let Err(e) = write_events(&state.db, &cluster.id, &pending).await {
+                let failed = match caught("announcing", write_events(&state.db, &cluster.id, &pending)).await {
+                    Some(Ok(())) => None,
+                    Some(Err(e)) => Some(e.to_string()),
+                    None => Some("unexpected error".to_string()),
+                };
+                if let Some(e) = failed {
                     tracing::warn!("announcing {} change(s) to the other servers, trying again: {e}", pending.len());
                     cluster.requeue(pending);
                     tokio::select! {
@@ -908,120 +914,128 @@ fn spawn_listener(state: AppState) {
     let stopping = state.background.stopping();
     let background = state.background.clone();
     background.spawn(async move {
-        let cluster = state.cluster.clone();
-        let url = state.config.database_url();
-        let link = crate::db::PgLink::from_config(&state.config.database);
-        // Failed connects in a row (a connection that ended at once counts as one).
-        let mut failures: u32 = 0;
-        // Why the last connection ended, for the line once a new one works.
-        let mut ended: Option<String> = None;
-        loop {
-            // A pool of its own per connection: closed before the listener is dropped, a dead
-            // connection is let go instead of being tested on its way back ("on-release").
-            let pool = match crate::db::listen_pool(&url, link) {
-                Ok(pool) => pool,
-                Err(e) => {
-                    tracing::warn!("cannot listen for changes of the other servers ({e}); reading them every second");
-                    return;
-                }
-            };
-            let connected = async {
-                let mut listener = sqlx::postgres::PgListener::connect_with(&pool).await?;
-                listener.listen(CHANNEL).await?;
-                Ok::<_, sqlx::Error>(listener)
-            };
-            let listener = tokio::select! {
-                () = stopping.cancelled() => return,
-                listener = connected => listener,
-            };
-            match listener {
-                Ok(mut listener) => {
-                    // When the current connection opened (sqlx's own reconnects included).
-                    let mut since = Instant::now();
-                    match (failures >= LISTEN_WARN_AFTER, ended.take()) {
-                        (true, _) => {
-                            tracing::info!(
-                                "listening for changes of the other servers again after {failures} failed tries"
-                            )
-                        }
-                        (false, Some(why)) => tracing::info!(
-                            "the notification connection to the database was closed ({why}); connected again"
-                        ),
-                        (false, None) => {}
-                    }
-                    cluster.note_listener(&mut listener).await;
-                    cluster.listening.store(true, Ordering::SeqCst);
-                    // What happened while nobody listened.
-                    cluster.wake.notify_one();
-                    let error = loop {
-                        let note = tokio::select! {
-                            () = stopping.cancelled() => {
-                                close_now(&pool);
-                                return;
-                            }
-                            note = listener.try_recv() => note,
-                        };
-                        match note {
-                            Ok(Some(_)) => cluster.wake.notify_one(),
-                            // The driver found the connection closed (end of stream, broken pipe)
-                            // and has already connected and listened again. Closed again right
-                            // after that: handled as a failed try below, with its wait.
-                            Ok(None) => {
-                                if since.elapsed() < LISTEN_STABLE {
-                                    break sqlx::Error::Protocol(
-                                        "the connection was closed again right after it opened".into(),
-                                    );
-                                }
-                                since = Instant::now();
-                                tracing::info!(
-                                    "the notification connection to the database was closed; connected again"
-                                );
-                                cluster.note_listener(&mut listener).await;
-                                cluster.wake.notify_one();
-                            }
-                            Err(e) => break e,
-                        }
-                    };
-                    cluster.listening.store(false, Ordering::SeqCst);
-                    close_now(&pool);
-                    drop(listener);
-                    tracing::debug!("the notification connection to the database ended: {error}");
-                    // A connection that worked for a while is replaced at once; one that ends
-                    // right after it opened counts as a failed try, so this never spins.
-                    let again_now;
-                    (failures, again_now) = after_end(since.elapsed(), failures);
-                    if again_now {
-                        ended = Some(error.to_string());
-                        continue;
-                    }
-                    if failures >= LISTEN_WARN_AFTER {
-                        tracing::warn!(
-                            "the notification connection to the database ended right after it opened, {failures} \
-                             times in a row: {error}; reading changes every second meanwhile"
-                        );
-                    } else {
-                        ended = Some(error.to_string());
-                    }
-                }
-                Err(e) => {
-                    close_now(&pool);
-                    failures += 1;
-                    if failures >= LISTEN_WARN_AFTER {
-                        tracing::warn!(
-                            "listening for changes of the other servers failed {failures} times in a row: {e}; \
-                             reading them every second meanwhile"
-                        );
-                    } else {
-                        tracing::debug!("listening for changes of the other servers: {e}; trying again");
-                    }
-                }
-            }
+        // Ends by itself only when the server stops or cannot listen at all.
+        while caught("listening for changes", listen(&state)).await.is_none() {
+            state.cluster.listening.store(false, Ordering::SeqCst);
             tokio::select! {
                 () = stopping.cancelled() => return,
-                () = tokio::time::sleep(listen_backoff(failures)) => {}
+                () = tokio::time::sleep(listen_backoff(LISTEN_WARN_AFTER)) => {}
             }
         }
     });
+}
+
+async fn listen(state: &AppState) {
+    let stopping = state.background.stopping();
+    let cluster = state.cluster.clone();
+    let url = state.config.database_url();
+    let link = crate::db::PgLink::from_config(&state.config.database);
+    // Failed connects in a row (a connection that ended at once counts as one).
+    let mut failures: u32 = 0;
+    // Why the last connection ended, for the line once a new one works.
+    let mut ended: Option<String> = None;
+    loop {
+        // A pool of its own per connection: closed before the listener is dropped, a dead
+        // connection is let go instead of being tested on its way back ("on-release").
+        let pool = match crate::db::listen_pool(&url, link) {
+            Ok(pool) => pool,
+            Err(e) => {
+                tracing::warn!("cannot listen for changes of the other servers ({e}); reading them every second");
+                return;
+            }
+        };
+        let connected = async {
+            let mut listener = sqlx::postgres::PgListener::connect_with(&pool).await?;
+            listener.listen(CHANNEL).await?;
+            Ok::<_, sqlx::Error>(listener)
+        };
+        let listener = tokio::select! {
+            () = stopping.cancelled() => return,
+            listener = connected => listener,
+        };
+        match listener {
+            Ok(mut listener) => {
+                // When the current connection opened (sqlx's own reconnects included).
+                let mut since = Instant::now();
+                match (failures >= LISTEN_WARN_AFTER, ended.take()) {
+                    (true, _) => {
+                        tracing::info!("listening for changes of the other servers again after {failures} failed tries")
+                    }
+                    (false, Some(why)) => tracing::info!(
+                        "the notification connection to the database was closed ({why}); connected again"
+                    ),
+                    (false, None) => {}
+                }
+                cluster.note_listener(&mut listener).await;
+                cluster.listening.store(true, Ordering::SeqCst);
+                // What happened while nobody listened.
+                cluster.wake.notify_one();
+                let error = loop {
+                    let note = tokio::select! {
+                        () = stopping.cancelled() => {
+                            close_now(&pool);
+                            return;
+                        }
+                        note = listener.try_recv() => note,
+                    };
+                    match note {
+                        Ok(Some(_)) => cluster.wake.notify_one(),
+                        // The driver found the connection closed (end of stream, broken pipe)
+                        // and has already connected and listened again. Closed again right
+                        // after that: handled as a failed try below, with its wait.
+                        Ok(None) => {
+                            if since.elapsed() < LISTEN_STABLE {
+                                break sqlx::Error::Protocol(
+                                    "the connection was closed again right after it opened".into(),
+                                );
+                            }
+                            since = Instant::now();
+                            tracing::info!("the notification connection to the database was closed; connected again");
+                            cluster.note_listener(&mut listener).await;
+                            cluster.wake.notify_one();
+                        }
+                        Err(e) => break e,
+                    }
+                };
+                cluster.listening.store(false, Ordering::SeqCst);
+                close_now(&pool);
+                drop(listener);
+                tracing::debug!("the notification connection to the database ended: {error}");
+                // A connection that worked for a while is replaced at once; one that ends
+                // right after it opened counts as a failed try, so this never spins.
+                let again_now;
+                (failures, again_now) = after_end(since.elapsed(), failures);
+                if again_now {
+                    ended = Some(error.to_string());
+                    continue;
+                }
+                if failures >= LISTEN_WARN_AFTER {
+                    tracing::warn!(
+                        "the notification connection to the database ended right after it opened, {failures} \
+                         times in a row: {error}; reading changes every second meanwhile"
+                    );
+                } else {
+                    ended = Some(error.to_string());
+                }
+            }
+            Err(e) => {
+                close_now(&pool);
+                failures += 1;
+                if failures >= LISTEN_WARN_AFTER {
+                    tracing::warn!(
+                        "listening for changes of the other servers failed {failures} times in a row: {e}; \
+                         reading them every second meanwhile"
+                    );
+                } else {
+                    tracing::debug!("listening for changes of the other servers: {e}; trying again");
+                }
+            }
+        }
+        tokio::select! {
+            () = stopping.cancelled() => return,
+            () = tokio::time::sleep(listen_backoff(failures)) => {}
+        }
+    }
 }
 
 /// Marks the listener's pool closed, so the connection it holds is let go when the listener is
@@ -1071,7 +1085,7 @@ fn spawn_reader(state: AppState, since_ms: i64) {
         let cluster = state.cluster.clone();
         let mut reader = Reader { since: since_ms - LOOKBACK_MS, seen: HashMap::new(), last_read: Instant::now() };
         loop {
-            if let Err(e) = reader.read(&state, &cluster).await {
+            if let Some(Err(e)) = caught("changes of the other servers", reader.read(&state, &cluster)).await {
                 tracing::debug!("reading the changes of the other servers: {e}");
             }
             let poll =
@@ -1149,9 +1163,14 @@ fn spawn_reconciler(state: AppState) {
                 () = stopping.cancelled() => return,
                 () = tokio::time::sleep(cluster.options().poll) => {}
             }
-            match reconciler.compare(&state).await {
-                Ok(()) => reconciler.failures = 0,
-                Err(e) => {
+            match caught("comparing the shared state", reconciler.compare(&state)).await {
+                Some(Ok(())) => reconciler.failures = 0,
+                // What it had taken by then is not known: everything kept goes, and the next
+                // comparison starts afresh.
+                None => {
+                    caught("dropping everything kept", flush(&state)).await;
+                }
+                Some(Err(e)) => {
                     reconciler.failures += 1;
                     if reconciler.failures >= COMPARE_FAILURES_WARN {
                         tracing::warn!(
@@ -1340,9 +1359,10 @@ pub fn request_plugin_sync(state: &AppState) {
     background.spawn(async move {
         let sync = &state.cluster.plugin_sync;
         while sync.again.swap(false, Ordering::SeqCst) {
-            let complete = match state.plugins.sync(&state).await {
-                Ok(complete) => complete,
-                Err(e) => {
+            let complete = match caught("plugin sync", state.plugins.sync(&state)).await {
+                Some(Ok(complete)) => complete,
+                None => false,
+                Some(Err(e)) => {
                     tracing::warn!("taking over the plugin changes of the other servers: {}", e.message);
                     false
                 }

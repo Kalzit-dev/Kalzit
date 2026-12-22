@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GraphSet } from "../api/generated/shapes";
 import { loadArea, translate } from "../i18n/i18n";
 import { pickOption } from "../test/select";
@@ -42,10 +42,10 @@ const GRAPH: GraphSet = {
 const INPUTS: NamedInput[] = [{ name: "A", graph: GRAPH }];
 
 // The algorithm steps' words and forms come with their deferred area, as on the page.
-beforeAll(async () => {
-  await loadArea("graphSteps");
-  graphWords.current = (await import("./graphCatalog")).GRAPH_WORDS;
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await loadArea("graphSteps");
+graphWords.current = (await import("./graphCatalog")).GRAPH_WORDS;
 const en = (key: string, params?: Record<string, string>) => translate("en", key as never, params);
 const de = (key: string, params?: Record<string, string>) => translate("de", key as never, params);
 

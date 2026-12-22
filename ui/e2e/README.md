@@ -97,13 +97,19 @@ tests in `support/glitch-rules.test.ts`):
 | `stray-close`      | A "Close" below a dialog's or pane's title row: the X belongs in the title, footers hold real actions (owner decision of 2026-12-04).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `controls-wrap`    | At 768 px and wider: two to four buttons of a group broken over lines, or a short button label on two lines.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+`table-actions.spec.ts` checks `action-cut` on the tables with row actions at the widths of common
+screens (1280, 1366, 1440, 1600 and 1920 px) in English and German. The filled lists must also fit
+without scrolling sideways, and no text may run out of its cell.
+
 `glitch-edges.spec.ts` (`@smoke`, no server) measures `edge-misaligned` on small fixed pages: a
 hovered button whose label starts 8 px right of the text, and a framed part 8 px inside it, still
 report; a hovered fill past the text and a logo's tile on the text's edge do not.
 
 `glitch-rules.spec.ts` runs them on every page of the sweep's list and on the opened states of
 `support/glitch-states.ts` (the dashboard Add pane, the graph canvas and its "Most important
-nodes" pane, the command palette), at 360, 390, 900, 1280, 1500 and 2560 px, light and dark; 360
+nodes" pane, the command palette, and lists that are empty on a fresh server, filled by
+`support/filled-lists.ts`: sign-in providers, AI providers, data sources with the side panel open;
+these from 768 px), at 360, 390, 900, 1280, 1500 and 2560 px, light and dark; 360
 and 390 px in a test of their own per page and state, in the phone context described above. On each
 page it also opens the menus, pickers, popovers and disclosures of the main area (on Start those
 of the shell too), up to six, one by one at 360 and 1280 px, and checks each in both themes. The
