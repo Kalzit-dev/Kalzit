@@ -1,27 +1,13 @@
 {
   "analysis/ExportDialog.tsx": {
-    "button": 2,
     "input": 2
   },
   "analysis/StepCatalog.tsx": {
-    "button": 5,
     "input": 1,
     "role=listbox": 1
   },
-  "analysis/stepFields.tsx": {
-    "input": 2
-  },
   "analysis/StepsEditor.tsx": {
-    "button": 11,
-    "input": 1,
-    "textarea": 1
-  },
-  "analysis/TableStepForms.tsx": {
-    "button": 6,
-    "input": 1
-  },
-  "analysis/TraceStepForm.tsx": {
-    "input": 2
+    "button": 1
   },
   "auth/AccessLayout.tsx": {
     "button": 1

@@ -1,7 +1,8 @@
-import { useId } from "react";
 import type { Field } from "../api/generated/shapes";
 import { Checkbox } from "../components/Checkbox";
+import { Field as FormField, FieldLabel, Input } from "../components/Field";
 import { Select } from "../components/Select";
+import { TextField } from "../components/TextField";
 import "../features/dashboards/ui/shared.css";
 import "./analysis.css";
 
@@ -24,20 +25,7 @@ export function Text({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-      />
-    </div>
-  );
+  return <TextField label={label} value={value} onValueChange={onChange} />;
 }
 
 export function NumberField({
@@ -59,33 +47,21 @@ export function NumberField({
   /** Takes fractions (a damping, a tolerance), not only whole numbers. */
   decimals?: boolean;
 }) {
-  const id = useId();
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <FormField label={label} hint={hint}>
+      <Input
         type="number"
         min={min}
         max={max}
         step={decimals ? "any" : undefined}
         value={value}
-        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
         onChange={(event) => {
           const raw = Number(event.currentTarget.value);
           const n = decimals ? raw : Math.round(raw);
           if (Number.isFinite(n)) onChange(Math.min(Math.max(n, min), max));
         }}
       />
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
+    </FormField>
   );
 }
 
@@ -102,22 +78,18 @@ export function Choice({
   onChange: (value: string) => void;
   hidden?: boolean;
 }) {
-  const id = useId();
   if (hidden) return null;
   const list = options.some(([v]) => v === value) ? options : [[value, value] as const, ...options];
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Select id={id} value={value} onChange={(next) => onChange(next)}>
+    <FormField label={label}>
+      <Select value={value} onChange={(next) => onChange(next)}>
         {list.map(([v, text]) => (
           <option key={v} value={v}>
             {text}
           </option>
         ))}
       </Select>
-    </div>
+    </FormField>
   );
 }
 
@@ -161,7 +133,7 @@ export function Checks({
 }) {
   return (
     <fieldset className="step__checks step__wide">
-      <legend className="field__label">{legend}</legend>
+      <FieldLabel>{legend}</FieldLabel>
       {options.map(([v, text]) => (
         <Checkbox
           key={v}
