@@ -1451,9 +1451,20 @@
     font-size: var(--font-size-xs);
   }
 
-  /* A status line that does not fit its column wraps under the label instead of spilling. */
+  /*
+   * A status line that does not fit its column narrows its sparkline first, so the time stays
+   * beside its line; only a column too narrow for even a short line wraps the time under it.
+   */
   .ds-table .ds-cell__line {
     flex-wrap: wrap;
+  }
+
+  /* A badge longer than its column (a plugin's publisher) is cut there, whole in its title. */
+  .ds-table__tags > .ds-tag {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* The columns of the board need room: a narrow window scrolls the table, not the page. */
@@ -1505,6 +1516,12 @@
     flex: none;
     width: var(--size-sparkline-width);
     height: var(--size-sparkline-height);
+  }
+
+  /* In the table's status line (above): the sparkline narrows first. */
+  .ds-table .ds-sparkline {
+    flex: 0 1 var(--size-sparkline-width);
+    min-width: var(--space-8);
   }
 
   .ds-sparkline polyline {

@@ -102,6 +102,16 @@
     cursor: not-allowed;
   }
 
+  /*
+   * Disabled also takes the quiet hairline, so in every theme (a dark one too, where the sunken
+   * fill alone is close to a field's) it does not read as a field to type in. A read-only field
+   * keeps its frame: it holds a value to select and copy.
+   */
+  .input:disabled,
+  .select:disabled {
+    border-color: var(--border);
+  }
+
   .input[readonly] {
     cursor: text;
   }

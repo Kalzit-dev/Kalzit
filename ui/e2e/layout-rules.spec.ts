@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { fixGuardClock } from "./support/guard-clock";
-import { guardVerdict, signInGuard } from "./support/guard-pages";
+import { guardVerdict, quietNetwork, signInGuard } from "./support/guard-pages";
 import { readGuardSeed } from "./support/guard-server";
 import { t } from "./support/i18n";
 import {
@@ -111,7 +111,7 @@ test.beforeEach(async ({ context }) => {
 
 /** Measures the page once it holds still: lazy parts and fonts in, nothing moving. */
 async function settledMeasure(page: Page): Promise<Measured[]> {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await quietNetwork(page);
   let last = "";
   for (let attempt = 0; attempt < SETTLE_TRIES; attempt += 1) {
     await page.evaluate(async () => {

@@ -30,6 +30,25 @@ const UNMEASURED_ROWS = 200;
 const OVERVIEW_ROWS = 12;
 /** Spans the overview draws; more would only repeat pixels. */
 const OVERVIEW_SPANS = 2000;
+/** The overview's drawing height (its viewBox) and the inset above and below its rows. */
+const OVERVIEW_HEIGHT = OVERVIEW_ROWS * 3 + 4;
+const OVERVIEW_INSET = 2;
+/** The tallest row of a shallow trace, so a trace of one or two levels does not draw blocks. */
+const OVERVIEW_PITCH_MAX = 8;
+
+/**
+ * Where the spans of one level go in the overview: the levels the trace has share the strip's
+ * whole height (up to OVERVIEW_ROWS, deeper spans in the last), each bar two thirds of its row,
+ * the rows of a shallow trace centred. So a trace four levels deep fills the strip instead of
+ * its top quarter.
+ */
+export function overviewLane(depth: number, levels: number): { y: number; height: number } {
+  const count = Math.min(Math.max(levels, 1), OVERVIEW_ROWS);
+  const room = OVERVIEW_HEIGHT - 2 * OVERVIEW_INSET;
+  const pitch = Math.min(room / count, OVERVIEW_PITCH_MAX);
+  const top = (OVERVIEW_HEIGHT - pitch * count) / 2;
+  return { y: top + Math.min(depth, count - 1) * pitch, height: (pitch * 2) / 3 };
+}
 
 function rowHeight(): number {
   const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -283,27 +302,30 @@ export function Waterfall({
           ))}
         </div>
         <span className="trace__spacer" />
-        {zoom.from > 0 || zoom.to < 1 ? (
-          <Button variant="ghost" size="small" onClick={() => setZoom({ from: 0, to: 1 })}>
-            {t("traces.zoomOut")}
+        {/* One group that wraps as a whole, so "Collapse all" never ends up alone on a line. */}
+        <div className="trace__bar-end">
+          {zoom.from > 0 || zoom.to < 1 ? (
+            <Button variant="ghost" size="small" onClick={() => setZoom({ from: 0, to: 1 })}>
+              {t("traces.zoomOut")}
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="small"
+            disabled={closed.size === 0}
+            onClick={() => setClosed(new Set())}
+          >
+            {t("traces.expand")}
           </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="small"
-          disabled={closed.size === 0}
-          onClick={() => setClosed(new Set())}
-        >
-          {t("traces.expand")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="small"
-          disabled={parents.length === 0 || closed.size === parents.length}
-          onClick={() => setClosed(new Set(parents.map((row) => row.span.spanId)))}
-        >
-          {t("traces.collapse")}
-        </Button>
+          <Button
+            variant="ghost"
+            size="small"
+            disabled={parents.length === 0 || closed.size === parents.length}
+            onClick={() => setClosed(new Set(parents.map((row) => row.span.spanId)))}
+          >
+            {t("traces.collapse")}
+          </Button>
+        </div>
       </div>
       <div className="trace-body">
         <div className="trace-main">
@@ -493,6 +515,7 @@ function Overview({
   const from = Math.min(shown.from, shown.to);
   const to = Math.max(shown.from, shown.to);
   const lines = rows.length > OVERVIEW_SPANS ? rows.slice(0, OVERVIEW_SPANS) : rows;
+  const levels = lines.reduce((most, row) => Math.max(most, row.depth + 1), 1);
   const whole = from === 0 && to === 1;
   return (
     <div
@@ -518,7 +541,7 @@ function Overview({
       <svg
         className="trace-overview__plot"
         aria-hidden="true"
-        viewBox={`0 0 1000 ${OVERVIEW_ROWS * 3 + 4}`}
+        viewBox={`0 0 1000 ${OVERVIEW_HEIGHT}`}
         preserveAspectRatio="none"
       >
         {whole ? null : (
@@ -527,23 +550,26 @@ function Overview({
             x={from * 1000}
             y="0"
             width={(to - from) * 1000}
-            height={OVERVIEW_ROWS * 3 + 4}
+            height={OVERVIEW_HEIGHT}
           />
         )}
-        {lines.map(({ span, depth }) => (
-          <rect
-            key={span.spanId}
-            className={
-              span.status === "error"
-                ? "trace-overview__span trace-overview__span--error"
-                : "trace-overview__span"
-            }
-            x={((span.start - trace.start) / total) * 1000}
-            y={2 + Math.min(depth, OVERVIEW_ROWS - 1) * 3}
-            width={Math.max((span.duration / total) * 1000, 2)}
-            height="2"
-          />
-        ))}
+        {lines.map(({ span, depth }) => {
+          const lane = overviewLane(depth, levels);
+          return (
+            <rect
+              key={span.spanId}
+              className={
+                span.status === "error"
+                  ? "trace-overview__span trace-overview__span--error"
+                  : "trace-overview__span"
+              }
+              x={((span.start - trace.start) / total) * 1000}
+              y={lane.y}
+              width={Math.max((span.duration / total) * 1000, 2)}
+              height={lane.height}
+            />
+          );
+        })}
       </svg>
     </div>
   );

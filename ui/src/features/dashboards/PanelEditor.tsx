@@ -1202,7 +1202,10 @@ export function PanelEditor({
         </button>
         <h1 className="panel-editor__title" id={titleId} ref={headingRef} tabIndex={-1}>
           <span className="panel-editor__label">{editorTitle}</span>
-          <PanelName name={look.title === "" ? t("dashboards.panel.untitled") : look.title} />
+          {/* A new panel without a title is named by "New panel" alone. */}
+          {isNew && look.title === "" ? null : (
+            <PanelName name={look.title === "" ? t("dashboards.panel.untitled") : look.title} />
+          )}
         </h1>
         {/* The time range and the editor's actions at the end of the one row (PanelEditor board);
             where the row is too narrow they move below the heading together. */}

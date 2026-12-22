@@ -573,19 +573,21 @@ through the API with a token or, in GitHub Actions, with OIDC.
    Its catalog address on GitHub Pages keeps working and gets a redirect notice in its README.
 2. **Catalog key first** (owner to-do today): create the root delegation and the online catalog
    and review keys (D4) instead of a single catalog key, so the first index the platform signs is
-   already in the new chain. Kalzit 0.9 (first M9 release) learns delegations, format 2, release
+   already in the new chain. The first M9 release learns delegations, format 2, release
    files, countersignatures and severities.
 3. **Import**: the platform reads `plugins/*/plugin.toml`, `publishers/`, `revocations.toml` and
    the published catalog; every existing plugin and version is created with its history, marked
    "aus dem Git-Register übernommen", and the publishers get an invitation to claim their
    namespace by GitHub sign-in (their GitHub account is the one that owns `source`).
 4. **Countersign the existing versions** in one signing run after a review pass by the owner, so
-   they install without the manual key step in Kalzit 0.9.
-5. **Switch**: Kalzit 0.9's catalog suggestion points at `plugins.kalzit.dev`; the GitHub Pages
+   they install without the manual key step in the first M9 release.
+5. **Switch**: the first M9 release's catalog suggestion points at `plugins.kalzit.dev`; the GitHub Pages
    catalog keeps being signed for one year for older Kalzit versions, then ends with a final index
    that says where to go.
 6. **Pull requests become optional**: authors may keep submitting by pull request in the first
    phase; the registry then becomes the ledger only (section 8.1), written by the platform.
+
+Stand 22.12.2026: the first M9 release was planned as 0.9; 0.9 is now for bugs and speed, so it comes later.
 
 ## 14. Phases inside M9
 
@@ -593,8 +595,8 @@ Each phase ends with something usable; the boards are approved before UI work.
 
 | Phase | Content | Done when |
 |---|---|---|
-| 9.0 Groundwork | Owner decisions on this page; SDK license change (D7); root delegation and online keys; `kalzit-plugin-api`: catalog format 2, delegation statements, release files, countersignatures, severities; Kalzit 0.9 reads them (with tests against recorded files). | Kalzit installs a countersigned plugin from a file without a manual key. |
-| 9.1 Read-only platform | Service skeleton, PostgreSQL, object storage, import of the registry, plugin, version and publisher pages, search with filters, file downloads with counts, the Kalzit API, catalog format 1 and 2 published from the platform. Website links over. | Kalzit 0.9 uses `plugins.kalzit.dev` end to end; pages pass the UI test kit at all widths. |
+| 9.0 Groundwork | Owner decisions on this page; SDK license change (D7); root delegation and online keys; `kalzit-plugin-api`: catalog format 2, delegation statements, release files, countersignatures, severities; the first M9 release reads them (with tests against recorded files). | Kalzit installs a countersigned plugin from a file without a manual key. |
+| 9.1 Read-only platform | Service skeleton, PostgreSQL, object storage, import of the registry, plugin, version and publisher pages, search with filters, file downloads with counts, the Kalzit API, catalog format 1 and 2 published from the platform. Website links over. | The first M9 release uses `plugins.kalzit.dev` end to end; pages pass the UI test kit at all widths. |
 | 9.2 Authors | GitHub sign-in, namespaces (GitHub and DNS proof), organizations, publisher keys, upload in the browser and by token, trusted publishing (OIDC), attestation checks, drafts, texts and screenshots, `kalzit-plugin publish`. | An outside author publishes a new plugin without a pull request (to the queue). |
 | 9.3 Review and moderation | Scanners and start checks (Linux, Windows), review queue with diffs, ledger commits, signing runs from the queue, reports, revocations with severity, kill switch in Kalzit, policies and notice form. | A version goes from upload to Kalzit with every check, and a test revocation stops a test plugin. |
 | 9.4 Polish and launch | Catalog file import and release files in Kalzit's UI, follow mails, transparency page, `@kalzit/ui` published, documentation for authors, two security reviews of the platform, load test of downloads. | Release of the M9 Kalzit version with the platform live. |

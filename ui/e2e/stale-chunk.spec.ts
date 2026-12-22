@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { quietNetwork } from "./support/guard-pages";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
@@ -120,7 +121,7 @@ for (const one of CASES) {
     await page.goto(one.from);
     const heading = page.locator("#settings-section-title");
     await expect(heading).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await quietNetwork(page);
     const before = ((await heading.textContent()) ?? "").trim();
 
     // The release swap: what this document loaded stays, the rest is gone, until a new document
