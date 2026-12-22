@@ -1,4 +1,7 @@
 import { type KeyboardEvent, useId, useState } from "react";
+import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
@@ -6,7 +9,7 @@ import { tabForKey } from "../../lib/tabKeys";
 import type { Dashboard } from "./api";
 import { type Change, diffModels, type JsonSection, jsonSections, type PanelPart } from "./diff";
 import type { DashboardModel } from "./model";
-import { Dialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import "./dashboards.css";
 import { Checkbox } from "../../components/Checkbox";
 
@@ -87,31 +90,27 @@ export function SaveDialog({
       title={t("dashboards.save.title")}
       onClose={onClose}
       size="large"
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
           {onSaveCopy === undefined ? null : (
-            <button type="button" className="button button--secondary" onClick={onSaveCopy}>
-              {t("dashboards.save.copy")}
-            </button>
+            <Button onClick={onSaveCopy}>{t("dashboards.save.copy")}</Button>
           )}
-          <button
+          <Button
+            variant="primary"
             type="submit"
             form={formId}
-            className="button button--primary"
             disabled={busy || nothing}
             aria-disabled={busy || nothing}
           >
             {busy ? t("dashboards.save.saving") : t("dashboards.save.submit")}
-          </button>
+          </Button>
         </>
       }
     >
-      <p className="field__hint">
+      <FieldHint>
         {t("dashboards.save.version", { title: draft.title, from: version, to: version + 1 })}
-      </p>
+      </FieldHint>
       {changes.length === 0 ? null : (
         <div className="save-changes">
           <div
@@ -199,9 +198,9 @@ export function SaveDialog({
           />
         ) : null}
         {rangeChanged || valuesChanged ? (
-          <p className="field__hint">
+          <FieldHint>
             {changed ? t("dashboards.save.keepHint") : t("dashboards.save.keepNeeded")}
-          </p>
+          </FieldHint>
         ) : null}
       </form>
     </Dialog>
@@ -327,7 +326,7 @@ function ChangeList({ title, changes }: { title: string; changes: Change[] }) {
         {title}
       </h3>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("dashboards.diff.none")}</p>
+        <FieldHint>{t("dashboards.diff.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change, index) => (
@@ -373,32 +372,18 @@ export function ConflictDialog({
       title={t("dashboards.conflict.title")}
       onClose={onClose}
       size="large"
-      actions={
+      footer={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={onClose}
-            data-autofocus
-          >
+          <Button onClick={onClose} data-autofocus>
             {t("dashboards.conflict.keepEditing")}
-          </button>
-          <button type="button" className="button button--secondary" onClick={onTakeTheirs}>
-            {t("dashboards.conflict.takeTheirs")}
-          </button>
+          </Button>
+          <Button onClick={onTakeTheirs}>{t("dashboards.conflict.takeTheirs")}</Button>
           {onSaveCopy === undefined ? null : (
-            <button type="button" className="button button--secondary" onClick={onSaveCopy}>
-              {t("dashboards.conflict.saveCopy")}
-            </button>
+            <Button onClick={onSaveCopy}>{t("dashboards.conflict.saveCopy")}</Button>
           )}
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={onOverwrite}
-            disabled={busy}
-          >
+          <Button variant="primary" onClick={onOverwrite} disabled={busy}>
             {t("dashboards.conflict.overwrite")}
-          </button>
+          </Button>
         </>
       }
     >

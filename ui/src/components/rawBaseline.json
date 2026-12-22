@@ -209,9 +209,6 @@
     "button": 2,
     "textarea": 1
   },
-  "features/dashboards/accessIntegration.tsx": {
-    "button": 1
-  },
   "features/dashboards/AddPopover.tsx": {
     "button": 3,
     "role=dialog": 1
@@ -242,15 +239,12 @@
     "button": 11
   },
   "features/dashboards/DashboardsPage.tsx": {
-    "button": 13
+    "button": 4
   },
   "features/dashboards/DashboardToolbar.tsx": {
     "button": 7
   },
   "features/dashboards/FolderTree.tsx": {
-    "button": 1
-  },
-  "features/dashboards/LibraryPanelsPage.tsx": {
     "button": 1
   },
   "features/dashboards/PanelCard.tsx": {
@@ -281,12 +275,6 @@
     "role=menu": 1,
     "role=listbox": 1
   },
-  "features/dashboards/PlaylistPlayer.tsx": {
-    "button": 4
-  },
-  "features/dashboards/PlaylistsPage.tsx": {
-    "button": 9
-  },
   "features/dashboards/QueryOptions.tsx": {
     "button": 1
   },
@@ -296,13 +284,12 @@
     "role=dialog": 1
   },
   "features/dashboards/SaveDialogs.tsx": {
-    "button": 8
+    "button": 1
   },
   "features/dashboards/SettingsParts.tsx": {
     "button": 4
   },
   "features/dashboards/TeamDialogs.tsx": {
-    "button": 4,
     "input": 1
   },
   "features/dashboards/TimeRangePicker.tsx": {
@@ -312,9 +299,6 @@
     "button": 14,
     "input": 2,
     "textarea": 1
-  },
-  "features/dashboards/TrashPage.tsx": {
-    "button": 3
   },
   "features/dashboards/VariableDependencies.tsx": {
     "button": 2
@@ -326,9 +310,6 @@
   },
   "features/dashboards/Variables.tsx": {
     "input": 1
-  },
-  "features/dashboards/VersionsPage.tsx": {
-    "button": 3
   },
   "features/datasources/DataSourceDrawer.tsx": {
     "button": 4

@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { buttonClass } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
-import { Input } from "../../components/Field";
+import { FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -20,7 +21,7 @@ import {
   LIBRARY_PANELS_KEY,
   type LibraryPanel,
 } from "./featuresApi";
-import { ConfirmDialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 import "./dashboards.css";
 import "./dashboardTools.css";
@@ -124,25 +125,25 @@ function LibraryList({ orgId }: { orgId: string }) {
           <li key={panel.id} className="tool-card">
             <div className="tool-card__main">
               <h2 className="tool-card__title">{panel.name}</h2>
-              <p className="field__hint">
+              <FieldHint>
                 {t("libraryPanels.where", { folder: folderName(panel.folderId) })}
                 {" · "}
                 {t("libraryPanels.uses", { count: panel.uses })}
-              </p>
+              </FieldHint>
               <Uses orgId={orgId} panel={panel} />
             </div>
             {panel.access.delete ? (
               <div className="tool-card__actions">
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                <Button
+                  variant="ghost"
+                  size="small"
                   disabled={panel.uses > 0}
                   title={panel.uses > 0 ? t("libraryPanels.inUse") : undefined}
                   onClick={() => setDeleting(panel)}
                   aria-label={t("libraryPanels.deleteNamed", { name: panel.name })}
                 >
                   {t("libraryPanels.delete")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </li>
