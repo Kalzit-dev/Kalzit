@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
+import { Button } from "../../components/Button";
+import { Field, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
@@ -125,9 +127,8 @@ export function PanelInspector({
           </p>
         </div>
       </div>
-      <button
-        type="button"
-        className="button button--secondary inspector__open"
+      <Button
+        className="inspector__open"
         {...shortcutProps("panel.edit")}
         onClick={actions.onEdit}
       >
@@ -136,7 +137,7 @@ export function PanelInspector({
         <span aria-hidden="true">
           <Kbd>E</Kbd>
         </span>
-      </button>
+      </Button>
 
       <InspectorSection title={t("dashboardTools.inspector.general")} open>
         <TextField
@@ -145,13 +146,9 @@ export function PanelInspector({
           onValueChange={(text) => actions.onChange((p) => ({ ...p, title: text }))}
           autoComplete="off"
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-description`}>
-            {t("dashboardTools.inspector.description")}
-          </label>
-          <textarea
-            id={`${id}-description`}
-            className="input inspector__textarea"
+        <Field label={t("dashboardTools.inspector.description")} id={`${id}-description`}>
+          <Textarea
+            className="inspector__textarea"
             rows={3}
             maxLength={MAX_DESCRIPTION_CHARS}
             value={panel.description ?? ""}
@@ -161,7 +158,7 @@ export function PanelInspector({
               set("description", text.trim() === "" ? undefined : text);
             }}
           />
-        </div>
+        </Field>
         {linked ? null : (
           <PanelExtras
             panel={panel}
@@ -253,7 +250,7 @@ export function PanelInspector({
 
       <InspectorSection title={t("dashboardTools.inspector.display")} open>
         {linked ? (
-          <p className="field__hint">{t("dashboardTools.inspector.linkedDisplay")}</p>
+          <FieldHint>{t("dashboardTools.inspector.linkedDisplay")}</FieldHint>
         ) : (
           <fieldset className="inspector__row inspector__row--stack">
             <legend className="inspector__label">
@@ -306,7 +303,7 @@ export function PanelInspector({
         title={t("dashboardTools.inspector.library")}
         summary={linked ? libraryName : t("dashboardTools.inspector.notLinked")}
       >
-        <p className="field__hint">{t("dashboardTools.inspector.libraryHint")}</p>
+        <FieldHint>{t("dashboardTools.inspector.libraryHint")}</FieldHint>
         <PanelExtras
           panel={panel}
           parts={["library"]}
@@ -419,9 +416,7 @@ function TimeOverride({
             rows={rows}
             variables={variables}
           />
-          <p className="field__hint" id={hintId}>
-            {t("dashboardTools.inspector.timeOverrideHint")}
-          </p>
+          <FieldHint id={hintId}>{t("dashboardTools.inspector.timeOverrideHint")}</FieldHint>
         </div>
       ) : null}
     </>
@@ -531,9 +526,9 @@ function NumberRow({
             <Icon name="minus" />
           </button>
         ) : null}
-        <input
+        <Input
           id={id}
-          className="input inspector__input"
+          className="inspector__input"
           type="number"
           inputMode="numeric"
           min={min}

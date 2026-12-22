@@ -95,6 +95,23 @@ function Counted() {
 }
 
 describe("Tabs", () => {
+  it("points each tab at its own panel and takes a class for its place", () => {
+    render(
+      <Tabs
+        label="Parts"
+        idBase="parts"
+        tabs={TABS}
+        value="one"
+        onChange={() => undefined}
+        className="placed"
+        panelIdOf={(key) => `parts-${key}`}
+      />,
+    );
+    expect(screen.getByRole("tablist", { name: "Parts" })).toHaveClass("tabs", "placed");
+    expect(screen.getByRole("tab", { name: "One" })).toHaveAttribute("aria-controls", "parts-one");
+    expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("aria-controls", "parts-two");
+  });
+
   it("names the tab set and marks the chosen tab, tied to its panel", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Parts" })).toBeTruthy();

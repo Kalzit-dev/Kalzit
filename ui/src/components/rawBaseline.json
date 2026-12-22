@@ -257,17 +257,10 @@
     "button": 7
   },
   "features/dashboards/PanelEditor.tsx": {
-    "button": 17,
-    "input": 2,
-    "textarea": 1
-  },
-  "features/dashboards/PanelExtras.tsx": {
-    "button": 4
+    "button": 2
   },
   "features/dashboards/PanelInspector.tsx": {
-    "button": 9,
-    "input": 1,
-    "textarea": 1
+    "button": 8
   },
   "features/dashboards/PanelMenu.tsx": {
     "button": 1,
