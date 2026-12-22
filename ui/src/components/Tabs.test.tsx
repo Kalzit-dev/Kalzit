@@ -108,8 +108,8 @@ describe("Tabs", () => {
       />,
     );
     expect(screen.getByRole("tablist", { name: "Parts" }).className).toBe("tabs placed");
-    expect(screen.getByRole("tab", { name: "One" }).getAttribute("aria-controls")).toBe("parts-one");
-    expect(screen.getByRole("tab", { name: "Two" }).getAttribute("aria-controls")).toBe("parts-two");
+    const panels = screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-controls"));
+    expect(panels).toEqual(["parts-one", "parts-two", "parts-three"]);
   });
 
   it("names the tab set and marks the chosen tab, tied to its panel", () => {
