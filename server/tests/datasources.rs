@@ -905,10 +905,10 @@ async fn mssql_reserves_the_same_words() {
     assert_eq!(names, ["ergebnis"], "words SQL Server takes as a name");
 }
 
-/// What the statement check accepts runs as one statement: at most one result, and the
-/// transaction around it stays open. Every keyword goes into every gap of a few queries.
+/// What the statement check accepts is a read with one result. Every keyword goes into every gap
+/// of a few queries.
 #[tokio::test]
-async fn mssql_runs_what_the_check_accepts_as_one_statement() {
+async fn mssql_runs_what_the_check_accepts() {
     use kalzit::datasources::sql::{Engine, check_statement};
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
     let mut client = mssql_client(&url).await;

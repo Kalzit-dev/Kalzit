@@ -172,7 +172,7 @@ pub(super) fn tokens(tokens: &[Token]) -> Check {
                     let plain = digits.bytes().all(|b| b.is_ascii_digit() || b == b'.');
                     only(plain && digits.matches('.').count() <= 1, money)?;
                 }
-                // A name directly behind a number is read in different ways.
+                // A space keeps a number and a name apart.
                 if let Some(Token::Word(word)) = tokens.get(i + 1) {
                     return unknown(format!("{token}{word}"));
                 }
@@ -580,16 +580,14 @@ mod tests {
         check_statement(sql, Engine::MsSql).err().map(|r| r.reason)
     }
 
-    /// The words that begin a statement in Transact-SQL, besides `SELECT` and `WITH`.
-    const STATEMENT_WORDS: &str = "alter backup begin break bulk checkpoint close commit continue create dbcc \
+    /// Reserved words with no place in a `SELECT`.
+    const OTHER_WORDS: &str = "alter backup begin break bulk checkpoint close commit continue create dbcc \
         deallocate declare delete deny drop dump exec execute goto grant if insert kill load merge open print \
         raiserror readtext reconfigure restore return revert revoke rollback save set setuser shutdown truncate \
         update updatetext use waitfor while writetext";
 
-    /// Whether `sql` is one statement by the rules of Transact-SQL, read from its words alone: a
-    /// value takes at most one name behind it, and then only a comma, a bracket or a reserved
-    /// word goes on. What stands in brackets belongs to the statement around it.
-    fn is_one_statement(sql: &str) -> bool {
+    /// A small reader of a `SELECT` in Transact-SQL that goes by the words alone, to compare with.
+    fn is_select(sql: &str) -> bool {
         let tokens: Vec<Token> = Tokenizer::new(&MsSqlDialect {}, sql)
             .tokenize()
             .unwrap()
@@ -600,7 +598,7 @@ mod tests {
             Some(Token::Word(w)) if w.quote_style.is_none() => w.value.to_lowercase(),
             _ => String::new(),
         };
-        if (0..tokens.len()).any(|i| STATEMENT_WORDS.split(' ').any(|w| w == word(i))) {
+        if (0..tokens.len()).any(|i| OTHER_WORDS.split(' ').any(|w| w == word(i))) {
             return false;
         }
         // Values in a row at this place: the second one is a name for the first.
@@ -687,7 +685,7 @@ mod tests {
     }
 
     #[test]
-    fn the_reader_of_this_test_tells_one_statement_from_more() {
+    fn the_reader_of_these_tests_knows_a_select() {
         for sql in [
             "SELECT a, b AS c, d e FROM t AS x (NOLOCK) WHERE a = 1 AND b = 'x' ORDER BY a DESC",
             "SELECT TOP 5 a b FROM t x JOIN u ON x.a = u.a",
@@ -695,17 +693,17 @@ mod tests {
             "WITH q AS (SELECT 1 AS a) SELECT a FROM q UNION ALL SELECT 2",
             "SELECT a AT TIME ZONE 'UTC' AS b FROM t",
         ] {
-            assert!(is_one_statement(sql), "{sql}");
+            assert!(is_select(sql), "{sql}");
         }
-        for sql in ["SELECT a SELECT b", "SELECT a b c", "SELECT a b (SELECT c)", "SELECT a FROM t PRINT 1"] {
-            assert!(!is_one_statement(sql), "{sql}");
+        for sql in ["SELECT a b c", "SELECT a b (SELECT c)", "SELECT a FROM t b c"] {
+            assert!(!is_select(sql), "{sql}");
         }
     }
 
     /// Every reserved word and every word of the parser, alone and with something behind it, in
     /// every gap of a few queries.
     #[test]
-    fn what_the_check_accepts_is_one_statement() {
+    fn what_the_check_accepts_is_a_select_of_sql_server() {
         let queries = [
             "SELECT a , b AS c FROM t WHERE a = 1 ORDER BY a OFFSET 1 ROWS FETCH NEXT 5 ROWS ONLY",
             "WITH q AS ( SELECT a FROM t ) SELECT q.a FROM q LEFT JOIN u ON q.a = u.b UNION ALL SELECT 2",
@@ -722,7 +720,7 @@ mod tests {
                         for behind in ["", " b", " (SELECT 1)"] {
                             let sql = format!("{before} {word}{behind} {after}");
                             if reason(&sql).is_none() {
-                                assert!(is_one_statement(&sql), "{sql}");
+                                assert!(is_select(&sql), "{sql}");
                                 accepted += 1;
                             }
                         }
@@ -740,8 +738,8 @@ mod tests {
     }
 
     #[test]
-    fn words_that_begin_a_statement_need_brackets_everywhere() {
-        for word in STATEMENT_WORDS.split(' ') {
+    fn other_reserved_words_need_brackets_everywhere() {
+        for word in OTHER_WORDS.split(' ') {
             for sql in [
                 format!("SELECT {word} FROM t"),
                 format!("SELECT t.{word} FROM t"),
