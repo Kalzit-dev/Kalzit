@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Finding, Severity } from "./audit";
+import { stableText } from "./glitches";
 import { catalogs, type Language } from "./i18n";
 
 /**
@@ -230,8 +231,23 @@ export function textProblems(
   add("server-error", SERVER_ERROR.exec(text)?.[0]);
   add("plural", pluralProblem(text, language));
   if (key === undefined) add("raw-code", rawCode(text));
-  if (isForeign(text, language)) add("language", text.slice(0, 80));
+  if (isForeign(text, language)) add("language", stableText(text));
   return problems;
+}
+
+/**
+ * A text with the names people gave their things taken out (each with the suffix `unique` in
+ * support/api.ts adds), so a German dashboard name does not make an English page German.
+ */
+export function withoutNames(text: string, names: readonly string[]): string {
+  return names.reduce(
+    (rest, name) =>
+      rest.replace(
+        new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: [a-z0-9]{10,14}\\b)?`, "g"),
+        "#",
+      ),
+    text,
+  );
 }
 
 /** The findings of a page's texts, the allowed ones with their reason. */
@@ -347,10 +363,16 @@ export async function auditTexts(
   pageName: string,
   language: Language,
   allowed: readonly AllowedText[],
+  names: readonly string[],
 ): Promise<Finding[]> {
   const texts = await page.evaluate(
     textsInPage,
     allowed.map((one) => one.selector ?? ""),
   );
-  return checkTexts(texts, pageName, language, allowed);
+  return checkTexts(
+    texts.map((one) => ({ ...one, text: withoutNames(one.text, names) })),
+    pageName,
+    language,
+    allowed,
+  );
 }

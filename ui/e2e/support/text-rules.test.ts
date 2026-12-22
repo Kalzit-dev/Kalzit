@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { catalogs, type Language } from "./i18n";
-import { type AllowedText, checkTexts, type PageText, textProblems } from "./text-rules";
+import {
+  type AllowedText,
+  checkTexts,
+  type PageText,
+  textProblems,
+  withoutNames,
+} from "./text-rules";
 
 const rules = (text: string, language: Language = "en", mono = false) =>
   textProblems({ text, mono }, language).map((one) => one.rule);
@@ -42,6 +48,13 @@ describe("text rules", () => {
     expect(rules("Die Zeilen sind nicht mehr da und das bleibt so", "en")).toEqual(["language"]);
     // A name in the other language inside a sentence of its own is none.
     expect(rules("Das Dashboard The State of the Shop ist offen", "de")).toEqual([]);
+  });
+
+  it("leaves out the names people gave their things", () => {
+    const names = ["Stand für die Filialen im Norden"];
+    const text = withoutNames("Select “Stand für die Filialen im Norden mxxzctktlv3o”", names);
+    expect(text).toBe("Select “#”");
+    expect(rules(text)).toEqual([]);
   });
 
   it("finds raw codes and server errors outside code", () => {

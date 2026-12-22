@@ -18,7 +18,7 @@ import { SWEEP_MODE } from "../support/sweep-mode";
 import { test as base, expect, signInOwner } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
-import { ALLOWED_TEXTS } from "./allow-texts";
+import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
 import { type Extras, SWEEP_PAGES, type SweepPage, seedExtras, UNVISITED_ROUTES } from "./pages";
 import {
   type EngineFile,
@@ -114,7 +114,13 @@ async function visit(
     reached = true;
     findings.push(...(await auditLayout(page, sweepPage.name, ALLOWED)));
     findings.push(
-      ...(await auditTexts(page, sweepPage.name, variant.language, ALLOWED_TEXTS)),
+      ...(await auditTexts(
+        page,
+        sweepPage.name,
+        variant.language,
+        ALLOWED_TEXTS,
+        SEEDED_NAMES,
+      )),
       ...(await seriousViolations(page)).map(axeFinding),
     );
   } catch (error) {

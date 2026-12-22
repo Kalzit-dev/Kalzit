@@ -7,7 +7,7 @@ import { type Language, t } from "../support/i18n";
 import { test as base, expect, signIn, signInOwner, type World } from "../support/test";
 import { auditTexts } from "../support/text-rules";
 import { ALLOWED } from "./allow";
-import { ALLOWED_TEXTS } from "./allow-texts";
+import { ALLOWED_TEXTS, SEEDED_NAMES } from "./allow-texts";
 import { type Extras, SWEEP_PAGES, seedExtras } from "./pages";
 import { type PageResult, SWEEP_DIR, type WalkResult } from "./report";
 import { consoleFinding, fileName, problem, settle, wantsShot } from "./visit";
@@ -167,7 +167,7 @@ async function walk(
       url = new URL(opened.url()).pathname;
       findings.push(
         ...(await look(opened, language, answer)),
-        ...(await auditTexts(opened, name, language, ALLOWED_TEXTS)),
+        ...(await auditTexts(opened, name, language, ALLOWED_TEXTS, SEEDED_NAMES)),
         // The rest of the layout is judged with the full page; what breaks is what counts here.
         ...(await auditLayout(opened, name, ALLOWED)).filter((one) => one.severity === "broken"),
       );

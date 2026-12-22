@@ -115,12 +115,13 @@ jobs:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
         run: |
           read -ra args <<< "$ARGS"
-          npx playwright test -c e2e/playwright.config.ts --project "$KALZIT_SWEEP_BROWSER" "${args[@]}"
+          npx playwright test -c e2e/playwright.config.ts "--project=$KALZIT_SWEEP_BROWSER" "${args[@]}"
       # The sentinels' report under this part's name, so the parts' folders can be laid together.
       - name: Collect
         if: ${{ !cancelled() }}
-        working-directory: ui/e2e/.output
         run: |
+          mkdir -p ui/e2e/.output
+          cd ui/e2e/.output
           sentinels="ui-sweep/sentinels-$PART"
           mkdir -p "$sentinels"
           for file in ui-sweep/sentinels/glitches.{md,json} glitches.{md,json}; do
