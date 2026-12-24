@@ -19,8 +19,6 @@
   "components/QueryPreview.tsx": 2,
   "components/Select.tsx": 1,
   "components/ToolbarMenu.tsx": 1,
-  "documents/DocumentTree.tsx": 5,
-  "documents/ProjectionEditor.tsx": 16,
   "features/admin/access/AccessDialog.tsx": 7,
   "features/admin/account/AccountPage.tsx": 3,
   "features/admin/account/EmailConfirmation.tsx": 3,
