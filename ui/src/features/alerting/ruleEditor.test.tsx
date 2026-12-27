@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
-import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { failWhile } from "../../test/failWhile";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../components/Icon";
-import { MenuItem } from "../../components/Menu";
+import { MenuHeading, MenuItem } from "../../components/Menu";
 import { useI18n } from "../../i18n/i18n";
 import { type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
@@ -281,11 +281,9 @@ function TagMenuItems({
       </div>
       {failure !== null ? (
         <>
-          <div className="menu__label" role="presentation">
-            {failure.error === null
-              ? t("common.loading")
-              : t("dashboardTools.links.loadFailed")}
-          </div>
+          <MenuHeading>
+            {failure.error === null ? t("common.loading") : t("dashboardTools.links.loadFailed")}
+          </MenuHeading>
           <MenuItem
             icon="refresh"
             label={t("common.retry")}

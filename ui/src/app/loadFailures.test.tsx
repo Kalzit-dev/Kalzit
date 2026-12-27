@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { addAnalysis } from "../features/analyses/test/fakeAnalyses";
 import { FAKE_STATUS_ROUTING, fakePolicy, fakeRoot } from "../features/alerting/test/fakeAlerting";
+import { addAnalysis } from "../features/analyses/test/fakeAnalyses";
 import { emptyModel, type PanelModel } from "../features/dashboards/model";
 import { addDashboard } from "../features/dashboards/test/fakeDashboards";
 import { PG_ID } from "../features/datasources/test/fakeDatasources";
@@ -145,9 +145,7 @@ describe("pages whose load failed", () => {
       rolePermissions: { tester: ["dashboards:read"] },
     });
     renderApp("/alerting/contact-points/new");
-    expect(
-      await screen.findByRole("heading", { name: "No access to alerting" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No access to alerting" })).toBeTruthy();
     expect(screen.queryByText(ORG_UNAVAILABLE)).toBeNull();
   });
 });
@@ -192,7 +190,10 @@ describe("parts of a page whose load failed", () => {
     expect(await within(region).findByText(/The pins could not be loaded\./)).toBeTruthy();
     outage.mend();
     await user.click(await retry(region));
-    expect(await screen.findByRole("link", { name: "Stock" })).toBeTruthy();
+    await waitFor(() => {
+      const pins = screen.getByRole("region", { name: "Pinned" });
+      expect(within(pins).getByRole("link", { name: "Stock" })).toBeTruthy();
+    });
   });
 
   it("the hints on Start do not say that nothing needs a look", async () => {
@@ -230,7 +231,9 @@ describe("parts of a page whose load failed", () => {
     expect(await screen.findByText("The dashboards could not be loaded.")).toBeTruthy();
     expect(screen.queryByText("No other dashboard has this tag.")).toBeNull();
     outage.mend();
-    await user.click(await screen.findByRole(links === 1 ? "button" : "menuitem", { name: "Try again" }));
+    await user.click(
+      await screen.findByRole(links === 1 ? "button" : "menuitem", { name: "Try again" }),
+    );
     const stock = await screen.findByRole(links === 1 ? "link" : "menuitem", { name: "Stock" });
     // In a menu the entry pressed is gone: focus stays in the menu.
     if (links > 1) {
@@ -251,9 +254,7 @@ describe("parts of a page whose load failed", () => {
     expect(
       await screen.findByText("The panels of this dashboard could not be loaded."),
     ).toBeTruthy();
-    expect(
-      screen.queryByText("This dashboard does not exist, or you cannot read it."),
-    ).toBeNull();
+    expect(screen.queryByText("This dashboard does not exist, or you cannot read it.")).toBeNull();
     outage.mend();
     await user.click(await retry());
     expect(await screen.findByRole("checkbox", { name: "Revenue today" })).toBeTruthy();
