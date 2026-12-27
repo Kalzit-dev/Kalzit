@@ -95,6 +95,7 @@ import { useHeldResults } from "../../api/resultCache";
 import { withBase } from "../../lib/basePath";
 import { AddButton } from "./AddPopover";
 import { decodeFilters } from "./adhoc";
+import { changedParts } from "./changedParts";
 import { DashboardGrid, resolvePanel } from "./DashboardGrid";
 import { DashboardInfo } from "./DashboardInfo";
 import { DashboardLinks, useLinkEntries } from "./DashboardLinks";
@@ -135,7 +136,6 @@ import {
   usePanelShortcuts,
   usePanelViewKeys,
 } from "./panelShortcuts";
-import { changedParts } from "./changedParts";
 import { panelRange } from "./panelTime";
 import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { MIN_REFRESH_SECONDS } from "./refresh";

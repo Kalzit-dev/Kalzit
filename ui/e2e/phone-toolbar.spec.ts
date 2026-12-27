@@ -203,9 +203,7 @@ test("at 768 px the toolbar keeps its bar, its split buttons and Edit", async ({
   await expect(page.getByRole("region", { name: t("dashboards.variables.label") })).toBeVisible();
   await expect(page.locator(".filter-sheet-button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: t("dashboards.edit"), exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: t("toolbar.time.back") }).first(),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: t("toolbar.time.back") }).first()).toBeVisible();
 });
 
 for (const viewport of PHONES) {
@@ -231,7 +229,9 @@ for (const viewport of PHONES) {
       const bar = page.getByRole("region", { name: t("common.saveBar.label", {}, language) });
       const save = bar.getByRole("button", { name: t("dashboards.save", {}, language) });
       await expect(save).toBeDisabled();
-      await page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true }).click();
+      await page
+        .getByRole("button", { name: t("toolbar.more", {}, language), exact: true })
+        .click();
       await page
         .getByRole("menuitem", { name: t("dashboardTools.rows.add", {}, language), exact: true })
         .click();
