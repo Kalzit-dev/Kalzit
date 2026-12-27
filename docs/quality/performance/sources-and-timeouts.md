@@ -114,6 +114,21 @@ Checked and not a cause: see "Checked without findings" at the end.
   error before, and below that where it takes fewer requests than the pages left (Cloud only above
   3,000 issues, since its counts are estimates; Data Center with exact totals). A result that fits
   a few pages is still read.
+- **Measured, step 4** (`perf_j1_series_*` against a fake Jira that takes 100 ms per request: created
+  and resolved per day over 7 days, five repetitions on GitHub's ubuntu-latest; before and after in
+  separate runs, and unchanged cases took about 15 to 25 % longer in the later one):
+
+  | Site | Issues, page size | Before | After |
+  |---|---|---|---|
+  | Cloud | 5,000, 1,000 | 5 requests, 1.3 MB, 1.1 s | 6 requests, 1.3 MB, 1.3 s, still read |
+  | Cloud | 10,000, 100 | 100 requests, 2.6 MB, 11.1 to 11.2 s | 20 requests, 53 KB, 1.3 s, approximate |
+  | Cloud | 50,000, 1,000 | 10 requests, 2.6 MB, then an error | 20 requests, 0.52 MB, 1.4 s, approximate |
+  | Data Center | 10,000, 1,000 | 10 requests, 2.6 MB, 1.1 to 1.2 s | same requests and size, 1.3 to 1.4 s, still read |
+  | Data Center | 10,000, 100 | 100 requests, 2.6 MB, 3.6 s | 18 requests, 28 KB, 1.2 s, exact |
+  | Data Center | 50,000, 1,000 | 10 requests, 2.6 MB, then an error | 18 requests, 0.26 MB, 1.2 to 1.3 s, exact |
+
+  A Cloud series that is still read over several pages costs one request more than before, the count
+  that decides between reading and counting.
 
 ## PERF-T1 One timeout for queueing and running, and an error that does not help
 
