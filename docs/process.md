@@ -222,8 +222,8 @@ four setup steps and Explore with each result shape.
   commit once into a cache folder (`ui/e2e/.visual-baselines/<sha>`; the local CI keeps it under
   its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it.
 - **Where it runs.** Linux with Chromium only, in the Linux leg of the local CI (job `visual`)
-  and in the Linux e2e job of `ci.yml`. On Windows and macOS the run skips every test (fonts are
-  drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
+  and in the jobs `visual comparison (1)` and `(2)` of `ci.yml`, each with half of the screens.
+  On Windows and macOS the run skips every test (fonts are drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
 - **Same pictures every run and machine.** Its own server with a fresh data folder, seeded once
   with fixed names; the fixture data lies around a fixed moment and the pages run on a clock
   fixed to it; times the server stamps during the run are moved to that moment; counters that
@@ -242,7 +242,8 @@ four setup steps and Explore with each result shape.
 - **When it fails.** The run lists the screens that differ (console, `summary.md`, the job
   summary on GitHub) and keeps expected, actual and diff pictures per screen: locally in
   `ui/e2e/.output/visual-diffs/`, in the local CI in the run's log folder
-  (`linux-visual-diffs/`), on GitHub as the artifact `visual-diffs`. Look at the diff: an
+  (`linux-visual-diffs/`), on GitHub as the artifacts `visual-diffs-1` and `-2`
+  (`visual-diffs` of a run of `visual.yml`). Look at the diff: an
   unintended change is a bug to fix. A flaky picture from text that differs by run: run with
   `KALZIT_VISUAL_DISCOVER=1`, which lists every such text outside the known places in
   `ui/e2e/.output/visual-discover.jsonl`, and add the place to `ui/e2e/visual/stage.ts`.
