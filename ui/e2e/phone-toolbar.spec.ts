@@ -72,44 +72,49 @@ async function expectOneRow(page: Page): Promise<void> {
 
 for (const viewport of PHONES) {
   for (const language of ["en", "de"] as const) {
-    test(`one row and the variables as a sheet at ${viewport.width} px in ${language}`, {
-      tag: viewport.width === 360 && language === "de" ? "@smoke" : [],
-    }, async ({ page, world }) => {
-      const id = await dashboard({
-        ...regionDashboard(unique("Bestellungen"), world.sourceId),
-        variables: manyVariables(world.sourceId),
+    test.describe(language, () => {
+      // The sign-in page follows the browser's language.
+      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+      test(`one row and the variables as a sheet at ${viewport.width} px in ${language}`, {
+        tag: viewport.width === 360 && language === "de" ? "@smoke" : [],
+      }, async ({ page, world }) => {
+        const id = await dashboard({
+          ...regionDashboard(unique("Bestellungen"), world.sourceId),
+          variables: manyVariables(world.sourceId),
+        });
+        await page.setViewportSize(viewport);
+        await signInOwner(page, language);
+        await page.goto(`/dashboards/${id}`);
+        await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+        await expectOneRow(page);
+        await expectPhoneClean(page, viewport.width);
+
+        const filter = page.getByRole("button", { name: filterName(10, language), exact: true });
+        await filter.click();
+        const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
+        await expect(sheet).toBeVisible();
+        await expectPhoneClean(page, viewport.width);
+
+        // A choice applies at once, behind the sheet.
+        const ran = page.waitForRequest(
+          (request) =>
+            request.url().includes("/panels/") &&
+            (request.postData() ?? "").includes('"region":"West"'),
+        );
+        await selectOption(sheet.getByRole("combobox", { name: "Region", exact: true }), "West");
+        await ran;
+
+        // The values of a multi-value variable open above the sheet and can be reached.
+        const picker = sheet.getByRole("button", { name: /Vertriebskanal/ });
+        await picker.click();
+        await page.getByRole("menuitemcheckbox", { name: "Telefon" }).click();
+        await page.keyboard.press("Escape");
+        await expect(picker).toContainText("Filiale, Telefon");
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        await expect(filter).toBeFocused();
       });
-      await page.setViewportSize(viewport);
-      await signInOwner(page, language);
-      await page.goto(`/dashboards/${id}`);
-      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
-      await expectOneRow(page);
-      await expectPhoneClean(page, viewport.width);
-
-      const filter = page.getByRole("button", { name: filterName(10, language), exact: true });
-      await filter.click();
-      const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
-      await expect(sheet).toBeVisible();
-      await expectPhoneClean(page, viewport.width);
-
-      // A choice applies at once, behind the sheet.
-      const ran = page.waitForRequest(
-        (request) =>
-          request.url().includes("/panels/") &&
-          (request.postData() ?? "").includes('"region":"West"'),
-      );
-      await selectOption(sheet.getByRole("combobox", { name: "Region", exact: true }), "West");
-      await ran;
-
-      // The values of a multi-value variable open above the sheet and can be reached.
-      const picker = sheet.getByRole("button", { name: /Vertriebskanal/ });
-      await picker.click();
-      await page.getByRole("menuitemcheckbox", { name: "Telefon" }).click();
-      await page.keyboard.press("Escape");
-      await expect(picker).toContainText("Filiale, Telefon");
-      await page.keyboard.press("Escape");
-      await expect(sheet).toHaveCount(0);
-      await expect(filter).toBeFocused();
     });
   }
 }
