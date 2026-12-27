@@ -1588,7 +1588,7 @@
     width: 100%;
   }
 
-  .dash-refresh-choice .labelled-select__select {
+  .labelled-select.dash-refresh-choice .labelled-select__select {
     flex: 1;
   }
 
