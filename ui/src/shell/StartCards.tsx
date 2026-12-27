@@ -246,8 +246,10 @@ export function HintsCard({
   }
   const loading = (sources && status.isPending) || (updates && update.isPending);
   // "Nothing needs a look" only when everything asked did answer.
-  const failures = [sources ? loadFailure(status) : null, updates ? loadFailure(update) : null]
-    .filter((one) => one !== null);
+  const failures = [
+    sources ? loadFailure(status) : null,
+    updates ? loadFailure(update) : null,
+  ].filter((one) => one !== null);
   const failed =
     failures.length === 0 ? null : (
       <LoadFailedNotice
