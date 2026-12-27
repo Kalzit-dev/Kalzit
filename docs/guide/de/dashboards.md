@@ -16,6 +16,8 @@ Dashboards**, **Kein Ordner**). Ordner lassen sich anlegen (**Neuer Ordner…**)
 verschieben und als **Eingeschränkt** markieren: Ein eingeschränkter Ordner und alles darin ist
 nur für Mitglieder mit Zugriff sichtbar (siehe [Verwaltung](administration.md#rollen-und-rechte)).
 **Zugriff…** an einem Ordner oder Dashboard legt fest, wer es über seine Rolle hinaus nutzen darf.
+Auf dem Handy kommt zuerst die Liste: Eine Auswahl darüber enthält die Orte des Baums, **Filter**
+öffnet Suche, Schlagwörter, Sortierung und Ansicht, und das Menü daneben die Aktionen des Ordners.
 
 ![Die Liste der Dashboards](../../screenshots/dashboards.png)
 
@@ -35,8 +37,11 @@ aus und startet **Kioskmodus**, **TV-Modus** oder **Vollbild**.
 **Mehr** enthält Einstellungen…, Verlauf, **Dashboard-Infos** (Ordner, Version, zuletzt
 gespeichert, Schlagwörter, Anzahl der Panels, Zeitzone), **An Seitenleiste anheften**, Zugriff…,
 Team und Sichtbarkeit, Speichern unter…, Bericht anlegen… (und die Berichte des Dashboards, sobald
-es welche gibt) und Löschen…; was du siehst, hängt von deinen Rechten ab. Auf dem Handy nimmt die
-Werkzeugzeile zwei Zeilen ein, und Mehr enthält auch Bearbeiten und die Einträge von Ansicht.
+es welche gibt) und Löschen…; was du siehst, hängt von deinen Rechten ab. Auf dem Handy ist die
+Werkzeugzeile eine Zeile: der Zeitraum, **Filter** mit der Anzahl der Variablen, das sie von unten
+öffnet, Aktualisieren und Mehr. Mehr enthält dann auch Bearbeiten, Teilen, den Favoriten,
+**Automatisch aktualisieren**, die Schritte des Zeitraums, die Links des Dashboards und die
+Einträge von Ansicht.
 
 Die Aktionen eines Panels liegen in einer Menüschaltfläche in seiner Titelleiste und erscheinen,
 wenn du auf das Panel zeigst oder es mit der Tastatur erreichst: seine Links, allein ansehen,
