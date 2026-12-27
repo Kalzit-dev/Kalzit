@@ -1691,7 +1691,7 @@ describe("the data source page", () => {
     postgres?.settings.push(...added);
     try {
       const { server, user } = open(`/data-sources/${PG_ID}`);
-      const source = server.datasources.datasources.find((item) => item.id === PG_ID);
+      const source = server.areas.datasources.datasources.find((item) => item.id === PG_ID);
       if (source) source.settings.copied = 500;
       await user.click(await screen.findByRole("button", { name: "More actions" }));
       await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
