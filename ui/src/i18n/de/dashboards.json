@@ -229,6 +229,7 @@
   "dashboards.panel.otherShape": "Das Ergebnis hat die Form „{shape}“, die dieses Panel nicht zeigen kann. Wähle eine andere Visualisierung.",
   "dashboards.panel.readerShape": "Dieses Panel kann sein Ergebnis hier nicht zeigen.",
   "dashboards.shareLoadFailed": "„Teilen“ konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.",
+  "dashboards.annotationLoadFailed": "Die Anmerkungen konnten nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.",
   "dashboards.panel.truncated": "Das Ergebnis wurde an der Zeilengrenze der Datenquelle abgeschnitten.",
   "dashboards.inspect.title": "„{title}“ untersuchen",
   "dashboards.inspect.empty": "Es gibt noch nichts zu untersuchen. Führe zuerst die Abfrage aus.",

@@ -56,11 +56,13 @@ const filterName = (count: number, language: Language) =>
 
 /** Everything in the toolbar stands on one line, inside the window. */
 async function expectOneRow(page: Page): Promise<void> {
-  const boxes = await page.locator(".dash-toolbar button").evaluateAll((buttons) =>
-    buttons
-      .map((button) => button.getBoundingClientRect())
-      .map((box) => ({ middle: box.top + box.height / 2, left: box.left, right: box.right })),
-  );
+  const boxes = await page
+    .locator(".dash-toolbar button")
+    .evaluateAll((buttons) =>
+      buttons
+        .map((button) => button.getBoundingClientRect())
+        .map((box) => ({ middle: box.top + box.height / 2, left: box.left, right: box.right })),
+    );
   expect(boxes.length).toBeGreaterThanOrEqual(3);
   const middles = boxes.map((box) => box.middle);
   expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
