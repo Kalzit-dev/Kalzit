@@ -94,8 +94,8 @@ adapters! {
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
-/// (docs/quality/tests/datasources-09.md, "Plan"). The list only shrinks: a kind leaves it when its
-/// adapter comes, and a new kind brings its adapter with it.
+/// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
+/// that is not in `BEFORE_THE_SUITE` cannot join it.
 const WAITING: [(&str, &str); 26] = [
     ("postgres", "P1"),
     ("mysql", "P4"),
@@ -123,6 +123,37 @@ const WAITING: [(&str, &str); 26] = [
     ("couchbase", "P7"),
     ("jira", "P8"),
     ("zabbix", "P8"),
+];
+
+/// The kinds that had no adapter when the suite came. Only they may wait for one; every kind added
+/// since brings its own. This list never changes.
+const BEFORE_THE_SUITE: [&str; 26] = [
+    "postgres",
+    "mysql",
+    "mssql",
+    "clickhouse",
+    "bigquery",
+    "snowflake",
+    "databricks",
+    "prometheus",
+    "influxdb",
+    "loki",
+    "tempo",
+    "jaeger",
+    "elasticsearch",
+    "mongodb",
+    "neo4j",
+    "memgraph",
+    "tigergraph",
+    "graphite",
+    "redis",
+    "oracle",
+    "clickhouse_native",
+    "arangodb",
+    "gremlin",
+    "couchbase",
+    "jira",
+    "zabbix",
 ];
 
 /// How the suite reaches one kind.
@@ -219,6 +250,8 @@ fn every_built_in_kind_has_an_adapter() {
         missing.is_empty(),
         "no contract tests for {missing:?}: write an adapter in datasources/contract (WAITING is not for new kinds)"
     );
+    let new: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| !BEFORE_THE_SUITE.contains(k)).collect();
+    assert!(new.is_empty(), "{new:?} came after the suite and cannot wait for an adapter: write it");
     let done: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| has_adapter(k)).collect();
     assert!(done.is_empty(), "{done:?} have an adapter now: take them off WAITING");
     let unknown: Vec<&str> = ADAPTERS

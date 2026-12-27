@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
-use super::{ADAPTERS, Case, Endpoint, Known, Param, Source, T};
+use super::{ADAPTERS, Asked, Case, Endpoint, Known, Param, Source, T};
 use crate::datasources::targets::test_hosts;
 use crate::datasources::{Kind, SettingType};
 
@@ -58,6 +58,13 @@ impl Test<'_> {
         let body = json!({ "name": name, "kind": self.kind.kind(), "settings": source.settings,
                            "secrets": source.secrets });
         self.app.post("/datasources", body).await
+    }
+
+    /// The adapter's questions for `n` rows. None at all would let a case pass without a query.
+    fn questions(&self, n: usize) -> Vec<Asked> {
+        let questions = self.at.rows(n);
+        assert!(!questions.is_empty(), "{} has no question for {n} rows", self.kind.kind());
+        questions
     }
 
     /// A stored source; answers its id.
@@ -114,6 +121,7 @@ impl Test<'_> {
 
     async fn wrong_login(&self, logs: &LogCapture) {
         let wrong = self.at.wrong_login().expect("the kind signs in, so a wrong login can be tried");
+        assert!(!wrong.forms.is_empty(), "no form of the secret to look for");
         let mut said = Vec::new();
         let tried = self.try_out(&wrong.source).await;
         let saved = self.save("Falsche Anmeldung", &wrong.source).await;
@@ -126,7 +134,7 @@ impl Test<'_> {
             let message = r.body["message"].as_str().unwrap();
             assert!(message.contains(wrong.refusal), "the server's own words are missing: {message}");
         }
-        for asked in self.at.rows(1) {
+        for asked in self.questions(1) {
             let (answer, text) = self.ask(&id, &asked.query, None).await;
             assert_eq!(answer["error"]["reason"], "source.auth_failed", "{text}");
             said.push(text);
@@ -191,7 +199,7 @@ impl Test<'_> {
             "{}",
             health.text
         );
-        for asked in self.at.rows(1) {
+        for asked in self.questions(1) {
             let (answer, text) = self.ask(id, &asked.query, None).await;
             assert_eq!(
                 (&answer["error"]["code"], &answer["error"]["reason"]),
@@ -279,7 +287,7 @@ impl Test<'_> {
 
     async fn row_limit(&self) {
         for n in [0, LIMIT - 1, LIMIT, LIMIT + 1] {
-            for (i, asked) in self.at.rows(n).into_iter().enumerate() {
+            for (i, asked) in self.questions(n).into_iter().enumerate() {
                 let what = format!("{n} rows, question {}", i + 1);
                 // The limit of the source, and the one a query brings.
                 let mut limited = asked.source.clone();
@@ -324,7 +332,9 @@ impl Test<'_> {
     }
 
     async fn schema(&self) {
-        for (i, (source, known)) in self.at.schemas().into_iter().enumerate() {
+        let schemas = self.at.schemas();
+        assert!(!schemas.is_empty(), "{} has no known schema", self.kind.kind());
+        for (i, (source, known)) in schemas.into_iter().enumerate() {
             let id = self.stored(&format!("Schema {i}"), &source).await;
             let r = self.schema_of(&id).await;
             assert_eq!(r.status, StatusCode::OK, "{}", r.text);
