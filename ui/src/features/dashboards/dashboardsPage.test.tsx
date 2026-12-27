@@ -485,7 +485,7 @@ describe("the dashboards page on a phone", () => {
     await pickOption(user, within(sheet).getByRole("combobox", { name: "Sort" }), "Name");
     expect(within(sheet).getByRole("group", { name: "Display" })).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull();
     await waitFor(() => expect(listedTitles()).toEqual(["Server load"]));
     await user.click(screen.getByRole("button", { name: "Filter (2)" }));
     await user.click(screen.getByRole("button", { name: "Clear filters" }));

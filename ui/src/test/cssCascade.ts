@@ -120,6 +120,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Hint: ["hint"],
   Icon: ["icon"],
   IconButton: ["button", "icon-button"],
+  FilterSheet: ["button"],
   Input: ["input"],
   LabelledSelect: ["labelled-select"],
   List: ["list"],

@@ -407,33 +407,25 @@
     min-width: 0;
   }
 
-  .dashboards-phone-bar > .dashboards-place {
+  .dashboards-place {
+    display: grid;
     flex: 1 1 0;
-    width: auto;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
 
-  .dashboards-phone-bar > .form-alert {
+  .dashboards-phone-bar__failed {
     flex-basis: 100%;
   }
 
-  .dashboards-phone-bar > .form-alert:empty {
+  /* The live region stays in the page for screen readers, but takes no line while it is empty. */
+  .dashboards-phone-bar__failed:has(> :empty) {
     position: absolute;
   }
 
   /* A view is named by the select alone: its hidden heading leaves no empty row above the list. */
   .dashboards-browser .browser__header:has(> h2.visually-hidden):has(> .form-alert:empty) {
     position: absolute;
-  }
-
-  .filter-sheet .dashboards-display {
-    display: flex;
-    flex: 1;
-  }
-
-  .filter-sheet .dashboards-display__option {
-    flex: 1;
-    justify-content: center;
   }
 
   /* List or tiles: two toggle buttons joined, the chosen one tinted. */
@@ -468,6 +460,17 @@
     background: var(--bg-active);
     color: var(--text);
     font-weight: var(--font-weight-semibold);
+  }
+
+  /* In a phone's "Filter" sheet they share the width. */
+  .filter-sheet .dashboards-display {
+    display: flex;
+    flex: 1;
+  }
+
+  .filter-sheet .dashboards-display__option {
+    flex: 1;
+    justify-content: center;
   }
 
   .dashboards-display__option:focus-visible {
