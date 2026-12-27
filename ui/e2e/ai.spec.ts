@@ -214,7 +214,9 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     await conversation.hover();
     await page.mouse.wheel(0, -600);
     await expect
-      .poll(() => conversation.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop))
+      .poll(() =>
+        conversation.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop),
+      )
       .toBeGreaterThan(300);
     // Where the wheel's scroll came to rest: ten frames without a move.
     const read = await conversation.evaluate(
