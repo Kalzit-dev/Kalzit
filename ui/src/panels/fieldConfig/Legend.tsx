@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { type Calc, percentileOf } from "../calcs";
@@ -9,6 +9,7 @@ import { freeColorVars } from "./seriesColor";
 import "../panels.css";
 import "../viz.css";
 import { Button } from "../../components/Button";
+import { useScrollStop } from "../../components/useScrollStop";
 
 export interface LegendItem {
   name: string;
@@ -70,6 +71,14 @@ export function Legend({
   const ref = useRef<HTMLElement | null>(null);
   const fixedWidth = options.placement === "right" ? options.width : undefined;
   useStyleVars(ref, fixedWidth === undefined ? {} : { "--legend-width": `${fixedWidth}px` });
+  const { ref: scrollRef, overflows, stop } = useScrollStop();
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      ref.current = element;
+      return scrollRef(element);
+    },
+    [scrollRef],
+  );
   if (options.mode === "hidden" || items.length === 0) {
     return null;
   }
@@ -111,9 +120,8 @@ export function Legend({
     return (
       <div
         className={className}
-        ref={(element) => {
-          ref.current = element;
-        }}
+        ref={attach}
+        {...(overflows ? { ...stop, role: "group", "aria-label": t("panels.section.legend") } : {})}
       >
         <table className="viz-legend__table">
           <thead>
@@ -176,9 +184,9 @@ export function Legend({
   return (
     <ul
       className={className}
-      ref={(element) => {
-        ref.current = element;
-      }}
+      ref={attach}
+      aria-label={t("panels.section.legend")}
+      {...stop}
     >
       {visible.map(({ item, index }) => (
         <li key={index} className="ts__legend-item">

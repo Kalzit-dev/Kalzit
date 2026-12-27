@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
 import { useBackGuard } from "../lib/useBackGuard";
 import { focusables } from "./focus";
+import { focusOrigin, returnFocus } from "./focusReturn";
 import { IconButton } from "./IconButton";
 import "./drawer.css";
 
@@ -49,7 +50,7 @@ export function Drawer({
     if (!open) {
       return;
     }
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const origin = focusOrigin();
     const drawer = ref.current;
     if (drawer !== null) {
       const body = drawer.querySelector(".drawer__body");
@@ -59,11 +60,7 @@ export function Drawer({
         drawer;
       target.focus();
     }
-    return () => {
-      if (opener?.isConnected === true) {
-        opener.focus();
-      }
-    };
+    return () => returnFocus(origin);
   }, [open]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

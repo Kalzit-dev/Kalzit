@@ -96,7 +96,7 @@ import {
   RULE_SENTENCE_STRONG,
   ruleSentenceParts,
 } from "./sentence";
-import { Segmented, useAlerting, useAlertTime } from "./shared";
+import { CodeSample, Segmented, useAlerting, useAlertTime } from "./shared";
 import "./ruleEditor.css";
 
 /** "Neue Regel": empty, from a panel, or a copy of another rule. */
@@ -458,7 +458,7 @@ function RuleEditor({
       {source === undefined ? null : (
         <div className={fieldError("query") === undefined ? undefined : "alert-invalid"}>
           {readOnly ? (
-            <pre className="alert-code">{JSON.stringify(draft.query, null, 2)}</pre>
+            <CodeSample>{JSON.stringify(draft.query, null, 2)}</CodeSample>
           ) : (
             <QueryEditor
               orgId={orgId}

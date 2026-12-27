@@ -18,6 +18,7 @@ import { usePhone } from "../styles/breakpoints";
 import { Button } from "./Button";
 import { FormAlert } from "./FormAlert";
 import { focusables } from "./focus";
+import { focusOrigin, returnFocus } from "./focusReturn";
 import { IconButton } from "./IconButton";
 
 /** 32rem for a question or a short form, 44rem for a longer form, 72rem for a workspace. */
@@ -68,7 +69,8 @@ export interface DialogProps {
 /**
  * A modal dialog: a title line with the close button, the body, and the buttons in a bar at the
  * bottom. Escape closes it (only when it is the topmost layer), Tab stays inside, and focus
- * returns to where it was when the dialog opened. Escape and the Back button keep what was typed
+ * returns to where it was when the dialog opened, or next to it when that is gone
+ * (focusReturn.ts). Escape and the Back button keep what was typed
  * (and say so); Cancel and the close button discard it.
  */
 export function Dialog({
@@ -106,7 +108,7 @@ export function Dialog({
     if (!open) {
       return;
     }
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const origin = focusOrigin();
     typed.reset();
     const dialog = ref.current;
     if (dialog !== null) {
@@ -121,12 +123,7 @@ export function Dialog({
         dialog;
       target.focus();
     }
-    return () => {
-      // Only if it still exists: the row that opened a delete dialog may be gone afterwards.
-      if (opener?.isConnected === true) {
-        opener.focus();
-      }
-    };
+    return () => returnFocus(origin);
   }, [open, initial, typed.reset]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

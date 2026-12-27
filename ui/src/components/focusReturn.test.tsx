@@ -1,0 +1,196 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useRef, useState } from "react";
+import { describe, expect, it } from "vitest";
+import { ConfirmDialog, Dialog } from "./Dialog";
+import { Popover } from "./Popover";
+
+/** A page with a section of rows, each with a delete button that asks first. */
+function Rows({
+  remove,
+  heading = true,
+}: {
+  /** When the row goes: in the same change that closes the dialog, or once the list is back. */
+  remove: "at once" | "later";
+  heading?: boolean;
+}) {
+  const [rows, setRows] = useState(["Nord", "Ost"]);
+  const [asking, setAsking] = useState<string | null>(null);
+  const drop = () => setRows((current) => current.filter((row) => row !== asking));
+  return (
+    <main tabIndex={-1}>
+      <h1>Alarme</h1>
+      <section aria-label="Stummschaltungen">
+        {heading ? <h2>Stummschaltungen</h2> : null}
+        <ul>
+          {rows.map((row) => (
+            <li key={row}>
+              <button type="button" onClick={() => setAsking(row)}>
+                {row} löschen
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {asking === null ? null : (
+        <ConfirmDialog
+          title="Löschen?"
+          confirmLabel="Löschen"
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            if (remove === "at once") {
+              drop();
+            } else {
+              setTimeout(drop, 20);
+            }
+            setAsking(null);
+          }}
+        >
+          Weg ist weg.
+        </ConfirmDialog>
+      )}
+    </main>
+  );
+}
+
+async function deleteNord() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Nord löschen" }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Löschen" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Nord löschen" })).toBeNull());
+  return user;
+}
+
+describe("focus after a dialog closes", () => {
+  it("goes back to the button that opened it", async () => {
+    const user = userEvent.setup();
+    render(<Rows remove="at once" />);
+    const opener = screen.getByRole("button", { name: "Nord löschen" });
+    await user.click(opener);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("goes to the heading of the list when its row is deleted with the dialog", async () => {
+    render(<Rows remove="at once" />);
+    const user = await deleteNord();
+    const heading = screen.getByRole("heading", { name: "Stummschaltungen" });
+    expect(document.activeElement).toBe(heading);
+    // Tab goes on from there, and the heading keeps nothing of it.
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ost löschen" }));
+    expect(heading.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("goes there too when the list comes back without the row a moment later", async () => {
+    render(<Rows remove="later" />);
+    await deleteNord();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Stummschaltungen" })),
+    );
+  });
+
+  it("goes to the page's heading when the list has none", async () => {
+    render(<Rows remove="at once" heading={false} />);
+    await deleteNord();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alarme" }));
+  });
+
+  it("goes back to a button that was unavailable until the dialog closed", async () => {
+    function Save() {
+      const [open, setOpen] = useState(false);
+      return (
+        <main tabIndex={-1}>
+          <h1>Umsatz</h1>
+          <button type="button" disabled={open} onClick={() => setOpen(true)}>
+            Speichern
+          </button>
+          {open ? (
+            <Dialog title="Speichern" onClose={() => setOpen(false)}>
+              <p>Text</p>
+            </Dialog>
+          ) : null}
+        </main>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Save />);
+    await user.click(screen.getByRole("button", { name: "Speichern" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Speichern" }));
+  });
+
+  it("leaves a button that turns unavailable after the answer for the page's heading", async () => {
+    function Save() {
+      const [open, setOpen] = useState(false);
+      const [saved, setSaved] = useState(false);
+      return (
+        <main tabIndex={-1}>
+          <h1>Umsatz</h1>
+          <button type="button" disabled={saved} onClick={() => setOpen(true)}>
+            Speichern
+          </button>
+          {open ? (
+            <Dialog
+              title="Speichern"
+              onClose={() => {
+                setOpen(false);
+                setTimeout(() => setSaved(true), 20);
+              }}
+            >
+              <p>Text</p>
+            </Dialog>
+          ) : null}
+        </main>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Save />);
+    await user.click(screen.getByRole("button", { name: "Speichern" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Umsatz" })),
+    );
+  });
+
+  it("does not pull back a focus the person moved on", async () => {
+    render(<Rows remove="later" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Nord löschen" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Löschen" }),
+    );
+    const other = screen.getByRole("button", { name: "Ost löschen" });
+    other.focus();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Nord löschen" })).toBeNull());
+    expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("focus after a popover closes", () => {
+  it("goes back to its button when a choice inside closes it", async () => {
+    function Filter() {
+      const [open, setOpen] = useState(false);
+      const ref = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={ref} type="button" onClick={() => setOpen(true)}>
+            Status
+          </button>
+          <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} title="Filter">
+            <button type="button" onClick={() => setOpen(false)}>
+              Übernehmen
+            </button>
+          </Popover>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Filter />);
+    await user.click(screen.getByRole("button", { name: "Status" }));
+    await user.click(screen.getByRole("button", { name: "Übernehmen" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Status" }));
+  });
+});

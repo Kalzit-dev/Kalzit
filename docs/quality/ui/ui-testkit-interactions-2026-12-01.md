@@ -68,7 +68,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-8 | minor | not fixed; target 0.8.6 |
 | UI-9 | minor | fixed (`0d43aa3cc`, #517) |
 | UI-10 | minor | not fixed; target 0.8.6 |
-| UI-11 | minor | not fixed; target 0.8.6 |
+| UI-11 | minor | fixed for 0.9.0 |
 | UI-12 | minor | not fixed; target 0.8.6 |
 | UI-13 | minor | not fixed; target 0.8.6 |
 | UI-14 | minor | not fixed; target 0.8.6 |
@@ -235,7 +235,8 @@ blocker.
 - Proposed fix: the shared treatment proposed for UT-3 (`tabIndex={0}`, role and name when the
   area overflows, neutral focus ring); the search popup can instead scroll the active option into
   view, which it partly does.
-- Status: not fixed; target 0.8.6
+- Status: fixed for 0.9.0 (`useScrollStop.ts`; the handbook's list follows the arrow keys). The
+  provisioning and instances tables had the kit's `TableScroll` already.
 
 ### UI-12 Graph on phones: the details cover the canvas and its toolbar (minor)
 
@@ -365,7 +366,7 @@ Not repeated above; the run confirms them in the interaction states too.
 | UT-1 Time picker clipped on the left at 1024 and 1440 | `dash-time-picker*`, `ex-time-picker` | fixed in af42fa50 (re-check) |
 | UT-21 Time picker on phones: apply below the fold; calendar days out of the window at 360 to 768 | `dash-time-picker-calendar` | fixed in af42fa50 (re-check) |
 | UT-2 Panel editor query options scroll sideways (62 px) | all `pe-*` states, 360 to 1024 | not fixed; target 0.8.6 |
-| UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | not fixed; target 0.8.6 |
+| UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | fixed for 0.9.0 |
 | UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | not fixed; target 0.8.6 |
 | UT-5 Minimap toggle and "Wichtigste Knoten" overlap on phones; path controls over "Graph" at 390 and 768 | `g-*` | not fixed; re-check on main after 0d5a75ca |
 | UT-6 Explore layout shift on load | all `ex-*` and `g-*` states, 768 to 1440 | not fixed; target 0.8.6 |

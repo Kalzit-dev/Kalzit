@@ -28,7 +28,7 @@ import {
   reduceText,
   STATE_ORDER,
 } from "./ruleModel";
-import { Segmented, StateLabel, stateKey } from "./shared";
+import { CodeSample, Segmented, StateLabel, stateKey } from "./shared";
 
 /**
  * The right column of the rule editor: "Jetzt auswerten" runs the rule as edited with the
@@ -381,7 +381,7 @@ function MessagePreview({
           </div>
         )
       ) : (
-        <pre className="alert-code">
+        <CodeSample>
           {JSON.stringify(
             message?.webhook ?? {
               version: 1,
@@ -396,7 +396,7 @@ function MessagePreview({
             null,
             2,
           )}
-        </pre>
+        </CodeSample>
       )}
       <p className="alert-hint">{t("alerting.preview.onlyValues")}</p>
     </section>

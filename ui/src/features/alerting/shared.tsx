@@ -6,6 +6,7 @@ import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
+import { useScrollStop } from "../../components/useScrollStop";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -327,6 +328,16 @@ export function AlertingLayout({
       ) : null}
       {children}
     </Page>
+  );
+}
+
+/** A block of code (a request, a query): long lines scroll inside it, from the keyboard too. */
+export function CodeSample({ children }: { children: string }) {
+  const { ref, stop } = useScrollStop({ text: true });
+  return (
+    <pre ref={ref} className="alert-code" translate="no" {...stop}>
+      {children}
+    </pre>
   );
 }
 
