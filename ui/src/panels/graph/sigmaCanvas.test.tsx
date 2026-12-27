@@ -30,7 +30,9 @@ const restore = installWebGLStub();
 // Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
 // a hook's limit (viz.test.tsx).
 const { default: SigmaClass } = await import("sigma");
-const { countRedraws, createRenderer, FramedSigma, SigmaCanvas } = await import("./SigmaCanvas");
+const { countRedraws, createRenderer, FramedSigma, mergeRedraws, SigmaCanvas } = await import(
+  "./SigmaCanvas"
+);
 const { collidingLabels, displayDataOf, drawnFrame, keysStamp } = await import("./labelRoom");
 
 afterAll(() => restore());
@@ -525,5 +527,100 @@ describe("the stamp of what the canvas drew", () => {
     vi.restoreAllMocks();
     expect(stamps[0]).not.toBe("");
     for (let i = 2; i < stamps.length; i++) expect(stamps[i]).not.toBe(stamps[i - 1]);
+  });
+});
+
+describe("one drawing for changes that come together", () => {
+  /** A canvas of 400 x 300 px (jsdom has no layout) and how often its renderer processed. */
+  function drawnCanvas() {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 400,
+      bottom: 300,
+      width: 400,
+      height: 300,
+      toJSON: () => ({}),
+    });
+    const base = {
+      ...canvasProps(bigView(10), { current: null }),
+      draggable: true,
+      suggested: [] as { source: number; target: number }[],
+    };
+    const canvas = render(<SigmaCanvas {...base} />);
+    const refresh = vi.spyOn(SigmaClass.prototype, "refresh");
+    return { base, canvas, refresh };
+  }
+
+  it("draws a new result once, with the renderer built for it", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      // What a refreshed result brings: every object the canvas draws from is another one.
+      const view = bigView(10);
+      canvas.rerender(
+        <SigmaCanvas
+          {...base}
+          view={view}
+          positions={seedPositions(view.nodes.length)}
+          visibility={allVisible(view)}
+          ranks={labelRanks(view)}
+          selected={new Set()}
+          neighbours={new Set()}
+          suggested={[]}
+        />,
+      );
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("draws the same view once when a selection, a filter and the theme change together", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      const visibility = allVisible(base.view);
+      visibility.nodes[1] = 0;
+      canvas.rerender(
+        <SigmaCanvas
+          {...base}
+          visibility={visibility}
+          selected={new Set([2])}
+          neighbours={new Set([3])}
+          palette={{ ...base.palette, text: "#222222" }}
+        />,
+      );
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("does not process the graph when only the tool or the motion changes", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      canvas.rerender(<SigmaCanvas {...base} tool="rect" reducedMotion={false} restEdges={true} />);
+      expect(refresh).not.toHaveBeenCalled();
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("merges redraws: everything wins, else the nodes and edges of both", () => {
+    const nodes = { partialGraph: { nodes: ["1", "2"] }, skipIndexation: true, schedule: true };
+    const more = { partialGraph: { nodes: ["2", "3"], edges: ["e1"] }, skipIndexation: false };
+    expect(mergeRedraws(null, nodes)).toBe(nodes);
+    expect(mergeRedraws(nodes, more)).toEqual({
+      schedule: false,
+      skipIndexation: false,
+      partialGraph: { nodes: ["1", "2", "3"], edges: ["e1"] },
+    });
+    expect(mergeRedraws(nodes, { skipIndexation: true, schedule: true })).toEqual({
+      schedule: true,
+    });
   });
 });

@@ -522,6 +522,35 @@ function draggedWith(node: string, p: SigmaCanvasProps): string[] {
     .map(String);
 }
 
+export type RedrawRequest = NonNullable<Parameters<Sigma["refresh"]>[0]>;
+
+/** Settings the renderer reads when the pointer or the camera moves, never while it draws. */
+type BehaviourSettings = ReturnType<typeof motionSettings> & {
+  enableNodeDrag: boolean;
+  hideEdgesOnMove: boolean;
+};
+
+/**
+ * Two redraws as one: everything when either asks for everything, else the nodes and edges of
+ * both. It is drawn at once when either was, and indexes the graph unless neither needs it.
+ */
+export function mergeRedraws(a: RedrawRequest | null, b: RedrawRequest): RedrawRequest {
+  if (a === null) return b;
+  const schedule = a.schedule === true && b.schedule === true;
+  if (a.partialGraph === undefined || b.partialGraph === undefined) return { schedule };
+  const union = (one: readonly string[] = [], two: readonly string[] = []) => [
+    ...new Set([...one, ...two]),
+  ];
+  return {
+    schedule,
+    skipIndexation: a.skipIndexation === true && b.skipIndexation === true,
+    partialGraph: {
+      nodes: union(a.partialGraph.nodes, b.partialGraph.nodes),
+      edges: union(a.partialGraph.edges, b.partialGraph.edges),
+    },
+  };
+}
+
 /** The box a renderer of each graph frames its first drawing in (FramedSigma.frame). */
 const firstBoxes = new WeakMap<Graph, Spread["bbox"]>();
 
@@ -537,7 +566,49 @@ export class FramedSigma extends Sigma {
     firstBoxes.set(graph, box);
   }
 
+  /** Redraws asked for since `hold`, as one; null while none is held. */
+  private held: { request: RedrawRequest | null } | null = null;
+  /** Set while a setting changes that nothing drawn depends on. */
+  private quiet = false;
+
+  /**
+   * Keeps every redraw asked for until `release`, which does them as one. Each redraw processes
+   * all nodes and edges and draws them, and one new result changes the visibility, the ranks,
+   * the selection and more at once: drawn one by one they held the page several times over.
+   */
+  hold(): void {
+    this.held ??= { request: null };
+  }
+
+  release(): void {
+    const request = this.held?.request ?? null;
+    this.held = null;
+    if (request !== null) this.refresh(request);
+  }
+
+  /**
+   * Changes a setting that says how the pointer or a movement behaves. The renderer answers
+   * every changed setting by processing the whole graph again; nothing drawn depends on these.
+   */
+  setBehaviour(settings: Partial<BehaviourSettings>): void {
+    const changed = Object.entries(settings).some(
+      ([key, value]) => this.getSetting(key as keyof BehaviourSettings) !== value,
+    );
+    if (!changed) return;
+    this.quiet = true;
+    try {
+      this.setSettings(settings);
+    } finally {
+      this.quiet = false;
+    }
+  }
+
   override refresh(...args: Parameters<Sigma["refresh"]>): this {
+    if (this.quiet) return this;
+    if (this.held) {
+      this.held.request = mergeRedraws(this.held.request, args[0] ?? {});
+      return this;
+    }
     const graph = this.getGraph();
     const box = firstBoxes.get(graph);
     if (box !== undefined) {
@@ -556,7 +627,7 @@ export function createRenderer(
   graph: Graph,
   host: HTMLElement,
   live: { current: LiveProps },
-): Sigma {
+): FramedSigma {
   // The reducers run while the renderer is being built (its graph has nodes from the start),
   // before `renderer` exists; until then the camera is at its starting ratio of 1.
   let built: Sigma | null = null;
@@ -570,7 +641,7 @@ export function createRenderer(
   }
   // The space around the drawing follows the panel's size, as in the box placed for it.
   let padding = stagePaddingFor(host.offsetWidth, host.offsetHeight);
-  const renderer: Sigma = new FramedSigma(graph, host, {
+  const renderer = new FramedSigma(graph, host, {
     primitives: {
       // A shape per label, as a second cue next to color (shapes.ts); style rules may set a
       // triangle or a hexagon too, a frame and an icon (style/sigmaLayers.ts).
@@ -866,6 +937,7 @@ export function createRenderer(
     settle = setTimeout(() => {
       const { width, height } = renderer.getDimensions();
       const budget = labelBudgetFor(width, height);
+      renderer.hold();
       if (budget !== live.current.budget) {
         live.current.budget = budget;
         // Every node's label may come or go with another budget.
@@ -877,6 +949,7 @@ export function createRenderer(
         renderer.setSetting("stagePadding", padding);
       }
       place(renderer, renderer.getGraph(), live);
+      renderer.release();
     }, SETTLE_MS);
   };
   renderer.on("resize", check);
@@ -983,7 +1056,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   const listeners = useRef(new Set<() => void>());
   const shownFixed = useRef(fixed);
   const shownEdges = useRef(selectedEdges);
-  const sigmaRef = useRef<Sigma | null>(null);
+  const sigmaRef = useRef<FramedSigma | null>(null);
   const graphRef = useRef<Graph | null>(null);
   const shownVisibility = useRef<Visibility | null>(null);
   // Counts the changes to the nodes of the graph drawn (drawnStamp).
@@ -992,6 +1065,9 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   const live = useRef<LiveProps>({ props, ratioBucket: 0 });
   live.current.props = props;
   live.current.onGhost = setGhost;
+  // Set while the effects below run for a renderer built from the newest props just now: it shows
+  // everything already, so they leave it alone.
+  const fresh = useRef(false);
   // The renderer starts once the stage has a size: a panel that is hidden or still opening
   // has none, and the renderer cannot measure it.
   const [sized, setSized] = useState(false);
@@ -1009,6 +1085,11 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     observer.observe(host);
     return () => observer.disconnect();
   }, []);
+
+  // The effects from here to the last one ask for one redraw together (FramedSigma.hold).
+  useEffect(() => {
+    sigmaRef.current?.hold();
+  });
 
   // One renderer per view, created with its graph (handover.ts says why); the camera stays
   // where it was, so loading neighbours or opening a group does not jump.
@@ -1033,7 +1114,9 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     }
     sigmaRef.current = renderer;
     graphRef.current = handover.graph;
-    shownVisibility.current = null;
+    fresh.current = true;
+    nodesVersion.current += 1;
+    shownVisibility.current = live.current.props.visibility;
     shownFixed.current = live.current.props.fixed;
     shownEdges.current = live.current.props.selectedEdges;
     // The minimap follows every frame.
@@ -1060,6 +1143,12 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     // A panel image reads the canvases right after this draw (panels/image.ts).
     const redraw = () => renderer.refresh();
     host.addEventListener(IMAGE_REDRAW, redraw);
+    // The rings of a held result need the renderer's scale, so they come with its next drawing.
+    const rings = ringsOf(live.current.props, placed.positions);
+    live.current.rings = rings;
+    if (rings.size > 0) refreshRings(renderer, graph, live.current.props);
+    // What follows the frames (badges, the minimap, the guides) did not see the first one.
+    renderer.scheduleRender();
     live.current.props.onReady?.(true);
     return () => {
       for (const event of NODE_EVENTS) graph.off(event, nodesChanged);
@@ -1074,12 +1163,12 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   }, [view, sized, camera]);
 
   useEffect(() => {
-    sigmaRef.current?.setSettings(motionSettings(reducedMotion));
+    sigmaRef.current?.setBehaviour(motionSettings(reducedMotion));
   }, [reducedMotion]);
 
   // Nodes are dragged with the pointer tool only; a rectangle or a lasso selects instead.
   useEffect(() => {
-    sigmaRef.current?.setSetting("enableNodeDrag", draggable && tool === "pointer");
+    sigmaRef.current?.setBehaviour({ enableNodeDrag: draggable && tool === "pointer" });
     if (tool !== "rect") setKeyArea(null);
   }, [draggable, tool]);
 
@@ -1104,30 +1193,29 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   // anew.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the reducers read the props through `live`; these trigger the redraw
   useEffect(() => {
-    sigmaRef.current?.refresh({ skipIndexation: true });
+    if (!fresh.current) sigmaRef.current?.refresh({ skipIndexation: true });
   }, [emphasis, faded, suggested, showSuggested]);
 
   // Another detail level draws every node and edge anew (board Graph087, frame 10).
   const detail = props.detail;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the reducers read the props through `live`; this triggers the redraw
   useEffect(() => {
-    sigmaRef.current?.refresh({ skipIndexation: true });
+    if (!fresh.current) sigmaRef.current?.refresh({ skipIndexation: true });
   }, [detail]);
 
   // Single edges rest while the picture moves: set by hand, else from 5,000 edges on.
   const restEdges = props.restEdges;
   useEffect(() => {
-    sigmaRef.current?.setSetting(
-      "hideEdgesOnMove",
-      restEdges ?? live.current.props.view.edges.length > 5_000,
-    );
+    sigmaRef.current?.setBehaviour({
+      hideEdgesOnMove: restEdges ?? live.current.props.view.edges.length > 5_000,
+    });
   }, [restEdges]);
 
   // The style changes what every node and edge draws; edge labels need the renderer's setting.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the reducers read the props through `live`; these trigger the redraw
   useEffect(() => {
     const renderer = sigmaRef.current;
-    if (renderer === null) return;
+    if (renderer === null || fresh.current) return;
     renderer.setSetting("renderEdgeLabels", edgeLabelsOn(live.current.props));
     renderer.refresh({ skipIndexation: true });
     // Which labels show at the fitted zoom decides how much room the nodes need.
@@ -1199,7 +1287,12 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   useEffect(() => {
     const renderer = sigmaRef.current;
     const graph = graphRef.current;
-    if (renderer === null || graph === null || graph.order !== positions.length / 2) {
+    if (
+      renderer === null ||
+      graph === null ||
+      fresh.current ||
+      graph.order !== positions.length / 2
+    ) {
       return;
     }
     place(renderer, graph, live);
@@ -1208,7 +1301,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   // The time slider: only what changed is drawn again in large graphs (refresh.ts).
   useEffect(() => {
     const renderer = sigmaRef.current;
-    if (renderer === null) return;
+    if (renderer === null || fresh.current) return;
     const graph = renderer.getGraph();
     // Edges still on their way from the handover are drawn when they arrive.
     const target = {
@@ -1233,7 +1326,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   // Theme and label levels change every node's and edge's colors or labels.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each listed prop changes what the reducers draw
   useEffect(() => {
-    sigmaRef.current?.refresh({ skipIndexation: true });
+    if (!fresh.current) sigmaRef.current?.refresh({ skipIndexation: true });
   }, [palette, ranks]);
 
   // Selection: a large graph keeps its edges as they are, so only the nodes are drawn again.
@@ -1241,13 +1334,19 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   useEffect(() => {
     const renderer = sigmaRef.current;
     const graph = graphRef.current;
-    if (renderer === null || graph === null) return;
+    if (renderer === null || graph === null || fresh.current) return;
     if (dimsEdges(live.current.props.view)) {
       renderer.refresh({ skipIndexation: true });
     } else {
       renderer.refresh({ partialGraph: { nodes: graph.nodes() }, skipIndexation: true });
     }
   }, [selected, neighbours]);
+
+  // The last of the canvas' effects: what they asked for is drawn once.
+  useEffect(() => {
+    fresh.current = false;
+    sigmaRef.current?.release();
+  });
 
   /** Each node's centre on the canvas in px (NaN for one that is not drawn), for the areas. */
   function centres(): Float32Array {
