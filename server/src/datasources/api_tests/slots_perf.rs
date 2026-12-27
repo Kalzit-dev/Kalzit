@@ -36,7 +36,13 @@ fn spread(mut v: Vec<u128>) -> String {
 
 /// Asks for all panels at once, each in its own request, `ROUNDS` times. First and last answer
 /// are those of the panels `watched` picks.
-async fn measure(t: &T, name: &str, panels: impl Fn(usize) -> Vec<Panel>, watched: impl Fn(&Panel) -> bool, asked: &super::slow_source::Asked) {
+async fn measure(
+    t: &T,
+    name: &str,
+    panels: impl Fn(usize) -> Vec<Panel>,
+    watched: impl Fn(&Panel) -> bool,
+    asked: &super::slow_source::Asked,
+) {
     let mut out = Round::default();
     for round in 0..ROUNDS {
         // Another minute, so no answer of the round before is reused by a cache.
@@ -93,7 +99,10 @@ async fn many_panels_and_people_on_slow_sources() {
 
     let team = |_| {
         let people = people.clone();
-        people.into_iter().flat_map(|p| (0..12).map(move |i| Panel { cookie: p, ds: slow, expr: format!("slow_500 + {i}") })).collect()
+        people
+            .into_iter()
+            .flat_map(|p| (0..12).map(move |i| Panel { cookie: p, ds: slow, expr: format!("slow_500 + {i}") }))
+            .collect()
     };
     measure(&t, "5 people, the same 12 panels of 500 ms", team, any, &asked).await;
 
@@ -101,7 +110,14 @@ async fn many_panels_and_people_on_slow_sources() {
         let slow = (0..12).map(|i| panel(me, slow, format!("slow_1000 + {i}")));
         slow.chain((0..6).map(|i| panel(me, fast, format!("slow_20 + {i}")))).collect()
     };
-    measure(&t, "12 panels of 1 s and 6 fast ones of 20 ms, the fast ones", mixed, |p| p.expr.starts_with("slow_20 "), &asked).await;
+    measure(
+        &t,
+        "12 panels of 1 s and 6 fast ones of 20 ms, the fast ones",
+        mixed,
+        |p| p.expr.starts_with("slow_20 "),
+        &asked,
+    )
+    .await;
 
     // The third round of slots starts after 3 s and would end after 4.5 s.
     t.set("datasources.query_timeout_secs", json!(4));
