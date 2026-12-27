@@ -1062,9 +1062,8 @@ async fn preview_file(
     Path((_, file_id)): Path<(String, String)>,
 ) -> ApiResult<Response> {
     let files = &state.reports.preview_files;
-    let file = files
-        .find(&file_id, &ctx.org_id, &ctx.user.id, state.clock.monotonic_ms())
-        .ok_or_else(ApiError::not_found)?;
+    let file =
+        files.find(&file_id, &ctx.org_id, &ctx.user.id, state.clock.monotonic_ms()).ok_or_else(ApiError::not_found)?;
     let allowed = if crate::reports::enabled_for(&state, &ctx.org_id).await? {
         check(&state, &ctx, &file.input, state.clock.now_ms(), true, &[]).await.map(|_| ())
     } else {
