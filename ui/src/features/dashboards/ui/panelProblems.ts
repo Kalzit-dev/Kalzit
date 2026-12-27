@@ -227,7 +227,12 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
 };
 
 /** Busy answers whose own text says more than that the server is busy. */
-const BUSY_IN_WORDS = new Set(["graph.hold_busy", "query.queued", "query.queued_server"]);
+const BUSY_IN_WORDS = new Set([
+  "graph.hold_busy",
+  "query.queued",
+  "query.queued_server",
+  "query.queued_shared",
+]);
 
 /**
  * The plain sentence of an error. For "rejected" and "other", the translated reason when it is

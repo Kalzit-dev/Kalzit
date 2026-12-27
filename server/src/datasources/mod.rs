@@ -449,14 +449,25 @@ pub enum SourceError {
     #[error("the query took longer than {0} seconds")]
     Timeout(u64),
     /// No query slot was free within `seconds`, so the query was never sent to its source
-    /// (`busy`). `own`: the person's own slots were taken, else the server's (or those shared by
-    /// what runs for visitors and live panels).
+    /// (`busy`); `taken` are the slots it waited for.
     #[error("the query waited {seconds} seconds for a free slot and was not started")]
-    Queued { seconds: u64, own: bool },
+    Queued { seconds: u64, taken: TakenSlots },
     /// The source failed: connection, authentication, the database's own error
     /// (`datasource_error`).
     #[error("{0}")]
     Failed(Detail),
+}
+
+/// Whose query slots were all taken (`SourceError::Queued`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TakenSlots {
+    /// The caller's own: a person or an API client.
+    Own,
+    /// Those shared by what runs for an organization rather than for one person
+    /// (`with_slot_owner`): live panels, visitors, alert rules.
+    Shared,
+    /// The server's.
+    Server,
 }
 
 impl SourceError {
@@ -489,14 +500,20 @@ impl SourceError {
         match self {
             SourceError::Rejected(d) | SourceError::Blocked(d) | SourceError::Failed(d) => d.clone(),
             SourceError::Timeout(secs) => Detail::new("query.timeout", self.to_string()).with("seconds", secs),
-            SourceError::Queued { seconds, own: true } => {
-                let running = MAX_PARALLEL_QUERIES_PER_USER;
-                Detail::new("query.queued", format!("{self}: {running} queries of yours are already running"))
+            // A slot of the person's own is also held while its query waits for one of the server's.
+            SourceError::Queued { seconds, taken: TakenSlots::Own } => {
+                let queries = MAX_PARALLEL_QUERIES_PER_USER;
+                Detail::new("query.queued", format!("{self}: {queries} queries of yours are running or waiting"))
                     .with("seconds", seconds)
-                    .with("running", running)
+                    .with("running", queries)
             }
-            SourceError::Queued { seconds, own: false } => {
-                Detail::new("query.queued_server", format!("{self}: too many queries are running"))
+            SourceError::Queued { seconds, taken: TakenSlots::Shared } => Detail::new(
+                "query.queued_shared",
+                format!("{self}: other shared queries of the organization, such as live panels, take all their slots"),
+            )
+            .with("seconds", seconds),
+            SourceError::Queued { seconds, taken: TakenSlots::Server } => {
+                Detail::new("query.queued_server", format!("{self}: too many queries are running on the server"))
                     .with("seconds", seconds)
             }
         }
@@ -1407,12 +1424,13 @@ const MAX_PARALLEL_QUERIES_PER_USER: usize = 8;
 tokio::task_local! {
     /// Whose query slots the queries of this task take instead of their user's: what runs for
     /// visitors of public links takes its organization's public slots (`sharing`), never the
-    /// slots the link's creator works with.
+    /// slots the link's creator works with; live feeds and alert rules take theirs, which nobody
+    /// is told are their own (`TakenSlots`).
     static SLOT_OWNER: String;
 }
 
 /// Runs `f` with its queries counted against the slots of `owner` instead of their user's. An
-/// owner is never a user id (those are UUIDs), so the two never share slots.
+/// owner is never a person's id, so the two never share slots.
 pub async fn with_slot_owner<F: Future>(owner: String, f: F) -> F::Output {
     SLOT_OWNER.scope(owner, f).await
 }
@@ -1757,14 +1775,14 @@ impl DataSources {
         let seconds = wait.as_secs().max(1);
         let deadline = tokio::time::Instant::now() + wait;
         let user = self.user_slots(owner.as_deref().unwrap_or(user_id)).acquire_owned();
-        let own = owner.is_none();
+        let taken = if owner.is_none() { TakenSlots::Own } else { TakenSlots::Shared };
         let user = tokio::time::timeout_at(deadline, user)
             .await
-            .map_err(|_| SourceError::Queued { seconds, own })?
+            .map_err(|_| SourceError::Queued { seconds, taken })?
             .map_err(closed)?;
         let server = tokio::time::timeout_at(deadline, server.acquire_owned())
             .await
-            .map_err(|_| SourceError::Queued { seconds, own: false })?
+            .map_err(|_| SourceError::Queued { seconds, taken: TakenSlots::Server })?
             .map_err(closed)?;
         Ok(QuerySlots { _user: user, _server: server })
     }

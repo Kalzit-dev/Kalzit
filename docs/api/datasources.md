@@ -3271,8 +3271,9 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `query.time_out_of_range` | `time` | a bound time the database cannot hold |
 | `query.write_refused` | `detail` | the database refused a write (read-only transaction) |
 | `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit; the time it waited for a slot does not count |
-| `query.queued` | `seconds`, `running` | `busy`: the query waited `seconds` (the server's `datasources.query_timeout_secs`) for one of the caller's query slots and was not started: `running` (8) queries of the caller were in the way |
-| `query.queued_server` | `seconds` | `busy`: the same for the server's slots (`datasources.max_parallel_queries`), or those shared by an organization's live panels |
+| `query.queued` | `seconds`, `running` | `busy`: the query waited `seconds` (the server's `datasources.query_timeout_secs`) for one of the caller's query slots and was not started: `running` (8) queries of the caller were running or waiting for a slot of the server |
+| `query.queued_server` | `seconds` | `busy`: the same for the server's slots (`datasources.max_parallel_queries`) |
+| `query.queued_shared` | `seconds` | `busy`: the same for the slots shared by what runs for the organization rather than for one person (its live panels, its alert rules) |
 | `query.cursor_invalid` | | the `cursor` was not made by this server for this caller and query (see "Load more") |
 | `query.statement_timeout` | | `datasource_error`: PostgreSQL cancelled it at its statement timeout |
 | `query.stopped` | | `datasource_error`: SQLite stopped the statement |

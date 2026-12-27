@@ -1075,7 +1075,7 @@ fn request_side(code: &str, reason: Option<&str>) -> bool {
     if code == "datasource_error" || SOURCE_SIDE_REASONS.contains(&reason) {
         return false;
     }
-    if reason.starts_with("distribution.") || matches!(reason, "query.queued" | "query.queued_server") {
+    if reason.starts_with("distribution.") || reason.starts_with("query.queued") {
         return true;
     }
     reason.split_once('.').is_some_and(|(_, what)| {

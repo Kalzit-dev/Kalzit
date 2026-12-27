@@ -30,7 +30,9 @@ use tokio::time::Instant;
 use crate::app::AppState;
 use crate::auth::SessionUser;
 use crate::authz::OrgCtx;
-use crate::datasources::{Change, ChangeFeed, ResumeToken, SourceError, api_error_body, run_queries_with, watch_item};
+use crate::datasources::{
+    Change, ChangeFeed, ResumeToken, SourceError, api_error_body, run_queries_with, watch_item, with_slot_owner,
+};
 use crate::error::ApiError;
 use crate::locks::{MutexExt, RwLockExt};
 use crate::shapes::{ErrorBody, LiveMode, QueryItem, TimeRange};
@@ -770,7 +772,7 @@ async fn run_feed(
         let Ok(permit) = permit else { return };
         let at = state.clock.now_ms();
         let started = Instant::now();
-        let mut response = run_queries_with(
+        let run = run_queries_with(
             &state,
             &ctx,
             spec.items.clone(),
@@ -779,8 +781,9 @@ async fn run_feed(
             spec.max_data_points,
             &spec.variables,
             spec.identifiers.as_ref(),
-        )
-        .await;
+        );
+        // The slots are the organization's, so nobody who follows the feed is told they are theirs.
+        let mut response = with_slot_owner(ctx.user.id.clone(), run).await;
         // A panel's refresh counts as a run of that panel (per feed, not per viewer).
         if let Some((dashboard_id, panel_id)) = &spec.panel {
             let ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
