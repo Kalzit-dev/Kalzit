@@ -88,15 +88,15 @@ impl Plan {
         for (i, from, to) in &self.parts {
             for field in &self.fields {
                 let within = format!("{field} >= \"{from}\" AND {field} < \"{to}\"");
-                asked.push((*i, *field, jql::and(text, &within)));
+                asked.push((*i, *field == "created", jql::and(text, &within)));
             }
         }
-        let one = |(i, field, jql): (usize, &'static str, String)| async move {
-            count(s, &jql, run).await.map(|n| (i, field, n))
-        };
-        let mut counts = futures_util::stream::iter(asked.into_iter().map(one)).buffered(PARALLEL);
-        while let Some((i, field, n)) = counts.try_next().await? {
-            let numbers = if field == "created" { &mut *created } else { &mut *resolved };
+        let mut counts = futures_util::stream::iter(
+            asked.into_iter().map(|(i, new, jql)| async move { count(s, &jql, run).await.map(|n| (i, new, n)) }),
+        )
+        .buffered(PARALLEL);
+        while let Some((i, new, n)) = counts.try_next().await? {
+            let numbers = if new { &mut *created } else { &mut *resolved };
             numbers[i] += n;
         }
         if self.edges.is_empty() {
