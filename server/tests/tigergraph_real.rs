@@ -179,10 +179,7 @@ async fn installed_queries_with_parameters() {
     assert_eq!(r["result"]["graph"]["edges"], json!([]), "no edges unless printed: {r}");
 
     let r = t
-        .ask(
-            &id,
-            json!({ "installed": "nachbarn", "params": { "p": "1", "tiefe": 2, "stichworte": ["a b", "c&d"] } }),
-        )
+        .ask(&id, json!({ "installed": "nachbarn", "params": { "p": "1", "tiefe": 2, "stichworte": ["a b", "c&d"] } }))
         .await;
     eprintln!("nachbarn: {r}");
     let graph = &r["result"]["graph"];
@@ -223,10 +220,7 @@ async fn installed_queries_with_parameters() {
     let r = t.ask(&id, json!({ "installed": "zahlen", "params": params })).await;
     assert_eq!(field(&r, "name")["values"], json!([odd]), "{r}");
     let r = t
-        .ask(
-            &id,
-            json!({ "gsql": "INTERPRET QUERY (STRING s) FOR GRAPH social { PRINT s; }", "params": { "s": odd } }),
-        )
+        .ask(&id, json!({ "gsql": "INTERPRET QUERY (STRING s) FOR GRAPH social { PRINT s; }", "params": { "s": odd } }))
         .await;
     assert_eq!(field(&r, "s")["values"], json!([odd]), "{r}");
     t.finish().await;

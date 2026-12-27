@@ -128,7 +128,12 @@ async fn couchbase_reads_documents_and_refuses_writes() {
     if let Some(reader) = std::env::var("KALZIT_TEST_COUCHBASE_READER").ok().filter(|r| !r.is_empty()) {
         let (user, password) = reader.split_once(':').unwrap();
         let rid = t
-            .create_named("Couchbase Leser", "couchbase", admin.settings(user, json!({})), json!({ "password": password }))
+            .create_named(
+                "Couchbase Leser",
+                "couchbase",
+                admin.settings(user, json!({})),
+                json!({ "password": password }),
+            )
             .await;
         let h = t.health(&rid).await;
         assert_eq!(h["ok"], true, "{h}");
