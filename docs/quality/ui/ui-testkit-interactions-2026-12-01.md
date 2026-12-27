@@ -58,7 +58,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 
 | Id | Severity | Status |
 |---|---|---|
-| UI-1 | major | not fixed; target 0.8.6 |
+| UI-1 | major | fixed for 0.9.0 |
 | UI-2 | major | fixed (`3b4709f43`, #495) |
 | UI-3 | major | not fixed; target 0.8.6 |
 | UI-4 | minor | fixed (`859384342`, #668) |
@@ -100,7 +100,7 @@ blocker.
 - Proposed fix: while a dashboard is in kiosk or TV mode, set `inert` on the shell's sidebar and
   top bar (`ui/src/shell/AppShell.tsx:484` already detects the mode), and give focus to the
   dashboard's first control when the mode starts.
-- Status: not fixed; target 0.8.6
+- Status: fixed for 0.9.0: the covered parts are hidden (`dashboardTools.css`)
 
 ### UI-2 Report preview dialog wider than a phone (major)
 
