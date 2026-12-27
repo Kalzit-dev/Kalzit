@@ -91,11 +91,10 @@ impl Plan {
                 asked.push((*i, *field, jql::and(text, &within)));
             }
         }
-        let mut counts =
-            futures_util::stream::iter(asked.into_iter().map(|(i, field, jql)| async move {
-                count(s, &jql, run).await.map(|n| (i, field, n))
-            }))
-            .buffered(PARALLEL);
+        let one = |(i, field, jql): (usize, &'static str, String)| async move {
+            count(s, &jql, run).await.map(|n| (i, field, n))
+        };
+        let mut counts = futures_util::stream::iter(asked.into_iter().map(one)).buffered(PARALLEL);
         while let Some((i, field, n)) = counts.try_next().await? {
             let numbers = if field == "created" { &mut *created } else { &mut *resolved };
             numbers[i] += n;
@@ -106,9 +105,7 @@ impl Plan {
         let either: Vec<String> = self
             .edges
             .iter()
-            .flat_map(|(from, to)| {
-                self.fields.iter().map(move |f| format!("({f} >= \"{from}\" AND {f} < \"{to}\")"))
-            })
+            .flat_map(|(from, to)| self.fields.iter().map(move |f| format!("({f} >= \"{from}\" AND {f} < \"{to}\")")))
             .collect();
         let wrapped = jql::and(text, &format!("({})", either.join(" OR ")));
         let names = ["created".to_string(), "resolutiondate".to_string()];
