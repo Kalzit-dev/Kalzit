@@ -1,5 +1,4 @@
 import { type ReactNode, useId, useRef, useState } from "react";
-import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -135,6 +134,7 @@ interface DashboardToolbarProps {
  * On a phone it is one row (board MobileNav, frame 4; phone audit D7): the time range, "Filter"
  * with the count of the variables, refresh and the overflow menu, which holds everything else:
  * Edit and Add, sharing, the star, the range's steps, the automatic refresh, "View" and the links.
+ * Save and Discard are in the page's bar at the lower edge there.
  */
 export function DashboardToolbar({
   title,
@@ -481,11 +481,6 @@ export function DashboardToolbar({
         {rangeError === undefined ? null : <p className="field__error">{rangeError}</p>}
         {controls}
         {mark}
-        {editing && !tv ? (
-          <Button variant="primary" onClick={actions.save} disabled={!savable}>
-            {t("dashboards.save")}
-          </Button>
-        ) : null}
         <AutoRefreshSheet
           open={autoRefreshOpen}
           onClose={() => setAutoRefreshOpen(false)}

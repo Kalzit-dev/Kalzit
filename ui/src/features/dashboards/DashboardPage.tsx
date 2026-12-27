@@ -29,6 +29,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { FilterSheet } from "../../components/ListToolbar";
+import { SaveBar } from "../../components/SaveBar";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { readPreference } from "../../lib/storage";
@@ -134,6 +135,7 @@ import {
   usePanelShortcuts,
   usePanelViewKeys,
 } from "./panelShortcuts";
+import { changedParts } from "./changedParts";
 import { panelRange } from "./panelTime";
 import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { MIN_REFRESH_SECONDS } from "./refresh";
@@ -215,6 +217,7 @@ const TV_IDLE_MS = 4000;
 
 /** One empty list, so nothing is read again because of a new one. */
 const NO_LINKS: readonly DashboardLinkModel[] = [];
+const NO_CHANGES: readonly string[] = [];
 
 /** How the dashboard is shown: with the app around it, alone (kiosk), or alone with controls (TV). */
 export type ViewMode = "normal" | "kiosk" | "tv";
@@ -2549,7 +2552,8 @@ function DashboardView({
                   {/* A live region, so entering edit mode and new changes are announced. */}
                   <span className="dashboard__tag-region" role="status">
                     {draft === null ? null : (
-                      <span className="dashboard__tag">
+                      // On a phone the bar at the lower edge says it, so the title keeps its room.
+                      <span className={wideLayout ? "dashboard__tag" : "visually-hidden"}>
                         {t("dashboards.editingTag")}
                         {dirty ? (
                           <span className="visually-hidden">
@@ -2828,6 +2832,21 @@ function DashboardView({
                 ) : null}
               </div>
             )
+          ) : null}
+          {draft !== null && !wideLayout && mode === "normal" ? (
+            // On a phone Save and Discard stand at the lower edge (phone audit D7); the bar is
+            // also what shows that the dashboard is being edited, so it stands without changes.
+            <SaveBar
+              always
+              saved
+              changes={
+                dirty ? changedParts(t, dashboard.model, draft, movingTo !== undefined) : NO_CHANGES
+              }
+              saveLabel={t("dashboards.save")}
+              saveDisabled={!(dirty || rangeChanged || valuesChanged)}
+              onSave={toolbarActions.save}
+              onDiscard={toolbarActions.leaveEdit}
+            />
           ) : null}
         </>
       )}

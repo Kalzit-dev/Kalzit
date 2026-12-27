@@ -683,6 +683,20 @@
     gap: var(--space-4);
   }
 
+  /*
+   * A phone's bar to save while editing: at the window's lower edge also on a dashboard shorter
+   * than the window, where the sticky bar would stop under the last panel.
+   */
+  .dashboard:has(> .save-bar) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--top-bar-height, 0px) - var(--space-page-bottom));
+  }
+
+  .dashboard > .save-bar {
+    margin-block-start: auto;
+  }
+
   /* A panel shown alone: a column whose panel takes the rest of the height (dashboardTools.css). */
   .dashboard--alone {
     display: flex;

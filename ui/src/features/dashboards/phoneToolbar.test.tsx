@@ -143,11 +143,25 @@ describe("the dashboard toolbar on a phone", () => {
     ).toBeTruthy();
   });
 
-  it("offers an editor Edit in the menu, and Save while editing", async () => {
+  it("edits from the menu, with Save and Discard in the bar and no badge beside the title", async () => {
     setup("editor", { variables });
     const { user } = await open();
     await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Edit" }));
-    expect(await screen.findByRole("button", { name: "Save dashboard" })).toBeTruthy();
+    const bar = await screen.findByRole("region", { name: "Save" });
+    const save = within(bar).getByRole<HTMLButtonElement>("button", { name: "Save dashboard" });
+    expect(save.disabled).toBe(true);
+    expect(within(bar).getByText("No unsaved changes.")).toBeTruthy();
+    expect(within(bar).queryByRole("button", { name: "Discard" })).toBeNull();
     expect(screen.getByRole("button", { name: "Filter (2)" })).toBeTruthy();
+    // The state is still announced, only not drawn in the top bar.
+    expect(document.querySelector(".dashboard__tag")).toBeNull();
+    expect(screen.getByText("Editing").className).toBe("visually-hidden");
+
+    await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Add row" }));
+    expect(within(bar).getByText("1 unsaved change: Settings.")).toBeTruthy();
+    expect(save.disabled).toBe(false);
+    // Discard asks first, as "Finish editing" does.
+    await user.click(within(bar).getByRole("button", { name: "Discard" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });

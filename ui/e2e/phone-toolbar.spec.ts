@@ -4,6 +4,7 @@ import { type Language, t } from "./support/i18n";
 import { expectPhoneClean } from "./support/phoneClean";
 import { selectOption } from "./support/select";
 import { expect, signInOwner, test } from "./support/test";
+import { startEditing } from "./support/ui";
 
 /**
  * A dashboard on a phone (docs/quality/ui/mobile-2026-12, M-12 and D7; board MobileNav, frame 4):
@@ -199,3 +200,47 @@ test("at 768 px the toolbar keeps its bar, its split buttons and Edit", async ({
     page.getByRole("button", { name: t("toolbar.time.back") }).first(),
   ).toBeVisible();
 });
+
+for (const viewport of PHONES) {
+  for (const language of ["en", "de"] as const) {
+    test(`editing keeps the row, with Save at the lower edge, at ${viewport.width} px in ${language}`, async ({
+      page,
+      world,
+    }) => {
+      const title = unique("Umsatz und Bestellungen nach Region");
+      const id = await dashboard(regionDashboard(title, world.sourceId));
+      await page.setViewportSize(viewport);
+      await signInOwner(page, language);
+      await page.goto(`/dashboards/${id}`);
+      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+      const heading = page.locator(".breadcrumbs [aria-current='page']").first();
+      const before = await heading.boundingBox();
+
+      await startEditing(page, language);
+      await expectOneRow(page);
+      // The title has as much room as before: no badge beside it.
+      expect((await heading.boundingBox())?.width).toBe(before?.width);
+
+      const bar = page.getByRole("region", { name: t("common.saveBar.label", {}, language) });
+      const save = bar.getByRole("button", { name: t("dashboards.save", {}, language) });
+      await expect(save).toBeDisabled();
+      await page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true }).click();
+      await page
+        .getByRole("menuitem", { name: t("dashboardTools.rows.add", {}, language), exact: true })
+        .click();
+      await expect(save).toBeEnabled();
+      const box = await bar.boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(viewport.height - 60);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
+      await expectPhoneClean(page, viewport.width);
+
+      await save.click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: t("dashboards.save.submit", {}, language), exact: true })
+        .click();
+      await expect(bar).toHaveCount(0);
+      await expectOneRow(page);
+    });
+  }
+}
