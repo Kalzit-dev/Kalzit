@@ -115,9 +115,10 @@ async fn different_queries_never_join() {
     ];
     let n = bodies.len();
     let path = t.path("/query");
-    let answers =
-        futures_util::future::join_all(bodies.into_iter().map(|b| t.send(Method::POST, &path, Some(b), Some(&t.owner))))
-            .await;
+    let answers = futures_util::future::join_all(
+        bodies.into_iter().map(|b| t.send(Method::POST, &path, Some(b), Some(&t.owner))),
+    )
+    .await;
     assert!(answers.iter().all(|r| r.body["results"]["A"]["result"].is_object()), "{}", answers[0].text);
     assert_eq!(asked.requests.load(SeqCst), n);
     t.finish().await;
@@ -130,11 +131,8 @@ async fn people_never_share_a_run() {
     let (t, ds, asked) = setup().await;
     let one = t.session_for_role("eins", Some("editor")).await;
     let two = t.session_for_role("zwei", Some("editor")).await;
-    let (a, b, c) = tokio::join!(
-        t.ask(&t.owner, &ds, "slow_600"),
-        t.ask(&one, &ds, "slow_600"),
-        t.ask(&two, &ds, "slow_600")
-    );
+    let (a, b, c) =
+        tokio::join!(t.ask(&t.owner, &ds, "slow_600"), t.ask(&one, &ds, "slow_600"), t.ask(&two, &ds, "slow_600"));
     assert_eq!(asked.requests.load(SeqCst), 3);
     let mut runs = [run_of(&a).to_string(), run_of(&b).to_string(), run_of(&c).to_string()];
     runs.sort();
@@ -315,7 +313,8 @@ async fn alert_rules_and_reports_never_join() {
                 "targets": [{ "refId": "A", "datasourceId": ds, "query": { "expr": "slow_600" } }],
                 "transformations": [], "options": {}, "fieldConfig": {} })
     };
-    let model = json!({ "schemaVersion": 1, "title": "Zwei", "variables": [], "panels": [panel("p1", 0), panel("p2", 12)] });
+    let model =
+        json!({ "schemaVersion": 1, "title": "Zwei", "variables": [], "panels": [panel("p1", 0), panel("p2", 12)] });
     let created = t.post("/dashboards", json!({ "model": model })).await;
     assert_eq!(created.status, StatusCode::CREATED, "{}", created.text);
     let spec = crate::reports::gather::Spec {

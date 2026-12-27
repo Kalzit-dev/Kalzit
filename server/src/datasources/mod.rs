@@ -2459,18 +2459,13 @@ async fn run_cached(
             };
             run_and_keep(&state, &ctx, &ds, &kind, item, run, limits, keep).await
         };
-        // A fault of one run is not the fault of those who joined it.
-        let caught = std::panic::AssertUnwindSafe(work).catch_unwind();
-        caught
-            .map(|ran| {
-                ran.unwrap_or_else(|_| {
-                    let error = outcome_error("internal", Detail::new("query.failed", "the query failed in Kalzit"));
-                    flight::Ran::new(error, false)
-                })
-            })
-            .boxed()
+        // A panic is caught so that it does not break those who joined: everyone then runs the
+        // query themselves, and it fails for whom it fails.
+        std::panic::AssertUnwindSafe(work).catch_unwind().map(Result::ok).boxed()
     });
-    let ran = ran.await;
+    let Some(ran) = ran.await else {
+        return (run_and_keep(state, ctx, ds, kind, item, run, limits, keep).await.into_outcome(), range);
+    };
     // Who joined pays for the copy they hold, as for a hit; without room for it, or with an
     // outcome that is the other request's alone, the query runs for them.
     let fits = || match ran.outcome() {

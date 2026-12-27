@@ -46,7 +46,8 @@ pub(super) async fn slow_prometheus() -> (SocketAddr, Arc<Asked>) {
                 let q = q.unwrap_or_default();
                 tokio::time::sleep(delay(&q)).await;
                 if q.contains("kaputt") {
-                    let body = json!({ "status": "error", "errorType": "bad_data", "error": format!("run {n} failed") });
+                    let body =
+                        json!({ "status": "error", "errorType": "bad_data", "error": format!("run {n} failed") });
                     return (StatusCode::BAD_REQUEST, axum::Json(body));
                 }
                 let body = json!({ "status": "success", "data": { "resultType": "matrix", "result": [

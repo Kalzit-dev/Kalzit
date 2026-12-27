@@ -54,7 +54,8 @@ impl Ran {
     }
 }
 
-type Run = BoxFuture<'static, Ran>;
+/// A run's end; none when it broke off by a fault of Kalzit (a panic).
+type Run = BoxFuture<'static, Option<Ran>>;
 
 /// The runs under way on this server, by key. Only their callers keep them alive.
 #[derive(Default)]
