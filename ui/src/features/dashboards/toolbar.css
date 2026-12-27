@@ -159,12 +159,6 @@
       min-width: 0;
     }
 
-    /* A frame like the "Filter" button beside it: it is a field of the row, not a word in it. */
-    .dash-toolbar--phone .time-picker__button {
-      border: var(--border-width) solid var(--border);
-      background: var(--bg-surface);
-    }
-
     .time-picker__button {
       flex: 1 1 auto;
       max-width: none;
@@ -184,62 +178,15 @@
       flex-wrap: wrap;
     }
 
-    .dashboard__alone > .filter-sheet-button {
-      align-self: flex-start;
+    .dash-toolbar__filter {
+      display: flex;
+      flex: none;
     }
 
     .dash-toolbar--panel .dash-toolbar__tools > .field__error {
       flex: 1 1 100%;
       order: -2;
     }
-  }
-
-  /*
-   * The variables in the phone's "Filter" sheet: one under the other, each with its label above a
-   * control across the width and as tall as a finger needs. A switch keeps label and control on
-   * one line.
-   */
-  .dash-filter-sheet .variables {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-
-  .dash-filter-sheet .variables__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
-
-  .dash-filter-sheet .variables__switch {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .dash-filter-sheet .variables__label {
-    overflow-wrap: anywhere;
-  }
-
-  .dash-filter-sheet .variables__input {
-    width: 100%;
-  }
-
-  .dash-filter-sheet .variables__picker {
-    flex: 1;
-    max-width: none;
-    min-height: var(--control-height);
-    padding-inline: var(--space-3) var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-
-  .dash-filter-sheet .filter-chip {
-    max-width: 100%;
-  }
-
-  .dash-filter-sheet .filter-chips__add {
-    justify-self: start;
-    margin-inline-end: 0;
   }
 
   /*
@@ -886,8 +833,6 @@
   .variables__menu.menu {
     position: fixed;
     inset: var(--menu-top, 0) auto auto var(--menu-left, 0);
-    /* Above the phone's "Filter" sheet it may open from, as a select's list is. */
-    z-index: var(--z-popover);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -1599,5 +1544,53 @@
     .dash-view__edit {
       display: none;
     }
+  }
+
+  /*
+   * The variables in the phone's "Filter" sheet: one under the other, each with its label above a
+   * control across the width and as tall as a finger needs. A switch keeps label and control on
+   * one line.
+   */
+  .dash-filter-sheet .variables {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .dash-filter-sheet .variables__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .dash-filter-sheet .variables__switch {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dash-filter-sheet .variables__label {
+    overflow-wrap: anywhere;
+  }
+
+  .dash-filter-sheet .variables__input {
+    width: 100%;
+  }
+
+  .dash-filter-sheet .variables__picker {
+    flex: 1;
+    max-width: none;
+    min-height: var(--control-height);
+    padding-inline: var(--space-3) var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .dash-filter-sheet .filter-chip {
+    max-width: 100%;
+  }
+
+  .dash-filter-sheet .filter-chips__add {
+    justify-self: start;
+    margin-inline-end: 0;
   }
 }

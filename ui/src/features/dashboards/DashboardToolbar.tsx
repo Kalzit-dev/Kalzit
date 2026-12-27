@@ -459,6 +459,7 @@ export function DashboardToolbar({
             nowDelay={nowDelay}
             shortcuts={shortcuts}
             compact
+            framed
           />
           {filters}
           <RefreshControl

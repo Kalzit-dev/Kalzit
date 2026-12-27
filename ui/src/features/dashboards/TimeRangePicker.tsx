@@ -195,6 +195,8 @@ interface TimeControlsProps {
   shortcuts?: boolean;
   /** Only the range button (the panel editor's bar, a phone); the shortcuts still work. */
   compact?: boolean;
+  /** Compact in a row of framed buttons (a phone): the button has a frame as they do. */
+  framed?: boolean;
   /** The dashboard's now delay, for the picker's preview. */
   nowDelay?: string | undefined;
 }
@@ -210,6 +212,7 @@ export function TimeControls({
   dashboardZone = false,
   shortcuts = false,
   compact = false,
+  framed = false,
   nowDelay,
 }: TimeControlsProps) {
   const { t } = useI18n();
@@ -252,6 +255,7 @@ export function TimeControls({
         userId={userId}
         dashboardZone={dashboardZone}
         nowDelay={nowDelay}
+        framed={framed}
       />
     );
   }

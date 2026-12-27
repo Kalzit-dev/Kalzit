@@ -2331,6 +2331,7 @@ function DashboardView({
       // On a phone one button with their count opens the variables as a sheet; the links are in
       // the toolbar's "…" (board MobileNav, decision 6). Without a variable there is no button.
       offeredVariables(model.variables).length === 0 ? null : (
+        <div className="dash-toolbar__filter">
         <FilterSheet count={filterCount(model.variables, values)}>
           <div className="dash-filter-sheet">
             <VariablesBar
@@ -2347,6 +2348,7 @@ function DashboardView({
             />
           </div>
         </FilterSheet>
+        </div>
       )
     ) : (
       <div className="dash-filters">
