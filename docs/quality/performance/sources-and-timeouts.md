@@ -19,8 +19,8 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 |---|---|---|---|
 | PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
 | PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | fixed (#811) |
+| PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | fixed (#811) |
 | PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
@@ -178,7 +178,11 @@ Checked and not a cause: see "Checked without findings" at the end.
   server is reached over HTTP/2 (TLS with ALPN, which the server supports, `http_limits.rs:64`),
   raise the total to the server's per-person limit (8). Unit test: six slow and six fast tasks
   on two sources, the fast ones finish first.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `PANEL_QUERY_CONCURRENCY = 6` with one limiter for all sources (`queryQueue.ts:9, 74`).
+- **Status:** fixed (#811): panels on screen first, then the source with the fewest running
+  queries; one source never takes the last place once several are at work. Five at once over
+  HTTP/1.1, so one connection stays free for a save, and eight over HTTP/2. The price: over
+  HTTP/1.1 panels that are all equally slow finish later (24 panels of 1 s in 5.1 s instead of
+  4.0 s). The public page of a shared dashboard has its own queries and no queue.
 
 ## PERF-U2 Auto refresh cancels and restarts a query that is still running
 
@@ -196,7 +200,9 @@ Checked and not a cause: see "Checked without findings" at the end.
   waits for all panels before it counts the next interval), and the panel shows "refresh skipped,
   last run still running" in its status; optionally warn in the refresh menu when the interval
   is shorter than the dashboard's slowest last run.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the refresh timer and query key are untouched (`usePanelResults.ts`, `queryQueue.ts` not changed since the audit).
+- **Status:** fixed (#811): an automatic refresh leaves out a panel whose queries still run, and the
+  panel's header says from when its data is (`usePacedPanel.ts`). The warning in the refresh menu
+  is not built. The public page of a shared dashboard still runs again at every refresh.
 
 ## PERF-C1 HTTP API sources start without the query cache; equal queries in flight are not joined
 
