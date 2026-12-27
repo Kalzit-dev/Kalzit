@@ -119,6 +119,14 @@ for (const language of ["en", "de"] as const) {
       } finally {
         await owner.dispose();
       }
+      // A new account starts in English, whatever the browser says.
+      const own = await Api.signIn(viewer.email, viewer.password);
+      try {
+        const answer = await own.context.patch("/api/me/preferences", { data: { language } });
+        expect(answer.status()).toBe(200);
+      } finally {
+        await own.dispose();
+      }
       await signIn(page, viewer.email, viewer.password, language);
       await page.goto("/data-sources");
       const row = page.getByRole("table").getByRole("row").filter({ hasText: name });
@@ -131,7 +139,7 @@ for (const language of ["en", "de"] as const) {
       const listed: string[] = [];
       for (const { cell } of columns) {
         await expect(cell).toBeVisible();
-        listed.push((await cell.innerText()).trim());
+        listed.push((await cell.textContent()) ?? "");
       }
       expect(listed[0]).toBe(team);
       expect(listed[1]).toBe(t("datasources.usedIn.one", {}, language));
