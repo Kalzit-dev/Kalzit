@@ -7,6 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Bytes;
@@ -97,6 +98,8 @@ pub struct Fake {
     /// The fake's clock in Unix seconds; it stands still, so an answer does not depend on when a
     /// test runs.
     pub now: i64,
+    /// What every request takes before it is answered.
+    pub latency: Duration,
     pub seen: Arc<Mutex<Vec<Seen>>>,
 }
 
@@ -221,6 +224,7 @@ pub async fn serve(fake: Fake) -> String {
         axum::routing::post(move |body: Bytes| {
             let fake = fake.clone();
             async move {
+                tokio::time::sleep(fake.latency).await;
                 let body: Value = serde_json::from_slice(&body).unwrap();
                 let method = body["method"].as_str().unwrap().to_string();
                 let answer = match fake.answer(&method, &body["params"]) {
