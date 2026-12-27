@@ -53,17 +53,13 @@
       box-shadow: inset var(--border-width) 0 var(--border);
     }
 
-    /* That cell lies over the row's focus ring: it draws the ring's end on itself. */
+    /* That cell lies over the row's focus ring: it leaves the ring's lines free. */
     .table-scroll[data-overflows]
       > table:not([data-grid]):has(tbody td:last-child :is(button, a))
       > tbody
       > tr:focus-visible
       > :is(th, td):last-child {
-      box-shadow:
-        inset 0 var(--focus-ring-width) var(--focus-ring),
-        inset 0 calc(var(--focus-ring-width) * -1) var(--focus-ring),
-        inset calc(var(--focus-ring-width) * -1) 0 var(--focus-ring),
-        inset var(--border-width) 0 var(--border);
+      clip-path: inset(var(--focus-ring-width) var(--focus-ring-width) var(--focus-ring-width) 0);
     }
 
     /*
