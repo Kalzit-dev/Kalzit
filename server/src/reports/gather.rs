@@ -195,9 +195,8 @@ pub async fn gather(state: &AppState, ctx: &OrgCtx, spec: &Spec<'_>, now: i64, b
     let mut outs: Vec<PanelOut> = Vec::with_capacity(chosen.len());
     let mut used: u64 = 0;
     for batch in chosen.chunks(PANELS_AT_ONCE) {
-        let runs = batch
-            .iter()
-            .map(|panel| panel_or_gap(state, ctx, model, panel, &opened, range, spec.zone, now, timeout));
+        let runs =
+            batch.iter().map(|panel| panel_or_gap(state, ctx, model, panel, &opened, range, spec.zone, now, timeout));
         for mut out in futures_util::future::join_all(runs).await {
             if budget.pdf_only {
                 trim(&mut out);

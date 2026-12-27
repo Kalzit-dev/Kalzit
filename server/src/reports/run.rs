@@ -780,11 +780,7 @@ pub async fn make(
     let failed = g.panels.iter().find_map(|p| match &p.content {
         Content::Unavailable { code, message, params } if !super::outcome::placeholder_only(code) => {
             let title = if p.title.is_empty() { p.id.as_str() } else { p.title.as_str() };
-            Some(Problem {
-                code: code.clone(),
-                message: format!("panel {title}: {message}"),
-                params: params.clone(),
-            })
+            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}"), params: params.clone() })
         }
         _ => None,
     });

@@ -979,7 +979,8 @@ fn no_options(name: &str) -> ApiError {
 /// An open variable whose options query failed; `detail` is the database's own reason.
 fn options_failed(name: &str, e: ApiError) -> ApiError {
     let detail = e.message.clone();
-    let mut out = ApiError::new(e.status, e.code, format!("the options of variable {name} could not be read: {detail}"));
+    let mut out =
+        ApiError::new(e.status, e.code, format!("the options of variable {name} could not be read: {detail}"));
     out.request_id = e.request_id;
     out.because("variables.options_failed").param("name", name).param("detail", detail)
 }

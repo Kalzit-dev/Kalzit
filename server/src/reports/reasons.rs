@@ -18,13 +18,17 @@ pub fn text(code: &str, params: &BTreeMap<String, String>, language: ReportLangu
         }
         "variables.no_options" => format!("The variable {name} has no value: its query finds nothing to choose from."),
         "variables.options_failed" | "variables.all_options_failed" if de => {
-            format!("Die Werte der Variable {name} ließen sich nicht lesen. Die Ursache steht im Server-Log unter {id}.")
+            format!(
+                "Die Werte der Variable {name} ließen sich nicht lesen. Die Ursache steht im Server-Log unter {id}."
+            )
         }
         "variables.options_failed" | "variables.all_options_failed" => {
             format!("The values of the variable {name} could not be read. The server log names the cause under {id}.")
         }
         "variables.options_forbidden" if de => {
-            format!("Die Variable {name} hat keinen Wert: Der Ersteller des Berichts darf ihre Datenquelle nicht abfragen.")
+            format!(
+                "Die Variable {name} hat keinen Wert: Der Ersteller des Berichts darf ihre Datenquelle nicht abfragen."
+            )
         }
         "variables.options_forbidden" => {
             format!("The variable {name} has no value: the report's creator may not query its data source.")

@@ -280,7 +280,8 @@ mod tests {
     fn a_variable_opens_with_its_saved_value_all_or_its_first_option() {
         let opens = |v: serde_json::Value| opening_value(&serde_json::from_value(v).unwrap());
         let custom = |extra: serde_json::Value| {
-            let mut v = json!({ "name": "region", "type": "custom", "options": ["nord", { "value": 7, "label": "Sieben" }] });
+            let mut v =
+                json!({ "name": "region", "type": "custom", "options": ["nord", { "value": 7, "label": "Sieben" }] });
             v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
             opens(v)
         };

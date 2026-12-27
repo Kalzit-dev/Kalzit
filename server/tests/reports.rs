@@ -2038,7 +2038,7 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
 
     // The options query runs with the rights of the report's person, who needs to query its source.
     t.with_variables(&dashboard, &options("SELECT region FROM umsatz"), panels).await;
-    let permissions = ["org:read", "dashboards:read", "reports:read", "reports:write"];
+    let permissions = ["dashboards:read", "reports:read", "reports:write"];
     let role = json!({ "name": "Nur Berichte", "description": "", "permissions": permissions });
     let r = t.call(&Who::Owner, Method::POST, "/roles", Some(role)).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
@@ -2047,6 +2047,10 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
     t.set_role(&person_id, &role).await;
     let r = t.call(&person, Method::POST, preview, Some(body)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
-    assert_eq!(r.body["outcome"]["panels"][0]["reason"]["code"], "variables.options_forbidden", "{}", r.body["outcome"]);
+    assert_eq!(
+        r.body["outcome"]["panels"][0]["reason"]["code"], "variables.options_forbidden",
+        "{}",
+        r.body["outcome"]
+    );
     t.finish().await;
 }
