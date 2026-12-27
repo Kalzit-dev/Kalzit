@@ -96,6 +96,7 @@ pub struct Rendered {
 
 /// The texts of the file, in the report's language.
 struct Words {
+    language: ReportLanguage,
     page: &'static str,
     of: &'static str,
     dashboard: &'static str,
@@ -131,6 +132,7 @@ struct Words {
 }
 
 const DE: Words = Words {
+    language: ReportLanguage::De,
     page: "Seite",
     of: "von",
     dashboard: "Dashboard",
@@ -160,6 +162,7 @@ const DE: Words = Words {
 };
 
 const EN: Words = Words {
+    language: ReportLanguage::En,
     page: "Page",
     of: "of",
     dashboard: "Dashboard",
@@ -692,8 +695,9 @@ fn shape_names(r: &Results) -> String {
 fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
     let results = match &panel.content {
         Content::Text(text) => return Body::Text(text.clone()),
-        Content::Unavailable { code, message } => {
-            return Body::Placeholder { message: message.clone(), code: code.clone() };
+        Content::Unavailable { code, message, params } => {
+            let message = super::reasons::text(code, params, w.language).unwrap_or_else(|| message.clone());
+            return Body::Placeholder { message, code: code.clone() };
         }
         Content::Results(r) => r,
     };
@@ -1368,10 +1372,10 @@ pub fn render_until(
             g.zone.name()
         ),
     ));
-    if !g.variables.is_empty() {
-        let values: Vec<String> = g
-            .variables
-            .iter()
+    // A text box nobody filled in says nothing on the cover.
+    let shown = || g.variables.iter().filter(|(_, v)| v.as_str() != Some(""));
+    if shown().next().is_some() {
+        let values: Vec<String> = shown()
             .map(|(k, v)| match v {
                 v if crate::dashboards::variables::is_all(v) => format!("{k} = {}", w.all),
                 Value::String(s) => format!("{k} = {s}"),
@@ -2602,7 +2606,11 @@ mod tests {
                 "p8",
                 "piechart",
                 "Anteile",
-                Content::Unavailable { code: "steps.timeout".into(), message: "the steps took too long".into() },
+                Content::Unavailable {
+                    code: "steps.timeout".into(),
+                    message: "the steps took too long".into(),
+                    params: Default::default(),
+                },
             ),
             panel("p9", "timeseries", "Falsche Form", Content::Results(documents())),
         ];

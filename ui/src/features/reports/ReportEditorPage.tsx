@@ -6,12 +6,10 @@ import { appRoute } from "../../app/baseRoutes";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
-import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
@@ -57,7 +55,7 @@ import {
 } from "./reportPage";
 import type { NewReportSearch } from "./routes";
 import { REPORT_SENTENCE_STRONG, reportSentenceValues } from "./sentence";
-import { ReportsFrame, Segmented, useReports, useReportTime } from "./shared";
+import { ReportsFrame, ReportUnavailable, Segmented, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
 import "./reportEditor.css";
@@ -114,13 +112,7 @@ export function EditReportPage() {
     return <p className="loading">{t("common.loading")}</p>;
   }
   if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+    return <ReportUnavailable error={report.error} onRetry={() => void report.refetch()} />;
   }
   return (
     <ReportEditor

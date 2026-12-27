@@ -90,13 +90,27 @@ the same reasons as the routes. A failed query keeps only its code and a log id 
 (`the query failed; the server log names the cause under <id>`), never the source's own text, as
 recipients, run history and the failure mail need no rights on the source.
 
+## Variables
+
+`variables` holds the report's own values. A variable it leaves out takes the value the dashboard
+opens with: the saved one (`current`), else "All" where it is offered (`includeAll`), else its
+first option (every option with `multi` and `allByDefault`), a switch its off value. A query
+variable without a saved value gets its first option at every run and preview from its stored
+options query, after its regex, order and fixed options, over the report's time range and with the
+rights of the creator (in a preview: the caller), who must also hold `datasources:query` on the
+query's source. Variables whose queries use other variables are read after those. Only the
+variables the report's panels use are read; the values are the same for all of its panels. A
+panel that uses a variable without a value fails with the reason (`variables.no_options`,
+`variables.options_failed`, `variables.options_forbidden`).
+
 ## Outcome per panel
 
 A preview with `?outcome=true` and every run that got as far as its panels carry an outcome
 (`ReportOutcome`, Redesign089 D5): for each panel in the report's order its id, its title, the
 result `included`, `leftOut` or `failed`, whether the PDF draws it (`pdf`), the CSV files with its
 tables (`csv`, inside `csvFile` when that is a zip) and the reason when it is missing from a file
-or failed (`reason`, a reason of the table below with an English text). The renderers work it
+or failed (`reason`, a reason of the table below with an English text and, where the table names
+them, `params`). The renderers work it
 out from what they draw and write; it holds titles, file names and reasons, never a value of the
 results.
 
@@ -183,6 +197,10 @@ UI, with `message` as the English fallback.
 | `reports.dashboard_unavailable` | | run failed: the dashboard is gone |
 | `reports.panel_link_missing` | | run failed: a panel's library panel or saved analysis is gone |
 | `reports.query_missing` | | run failed: a query gave no answer |
+| `variables.no_options` | `name` | a panel failed: a query variable the report leaves open has no saved value, and its options query found none |
+| `variables.options_failed` | `name`, `id` | a panel failed: that options query failed; `id` finds the cause in the server log |
+| `variables.all_options_failed` | `name`, `id` | a panel failed: the options query of a variable at "All" failed |
+| `variables.options_forbidden` | `name` | a panel failed: the creator may not query the data source of that options query |
 | `reports.render_failed` | | run failed: the PDF or zip file could not be made, or rendering took too long |
 | `reports.attachment_too_large` | | run failed: the files are larger than `reports.max_attachment_bytes` in the mail |
 | `reports.nothing_to_send` | | run failed: no PDF and no table for CSV |
