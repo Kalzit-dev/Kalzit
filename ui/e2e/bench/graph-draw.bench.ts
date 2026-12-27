@@ -5,7 +5,8 @@ import type { Cost, Phase } from "./draw/main";
 
 /**
  * How long drawing a graph holds the page (bench/draw/): the longest single task, the time tasks
- * took beyond 50 ms each, and the time to the first picture, for a small, a middle and a large
+ * took beyond 50 ms each, the time to the first picture, the time in the page's own scripts and
+ * how long a click next to the graph waited meanwhile, for a small, a middle and a large
  * graph. Each sample a fresh page that gets a first result, the same one again (an auto
  * refresh), one with nodes sized and colored by a number (an algorithm step), then a click on a
  * node and a pan. Printed with the smallest and largest sample and written to
@@ -29,6 +30,8 @@ const OUTPUT = process.env.KALZIT_E2E_OUTPUT || join(import.meta.dirname, "..", 
 const FOLDER = join(OUTPUT, "bench");
 
 type Step = Phase | "select" | "pan";
+/** What the page measured, and the time in its scripts, in ms (drawing in software is not in it). */
+type Measured = Cost & { script: number };
 
 const results: Record<string, Record<string, number[]>> = {};
 
@@ -42,17 +45,28 @@ function spread(values: readonly number[]): string {
 async function walk(
   page: Page,
   size: (typeof SIZES)[number],
-  around: (step: Step, run: () => Promise<Cost>) => Promise<Cost>,
-): Promise<Record<Step, Cost>> {
+  around: (step: Step, run: () => Promise<Cost>) => Promise<Measured>,
+): Promise<Record<Step, Measured>> {
   await page.goto(`/draw/index.html?nodes=${size.nodes}&edges=${size.edges}`);
   await page.waitForFunction(() => window.drawBench?.ready === true, undefined, {
     timeout: 60_000,
   });
-  const costs = {} as Record<Step, Cost>;
+  const costs = {} as Record<Step, Measured>;
   for (const phase of PHASES) {
-    costs[phase] = await around(phase, () =>
-      page.evaluate((name) => window.drawBench.run(name), phase),
-    );
+    costs[phase] = await around(phase, async () => {
+      let drawing = true;
+      const cost = page
+        .evaluate((name) => window.drawBench.run(name), phase)
+        .finally(() => {
+          drawing = false;
+        });
+      // Clicks beside the graph, one as soon as the page took the last.
+      while (drawing) {
+        await page.mouse.click(4, 4);
+        await new Promise((done) => setTimeout(done, 40));
+      }
+      return cost;
+    });
   }
   const at = await page.evaluate(() => {
     const canvas = document.querySelector(".graph__canvas") as HTMLElement & {
@@ -77,6 +91,17 @@ async function walk(
     return watched;
   });
   return costs;
+}
+
+/** Runs a step and adds the time the page spent in scripts meanwhile. */
+async function measured(session: CDPSession, run: () => Promise<Cost>): Promise<Measured> {
+  const script = async () => {
+    const { metrics } = await session.send("Performance.getMetrics");
+    return 1_000 * (metrics.find((metric) => metric.name === "ScriptDuration")?.value ?? 0);
+  };
+  const before = await script();
+  const cost = await run();
+  return { ...cost, script: (await script()) - before };
 }
 
 interface CpuProfile {
@@ -134,7 +159,9 @@ for (const size of PROFILE ? [] : SIZES) {
     for (let i = 0; i < SAMPLES; i++) {
       const page = await browser.newPage();
       try {
-        const costs = await walk(page, size, (_, run) => run());
+        const session = await page.context().newCDPSession(page);
+        await session.send("Performance.enable");
+        const costs = await walk(page, size, (_, run) => measured(session, run));
         for (const [step, cost] of Object.entries(costs)) {
           const id = `${size.name}/${step}`;
           const kept = results[id] ?? {};
@@ -159,11 +186,12 @@ for (const size of PROFILE ? SIZES : []) {
   test(`profile of ${size.nodes} nodes and ${size.edges} edges`, async ({ page }) => {
     mkdirSync(FOLDER, { recursive: true });
     const session: CDPSession = await page.context().newCDPSession(page);
+    await session.send("Performance.enable");
     await session.send("Profiler.enable");
     await session.send("Profiler.setSamplingInterval", { interval: 250 });
     await walk(page, size, async (step, run) => {
       await session.send("Profiler.start");
-      const cost = await run();
+      const cost = await measured(session, run);
       const { profile } = await session.send("Profiler.stop");
       writeFileSync(join(FOLDER, `${size.name}-${step}.cpuprofile`), JSON.stringify(profile));
       const { busy, own, total } = functionsOf(profile);
