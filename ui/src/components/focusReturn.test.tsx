@@ -56,11 +56,70 @@ function Rows({
 async function deleteNord() {
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Nord löschen" }));
-  await user.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Löschen" }),
-  );
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Löschen" }));
   await waitFor(() => expect(screen.queryByRole("button", { name: "Nord löschen" })).toBeNull());
   return user;
+}
+
+/** A button that is unavailable while its dialog is open. */
+function Save() {
+  const [open, setOpen] = useState(false);
+  return (
+    <main tabIndex={-1}>
+      <h1>Umsatz</h1>
+      <button type="button" disabled={open} onClick={() => setOpen(true)}>
+        Speichern
+      </button>
+      {open ? (
+        <Dialog title="Speichern" onClose={() => setOpen(false)}>
+          <p>Text</p>
+        </Dialog>
+      ) : null}
+    </main>
+  );
+}
+
+/** A button whose answer, a moment after the dialog closed, makes it unavailable. */
+function SaveOnce() {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  return (
+    <main tabIndex={-1}>
+      <h1>Umsatz</h1>
+      <button type="button" disabled={saved} onClick={() => setOpen(true)}>
+        Speichern
+      </button>
+      {open ? (
+        <Dialog
+          title="Speichern"
+          onClose={() => {
+            setOpen(false);
+            setTimeout(() => setSaved(true), 20);
+          }}
+        >
+          <p>Text</p>
+        </Dialog>
+      ) : null}
+    </main>
+  );
+}
+
+/** A popover that a choice inside it closes. */
+function Filter() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={ref} type="button" onClick={() => setOpen(true)}>
+        Status
+      </button>
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} title="Filter">
+        <button type="button" onClick={() => setOpen(false)}>
+          Übernehmen
+        </button>
+      </Popover>
+    </>
+  );
 }
 
 describe("focus after a dialog closes", () => {
@@ -88,7 +147,9 @@ describe("focus after a dialog closes", () => {
     render(<Rows remove="later" />);
     await deleteNord();
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Stummschaltungen" })),
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Stummschaltungen" }),
+      ),
     );
   });
 
@@ -99,22 +160,6 @@ describe("focus after a dialog closes", () => {
   });
 
   it("goes back to a button that was unavailable until the dialog closed", async () => {
-    function Save() {
-      const [open, setOpen] = useState(false);
-      return (
-        <main tabIndex={-1}>
-          <h1>Umsatz</h1>
-          <button type="button" disabled={open} onClick={() => setOpen(true)}>
-            Speichern
-          </button>
-          {open ? (
-            <Dialog title="Speichern" onClose={() => setOpen(false)}>
-              <p>Text</p>
-            </Dialog>
-          ) : null}
-        </main>
-      );
-    }
     const user = userEvent.setup();
     render(<Save />);
     await user.click(screen.getByRole("button", { name: "Speichern" }));
@@ -123,31 +168,8 @@ describe("focus after a dialog closes", () => {
   });
 
   it("leaves a button that turns unavailable after the answer for the page's heading", async () => {
-    function Save() {
-      const [open, setOpen] = useState(false);
-      const [saved, setSaved] = useState(false);
-      return (
-        <main tabIndex={-1}>
-          <h1>Umsatz</h1>
-          <button type="button" disabled={saved} onClick={() => setOpen(true)}>
-            Speichern
-          </button>
-          {open ? (
-            <Dialog
-              title="Speichern"
-              onClose={() => {
-                setOpen(false);
-                setTimeout(() => setSaved(true), 20);
-              }}
-            >
-              <p>Text</p>
-            </Dialog>
-          ) : null}
-        </main>
-      );
-    }
     const user = userEvent.setup();
-    render(<Save />);
+    render(<SaveOnce />);
     await user.click(screen.getByRole("button", { name: "Speichern" }));
     await user.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() =>
@@ -159,9 +181,7 @@ describe("focus after a dialog closes", () => {
     render(<Rows remove="later" />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Nord löschen" }));
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Löschen" }),
-    );
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Löschen" }));
     const other = screen.getByRole("button", { name: "Ost löschen" });
     other.focus();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Nord löschen" })).toBeNull());
@@ -171,22 +191,6 @@ describe("focus after a dialog closes", () => {
 
 describe("focus after a popover closes", () => {
   it("goes back to its button when a choice inside closes it", async () => {
-    function Filter() {
-      const [open, setOpen] = useState(false);
-      const ref = useRef<HTMLButtonElement>(null);
-      return (
-        <>
-          <button ref={ref} type="button" onClick={() => setOpen(true)}>
-            Status
-          </button>
-          <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} title="Filter">
-            <button type="button" onClick={() => setOpen(false)}>
-              Übernehmen
-            </button>
-          </Popover>
-        </>
-      );
-    }
     const user = userEvent.setup();
     render(<Filter />);
     await user.click(screen.getByRole("button", { name: "Status" }));

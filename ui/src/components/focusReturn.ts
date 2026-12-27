@@ -64,7 +64,7 @@ function land(element: HTMLElement): boolean {
  */
 function landNearby(origin: FocusOrigin): HTMLElement | null {
   for (const box of origin.around) {
-    if (box.isConnected && box.matches(AREAS) && !box.matches("main")) {
+    if (box.isConnected && box.matches(AREAS) && box.localName !== "main") {
       const heading = box.querySelector<HTMLElement>(HEADINGS);
       if (heading !== null && land(heading)) {
         return heading;
