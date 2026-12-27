@@ -211,8 +211,7 @@ async fn errors_are_handed_on_only_when_they_are_everyones() {
         { "refId": "A", "datasourceId": ds, "query": { "expr": "kaputt slow_600" } },
         { "refId": "B", "datasourceId": ds, "query": { "expr": "slow_600 + 1" } }
     ]);
-    let (a, b) =
-        tokio::join!(t.query(&t.owner, beside), after(200, t.ask(&t.owner, &ds, "kaputt slow_600")));
+    let (a, b) = tokio::join!(t.query(&t.owner, beside), after(200, t.ask(&t.owner, &ds, "kaputt slow_600")));
     assert!(error(&a).is_object() && error(&b).is_object(), "{} {}", a.text, b.text);
     assert_eq!(asked.requests.load(SeqCst), 5, "two of the first request and one of the second");
 

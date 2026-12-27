@@ -1194,10 +1194,11 @@ describe("adding a data source", () => {
           settings: { path: "/data/a.db" },
         }),
       );
-      const { settings } = lastCall(server, "POST", "/datasources")?.body as {
+      const body = lastCall(server, "POST", "/datasources")?.body as {
         settings: Record<string, unknown>;
       };
-      expect("cacheEnabled" in settings ? { cacheEnabled: settings.cacheEnabled } : {}).toEqual(kept);
+      const { cacheEnabled } = body.settings;
+      expect(cacheEnabled === undefined ? {} : { cacheEnabled }).toEqual(kept);
     } finally {
       sqlite?.settings.pop();
     }
@@ -1698,11 +1699,11 @@ describe("the data source page", () => {
       await fill(user, await screen.findByLabelText("Password (optional)"), "s3cret");
       await user.click(screen.getByRole("button", { name: "Add data source" }));
       await waitFor(() => expect(lastCall(server, "POST", "/datasources")).toBeTruthy());
-      const { settings } = lastCall(server, "POST", "/datasources")?.body as {
+      const body = lastCall(server, "POST", "/datasources")?.body as {
         settings: Record<string, unknown>;
       };
-      expect(settings).toMatchObject({ host: "db.internal", copied: 500 });
-      expect(settings).not.toHaveProperty("untouched");
+      expect(body.settings).toMatchObject({ host: "db.internal", copied: 500 });
+      expect(body.settings).not.toHaveProperty("untouched");
     } finally {
       postgres?.settings.splice(-added.length);
     }

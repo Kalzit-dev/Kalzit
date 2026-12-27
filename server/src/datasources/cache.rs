@@ -226,13 +226,7 @@ pub fn key(caller: &Caller<'_>, query: &Query<'_>) -> Key {
 /// The key of a query in flight (`flight`): the answer's `key`, the generations it starts under,
 /// whose query slots it takes (`with_slot_owner`; none: the caller's own), how long its answer is
 /// kept (none: not at all) and its limits (milliseconds, bytes of its request).
-pub fn flight_key(
-    key: &Key,
-    stamp: Stamp,
-    slots: Option<&str>,
-    ttl_ms: Option<i64>,
-    limits: (u64, usize),
-) -> Key {
+pub fn flight_key(key: &Key, stamp: Stamp, slots: Option<&str>, ttl_ms: Option<i64>, limits: (u64, usize)) -> Key {
     let text = serde_json::to_vec(&(key, stamp, slots, ttl_ms, limits)).expect("flight keys are plain JSON");
     Sha256::digest(&text).into()
 }
