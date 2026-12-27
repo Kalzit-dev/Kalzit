@@ -225,10 +225,8 @@ async fn a_token_without_trends_still_reads_raw_values() {
 #[tokio::test]
 async fn the_query_can_ask_for_raw_values_or_trends() {
     let end = hour();
-    let fake = zabbix(vec![
-        FakeItem::new(1, end - 20 * DAY, 60, end),
-        FakeItem::new(2, end - 20 * DAY, HOUR, end).text(),
-    ]);
+    let fake =
+        zabbix(vec![FakeItem::new(1, end - 20 * DAY, 60, end), FakeItem::new(2, end - 20 * DAY, HOUR, end).text()]);
     let raw = ask(&fake, all(json!({ "values": "history" })), end - 7 * DAY, end, 1_000).await.unwrap();
     assert_eq!(times(&raw).len(), 500, "raw values, cut at the limit");
     assert_eq!(codes(&raw), ["zabbix.newest_rows"]);

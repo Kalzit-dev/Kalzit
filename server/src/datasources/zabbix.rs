@@ -522,10 +522,8 @@ async fn read_range(
     let (from, till) = range(r.req);
     let now = chrono::Utc::now().timestamp();
     let by_id: BTreeMap<&str, &Item> = items.iter().map(|i| (i.itemid.as_str(), i)).collect();
-    let able: BTreeSet<&str> = by_type
-        .iter()
-        .flat_map(|(t, ids)| ids.iter().copied().filter(|id| trends::available(by_id[id], *t)))
-        .collect();
+    let able: BTreeSet<&str> =
+        by_type.iter().flat_map(|(t, ids)| ids.iter().copied().filter(|id| trends::available(by_id[id], *t))).collect();
     let mut out = Read::default();
     let auto = p.values == Values::Auto;
     let gone: BTreeSet<&str> = match p.values {

@@ -1872,11 +1872,7 @@ export function PanelBody({
         <p className="panel-note">{t("dashboards.panel.truncated")}</p>
       ) : null}
       {valueNoticesOf(outcomes).map((notice) => (
-        <p
-          key={notice.code}
-          className="panel-note panel-note--line"
-          title={noticeText(t, notice)}
-        >
+        <p key={notice.code} className="panel-note panel-note--line" title={noticeText(t, notice)}>
           {noticeText(t, notice)}
         </p>
       ))}
