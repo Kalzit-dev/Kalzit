@@ -1126,8 +1126,9 @@ jobs:
         id: compare
         run: npm run visual
         # 850 screens take 33 to 35 minutes on a usual runner; a slow one needed 40 for all of them
-        # to pass (run 50780757247). The limit leaves room for that, within the job limit of 200.
-        timeout-minutes: 75
+        # to pass (run 50780757247). 75 minutes leave room for that in the full suite (job limit 200);
+        # the fast gate, which runs it too, keeps 55 within its job limit of 120.
+        timeout-minutes: ${{ inputs.suite == 'gate' && 55 || 75 }}
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual

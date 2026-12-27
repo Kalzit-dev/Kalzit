@@ -121,7 +121,7 @@ jobs:
       - name: Visual comparison
         if: ${{ env.VISUAL_UPDATE != 'true' }}
         run: npm run visual
-        # Same limit as the comparison in ci.yml: 850 screens take 33 to 40 minutes.
+        # Same limit as the comparison in ci.yml's full suite: 850 screens take 33 to 40 minutes.
         timeout-minutes: 75
         working-directory: ui
         env:
@@ -146,7 +146,7 @@ jobs:
       - name: Write the baselines that changed
         if: ${{ env.VISUAL_UPDATE == 'true' }}
         run: npm run visual:update
-        # Same limit as the comparison in ci.yml: 850 screens take 33 to 40 minutes.
+        # Same limit as the comparison in ci.yml's full suite: 850 screens take 33 to 40 minutes.
         timeout-minutes: 75
         working-directory: ui
         env:
