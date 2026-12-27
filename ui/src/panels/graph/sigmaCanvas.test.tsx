@@ -554,11 +554,13 @@ describe("one drawing for changes that come together", () => {
     return { base, canvas, refresh };
   }
 
-  it("draws a new result once, with the renderer built for it", () => {
+  it("draws a refreshed result once, with the renderer it has", () => {
     const { base, canvas, refresh } = drawnCanvas();
     try {
       // What a refreshed result brings: every object the canvas draws from is another one.
       const view = bigView(10);
+      (view.nodes[4] as { size: number }).size = 33;
+      const kill = vi.spyOn(SigmaClass.prototype, "kill");
       canvas.rerender(
         <SigmaCanvas
           {...base}
@@ -571,6 +573,31 @@ describe("one drawing for changes that come together", () => {
           suggested={[]}
         />,
       );
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(kill).not.toHaveBeenCalled();
+      const renderer = refresh.mock.contexts[0] as InstanceType<typeof SigmaClass>;
+      expect(renderer.getGraph().getNodeAttribute("4", "size")).toBe(33);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("builds another renderer for other edges and draws that result once, too", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      const kill = vi.spyOn(SigmaClass.prototype, "kill");
+      const view = bigView(11);
+      canvas.rerender(
+        <SigmaCanvas
+          {...base}
+          view={view}
+          visibility={allVisible(view)}
+          ranks={labelRanks(view)}
+          selected={new Set()}
+        />,
+      );
+      expect(kill).toHaveBeenCalledTimes(1);
       expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
       canvas.unmount();

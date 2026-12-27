@@ -1,5 +1,13 @@
 import type Graph from "graphology";
-import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Sigma from "sigma";
 import {
   extremityArrow,
@@ -39,7 +47,7 @@ import {
 } from "./drawing";
 import { readScene } from "./export/readScene";
 import type { Scene } from "./export/scene";
-import { handOver } from "./handover";
+import { frames, handOver, restyle, sameStructure } from "./handover";
 import { type DetailLevel, detailFor, FrameWatch, nodeSizeOnScreen } from "./held/detail";
 import { arcCurvature, placeRings, type Ring, ringRadiusPx } from "./held/rings";
 import { installLabelPickingFix } from "./labelPicking";
@@ -1058,6 +1066,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
   const shownEdges = useRef(selectedEdges);
   const sigmaRef = useRef<FramedSigma | null>(null);
   const graphRef = useRef<Graph | null>(null);
+  const shownView = useRef<GraphView | null>(null);
   const shownVisibility = useRef<Visibility | null>(null);
   // Counts the changes to the nodes of the graph drawn (drawnStamp).
   const nodesVersion = useRef(0);
@@ -1091,14 +1100,23 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     sigmaRef.current?.hold();
   });
 
-  // One renderer per view, created with its graph (handover.ts says why); the camera stays
+  // A view with the same nodes and edges (a refreshed result, other sizes or colors) keeps the
+  // renderer: building one compiles its shaders anew, which holds the page longer than drawing.
+  const [structure, setStructure] = useState(view);
+  const kept = useMemo(() => sameStructure(structure, view), [structure, view]);
+  if (!kept) setStructure(view);
+
+  // One renderer per structure, created with its graph (handover.ts says why); the camera stays
   // where it was, so loading neighbours or opening a group does not jump.
   const camera = props.camera;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `structure` stands for the view; another one with the same nodes and edges is drawn by the effect below
   useEffect(() => {
     const host = hostRef.current;
     if (host === null || !sized) {
       return;
     }
+    const view = live.current.props.view;
+    shownView.current = view;
     // The nodes are placed for the stage's size before the renderer draws them first.
     const placed = placement(
       live.current.props,
@@ -1107,7 +1125,13 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
       labelBudgetFor(host.offsetWidth, host.offsetHeight),
     );
     live.current.placed = placed;
-    const handover = handOver(view, placed.positions, (graph) => createRenderer(graph, host, live));
+    const handover = handOver(
+      view,
+      placed.positions,
+      (graph) => createRenderer(graph, host, live),
+      frames,
+      () => live.current.props.view,
+    );
     const renderer = handover.renderer;
     if (camera.current !== null) {
       renderer.getCamera().setState(camera.current);
@@ -1160,7 +1184,18 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
       sigmaRef.current = null;
       graphRef.current = null;
     };
-  }, [view, sized, camera]);
+  }, [structure, sized, camera]);
+
+  // Another view of the same nodes and edges: new sizes, names and colors on the same graph.
+  useEffect(() => {
+    const renderer = sigmaRef.current;
+    const graph = graphRef.current;
+    if (renderer === null || graph === null || shownView.current === view) return;
+    shownView.current = view;
+    restyle(graph, view);
+    renderer.refresh();
+    place(renderer, graph, live);
+  }, [view]);
 
   useEffect(() => {
     sigmaRef.current?.setBehaviour(motionSettings(reducedMotion));

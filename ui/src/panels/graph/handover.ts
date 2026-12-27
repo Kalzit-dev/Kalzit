@@ -46,6 +46,39 @@ function addEdges(graph: Graph, view: GraphView, from: number, to: number): void
   }
 }
 
+/**
+ * Whether two views have as many nodes and the same edges between them, by index: then the
+ * renderer built for one draws the other from new sizes, names and colors alone.
+ */
+export function sameStructure(a: GraphView, b: GraphView): boolean {
+  if (a === b) return true;
+  if (a.nodes.length !== b.nodes.length || a.edges.length !== b.edges.length) return false;
+  return a.edges.every((edge, i) => {
+    const other = b.edges[i];
+    return other !== undefined && edge.source === other.source && edge.target === other.target;
+  });
+}
+
+/** Writes what a view draws its nodes and edges with onto the graph built for the same structure. */
+export function restyle(graph: Graph, view: GraphView): void {
+  graph.updateEachNodeAttributes(
+    (key, attributes) => {
+      const node = view.nodes[Number(key)];
+      attributes.size = node?.size;
+      attributes.label = node?.caption;
+      return attributes;
+    },
+    { attributes: ["size", "label"] },
+  );
+  graph.updateEachEdgeAttributes(
+    (key, attributes) => {
+      attributes.size = view.edges[Number(key.slice(1))]?.width;
+      return attributes;
+    },
+    { attributes: ["size"] },
+  );
+}
+
 /** Builds the view's graph with its nodes and first edges, creates the renderer for it, and
  * adds the remaining edges to the same graph, a chunk per frame. */
 export function handOver<R>(
@@ -53,6 +86,8 @@ export function handOver<R>(
   positions: Float32Array,
   create: (graph: Graph) => R,
   scheduler: Scheduler = frames,
+  /** The view the later edges are taken from: a newer one with the same edges (sameStructure). */
+  newest: () => GraphView = () => view,
 ): Handover<R> {
   const graph = new Graph({ type: "directed", multi: true, allowSelfLoops: true });
   view.nodes.forEach((node, i) => {
@@ -72,7 +107,7 @@ export function handOver<R>(
     // Each chunk as large as all edges so far, up to MAX_EDGE_CHUNK (see above).
     const chunk = Math.min(MAX_EDGE_CHUNK, Math.max(EDGE_CHUNK, added));
     const end = Math.min(added + chunk, view.edges.length);
-    addEdges(graph, view, added, end);
+    addEdges(graph, newest(), added, end);
     added = end;
     if (added < view.edges.length) handle = scheduler.schedule(next);
   };
