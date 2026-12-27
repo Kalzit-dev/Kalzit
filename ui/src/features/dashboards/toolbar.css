@@ -1443,6 +1443,8 @@
   @media (width < 48rem) {
     .filter-editor__fields {
       grid-template-columns: minmax(0, 1fr);
+      /* Never wider than its popover, which would scroll sideways and cut the fields. */
+      max-width: 100%;
     }
   }
 
@@ -1579,6 +1581,15 @@
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg-raised);
+  }
+
+  /* The one choice of the "Refresh automatically" sheet, across its width. */
+  .dash-refresh-choice {
+    width: 100%;
+  }
+
+  .dash-refresh-choice .labelled-select__select {
+    flex: 1;
   }
 
   .dash-filter-sheet .filter-chip {

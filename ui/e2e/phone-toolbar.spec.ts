@@ -114,6 +114,16 @@ for (const viewport of PHONES) {
         await page.getByRole("menuitemcheckbox", { name: "Telefon" }).click();
         await page.keyboard.press("Escape");
         await expect(picker).toContainText("Filiale, Telefon");
+
+        // The editor of a free filter shows whole: nothing in it runs past its edge.
+        await sheet
+          .getByRole("button", { name: t("dashboards.filters.add", {}, language) })
+          .click();
+        const editor = page.locator(".filter-editor");
+        await expect(editor).toBeVisible();
+        expect(await editor.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+        await page.keyboard.press("Escape");
+        await expect(editor).toHaveCount(0);
         await page.keyboard.press("Escape");
         await expect(sheet).toHaveCount(0);
         await expect(filter).toBeFocused();
