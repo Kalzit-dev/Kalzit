@@ -117,8 +117,8 @@ impl Fake {
     }
 
     fn picked(&self, params: &Value) -> Vec<&FakeItem> {
-        let ids = params["itemids"].as_array();
-        self.items.iter().filter(|i| ids.is_none_or(|l| l.iter().any(|id| *id == i.id.to_string()))).collect()
+        let ids: Option<Vec<&str>> = params["itemids"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect());
+        self.items.iter().filter(|i| ids.as_ref().is_none_or(|l| l.contains(&i.id.to_string().as_str()))).collect()
     }
 
     fn answer(&self, method: &str, params: &Value) -> Result<Value, String> {
