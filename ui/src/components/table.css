@@ -37,6 +37,45 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
+  /*
+   * Row actions are never scrolled away: while a table is wider than its box, its last column
+   * stays at the box's end when it holds a control, over the columns that pass under it, with a
+   * hairline between them. A data grid has no actions; on a phone the rows stack instead.
+   */
+  @media (width >= 48rem) {
+    .table-scroll[data-overflows]
+      > table:not([data-grid]):has(tbody td:last-child :is(button, a))
+      > :is(thead, tbody)
+      > tr
+      > :is(th, td):last-child {
+      position: sticky;
+      inset-inline-end: 0;
+      box-shadow: inset var(--border-width) 0 var(--border);
+    }
+
+    /*
+     * It covers what passes under it with the surface of its row: the row has one at rest, and
+     * without a weight of their own these rules leave every tint (hover, selected, an open menu)
+     * and the header's surface to the table.
+     */
+    :where(.table-scroll[data-overflows] > table:not([data-grid]) > tbody > tr) {
+      background: var(--bg-raised);
+    }
+
+    :where(.table-scroll[data-overflows] > table:not([data-grid]) > thead > tr) {
+      background: var(--bg-surface);
+    }
+
+    :where(.table-scroll[data-overflows] tr > :is(th, td):last-child) {
+      background: inherit;
+    }
+
+    /* The card around the table has round corners: so has its last cell. */
+    .table-scroll[data-overflows] > table:not([data-grid]) > tbody > tr:last-child > td:last-child {
+      border-end-end-radius: var(--radius-lg-inner);
+    }
+  }
+
   .table th,
   .table td {
     height: var(--size-row);

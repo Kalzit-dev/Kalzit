@@ -1648,6 +1648,12 @@
     margin-block-end: var(--space-3);
   }
 
+  .settings__variables-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
   .dependencies {
     display: flex;
     flex-direction: column;

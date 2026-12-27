@@ -565,7 +565,8 @@
     display: flex;
     width: 100%;
     justify-content: space-between;
-    margin-bottom: var(--space-2);
+    /* Out of the fieldset's border, where a legend sits: a row in its padding like the others. */
+    float: inline-start;
   }
 
   /* The count beside the label is a number, not part of the capitals (FR-57: "0 of 5"). */

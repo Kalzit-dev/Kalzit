@@ -204,6 +204,9 @@ export interface TableScrollProps {
  * a region of its own named after the table, and while the table is wider than the box, it is in
  * the tab order, so keyboard users can scroll it too (WCAG 2.1.1); its focus ring is the neutral
  * one of every element. A frame or card look stays on an element of the area around it.
+ *
+ * While it scrolls it is marked `data-overflows`, and the column of row actions stays in view at
+ * its end (table.css). That is the fallback: a list gives way by its own container width first.
  */
 export function TableScroll({ title, children }: TableScrollProps) {
   const { t } = useI18n();
@@ -239,6 +242,7 @@ export function TableScroll({ title, children }: TableScrollProps) {
       className="table-scroll"
       aria-label={t("common.table.scrollLabel", { title })}
       tabIndex={overflows ? 0 : undefined}
+      data-overflows={overflows ? "" : undefined}
     >
       {children}
     </section>

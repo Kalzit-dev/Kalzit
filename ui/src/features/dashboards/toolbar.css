@@ -342,6 +342,11 @@
     box-shadow: var(--shadow-menu);
   }
 
+  /* As wide as the tiles under it. */
+  .dash-add > .list-toolbar__search {
+    max-width: none;
+  }
+
   .dash-add__heading {
     display: block;
     padding-block-start: var(--space-2);

@@ -713,7 +713,7 @@
   .trace-axis {
     position: relative;
     height: 100%;
-    margin: 0 var(--space-12) 0 0;
+    margin: 0 var(--space-16) 0 0;
     font-variant-numeric: tabular-nums;
   }
 
@@ -877,7 +877,7 @@
   .trace-row__lane {
     position: relative;
     height: 100%;
-    margin: 0 var(--space-12) 0 0;
+    margin: 0 var(--space-16) 0 0;
   }
 
   .trace-row__span {
