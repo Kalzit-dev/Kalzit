@@ -7,9 +7,10 @@ use axum::Router;
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
+use reqwest::Url;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, DOCUMENT_FIELDS, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, documents};
+use super::{Adapter, Asked, DOCUMENT_FIELDS, Endpoint, Known, Param, RANGE, Source, T, WrongLogin, documents};
 use crate::shapes::Shape;
 
 pub(super) struct HttpJson;
@@ -55,7 +56,7 @@ impl Adapter for HttpJson {
         "http_json"
     }
 
-    async fn start(&self, _app: &T, _mode: Mode) -> Box<dyn Endpoint> {
+    async fn start(&self, _app: &T, _server: Option<Url>) -> Box<dyn Endpoint> {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, Router::new().fallback(answer)).await.unwrap() });

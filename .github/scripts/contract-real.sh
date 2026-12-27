@@ -3,9 +3,11 @@
 # `datasources` of ci.yml and tools/local-ci/linux.sh. The servers' addresses come from
 # KALZIT_TEST_*_URL.
 #
-# A test that returns early still counts as passed for cargo. So every case prints a line once it is
-# through, and those lines have to be exactly the ones real-cases.txt names: a missing server, a case
-# that ended early and a filter that found nothing all fail here.
+# A test that never started its case still counts as passed for cargo. So the suite prints a line when
+# a case comes back without a failure, and those lines have to be exactly the ones real-cases.txt
+# names. This catches a case that was left out or never started, a filter that found nothing and a
+# server that is missing. It does not see what a case checked: a case that returns from its own middle
+# still prints its line. That an adapter brings something to check, the cases assert themselves.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 

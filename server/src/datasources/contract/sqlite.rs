@@ -1,5 +1,6 @@
 //! SQLite: a file in the allowed directory.
 
+use reqwest::Url;
 use serde_json::{Value, json};
 
 use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T};
@@ -21,7 +22,7 @@ impl Adapter for Sqlite {
         (case == Case::WrongLogin).then_some("a file has no login")
     }
 
-    async fn start(&self, app: &T, _mode: Mode) -> Box<dyn Endpoint> {
+    async fn start(&self, app: &T, _server: Option<Url>) -> Box<dyn Endpoint> {
         let numbers = (1..=20).map(|n| format!("({n})")).collect::<Vec<_>>().join(", ");
         let sql = format!(
             "CREATE TABLE zahlen (n INTEGER); INSERT INTO zahlen VALUES {numbers};

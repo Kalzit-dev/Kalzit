@@ -20,6 +20,7 @@ mod postgres;
 mod prometheus;
 mod sqlite;
 
+use reqwest::Url;
 use serde_json::{Value, json};
 
 use super::api_tests::T;
@@ -105,48 +106,52 @@ enum Mode {
     Real,
 }
 
-/// The kinds with an adapter. The name is the kind's (`DataSourcePlugin::kind`).
-const ADAPTERS: &[&dyn Adapter] =
-    &[&sqlite::Sqlite, &file::Files, &http_json::HttpJson, &postgres::Postgres, &prometheus::Prometheus];
-
-/// The tests of every build.
-mod kinds {
-    mod sqlite {
-        tests_of!(sqlite);
-    }
-    mod file {
-        tests_of!(file);
-    }
-    mod http_json {
-        tests_of!(http_json);
-    }
-    mod prometheus {
-        tests_of!(prometheus);
-    }
-    /// Nothing speaks PostgreSQL but PostgreSQL. What needs no server runs here, the rest in `real`.
-    mod postgres {
-        use crate::datasources::contract::{Case, Mode, cases};
-
-        #[tokio::test]
-        async fn c4_refused_targets() {
-            cases::run("postgres", Case::RefusedTargets, Mode::Gate).await;
-        }
-    }
+/// One kind of the list below.
+struct Listed {
+    adapter: &'static dyn Adapter,
+    /// The variable with the address of its real server; empty for a kind that has none.
+    real: &'static [&'static str],
 }
 
-/// The tests against real servers.
-mod real {
-    mod postgres {
-        real_tests_of!(postgres);
-    }
-    mod prometheus {
-        real_tests_of!(prometheus);
-    }
+/// The kinds with an adapter and their tests, from one list, so a kind on it cannot be without
+/// tests: every case in every build (`kinds`), and against the real server where one is named
+/// (`real`). A test whose case the adapter leaves out only says why; `every_case_runs_or_says_why_not`
+/// checks these reasons.
+macro_rules! adapters {
+    ($($kind:ident: $adapter:expr $(, real $server:literal)?;)+) => {
+        const ADAPTERS: &[Listed] = &[$(Listed { adapter: &$adapter, real: &[$($server)?] }),+];
+
+        mod kinds {
+            $(
+                mod $kind {
+                    tests_of!($kind);
+                }
+            )+
+        }
+
+        mod real {
+            $($(
+                #[doc = $server]
+                mod $kind {
+                    real_tests_of!($kind);
+                }
+            )?)+
+        }
+    };
+}
+
+// The name is the kind's (`DataSourcePlugin::kind`).
+adapters! {
+    sqlite: sqlite::Sqlite;
+    file: file::Files;
+    http_json: http_json::HttpJson;
+    postgres: postgres::Postgres, real "KALZIT_TEST_POSTGRES_URL";
+    prometheus: prometheus::Prometheus, real "KALZIT_TEST_PROMETHEUS_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
-/// (docs/quality/tests/datasources-09.md, "Plan"). The list only shrinks: a kind leaves it when its
-/// adapter comes, and a new kind brings its adapter with it.
+/// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
+/// that is not in `BEFORE_THE_SUITE` cannot join it.
 const WAITING: [(&str, &str); 24] = [
     ("mysql", "P4"),
     ("mssql", "P4"),
@@ -174,31 +179,57 @@ const WAITING: [(&str, &str); 24] = [
     ("zabbix", "P8"),
 ];
 
+/// The kinds that had no adapter when the suite came. Only they may wait for one; every kind added
+/// since brings its own. This list never changes.
+const BEFORE_THE_SUITE: [&str; 26] = [
+    "postgres",
+    "mysql",
+    "mssql",
+    "clickhouse",
+    "bigquery",
+    "snowflake",
+    "databricks",
+    "prometheus",
+    "influxdb",
+    "loki",
+    "tempo",
+    "jaeger",
+    "elasticsearch",
+    "mongodb",
+    "neo4j",
+    "memgraph",
+    "tigergraph",
+    "graphite",
+    "redis",
+    "oracle",
+    "clickhouse_native",
+    "arangodb",
+    "gremlin",
+    "couchbase",
+    "jira",
+    "zabbix",
+];
+
 /// How the suite reaches one kind.
 #[async_trait::async_trait(?Send)]
 trait Adapter: Send + Sync {
     fn kind(&self) -> &'static str;
-
-    /// The variable with the address of a real server; `None` for a kind that has none.
-    fn real(&self) -> Option<&'static str> {
-        None
-    }
 
     /// Why `case` does not run in `mode`; `None` runs it.
     fn left_out(&self, _case: Case, _mode: Mode) -> Option<&'static str> {
         None
     }
 
-    /// Starts the kind's server, prepares the real one or writes its files, for one test.
-    async fn start(&self, app: &T, mode: Mode) -> Box<dyn Endpoint>;
+    /// Starts the kind's server or writes its files for one test, or prepares the real `server`.
+    async fn start(&self, app: &T, server: Option<Url>) -> Box<dyn Endpoint>;
 }
 
 /// The address of the real server in the variable `name`. Only tests that need the server ask, so
 /// a missing one is an error, never a pass.
-fn real_server(name: &str) -> reqwest::Url {
+fn real_server(name: &str) -> Url {
     let url = std::env::var(name).unwrap_or_default();
     assert!(!url.is_empty(), "{name} is not set: this test needs the real server");
-    reqwest::Url::parse(&url).unwrap_or_else(|e| panic!("{name} is no URL: {e}"))
+    Url::parse(&url).unwrap_or_else(|e| panic!("{name} is no URL: {e}"))
 }
 
 /// A running server or a set of files, with known content.
@@ -290,18 +321,20 @@ const DOCUMENT_FIELDS: &[&str] = &["lage", "lage.hoehe", "lage.tags", "lage.tags
 fn every_built_in_kind_has_an_adapter() {
     let registry = KindRegistry::built_in();
     let built_in: Vec<&str> = registry.all().iter().map(|k| k.kind()).collect();
-    let has_adapter = |kind: &str| ADAPTERS.iter().any(|a| a.kind() == kind);
+    let has_adapter = |kind: &str| ADAPTERS.iter().any(|l| l.adapter.kind() == kind);
     let waits = |kind: &str| WAITING.iter().any(|(k, _)| *k == kind);
     let missing: Vec<&&str> = built_in.iter().filter(|k| !has_adapter(k) && !waits(k)).collect();
     assert!(
         missing.is_empty(),
         "no contract tests for {missing:?}: write an adapter in datasources/contract (WAITING is not for new kinds)"
     );
+    let new: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| !BEFORE_THE_SUITE.contains(k)).collect();
+    assert!(new.is_empty(), "{new:?} came after the suite and cannot wait for an adapter: write it");
     let done: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| has_adapter(k)).collect();
     assert!(done.is_empty(), "{done:?} have an adapter now: take them off WAITING");
     let unknown: Vec<&str> = ADAPTERS
         .iter()
-        .map(|a| a.kind())
+        .map(|l| l.adapter.kind())
         .chain(WAITING.iter().map(|(k, _)| *k))
         .filter(|k| !built_in.contains(k))
         .collect();
@@ -315,12 +348,12 @@ fn every_built_in_kind_has_an_adapter() {
 #[test]
 fn every_case_runs_or_says_why_not() {
     let registry = KindRegistry::built_in();
-    for adapter in ADAPTERS {
+    for Listed { adapter, real } in ADAPTERS {
         let kind = registry.get(adapter.kind()).unwrap();
         for case in Case::ALL {
             let name = format!("{} | {}", adapter.kind(), case.name());
             let gate = adapter.left_out(*case, Mode::Gate);
-            let real = adapter.real().map(|_| adapter.left_out(*case, Mode::Real));
+            let real = real.first().map(|_| adapter.left_out(*case, Mode::Real));
             println!(
                 "{name} | gate: {} | real server: {}",
                 gate.unwrap_or("runs"),
@@ -347,7 +380,7 @@ fn every_case_runs_or_says_why_not() {
 #[test]
 fn the_expected_list_names_every_real_case() {
     let mut expected = Vec::new();
-    for adapter in ADAPTERS.iter().filter(|a| a.real().is_some()) {
+    for Listed { adapter, .. } in ADAPTERS.iter().filter(|l| !l.real.is_empty()) {
         for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real).is_none()) {
             expected.push(format!("{} {}", adapter.kind(), case.name()));
         }

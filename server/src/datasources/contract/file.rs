@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use reqwest::Url;
 use serde_json::{Value, json};
 
 use super::{Adapter, Asked, Case, DOCUMENT_FIELDS, Endpoint, Known, Mode, Param, RANGE, Source, T, documents};
@@ -31,7 +32,7 @@ impl Adapter for Files {
         (case == Case::WrongLogin).then_some("a file has no login")
     }
 
-    async fn start(&self, app: &T, _mode: Mode) -> Box<dyn Endpoint> {
+    async fn start(&self, app: &T, _server: Option<Url>) -> Box<dyn Endpoint> {
         let dir = app.dir.path().join("dateien");
         std::fs::create_dir_all(&dir).unwrap();
         app.set("datasources.file_dirs", json!([dir.to_string_lossy()]));

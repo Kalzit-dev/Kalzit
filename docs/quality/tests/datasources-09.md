@@ -287,7 +287,7 @@ test binary. Three reasons: the fake servers are private to the library, the gat
 runs this binary on both systems, and the data source jobs need one binary
 instead of all once every kind has moved (P13).
 The real run uses the same cases with another address: `.github/scripts/contract-real.sh` runs them
-and compares what ran with `real-cases.txt`, so a missing server or a case that ended early fails.
+and compares what ran with `real-cases.txt`, so a missing server or a case that never started fails.
 
 **An adapter per kind**, about 100 lines: it starts the server or writes the files, and says which
 settings, queries and answers belong to them. The cases are written once, in `cases.rs`. A case that

@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
-use super::{ADAPTERS, Asked, Case, Endpoint, Known, Mode, Param, Source, T};
+use super::{ADAPTERS, Asked, Case, Endpoint, Known, Listed, Mode, Param, Source, T, real_server};
 use crate::datasources::targets::test_hosts;
 use crate::datasources::{Kind, SettingType};
 
@@ -14,14 +14,16 @@ const LIMIT: usize = 5;
 const BLOCKED: &str = "datasource_target_blocked";
 
 /// Runs `case` for `kind`, or says why it does not run in `mode`. The last line of a case against a
-/// real server is what the full run counts (`.github/scripts/contract-real.sh`): it is printed only
-/// after the whole case.
+/// real server is what the full run counts (`.github/scripts/contract-real.sh`): it says that
+/// the case came back without a failure.
 pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
-    let adapter = ADAPTERS.iter().find(|a| a.kind() == kind).unwrap_or_else(|| panic!("no adapter for {kind}"));
+    let listed = ADAPTERS.iter().find(|l| l.adapter.kind() == kind);
+    let Listed { adapter, real } = listed.unwrap_or_else(|| panic!("no adapter for {kind}"));
     if let Some(reason) = adapter.left_out(case, mode) {
         println!("{kind} leaves out {}: {reason}", case.name());
         return;
     }
+    let server = (mode == Mode::Real).then(|| real_server(real[0]));
     // From before the app starts, so nothing it writes is missed.
     let logs = LogCapture::default();
     let _logging = (case == Case::WrongLogin).then(|| {
@@ -33,7 +35,7 @@ pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
         tracing::subscriber::set_default(subscriber)
     });
     let app = T::new().await;
-    let at = adapter.start(&app, mode).await;
+    let at = adapter.start(&app, server).await;
     {
         let test = Test { app: &app, kind: app.state.datasources.kind(kind).unwrap(), at: at.as_ref() };
         match case {
@@ -64,6 +66,13 @@ impl Test<'_> {
         let body = json!({ "name": name, "kind": self.kind.kind(), "settings": source.settings,
                            "secrets": source.secrets });
         self.app.post("/datasources", body).await
+    }
+
+    /// The adapter's questions for `n` rows. None at all would let a case pass without a query.
+    fn questions(&self, n: usize) -> Vec<Asked> {
+        let questions = self.at.rows(n);
+        assert!(!questions.is_empty(), "{} has no question for {n} rows", self.kind.kind());
+        questions
     }
 
     /// A stored source; answers its id.
@@ -120,6 +129,7 @@ impl Test<'_> {
 
     async fn wrong_login(&self, logs: &LogCapture) {
         let wrong = self.at.wrong_login().expect("the kind signs in, so a wrong login can be tried");
+        assert!(!wrong.forms.is_empty(), "no form of the secret to look for");
         let mut said = Vec::new();
         let tried = self.try_out(&wrong.source).await;
         let saved = self.save("Falsche Anmeldung", &wrong.source).await;
@@ -132,7 +142,7 @@ impl Test<'_> {
             let message = r.body["message"].as_str().unwrap();
             assert!(message.contains(wrong.refusal), "the server's own words are missing: {message}");
         }
-        for asked in self.at.rows(1) {
+        for asked in self.questions(1) {
             let (answer, text) = self.ask(&id, &asked, None).await;
             assert_eq!(answer["error"]["reason"], "source.auth_failed", "{text}");
             said.push(text);
@@ -197,7 +207,7 @@ impl Test<'_> {
             "{}",
             health.text
         );
-        for asked in self.at.rows(1) {
+        for asked in self.questions(1) {
             let (answer, text) = self.ask(id, &asked, None).await;
             assert_eq!(
                 (&answer["error"]["code"], &answer["error"]["reason"]),
@@ -285,7 +295,7 @@ impl Test<'_> {
 
     async fn row_limit(&self) {
         for n in [0, LIMIT - 1, LIMIT, LIMIT + 1] {
-            for (i, asked) in self.at.rows(n).into_iter().enumerate() {
+            for (i, asked) in self.questions(n).into_iter().enumerate() {
                 let what = format!("{n} rows, question {}", i + 1);
                 // The limit of the source, and the one a query brings.
                 let mut limited = asked.source.clone();
@@ -330,7 +340,9 @@ impl Test<'_> {
     }
 
     async fn schema(&self) {
-        for (i, (source, known)) in self.at.schemas().into_iter().enumerate() {
+        let schemas = self.at.schemas();
+        assert!(!schemas.is_empty(), "{} has no known schema", self.kind.kind());
+        for (i, (source, known)) in schemas.into_iter().enumerate() {
             let id = self.stored(&format!("Schema {i}"), &source).await;
             let r = self.schema_of(&id).await;
             assert_eq!(r.status, StatusCode::OK, "{}", r.text);

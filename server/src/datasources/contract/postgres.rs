@@ -1,11 +1,12 @@
 //! PostgreSQL. No fake speaks its protocol, so the cases need the real server of the full run, except
 //! the one that must not reach any. Each test makes tables and a login of its own.
 
+use reqwest::Url;
 use serde_json::{Value, json};
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::PgPool;
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, real_server};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin};
 use crate::shapes::Shape;
 
 pub(super) struct Postgres;
@@ -20,7 +21,6 @@ struct Database {
     suffix: String,
 }
 
-const URL: &str = "KALZIT_TEST_POSTGRES_URL";
 const PASSWORD: &str = "Richtig-4711";
 const WRONG: &str = "Falsch-0815-geheim";
 
@@ -30,23 +30,18 @@ impl Adapter for Postgres {
         "postgres"
     }
 
-    fn real(&self) -> Option<&'static str> {
-        Some(URL)
-    }
-
     fn left_out(&self, case: Case, mode: Mode) -> Option<&'static str> {
         (mode == Mode::Gate && case != Case::RefusedTargets).then_some("needs a real PostgreSQL")
     }
 
-    async fn start(&self, _app: &T, mode: Mode) -> Box<dyn Endpoint> {
+    async fn start(&self, _app: &T, server: Option<Url>) -> Box<dyn Endpoint> {
         let id = uuid::Uuid::now_v7().simple().to_string();
         // The end of the id is random, its start is the time, which tests started together share.
         let suffix = id[id.len() - 12..].to_string();
-        if mode == Mode::Gate {
+        let Some(url) = server else {
             let (host, database) = ("127.0.0.1".to_string(), "kalzit".to_string());
             return Box::new(Database { admin: None, host, port: 5432, database, suffix });
-        }
-        let url = real_server(URL);
+        };
         let admin = PgPool::connect(url.as_str()).await.unwrap();
         let numbers = (1..=20).map(|n| format!("({n})")).collect::<Vec<_>>().join(", ");
         let sql = format!(

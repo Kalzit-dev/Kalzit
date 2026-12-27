@@ -10,9 +10,10 @@ use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
+use reqwest::Url;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Source, T, WrongLogin, real_server};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Source, T, WrongLogin};
 use crate::shapes::Shape;
 
 pub(super) struct Prometheus;
@@ -23,7 +24,6 @@ struct Server {
     login: bool,
 }
 
-const URL: &str = "KALZIT_TEST_PROMETHEUS_URL";
 /// Its length matters, see `http_json.rs`.
 const USER: &str = "leserin";
 const PASSWORD: &str = "Richtig-4711";
@@ -101,23 +101,17 @@ impl Adapter for Prometheus {
         "prometheus"
     }
 
-    fn real(&self) -> Option<&'static str> {
-        Some(URL)
-    }
-
     fn left_out(&self, case: Case, mode: Mode) -> Option<&'static str> {
         (case == Case::WrongLogin && mode == Mode::Real).then_some("the server of the full run has no login")
     }
 
-    async fn start(&self, _app: &T, mode: Mode) -> Box<dyn Endpoint> {
-        let url = match mode {
-            Mode::Gate => format!("http://{}", fake().await),
-            Mode::Real => real_server(URL).as_str().trim_end_matches('/').to_string(),
+    async fn start(&self, _app: &T, server: Option<Url>) -> Box<dyn Endpoint> {
+        let Some(server) = server else {
+            return Box::new(Server { url: format!("http://{}", fake().await), login: true });
         };
-        if mode == Mode::Real {
-            scraped(&url).await;
-        }
-        Box::new(Server { url, login: mode == Mode::Gate })
+        let url = server.as_str().trim_end_matches('/').to_string();
+        scraped(&url).await;
+        Box::new(Server { url, login: false })
     }
 }
 
