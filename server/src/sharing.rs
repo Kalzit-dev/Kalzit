@@ -2728,7 +2728,8 @@ pub fn public_dashboard(
 
 /// An answer as people without an account get it: the results in their shapes without the
 /// executed statement, paging cursors, notices or step reports, errors reduced to their code and
-/// a generic message. No query text, source name or text from the source passes.
+/// a generic message. No query text, source name or text from the source passes; that a frame's
+/// values are not the raw ones does, as a bare code (`shapes::VALUE_NOTICES`).
 pub fn public_response(response: QueryResponse) -> QueryResponse {
     let panel_options = response.panel_options;
     let results = response
@@ -2954,7 +2955,10 @@ mod tests {
         .unwrap();
         let frame: QueryResult = serde_json::from_value(json!({ "shape": "frame", "frame": {
             "fields": [ { "name": "n", "type": "number", "values": [1] } ],
-            "meta": { "executedQuery": "SELECT n FROM secret_table", "rowsTruncated": false, "notices": [] } } }))
+            "meta": { "executedQuery": "SELECT n FROM secret_table", "rowsTruncated": false, "notices": [
+                { "severity": "warning", "code": "values.hourly_avg", "params": { "x": "zabbix-intern" }, "text": "from zabbix-intern" },
+                { "severity": "info", "code": "values.other", "text": "from zabbix-intern" },
+                { "severity": "info", "code": "zabbix.trends_items", "params": { "items": "3" }, "text": "3 items" } ] } } }))
         .unwrap();
         let error = ErrorBody {
             code: "datasource_error".into(),
@@ -2982,6 +2986,14 @@ mod tests {
         let QueryOutcome::Ok { result, .. } = &shared.results["G"] else { panic!("{text}") };
         assert_eq!(result, &graph);
         assert!(matches!(&shared.results["F"], QueryOutcome::Ok { result: QueryResult::Frame { .. }, .. }));
+        // What the values are stays, as a code without a word from the source.
+        let shown = serde_json::to_value(&shared).unwrap();
+        assert_eq!(
+            shown["results"]["F"]["result"]["frame"]["meta"]["notices"],
+            json!([{ "severity": "warning", "code": "values.hourly_avg", "text": "" }]),
+            "{shown}"
+        );
+        assert!(!text.contains("zabbix"), "{text}");
     }
 
     #[test]

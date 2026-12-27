@@ -22,7 +22,7 @@ import {
   type VariableModel,
 } from "./model";
 import { helperText } from "./PrometheusHelpers";
-import { filtersNotApplied } from "./results";
+import { filtersNotApplied, valueNoticesOf } from "./results";
 import { addDashboard, addFolder, latest } from "./test/fakeDashboards";
 import { initialVariables, withDefaults } from "./Variables";
 
@@ -220,6 +220,27 @@ describe("the new kinds in the model", () => {
       ]),
     ).toBe(true);
     expect(filtersNotApplied([])).toBe(false);
+  });
+
+  it("finds what a reader must know about the values, each once", () => {
+    const outcome = (refId: string, codes: string[]) => ({
+      refId,
+      result: {
+        shape: "frame" as const,
+        frame: {
+          fields: [],
+          meta: {
+            rowsTruncated: false,
+            notices: codes.map((code) => ({ severity: "info" as const, code, text: code })),
+          },
+        },
+      },
+    });
+    const found = valueNoticesOf([
+      outcome("A", ["values.hourly_avg", "frame.row_limit"]),
+      outcome("B", ["values.hourly_avg", "values.hourly_max"]),
+    ]);
+    expect(found.map((notice) => notice.code)).toEqual(["values.hourly_avg", "values.hourly_max"]);
   });
 });
 

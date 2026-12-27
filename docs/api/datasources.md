@@ -2179,7 +2179,7 @@ query's time and tries again. The schema is `jira`: the fields (`id`, `name`, `t
 
 The history of items through Zabbix's JSON-RPC API (`POST <url>/api_jsonrpc.php`). Kalzit calls
 only the reading methods `apiinfo.version` (the connection test, sent without the token, followed
-by one `item.get` with it), `item.get` and `history.get`; any other method is refused in the
+by one `item.get` with it), `item.get`, `history.get` and `trend.get`; any other method is refused in the
 server before a request is sent (`zabbix.method_refused`), and the query form has no method field.
 A redirect is never followed (`zabbix.redirect_refused`).
 
@@ -2187,15 +2187,36 @@ The query names its items by `key` (the item key exactly as in Zabbix, with an o
 the technical host name; without it every host with that key) or by `itemid`; one of the two.
 `history` (0 float, 1 character, 2 log, 3 unsigned, 4 text) overrides the item's own type;
 binary items (type 5) are skipped with a notice. `latest: true` reads only the newest value of
-each item, whatever the time range (`history.get` sorted by `clock`, newest first, limit 1);
-otherwise `history.get` reads the time range in Unix seconds, at most the row limit. At most 100
-items are read (`zabbix.items_capped`).
+each item, whatever the time range: from `item.get` (`lastvalue`, `lastclock`, `lastns`), one
+request for all items; an item without a value in the last day, for which Zabbix names none there,
+or read in another history type costs one `history.get` (newest first, limit 1). At most 100 items
+are read (`zabbix.items_capped`).
+
+`values` chooses what a time range reads, `trend` (`avg` by default, `min`, `max`) which value of
+the hour a trend gives:
+
+- `history`: raw values (`history.get` in Unix seconds). Beyond the row limit the newest rows stay
+  (`zabbix.newest_rows`).
+- `trends`: Zabbix's hourly values (`trend.get`) for numeric items read in their own type whose
+  trends are on; the other items stay raw (`zabbix.no_trends`).
+- `auto` (default): raw values, and trends in two cases. An item takes them when its own `history`
+  setting says that Zabbix no longer keeps the raw values of the range (all of it, or its beginning
+  for a range of 24 hours or more; `zabbix.trends_age`). All items that can take them when a range
+  of 24 hours or more holds more raw values than the row limit (`zabbix.trends_rows`): Zabbix
+  counts them first (`history.get` with `countOutput`) when the items' intervals say that they may
+  not fit. A setting written as a user macro is not known to Kalzit and counts as neither. An item
+  without a trend yet stays raw, and when the token's role does not allow `trend.get`, every item
+  does (`zabbix.trends_refused`).
+
+An item is read one way or the other, never both. Items read as trends carry the label `trend`,
+and the answer the notice `values.hourly_avg`, `values.hourly_min` or `values.hourly_max`, which
+the UI shows on the panel. A trend's time is the start of its hour; the running hour has none yet.
 
 The frame has a `time` field (`clock` plus `ns`, in milliseconds) and one field per item, named by
 the item, with `host`, `key`, `itemid` and the item's `unit` as `labels`. Numeric items are
 `number` fields (unsigned values beyond 2^53 make the field `int64` text); the other types are
 `string` fields. The row limit counts points: rows times items. The executed query lists the
-`item.get` and `history.get` requests (without the token).
+`item.get`, `history.get` and `trend.get` requests (without the token).
 
 Variables: `$name` and `${name}` in `key`, `host` and `itemid`. A field that is one variable alone
 may take a list (several keys or item IDs); inside other text a variable takes one value
@@ -3928,6 +3949,15 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `zabbix.no_items` | | notice: no item matched the query |
 | `zabbix.items_capped` | `items` | notice: more items matched; only the first `items` are read |
 | `zabbix.binary_skipped` | `items` | notice: items of the binary type are not read (their IDs) |
+| `zabbix.newest_rows` | `rows` | notice: the row limit cut the answer; the newest `rows` rows are shown |
+| `zabbix.trends_items` | `items`, `total` | notice: `items` of the query's `total` items are read from Zabbix's trends |
+| `zabbix.trends_age` | | notice: trends are read because Zabbix no longer keeps the raw values of the whole range |
+| `zabbix.trends_rows` | `rows` | notice: trends are read because the range holds more raw values than the row limit `rows` |
+| `zabbix.trends_refused` | `detail` | notice: Zabbix refused `trend.get`; raw values are shown as far as they go |
+| `zabbix.no_trends` | `items` | notice: items without trends show their raw values (their IDs) |
+| `values.hourly_avg` | | notice, shown on the panel and on public pages: the values are averages per hour, not raw ones |
+| `values.hourly_min` | | notice, shown on the panel and on public pages: the values are minimums per hour, not raw ones |
+| `values.hourly_max` | | notice, shown on the panel and on public pages: the values are maximums per hour, not raw ones |
 | `redis.search_total` | `total` | notice: how many documents match an `FT.SEARCH` |
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
 | `oracle.lob_skipped` | | notice: CLOB or BLOB values too large to come inline are shown empty |

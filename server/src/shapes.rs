@@ -53,13 +53,18 @@ impl QueryResult {
 
     /// Removes what shows how a result was made rather than what it is, for people without an
     /// account (`sharing`): the executed statement, a document set's paging cursor and the
-    /// notices, whose texts may come from the source. Truncation flags stay.
+    /// notices, whose texts may come from the source. Truncation flags stay, and of a frame's
+    /// notices those of `VALUE_NOTICES`, by their code alone.
     pub fn strip_for_sharing(&mut self) {
         match self {
             QueryResult::Frame { frame } => {
                 if let Some(meta) = &mut frame.meta {
                     meta.executed_query = None;
-                    meta.notices.clear();
+                    meta.notices.retain(|n| VALUE_NOTICES.contains(&n.code.as_str()));
+                    for notice in &mut meta.notices {
+                        notice.params = None;
+                        notice.text.clear();
+                    }
                 }
             }
             QueryResult::Documents { documents } => {
@@ -75,6 +80,11 @@ impl QueryResult {
         }
     }
 }
+
+/// Notices that the values of a frame are not the source's raw, exact ones. Whoever reads the
+/// panel must know, so the UI says them on it and public pages keep them; their texts name no
+/// source.
+pub const VALUE_NOTICES: &[&str] = &["values.hourly_avg", "values.hourly_min", "values.hourly_max"];
 
 /// Columnar table: every field holds one value per row.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]

@@ -26,7 +26,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
 | PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | fixed for 0.9.0 (`perf/zabbix-latest-trends`) |
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
@@ -301,7 +301,11 @@ Checked and not a cause: see "Checked without findings" at the end.
   for all items); for ranges longer than Zabbix's history period or above `maxDataPoints`, read
   `trend.get` (read-only, add it to `READ_METHODS`); sort descending when cutting, so the newest
   rows stay.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `zabbix.rs` is unchanged since the audit.
+- **Status:** fixed for 0.9.0 (`perf/zabbix-latest-trends`): the latest values come from one
+  `item.get`; a cut keeps the newest rows; ranges of 24 hours or more read `trend.get` where the raw
+  values are gone by the item's setting or exceed the row limit, and say so in the answer and on the
+  panel. Not taken from the proposal: trends for every range above `maxDataPoints`, since that would
+  replace raw values that fit the row limit by averages.
 
 ## PERF-H2 HTTP backends are not told the deadline
 
