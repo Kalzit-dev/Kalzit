@@ -144,8 +144,8 @@ jobs:
         run: |
           args=(--lib --bins)
           for name in access alerting alerting_delivery alerting_routing analyses api dashboard_features \
-            explore_history provisioning reports service_accounts settings_dashboards sharing shell team_spaces \
-            two_factor; do
+            datasource_purge explore_history network_profiles provisioning reports service_accounts \
+            settings_dashboards sharing shell team_spaces two_factor warehouses; do
             args+=(--test "$name")
           done
           cargo test --locked --no-fail-fast "${args[@]}"
