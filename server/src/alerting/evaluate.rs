@@ -188,7 +188,8 @@ async fn outcome(state: &AppState, rule: &StoredRule, tick: i64) -> ApiResult<Ou
     let range = TimeRange { from: tick.saturating_sub(rule.range_secs.saturating_mul(1000)), to: tick };
     let limit = time_limit(rule.interval_secs, limits.evaluation_timeout_secs);
     let max_instances = usize::try_from(limits.max_instances_per_rule).unwrap_or(usize::MAX);
-    Ok(match run_query(state, &ctx, &rule.datasource_id, &query, range, limit).await {
+    let run = run_query(state, &ctx, &rule.datasource_id, &query, range, limit);
+    Ok(match crate::datasources::with_slot_owner(ctx.user.id.clone(), run).await {
         Ok((result, places)) => eval::outcome_with(
             &reduce,
             &condition,

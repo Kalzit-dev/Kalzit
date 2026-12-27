@@ -131,14 +131,20 @@ describe("queryProblem", () => {
     [
       "query.queued",
       { seconds: "30", running: "8" },
-      /30 s auf einen freien Platz.*Von dir laufen schon 8 Abfragen/,
-      /waited 30 s for a free slot.*8 queries of yours/,
+      /30 s auf einen freien Platz.*Von dir laufen oder warten schon 8 Abfragen/,
+      /waited 30 s for a free slot.*8 queries of yours are already running or waiting/,
     ],
     [
       "query.queued_server",
       { seconds: "30" },
       /30 s auf einen freien Platz.*Auf dem Server laufen gerade zu viele/,
       /waited 30 s for a free slot.*on the server/,
+    ],
+    [
+      "query.queued_shared",
+      { seconds: "30" },
+      /30 s auf einen freien Platz.*gemeinsame Abfragen der Organisation/,
+      /waited 30 s for a free slot.*shared queries of the organization/,
     ],
   ])("says that a query waited for a slot, not that it ran too long: %s", (reason, params, inDe, inEn) => {
     const facts: ErrorFacts = { code: "busy", reason, params, message: "waited" };

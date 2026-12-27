@@ -68,8 +68,9 @@ pub fn routes() -> Vec<RouteDef> {
             restore_version,
         ),
         // `analyses:read` on the analysis decides, checked in the handler.
-        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query", OrgMember, run),
-        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution", OrgMember, distribution),
+        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query", OrgMember, run).long_running(),
+        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution", OrgMember, distribution)
+            .long_running(),
         // A template parameter's choices: a fixed query of the template, for whoever may read it.
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/parameters/{name}/choices", OrgMember, choices)
             .long_running(),

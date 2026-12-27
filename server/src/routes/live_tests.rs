@@ -540,6 +540,26 @@ async fn live_panel_errors_keep_the_source_text_for_who_may_read_the_source() {
     t.finish().await;
 }
 
+/// A feed takes the slots of its organization's live panels. When all are taken, its followers
+/// hear that, never that queries of their own are in the way.
+#[tokio::test]
+async fn a_feed_without_a_slot_does_not_blame_its_followers() {
+    let t = T::new().await;
+    let (ds, _) = t.sqlite_source().await;
+    let set = |key: &str, value: Value| {
+        t.state.datasources.test_settings.lock().unwrap().insert(key.into(), value);
+    };
+    set("datasources.query_timeout_secs", json!(1));
+    let live_slots = t.state.datasources.take_all_user_slots(&format!("live:{}", t.org));
+    let mut ws = t.connect(&t.owner).await;
+    let feed = subscribe(&mut ws, sub("q", count_query(&ds))).await;
+    let error = next_for(&mut ws, "result", &feed).await["results"]["A"]["error"].clone();
+    assert_eq!((&error["code"], &error["reason"]), (&json!("busy"), &json!("query.queued_shared")), "{error}");
+    drop(live_slots);
+    follow_until(&mut ws, &feed, 1).await;
+    t.finish().await;
+}
+
 #[tokio::test]
 async fn an_ended_session_closes_the_connection() {
     let t = T::new().await;

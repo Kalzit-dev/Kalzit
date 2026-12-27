@@ -349,7 +349,8 @@ type QueryResult =
     server (`DataSources::slots`), each queue first come, first served: since nobody waits for a
     server slot with more than their own 8, one person's many queries cannot fill that queue. The
     wait has a limit of its own, the server-wide query time limit, and ends as `busy`
-    (`query.queued`, `query.queued_server`) without the source having been asked; the query's
+    (`query.queued`, `query.queued_server`, `query.queued_shared`) without the source having been
+    asked, and the UI does not try again by itself; the query's
     time starts when it has its slots. A request that goes away gives up both at once. A caller's
     own deadline over the whole run (an alert evaluation's) still covers waiting and running.
   - Reading stops on the source once the row limit is reached: PostgreSQL reads through a cursor
