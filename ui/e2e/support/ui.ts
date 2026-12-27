@@ -54,11 +54,20 @@ export async function toolbarButton(page: Page, key: string, language: Language 
   }
 }
 
-/** Starts edit mode: the Edit button on wide screens, the overflow menu on a phone. */
+/**
+ * Starts edit mode: the Edit button on wide screens, the overflow menu on a phone. It has begun
+ * when Save shows: in the toolbar, or on a phone in the bar at the lower edge.
+ */
 export async function startEditing(page: Page, language: Language = "en"): Promise<void> {
   await toolbarButton(page, "dashboards.edit", language);
   await expect(
-    page.getByRole("button", { name: t("dashboards.save", {}, language) }),
+    page
+      .getByRole("button", { name: t("dashboards.save", {}, language) })
+      .or(
+        page
+          .getByRole("region", { name: t("common.saveBar.label", {}, language), exact: true })
+          .getByRole("button", { name: t("common.saveBar.save", {}, language), exact: true }),
+      ),
   ).toBeVisible();
 }
 
