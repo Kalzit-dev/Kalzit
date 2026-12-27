@@ -355,7 +355,9 @@ describe("dashboard view", () => {
   });
 
   it("offers custom options stored as value and label, and opens with the first", async () => {
-    const server = setup("viewer");
+    const server = setup("viewer", [
+      sqlPanel("p-orders", "Orders", "SELECT * FROM orders WHERE region = $region"),
+    ]);
     const stored = storedSales(server);
     latest(stored).model = {
       ...latest(stored).model,

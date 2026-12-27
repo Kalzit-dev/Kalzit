@@ -1047,14 +1047,9 @@ export function PanelCard({
         </span>
       )}
       {behind === null ? null : (
-        <span
-          className="panel-card__note"
-          title={t("dashboards.panel.refreshSkipped")}
-        >
+        <span className="panel-card__note" title={t("dashboards.panel.refreshSkipped")}>
           {t("dashboards.panelError.since", { time: behind })}
-          <span className="visually-hidden">
-            . {t("dashboards.panel.refreshSkipped")}
-          </span>
+          <span className="visually-hidden">. {t("dashboards.panel.refreshSkipped")}</span>
         </span>
       )}
       {panel.description === undefined ? null : (

@@ -130,32 +130,38 @@ describe("changing a variable", () => {
     });
 
   // A viewer sees no data source: what the panels depend on comes with the dashboard.
-  it.each(["editor", "viewer"])("runs the panels that use it and no other, whose links still follow it (%s)", async (role) => {
-    const { asked, user } = setup({
-      variables: [custom("region"), custom("team")],
-      panels: [
-        on("p-region", "SELECT * FROM orders WHERE r = $region"),
-        on("p-plain", "SELECT * FROM orders", {
-          grid: { x: 12, y: 0, w: 12, h: 8 },
-          links: [{ title: "Details", url: "/dashboards/x?region=$region" }],
-        }),
-      ],
-    }, role);
-    await waitFor(() => expect(asked("p-region")).toHaveLength(1));
-    await waitFor(() => expect(asked("p-plain")).toHaveLength(1));
-    await pickOption(user, await screen.findByRole("combobox", { name: "region" }), "us");
-    await waitFor(() => expect(asked("p-region")).toHaveLength(2));
-    expect(asked("p-region").at(-1)?.body.variables).toMatchObject({ region: "us" });
+  it.each(["editor", "viewer"])(
+    "runs the panels that use it and no other, whose links still follow it (%s)",
+    async (role) => {
+      const { asked, user } = setup(
+        {
+          variables: [custom("region"), custom("team")],
+          panels: [
+            on("p-region", "SELECT * FROM orders WHERE r = $region"),
+            on("p-plain", "SELECT * FROM orders", {
+              grid: { x: 12, y: 0, w: 12, h: 8 },
+              links: [{ title: "Details", url: "/dashboards/x?region=$region" }],
+            }),
+          ],
+        },
+        role,
+      );
+      await waitFor(() => expect(asked("p-region")).toHaveLength(1));
+      await waitFor(() => expect(asked("p-plain")).toHaveLength(1));
+      await pickOption(user, await screen.findByRole("combobox", { name: "region" }), "us");
+      await waitFor(() => expect(asked("p-region")).toHaveLength(2));
+      expect(asked("p-region").at(-1)?.body.variables).toMatchObject({ region: "us" });
 
-    const plain = screen.getByRole("article", { name: "p-plain" });
-    await waitFor(() => expect(plain.getAttribute("aria-busy")).toBe("false"));
-    expect(asked("p-plain")).toHaveLength(1);
-    expect(await within(plain).findByRole("table")).toBeTruthy();
-    await user.click(within(plain).getByRole("button", { name: "Panel menu of “p-plain”" }));
-    expect((await screen.findByRole("menuitem", { name: /Details/ })).getAttribute("href")).toMatch(
-      /region=us/,
-    );
-  });
+      const plain = screen.getByRole("article", { name: "p-plain" });
+      await waitFor(() => expect(plain.getAttribute("aria-busy")).toBe("false"));
+      expect(asked("p-plain")).toHaveLength(1);
+      expect(await within(plain).findByRole("table")).toBeTruthy();
+      await user.click(within(plain).getByRole("button", { name: "Panel menu of “p-plain”" }));
+      expect(
+        (await screen.findByRole("menuitem", { name: /Details/ })).getAttribute("href"),
+      ).toMatch(/region=us/);
+    },
+  );
 
   it("runs a panel the server does not list", async () => {
     const { asked, user } = setup({

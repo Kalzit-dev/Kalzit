@@ -408,13 +408,14 @@ async fn panels_naming_variables(
     if panels.is_empty() || variables.is_empty() {
         return Ok(Vec::new());
     }
-    let kinds: HashMap<String, String> =
-        sqlx::query_as::<_, (String, String)>("SELECT id, kind FROM datasources WHERE org_id = $1 AND deleted_at IS NULL")
-            .bind(org_id)
-            .fetch_all(conn)
-            .await?
-            .into_iter()
-            .collect();
+    let kinds: HashMap<String, String> = sqlx::query_as::<_, (String, String)>(
+        "SELECT id, kind FROM datasources WHERE org_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(org_id)
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .collect();
     // A data source variable offers sources of one kind.
     let kind_of = |target: &Value| -> Option<String> {
         let id = target["datasourceId"].as_str()?;

@@ -54,6 +54,11 @@ function panel(id: string, title: string, extra: Partial<PanelModel> = {}): Pane
   };
 }
 
+/** A panel whose query names the variable `region`: only such a panel runs when it changes. */
+const USES_REGION: Partial<PanelModel> = {
+  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT 1 WHERE r = $region" } }],
+};
+
 function setup(role: string, model: DashboardModel) {
   const server = installFakeServer({ signedIn: true, user: asRole(role) });
   addFolder(server.areas.dashboards, "f-ops", "Operations");
@@ -248,7 +253,7 @@ describe("“All” of a variable", () => {
         ...extra,
       },
     ],
-    panels: [panel("p1", "Orders")],
+    panels: [panel("p1", "Orders", USES_REGION)],
   });
 
   const sentRegion = (server: ReturnType<typeof setup>["server"]) =>
@@ -531,7 +536,7 @@ describe("multi-value variable picker", () => {
 
   it("sends an empty list when no value is picked", async () => {
     const model = regions(["Nord"]);
-    model.panels = [panel("p1", "Orders")];
+    model.panels = [panel("p1", "Orders", USES_REGION)];
     const { server } = setup("viewer", model);
     const { user } = renderApp("/dashboards/d-main");
     await user.click(await screen.findByRole("button", { name: "Region: Nord" }));

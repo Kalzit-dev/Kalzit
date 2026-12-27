@@ -59,6 +59,8 @@ afterEach(() => {
 describe("an automatic refresh while a panel's queries still run", () => {
   it("lets them finish, and the refresh after the answer runs again", async () => {
     const { fake } = setup();
+    // A server that allows a query two and a half minutes.
+    fake.answerWithinSecs = 310;
     fake.holdPanelQueries = true;
     await waitFor(() => expect(fake.panelQueries).toHaveLength(1));
     await refreshes();
@@ -166,9 +168,9 @@ describe("a request that never answers", () => {
 
   it("gives its place back, also when such requests hold every place", async () => {
     const lost = Array.from({ length: 5 }, (_, i) =>
-      sqlPanel(`p-lost${i}`, `Lost ${i}`, "ds-lost", i * 8),
+      sqlPanel(`p-lost${i}`, `Lost ${i}`, PG_ID, i * 8),
     );
-    const { fake } = setup([...lost, sqlPanel("p-last", "Last", "ds-lost", 40)]);
+    const { fake } = setup([...lost, sqlPanel("p-last", "Last", PG_ID, 40)]);
     fake.holdPanelQueries = true;
     const asked = () => fake.panelQueries.map((q) => q.panelId);
     await waitFor(() => expect(asked()).toHaveLength(5));

@@ -1479,6 +1479,12 @@ async fn panels_say_whether_only_named_variables_count_to_every_reader(t: TestAp
         json!({ "id": id, "type": "table", "grid": { "x": 0, "y": 0, "w": 6, "h": 4 }, "targets": targets })
     };
     let mut body = model("Variablen");
+    body["panels"] = json!([panel("sql", &["src-pg"])]);
+    // Without variables there is nothing to tell.
+    let id = id_of(t.post("~/dashboards", json!({ "model": body }), &t.owner).await);
+    let path = format!("~/dashboards/{id}");
+    assert!(t.get(&path, &t.owner).await.body.get("variablesNamed").is_none());
+
     body["panels"] = json!([
         panel("sql", &["src-pg"]),
         panel("graph", &["src-tg"]),
@@ -1487,11 +1493,6 @@ async fn panels_say_whether_only_named_variables_count_to_every_reader(t: TestAp
         panel("picked", &["$quelle"]),
         panel("picked-graph", &["$graph"]),
     ]);
-    // Without variables there is nothing to tell.
-    let id = id_of(t.post("~/dashboards", json!({ "model": body }), &t.owner).await);
-    let path = format!("~/dashboards/{id}");
-    assert!(t.get(&path, &t.owner).await.body.get("variablesNamed").is_none());
-
     body["variables"] = json!([
         { "name": "region", "type": "custom", "options": ["eu", "us"], "current": "eu" },
         { "name": "quelle", "type": "datasource", "datasourceKind": "postgres", "current": "src-pg" },
