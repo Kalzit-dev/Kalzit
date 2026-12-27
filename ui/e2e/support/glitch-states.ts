@@ -7,7 +7,7 @@ import { type Language, t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
 import { readRouteSeed } from "./routeSeed";
 import { expect, signInOwner, type World } from "./test";
-import { openTopNodes, startEditing } from "./ui";
+import { dashboardSave, openTopNodes, startEditing } from "./ui";
 
 /**
  * The opened states the glitch rules check beyond the pages of the sweep (glitch-rules.spec.ts):
@@ -122,7 +122,7 @@ export const GLITCH_STATES: readonly GlitchState[] = [
       await page.goto(`/dashboards/${world.dashboardId}`);
       await expect(page.getByRole("heading", { name: world.dashboardTitle })).toBeVisible();
       // Opened again at the next width, the dashboard may still be in edit mode.
-      const save = page.getByRole("button", { name: t("dashboards.save", {}, language) });
+      const save = dashboardSave(page, language);
       if (!(await save.isVisible())) {
         await startEditing(page, language);
       }
