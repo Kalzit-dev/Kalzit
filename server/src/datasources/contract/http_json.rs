@@ -18,7 +18,9 @@ struct Api {
     addr: SocketAddr,
 }
 
-const USER: &str = "leser";
+/// With the colon no multiple of three bytes, so the encoded password is no part of the encoded
+/// login and has to be found as a form of its own.
+const USER: &str = "leserin";
 const PASSWORD: &str = "Richtig-4711";
 const WRONG: &str = "Falsch-0815-geheim";
 
