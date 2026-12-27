@@ -349,6 +349,12 @@ export function ProvidersTab({
                     if (provider.enabled && !directory) {
                       place += 1;
                     }
+                    const kind = kindLabel(t, provider.kind, provider.flavor);
+                    const placeText = !provider.enabled
+                      ? t("sso.providers.placeHidden")
+                      : directory
+                        ? t("sso.providers.placeForm")
+                        : t("sso.providers.placeButton", { place });
                     return (
                       <tr
                         key={provider.id}
@@ -387,21 +393,24 @@ export function ProvidersTab({
                             <span className="sso-provider__text">
                               <span className="sso-provider__name">{provider.name}</span>
                               <ProviderAddress address={provider.issuer} />
+                              {/* What gives way as a column stands here instead (sso.css). */}
+                              <span className="sso-muted sso-small sso-table__moved">
+                                <span className="sso-table__kind-moved">
+                                  <span>{kind}</span>
+                                  {" · "}
+                                </span>
+                                <span className="visually-hidden">
+                                  {t("sso.providers.place")}:{" "}
+                                </span>
+                                <span>{placeText}</span>
+                              </span>
                             </span>
                           </span>
                         </td>
                         <td className="sso-table__kind">
-                          <span className="sso-pill">
-                            {kindLabel(t, provider.kind, provider.flavor)}
-                          </span>
+                          <span className="sso-pill">{kind}</span>
                         </td>
-                        <td className="sso-table__place">
-                          {!provider.enabled
-                            ? t("sso.providers.placeHidden")
-                            : directory
-                              ? t("sso.providers.placeForm")
-                              : t("sso.providers.placeButton", { place })}
-                        </td>
+                        <td className="sso-table__place">{placeText}</td>
                         <td>
                           <span className="sso-status">
                             <span className="ds-status" data-status={status.status}>

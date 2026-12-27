@@ -199,24 +199,38 @@
   }
 
   /*
-   * With less room the providers give way so Edit and the menu stay in view: first the place
-   * (the order of the rows shows it) and the one-line texts, then the kind (its mark stays
-   * beside the name).
+   * With less room columns give way so Edit and the menu stay in view, and what they say moves
+   * under the name: first the place on the sign-in page (and the one-line texts wrap), then the
+   * kind. On a phone the table keeps its columns and scrolls sideways.
    */
-  @container settings-main (width < 64rem) {
-    .sso-table__place {
-      display: none;
-    }
-
-    .sso-status__last,
-    .sso-table__kind .sso-pill {
-      white-space: normal;
-    }
+  :is(.sso-table__moved, .sso-table__kind-moved) {
+    display: none;
   }
 
-  @container settings-main (width < 46rem) {
-    .sso-table__kind {
-      display: none;
+  @media (width >= 48rem) {
+    @container settings-main (width < 64rem) {
+      .sso-table__place {
+        display: none;
+      }
+
+      .sso-table__moved {
+        display: block;
+      }
+
+      .sso-status__last,
+      .sso-table__kind .sso-pill {
+        white-space: normal;
+      }
+    }
+
+    @container settings-main (width < 46rem) {
+      .sso-table__kind {
+        display: none;
+      }
+
+      .sso-table__kind-moved {
+        display: inline;
+      }
     }
   }
 

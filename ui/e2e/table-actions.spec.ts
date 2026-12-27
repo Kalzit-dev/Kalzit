@@ -16,7 +16,7 @@ import {
 } from "./support/glitch-rules";
 import { fixGuardClock } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
-import type { Language } from "./support/i18n";
+import { type Language, t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signIn, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -25,7 +25,8 @@ import { SWEEP_PAGES } from "./sweep/pages";
  * The actions at the end of a table's rows are in view without scrolling sideways, at the widths
  * of common screens (glitch-rules.spec.ts walks other ones, in English), in English and German,
  * with the sidebar open. A table gives way by the room it has: the four with filled rows never
- * scroll sideways; the others may, and keep their actions at the end (components/table.css).
+ * scroll sideways; the others may, and keep their actions at the end (components/table.css). What
+ * a provider table leaves out as a column stands under the name instead, once at any width.
  */
 
 const WIDTHS = [1280, 1366, 1440, 1600, 1920] as const;
@@ -35,6 +36,32 @@ const FILLED = [
   { name: "AI providers", open: openAiProviders, table: ".ai-table" },
   { name: "data sources", open: openSourceList, table: ".ds-table" },
   { name: "data sources, side panel open", open: openSourceDetails, table: ".ds-table" },
+];
+
+/** What a row of the two provider tables says at every width, in a column or under the name. */
+const SAID = [
+  {
+    name: "sign-in providers",
+    open: openSignInProviders,
+    row: "Partnerportal",
+    texts: (language: Language) => [
+      t("sso.kind.saml", {}, language),
+      t("sso.providers.placeButton", { place: 2 }, language),
+      "https://sso.partner.example/adfs/services/trust",
+    ],
+  },
+  {
+    name: "AI providers",
+    open: openAiProviders,
+    row: "Cloud-Anbieter Europa",
+    texts: (language: Language) => [
+      t("ai.admin.kind.openai", {}, language),
+      t("ai.admin.providers.cloud", {}, language),
+      t("ai.admin.providers.estimated", {}, language),
+      "https://api.eu-central.ai-provider.example/v1",
+      "large-2026-10-instruct",
+    ],
+  },
 ];
 
 /** The pages of the sweep whose tables have row actions with the guard seed. */
@@ -83,7 +110,8 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     test.use({ locale: language === "de" ? "de-DE" : "en-GB" });
 
     for (const one of FILLED) {
-      test(`${one.name}: the table fits and its actions show`, async ({ page }) => {
+      const smoke = language === "en" && one.name === "sign-in providers" ? ["@smoke"] : [];
+      test(`${one.name}: the table fits and its actions show`, { tag: smoke }, async ({ page }) => {
         await page.setViewportSize({ width: WIDTHS[0], height: 900 });
         await signInAs(page, language);
         await one.open(page, readRouteSeed().world, language);
@@ -107,6 +135,23 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       });
     }
 
+    for (const one of SAID) {
+      test(`${one.name}: nothing vanishes with its column`, async ({ page }) => {
+        await page.setViewportSize({ width: WIDTHS[0], height: 900 });
+        await signInAs(page, language);
+        await one.open(page, readRouteSeed().world, language);
+        const row = page.getByRole("row").filter({ hasText: one.row });
+        for (const width of [360, 390, 900, ...WIDTHS]) {
+          await page.setViewportSize({ width, height: 900 });
+          await settle(page);
+          for (const text of one.texts(language)) {
+            const shown = row.getByText(text, { exact: true }).filter({ visible: true });
+            await expect(shown, `${width} px: ${text}`).toHaveCount(1);
+          }
+        }
+      });
+    }
+
     for (const name of PAGES) {
       test(`${name}: the actions show`, async ({ page }) => {
         const one = SWEEP_PAGES.find((each) => each.name === name);
@@ -123,5 +168,44 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
         expect(found).toEqual([]);
       });
     }
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`a table wider than its frame, ${colorScheme}`, () => {
+    test.use({ colorScheme });
+
+    test("keeps its actions in view on the surface of their row", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await signInAs(page, "en");
+      await openSignInProviders(page, readRouteSeed().world, "en");
+      const table = page.locator(".sso-table");
+      await table.evaluate((element) => {
+        (element as HTMLElement).style.minWidth = "1600px";
+      });
+      const frame = page.locator(".table-scroll").filter({ has: table });
+      await expect(frame).toHaveAttribute("data-overflows");
+      expect(await cutActions(page, 1440)).toEqual([]);
+
+      /** The background of the first and of the last cell of a row. */
+      const surfaces = (row: string) =>
+        table.locator(row).evaluate((element) => {
+          const surface = (one: Element) => getComputedStyle(one).backgroundColor;
+          const cells = [...element.children].map(surface);
+          return { first: cells[0], last: cells.at(-1), row: surface(element) };
+        });
+      const head = await surfaces("thead tr");
+      expect(head.last).toBe(head.first);
+      const rest = await surfaces("tbody tr:first-child");
+      expect(rest.last).toBe(rest.row);
+      expect(rest.last).not.toBe("rgba(0, 0, 0, 0)");
+
+      // A row whose menu is open is tinted as a whole.
+      await table.locator("tbody tr:first-child td:nth-child(2)").click({ button: "right" });
+      await expect(page.getByRole("menu")).toBeVisible();
+      const open = await surfaces("tbody tr:first-child");
+      expect(open.last).toBe(open.first);
+      expect(open.last).not.toBe(rest.last);
+    });
   });
 }

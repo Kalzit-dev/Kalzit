@@ -1110,9 +1110,10 @@
 
   /*
    * Fixed columns (UIP-2): the table is as wide as its frame, the name column takes what the
-   * others leave, and a long name or path is cut with its whole text in the title. It never
-   * scrolls sideways: with less room (the side panel open, a small window) columns give way, see
-   * below; on a phone the rows stack, with the panel open as well (phone audit M-5).
+   * others leave; a long name takes two lines, and a longer one or a long path is cut with its
+   * whole text in the title. It never scrolls sideways: with less room (the side panel open, a
+   * small window) columns give way, see below; on a phone the rows stack, with the panel open as
+   * well (phone audit M-5).
    */
   .ds-table {
     table-layout: fixed;
@@ -1203,6 +1204,16 @@
   .ds-table__link {
     display: block;
     min-width: 0;
+  }
+
+  /* A name takes a second line before it is cut. */
+  .ds-table__lines {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
   }
 
   .ds-table__cut {

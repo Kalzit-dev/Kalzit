@@ -50,8 +50,24 @@
       > :is(th, td):last-child {
       position: sticky;
       inset-inline-end: 0;
-      background: var(--bg-raised);
       box-shadow: inset var(--border-width) 0 var(--border);
+    }
+
+    /*
+     * It covers what passes under it with the surface of its row: the row has one at rest, and
+     * without a weight of their own these rules leave every tint (hover, selected, an open menu)
+     * and the header's surface to the table.
+     */
+    :where(.table-scroll[data-overflows] > table:not([data-grid]) > tbody > tr) {
+      background: var(--bg-raised);
+    }
+
+    :where(.table-scroll[data-overflows] > table:not([data-grid]) > thead > tr) {
+      background: var(--bg-surface);
+    }
+
+    :where(.table-scroll[data-overflows] tr > :is(th, td):last-child) {
+      background: inherit;
     }
 
     /* The card around the table has round corners: so has its last cell. */

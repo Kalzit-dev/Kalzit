@@ -1,8 +1,10 @@
 ## Fixed
 
-- The buttons at the end of a table's rows are always in view: sign-in providers, AI providers and
-  data sources show fewer columns when there is less room, and any other table that has to scroll
-  sideways keeps its actions at the right edge.
+- On desktop and tablet widths the buttons at the end of a table's rows are always in view. The
+  sign-in and AI providers show with less room under the name what had a column of its own; data
+  sources show fewer columns, and any other table that has to scroll sideways keeps its actions at
+  the right edge. On phones the two provider tables still scroll sideways.
+- A long data source name takes a second line before it is cut.
 - Data sources with the side panel open: a plugin's badge no longer lies over the next column, the
   response time stays beside its line, and the table keeps its round corners.
 - Passkeys under Sign-in and security no longer touch the border of their box.

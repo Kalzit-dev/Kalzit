@@ -172,13 +172,38 @@ export function ProvidersCard({
                               </span>
                             ) : null}
                           </span>
-                          {provider.leavesOwnNetwork === undefined ? null : (
-                            <span className="ai-muted ai-small">
-                              {provider.leavesOwnNetwork
-                                ? t("ai.admin.providers.cloud")
-                                : t("ai.admin.providers.ownNetwork")}
+                          {/* What gives way as a column stands here instead (ai-admin.css). */}
+                          <span className="ai-muted ai-small">
+                            <span className="ai-table__kind-moved">
+                              <span>{kindLabel(t, provider.kind)}</span>
+                              {" · "}
                             </span>
-                          )}
+                            {provider.leavesOwnNetwork === undefined ? (
+                              <span className="ai-table__leaves-moved">
+                                {t("ai.admin.providers.cloud")}
+                              </span>
+                            ) : (
+                              <span>
+                                {provider.leavesOwnNetwork
+                                  ? t("ai.admin.providers.cloud")
+                                  : t("ai.admin.providers.ownNetwork")}
+                              </span>
+                            )}
+                            {provider.leavesOwnNetwork !== false &&
+                            provider.leavesOwnNetworkEstimated === true ? (
+                              <span className="ai-table__leaves-moved">
+                                {" "}
+                                <span>{t("ai.admin.providers.estimated")}</span>
+                              </span>
+                            ) : null}
+                          </span>
+                          <span
+                            className="ai-mono ai-muted ai-table__url-moved truncate"
+                            translate="no"
+                            title={provider.baseUrl}
+                          >
+                            {provider.baseUrl}
+                          </span>
                         </span>
                       </span>
                     </td>

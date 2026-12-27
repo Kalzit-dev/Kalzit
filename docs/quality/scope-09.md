@@ -212,7 +212,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PIC-4 | same | Other limits set in steps of 1024 are still written in steps of 1000 (update package, plugin memory) | low | S | yes | 0.9.0 |
 | PIC-5 | same | Lists still empty in the guard seed: group mappings, directory sync, invitations, AI providers of an organization; fill them as in `ui/e2e/support/filled-lists.ts` | low | M | yes | 0.9.0 |
 | PIC-6 | same | German: the three buttons in the side panel of a data source take two lines | low | S | yes | 0.9.0 |
-| PIC-7 | same | Data sources at 1280 px: the name column is 34 px narrower than before #800 (names from about 15 letters are cut, whole in the tooltip); share the columns' widths anew | low | S | yes | 0.9.0 |
+| PIC-7 | same | The rule `action-cut` looks at boxes that scroll sideways from 768 px up; not yet at an action cut by `overflow: hidden` or `clip`, nor at phones (after PIC-3) | low | S | yes | 0.9.0 |
 
 ## Server and data sources
 

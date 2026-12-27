@@ -833,10 +833,10 @@ function SourceOverview({
                                   params={{ datasourceId: source.id }}
                                   className="ds-table__link"
                                 >
-                                  <CutText text={source.name} className="ds-table__cut" />
+                                  <CutText text={source.name} className="ds-table__lines" lines />
                                 </Link>
                               ) : (
-                                <CutText text={source.name} className="ds-table__cut" />
+                                <CutText text={source.name} className="ds-table__lines" lines />
                               )}
                               {details?.address === undefined ? null : (
                                 <CutText text={details.address} className="ds-table__address" />

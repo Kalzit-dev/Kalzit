@@ -99,7 +99,8 @@ tests in `support/glitch-rules.test.ts`):
 
 `table-actions.spec.ts` checks `action-cut` on the tables with row actions at the widths of common
 screens (1280, 1366, 1440, 1600 and 1920 px) in English and German. The filled lists must also fit
-without scrolling sideways, and no text may run out of its cell.
+without scrolling sideways, no text may run out of its cell, and what a provider table leaves out as
+a column must stand under the name, on phones too. One of them runs in the fast gate (`@smoke`).
 
 `glitch-edges.spec.ts` (`@smoke`, no server) measures `edge-misaligned` on small fixed pages: a
 hovered button whose label starts 8 px right of the text, and a framed part 8 px inside it, still
