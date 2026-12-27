@@ -29,6 +29,7 @@ import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
+import { useCodeEditorSettled } from "../datasources/editors/CodeEditor";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import {
@@ -59,7 +60,6 @@ import { ConditionChart } from "./ConditionChart";
 import { routingAvailable } from "./policies";
 import { RulePreview } from "./RulePreview";
 import { DirectNote, PolicyRoutes } from "./RuleRouting";
-import { useCodeEditorSettled } from "../datasources/editors/CodeEditor";
 import { alertingErrorText, reasonField } from "./reasons";
 import type { NewRuleSearch } from "./routes";
 import { changedRuleParts, functionKey, PART_LABELS } from "./ruleEditorModel";

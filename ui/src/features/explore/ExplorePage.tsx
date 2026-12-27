@@ -69,6 +69,7 @@ import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
 import { AiGate } from "../ai/AiGate";
+import { aiStatusQuery } from "../ai/api";
 import { ExploreAiTools, useExploreAiSummary } from "../ai/ExploreAi";
 import {
   ANALYSES_KEY,
@@ -157,7 +158,6 @@ import {
 import { HistoryPanel } from "./HistoryPanel";
 import { clearExploreHandoff, peekExploreHandoff } from "./handoff";
 import { HISTORY_KEY, type HistoryEntry } from "./history";
-import { aiStatusQuery } from "../ai/api";
 import { LAST_DATASOURCE_KEY } from "./lastSource";
 import { useLogsVolume } from "./logsVolume";
 import { decodeShare, encodeShare, MAX_SHARE_CHARS, type SharedExplore, shareUrl } from "./share";

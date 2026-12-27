@@ -6,6 +6,7 @@ import { CutText } from "../components/CutText";
 import { EmptyState } from "../components/EmptyState";
 import { FormAlert } from "../components/FormAlert";
 import { Icon } from "../components/Icon";
+import { sourceStatusQuery } from "../features/datasources/api";
 import { datasourcesNav } from "../features/datasources/nav";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import { awaitsFirstAnswer } from "../lib/firstAnswer";
@@ -13,6 +14,7 @@ import { showErrorToast } from "../lib/toasts";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useTeamContext } from "../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
+import { Held } from "../shell/Held";
 import {
   type DashboardEntry,
   HOME_KEY,
@@ -22,8 +24,6 @@ import {
   starredQuery,
   starsQuery,
 } from "../shell/homeApi";
-import { sourceStatusQuery } from "../features/datasources/api";
-import { Held } from "../shell/Held";
 import { SetupChecklist } from "../shell/SetupChecklist";
 import { changeText, HintsCard, SourceStatusCard } from "../shell/StartCards";
 import { isSetupDismissed, useSetupSteps } from "../shell/setupSteps";

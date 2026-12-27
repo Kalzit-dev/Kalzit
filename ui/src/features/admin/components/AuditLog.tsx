@@ -210,25 +210,25 @@ export function AuditLog({
 
       {/* Below the entries, so it comes with them. */}
       <Held until={!awaitsFirstAnswer(page)}>
-      <div className="admin-pager">
-        <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
-          {t("admin.audit.newer")}
-        </Button>
-        <Button
-          disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
-          onClick={() => {
-            const next = page.data?.nextCursor;
-            if (next !== null && next !== undefined) {
-              setCursors([...cursors, next]);
-            }
-          }}
-        >
-          {t("admin.audit.older")}
-        </Button>
-        <Button disabled={backwards} onClick={() => setExporting(true)}>
-          {t("admin.audit.export.button")}
-        </Button>
-      </div>
+        <div className="admin-pager">
+          <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
+            {t("admin.audit.newer")}
+          </Button>
+          <Button
+            disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
+            onClick={() => {
+              const next = page.data?.nextCursor;
+              if (next !== null && next !== undefined) {
+                setCursors([...cursors, next]);
+              }
+            }}
+          >
+            {t("admin.audit.older")}
+          </Button>
+          <Button disabled={backwards} onClick={() => setExporting(true)}>
+            {t("admin.audit.export.button")}
+          </Button>
+        </div>
       </Held>
       {exporting ? (
         <AuditExportDialog orgId={orgId} filter={filter} onClose={() => setExporting(false)} />

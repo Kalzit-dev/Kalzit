@@ -233,144 +233,144 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
       </PageActions>
       {placed ? null : <p className="loading">{t("common.loading")}</p>}
       <Held until={placed}>
-      <div className="browser analyses-browser">
-        <aside className="browser__side">
-          {folders.isError ? (
-            <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
-          ) : (
-            <FolderTree
-              folders={allFolders}
-              selected={search.folder}
-              onSelect={select}
-              storageKey={`kalzit.analysisTree.${me.id}`}
-              activeTeam={teams.scope}
-              allLabel={t("analyses.list.all")}
-              counts={
-                counts.data === undefined
-                  ? undefined
-                  : { all: counts.data.total, folders: counts.data.folders }
-              }
-            />
-          )}
-        </aside>
-        <section className="browser__main" aria-labelledby={`${searchId}-title`}>
-          <div className="browser__header">
-            <h2 className="section-title" id={`${searchId}-title`}>
-              {where}
-            </h2>
-          </div>
-          <ListToolbar>
-            <ListSearch
-              id={searchId}
-              label={t("analyses.list.search")}
-              placeholder={t("analyses.list.searchShort")}
-              value={query}
-              onChange={setQuery}
-            />
-            <LabelledSelect
-              id={`${searchId}-source`}
-              label={t("analyses.list.source")}
-              value={search.source ?? ""}
-              onChange={(value) => {
-                void navigate({
-                  search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
-                  replace: true,
-                });
-              }}
-            >
-              <option value="">{t("analyses.list.any")}</option>
-              {(sources.data ?? []).map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.name}
-                </option>
-              ))}
-            </LabelledSelect>
-            <LabelledSelect
-              id={`${searchId}-owner`}
-              label={t("analyses.list.owner")}
-              value={
-                search.mine === true
-                  ? "me"
-                  : search.ownerTeam === undefined
-                    ? ""
-                    : `team:${search.ownerTeam}`
-              }
-              onChange={(value) => {
-                const mine = value === "me" ? true : undefined;
-                const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
-                void navigate({
-                  search: (prev) => ({ ...prev, mine, ownerTeam }),
-                  replace: true,
-                });
-              }}
-            >
-              <option value="">{t("analyses.list.any")}</option>
-              <option value="me">{t("analyses.list.me")}</option>
-              {myTeams.map((team) => (
-                <option key={team.id} value={`team:${team.id}`}>
-                  {t("analyses.list.teamOption", { team: team.name })}
-                </option>
-              ))}
-            </LabelledSelect>
-            <LazyPiece
-              source={KIND_FILTER}
-              props={{
-                kind:
-                  search.templates === true
-                    ? "templates"
-                    : search.explorations === true
-                      ? "explorations"
-                      : "",
-                onChange: (kind: SavedKind) =>
+        <div className="browser analyses-browser">
+          <aside className="browser__side">
+            {folders.isError ? (
+              <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
+            ) : (
+              <FolderTree
+                folders={allFolders}
+                selected={search.folder}
+                onSelect={select}
+                storageKey={`kalzit.analysisTree.${me.id}`}
+                activeTeam={teams.scope}
+                allLabel={t("analyses.list.all")}
+                counts={
+                  counts.data === undefined
+                    ? undefined
+                    : { all: counts.data.total, folders: counts.data.folders }
+                }
+              />
+            )}
+          </aside>
+          <section className="browser__main" aria-labelledby={`${searchId}-title`}>
+            <div className="browser__header">
+              <h2 className="section-title" id={`${searchId}-title`}>
+                {where}
+              </h2>
+            </div>
+            <ListToolbar>
+              <ListSearch
+                id={searchId}
+                label={t("analyses.list.search")}
+                placeholder={t("analyses.list.searchShort")}
+                value={query}
+                onChange={setQuery}
+              />
+              <LabelledSelect
+                id={`${searchId}-source`}
+                label={t("analyses.list.source")}
+                value={search.source ?? ""}
+                onChange={(value) => {
                   void navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      templates: kind === "templates" ? true : undefined,
-                      explorations: kind === "explorations" ? true : undefined,
-                    }),
+                    search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
                     replace: true,
-                  }),
+                  });
+                }}
+              >
+                <option value="">{t("analyses.list.any")}</option>
+                {(sources.data ?? []).map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.name}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect
+                id={`${searchId}-owner`}
+                label={t("analyses.list.owner")}
+                value={
+                  search.mine === true
+                    ? "me"
+                    : search.ownerTeam === undefined
+                      ? ""
+                      : `team:${search.ownerTeam}`
+                }
+                onChange={(value) => {
+                  const mine = value === "me" ? true : undefined;
+                  const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
+                  void navigate({
+                    search: (prev) => ({ ...prev, mine, ownerTeam }),
+                    replace: true,
+                  });
+                }}
+              >
+                <option value="">{t("analyses.list.any")}</option>
+                <option value="me">{t("analyses.list.me")}</option>
+                {myTeams.map((team) => (
+                  <option key={team.id} value={`team:${team.id}`}>
+                    {t("analyses.list.teamOption", { team: team.name })}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LazyPiece
+                source={KIND_FILTER}
+                props={{
+                  kind:
+                    search.templates === true
+                      ? "templates"
+                      : search.explorations === true
+                        ? "explorations"
+                        : "",
+                  onChange: (kind: SavedKind) =>
+                    void navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        templates: kind === "templates" ? true : undefined,
+                        explorations: kind === "explorations" ? true : undefined,
+                      }),
+                      replace: true,
+                    }),
+                }}
+              />
+              <LabelledSelect
+                id={`${searchId}-sort`}
+                label={t("analyses.list.sort")}
+                value={search.sort ?? "updated"}
+                onChange={(next) => {
+                  const sort = next === "title" || next === "opened" ? next : undefined;
+                  void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
+                }}
+              >
+                <option value="updated">{t("analyses.list.sortUpdated")}</option>
+                <option value="title">{t("analyses.list.sortTitle")}</option>
+                <option value="opened">{t("analyses.list.sortOpened")}</option>
+              </LabelledSelect>
+            </ListToolbar>
+            <AnalysisList
+              orgId={orgId}
+              meId={me.id}
+              meName={me.name}
+              folders={allFolders}
+              folderId={search.folder}
+              where={where}
+              q={search.q}
+              source={search.source}
+              mine={search.mine === true}
+              ownerTeam={search.ownerTeam}
+              templates={search.templates === true}
+              explorations={search.explorations === true}
+              sort={search.sort ?? "updated"}
+              team={teams.scope}
+              enabled={teams.settled}
+              filtered={filtered}
+              onSearchEverywhere={() => void select(undefined)}
+              onReset={() => {
+                setQuery("");
+                void navigate({ search: { folder: search.folder }, replace: true });
               }}
             />
-            <LabelledSelect
-              id={`${searchId}-sort`}
-              label={t("analyses.list.sort")}
-              value={search.sort ?? "updated"}
-              onChange={(next) => {
-                const sort = next === "title" || next === "opened" ? next : undefined;
-                void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
-              }}
-            >
-              <option value="updated">{t("analyses.list.sortUpdated")}</option>
-              <option value="title">{t("analyses.list.sortTitle")}</option>
-              <option value="opened">{t("analyses.list.sortOpened")}</option>
-            </LabelledSelect>
-          </ListToolbar>
-          <AnalysisList
-            orgId={orgId}
-            meId={me.id}
-            meName={me.name}
-            folders={allFolders}
-            folderId={search.folder}
-            where={where}
-            q={search.q}
-            source={search.source}
-            mine={search.mine === true}
-            ownerTeam={search.ownerTeam}
-            templates={search.templates === true}
-            explorations={search.explorations === true}
-            sort={search.sort ?? "updated"}
-            team={teams.scope}
-            enabled={teams.settled}
-            filtered={filtered}
-            onSearchEverywhere={() => void select(undefined)}
-            onReset={() => {
-              setQuery("");
-              void navigate({ search: { folder: search.folder }, replace: true });
-            }}
-          />
-        </section>
-      </div>
+          </section>
+        </div>
       </Held>
     </div>
   );

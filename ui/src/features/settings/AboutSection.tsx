@@ -22,10 +22,10 @@ import {
   TableRow,
 } from "../../components/Table";
 import { HANDBOOK_START, HandbookLink, useHandbookEnabled } from "../../help/handbook";
-import { Held } from "../../shell/Held";
 import { type Language, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { showToast } from "../../lib/toasts";
+import { Held } from "../../shell/Held";
 import {
   type DarkVariant,
   type LightVariant,
@@ -214,23 +214,23 @@ export function AboutSection() {
         </CardBody>
       </Card>
       <Held until={notesSettled}>
-      <InstallationCard
-        about={about.data}
-        failed={about.isError}
-        serverAdmin={serverAdmin}
-        themeLabel={t(theme.label)}
-        text={text}
-        refused={refused}
-        previewRef={previewRef}
-      />
-      <LinksCard />
-      <LicenseCard />
-      <footer className="about-foot">
-        <Hint>
-          <strong>{t("settings.about.nameTitle")}</strong> {t("settings.about.meaning")}
-        </Hint>
-        <Hint>{t("settings.about.companyText")}</Hint>
-      </footer>
+        <InstallationCard
+          about={about.data}
+          failed={about.isError}
+          serverAdmin={serverAdmin}
+          themeLabel={t(theme.label)}
+          text={text}
+          refused={refused}
+          previewRef={previewRef}
+        />
+        <LinksCard />
+        <LicenseCard />
+        <footer className="about-foot">
+          <Hint>
+            <strong>{t("settings.about.nameTitle")}</strong> {t("settings.about.meaning")}
+          </Hint>
+          <Hint>{t("settings.about.companyText")}</Hint>
+        </footer>
       </Held>
     </div>
   );

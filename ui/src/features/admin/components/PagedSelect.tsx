@@ -47,7 +47,7 @@ export function PagedSelect({
     // the page below once the list arrives.
     return (
       <div className="admin-picker">
-        <Select id={id} value={value} disabled aria-busy="true">
+        <Select id={id} value={value} onChange={onChange} disabled aria-busy="true">
           <option value={value}>{t("common.loading")}</option>
         </Select>
       </div>

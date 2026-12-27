@@ -211,7 +211,11 @@ const CASES: readonly Case[] = [
     path: (sourceId) => `/explore?source=${sourceId}`,
     ready: (page) => expect(page.locator(".help-start__footer")).toBeVisible(),
   },
-  { name: "saved explorations", path: () => "/explore/saved", ready: heading("analyses.list.title") },
+  {
+    name: "saved explorations",
+    path: () => "/explore/saved",
+    ready: heading("analyses.list.title"),
+  },
   {
     name: "About as a viewer",
     path: () => "/admin/server/about",
