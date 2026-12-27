@@ -276,7 +276,11 @@ Die Schaltfläche für den Zeitraum öffnet die Zeitauswahl.
   zoomen auf die doppelte Länge heraus. Relative Zeiträume bleiben relativ, wo es geht.
 - **Aktualisieren** führt alle Abfragen jetzt aus; sein Menü stellt automatisches Aktualisieren
   ein (alle 5 Sekunden bis einmal am Tag, aus der Liste der Intervalle des Dashboards) oder
-  **Live**, siehe unten.
+  **Live**, siehe unten. Laufen die Abfragen eines Panels noch, wenn die nächste automatische
+  Aktualisierung kommt, wird das Panel dabei ausgelassen: Die Abfragen laufen zu Ende, die
+  Kopfzeile des Panels sagt, von wann seine Daten sind („Stand 09:41“), und die nächste
+  Aktualisierung führt sie wieder aus. Ein anderer Zeitraum, ein anderer Variablenwert und
+  **Aktualisieren** selbst ersetzen laufende Abfragen sofort.
 - **Teilen** > **Link mit Zeitraum kopieren** kopiert einen Link, der das Dashboard mit dem
   Zeitraum öffnet.
 

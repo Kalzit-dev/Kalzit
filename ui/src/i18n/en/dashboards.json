@@ -589,6 +589,7 @@
   "dashboards.variables.helper.exprHint": "Each line of the result becomes a value: series, value and time. A regex takes out a part.",
   "dashboards.variables.helper.behind": "Query behind it (read-only)",
   "dashboards.variables.helper.hint": "Read in the dashboard’s time range. Imports translate the notation of other tools into these fields.",
+  "dashboards.panel.refreshSkipped": "The panel’s queries were still running at the last automatic refresh, so it was left out. The data is as of {time}.",
   "dashboards.panelError.title": "The query failed",
   "dashboards.panelError.refreshFailed": "The last refresh failed. The panel shows the result from {time}.",
   "dashboards.panelError.since": "As of {time}",

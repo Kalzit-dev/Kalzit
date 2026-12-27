@@ -150,7 +150,12 @@ import {
 import { delayedNow, resolveRange, type TextRange, toStoredAbsolute } from "./timeRange";
 import { ConfirmDialog } from "./ui/Dialog";
 import { errorMessage } from "./ui/errors";
-import { PANEL_DATA_KEY, type PanelLiveOptions } from "./usePanelResults";
+import {
+  type AskedRange,
+  PANEL_DATA_KEY,
+  type PanelLiveOptions,
+  runOfKey,
+} from "./usePanelResults";
 import {
   initialVariables,
   VariablesBar,
@@ -1004,6 +1009,12 @@ function DashboardView({
     () => resolveRange(textRange, now, timeSettings),
     [textRange, now, timeSettings],
   );
+  // The range as asked, apart from the moment it was resolved at: a panel whose queries still run
+  // leaves an automatic refresh out, but never another range (usePacedPanel).
+  const asked: AskedRange = useMemo(
+    () => ({ range: JSON.stringify([textRange, model.nowDelay, timeSettings]), at: now }),
+    [textRange, model.nowDelay, timeSettings, now],
+  );
   const tick = () => setClock((c) => ({ now: Date.now(), run: c.run + 1, manual: c.manual + 1 }));
   // The refresh icon turns while the run the person asked for (button or shortcut) is loading;
   // automatic and live runs leave it still (board Icons.dc.html, loading).
@@ -1023,7 +1034,7 @@ function DashboardView({
           key[0] === PANEL_DATA_KEY &&
           key[1] === orgId &&
           key[2] === dashboard.id &&
-          key[key.length - 1] === manualRun.run
+          runOfKey(key) === manualRun.run
         );
       },
     }) > 0;
@@ -1998,6 +2009,7 @@ function DashboardView({
       source: "stored" as const,
       run: clock.run,
       manual: clock.manual,
+      asked,
       live: liveOptions,
     }),
     [
@@ -2009,6 +2021,7 @@ function DashboardView({
       dashboard.model.variables,
       clock.run,
       clock.manual,
+      asked,
       liveOptions,
     ],
   );
@@ -2698,6 +2711,7 @@ function DashboardView({
                       source: "stored",
                       run: clock.run,
                       manual: clock.manual,
+                      asked,
                       live: liveOptions,
                     }}
                     view={{ ...viewActions, values: editorValues(alone, rows, sent) }}

@@ -100,6 +100,8 @@ export interface FakeDashboardsState {
   /** Holds every panel query until the test calls `release`, to observe loading and limits. */
   holdPanelQueries: boolean;
   release: () => void;
+  /** Answers the held queries of one panel; those to come are still held. */
+  releasePanel: (panelId: string) => void;
 }
 
 const AUTHOR = { id: "u1", name: "Ada Lovelace" };
@@ -445,7 +447,7 @@ function validation(field: string, message = `invalid ${field}`): Response {
 
 export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsState> {
   let nextId = 1;
-  let waiting: (() => void)[] = [];
+  let waiting: { panelId: string; answer: () => void }[] = [];
   let waitingOptions: (() => void)[] = [];
   const state: FakeDashboardsState = {
     folders: [],
@@ -477,8 +479,15 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
       state.holdPanelQueries = false;
       const pending = waiting;
       waiting = [];
-      for (const resolve of pending) {
-        resolve();
+      for (const { answer } of pending) {
+        answer();
+      }
+    },
+    releasePanel: (panelId) => {
+      const pending = waiting.filter((query) => query.panelId === panelId);
+      waiting = waiting.filter((query) => query.panelId !== panelId);
+      for (const { answer } of pending) {
+        answer();
       }
     },
   };
@@ -1125,7 +1134,7 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
     const query = body as unknown as PanelQueryRequest;
     state.panelQueries.push({ dashboardId: dashboard.id, panelId, body: query });
     if (state.holdPanelQueries) {
-      await new Promise<void>((resolve) => waiting.push(resolve));
+      await new Promise<void>((resolve) => waiting.push({ panelId, answer: resolve }));
     }
     const results: Record<string, QueryOutcome> = {};
     // A library panel's queries are its own (docs/api/dashboard-features.md).

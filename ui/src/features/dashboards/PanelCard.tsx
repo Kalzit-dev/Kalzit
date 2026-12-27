@@ -117,6 +117,7 @@ import {
   requestProblem,
   resultTime,
 } from "./ui/panelProblems";
+import { usePacedPanel } from "./usePacedPanel";
 import { usePanelLive } from "./usePanelLive";
 import { type MoreDocuments, usePanelPages } from "./usePanelPages";
 import {
@@ -125,7 +126,6 @@ import {
   panelDistribution,
   type TargetDistribution,
   usePanelReadingKey,
-  usePanelResults,
 } from "./usePanelResults";
 
 export interface PanelViewActions {
@@ -252,6 +252,8 @@ function PanelViewHost({
 /** A panel's last result in which every query answered: what a failed refresh keeps showing. */
 interface LastGood {
   outcomes: readonly TargetOutcome[];
+  /** The moment its queries looked at: "now" when they were asked for. */
+  asOf: number;
   /** When it arrived (the query's `dataUpdatedAt`). */
   at: number;
   /** Pages loaded after it. */
@@ -262,7 +264,7 @@ interface LastGood {
 
 /** One panel in the grid: title bar, its own query state, and the visualization. */
 export function PanelCard({
-  query,
+  query: asked,
   panel,
   repeatValue,
   view,
@@ -274,6 +276,9 @@ export function PanelCard({
   const navigate = useNavigate();
   const calendar = useAnalysisCalendar();
   const ref = useRef<HTMLElement>(null);
+  // The panel's results, and what it runs: an automatic refresh that comes while its queries
+  // still run is left out, so the card goes by the run it shows, not by the dashboard's latest.
+  const { query, results, skipped } = usePacedPanel({ ...asked, panel }, () => isOnScreen(ref));
   const titleId = useId();
   const hintId = useId();
   const editReasonId = useId();
@@ -331,7 +336,6 @@ export function PanelCard({
     }
     keepHandleFocus.current = false;
   });
-  const results = usePanelResults({ ...query, panel });
   const readingKey = usePanelReadingKey({ ...query, panel });
   // Pages loaded after the answer through its document sets' cursors.
   const paged = usePanelPages({ ...query, panel }, results);
@@ -698,6 +702,7 @@ export function PanelCard({
     // Set while drawing, as React allows for state derived from the props: no second pass.
     setLastGood({
       outcomes: paged.outcomes,
+      asOf: query.asked?.at ?? results.dataUpdatedAt,
       at: results.dataUpdatedAt,
       pages: paged.pageCount,
       key: sameQueries,
@@ -796,6 +801,14 @@ export function PanelCard({
         onInspect={bodyFailed ? undefined : inspect}
       />
     );
+  // A refresh was left out: the time of the data on screen, unless the marker or live mode already
+  // says how current it is. Without an answer yet the panel loads and shows no old data.
+  const behind =
+    skipped && marker === null && hold === null && query.live === undefined && !noData
+      ? lastGood !== null && lastGood.key === sameQueries
+        ? resultTime(dateLocale, lastGood.asOf)
+        : null
+      : null;
   // Every action of the panel, in one menu with fixed groups (board Panels, frame 4): its links,
   // Open, Output, AI, Alerts, Change and Remove. A right click on the panel shows the same list
   // (board ContextMenus086, D2). Entries the person may not use are left out; one that can do
@@ -1030,6 +1043,17 @@ export function PanelCard({
         <span className="panel-card__live" title={liveText.detail}>
           {liveText.label}
           <span className="visually-hidden">: {liveText.detail}</span>
+        </span>
+      )}
+      {behind === null ? null : (
+        <span
+          className="panel-card__note"
+          title={t("dashboards.panel.refreshSkipped", { time: behind })}
+        >
+          {t("dashboards.panelError.since", { time: behind })}
+          <span className="visually-hidden">
+            : {t("dashboards.panel.refreshSkipped", { time: behind })}
+          </span>
         </span>
       )}
       {panel.description === undefined ? null : (
@@ -1303,6 +1327,13 @@ export function PanelCard({
       <ContextMenu {...contextMenu.props} />
     </>
   );
+}
+
+/** Whether any of the card is inside the window now; a card not drawn yet counts as inside. */
+function isOnScreen(card: RefObject<HTMLElement | null>): boolean {
+  if (card.current === null) return true;
+  const { top, bottom } = card.current.getBoundingClientRect();
+  return bottom >= 0 && top <= window.innerHeight;
 }
 
 /** Saves the panel `card` as a PNG image named after its title; a failure says so in a toast. */

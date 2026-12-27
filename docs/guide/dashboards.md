@@ -251,7 +251,10 @@ The time range button opens the picker.
 - Buttons beside the range move it back and forward by its own length and zoom out to twice its
   length. Relative ranges stay relative where they can.
 - **Refresh** runs all queries now; its menu sets automatic refresh (every 5 seconds up to every
-  day, from the dashboard's list of intervals) or **Live**, see below.
+  day, from the dashboard's list of intervals) or **Live**, see below. A panel whose queries still
+  run when the next automatic refresh comes is left out of it: the queries finish, the panel's
+  header says from when its data is ("As of 09:41"), and the next refresh runs them again. Another
+  time range or variable value and **Refresh** itself replace running queries at once.
 - **Share** > **Copy link with time range** copies a link that opens the dashboard with the range.
 
 Keyboard shortcuts (not in text fields): `t` then Left or Right moves the range, `t` then `z`

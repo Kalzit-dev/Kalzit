@@ -64,8 +64,17 @@ export interface PanelQueryInput {
    * results: field distributions ask the database again at once for these. Absent: `run`.
    */
   manual?: number;
+  /** How the range was asked for: tells an automatic refresh from another range (usePacedPanel). */
+  asked?: AskedRange | undefined;
   /** Set while the dashboard is live: the stored panel follows its results (usePanelLive). */
   live?: PanelLiveOptions | undefined;
+}
+
+export interface AskedRange {
+  /** The range as asked ("now-6h" to "now") with all that resolves it, as one text. */
+  range: string;
+  /** The moment the range was resolved at (Unix ms). */
+  at: number;
 }
 
 export interface PanelLiveOptions {
@@ -83,8 +92,9 @@ const PAGE_RUN = Math.random().toString(36).slice(2, 12);
 /**
  * The outcomes of one panel's queries. Panels query in parallel through the shared limiter, and
  * a panel that unmounts cancels its query (TanStack Query aborts the signal it handed out).
+ * `onScreen` answers whether the panel can be seen; those that can go first.
  */
-export function usePanelResults(input: PanelQueryInput) {
+export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean) {
   const { orgId, dashboardId, panel, range, source } = input;
   const client = useQueryClient();
   // The Refresh button asks the data sources themselves: the run after `manual` changed passes
@@ -96,6 +106,10 @@ export function usePanelResults(input: PanelQueryInput) {
     panelRequest(input, kindOf);
   const waiting = holdOf(panelUses(panel), input.held) !== null;
   const streamed = GRAPH_STREAM_PANELS.has(panel.type);
+  // The sources the panel asks, for the queue; a stored target may name one by a variable.
+  const sources = targets.map((target) =>
+    targetSource(target.datasourceId, input.variables, input.saved ?? []),
+  );
   return useQuery<TargetOutcome[]>({
     queryKey,
     enabled: targets.length > 0 && !waiting,
@@ -164,7 +178,7 @@ export function usePanelResults(input: PanelQueryInput) {
             );
         dropOlderResults(client, [PANEL_DATA_KEY, orgId, dashboardId, panel.id, source], queryKey);
         return outcomesOf(response, refIds);
-      }, signal),
+      }, { signal, sources, onScreen }),
   });
 }
 
@@ -249,6 +263,14 @@ export function panelRequest(
   ] as const;
   return { variables, targets, refIds, queryKey, graphSteps, maxDataPoints, intervalMs };
 }
+
+/** The `run` a panel query key (`panelRequest`) belongs to. */
+export function runOfKey(key: readonly unknown[]): unknown {
+  return key[RUN_IN_KEY];
+}
+
+/** The place of `run` in the query key of `panelRequest`. */
+const RUN_IN_KEY = 10;
 
 /** The field distribution of a panel target `refId` over its whole result. */
 export type TargetDistribution = DistributionSource<string>;
