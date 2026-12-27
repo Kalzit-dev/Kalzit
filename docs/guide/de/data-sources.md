@@ -21,8 +21,10 @@ oder mehr), **Nicht erreichbar**, **Test fehlgeschlagen**, **Nicht getestet**, *
 
 **Details** öffnet ein Seitenpanel mit vier Reitern:
 
-- **Übersicht**: Art, Formen (**Tabelle**, **Dokumente**, **Graph**), wann sie getestet
-  wurde, und die Aktionen **In Explore öffnen**, **Testen** und **Bearbeiten**.
+- **Übersicht**: Art, Formen (**Tabelle**, **Dokumente**, **Graph**), die Teams, mit denen sie
+  geteilt ist, wo sie genutzt wird, wann sie hinzugefügt, geändert und getestet wurde, und die
+  Aktionen **In Explore öffnen**, **Testen** und **Bearbeiten**. Eine schmale Liste lässt einen
+  Teil davon weg; hier steht er immer.
 - **Zugriff**: dein eigener Zugriff (**Abfragen**, **Abfragen und bearbeiten**, **Abfragen,
   bearbeiten und Zugriff verwalten** oder **Gespeicherte Abfragen in Dashboards**) und wer über
   seine Rolle hinaus Zugriff hat, mit **Zugriff verwalten…**.

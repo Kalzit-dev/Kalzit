@@ -968,6 +968,7 @@ function SourceOverview({
               kindName={kindName(current.kind)}
               shapes={shapesOf(current.kind)}
               added={added(current)}
+              changed={changedFormat.format(current.details?.updatedAt ?? current.createdAt)}
               access={accessOf(current)}
               entry={entries.get(current.id)}
               status={statusById(current.id)}

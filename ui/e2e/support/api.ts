@@ -347,12 +347,17 @@ export class Api {
     return analysis.id;
   }
 
-  async grantQuery(userId: string, datasourceId: string): Promise<void> {
+  /** Lets a person or a team query this source. */
+  async grantQuery(
+    subjectId: string,
+    datasourceId: string,
+    subjectType: "user" | "team" = "user",
+  ): Promise<void> {
     await json(
       await this.context.post(this.org("/grants"), {
         data: {
-          subjectType: "user",
-          subjectId: userId,
+          subjectType,
+          subjectId,
           resourceType: "datasource",
           resourceId: datasourceId,
           level: "query",

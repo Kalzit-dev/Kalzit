@@ -1154,8 +1154,9 @@
   }
 
   /*
-   * The columns that give way by the room of the list, in the order of what the side panel tells
-   * anyway: the dashboards and the teams, then the last change. The row's actions always stay.
+   * The columns that give way by the room of the list: the dashboards and the teams, then the
+   * last change. The side panel's overview says all three to everyone who sees the list. The
+   * row's actions always stay.
    */
   @media (width >= 48rem) {
     @container ds-list (width < 60rem) {
