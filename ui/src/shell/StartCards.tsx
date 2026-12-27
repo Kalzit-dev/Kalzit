@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useMemo } from "react";
-import { FormAlert } from "../components/FormAlert";
 import type { AuditEvent } from "../features/admin/api";
 import { auditActionLabel } from "../features/admin/catalog";
 import { getUpdates, updateKeys } from "../features/admin/server/updatesApi";
 import { type SourceStatusItem, sourceStatusQuery } from "../features/datasources/api";
 import { SLOW_MS } from "../features/datasources/sourceStatus";
 import { hasMessage, type Translate, useI18n } from "../i18n/i18n";
+import { loadFailure } from "../lib/loadFailure";
+import { LoadFailedNotice } from "./LoadFailedNotice";
 import { apiErrorText } from "./shellErrors";
 import { relativeTime } from "./startData";
 import "./shellUx.css";
@@ -104,11 +105,12 @@ export function SourceStatusCard({ orgId }: { orgId: string }) {
   const ago = useAgo();
   const titleId = useId();
   const status = useQuery(sourceStatusQuery(orgId));
+  const failure = loadFailure(status);
   let body: ReactNode;
-  if (status.isPending) {
-    body = <p className="loading">{t("common.loading")}</p>;
+  if (failure !== null) {
+    body = <LoadFailedNotice text={apiErrorText(t, failure.error)} failure={failure} />;
   } else if (status.data === undefined) {
-    body = <FormAlert>{apiErrorText(t, status.error)}</FormAlert>;
+    body = <p className="loading">{t("common.loading")}</p>;
   } else if (status.data.length === 0) {
     body = <p className="start__muted">{t("shell.start.sources.empty")}</p>;
   } else {
@@ -243,7 +245,22 @@ export function HintsCard({
     }
   }
   const loading = (sources && status.isPending) || (updates && update.isPending);
-  let body: ReactNode;
+  // "Nothing needs a look" only when everything asked did answer.
+  const failures = [sources ? loadFailure(status) : null, updates ? loadFailure(update) : null]
+    .filter((one) => one !== null);
+  const failed =
+    failures.length === 0 ? null : (
+      <LoadFailedNotice
+        text={t("shell.start.hints.loadFailed")}
+        failure={{
+          error: failures.some((one) => one.error === null) ? null : failures[0]?.error,
+          retry: () => {
+            for (const one of failures) one.retry();
+          },
+        }}
+      />
+    );
+  let body: ReactNode = null;
   if (hints.length > 0) {
     body = (
       <ul className="start__hints">
@@ -255,10 +272,12 @@ export function HintsCard({
         ))}
       </ul>
     );
-  } else if (loading) {
-    body = <p className="loading">{t("common.loading")}</p>;
-  } else {
-    body = <p className="start__muted">{t("shell.start.hints.none")}</p>;
+  } else if (failed === null) {
+    body = loading ? (
+      <p className="loading">{t("common.loading")}</p>
+    ) : (
+      <p className="start__muted">{t("shell.start.hints.none")}</p>
+    );
   }
   return (
     <section className="start__section" aria-labelledby={titleId}>
@@ -266,6 +285,7 @@ export function HintsCard({
         {t("shell.start.hints")}
       </h2>
       {body}
+      {failed}
     </section>
   );
 }

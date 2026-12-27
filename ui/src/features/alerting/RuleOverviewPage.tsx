@@ -25,6 +25,7 @@ import {
 import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { fill } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
@@ -57,7 +58,15 @@ import {
   RULE_SENTENCE_STRONG,
   ruleSentenceParts,
 } from "./sentence";
-import { LabelChips, StateLabel, stateKey, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  LabelChips,
+  StateLabel,
+  stateKey,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 import "./alerting.css";
 import "./ruleOverview.css";
 
@@ -91,10 +100,10 @@ function useRule(orgId: string, ruleId: string) {
 /** The page while the rule loads, cannot be read, or is gone. */
 function RuleFallback({
   state,
-  error,
+  failure,
 }: {
   state: "loading" | "forbidden" | "error";
-  error?: unknown;
+  failure?: LoadFailure;
 }) {
   const { t } = useI18n();
   useDocumentTitle("alerting.editor.title");
@@ -111,9 +120,13 @@ function RuleFallback({
           <Skeleton lines={6} />
         </div>
       ) : state === "forbidden" ? (
-        <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
-          {t("alerting.forbidden.text")}
-        </EmptyState>
+        <AlertingForbidden />
+      ) : failure !== undefined && !isMissing(failure.error) ? (
+        <AlertingLoadFailed
+          title={t("alerting.editor.loadFailed")}
+          error={failure.error}
+          onRetry={failure.retry}
+        />
       ) : (
         <EmptyState
           icon="alert"
@@ -124,7 +137,7 @@ function RuleFallback({
             link: (look) => <Link to="/alerting" search={{}} {...look} />,
           }}
         >
-          {alertingErrorText(t, error)}
+          {alertingErrorText(t, failure?.error)}
         </EmptyState>
       )}
     </Page>
@@ -139,8 +152,10 @@ function RulePageShell({ children }: { children: (rule: Rule) => ReactNode }) {
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return <RuleFallback state="forbidden" />;
   }
-  if (rule.isPending) return <RuleFallback state="loading" />;
-  if (rule.isError) return <RuleFallback state="error" error={rule.error} />;
+  // Only without a rule: a refresh that fails later leaves the page as it is.
+  const failure = loadFailure(rule);
+  if (failure !== null) return <RuleFallback state="error" failure={failure} />;
+  if (rule.data === undefined) return <RuleFallback state="loading" />;
   return <RuleFrame rule={rule.data}>{children(rule.data)}</RuleFrame>;
 }
 

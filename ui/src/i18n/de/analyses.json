@@ -242,6 +242,7 @@
   "analyses.row.openShortNamed": "„{title}“ öffnen",
   "analyses.row.openReadOnly": "Öffnet die Auswertung zum Ansehen und Ausführen. Ändern kannst du sie nicht, weil du „{source}“ nicht abfragen darfst.",
   "analyses.view.title": "Auswertung",
+  "analyses.view.loadFailed": "Die Auswertung ließ sich nicht laden",
   "analyses.view.place": "Liegt in {place}",
   "analyses.view.run": "Erneut ausführen",
   "analyses.view.readOnly": "Nur ansehen: Die Abfrage läuft so, wie sie gespeichert ist. Ändern kann sie, wer ihre Datenquelle abfragen darf.",

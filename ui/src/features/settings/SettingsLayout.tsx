@@ -33,7 +33,7 @@ import { revealInside } from "../../lib/revealInside";
 import { readPreference, writePreference } from "../../lib/storage";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { useCrumbTitle } from "../../shell/crumbTitle";
-import { OrgUnavailable } from "../admin/components/OrgUnavailable";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { canOpenAdministration } from "../admin/visibility";
 import {
   FRAME_SECTIONS,

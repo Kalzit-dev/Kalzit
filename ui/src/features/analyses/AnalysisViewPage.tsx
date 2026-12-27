@@ -10,8 +10,10 @@ import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Page } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { PanelHostContext } from "../../panels/host";
 import { foldersQuery } from "../dashboards/api";
 import type { PanelModel, Target } from "../dashboards/model";
@@ -88,16 +90,37 @@ export function AnalysisViewPage() {
       recordOpen(openedOrg, openedId).catch(() => undefined);
     }
   }, [openedOrg, openedId]);
+  const orgLoad = useOrgLoadFailure();
+  const failure = loadFailure(analysis);
   let body = null;
-  if (org !== undefined && !permissions.has("analyses:read") && permissions.loaded) {
+  if (org === undefined) {
+    // Nothing is asked without an organization, so waiting for an answer would never end.
+    body = (
+      <EmptyState icon="explore" title={t("shell.start.noOrg.title")}>
+        {t("shell.start.noOrg.text")}
+      </EmptyState>
+    );
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
+  } else if (!permissions.has("analyses:read") && permissions.loaded) {
     body = (
       <EmptyState icon="lock" title={t("analyses.forbidden.title")}>
         {t("analyses.forbidden.text")}
       </EmptyState>
     );
-  } else if (analysis.isError) {
-    body = <FormAlert>{errorMessage(t, analysis.error)}</FormAlert>;
-  } else if (org !== undefined && analysis.data?.model !== undefined) {
+  } else if (failure !== null) {
+    body = isMissing(failure.error) ? (
+      <FormAlert>{errorMessage(t, failure.error)}</FormAlert>
+    ) : (
+      <EmptyState
+        icon="alert"
+        title={t("analyses.view.loadFailed")}
+        action={{ label: t("common.retry"), onClick: failure.retry }}
+      >
+        {failure.error === null ? t("common.loading") : errorMessage(t, failure.error)}
+      </EmptyState>
+    );
+  } else if (analysis.data?.model !== undefined) {
     body = (
       <AnalysisView
         key={`${analysis.data.id}:${analysis.data.version}`}
