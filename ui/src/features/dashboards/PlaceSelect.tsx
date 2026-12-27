@@ -116,9 +116,7 @@ export function PlaceSelect({
       <optgroup label={t("dashboards.more.label")}>
         <option value={`${PAGE}playlists`}>{t("playlists.title")}</option>
         <option value={`${PAGE}library`}>{t("libraryPanels.title")}</option>
-        {mayOpenTrash ? (
-          <option value={`${PAGE}trash`}>{t("dashboards.trash.link")}</option>
-        ) : null}
+        {mayOpenTrash ? <option value={`${PAGE}trash`}>{t("dashboards.trash.link")}</option> : null}
       </optgroup>
     </Select>
   );
