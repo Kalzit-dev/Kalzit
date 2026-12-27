@@ -456,7 +456,9 @@
     background: var(--bg-hover);
   }
 
+  /* Positioned: its hidden words stay inside it and scroll with the list. */
   .explore-history__load {
+    position: relative;
     display: grid;
     gap: var(--space-1);
     min-width: 0;

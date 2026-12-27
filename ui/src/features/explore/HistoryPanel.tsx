@@ -188,8 +188,9 @@ export function HistoryPanel({
                   className="explore-history__load"
                   data-entry={entry.id}
                   onClick={() => onLoad(entry)}
-                  aria-label={t("explore.history.load", { query: preview })}
                 >
+                  {/* Named by what it shows, with what it does in front (WCAG 2.5.3). */}
+                  <span className="visually-hidden">{t("explore.history.load")} </span>
                   <span className="explore-history__source">
                     <KindMark kind={entry.datasourceKind} small />
                     <span>{entry.datasourceName}</span>

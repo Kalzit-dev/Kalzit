@@ -65,9 +65,9 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-5 | minor | fixed (`3b4709f43`, #495) |
 | UI-6 | minor | not fixed; target 0.8.6 |
 | UI-7 | minor | fixed (`c38f4f63e`, #547) |
-| UI-8 | minor | not fixed; target 0.8.6 |
+| UI-8 | minor | fixed for 0.9.0 |
 | UI-9 | minor | fixed (`0d43aa3cc`, #517) |
-| UI-10 | minor | not fixed; target 0.8.6 |
+| UI-10 | minor | fixed for 0.9.0 |
 | UI-11 | minor | fixed for 0.9.0 |
 | UI-12 | minor | not fixed; target 0.8.6 |
 | UI-13 | minor | partly fixed for 0.9.0 |
@@ -200,7 +200,8 @@ blocker.
 - Proposed fix: name the button from its visible content (`aria-labelledby` on the source and
   query spans plus a hidden "In den Editor laden"), and show a readable preview for queries
   without text ("Alle Dokumente aus …").
-- Status: not fixed; target 0.8.6
+- Status: fixed for 0.9.0: the button is named by its visible text with "In den Editor laden:" in
+  front. A document query shows its collection and pipeline, not `{}`.
 
 ### UI-9 Dashboard rows: button names without their visible text (minor)
 
@@ -221,7 +222,7 @@ blocker.
   `text-decoration: none`; only the accent color marks it as a link.
 - Proposed fix: underline it (`text-decoration: underline` with the shared underline offset), as
   in the handbook's text links.
-- Status: not fixed; target 0.8.6
+- Status: fixed for 0.9.0
 
 ### UI-11 More scroll areas without keyboard access (minor)
 
@@ -369,7 +370,7 @@ Not repeated above; the run confirms them in the interaction states too.
 | UT-21 Time picker on phones: apply below the fold; calendar days out of the window at 360 to 768 | `dash-time-picker-calendar` | fixed in af42fa50 (re-check) |
 | UT-2 Panel editor query options scroll sideways (62 px) | all `pe-*` states, 360 to 1024 | not fixed; target 0.8.6 |
 | UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | fixed for 0.9.0 |
-| UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | not fixed; target 0.8.6 |
+| UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | fixed for 0.9.0 |
 | UT-5 Minimap toggle and "Wichtigste Knoten" overlap on phones; path controls over "Graph" at 390 and 768 | `g-*` | not fixed; re-check on main after 0d5a75ca |
 | UT-6 Explore layout shift on load | all `ex-*` and `g-*` states, 768 to 1440 | not fixed; target 0.8.6 |
 | UT-8 Account layout shift | `acc-*` | not fixed; target 0.8.6 |

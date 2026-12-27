@@ -199,6 +199,15 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
     expect(within(standard).getByText(t("alerting.policyTree.rootMatches"))).toBeTruthy();
     expect(within(lager).getByText("team = lager")).toBeTruthy();
     expect(within(lager).getByText("#lager-alerts")).toBeTruthy();
+    // Named by the name on screen; what it matches and whom it notifies is read after it.
+    const named = document.getElementById(lager.getAttribute("aria-labelledby") ?? "");
+    expect(named?.textContent).toBe("Lager");
+    const read = (lager.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(" ");
+    expect(read).toContain("team = lager");
+    expect(read).toContain("#lager-alerts");
     // Vertrieb sets no contact point: it takes the root's, and says so.
     expect(within(vertrieb).getByText("Bereitschaft")).toBeTruthy();
     expect(within(vertrieb).getByText(t("alerting.policies.inherited"))).toBeTruthy();
