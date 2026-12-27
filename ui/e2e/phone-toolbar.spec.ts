@@ -32,6 +32,8 @@ function manyVariables(datasourceId: string): Record<string, unknown>[] {
     },
     { name: "search", label: "Suchbegriff", type: "textbox" },
     { name: "live", label: "Nur aktive Kunden", type: "switch", onValue: "1", offValue: "0" },
+    // Counts once a filter is set.
+    { name: "free", label: "Freie Filter", type: "adhoc", datasourceId },
     ...["a", "b", "c", "d", "e", "f"].map((name) => ({
       name: `extra_${name}`,
       label: `Merkmal ${name}`,
