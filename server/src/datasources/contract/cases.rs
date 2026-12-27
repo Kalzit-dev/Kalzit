@@ -136,10 +136,8 @@ impl Test<'_> {
         said.extend([tried.text, saved.text, health.text, schema.text]);
         said.push(self.app.get(&format!("/datasources/{id}")).await.text);
 
-        let audit: Vec<(String, String)> = sqlx::query_as("SELECT action, summary FROM audit_events")
-            .fetch_all(&self.app.state.db)
-            .await
-            .unwrap();
+        let audit: Vec<(String, String)> =
+            sqlx::query_as("SELECT action, summary FROM audit_events").fetch_all(&self.app.state.db).await.unwrap();
         assert!(audit.iter().any(|(action, _)| action == "datasource.created"), "{audit:?}");
         let logs = String::from_utf8_lossy(&logs.0.lock().unwrap()).into_owned();
         assert!(!logs.is_empty(), "the log was not captured");
@@ -187,10 +185,19 @@ impl Test<'_> {
     async fn refused_in_use(&self, id: &str, reason: &str) {
         let health = self.health(id).await;
         assert_eq!(health.body["ok"], false, "{}", health.text);
-        assert_eq!((&health.body["code"], &health.body["reason"]), (&json!(BLOCKED), &json!(reason)), "{}", health.text);
+        assert_eq!(
+            (&health.body["code"], &health.body["reason"]),
+            (&json!(BLOCKED), &json!(reason)),
+            "{}",
+            health.text
+        );
         for asked in self.at.rows(1) {
             let (answer, text) = self.ask(id, &asked.query, None).await;
-            assert_eq!((&answer["error"]["code"], &answer["error"]["reason"]), (&json!(BLOCKED), &json!(reason)), "{text}");
+            assert_eq!(
+                (&answer["error"]["code"], &answer["error"]["reason"]),
+                (&json!(BLOCKED), &json!(reason)),
+                "{text}"
+            );
         }
         let schema = self.schema_of(id).await;
         assert_eq!((schema.code(), &schema.body["error"]["reason"]), (BLOCKED, &json!(reason)), "{}", schema.text);

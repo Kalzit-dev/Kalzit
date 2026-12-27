@@ -221,8 +221,12 @@ fn every_built_in_kind_has_an_adapter() {
     );
     let done: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| has_adapter(k)).collect();
     assert!(done.is_empty(), "{done:?} have an adapter now: take them off WAITING");
-    let unknown: Vec<&str> =
-        ADAPTERS.iter().map(|a| a.kind()).chain(WAITING.iter().map(|(k, _)| *k)).filter(|k| !built_in.contains(k)).collect();
+    let unknown: Vec<&str> = ADAPTERS
+        .iter()
+        .map(|a| a.kind())
+        .chain(WAITING.iter().map(|(k, _)| *k))
+        .filter(|k| !built_in.contains(k))
+        .collect();
     assert!(unknown.is_empty(), "{unknown:?} are no built-in kinds");
     // Neither an adapter nor a waiting kind stands twice, so the numbers add up.
     assert_eq!(ADAPTERS.len() + WAITING.len(), built_in.len(), "a kind is listed twice");
