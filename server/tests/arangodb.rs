@@ -120,7 +120,7 @@ async fn arangodb_reads_documents_and_graphs_with_a_read_only_user() {
     let f = Fixture::new(&url).await;
     let t = T::new().await;
     let secrets = json!({ "password": "kalzit-ci-user" });
-    let id = t.create("Arango", "arangodb", f.settings(&f.reader, json!({})), secrets.clone()).await;
+    let id = t.create_named("Arango", "arangodb", f.settings(&f.reader, json!({})), secrets.clone()).await;
 
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -175,7 +175,7 @@ async fn arangodb_refuses_users_who_may_write_unless_allowed() {
     let f = Fixture::new(&url).await;
     let t = T::new().await;
     let secrets = json!({ "password": "kalzit-ci-user" });
-    let strict = t.create("Arango rw", "arangodb", f.settings(&f.writer, json!({})), secrets.clone()).await;
+    let strict = t.create_named("Arango rw", "arangodb", f.settings(&f.writer, json!({})), secrets.clone()).await;
     let h = t.health(&strict).await;
     assert_eq!(h["ok"], false, "{h}");
     assert_eq!(h["reason"], "arangodb.user_can_write", "{h}");
@@ -183,7 +183,7 @@ async fn arangodb_refuses_users_who_may_write_unless_allowed() {
     assert_eq!(r["error"]["reason"], "arangodb.user_can_write", "{r}");
 
     let allowed = t
-        .create(
+        .create_named(
             "Arango rw erlaubt",
             "arangodb",
             f.settings(&f.writer, json!({ "allowWriteCapableUser": true })),
