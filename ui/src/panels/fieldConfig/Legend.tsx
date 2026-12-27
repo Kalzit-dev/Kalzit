@@ -182,12 +182,7 @@ export function Legend({
     );
   }
   return (
-    <ul
-      className={className}
-      ref={attach}
-      aria-label={t("panels.section.legend")}
-      {...stop}
-    >
+    <ul className={className} ref={attach} aria-label={t("panels.section.legend")} {...stop}>
       {visible.map(({ item, index }) => (
         <li key={index} className="ts__legend-item">
           <Swatch className={item.colorClass} freeColor={item.freeColor} />
