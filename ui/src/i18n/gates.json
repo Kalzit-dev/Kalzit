@@ -138,6 +138,7 @@
     "toolbar"
   ],
   "features/analyses/LinkedQueries.tsx": ["analyses", "datasources"],
+  "features/dashboards/AnnotationDialog.tsx": ["annotations", "dashboards", "toolbar"],
   "features/dashboards/DashboardPage.tsx": [
     "admin",
     "ai",

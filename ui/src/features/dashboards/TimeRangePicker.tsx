@@ -77,6 +77,8 @@ interface TimeRangePickerProps {
    * analysis' toolbar): where the row wraps, its frame starts on the text's edge above it.
    */
   framed?: boolean;
+  /** Without the chevron the range's words have its room (a phone's row, board MobileNav). */
+  chevron?: boolean;
 }
 
 /**
@@ -93,6 +95,7 @@ export function TimeRangePicker({
   showZone = false,
   nowDelay,
   framed = false,
+  chevron = true,
 }: TimeRangePickerProps) {
   const { dateLocale, t, timeZone } = useI18n();
   const [open, setOpen] = useState(false);
@@ -130,7 +133,7 @@ export function TimeRangePicker({
           {/* A space, so the text reads as the name does: "Last 6 hours GMT+2". */}
           {zone === "" ? null : " "}
           {zone === "" ? null : <span className="time-picker__zone-tag">{zone}</span>}
-          <Icon name="chevronDown" className="time-picker__chevron" />
+          {chevron ? <Icon name="chevronDown" className="time-picker__chevron" /> : null}
         </button>
       </WithTooltip>
       {open && Popover !== null ? (
@@ -256,6 +259,7 @@ export function TimeControls({
         dashboardZone={dashboardZone}
         nowDelay={nowDelay}
         framed={framed}
+        chevron={!framed}
       />
     );
   }

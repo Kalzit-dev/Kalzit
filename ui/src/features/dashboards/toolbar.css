@@ -165,11 +165,6 @@
       justify-content: flex-start;
     }
 
-    /* As on the Filter button beside it, so the range's words have the room (board MobileNav). */
-    .dash-toolbar--phone .time-picker__chevron {
-      display: none;
-    }
-
     /* The row of a panel shown alone, whose parts share one line with its way back. */
     .dash-toolbar--panel .dash-toolbar__tools {
       display: contents;
@@ -1573,7 +1568,7 @@
   }
 
   .dash-filter-sheet .variables__item > .variables__input {
-    width: 100%;
+    min-width: 100%;
   }
 
   .dash-filter-sheet .variables__picker {
