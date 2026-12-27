@@ -18,7 +18,7 @@ import {
   TableScroll,
 } from "../../components/Table";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../styles/breakpoints";
 import { fetchRuns, REPORTS_KEY, type Report, type ReportRun, reportQuery, runPanels } from "./api";
@@ -247,7 +247,7 @@ function Runs({ stored }: { stored: Report }) {
         ? null
         : t("reports.runs.sent", { sent: run.sent, all: run.recipients }),
       took === null ? null : seconds.format(took),
-      run.attachmentBytes === null ? null : formatBytes(run.attachmentBytes, language),
+      run.attachmentBytes === null ? null : formatLimitBytes(run.attachmentBytes, language),
     ]
       .filter((part) => part !== null)
       .join(" · ");
@@ -381,7 +381,7 @@ function Runs({ stored }: { stored: Report }) {
                       <TableCell label={t("reports.runs.size")}>
                         {run.attachmentBytes === null
                           ? "–"
-                          : formatBytes(run.attachmentBytes, language)}
+                          : formatLimitBytes(run.attachmentBytes, language)}
                       </TableCell>
                     </TableRow>
                     {expanded ? (

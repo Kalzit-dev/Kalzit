@@ -1135,8 +1135,8 @@
     --size-time-picker: 44rem;
     /* The search field in the top bar. */
     --size-top-search: 18rem;
-    /* The Add popover while editing: three visualization tiles abreast. */
-    --size-add-pane: 20rem;
+    /* The Add popover while editing: three visualization tiles abreast, their names whole. */
+    --size-add-pane: 27rem;
   }
 }
 

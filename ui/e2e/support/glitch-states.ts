@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { Api, unique } from "./api";
-import { GLITCH_WIDTHS } from "./glitch-rules";
+import { openAiProviders, openSignInProviders, openSourceDetails } from "./filled-lists";
+import { GLITCH_WIDTHS, WRAP_MIN_WIDTH } from "./glitch-rules";
 import { readGuardSeed } from "./guard-server";
 import { type Language, t } from "./i18n";
 import { BINARY as PLUGIN_BINARY, publisherKey, testPluginPackage } from "./plugin";
@@ -32,6 +33,8 @@ export interface GlitchState {
 
 const STEP_MS = 30_000;
 const GRAPH_TITLE = "Network";
+/** The lists' own layout on a phone is the phone rules' matter, on the pages of the sweep. */
+const DESKTOP_WIDTHS = GLITCH_WIDTHS.filter((width) => width >= WRAP_MIN_WIDTH);
 
 /**
  * A dashboard with one graph panel whose graph comes from the test plugin (no database), made by
@@ -174,6 +177,10 @@ export const GLITCH_STATES: readonly GlitchState[] = [
       await expect(page.getByRole("dialog").first()).toBeVisible();
     },
   },
+  // Lists that are empty on a fresh server, with rows (support/filled-lists.ts).
+  { name: "sign-in providers", widths: DESKTOP_WIDTHS, open: openSignInProviders },
+  { name: "AI providers", widths: DESKTOP_WIDTHS, open: openAiProviders },
+  { name: "data source details", widths: DESKTOP_WIDTHS, open: openSourceDetails },
 ];
 
 /**

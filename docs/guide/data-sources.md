@@ -21,8 +21,9 @@ Files.
 
 **Details** opens a side panel with four tabs:
 
-- **Overview**: kind, result shapes (**Table**, **Documents**, **Graph**), when it was tested,
-  and the actions **Open in Explore**, **Test** and **Edit**.
+- **Overview**: kind, result shapes (**Table**, **Documents**, **Graph**), the teams it is shared
+  with, where it is used, when it was added, changed and tested, and the actions **Open in
+  Explore**, **Test** and **Edit**. A narrow list leaves some of this out; here it always stands.
 - **Access**: your own access (**Query**, **Query and edit**, **Query, edit and manage access**,
   or **Saved queries in dashboards**) and who has access beyond their role, with **Manage
   access...**.

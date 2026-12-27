@@ -71,6 +71,7 @@ export const RULES = [
   "overlap",
   "text-clipped",
   "outside-frame",
+  "action-cut",
   "pane-too-tall",
   "edge-misaligned",
   "stray-close",

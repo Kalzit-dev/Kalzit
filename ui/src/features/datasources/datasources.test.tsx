@@ -507,6 +507,50 @@ describe("data source list", () => {
     expect(within(table).queryByText("Metrics")).toBeNull();
   });
 
+  it("says in the side panel what a narrow list leaves out, also to a viewer", async () => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: asRole("viewer"),
+      rolePermissions: { viewer: [...(BUILT_IN_ROLE_PERMISSIONS.viewer ?? []), "teams:read"] },
+    });
+    server.areas.datasources.grants[PG_ID] = "query";
+    const pg = server.areas.datasources.datasources.find((ds) => ds.id === PG_ID);
+    if (pg === undefined) throw new Error("no fixture");
+    Object.assign(pg, {
+      teams: [
+        { id: "t1", name: "Vertrieb", level: "query" },
+        { id: "t2", name: "Betrieb", level: "edit" },
+      ],
+      usedIn: 7,
+      lastUsedAt: Date.now() - 7_200_000,
+    });
+    const { user } = renderApp("/data-sources");
+    const row = within(await screen.findByRole("table")).getByRole("row", { name: /Sales DB/ });
+    const listed = (column: string) => row.querySelector(`.ds-table__${column}`)?.textContent;
+    await user.click(within(row).getByRole("button", { name: "Details of “Sales DB”" }));
+    const panel = await screen.findByRole("complementary", { name: "Sales DB" });
+    // Neither who has access nor who did what: those tabs need more rights.
+    const tabs = within(panel).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Overview", "Usage"]);
+    const said = (term: string) =>
+      within(panel).getByText(term, { selector: "dt" }).nextElementSibling?.textContent;
+    expect(said("Team, sharing")).toBe("Vertrieb, Betrieb");
+    expect(said("Used in")).toContain("7 dashboards");
+    expect(said("Used in")).toBe(listed("used"));
+    expect(said("Changed")).toMatch(/\d/);
+    expect(said("Changed")).toBe(listed("date"));
+  });
+
+  it("names no teams in the side panel to who may not read them", async () => {
+    const server = installFakeServer({ signedIn: true, user: asRole("viewer") });
+    server.areas.datasources.grants[PG_ID] = "query";
+    const { user } = renderApp("/data-sources");
+    await user.click(await screen.findByRole("button", { name: "Details of “Sales DB”" }));
+    const panel = await screen.findByRole("complementary", { name: "Sales DB" });
+    expect(within(panel).getByText("Changed", { selector: "dt" })).toBeTruthy();
+    expect(within(panel).queryByText("Team, sharing")).toBeNull();
+  });
+
   it("lets a viewer with an edit grant change and test that one source", async () => {
     const server = installFakeServer({ signedIn: true, user: asRole("viewer") });
     server.areas.datasources.grants[PG_ID] = "edit";

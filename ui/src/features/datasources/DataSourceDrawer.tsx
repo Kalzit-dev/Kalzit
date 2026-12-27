@@ -24,7 +24,7 @@ import {
 } from "./api";
 import { HealthResult } from "./DataSourceForm";
 import { KindMark } from "./kindMarks";
-import { initials, Sparkline, useAgo } from "./listCells";
+import { initials, Sparkline, UsageCell, useAgo } from "./listCells";
 import { StatusLabel } from "./StatusLabel";
 import { type HealthEntry, median, type SourceStatus } from "./sourceStatus";
 import { TeamAccess } from "./TeamAccess";
@@ -69,6 +69,7 @@ export function DataSourceDrawer({
   kindName,
   shapes,
   added,
+  changed,
   access,
   entry,
   status,
@@ -82,6 +83,8 @@ export function DataSourceDrawer({
   kindName: string;
   shapes: readonly Shape[];
   added: string;
+  /** When it last changed, as the list writes it. */
+  changed: string;
   access: DatasourceAccess;
   entry: HealthEntry | undefined;
   /** The status the list shows: a test of this session, else the stored one. */
@@ -152,9 +155,41 @@ export function DataSourceDrawer({
             <dt>{t("datasources.drawer.shapes")}</dt>
             <dd>{shapes.map((shape) => t(SHAPE_TEXT[shape])).join(", ")}</dd>
           </div>
+          {/* What a narrow list leaves out, for everyone: the other tabs depend on rights. */}
+          {source.details?.teams === undefined ? null : (
+            <div>
+              <dt>{t("datasources.column.team")}</dt>
+              <dd>
+                {source.details.teams.length === 0
+                  ? t("datasources.team.none")
+                  : source.details.teams.map((team) => team.name).join(", ")}
+              </dd>
+            </div>
+          )}
+          {source.details === undefined ? null : (
+            <div>
+              <dt>{t("datasources.column.usedIn")}</dt>
+              <dd>
+                <UsageCell usedIn={source.details.usedIn} lastUsedAt={source.details.lastUsedAt} />
+              </dd>
+            </div>
+          )}
           <div>
             <dt>{t("datasources.column.created")}</dt>
             <dd>{added}</dd>
+          </div>
+          <div>
+            <dt>{t("datasources.column.changed")}</dt>
+            <dd>
+              <span className="ds-cell">
+                <span>{changed}</span>
+                {source.details?.updatedBy === undefined ? null : (
+                  <span className="ds-cell__muted">
+                    {t("datasources.changed.by", { name: source.details.updatedBy })}
+                  </span>
+                )}
+              </span>
+            </dd>
           </div>
           <div>
             <dt>{t("datasources.drawer.yourAccess")}</dt>

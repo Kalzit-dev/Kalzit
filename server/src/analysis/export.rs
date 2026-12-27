@@ -998,7 +998,7 @@ fn truncate(text: &str) -> &str {
 /// Days since 1899-12-30, Excel's date numbers; Excel shows dates from 1900-03-01 on.
 fn excel_date(ms: i64) -> Option<f64> {
     const FIRST: i64 = -2_203_891_200_000; // 1900-03-01T00:00:00Z
-    (ms >= FIRST).then(|| ms as f64 / 86_400_000.0 + 25_569.0)
+    (ms >= FIRST).then_some(ms as f64 / 86_400_000.0 + 25_569.0)
 }
 
 fn xlsx_error(e: rust_xlsxwriter::XlsxError) -> Detail {
