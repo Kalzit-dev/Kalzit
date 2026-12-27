@@ -19,7 +19,13 @@ import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Kbd } from "../components/Kbd";
 import { List, Row } from "../components/List";
-import { LabelledSelect, ListSearch, ListToolbar, ListToolbarEnd } from "../components/ListToolbar";
+import {
+  FilterSheet,
+  LabelledSelect,
+  ListSearch,
+  ListToolbar,
+  ListToolbarEnd,
+} from "../components/ListToolbar";
 import { Menu, MenuEntries, type MenuEntry } from "../components/Menu";
 import { Notice } from "../components/Notice";
 import { Pagination } from "../components/Pagination";
@@ -799,6 +805,18 @@ function Data() {
             </ListToolbarEnd>
           </ListToolbar>
         </div>
+      </Case>
+      <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
+        <FilterSheet count={0}>
+          <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
+        </FilterSheet>
+        <FilterSheet count={2} onReset={() => setKind("all")}>
+          <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
+          <LabelledSelect label={g("kitGallery.kind")} value={kind} onChange={setKind}>
+            <option value="all">{g("kitGallery.all")}</option>
+            <option value="dash">{g("kitGallery.dashboards")}</option>
+          </LabelledSelect>
+        </FilterSheet>
       </Case>
       <Case name="Card and CardGrid">
         <div className="kit-gallery__fill">
