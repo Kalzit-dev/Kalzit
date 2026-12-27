@@ -39,8 +39,19 @@ export function PagedSelect({
   anyLabel?: string;
 }) {
   const { t } = useI18n();
-  if (options === undefined) {
+  if (options === undefined && error !== null && error !== undefined) {
     return <LoadState error={error} onRetry={onRetry} />;
+  }
+  if (options === undefined) {
+    // The select itself, in its place: a line of text instead would move the fields beside it and
+    // the page below once the list arrives.
+    return (
+      <div className="admin-picker">
+        <Select id={id} value={value} disabled aria-busy="true">
+          <option value={value}>{t("common.loading")}</option>
+        </Select>
+      </div>
+    );
   }
   return (
     <div className="admin-picker">

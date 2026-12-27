@@ -4,7 +4,9 @@ import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { Field } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { DateLocale } from "../../../lib/regionalFormat";
+import { Held } from "../../../shell/Held";
 import { type AuditEvent, type AuditFilter, adminKeys, listAudit } from "../api";
 import { AUDIT_AREAS, auditActionLabel, knownAuditActions } from "../catalog";
 import { AuditExportDialog } from "./AuditExport";
@@ -206,6 +208,8 @@ export function AuditLog({
         </ul>
       )}
 
+      {/* Below the entries, so it comes with them. */}
+      <Held until={!awaitsFirstAnswer(page)}>
       <div className="admin-pager">
         <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
           {t("admin.audit.newer")}
@@ -225,6 +229,7 @@ export function AuditLog({
           {t("admin.audit.export.button")}
         </Button>
       </div>
+      </Held>
       {exporting ? (
         <AuditExportDialog orgId={orgId} filter={filter} onClose={() => setExporting(false)} />
       ) : null}

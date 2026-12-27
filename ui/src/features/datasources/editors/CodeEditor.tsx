@@ -3,6 +3,7 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -265,6 +266,26 @@ export function preloadCodeEditor(): Promise<EditorModule> | null {
     return loaded;
   });
   return loading;
+}
+
+/**
+ * Whether the query editor has its final form (or failed to load and stays the plain one), for
+ * what stands below it: the plain editor in its place meanwhile is not as high.
+ */
+export function useCodeEditorSettled(): boolean {
+  const [settled, setSettled] = useState(!HAS_LAYOUT || loaded !== null);
+  useEffect(() => {
+    if (settled) return;
+    let live = true;
+    const done = () => {
+      if (live) setSettled(true);
+    };
+    preloadCodeEditor()?.then(done, done);
+    return () => {
+      live = false;
+    };
+  }, [settled]);
+  return settled;
 }
 
 // CodeMirror loads with the first query editor, so the start bundle does not carry it. Once it

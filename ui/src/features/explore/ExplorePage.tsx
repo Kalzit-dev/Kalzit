@@ -49,6 +49,7 @@ import { type Hint, hintFor, problemOf } from "../../help/sources/errors";
 import { useTip } from "../../help/tips";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { readPreference, writePreference } from "../../lib/storage";
 import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -121,7 +122,7 @@ import {
   runQuery,
   sourceAccess,
 } from "../datasources/api";
-import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
+import { preloadCodeEditor, useCodeEditorSettled } from "../datasources/editors/CodeEditor";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
 import {
   heldOwnerOf,
@@ -156,6 +157,7 @@ import {
 import { HistoryPanel } from "./HistoryPanel";
 import { clearExploreHandoff, peekExploreHandoff } from "./handoff";
 import { HISTORY_KEY, type HistoryEntry } from "./history";
+import { aiStatusQuery } from "../ai/api";
 import { LAST_DATASOURCE_KEY } from "./lastSource";
 import { useLogsVolume } from "./logsVolume";
 import { decodeShare, encodeShare, MAX_SHARE_CHARS, type SharedExplore, shareUrl } from "./share";
@@ -754,6 +756,10 @@ function Explore({
   );
 
   const guide = useExploreGuide(orgId, datasource ?? { id: "", kind: "" });
+  // The start help stands below the editor and the AI row: it comes once both have their height.
+  const editorSettled = useCodeEditorSettled();
+  const aiStatus = useQuery(aiStatusQuery(orgId));
+  const startSettled = editorSettled && !awaitsFirstAnswer(aiStatus);
   const succeeded = result.data?.some((outcome) => "result" in outcome) === true;
   const firstResultTip = useTip("explore.first-result", succeeded);
   const runShortcutTip = useTip("explore.run-shortcut", succeeded && ranWithMouse);
@@ -1804,7 +1810,7 @@ function Explore({
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
           <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
-          {blank ? (
+          {blank && startSettled ? (
             <ExploreStart
               state={guide}
               source={datasource}

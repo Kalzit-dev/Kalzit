@@ -22,13 +22,14 @@ import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { initialsOf } from "../../components/initials";
-import { LazyPiece, pieceSource } from "../../components/LazyPiece";
+import { LazyPiece, pieceSource, usePieceSettled } from "../../components/LazyPiece";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { openLayerCount } from "../../lib/layers";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { showToast } from "../../lib/toasts";
@@ -65,6 +66,7 @@ import { SaveAnalysisDialog } from "./SaveAnalysisDialog";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { withBase } from "../../lib/basePath";
+import { Held } from "../../shell/Held";
 
 const listRoute = getRouteApi("/_app/explore/saved");
 
@@ -206,6 +208,11 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
     search.explorations === true;
   // The owner filter: everyone, the caller, or one of the caller's teams.
   const myTeams = teams.context.teams.filter((team) => team.member);
+  // The folders and the filters stand above the list (beside it on a wide screen): they show
+  // together, once each has its size; the list loads meanwhile.
+  const filterSettled = usePieceSettled(KIND_FILTER);
+  const placed =
+    teams.settled && filterSettled && !awaitsFirstAnswer(folders) && !awaitsFirstAnswer(sources);
 
   return (
     <div className="analyses-layout">
@@ -224,6 +231,8 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
           </Link>
         ) : null}
       </PageActions>
+      {placed ? null : <p className="loading">{t("common.loading")}</p>}
+      <Held until={placed}>
       <div className="browser analyses-browser">
         <aside className="browser__side">
           {folders.isError ? (
@@ -362,6 +371,7 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
           />
         </section>
       </div>
+      </Held>
     </div>
   );
 }

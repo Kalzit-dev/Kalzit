@@ -1346,9 +1346,10 @@
     font-size: var(--font-size-md);
   }
 
-  /* Its height is the skeleton's (components.css). */
+  /* A line of the number it stands for, so the tile keeps its height when the number comes. */
   .stat-tile__skeleton {
     width: var(--space-12);
+    height: 1lh;
   }
 
   .stat-tile__well {

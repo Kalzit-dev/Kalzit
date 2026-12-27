@@ -20,6 +20,7 @@ import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { fill } from "../../lib/sentence";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -57,6 +58,7 @@ import { ConditionChart } from "./ConditionChart";
 import { routingAvailable } from "./policies";
 import { RulePreview } from "./RulePreview";
 import { DirectNote, PolicyRoutes } from "./RuleRouting";
+import { useCodeEditorSettled } from "../datasources/editors/CodeEditor";
 import { alertingErrorText, reasonField } from "./reasons";
 import type { NewRuleSearch } from "./routes";
 import { changedRuleParts, functionKey, PART_LABELS } from "./ruleEditorModel";
@@ -151,7 +153,7 @@ export function EditRulePage() {
   if (permissions.loaded && !canWrite) {
     return <Navigate to="/alerting/rules/$ruleId" params={{ ruleId }} replace />;
   }
-  if (rule.isPending) {
+  if (rule.isPending || panel.pending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
   if (rule.isError) {
@@ -245,7 +247,10 @@ function RuleEditor({
   const ids = useId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { orgId, status, canWrite, canContacts } = useAlerting();
+  const { orgId, permissions, status, statusFailure, canWrite, canContacts } = useAlerting();
+  const statusWaiting =
+    permissions.has("alerts:read") && status === undefined && statusFailure === null;
+  const editorSettled = useCodeEditorSettled();
   const routingOn = routingAvailable(status);
   const [previewed, setPreviewed] = useState<readonly PreviewInstance[] | undefined>(undefined);
   // Where the steps ran in the last preview, for the badges and sentences on their cards.
@@ -970,6 +975,10 @@ function RuleEditor({
       runAtOnce={phone}
     />
   );
+  // The form is drawn once, with its sources, contact points and query editor in their places.
+  if (!editorSettled || statusWaiting || [sources, allSources, points].some(awaitsFirstAnswer)) {
+    return <p className="loading">{t("common.loading")}</p>;
+  }
   return (
     <Page title={title} lead={lead}>
       <Breadcrumbs
