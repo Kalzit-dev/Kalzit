@@ -140,6 +140,67 @@ describe("handing a graph to the renderer", () => {
   });
 });
 
+describe("edges that follow the first drawing", () => {
+  function filled(edges: number) {
+    const view = bigView(edges);
+    const live = { current: { ratioBucket: 0, props: canvasProps(view, { current: null }) } };
+    const chunks: (() => void)[] = [];
+    const handover = handOver(
+      view,
+      live.current.props.positions,
+      (graph) => createRenderer(graph, host(), live),
+      { schedule: (cb) => chunks.push(cb), cancel: () => undefined },
+      undefined,
+      (renderer, add, last) => renderer.takeIn(add, last),
+    );
+    const next = async () => {
+      chunks.shift()?.();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    };
+    return { ...handover, chunks, next };
+  }
+
+  it("are drawn once, with the last of them", async () => {
+    // Three chunks after the first drawing.
+    const { renderer, chunks, next } = filled(EDGE_CHUNK * 8);
+    const process = vi.fn();
+    renderer.on("afterProcess", process);
+    try {
+      while (chunks.length > 0) await next();
+      expect(renderer.getGraph().size).toBe(EDGE_CHUNK * 8);
+      expect(process).toHaveBeenCalledTimes(1);
+      expect(renderer.getEdgeDisplayData(`e${EDGE_CHUNK * 8 - 1}`)).toBeDefined();
+    } finally {
+      renderer.kill();
+    }
+  });
+
+  it("can be drawn again before that, when a selection or the time slider asks", async () => {
+    const { renderer, chunks, next } = filled(EDGE_CHUNK * 8);
+    try {
+      await next();
+      expect(chunks).toHaveLength(1);
+      const taken = `e${EDGE_CHUNK + 5}`;
+      // In place there is nothing to draw it over yet.
+      expect(() =>
+        renderer.refresh({
+          partialGraph: { nodes: ["1"], edges: [taken] },
+          skipIndexation: true,
+        }),
+      ).not.toThrow();
+      // From then on there is.
+      expect(() =>
+        renderer.refresh({ partialGraph: { edges: [taken] }, skipIndexation: true }),
+      ).not.toThrow();
+      while (chunks.length > 0) await next();
+      expect(renderer.getGraph().size).toBe(EDGE_CHUNK * 8);
+    } finally {
+      renderer.kill();
+    }
+  });
+});
+
 describe("the first drawing's box", () => {
   function twoNodes() {
     const graph = new Graph({ type: "directed", multi: true });

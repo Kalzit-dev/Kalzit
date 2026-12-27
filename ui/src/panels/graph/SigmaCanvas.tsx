@@ -589,6 +589,10 @@ export class FramedSigma extends Sigma {
   private held: { request: RedrawRequest | null } | null = null;
   /** Set while a setting changes that nothing drawn depends on. */
   private quiet = false;
+  /** Set while edges come in, each of which asks for a drawing (takeIn). */
+  private filling = false;
+  /** Set from the first of those edges until a drawing has given them their places. */
+  private waiting = false;
   /** Unset while Sigma's constructor runs, whose own refresh reads the graph the first time. */
   private readonly built: boolean = true;
 
@@ -605,6 +609,31 @@ export class FramedSigma extends Sigma {
     const request = this.held?.request ?? null;
     this.held = null;
     if (request !== null) this.refresh(request);
+  }
+
+  /**
+   * Takes in the edges `add` adds to the graph. Only the last ones are drawn right away, with all
+   * before them; until then the next drawing shows them, whatever asks for it (a selection, a
+   * moved picture).
+   */
+  takeIn(add: () => void, last: boolean): void {
+    if (!this.waiting) {
+      this.waiting = true;
+      this.once("afterProcess", () => {
+        this.waiting = false;
+      });
+    }
+    this.filling = true;
+    try {
+      add();
+    } finally {
+      this.filling = false;
+    }
+    if (last) this.scheduleRender();
+  }
+
+  override scheduleRender(): this {
+    return this.filling ? this : super.scheduleRender();
   }
 
   /**
@@ -657,6 +686,10 @@ export class FramedSigma extends Sigma {
     if (install !== undefined) {
       preparations.delete(graph);
       install(this);
+    }
+    if (this.waiting && !this.filling) {
+      // Edges taken in have no place in the drawing's buffers yet, so nothing is drawn in place.
+      return super.refresh({ ...args[0], skipIndexation: false });
     }
     return super.refresh(...args);
   }
@@ -1187,6 +1220,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
       (graph) => createRenderer(graph, host, live),
       frames,
       () => live.current.props.view,
+      (drawing, add, last) => drawing.takeIn(add, last),
     );
     const renderer = handover.renderer;
     if (camera.current !== null) {
