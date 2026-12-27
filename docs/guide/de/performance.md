@@ -72,4 +72,8 @@ Quellen direkt ([API](../../api/datasources.md#query-cache)).
 - Jede Abfrage hat ein Zeitlimit (standardmäßig 30 s) und ein Zeilenlimit (100.000), je Quelle
   innerhalb des Maximums des Servers ([Datenquellen](data-sources.md#grenzen-für-jede-quelle)).
 - Höchstens 8 Abfragen je Person und 64 auf dem ganzen Server laufen gleichzeitig; weitere warten.
+  Das Warten verbraucht nichts vom Zeitlimit der Abfrage, endet aber standardmäßig nach 30 s (dem
+  Zeitlimit des Servers für Abfragen). Das Panel sagt dann, dass die Abfrage gewartet hat und nie
+  gestartet ist, und ob deine eigenen Abfragen oder der ganze Server im Weg waren; „lief länger
+  als“ heißt dagegen, dass die Datenquelle zu langsam war.
 - Die Antworten einer Anfrage dürfen 128 MiB Speicher belegen, die aller laufenden Anfragen 1 GiB.

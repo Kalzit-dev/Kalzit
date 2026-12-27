@@ -565,7 +565,8 @@ Body: none or `{}`. Always `200`, also when the source fails:
   the database's collections; a login that may do more than read answers `ok: false` with
   `mongodb.login_not_read_only` or `mongodb.access_control_off`.
 - `code` (only when `ok` is false) is `datasource_error`, `datasource_target_blocked` or
-  `query_timeout`, with the failure's reason.
+  `query_timeout`, with the failure's reason; or `busy` (`query.queued`, `query.queued_server`)
+  when no query slot was free within 30 seconds: the test did not run and is not kept.
 - Messages and params never contain secrets.
 
 ## Testing before saving: `POST /orgs/{orgId}/datasources/test`
@@ -695,7 +696,8 @@ the queries whose info is readable, by query name, in their order, each `{ "name
 the type as GSQL writes it (`INT`, `STRING`, `SET<INT>`, `VERTEX<Person>`, `VERTEX`):
 `"queryParams": { "nachbarn": [{ "name": "p", "type": "VERTEX<Person>" }, { "name": "tiefe", "type": "INT" }] }`.
 
-Errors: `502 datasource_error`, `422 datasource_target_blocked`, `504 query_timeout`.
+Errors: `502 datasource_error`, `422 datasource_target_blocked`, `504 query_timeout`, `503 busy`
+(no query slot was free in time, `query.queued`).
 
 ## Graph schema: `GET /orgs/{orgId}/datasources/{datasourceId}/graph-schema`
 
@@ -3268,7 +3270,9 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `query.interval_out_of_range` | | `422 validation`: `intervalMs` outside 1 ms to one year |
 | `query.time_out_of_range` | `time` | a bound time the database cannot hold |
 | `query.write_refused` | `detail` | the database refused a write (read-only transaction) |
-| `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit |
+| `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit; the time it waited for a slot does not count |
+| `query.queued` | `seconds`, `running` | `busy`: the query waited `seconds` (the server's `datasources.query_timeout_secs`) for one of the caller's query slots and was not started: `running` (8) queries of the caller were in the way |
+| `query.queued_server` | `seconds` | `busy`: the same for the server's slots (`datasources.max_parallel_queries`), or those shared by an organization's live panels |
 | `query.cursor_invalid` | | the `cursor` was not made by this server for this caller and query (see "Load more") |
 | `query.statement_timeout` | | `datasource_error`: PostgreSQL cancelled it at its statement timeout |
 | `query.stopped` | | `datasource_error`: SQLite stopped the statement |
