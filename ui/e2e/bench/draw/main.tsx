@@ -34,6 +34,8 @@ export interface Cost {
   tasks: number;
   /** WebGL drawings begun: one per renderer built. */
   renderers: number;
+  /** The longest a press of the mouse waited for the page to take it, in ms (0: under 16 ms). */
+  wait: number;
 }
 
 declare global {
@@ -73,6 +75,14 @@ new PerformanceObserver((list) => {
     longTasks.push({ start: entry.startTime, duration: entry.duration });
   }
 }).observe({ type: "longtask", buffered: true });
+
+const presses: { start: number; wait: number }[] = [];
+new PerformanceObserver((list) => {
+  for (const entry of list.getEntries() as PerformanceEventTiming[]) {
+    if (entry.name !== "pointerdown") continue;
+    presses.push({ start: entry.startTime, wait: entry.processingStart - entry.startTime });
+  }
+}).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
 
 await loadAllLanguages();
 await Promise.all(DEFERRED_AREAS.map(loadArea));
@@ -125,6 +135,7 @@ async function costSince(started: number, firstPicture: number, before: number):
     blocking: tasks.reduce((sum, task) => sum + task.duration - 50, 0),
     tasks: tasks.length,
     renderers: renderers - before,
+    wait: Math.max(0, ...presses.filter((p) => p.start > started).map((p) => p.wait)),
   };
 }
 
