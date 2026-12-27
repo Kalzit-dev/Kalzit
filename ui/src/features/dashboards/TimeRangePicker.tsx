@@ -161,6 +161,31 @@ export function TimeRangePicker({
   );
 }
 
+/** Moves the range back or forward by its own length, or doubles it. */
+export interface RangeSteps {
+  back: () => void;
+  forward: () => void;
+  zoomOut: () => void;
+}
+
+/**
+ * The steps of a time range: the buttons beside the picker, their shortcuts, and on a phone the
+ * entries of the dashboard's overflow menu.
+ */
+export function useRangeSteps(value: TextRange, onChange: (range: TextRange) => void): RangeSteps {
+  const settings = useTimeSettings();
+  const apply = (next: TextRange | null) => {
+    if (next !== null) {
+      onChange(next);
+    }
+  };
+  return {
+    back: () => apply(shiftRange(value, -1, Date.now(), settings)),
+    forward: () => apply(shiftRange(value, 1, Date.now(), settings)),
+    zoomOut: () => apply(zoomOutRange(value, Date.now(), settings)),
+  };
+}
+
 interface TimeControlsProps {
   value: TextRange;
   onChange: (range: TextRange) => void;
@@ -168,7 +193,7 @@ interface TimeControlsProps {
   dashboardZone?: boolean;
   /** Listen for the time shortcuts (t and Left, Right, z, c, v). */
   shortcuts?: boolean;
-  /** Only the range button (the panel editor's bar); the shortcuts still work. */
+  /** Only the range button (the panel editor's bar, a phone); the shortcuts still work. */
   compact?: boolean;
   /** The dashboard's now delay, for the picker's preview. */
   nowDelay?: string | undefined;
@@ -188,25 +213,19 @@ export function TimeControls({
   nowDelay,
 }: TimeControlsProps) {
   const { t } = useI18n();
-  const settings = useTimeSettings();
+  const steps = useRangeSteps(value, onChange);
   const clipboard = useRangeClipboard();
-
-  function apply(next: TextRange | null) {
-    if (next !== null) {
-      onChange(next);
-    }
-  }
 
   function run(shortcut: TimeShortcut) {
     switch (shortcut) {
       case "back":
-        apply(shiftRange(value, -1, Date.now(), settings));
+        steps.back();
         break;
       case "forward":
-        apply(shiftRange(value, 1, Date.now(), settings));
+        steps.forward();
         break;
       case "zoomOut":
-        apply(zoomOutRange(value, Date.now(), settings));
+        steps.zoomOut();
         break;
       case "copy":
         void clipboard.copy(value);
@@ -249,7 +268,7 @@ export function TimeControls({
         label={t("toolbar.time.back")}
         shortcut="time.back"
         className="time-controls__step"
-        onClick={() => run("back")}
+        onClick={steps.back}
       />
       <TimeRangePicker
         value={value}
@@ -264,13 +283,13 @@ export function TimeControls({
         label={t("toolbar.time.forward")}
         shortcut="time.forward"
         className="time-controls__step"
-        onClick={() => run("forward")}
+        onClick={steps.forward}
       />
       <IconButton
         icon="zoomOut"
         label={t("toolbar.time.zoomOut")}
         shortcut="time.zoomOut"
-        onClick={() => run("zoomOut")}
+        onClick={steps.zoomOut}
       />
     </div>
   );

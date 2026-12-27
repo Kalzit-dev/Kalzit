@@ -46,6 +46,8 @@
   "toolbar.share.linkCopied": "Link copied.",
   "toolbar.share.linkFailed": "The link could not be copied. Your browser did not allow access to the clipboard.",
   "toolbar.diff.timeOptions": "Time options changed",
+  "toolbar.refresh.when": "How often",
+  "toolbar.refresh.none": "off",
   "toolbar.refresh.everySeconds": "Every {n} seconds",
   "toolbar.refresh.everyMinute": "Every minute",
   "toolbar.refresh.everyMinutes": "Every {n} minutes",

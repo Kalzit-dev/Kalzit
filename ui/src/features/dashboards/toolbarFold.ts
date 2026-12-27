@@ -63,14 +63,14 @@ function shownWidth(toolbar: Element, selector: string): number {
 /**
  * Keeps the toolbar in one row where it can: on a change of its size or of any control in it, it
  * drops only as much of the words (TOOLBAR_FOLDS) as the row needs, and takes them back when there
- * is room. The level is the row's `data-fold`. On a phone the row has rows of its own and stays as
- * it is.
+ * is room. The level is the row's `data-fold`. Off a wide screen (`wide`) the row is
+ * a short one of its own (DashboardToolbar.tsx) and stays as it is.
  */
-export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void {
+export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: boolean): void {
   // Laid out before the first paint, so the row never shows wrapped on load.
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
-    if (toolbar === null || typeof ResizeObserver === "undefined") {
+    if (!wide || toolbar === null || typeof ResizeObserver === "undefined") {
       return;
     }
     const start = toolbar.querySelector(":scope > .dash-toolbar__start");
@@ -85,10 +85,6 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
       else toolbar.dataset.fold = String(level);
     };
     const layOut = () => {
-      if (getComputedStyle(tools).display === "contents") {
-        show(0);
-        return;
-      }
       const current = Number(toolbar.dataset.fold ?? 0);
       TOOLBAR_FOLDS.forEach((selector, fold) => {
         if (fold >= current) {
@@ -141,5 +137,5 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
       children.disconnect();
       delete toolbar.dataset.fold;
     };
-  }, [toolbarRef]);
+  }, [toolbarRef, wide]);
 }

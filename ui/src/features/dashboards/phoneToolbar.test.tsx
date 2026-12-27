@@ -1,0 +1,153 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
+import { renderApp } from "../../test/renderApp";
+import { pickOption } from "../../test/select";
+import { PG_ID } from "../datasources/test/fakeDatasources";
+import { type DashboardModel, emptyModel, type PanelModel, type VariableModel } from "./model";
+import { addDashboard } from "./test/fakeDashboards";
+import { filterCount } from "./Variables";
+
+/**
+ * A dashboard's toolbar on a phone (phone audit M-12, D7; board MobileNav, frame 4): the time
+ * range, "Filter" with the count of the variables, refresh and "…" with everything else.
+ */
+
+beforeEach(stubPhone);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const orders: PanelModel = {
+  id: "p1",
+  type: "table",
+  title: "Orders",
+  grid: { x: 0, y: 0, w: 12, h: 8 },
+  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT * FROM orders" } }],
+  transformations: [],
+  options: {},
+  fieldConfig: {},
+};
+
+const variables: VariableModel[] = [
+  { name: "env", label: "Environment", type: "custom", options: ["prod", "test"] },
+  { name: "text", label: "Search text", type: "textbox" },
+  { name: "secret", type: "custom", options: ["x"], hide: "variable" },
+  { name: "fixed", type: "constant", current: "1" },
+];
+
+function setup(role: string, extra: Partial<DashboardModel> = {}) {
+  const server = installFakeServer({
+    signedIn: true,
+    user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role }] },
+  });
+  addDashboard(server.areas.dashboards, "d-main", {
+    ...emptyModel("Main"),
+    panels: [orders],
+    ...extra,
+  });
+  return server;
+}
+
+async function open() {
+  const app = renderApp("/dashboards/d-main");
+  await screen.findByRole("heading", { level: 1, name: "Main" });
+  return app;
+}
+
+/** The names of the entries of "…". */
+async function openMore(user: Awaited<ReturnType<typeof open>>["user"]) {
+  await user.click(screen.getByRole("button", { name: "More" }));
+  return screen.getByRole("menu", { name: "More" });
+}
+
+describe("the dashboard toolbar on a phone", () => {
+  it("counts the variables offered, and for an ad hoc variable its filters", () => {
+    expect(filterCount(variables, {})).toBe(2);
+    const adhoc: VariableModel = { name: "f", type: "adhoc" };
+    expect(filterCount([adhoc], { f: [] })).toBe(0);
+    expect(filterCount([...variables, adhoc], { f: ["a", "b", "c"] })).toBe(5);
+  });
+
+  it("opens the variables as a sheet and applies a choice at once", async () => {
+    const server = setup("viewer", { variables });
+    const { user } = await open();
+    expect(screen.queryByRole("region", { name: "Variables" })).toBeNull();
+    const button = screen.getByRole("button", { name: "Filter (2)" });
+    await user.click(button);
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    expect(within(sheet).getByRole("textbox", { name: "Search text" })).toBeTruthy();
+    await pickOption(user, within(sheet).getByRole("combobox", { name: "Environment" }), "test");
+    await waitFor(() => {
+      const call = server.calls.filter((c) => c.path.includes("/panels/")).at(-1);
+      expect(call?.body).toMatchObject({ variables: { env: "test" } });
+    });
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("shows no Filter button without a variable to choose", async () => {
+    setup("viewer", { variables: [{ name: "fixed", type: "constant", current: "1" }] });
+    await open();
+    expect(screen.queryByRole("button", { name: /^Filter/ })).toBeNull();
+  });
+
+  it("keeps the range's steps, sharing, the star and the view for a viewer in the menu", async () => {
+    setup("viewer", {
+      links: [{ type: "url", title: "Runbook", url: "https://example.com/run" }],
+    });
+    const { user, location } = await open();
+    const menu = await openMore(user);
+    for (const name of [
+      "Share",
+      "Copy link with time range",
+      "Export as JSON",
+      "Move the time range forward",
+      "Zoom out: twice the time range",
+      "Runbook",
+      "Dashboard info",
+    ]) {
+      expect(within(menu).getByRole("menuitem", { name }), name).toBeTruthy();
+    }
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Favorite" })).toBeTruthy();
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Annotations" })).toBeTruthy();
+    expect(within(menu).queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    await user.click(within(menu).getByRole("menuitem", { name: "Move the time range back" }));
+    expect(location().search).toMatchObject({ from: "now-12h", to: "now-6h" });
+  });
+
+  it("stars the dashboard from the menu", async () => {
+    setup("viewer");
+    const { user } = await open();
+    const entry = within(await openMore(user)).getByRole("menuitemcheckbox", { name: "Favorite" });
+    expect(entry.getAttribute("aria-checked")).toBe("false");
+    await user.click(entry);
+    const again = await openMore(user);
+    expect(
+      within(again).getByRole("menuitemcheckbox", { name: "Favorite" }).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("chooses the automatic refresh in a sheet and names it on the refresh button", async () => {
+    setup("viewer", { refreshIntervals: [60] });
+    const { user } = await open();
+    const menu = await openMore(user);
+    await user.click(within(menu).getByRole("menuitem", { name: /^Refresh automatically/ }));
+    const sheet = screen.getByRole("dialog", { name: "Refresh automatically" });
+    await pickOption(user, within(sheet).getByRole("combobox"), "Every minute");
+    await user.keyboard("{Escape}");
+    expect(
+      screen.getByRole("button", { name: "Refresh, Refresh automatically: Every minute" }),
+    ).toBeTruthy();
+  });
+
+  it("offers an editor Edit in the menu, and Save while editing", async () => {
+    setup("editor", { variables });
+    const { user } = await open();
+    await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Edit" }));
+    expect(await screen.findByRole("button", { name: "Save dashboard" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filter (2)" })).toBeTruthy();
+  });
+});

@@ -122,8 +122,10 @@
   }
 
   /*
-   * On a phone: the time controls take the first row across the width; the star, refresh,
-   * share, the overflow menu and Save follow in the second.
+   * On a phone one row (board MobileNav, frame 4): the time range takes the room the others leave
+   * and cuts its text first; "Filter", refresh and the overflow menu keep their size. What does
+   * not belong to the row (a playlist's buttons, the mark of a managed dashboard, why the range
+   * does not resolve) takes lines of its own below it.
    */
   @media (width < 48rem) {
     .dash-toolbar {
@@ -132,49 +134,35 @@
       gap: var(--space-2);
     }
 
-    /*
-     * While editing, Save follows More, so More never wraps onto a row of its own; Save leads
-     * the row after it.
-     */
-    .dash-toolbar__tools > .button--primary {
-      order: 1;
-    }
-
-    .dash-toolbar__tools {
-      display: contents;
-    }
-
     /* Menus keep their place here (the shell moves its account menu to the end on phones). */
     .dash-toolbar .menu-anchor {
       order: 0;
     }
 
-    /* The filters take the last row: they are choices, not actions. */
-    .dash-toolbar__start {
+    .dash-toolbar--phone .dash-toolbar__tools {
       flex: 1 1 100%;
-      flex-wrap: wrap;
-      order: 2;
-      row-gap: var(--space-2);
+      flex-wrap: nowrap;
     }
 
-    /* A playing playlist: its buttons take a row of their own below the filters. */
-    .dash-toolbar__start > .player {
+    .dash-toolbar--phone > :is(.player, .field__error) {
       flex: 1 1 100%;
+      margin: 0;
     }
 
-    .dash-toolbar__tools > .field__error {
-      flex: 1 1 100%;
-      order: -2;
+    .dash-toolbar--phone .split-control,
+    .dash-toolbar--phone .menu-anchor {
+      flex: none;
     }
 
-    .time-controls {
-      flex: 1 1 100%;
-      order: -1;
-    }
-
-    .time-controls .tip-anchor:has(.time-picker__button) {
+    .dash-toolbar--phone .tip-anchor:has(.time-picker__button) {
       flex: 1 1 auto;
       min-width: 0;
+    }
+
+    /* A frame like the "Filter" button beside it: it is a field of the row, not a word in it. */
+    .dash-toolbar--phone .time-picker__button {
+      border: var(--border-width) solid var(--border);
+      background: var(--bg-surface);
     }
 
     .time-picker__button {
@@ -183,11 +171,75 @@
       justify-content: flex-start;
     }
 
-    /* Share and Refresh keep their icons; the words and the zone need room. */
-    .dash-toolbar__text,
-    .time-picker__zone-tag {
-      display: none;
+    .dash-toolbar--phone .time-picker__chevron {
+      margin-inline-start: auto;
     }
+
+    /* The row of a panel shown alone, whose parts share one line with its way back. */
+    .dash-toolbar--panel .dash-toolbar__tools {
+      display: contents;
+    }
+
+    .dash-toolbar--panel .dash-toolbar__start:has(> .player) {
+      flex-wrap: wrap;
+    }
+
+    .dashboard__alone > .filter-sheet-button {
+      align-self: flex-start;
+    }
+
+    .dash-toolbar--panel .dash-toolbar__tools > .field__error {
+      flex: 1 1 100%;
+      order: -2;
+    }
+  }
+
+  /*
+   * The variables in the phone's "Filter" sheet: one under the other, each with its label above a
+   * control across the width and as tall as a finger needs. A switch keeps label and control on
+   * one line.
+   */
+  .dash-filter-sheet .variables {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .dash-filter-sheet .variables__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .dash-filter-sheet .variables__switch {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dash-filter-sheet .variables__label {
+    overflow-wrap: anywhere;
+  }
+
+  .dash-filter-sheet .variables__input {
+    width: 100%;
+  }
+
+  .dash-filter-sheet .variables__picker {
+    flex: 1;
+    max-width: none;
+    min-height: var(--control-height);
+    padding-inline: var(--space-3) var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .dash-filter-sheet .filter-chip {
+    max-width: 100%;
+  }
+
+  .dash-filter-sheet .filter-chips__add {
+    justify-self: start;
+    margin-inline-end: 0;
   }
 
   /*
@@ -834,6 +886,8 @@
   .variables__menu.menu {
     position: fixed;
     inset: var(--menu-top, 0) auto auto var(--menu-left, 0);
+    /* Above the phone's "Filter" sheet it may open from, as a select's list is. */
+    z-index: var(--z-popover);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);

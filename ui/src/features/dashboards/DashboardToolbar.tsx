@@ -1,14 +1,21 @@
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
-import { WithTooltip } from "../../components/IconButton";
+import { IconButton, WithTooltip } from "../../components/IconButton";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import type { DashboardStar } from "../../shell/StarButton";
 import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
-import { type LiveChoice, RefreshControl } from "./RefreshControl";
-import { TimeControls } from "./TimeRangePicker";
+import {
+  AutoRefreshSheet,
+  type LiveChoice,
+  RefreshControl,
+  refreshState,
+} from "./RefreshControl";
+import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
 import { useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
@@ -71,8 +78,17 @@ interface DashboardToolbarProps {
   reports?: { create?: (() => void) | undefined; open: () => void; count: number } | undefined;
   /** The playlist's controls, before the time range. */
   controls?: ReactNode;
-  /** The filter bar (variables and links), at the start of the row. */
+  /**
+   * The filter bar (variables and links), at the start of the row; on a phone the "Filter" button
+   * after the time range, which opens the variables as a sheet.
+   */
   filters?: ReactNode;
+  /** On a phone: a mark of the dashboard ("aus Dateien verwaltet"), on a line below the row. */
+  mark?: ReactNode;
+  /** On a phone: the dashboard's links, for the overflow menu. */
+  links?: readonly ToolbarMenuEntry[] | undefined;
+  /** On a phone: the star, for the overflow menu, once it is loaded. */
+  star?: DashboardStar | undefined;
   /** Why the range does not resolve, shown before the picker. */
   rangeError?: string | undefined;
   range: TextRange;
@@ -114,8 +130,11 @@ interface DashboardToolbarProps {
  * The dashboard's toolbar row, under the top bar that names the dashboard in its trail: the star
  * on the left; on the right the time range with its neighbors, refresh and share as split
  * buttons, "View" (what the dashboard shows, kiosk, TV, full screen), Edit and one overflow
- * menu (Save is the one copper button, in edit mode, after Add and the settings). On a phone
- * "View", Add and Edit move into the overflow menu.
+ * menu (Save is the one copper button, in edit mode, after Add and the settings).
+ *
+ * On a phone it is one row (board MobileNav, frame 4; phone audit D7): the time range, "Filter"
+ * with the count of the variables, refresh and the overflow menu, which holds everything else:
+ * Edit and Add, sharing, the star, the range's steps, the automatic refresh, "View" and the links.
  */
 export function DashboardToolbar({
   title,
@@ -129,6 +148,9 @@ export function DashboardToolbar({
   reports,
   controls,
   filters,
+  mark,
+  links = [],
+  star,
   rangeError,
   range,
   onRange,
@@ -154,9 +176,13 @@ export function DashboardToolbar({
   // The toolbar sticks under the top bar; the inspector's drawer sticks under both.
   const toolbarRef = useRef<HTMLDivElement>(null);
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
-  useToolbarFold(toolbarRef);
   const wide = useWideLayout();
+  useToolbarFold(toolbarRef, wide);
   const tv = mode === "tv";
+  // A phone's row; a panel shown alone keeps a row of its own there (board Panels, frame 7).
+  const phoneRow = !wide && panelView === undefined;
+  const steps = useRangeSteps(range, onRange);
+  const [autoRefreshOpen, setAutoRefreshOpen] = useState(false);
   const lockedId = useId();
 
   const shareEntries: ToolbarMenuEntry[] = [
@@ -210,9 +236,38 @@ export function DashboardToolbar({
           },
         ];
 
+  // What a phone's row has no room for beside the time range and refresh.
+  const phoneTime: ToolbarMenuEntry[] = [
+    {
+      key: "auto-refresh",
+      label: t("dashboards.refresh.auto"),
+      icon: "refresh",
+      note: refreshState(t, refreshSeconds, live)?.text ?? t("toolbar.refresh.none"),
+      onSelect: () => setAutoRefreshOpen(true),
+    },
+    {
+      key: "time-back",
+      label: t("toolbar.time.back"),
+      icon: "chevronsLeft",
+      onSelect: steps.back,
+    },
+    {
+      key: "time-forward",
+      label: t("toolbar.time.forward"),
+      icon: "chevronsRight",
+      onSelect: steps.forward,
+    },
+    {
+      key: "time-zoomOut",
+      label: t("toolbar.time.zoomOut"),
+      icon: "zoomOut",
+      onSelect: steps.zoomOut,
+    },
+  ];
+
   const more: ToolbarMenuEntry[] = [];
   if (!wide) {
-    // Add, "View" and Edit, which a phone has no room for.
+    // Edit and Add, sharing, the star, the range's steps, "View": a phone's row has no room.
     if (editing) {
       more.push(
         {
@@ -229,6 +284,41 @@ export function DashboardToolbar({
       );
     } else if (can.edit) {
       more.push({ key: "edit", label: t("dashboards.edit"), icon: "edit", onSelect: actions.edit });
+    } else if (lockedReason !== undefined) {
+      // Managed by files: Edit stays in its place, locked, and says why.
+      more.push({
+        key: "edit",
+        label: t("dashboards.edit"),
+        description: lockedReason,
+        icon: "lock",
+        disabled: true,
+        onSelect: () => undefined,
+      });
+    }
+    more.push({
+      key: "share",
+      label: t("toolbar.shareButton"),
+      icon: "share",
+      onSelect: actions.share,
+    });
+    if (star !== undefined) {
+      more.push({
+        key: "star",
+        kind: "checkbox",
+        label: t("shell.start.starToggle"),
+        icon: "star",
+        checked: star.starred,
+        onSelect: star.toggle,
+      });
+    }
+    more.push(
+      ...shareEntries,
+      { key: "share-sep", kind: "separator" },
+      ...phoneTime,
+      { key: "time-sep", kind: "separator" },
+    );
+    if (links.length > 0) {
+      more.push(...links, { key: "links-sep", kind: "separator" });
     }
     if (viewEntries.length > 0) {
       more.push(
@@ -348,10 +438,66 @@ export function DashboardToolbar({
   const className = [
     "dash-toolbar",
     tv ? "dash-toolbar--tv" : "",
+    phoneRow ? "dash-toolbar--phone" : "",
     panelView === undefined ? "" : "dash-toolbar--panel",
   ]
     .filter((c) => c !== "")
     .join(" ");
+
+  if (phoneRow) {
+    return (
+      <div ref={toolbarRef} className={className} data-sticky-bar="">
+        <h1 className="visually-hidden" id={headingId}>
+          {title}
+        </h1>
+        <div className="dash-toolbar__tools">
+          <TimeControls
+            value={range}
+            onChange={onRange}
+            userId={userId}
+            dashboardZone={dashboardZone}
+            nowDelay={nowDelay}
+            shortcuts={shortcuts}
+            compact
+          />
+          {filters}
+          <RefreshControl
+            onRefresh={onRefresh}
+            busy={refreshing}
+            seconds={refreshSeconds}
+            live={live}
+            compact
+          />
+          {/* TV mode shows the dashboard alone: what runs it stays, and the way out. */}
+          <ToolbarMenu label={t("toolbar.more")} icon="more" entries={tv ? phoneTime : more} />
+          {tv ? (
+            <IconButton
+              icon="close"
+              label={t("dashboardTools.view.exit")}
+              onClick={actions.exitMode}
+            />
+          ) : null}
+        </div>
+        {rangeError === undefined ? null : <p className="field__error">{rangeError}</p>}
+        {controls}
+        {mark}
+        {editing ? (
+          <Button variant="primary" onClick={actions.save} disabled={!savable}>
+            {t("dashboards.save")}
+          </Button>
+        ) : null}
+        <AutoRefreshSheet
+          open={autoRefreshOpen}
+          onClose={() => setAutoRefreshOpen(false)}
+          seconds={refreshSeconds}
+          onSeconds={onRefreshSeconds}
+          intervals={refreshIntervals}
+          live={live}
+          onLive={onLive}
+        />
+      </div>
+    );
+  }
 
   return (
     <div ref={toolbarRef} className={className} data-sticky-bar="">

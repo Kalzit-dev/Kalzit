@@ -1,0 +1,200 @@
+import type { Page } from "@playwright/test";
+import { Api, regionDashboard, unique } from "./support/api";
+import { type Language, t } from "./support/i18n";
+import { expectPhoneClean } from "./support/phoneClean";
+import { selectOption } from "./support/select";
+import { expect, signInOwner, test } from "./support/test";
+
+/**
+ * A dashboard on a phone (docs/quality/ui/mobile-2026-12, M-12 and D7; board MobileNav, frame 4):
+ * one row with the time range, "Filter" with the count of the variables, refresh and "…"; the
+ * variables open as a sheet from below, everything else is in the menu.
+ */
+
+const PHONES = [
+  { width: 360, height: 780 },
+  { width: 390, height: 844 },
+] as const;
+
+/** Variables of every kind, with long names, more than a phone shows at once. */
+function manyVariables(datasourceId: string): Record<string, unknown>[] {
+  const region = regionDashboard("", datasourceId).variables as Record<string, unknown>[];
+  return [
+    ...region,
+    {
+      name: "channel",
+      label: "Vertriebskanal einschließlich Rücksendungen und Umtausch",
+      type: "custom",
+      multi: true,
+      options: ["Onlineshop Deutschland, Österreich und Schweiz", "Filiale", "Telefon"],
+      current: ["Filiale"],
+    },
+    { name: "search", label: "Suchbegriff", type: "textbox" },
+    { name: "live", label: "Nur aktive Kunden", type: "switch", onValue: "1", offValue: "0" },
+    ...["a", "b", "c", "d", "e", "f"].map((name) => ({
+      name: `extra_${name}`,
+      label: `Merkmal ${name}`,
+      type: "custom",
+      options: ["Ja", "Nein"],
+    })),
+  ];
+}
+
+async function dashboard(model: Record<string, unknown>): Promise<string> {
+  const owner = await Api.owner();
+  const answer = await owner.context.post(`/api/orgs/${owner.orgId}/dashboards`, {
+    data: { model },
+  });
+  expect(answer.ok(), await answer.text()).toBe(true);
+  await owner.dispose();
+  return ((await answer.json()) as { id: string }).id;
+}
+
+const filterName = (count: number, language: Language) =>
+  t("common.filter.count", { count }, language);
+
+/** Everything in the toolbar stands on one line, inside the window. */
+async function expectOneRow(page: Page): Promise<void> {
+  const boxes = await page.locator(".dash-toolbar button").evaluateAll((buttons) =>
+    buttons
+      .map((button) => button.getBoundingClientRect())
+      .map((box) => ({ middle: box.top + box.height / 2, left: box.left, right: box.right })),
+  );
+  expect(boxes.length).toBeGreaterThanOrEqual(3);
+  const middles = boxes.map((box) => box.middle);
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
+  expect(Math.min(...boxes.map((box) => box.left))).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(
+    page.viewportSize()?.width ?? 0,
+  );
+}
+
+for (const viewport of PHONES) {
+  for (const language of ["en", "de"] as const) {
+    test(`one row and the variables as a sheet at ${viewport.width} px in ${language}`, {
+      tag: viewport.width === 360 && language === "de" ? "@smoke" : [],
+    }, async ({ page, world }) => {
+      const id = await dashboard({
+        ...regionDashboard(unique("Bestellungen"), world.sourceId),
+        variables: manyVariables(world.sourceId),
+      });
+      await page.setViewportSize(viewport);
+      await signInOwner(page, language);
+      await page.goto(`/dashboards/${id}`);
+      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+      await expectOneRow(page);
+      await expectPhoneClean(page);
+
+      const filter = page.getByRole("button", { name: filterName(10, language), exact: true });
+      await filter.click();
+      const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
+      await expect(sheet).toBeVisible();
+      await expectPhoneClean(page);
+
+      // A choice applies at once, behind the sheet.
+      const ran = page.waitForRequest(
+        (request) =>
+          request.url().includes("/panels/") &&
+          (request.postData() ?? "").includes('"region":"West"'),
+      );
+      await selectOption(sheet.getByRole("combobox", { name: "Region", exact: true }), "West");
+      await ran;
+
+      // The values of a multi-value variable open above the sheet and can be reached.
+      const picker = sheet.getByRole("button", { name: /Vertriebskanal/ });
+      await picker.click();
+      await page.getByRole("menuitemcheckbox", { name: "Telefon" }).click();
+      await page.keyboard.press("Escape");
+      await expect(picker).toContainText("Filiale, Telefon");
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await expect(filter).toBeFocused();
+    });
+  }
+}
+
+test("everything in the row, the sheets and the menu works from the keyboard", async ({
+  page,
+  world,
+}) => {
+  await page.setViewportSize(PHONES[0]);
+  await signInOwner(page);
+  await page.goto(`/dashboards/${world.dashboardId}`);
+  await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+
+  const filter = page.getByRole("button", { name: filterName(1, "en"), exact: true });
+  await filter.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: t("common.filter.title") });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(sheet.getByRole("combobox", { name: "Region" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(filter).toBeFocused();
+
+  // The automatic refresh: from "…" to its sheet and back to "…".
+  const more = page.getByRole("button", { name: t("toolbar.more"), exact: true });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const auto = page.getByRole("menuitem", { name: new RegExp(`^${t("dashboards.refresh.auto")}`) });
+  await auto.focus();
+  await page.keyboard.press("Enter");
+  const refresh = page.getByRole("dialog", { name: t("dashboards.refresh.auto") });
+  await selectOption(refresh.getByRole("combobox"), t("toolbar.refresh.everyMinute"));
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: new RegExp(t("toolbar.refresh.everyMinute")) }),
+  ).toBeVisible();
+  await expectOneRow(page);
+});
+
+test("a viewer without variables, TV mode and a panel alone keep their ways", async ({
+  world,
+  pageAs,
+}) => {
+  const id = await dashboard({
+    ...regionDashboard(unique("Ohne Variablen"), world.sourceId),
+    variables: [],
+    panels: [{ id: "t", type: "text", title: "Note", grid: { x: 0, y: 0, w: 12, h: 6 } }],
+  });
+  const owner = await Api.owner();
+  const member = await owner.createMember(unique("Vera"), "viewer");
+  await owner.dispose();
+  const page = await pageAs(member.email, member.password, { viewport: PHONES[0] });
+  await page.goto(`/dashboards/${id}`);
+  await expect(page.getByRole("article", { name: "Note" })).toBeVisible();
+  await expect(page.locator(".filter-sheet-button")).toHaveCount(0);
+  await expectOneRow(page);
+
+  const more = page.getByRole("button", { name: t("toolbar.more"), exact: true });
+  await more.click();
+  const menu = page.getByRole("menu", { name: t("toolbar.more") });
+  await expect(menu.getByRole("menuitem", { name: t("dashboards.edit"), exact: true })).toHaveCount(
+    0,
+  );
+  await menu.getByRole("menuitem", { name: t("dashboardTools.view.tv"), exact: true }).click();
+  await expectOneRow(page);
+  await page.getByRole("button", { name: t("dashboardTools.view.exit"), exact: true }).click();
+
+  // A panel shown alone keeps the dashboard's variables, behind the same button.
+  await page.goto(`/dashboards/${world.dashboardId}?viewPanel=p1`);
+  await page.getByRole("button", { name: filterName(1, "en"), exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: t("common.filter.title") }).getByRole("combobox", {
+      name: "Region",
+    }),
+  ).toBeVisible();
+});
+
+test("at 768 px the toolbar keeps its bar, its split buttons and Edit", async ({ page, world }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await signInOwner(page);
+  await page.goto(`/dashboards/${world.dashboardId}`);
+  await expect(page.getByRole("region", { name: t("dashboards.variables.label") })).toBeVisible();
+  await expect(page.locator(".filter-sheet-button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t("dashboards.edit"), exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: t("toolbar.time.back") }).first(),
+  ).toBeVisible();
+});

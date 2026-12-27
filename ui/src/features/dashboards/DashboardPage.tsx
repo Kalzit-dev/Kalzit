@@ -28,6 +28,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
+import { FilterSheet } from "../../components/ListToolbar";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { readPreference } from "../../lib/storage";
@@ -49,7 +50,7 @@ import { PanelHostContext } from "../../panels/host";
 import { InterplayChip } from "../../panels/interplay/InterplayChip";
 import { dashboardKeys } from "../../panels/interplay/model";
 import { createInterplayStore, InterplayContext } from "../../panels/interplay/store";
-import { StarButton, useRecordView } from "../../shell/StarButton";
+import { StarButton, useDashboardStar, useRecordView } from "../../shell/StarButton";
 import { useWideLayout } from "../../shell/sidebarState";
 import { useDashboardPin } from "../../shell/useDashboardPin";
 import { shortcutText } from "../../shortcuts/registry";
@@ -95,7 +96,7 @@ import { AddButton } from "./AddPopover";
 import { decodeFilters } from "./adhoc";
 import { DashboardGrid, resolvePanel } from "./DashboardGrid";
 import { DashboardInfo } from "./DashboardInfo";
-import { DashboardLinks } from "./DashboardLinks";
+import { DashboardLinks, useLinkEntries } from "./DashboardLinks";
 import {
   DashboardSettingsPage,
   SETTINGS_SECTIONS,
@@ -111,6 +112,7 @@ import { fitAddressValues, variablesFromSearch, withoutVariableParams } from "./
 import {
   BROWSER_ZONE,
   clickTargets,
+  type DashboardLinkModel,
   type DashboardModel,
   heldVariables,
   type LoadedOptions,
@@ -152,7 +154,9 @@ import { ConfirmDialog } from "./ui/Dialog";
 import { errorMessage } from "./ui/errors";
 import { PANEL_DATA_KEY, type PanelLiveOptions } from "./usePanelResults";
 import {
+  filterCount,
   initialVariables,
+  offeredVariables,
   VariablesBar,
   valuesDifferFromDefaults,
   withDefaults,
@@ -208,6 +212,9 @@ const appRoute = getRouteApi("/_app");
 const NEW_PANEL_GRID = { w: 12, h: 8 };
 /** TV mode hides its controls after this long without a pointer move or key. */
 const TV_IDLE_MS = 4000;
+
+/** One empty list, so nothing is read again because of a new one. */
+const NO_LINKS: readonly DashboardLinkModel[] = [];
 
 /** How the dashboard is shown: with the app around it, alone (kiosk), or alone with controls (TV). */
 export type ViewMode = "normal" | "kiosk" | "tv";
@@ -2320,7 +2327,28 @@ function DashboardView({
   // The filter bar at the start of the toolbar: the variables and links. Ad hoc filters (P2-6)
   // join it there.
   const filters =
-    !resolved.ok || !filtersShown ? null : (
+    !resolved.ok || !filtersShown ? null : !wideLayout ? (
+      // On a phone one button with their count opens the variables as a sheet; the links are in
+      // the toolbar's "…" (board MobileNav, decision 6). Without a variable there is no button.
+      offeredVariables(model.variables).length === 0 ? null : (
+        <FilterSheet count={filterCount(model.variables, values)}>
+          <div className="dash-filter-sheet">
+            <VariablesBar
+              orgId={orgId}
+              dashboardId={dashboard.id}
+              variables={model.variables}
+              values={values}
+              textRange={textRange}
+              range={resolved.range}
+              run={clock.manual}
+              stored={draft === null ? undefined : dashboard.model.variables}
+              onChange={pick}
+              onOptions={noteOptions}
+            />
+          </div>
+        </FilterSheet>
+      )
+    ) : (
       <div className="dash-filters">
         <VariablesBar
           orgId={orgId}
@@ -2344,10 +2372,11 @@ function DashboardView({
       </div>
     );
 
-  // Without a filter bar on screen (kiosk mode, the bar hidden from the rail), query variables still read their options, so panels at "All" get their values or
-  // the reason they have none instead of waiting for ever.
+  // Without a filter bar on screen (kiosk mode, the bar hidden from the rail, a phone, whose sheet
+  // is closed until it is asked for), query variables still read their options, so panels at "All"
+  // get their values or the reason they have none instead of waiting for ever.
   const hiddenBar =
-    resolved.ok && (mode === "kiosk" || filters === null) ? (
+    resolved.ok && (mode === "kiosk" || filters === null || !wideLayout) ? (
       <div hidden>
         <VariablesBar
           orgId={orgId}
@@ -2374,6 +2403,15 @@ function DashboardView({
     { blocking: false, base: true },
   );
   const pin = useDashboardPin(orgId, dashboard.id);
+  // On a phone the star and the links are entries of the toolbar's "…".
+  const star = useDashboardStar(orgId, dashboard.id);
+  const linkEntries = useLinkEntries({
+    orgId,
+    dashboardId: dashboard.id,
+    links: wideLayout ? NO_LINKS : (model.links ?? NO_LINKS),
+    values: sent,
+    held,
+  });
 
   /** The address of this dashboard with the time range on screen, for sharing. */
   async function copyLink() {
@@ -2503,7 +2541,11 @@ function DashboardView({
               }
               extra={
                 <>
-                  <StarButton orgId={orgId} dashboardId={dashboard.id} compact />
+                  {/* On a phone it is in the toolbar's "…", so the title keeps its room; a panel
+                      shown alone has no such menu there. */}
+                  {wideLayout || alonePanel !== undefined ? (
+                    <StarButton orgId={orgId} dashboardId={dashboard.id} compact />
+                  ) : null}
                   {/* A live region, so entering edit mode and new changes are announced. */}
                   <span className="dashboard__tag-region" role="status">
                     {draft === null ? null : (
@@ -2540,7 +2582,7 @@ function DashboardView({
               lockedReason={locked && mayEdit ? t("dashboards.managedLocked") : undefined}
               controls={controls}
               filters={
-                managed === undefined ? (
+                managed === undefined || !wideLayout ? (
                   filters
                 ) : (
                   <div className="dash-toolbar__marked">
@@ -2549,6 +2591,13 @@ function DashboardView({
                   </div>
                 )
               }
+              mark={
+                managed === undefined || wideLayout ? undefined : (
+                  <ManagedBadge record={managed} name={dashboardTitle} />
+                )
+              }
+              links={linkEntries}
+              star={star}
               panelView={
                 alonePanel === undefined
                   ? undefined

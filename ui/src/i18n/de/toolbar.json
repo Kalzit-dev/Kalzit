@@ -46,6 +46,8 @@
   "toolbar.share.linkCopied": "Link kopiert.",
   "toolbar.share.linkFailed": "Der Link ließ sich nicht kopieren. Dein Browser hat den Zugriff auf die Zwischenablage nicht erlaubt.",
   "toolbar.diff.timeOptions": "Zeitoptionen geändert",
+  "toolbar.refresh.when": "Wie oft",
+  "toolbar.refresh.none": "aus",
   "toolbar.refresh.everySeconds": "Alle {n} Sekunden",
   "toolbar.refresh.everyMinute": "Jede Minute",
   "toolbar.refresh.everyMinutes": "Alle {n} Minuten",
