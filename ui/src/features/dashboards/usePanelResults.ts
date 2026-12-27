@@ -130,55 +130,68 @@ export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean
     gcTime: RESULT_GC_MS,
     ...(streamed ? STREAM_RETRY : BUSY_RETRY),
     queryFn: ({ signal }): Promise<TargetOutcome[]> =>
-      panelQueries.run(async () => {
-        const refresh = manual !== lastManual.current;
-        lastManual.current = manual;
-        const common = {
-          timeRange: range,
-          variables,
-          maxDataPoints,
-          intervalMs,
-          ...(refresh ? { refresh: true } : {}),
-        };
-        const free = {
-          ...common,
-          queries: targets.map((t) => ({
-            refId: t.refId,
-            datasourceId: t.datasourceId,
-            query: t.query,
-            ...(t.filters === undefined ? {} : { filters: t.filters }),
-            // Graph steps run with their query, as the panel route runs the stored ones.
-            ...(graphSteps.has(t.refId) ? { steps: graphSteps.get(t.refId) ?? [] } : {}),
-          })),
-        };
-        // Graph panels read as a stream (board Graph087, D3): the reading card shows the counts
-        // and stops the read, and a large result stays held on the server.
-        const response = !streamed
-          ? source === "stored"
-            ? await runPanelQuery(orgId, dashboardId, panel.id, { ...common, cursors: {} }, signal)
-            : await runQuery(orgId, free, signal)
-          : await readGraphs(
-              panelReadingKey(queryKey),
-              // Held results live as long as this cache entry: each copy of a repeated panel has
-              // its own (its variables are in the key); the View panel shares the grid's.
-              heldOwnerOf(client, queryKey),
-              orgId,
-              (options) =>
-                source === "stored"
-                  ? runPanelQueryStreamed(
-                      orgId,
-                      dashboardId,
-                      panel.id,
-                      { ...common, cursors: {} },
-                      // Panels with the same query and values share one held result per run.
-                      { ...options, share: `${PAGE_RUN}:${input.run}` },
-                    )
-                  : runQueryStreamed(orgId, free, options),
-              signal,
-            );
-        dropOlderResults(client, [PANEL_DATA_KEY, orgId, dashboardId, panel.id, source], queryKey);
-        return outcomesOf(response, refIds);
-      }, { signal, sources, onScreen }),
+      panelQueries.run(
+        async () => {
+          const refresh = manual !== lastManual.current;
+          lastManual.current = manual;
+          const common = {
+            timeRange: range,
+            variables,
+            maxDataPoints,
+            intervalMs,
+            ...(refresh ? { refresh: true } : {}),
+          };
+          const free = {
+            ...common,
+            queries: targets.map((t) => ({
+              refId: t.refId,
+              datasourceId: t.datasourceId,
+              query: t.query,
+              ...(t.filters === undefined ? {} : { filters: t.filters }),
+              // Graph steps run with their query, as the panel route runs the stored ones.
+              ...(graphSteps.has(t.refId) ? { steps: graphSteps.get(t.refId) ?? [] } : {}),
+            })),
+          };
+          // Graph panels read as a stream (board Graph087, D3): the reading card shows the counts
+          // and stops the read, and a large result stays held on the server.
+          const response = !streamed
+            ? source === "stored"
+              ? await runPanelQuery(
+                  orgId,
+                  dashboardId,
+                  panel.id,
+                  { ...common, cursors: {} },
+                  signal,
+                )
+              : await runQuery(orgId, free, signal)
+            : await readGraphs(
+                panelReadingKey(queryKey),
+                // Held results live as long as this cache entry: each copy of a repeated panel has
+                // its own (its variables are in the key); the View panel shares the grid's.
+                heldOwnerOf(client, queryKey),
+                orgId,
+                (options) =>
+                  source === "stored"
+                    ? runPanelQueryStreamed(
+                        orgId,
+                        dashboardId,
+                        panel.id,
+                        { ...common, cursors: {} },
+                        // Panels with the same query and values share one held result per run.
+                        { ...options, share: `${PAGE_RUN}:${input.run}` },
+                      )
+                    : runQueryStreamed(orgId, free, options),
+                signal,
+              );
+          dropOlderResults(
+            client,
+            [PANEL_DATA_KEY, orgId, dashboardId, panel.id, source],
+            queryKey,
+          );
+          return outcomesOf(response, refIds);
+        },
+        { signal, sources, onScreen },
+      ),
   });
 }
 

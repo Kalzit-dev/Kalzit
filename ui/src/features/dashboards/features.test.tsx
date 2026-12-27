@@ -139,7 +139,9 @@ describe("rows", () => {
       ["Details", true],
       ["Row 3", false],
     ]);
-    expect(server.calls.at(-1)?.method).not.toBe("POST");
+    // The save replaces the dashboard; nothing creates another one.
+    const saves = server.calls.filter((c) => (c.body as { model?: unknown } | undefined)?.model);
+    expect(saves.map((c) => c.method)).toEqual(["PUT"]);
   });
 
   /** The labels of a context menu's items. */
