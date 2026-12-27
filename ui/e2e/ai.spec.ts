@@ -90,7 +90,9 @@ async function setServerSetting(api: Api, key: string, value: unknown): Promise<
 test("an admin connects a provider and turns AI on; Explore explains a query and summarizes its result", async ({
   pageAs,
   consoleGuard,
+  glitches,
 }) => {
+  glitches.allow("scroll-jump", /ask__messages/, "the conversation follows the growing answer");
   // The server refuses "Don't verify certificate" for an http:// address with 422, which the
   // browser logs.
   consoleGuard.allow(/status of 422 .*\/ai\/provider-test\)?$/);
