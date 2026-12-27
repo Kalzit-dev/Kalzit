@@ -1137,8 +1137,8 @@ jobs:
         # One entry per part, numbered from 1; the count below comes from this list.
         shard: [1, 2]
     runs-on: ubuntu-latest
-    # The build before it takes up to 15 minutes when the cache is cold.
-    timeout-minutes: 60
+    # The comparison (40), and before it a build of up to 20 minutes when the cache is cold.
+    timeout-minutes: 75
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
@@ -1214,8 +1214,9 @@ jobs:
       - name: Visual comparison
         id: compare
         run: npm run visual -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        # All 850 screens in one job took 30 to 40 minutes, with a limit of 55.
-        timeout-minutes: 30
+        # Half of the screens took 14 minutes, the half with the kit gallery 24 on a slow runner.
+        # The limit ends a run that hangs; it leaves room for a slower one.
+        timeout-minutes: 40
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual
