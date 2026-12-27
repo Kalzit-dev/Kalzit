@@ -97,7 +97,7 @@ Farbschemata):
 | Dokumente | Die ersten Dokumente als eingerückter Baum, bis zu 40 Zeilen, in der eigenen Feldreihenfolge |
 | Graph | Ein statisches Layout mit bis zu 150 Knoten und 2.000 Kanten, nach Label gefärbt |
 | Trace | Ein Wasserfall mit bis zu 40 Spans in Baumreihenfolge: Dienst und Operation, Start und Dauer im Trace, Fehler in Rot |
-| Text-Panel | Sein Text |
+| Text-Panel | Sein Text, wie ihn das Panel zeigt: Überschriften, Listen, fett und kursiv, Code, Zitate und Tabellen, mit den Werten der Variablen; von einem Link steht nur die Beschriftung da. Ein langer Text geht auf den nächsten Seiten weiter, bis zu 300 Zeilen |
 
 Was fehlt (weitere Zeilen, Reihen, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
 den die PDF noch nicht zeichnet (Heatmap, Histogramm, Zustandsverlauf,

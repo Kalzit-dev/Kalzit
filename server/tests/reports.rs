@@ -1665,6 +1665,33 @@ async fn a_preview_draws_the_bars_of_every_query() {
     t.finish().await;
 }
 
+/// F4: a text panel's Markdown is drawn as the dashboard shows it, with the variables' values.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_draws_a_text_panels_markdown() {
+    let mut t = TestApp::new().await;
+    let text = |id: &str, mode: &str, content: &str| {
+        json!({ "id": id, "type": "text", "title": "Notiz", "grid": { "x": 0, "y": 0, "w": 24, "h": 8 },
+            "options": { "mode": mode, "content": content }, "targets": [] })
+    };
+    let model = json!({ "schemaVersion": 2, "title": "Texte", "timeRange": { "from": "now-6h", "to": "now" },
+        "variables": [{ "name": "ort", "type": "constant", "current": "Köln" }],
+        "panels": [
+            text("t1", "markdown", "## Lage in $ort\n\n**Größe** [Handbuch](/dashboards/x)\n\n- Übersicht"),
+            text("t2", "plain", "**wie getippt**")
+        ] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(t.report_body(&dashboard, json!([])))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", String::from_utf8_lossy(&r.bytes));
+    let (_, text) = pdf_colors_and_text(&r.bytes);
+    for expected in ["LageinKöln", "GrößeHandbuch", "•Übersicht", "**wiegetippt**"] {
+        assert!(text.contains(expected), "{expected} missing in {text}");
+    }
+    assert!(!text.contains("##") && !text.contains("/dashboards"), "{text}");
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_suspended_report_is_taken_over_by_someone_with_its_rights() {
     let mut t = TestApp::new().await;
