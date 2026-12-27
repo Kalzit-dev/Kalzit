@@ -161,6 +161,7 @@ export function AutoRefreshSheet({
   return (
     <Drawer edge="bottom" title={t("dashboards.refresh.auto")} open={open} onClose={onClose}>
       <LabelledSelect
+        className="dash-refresh-choice"
         label={t("toolbar.refresh.when")}
         value={live === "off" ? String(seconds) : LIVE}
         onChange={(value) => {
