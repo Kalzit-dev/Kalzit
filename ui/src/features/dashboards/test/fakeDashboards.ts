@@ -99,6 +99,8 @@ export interface FakeDashboardsState {
   panelExports: { dashboardId: string; panelId: string; body: Record<string, unknown> }[];
   /** Holds every panel query until the test calls `release`, to observe loading and limits. */
   holdPanelQueries: boolean;
+  /** The longest an answer may take; as the server with its default limit of 30 s for a query. */
+  answerWithinSecs: number;
   release: () => void;
   /** Answers the held queries of one panel; those to come are still held. */
   releasePanel: (panelId: string) => void;
@@ -224,8 +226,7 @@ function detail(d: StoredDashboard, areas?: FakeAreaStates) {
     createdBy: d.createdBy,
     libraryPanels,
     analyses,
-    // As the server with its default time limit of 30 s for a query.
-    answerWithinSecs: 70,
+    ...(areas === undefined ? {} : { answerWithinSecs: areas.dashboards.answerWithinSecs }),
   };
 }
 
@@ -477,6 +478,7 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
     panelQueries: [],
     panelExports: [],
     holdPanelQueries: false,
+    answerWithinSecs: 70,
     release: () => {
       state.holdPanelQueries = false;
       const pending = waiting;
