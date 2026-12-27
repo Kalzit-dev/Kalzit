@@ -81,51 +81,56 @@ async function expectOneRow(page: Page): Promise<void> {
 
 for (const viewport of PHONES) {
   for (const language of ["en", "de"] as const) {
-    test(`the list comes first at ${viewport.width} px in ${language}`, {
-      tag: viewport.width === 360 && language === "de" ? "@smoke" : [],
-    }, async ({ page, world }) => {
-      const seed = await seedFolders(world.sourceId);
-      await page.setViewportSize(viewport);
-      await signInOwner(page, language);
-      await page.goto("/dashboards");
-      await expectFirstOnScreen(page);
-      await expectOneRow(page);
-      await expectPhoneClean(page, viewport.width);
+    test.describe(language, () => {
+      // The sign-in page follows the browser's language.
+      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
 
-      // The folder, by its path; its name stands in full above the list.
-      await selectOption(place(page, language), `${seed.outer} / ${seed.inner}`);
-      await expect(page).toHaveURL(new RegExp(`folder=${seed.innerId}`));
-      await expect(
-        page.getByRole("heading", { level: 2, name: seed.inner, exact: true }),
-      ).toBeVisible();
-      await expect(page.getByRole("link", { name: seed.title, exact: true })).toBeVisible();
-      await expectFirstOnScreen(page);
-      await expectOneRow(page);
-      await expectPhoneClean(page, viewport.width);
+      test(`the list comes first at ${viewport.width} px in ${language}`, {
+        tag: viewport.width === 360 && language === "de" ? "@smoke" : [],
+      }, async ({ page, world }) => {
+        const seed = await seedFolders(world.sourceId);
+        await page.setViewportSize(viewport);
+        await signInOwner(page, language);
+        await page.goto("/dashboards");
+        await expectFirstOnScreen(page);
+        await expectOneRow(page);
+        await expectPhoneClean(page, viewport.width);
 
-      // Search and tag in the sheet; the button counts them, the sheet clears them.
-      await filterButton(page, 0, language).click();
-      const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
-      await selectOption(
-        sheet.getByRole("combobox", { name: t("dashboards.tags.label", {}, language) }),
-        seed.tag,
-      );
-      await sheet
-        .getByRole("searchbox", { name: t("dashboards.search", {}, language) })
-        .fill("Bestell");
-      await expect(page).toHaveURL(/q=Bestell/);
-      await expectPhoneClean(page, viewport.width);
-      await page.keyboard.press("Escape");
-      await expect(sheet).toHaveCount(0);
-      await expect(filterButton(page, 2, language)).toBeFocused();
-      await expectOneRow(page);
-      await expect(page.getByRole("link", { name: seed.title, exact: true })).toBeVisible();
-      await filterButton(page, 2, language).click();
-      await sheet
-        .getByRole("button", { name: t("common.filter.reset", {}, language), exact: true })
-        .click();
-      await expect(page).not.toHaveURL(/q=|tag=/);
-      await expect(filterButton(page, 0, language)).toBeFocused();
+        // The folder, by its path; its name stands in full above the list.
+        await selectOption(place(page, language), `folder:${seed.innerId}`);
+        await expect(page).toHaveURL(new RegExp(`folder=${seed.innerId}`));
+        await expect(
+          page.getByRole("heading", { level: 2, name: seed.inner, exact: true }),
+        ).toBeVisible();
+        await expect(page.getByRole("link", { name: seed.title, exact: true })).toBeVisible();
+        await expectFirstOnScreen(page);
+        await expectOneRow(page);
+        await expectPhoneClean(page, viewport.width);
+
+        // Search and tag in the sheet; the button counts them, the sheet clears them.
+        await filterButton(page, 0, language).click();
+        const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
+        await selectOption(
+          sheet.getByRole("combobox", { name: t("dashboards.tags.label", {}, language) }),
+          seed.tag,
+        );
+        await sheet
+          .getByRole("searchbox", { name: t("dashboards.search", {}, language) })
+          .fill("Bestell");
+        await expect(page).toHaveURL(/q=Bestell/);
+        await expectPhoneClean(page, viewport.width);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        await expect(filterButton(page, 2, language)).toBeFocused();
+        await expectOneRow(page);
+        await expect(page.getByRole("link", { name: seed.title, exact: true })).toBeVisible();
+        await filterButton(page, 2, language).click();
+        await sheet
+          .getByRole("button", { name: t("common.filter.reset", {}, language), exact: true })
+          .click();
+        await expect(page).not.toHaveURL(/q=|tag=/);
+        await expect(filterButton(page, 0, language)).toBeFocused();
+      });
     });
   }
 }
@@ -189,11 +194,15 @@ test("a viewer reaches every place and filter, without actions of others", async
     await expect(list.getByRole("option", { name: new RegExp(`^${t(key)}`) })).toBeVisible();
   }
   await expect(list.getByRole("option", { name: t("dashboards.trash.link") })).toHaveCount(0);
+  // A folder is named by its path.
+  await expect(
+    list.getByRole("option", { name: new RegExp(`^${seed.outer} / ${seed.inner}`) }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
-  await selectOption(place(page, "en"), `${seed.outer} / ${seed.inner}`);
+  await selectOption(place(page, "en"), `folder:${seed.innerId}`);
   await expect(page.getByRole("link", { name: seed.title, exact: true })).toBeVisible();
   await expectPhoneClean(page, 360);
-  await selectOption(place(page, "en"), t("playlists.title"));
+  await selectOption(place(page, "en"), "page:playlists");
   await expect(page).toHaveURL(/\/dashboards\/playlists$/);
 });
 
