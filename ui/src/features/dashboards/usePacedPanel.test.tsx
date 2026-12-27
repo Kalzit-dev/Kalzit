@@ -20,7 +20,9 @@ function sqlPanel(id: string, title: string, datasourceId = PG_ID, y = 0): Panel
     type: "table",
     title,
     grid: { x: 0, y, w: 12, h: 8 },
-    targets: [{ refId: "A", datasourceId, query: { sql: "SELECT * FROM orders WHERE r = $region" } }],
+    targets: [
+      { refId: "A", datasourceId, query: { sql: "SELECT * FROM orders WHERE r = $region" } },
+    ],
     transformations: [],
     options: {},
     fieldConfig: {},

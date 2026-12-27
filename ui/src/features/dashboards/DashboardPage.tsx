@@ -1005,6 +1005,15 @@ function DashboardView({
         : model.timeRange,
     [display.from, display.to, model.timeRange],
   );
+  // Another range is resolved at the moment it is picked. The address carries the range and may
+  // change a moment after a click, so the clock follows it here: set at the click, it would first
+  // run every panel once more with the old range.
+  const rangeText = `${textRange.from}\n${textRange.to}`;
+  const [clockedRange, setClockedRange] = useState(rangeText);
+  if (clockedRange !== rangeText) {
+    setClockedRange(rangeText);
+    setClock((c) => ({ ...c, now: Date.now() }));
+  }
   const resolved = useMemo(
     () => resolveRange(textRange, now, timeSettings),
     [textRange, now, timeSettings],
@@ -1398,7 +1407,10 @@ function DashboardView({
   // the dashboard's default.
   function onRangeChange(range: TextRange) {
     onDisplay({ from: range.from, to: range.to });
-    setClock((c) => ({ ...c, now: Date.now() }));
+    // The same range again: only its moment moves on.
+    if (range.from === textRange.from && range.to === textRange.to) {
+      setClock((c) => ({ ...c, now: Date.now() }));
+    }
   }
 
   // Counts the presses on the canvas' add button, which opens the rail's Add pane.
