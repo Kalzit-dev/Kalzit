@@ -46,8 +46,9 @@ async function dashboard(model: Record<string, unknown>): Promise<string> {
     data: { model },
   });
   expect(answer.ok(), await answer.text()).toBe(true);
+  const { id } = (await answer.json()) as { id: string };
   await owner.dispose();
-  return ((await answer.json()) as { id: string }).id;
+  return id;
 }
 
 const filterName = (count: number, language: Language) =>
@@ -83,13 +84,13 @@ for (const viewport of PHONES) {
       await page.goto(`/dashboards/${id}`);
       await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
       await expectOneRow(page);
-      await expectPhoneClean(page);
+      await expectPhoneClean(page, viewport.width);
 
       const filter = page.getByRole("button", { name: filterName(10, language), exact: true });
       await filter.click();
       const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
       await expect(sheet).toBeVisible();
-      await expectPhoneClean(page);
+      await expectPhoneClean(page, viewport.width);
 
       // A choice applies at once, behind the sheet.
       const ran = page.waitForRequest(

@@ -481,7 +481,7 @@ export function DashboardToolbar({
         {rangeError === undefined ? null : <p className="field__error">{rangeError}</p>}
         {controls}
         {mark}
-        {editing ? (
+        {editing && !tv ? (
           <Button variant="primary" onClick={actions.save} disabled={!savable}>
             {t("dashboards.save")}
           </Button>
