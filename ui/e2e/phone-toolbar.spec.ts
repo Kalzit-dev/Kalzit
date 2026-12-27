@@ -208,46 +208,58 @@ test("at 768 px the toolbar keeps its bar, its split buttons and Edit", async ({
 
 for (const viewport of PHONES) {
   for (const language of ["en", "de"] as const) {
-    test(`editing keeps the row, with Save at the lower edge, at ${viewport.width} px in ${language}`, async ({
-      page,
-      world,
-    }) => {
-      const title = unique("Umsatz und Bestellungen nach Region");
-      const id = await dashboard(regionDashboard(title, world.sourceId));
-      await page.setViewportSize(viewport);
-      await signInOwner(page, language);
-      await page.goto(`/dashboards/${id}`);
-      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
-      const heading = page.locator(".breadcrumbs [aria-current='page']").first();
-      const before = await heading.boundingBox();
+    test.describe(language, () => {
+      // The sign-in page follows the browser's language.
+      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
 
-      await startEditing(page, language);
-      await expectOneRow(page);
-      // The title has as much room as before: no badge beside it.
-      expect((await heading.boundingBox())?.width).toBe(before?.width);
+      test(`editing keeps the row, with Save at the lower edge, at ${viewport.width} px in ${language}`, async ({
+        page,
+        world,
+      }) => {
+        const title = unique("Umsatz und Bestellungen nach Region");
+        const id = await dashboard(regionDashboard(title, world.sourceId));
+        await page.setViewportSize(viewport);
+        await signInOwner(page, language);
+        await page.goto(`/dashboards/${id}`);
+        await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+        const heading = page.locator(".breadcrumbs [aria-current='page']").first();
+        const before = await heading.boundingBox();
 
-      const bar = page.getByRole("region", { name: t("common.saveBar.label", {}, language) });
-      const save = bar.getByRole("button", { name: t("dashboards.save", {}, language) });
-      await expect(save).toBeDisabled();
-      await page
-        .getByRole("button", { name: t("toolbar.more", {}, language), exact: true })
-        .click();
-      await page
-        .getByRole("menuitem", { name: t("dashboardTools.rows.add", {}, language), exact: true })
-        .click();
-      await expect(save).toBeEnabled();
-      const box = await bar.boundingBox();
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(viewport.height - 60);
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
-      await expectPhoneClean(page, viewport.width);
+        await startEditing(page, language);
+        await expectOneRow(page);
+        // The title has as much room as before: no badge beside it.
+        expect((await heading.boundingBox())?.width).toBe(before?.width);
 
-      await save.click();
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: t("dashboards.save.submit", {}, language), exact: true })
-        .click();
-      await expect(bar).toHaveCount(0);
-      await expectOneRow(page);
+        const bar = page.getByRole("region", { name: t("common.saveBar.label", {}, language) });
+        const save = bar.getByRole("button", { name: t("dashboards.save", {}, language) });
+        await expect(save).toBeDisabled();
+        await page
+          .getByRole("button", { name: t("toolbar.more", {}, language), exact: true })
+          .click();
+        await page
+          .getByRole("menuitem", { name: t("dashboardTools.rows.add", {}, language), exact: true })
+          .click();
+        await expect(save).toBeEnabled();
+        const box = await bar.boundingBox();
+        expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(viewport.height);
+        await expectPhoneClean(page, viewport.width);
+
+        await save.click();
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: t("dashboards.save.submit", {}, language), exact: true })
+          .click();
+        // Saved; editing goes on until it is finished from the menu, and the bar goes with it.
+        await expect(save).toBeDisabled();
+        await page
+          .getByRole("button", { name: t("toolbar.more", {}, language), exact: true })
+          .click();
+        await page
+          .getByRole("menuitem", { name: t("dashboards.doneEditing", {}, language), exact: true })
+          .click();
+        await expect(bar).toHaveCount(0);
+        await expectOneRow(page);
+      });
     });
   }
 }

@@ -696,8 +696,9 @@
     min-height: calc(100dvh - var(--top-bar-height, 0px) - var(--space-page-bottom));
   }
 
+  /* Down through the page's bottom padding, so nothing shows below the bar. */
   .dashboard > .save-bar {
-    margin-block-start: auto;
+    margin-block: auto calc(var(--space-page-bottom) * -1);
   }
 
   /* A panel shown alone: a column whose panel takes the rest of the height (dashboardTools.css). */
