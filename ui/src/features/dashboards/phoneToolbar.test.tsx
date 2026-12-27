@@ -150,7 +150,7 @@ describe("the dashboard toolbar on a phone", () => {
     const { user } = await open();
     await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Edit" }));
     const bar = await screen.findByRole("region", { name: "Save" });
-    const save = within(bar).getByRole<HTMLButtonElement>("button", { name: "Save dashboard" });
+    const save = within(bar).getByRole<HTMLButtonElement>("button", { name: "Save" });
     expect(save.disabled).toBe(true);
     expect(within(bar).getByText("No unsaved changes.")).toBeTruthy();
     expect(within(bar).queryByRole("button", { name: "Discard" })).toBeNull();

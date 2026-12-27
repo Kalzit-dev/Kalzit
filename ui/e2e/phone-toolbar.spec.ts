@@ -241,7 +241,7 @@ for (const viewport of PHONES) {
         expect((await heading.boundingBox())?.width).toBe(before?.width);
 
         const bar = page.getByRole("region", { name: t("common.saveBar.label", {}, language) });
-        const save = bar.getByRole("button", { name: t("dashboards.save", {}, language) });
+        const save = bar.getByRole("button", { name: t("common.saveBar.save", {}, language) });
         await expect(save).toBeDisabled();
         await page
           .getByRole("button", { name: t("toolbar.more", {}, language), exact: true })

@@ -2855,7 +2855,6 @@ function DashboardView({
               changes={
                 dirty ? changedParts(t, dashboard.model, draft, movingTo !== undefined) : NO_CHANGES
               }
-              saveLabel={t("dashboards.save")}
               saveDisabled={!(dirty || rangeChanged || valuesChanged)}
               onSave={toolbarActions.save}
               onDiscard={toolbarActions.leaveEdit}
