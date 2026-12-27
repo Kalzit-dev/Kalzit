@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentSet, TimeRange } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
@@ -8,7 +9,12 @@ import { runPanelQuery } from "./api";
 import { queryLimits } from "./queryLimits";
 import { appendPages, outcomesOf, type TargetOutcome } from "./results";
 import { errorBodyMessage, errorMessage } from "./ui/errors";
-import { type DistributionRoute, type PanelQueryInput, panelRequest } from "./usePanelResults";
+import {
+  type DistributionRoute,
+  type PanelQueryInput,
+  panelRequest,
+  sentVariables,
+} from "./usePanelResults";
 
 /** "Load more" for the document sets of a panel whose source has more (`nextCursor`). */
 export interface MoreDocuments {
@@ -65,13 +71,15 @@ export function usePanelPages(
   answer: PanelAnswer,
 ): { outcomes: readonly TargetOutcome[]; more: MoreDocuments; pageCount: number } {
   const { t } = useI18n();
+  const client = useQueryClient();
   const kindOf = useSourceKinds(input.orgId);
   const { data } = answer;
   // An answer that is no placeholder belongs to the request being shown: it is taken with it
   // when it arrives, so its pages keep that range and those variables while the page changes.
   const settled = data !== undefined && !answer.isPlaceholderData;
   const requestNow = (): PageRequest => {
-    const { variables, targets, graphSteps } = panelRequest(input, kindOf);
+    const { variables: current, targets, graphSteps, queryKey } = panelRequest(input, kindOf);
+    const variables = sentVariables(client, queryKey) ?? current;
     return { range: input.range, variables, targets, graphSteps };
   };
   const [state, setState] = useState<Pages>(() => ({

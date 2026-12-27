@@ -5,7 +5,12 @@ import type { LiveSpec } from "../../live/client";
 import { type LiveView, useLiveSubscription } from "../../live/useLive";
 import { useSourceKinds } from "../datasources/useSourceKinds";
 import { outcomesOf } from "./results";
-import { PANEL_DATA_KEY, type PanelQueryInput, panelRequest } from "./usePanelResults";
+import {
+  noteSentVariables,
+  PANEL_DATA_KEY,
+  type PanelQueryInput,
+  panelRequest,
+} from "./usePanelResults";
 
 /**
  * Puts a live result into a query's cache entry. A request for the same entry still on its way
@@ -57,6 +62,7 @@ export function usePanelLive(
           ...(live.refreshMs === undefined ? {} : { refreshMs: live.refreshMs }),
         };
   const view = useLiveSubscription(orgId, spec, queryKey, (results, _at, key) => {
+    noteSentVariables(client, key, variables);
     void writeLiveResult(client, key, results, refIds).then(() =>
       dropOlderResults(client, [PANEL_DATA_KEY, orgId, dashboardId, panel.id, source], key),
     );

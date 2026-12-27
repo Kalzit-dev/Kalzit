@@ -23,13 +23,13 @@ export function questionOf(
   kindOf: (datasourceId: string) => string | undefined,
 ): string {
   const { panel, range, asked } = input;
-  const { variables, targets, refIds, graphSteps, maxDataPoints } = panelRequest(input, kindOf);
+  const { keyed, targets, refIds, graphSteps, maxDataPoints } = panelRequest(input, kindOf);
   return JSON.stringify([
     input.orgId,
     input.dashboardId,
     panel.id,
     input.source,
-    variables,
+    keyed,
     input.source === "draft" ? [targets, [...graphSteps]] : refIds,
     maxDataPoints,
     // What else decides the panel's range, its interval and its answer.
