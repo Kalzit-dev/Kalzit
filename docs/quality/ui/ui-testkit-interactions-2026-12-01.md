@@ -70,7 +70,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-10 | minor | not fixed; target 0.8.6 |
 | UI-11 | minor | fixed for 0.9.0 |
 | UI-12 | minor | not fixed; target 0.8.6 |
-| UI-13 | minor | not fixed; target 0.8.6 |
+| UI-13 | minor | partly fixed for 0.9.0 |
 | UI-14 | minor | not fixed; target 0.8.6 |
 | UI-15 | polish | fixed (`a57bc1dd3`, #716) |
 | UI-16 | polish | not fixed; target 0.8.6 |
@@ -263,7 +263,9 @@ blocker.
 - Problem: same cause as UT-12 to UT-14: elements flush with the edge of a scroll container.
 - Proposed fix: the one shared rule proposed in UT-14 (inset ring for focusable elements inside
   scroll containers); then re-run the focus check.
-- Status: not fixed; target 0.8.6
+- Status: partly fixed for 0.9.0: the known list of `focus-rings.spec.ts` (1280 and 1500 px) is
+  empty. The handbook's lists beside the article stay open (SW-18 in `glitch-triage-089.md`), and
+  the spec does not open the sign-in provider dialogs or measure the other widths.
 
 ### UI-14 Layout shifts on more pages (minor)
 

@@ -530,10 +530,12 @@
   .explore-schema__list {
     display: grid;
     gap: var(--space-2);
-    max-height: var(--size-result);
-    margin: 0;
-    padding: 0;
+    max-height: calc(var(--size-result) + 2 * var(--space-ring-room));
+    /* Taken back by the margin: the room the focus rings of its entries need inside the box. */
+    margin: var(--space-ring-pull);
+    padding: var(--space-ring-room);
     overflow: auto;
+    scroll-padding-block: var(--space-ring-room);
     list-style: none;
   }
 

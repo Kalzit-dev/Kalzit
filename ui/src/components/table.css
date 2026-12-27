@@ -32,6 +32,11 @@
     contain: inline-size;
   }
 
+  /* A row that takes the focus is as wide as the box: its ring is drawn inside, or it is cut. */
+  .table-scroll tbody > tr:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
   /*
    * Row actions are never scrolled away: while a table is wider than its box, its last column
    * stays at the box's end when it holds a control, over the columns that pass under it, with a
@@ -46,6 +51,19 @@
       position: sticky;
       inset-inline-end: 0;
       box-shadow: inset var(--border-width) 0 var(--border);
+    }
+
+    /* That cell lies over the row's focus ring: it draws the ring's end on itself. */
+    .table-scroll[data-overflows]
+      > table:not([data-grid]):has(tbody td:last-child :is(button, a))
+      > tbody
+      > tr:focus-visible
+      > :is(th, td):last-child {
+      box-shadow:
+        inset 0 var(--focus-ring-width) var(--focus-ring),
+        inset 0 calc(var(--focus-ring-width) * -1) var(--focus-ring),
+        inset calc(var(--focus-ring-width) * -1) 0 var(--focus-ring),
+        inset var(--border-width) 0 var(--border);
     }
 
     /*
