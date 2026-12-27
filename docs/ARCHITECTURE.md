@@ -434,11 +434,12 @@ contract:
   cancelled with the last. The run waits for its slot without a limit of its own; each caller
   gives up after their own wait, and the others keep the place in the queue. The outcome of a run
   that was alone in its request is handed on whatever it is; one that shared its request's memory
-  with other queries, or met a full server, hands on only whole answers and "took too long".
-  After any other end one of those who joined runs the query next, in the slot of the run before,
-  and the others join that. All of it together takes a caller at most one wait and one time limit
-  after a first run that did not count. A panic hands on nothing: everyone runs the query
-  themselves. Who joined pays for the answer from their own response budget, like a hit. For
+  with other queries hands on whole answers and the source's errors, but nothing that may come
+  from a request or server short of memory, and no internal fault. After any other end one of those
+  who joined runs the query next, in the slot of the run before, and the others join that. All of
+  it together takes a caller at most one wait and one time limit after a first run that did not
+  count; when that is used up they get the last run's error. A panic hands on nothing: everyone
+  runs the query themselves. Who joined pays for the answer from their own response budget, like a hit. For
   plugin kinds the key also holds the reference id, which a plugin is told.
 - **Rights in the key.** The key is a SHA-256 over the caller (organization, user, role, sorted
   permissions, scope) and the query (source id and `updated_at`, kind and shapes, canonical query

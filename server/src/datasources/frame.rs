@@ -16,7 +16,11 @@ use crate::shapes::{Field, FieldType, Frame, FrameMeta, Notice, NoticeSeverity};
 /// created `within` a server-wide pool, every byte is also drawn from that pool, and what the
 /// request drew goes back to it when the request's last budget handle is dropped.
 #[derive(Clone, Debug)]
-pub struct ResponseBudget(Arc<Budget>);
+pub struct ResponseBudget(Arc<Budget>, Arc<Watch>);
+
+/// Whether one query met the limits of its request's memory (`ResponseBudget::watched`).
+#[derive(Debug, Default)]
+struct Watch(std::sync::atomic::AtomicBool);
 
 #[derive(Debug)]
 struct Budget {
@@ -124,7 +128,7 @@ impl ResponseBudget {
     }
 
     fn with(max_bytes: usize, server: Option<Arc<AtomicUsize>>, loan: Option<Arc<Loan>>) -> Self {
-        Self(Arc::new(Budget {
+        let budget = Budget {
             left: AtomicUsize::new(max_bytes),
             server,
             drawn: AtomicUsize::new(0),
@@ -132,11 +136,31 @@ impl ResponseBudget {
             lent: AtomicUsize::new(0),
             max: max_bytes,
             refusals: AtomicUsize::new(0),
-        }))
+        };
+        Self(Arc::new(budget), Arc::default())
+    }
+
+    /// The same budget for one of the request's queries, with its own `was_short`.
+    pub fn watched(&self) -> Self {
+        Self(self.0.clone(), Arc::default())
+    }
+
+    /// Whether the query was refused bytes, or was told that less is left than the request may
+    /// hold in all: a failure on size may then come from what else the request or the server held.
+    pub fn was_short(&self) -> bool {
+        self.1.0.load(Ordering::SeqCst)
     }
 
     /// Reserves `bytes`; false (and nothing reserved) when not enough is left.
     pub fn take(&self, bytes: usize) -> bool {
+        let taken = self.try_take(bytes);
+        if !taken {
+            self.1.0.store(true, Ordering::SeqCst);
+        }
+        taken
+    }
+
+    fn try_take(&self, bytes: usize) -> bool {
         if !reserve(&self.0.left, bytes) {
             return false;
         }
@@ -188,7 +212,11 @@ impl ResponseBudget {
     }
 
     pub fn remaining(&self) -> usize {
-        self.0.left.load(Ordering::SeqCst)
+        let left = self.0.left.load(Ordering::SeqCst);
+        if left < self.0.max {
+            self.1.0.store(true, Ordering::SeqCst);
+        }
+        left
     }
 
     /// A reservation that grows as data arrives and is given back when dropped.
@@ -601,6 +629,21 @@ mod tests {
         assert_eq!(server.load(Ordering::SeqCst), 140, "only the last handle returns the bytes");
         drop(held);
         assert_eq!(server.load(Ordering::SeqCst), 150);
+    }
+
+    #[test]
+    fn a_query_knows_whether_it_met_the_memory_of_its_request() {
+        let request = ResponseBudget::new(100);
+        let (one, two) = (request.watched(), request.watched());
+        assert_eq!(one.remaining(), 100);
+        assert!(one.take(40) && !one.was_short(), "it had all of it");
+        assert_eq!(two.clone().remaining(), 60);
+        assert!(two.was_short(), "the other query holds a part");
+        assert!(!one.was_short());
+        assert!(!one.take(70) && one.was_short());
+
+        let full = ResponseBudget::within(100, Arc::new(AtomicUsize::new(10))).watched();
+        assert!(!full.take(20) && full.was_short(), "the server has no room");
     }
 
     #[test]

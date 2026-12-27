@@ -311,7 +311,7 @@ impl IntoResponse for ApiError {
         if self.code == "busy" {
             // Locks are held for milliseconds; a second is plenty before trying again. A query that
             // got no slot (`query.queued*`) has waited long already: the UI leaves trying again to
-            // the person, other clients should wait longer (docs/api/datasources.md).
+            // the person, and docs/api/datasources.md tells other clients to wait longer.
             res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("1"));
         }
         if let Some(secs) = self.retry_after_secs {

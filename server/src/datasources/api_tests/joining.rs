@@ -194,11 +194,10 @@ async fn leaving_stops_only_a_run_nobody_waits_for() {
     t.finish().await;
 }
 
-/// A run that had its request to itself speaks for everyone, its error included; an error is
-/// never kept. Only what the memory of one request did stays with it: a run that shared its
-/// request with other queries hands on no error, and whoever joined asks the source.
+/// A source's error goes to everyone who joined, whoever else was in the request of the run; an
+/// error is never kept.
 #[tokio::test]
-async fn errors_are_handed_on_only_when_they_are_everyones() {
+async fn a_sources_error_is_handed_on_but_never_kept() {
     let (t, ds, asked) = setup().await;
     let error = |r: &Reply| r.body["results"]["A"]["error"].clone();
     let (a, b) = tokio::join!(t.ask(&t.owner, &ds, "kaputt slow_500"), t.ask(&t.owner, &ds, "kaputt slow_500"));
@@ -212,8 +211,8 @@ async fn errors_are_handed_on_only_when_they_are_everyones() {
         { "refId": "B", "datasourceId": ds, "query": { "expr": "slow_600 + 1" } }
     ]);
     let (a, b) = tokio::join!(t.query(&t.owner, beside), after(200, t.ask(&t.owner, &ds, "kaputt slow_600")));
-    assert!(error(&a).is_object() && error(&b).is_object(), "{} {}", a.text, b.text);
-    assert_eq!(asked.requests.load(SeqCst), 5, "two of the first request and one of the second");
+    assert!(error(&a).is_object() && error(&a) == error(&b), "{} {}", a.text, b.text);
+    assert_eq!(asked.requests.load(SeqCst), 4, "two of the first request and none of the second");
 
     // The same time limit ends the run for everyone, whoever else was in the request.
     t.set("datasources.query_timeout_secs", json!(2));
@@ -225,7 +224,32 @@ async fn errors_are_handed_on_only_when_they_are_everyones() {
     for r in [&a, &b] {
         assert_eq!(error(r)["reason"], "query.timeout", "{}", r.text);
     }
-    assert_eq!(asked.requests.load(SeqCst), 7);
+    assert_eq!(asked.requests.load(SeqCst), 6);
+    t.finish().await;
+}
+
+/// Several panels with a second query each and one that fails: all get the source's error when the
+/// one run ends, not one after another.
+#[tokio::test]
+async fn a_failing_source_fails_everyone_at_once() {
+    let (t, ds, asked) = setup().await;
+    let request = |i: usize| {
+        json!([
+            { "refId": "A", "datasourceId": ds, "query": { "expr": "kaputt slow_1500" } },
+            { "refId": "B", "datasourceId": ds, "query": { "expr": format!("slow_1500 + {i}") } }
+        ])
+    };
+    let started = std::time::Instant::now();
+    let answers = futures_util::future::join_all((0..5).map(|i| t.query(&t.owner, request(i)))).await;
+    let took = started.elapsed();
+    let error = |r: &Reply| r.body["results"]["A"]["error"].clone();
+    for r in &answers {
+        assert_eq!(error(r)["code"], "datasource_error", "{}", r.text);
+        assert_eq!(error(r), error(&answers[0]), "the error of the one run");
+        assert!(r.body["results"]["B"]["result"].is_object(), "{}", r.text);
+    }
+    assert_eq!(asked.requests.load(SeqCst), 1 + 5);
+    assert!(took < Duration::from_millis(2_900), "a second run was waited for: {took:?}");
     t.finish().await;
 }
 
@@ -234,9 +258,12 @@ async fn errors_are_handed_on_only_when_they_are_everyones() {
 #[tokio::test]
 async fn asking_again_keeps_the_place_in_the_queue() {
     let (t, ds, asked) = setup().await;
+    let (told, runs) = told(&t).await;
+    let short = json!({ "short": true, "ms": 800 });
+    let again = || json!([{ "refId": "A", "datasourceId": told, "query": short }]);
     let error = |r: &Reply| r.body["results"]["A"]["error"].is_object();
     let beside = json!([
-        { "refId": "A", "datasourceId": ds, "query": { "expr": "kaputt slow_800" } },
+        { "refId": "A", "datasourceId": told, "query": short },
         { "refId": "B", "datasourceId": ds, "query": { "expr": "slow_4000 + 100" } }
     ]);
     // With the six here all eight slots are taken; eight more wait behind them.
@@ -249,9 +276,9 @@ async fn asking_again_keeps_the_place_in_the_queue() {
     );
     let joined = after(400, async {
         let answers = tokio::join!(
-            t.ask(&t.owner, &ds, "kaputt slow_800"),
-            t.ask(&t.owner, &ds, "kaputt slow_800"),
-            t.ask(&t.owner, &ds, "kaputt slow_800")
+            t.query(&t.owner, again()),
+            t.query(&t.owner, again()),
+            t.query(&t.owner, again())
         );
         (answers, std::time::Instant::now())
     });
@@ -260,27 +287,43 @@ async fn asking_again_keeps_the_place_in_the_queue() {
     assert!(error(&a) && error(&b) && error(&c), "{}", a.text);
     let took = done.duration_since(started);
     assert!(took < Duration::from_millis(3_500), "they waited behind the others: {took:?}");
-    assert_eq!(asked.requests.load(SeqCst), 2 + 14 + 1, "the three shared one more run");
+    assert_eq!(runs.load(SeqCst), 1 + 1, "the three shared one more run");
+    assert_eq!(asked.requests.load(SeqCst), 1 + 14);
     t.finish().await;
 }
 
-/// All the runs somebody waits for take no longer than one wait and one time limit together.
+/// All the runs somebody waits for take no longer than one wait and one time limit together. When
+/// that is used up they get what the last run said, not that a query ran too long.
 #[tokio::test]
 async fn asking_again_has_one_time_limit_for_everything() {
-    let (t, ds, _) = setup().await;
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
     t.set("datasources.query_timeout_secs", json!(2));
-    // Every request has a second query, so none of the errors is handed on.
-    let request = |i: usize| {
-        json!([
-            { "refId": "A", "datasourceId": ds, "query": { "expr": "kaputt slow_1500" } },
-            { "refId": "B", "datasourceId": ds, "query": { "expr": format!("slow_0 + {i}") } }
-        ])
-    };
+    // Every request has a second query and too little memory, so none of the errors is handed on.
     let started = std::time::Instant::now();
-    let answers = futures_util::future::join_all((0..5).map(|i| t.query(&t.owner, request(i)))).await;
-    let took = started.elapsed();
-    assert!(answers.iter().all(|r| r.body["results"]["A"]["error"].is_object()));
-    assert!(took < Duration::from_millis(5_500), "a wait and a time limit of 2 s each: {took:?}");
+    let mut answers = futures_util::future::join_all((0..3).map(|i| {
+        let queries = json!([
+            { "refId": "A", "datasourceId": ds, "query": { "short": true, "ms": 1_500 } },
+            { "refId": "B", "datasourceId": ds, "query": { "ms": 0, "n": i } }
+        ]);
+        let answer = t.query(&t.owner, queries);
+        async move {
+            let r = answer.await;
+            (started.elapsed(), r.body["results"]["A"]["error"].clone())
+        }
+    }))
+    .await;
+    answers.sort_by_key(|(at, _)| *at);
+    // The first run ends after 1.5 s, the second after 3 s; the third would after 4.5 s, but a
+    // wait and a time limit of 2 s each are over.
+    for ((at, error), (from, to)) in answers.iter().zip([(1_400, 2_900), (2_900, 3_900), (3_900, 6_000)]) {
+        assert_eq!((&error["code"], &error["reason"]), (&json!("datasource_error"), &json!("source.error")));
+        let in_time = (from..to).contains(&(at.as_millis() as u64));
+        assert!(in_time, "{at:?} is not within {from} to {to} ms: {answers:?}");
+    }
+    assert_eq!(answers[1].1, answers[2].1, "the error of the last run that ended");
+    assert_ne!(answers[0].1, answers[1].1);
+    assert_eq!(runs.load(SeqCst), 3 + 3);
     t.finish().await;
 }
 
@@ -299,8 +342,9 @@ async fn everyone_waits_their_own_time_for_a_slot() {
     t.finish().await;
 }
 
-/// A plugin kind that answers with the reference id it was told and, asked for `panik`, panics
-/// on its first query.
+/// A plugin kind that takes its time (`ms`, 600 by default) and answers with the reference id it
+/// was told. Asked for `panik` it panics on its first query, asked for `short` it finds too little
+/// memory for its answer and fails with the number of its run.
 struct Told(Arc<std::sync::atomic::AtomicUsize>);
 
 #[async_trait::async_trait]
@@ -328,9 +372,13 @@ impl crate::datasources::DataSourcePlugin for Told {
         _: &crate::datasources::Connection,
         req: crate::datasources::SourceQuery,
     ) -> Result<QueryResult, crate::datasources::SourceError> {
-        let first = self.0.fetch_add(1, SeqCst) == 0;
-        tokio::time::sleep(Duration::from_millis(600)).await;
-        assert!(!(first && req.query["panik"] == true), "the first query breaks off");
+        let run = self.0.fetch_add(1, SeqCst) + 1;
+        tokio::time::sleep(Duration::from_millis(req.query["ms"].as_u64().unwrap_or(600))).await;
+        if req.query["short"] == true {
+            assert!(!req.limits.budget.take(usize::MAX), "no request has that much");
+            return Err(crate::datasources::SourceError::from_source(format!("run {run} failed")));
+        }
+        assert!(!(run == 1 && req.query["panik"] == true), "the first query breaks off");
         let field = crate::shapes::Field {
             name: "ref".into(),
             field_type: crate::shapes::FieldType::String,

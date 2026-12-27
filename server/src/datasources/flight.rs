@@ -16,10 +16,11 @@
 //!   run itself waits for a slot without a limit: each caller gives up after their own wait
 //!   (`Place`), and the others keep the place in the queue.
 //! - **What is handed on** is what everyone would have got: the outcome of a run that had its
-//!   request to itself. A run that shared its request's memory with other queries, or met a full
-//!   server, hands on only whole answers and that it took longer than its time limit. Otherwise
-//!   one of those who joined runs the query next, in the slot of the run before (`Ran::hand_on`),
-//!   and the others join that. A run that broke off by a panic hands on nothing.
+//!   request to itself, and otherwise whole answers and the source's errors. What a run was refused
+//!   because its request or the server had no memory left (`ResponseBudget::was_short`) stays with
+//!   that request, as does a fault of Kalzit: then one of those who joined runs the query next, in
+//!   the slot of the run before (`Ran::hand_on`), and the others join that. A run that broke off by
+//!   a panic hands on nothing.
 //! - Nothing outlives the run.
 
 use std::collections::HashMap;

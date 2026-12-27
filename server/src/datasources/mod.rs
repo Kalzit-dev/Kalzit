@@ -1757,10 +1757,12 @@ impl DataSources {
     }
 
     /// Waits for a slot of the user (or of the task's `with_slot_owner`) and one of the server.
-    /// The wait has a limit of its own, the server's query time limit, since no query holds a slot
-    /// longer than that; past it the answer is `SourceError::Queued`. **Callers start the clock
-    /// of the work itself after this**, so waiting never takes time from the query. Dropping the
-    /// future gives up the place in the queue and whatever slot it already had.
+    /// The wait has a limit of its own, the server's query time limit, since a query seldom holds a
+    /// slot longer than that (one that others may join keeps it through its graph steps, and may
+    /// leave it to who runs the query next, see `flight`); past it the answer is
+    /// `SourceError::Queued`. **Callers start the clock of the work itself after this**, so waiting
+    /// never takes time from the query. Dropping the future gives up the place in the queue and
+    /// whatever slot it already had.
     pub async fn slots(&self, state: &AppState, user_id: &str) -> Result<QuerySlots, SourceError> {
         self.slots_within(state, user_id, Duration::MAX).await
     }
@@ -2498,7 +2500,8 @@ async fn run_cached(
 /// Runs a query, or waits for an equal one in flight (`flight`). `began` is when the caller
 /// started to wait: they wait for a slot at most as long as any query (`slot_wait`), and who has
 /// to run the query again after a run they joined has no more than that wait and one time limit
-/// for everything together.
+/// for everything together. When that is used up they get the error of the last run that ended, if
+/// it had one: no run took too long.
 #[expect(clippy::too_many_arguments, reason = "the parts of one query, passed through")]
 async fn run_joined(
     state: &AppState,
@@ -2546,6 +2549,7 @@ async fn run_joined(
     let limits_of = (limits.timeout.as_millis() as u64, limits.budget.max());
     let flight = cache::flight_key(&key, stamp, slot_owner().as_deref(), keep.map(|k| k.ttl_ms), limits_of);
     let mut before: Option<flight::Ran> = None;
+    let mut last_error: Option<QueryOutcome> = None;
     loop {
         let (joined_run, place, joined) = registry.flights.join_or_start(flight, |place| {
             flight::guarded(start(before.as_ref().and_then(flight::Ran::hand_on), place))
@@ -2554,7 +2558,9 @@ async fn run_joined(
         let ran = tokio::select! {
             biased;
             ran = joined_run => ran,
-            waited_for = out_of_time(&place, waits_until, again.then_some(ends_at)) => return gave_up(waited_for),
+            waited_for = out_of_time(&place, waits_until, again.then_some(ends_at)) => {
+                return last_error.unwrap_or_else(|| gave_up(waited_for));
+            }
         };
         match ran {
             Some(ran) if !joined => return ran.into_outcome(),
@@ -2569,7 +2575,10 @@ async fn run_joined(
                 }
                 break;
             }
-            Some(ran) => before = Some(ran),
+            Some(ran) => {
+                last_error = matches!(ran.outcome(), QueryOutcome::Err { .. }).then(|| ran.outcome().clone());
+                before = Some(ran);
+            }
             None => break,
         }
     }
@@ -2579,7 +2588,7 @@ async fn run_joined(
     tokio::select! {
         biased;
         ran = start(None, place.clone()) => ran.into_outcome(),
-        () = tokio::time::sleep_until(ends_at) => gave_up(place.waiting()),
+        () = tokio::time::sleep_until(ends_at) => last_error.unwrap_or_else(|| gave_up(place.waiting())),
     }
 }
 
@@ -2627,6 +2636,7 @@ async fn run_and_keep(
     slots: Option<QuerySlots>,
     place: Option<&flight::Place>,
 ) -> flight::Ran {
+    let limits = Limits { budget: limits.budget.watched(), ..limits };
     let budget = limits.budget.clone();
     let refused = budget.server_refusals();
     let mut slots = slots;
@@ -2649,12 +2659,20 @@ async fn run_and_keep(
             same_for_all || (complete && budget.server_refusals() == refused && !result.cut_at_size_limit())
         }
         QueryOutcome::Err { error } => match error.code.as_str() {
-            "query_timeout" => true,
+            "query_timeout" | "query_rejected" | "datasource_target_blocked" => true,
             "internal" | "busy" => false,
-            _ => same_for_all,
+            // The source's own failure, unless the query had less memory than its request may hold.
+            _ => same_for_all || !budget.was_short() || error.reason.as_deref().is_some_and(not_reached),
         },
     };
     flight::Ran::new(outcome, for_all, slots)
+}
+
+/// Whether a source's failure means that Kalzit did not reach it or was not let in: no answer was
+/// read, so the memory of a request has no part in it.
+fn not_reached(reason: &str) -> bool {
+    reason.starts_with("source.connect_")
+        || matches!(reason, "source.auth_failed" | "source.pool_timeout" | "target.unresolvable")
 }
 
 /// The query slots of one run: those it was given, or room for those it takes.
