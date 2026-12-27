@@ -380,7 +380,7 @@ export function PanelCard({
     .join(", ");
   const links = (panel.links ?? []).flatMap((link) => {
     if (holdOf(link.url, query.held) !== null) return [];
-    const href = linkHref(link.url, view?.values ?? query.variables);
+    const href = linkHref(link.url, view?.values ?? asked.variables);
     return href === null ? [] : [{ ...link, href }];
   });
   const isTimePanel = TIME_PANELS.has(panel.type);
@@ -753,7 +753,7 @@ export function PanelCard({
           : `${stale.at}:${stale.pages}`
       }
       more={stale === null ? paged.more : undefined}
-      variables={variableTexts(query.variables)}
+      variables={variableTexts(asked.variables)}
       kindOf={kindOf}
       onRetry={retry}
       onInspect={inspect}
@@ -1060,7 +1060,7 @@ export function PanelCard({
         <PanelDescription
           title={title}
           description={panel.description}
-          variables={variableTexts(query.variables)}
+          variables={variableTexts(asked.variables)}
         />
       )}
       <PanelAlertBadge rules={panelRules} title={title} />
@@ -1248,7 +1248,7 @@ export function PanelCard({
               <PanelViewHost
                 dashboardId={query.dashboardId}
                 panelId={repeatValue === undefined && edit === undefined ? panel.id : null}
-                values={query.variables}
+                values={asked.variables}
                 onEditQuery={
                   edit?.onEdit ??
                   (view?.onEditPanel === undefined || view.editBlocked !== undefined

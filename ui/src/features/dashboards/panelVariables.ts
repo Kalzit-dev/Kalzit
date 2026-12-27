@@ -2,11 +2,13 @@ import { familyOf } from "../datasources/queryKinds";
 import { filtersReach, variableInputs } from "./dependencies";
 import {
   type PanelModel,
+  storedQueryVariables,
   targetSource,
   type VariableModel,
   type VariableValues,
   valueList,
 } from "./model";
+import type { PanelQueryInput } from "./usePanelResults";
 
 /**
  * Which variables decide a stored panel's answer: a change of any other one leaves the answer as
@@ -58,6 +60,29 @@ export function variablesOfPanel(
     for (const input of variable === undefined ? [] : variableInputs(variable)) used.add(input);
   }
   return used;
+}
+
+/**
+ * Whether the answer asked with the values `before` is the answer to the values of now too: the
+ * panel depends on none that changed. A draft is asked again with every change.
+ */
+export function sameAnswer(
+  { panel, source, variables, saved = [] }: PanelQueryInput,
+  before: VariableValues,
+  kindOf: (datasourceId: string) => string | undefined,
+): boolean {
+  if (before === variables) return true;
+  const [then, now] = [storedQueryVariables(before, saved), storedQueryVariables(variables, saved)];
+  const changed = [...new Set([...Object.keys(then), ...Object.keys(now)])].filter(
+    (name) => JSON.stringify(then[name]) !== JSON.stringify(now[name]),
+  );
+  if (changed.length === 0) return true;
+  if (source !== "stored") return false;
+  // Asked for both: a data source variable's value decides the source, and with it what counts.
+  return [before, variables].every((values) => {
+    const used = variablesOfPanel(panel, values, saved, kindOf);
+    return used !== null && !changed.some((name) => used.has(name));
+  });
 }
 
 /** Whether queries of this kind take a variable only where their text names it. */

@@ -1,11 +1,4 @@
-import {
-  type Query,
-  type QueryClient,
-  type QueryKey,
-  type UseQueryResult,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { graphStepsByQuery } from "../../analysis/panel";
 import { asSteps, stepFrames } from "../../analysis/steps";
@@ -39,7 +32,6 @@ import {
   type VariableValues,
   withTemplateInputs,
 } from "./model";
-import { variablesOfPanel } from "./panelVariables";
 import { queryLimits } from "./queryLimits";
 import { panelQueries } from "./queryQueue";
 import { outcomesOf, type TargetOutcome } from "./results";
@@ -140,7 +132,6 @@ export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean
     queryFn: ({ signal }): Promise<TargetOutcome[]> =>
       panelQueries.run(
         async () => {
-          noteSentVariables(client, queryKey, variables);
           const refresh = manual !== lastManual.current;
           lastManual.current = manual;
           const common = {
@@ -218,32 +209,6 @@ export function usePanelReadingKey(input: PanelQueryInput): string {
   return panelReadingKey(panelRequest(input, kindOf).queryKey);
 }
 
-/** The variables each answer in the cache was last asked with (`sentVariables`). */
-const sentWith = new WeakMap<Query, Record<string, unknown>>();
-
-/** Notes what the answer under `queryKey` is asked with. */
-export function noteSentVariables(
-  client: QueryClient,
-  queryKey: QueryKey,
-  variables: Record<string, unknown>,
-): void {
-  const query = client.getQueryCache().find({ queryKey, exact: true });
-  if (query !== undefined) sentWith.set(query, variables);
-}
-
-/**
- * The variables the answer under `queryKey` was asked with. The key holds only those the panel
- * depends on, so the others may have changed since; a later page has to ask with the same ones
- * (the server binds its cursors to all of them).
- */
-export function sentVariables(
-  client: QueryClient,
-  queryKey: QueryKey,
-): Record<string, unknown> | undefined {
-  const query = client.getQueryCache().find({ queryKey, exact: true });
-  return query === undefined ? undefined : sentWith.get(query);
-}
-
 /**
  * What one panel runs: the variables the route may be sent, the targets, their refIds and the
  * cache key of the answer. Live results (usePanelLive) land under the same key.
@@ -292,14 +257,6 @@ export function panelRequest(
   const graphSteps = graphStepsByQuery(asSteps(panel.transformations));
   // The panel's query options decide the points and the interval; another value is another run.
   const { maxDataPoints, intervalMs } = queryLimits(panel, range);
-  // The key holds only the variables a stored panel's answer depends on: a change of another one
-  // keeps the answer. They are all sent, as the server may know a newer version of the panel.
-  const used =
-    source === "stored" ? variablesOfPanel(panel, input.variables, defined, kindOf) : null;
-  const keyed: Record<string, unknown> =
-    used === null
-      ? variables
-      : Object.fromEntries(Object.entries(variables).filter(([name]) => used.has(name)));
   const queryKey = [
     PANEL_DATA_KEY,
     orgId,
@@ -308,7 +265,7 @@ export function panelRequest(
     source,
     range.from,
     range.to,
-    keyed,
+    variables,
     // The stored panel answers per shown query: hiding one (or the last) is another request.
     source === "draft" ? targets : refIds,
     source === "draft" ? [...graphSteps] : null,
@@ -317,7 +274,7 @@ export function panelRequest(
     intervalMs,
     panel.cacheTimeout ?? null,
   ] as const;
-  return { variables, keyed, targets, refIds, queryKey, graphSteps, maxDataPoints, intervalMs };
+  return { variables, targets, refIds, queryKey, graphSteps, maxDataPoints, intervalMs };
 }
 
 /** The `run` a panel query key (`panelRequest`) belongs to. */

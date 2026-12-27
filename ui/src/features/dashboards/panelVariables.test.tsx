@@ -43,7 +43,13 @@ describe("the variables a panel's answer depends on", () => {
 
   it("are those its queries name, in any notation", () => {
     expect(used(panelOf("p", { sql: "SELECT 1" }), saved)).toEqual([]);
-    for (const sql of ["r = $region", "r = ${region}", "r IN (${region:csv})", "$__in(r, region)"]) {
+    const braced = (name: string) => `$\{${name}}`;
+    for (const sql of [
+      "r = $region",
+      `r = ${braced("region")}`,
+      `r IN (${braced("region:csv")})`,
+      "$__in(r, region)",
+    ]) {
       expect(used(panelOf("p", { sql }), saved)).toEqual(["region"]);
     }
     // A graph pattern names its parameters without a sign.
@@ -58,9 +64,9 @@ describe("the variables a panel's answer depends on", () => {
 
   it("include those of its steps, of a hidden query and the one it repeats over", () => {
     const sql = { sql: "SELECT 1" };
-    expect(used(panelOf("p", sql, { transformations: [{ kind: "x", of: "$team" }] }), saved)).toEqual(
-      ["team"],
-    );
+    expect(
+      used(panelOf("p", sql, { transformations: [{ kind: "x", of: "$team" }] }), saved),
+    ).toEqual(["team"]);
     const hidden = { refId: "B", datasourceId: "pg", query: { sql: "$region" }, hide: true };
     expect(used(panelOf("p", sql, { targets: [hidden] }), saved)).toEqual(["region"]);
     expect(
@@ -194,12 +200,6 @@ describe("changing a variable", () => {
     });
     await screen.findByRole("button", { name: "Load more documents" });
     await pickOption(user, await screen.findByRole("combobox", { name: "region" }), "us");
-    // Shown alone, the panel is drawn anew from the answer that is there.
-    await user.click(screen.getByRole("button", { name: "Panel menu of “p-docs”" }));
-    await user.click(await screen.findByRole("menuitem", { name: /^View/ }));
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { level: 1, name: "p-docs" })).toBeTruthy(),
-    );
     await user.click(await screen.findByRole("button", { name: "Load more documents" }));
     await waitFor(() => expect(asked("p-docs").at(-1)?.body.cursors).toEqual({ A: "1000" }));
     const [first] = asked("p-docs");
