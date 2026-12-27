@@ -52,7 +52,8 @@ source's row limit.
 
 Press **Edit** (needs write access). An **Editing** tag follows the dashboard's name, and the
 toolbar shows **Settings**, **Finish editing** (it asks first when something changed) and
-**Save dashboard**.
+**Save dashboard**. On a phone **Save** and **Discard** stand in a bar at the lower edge instead,
+and More holds the rest.
 
 - Drag a panel by its title to move it, or use the arrange button and the arrow keys (Shift and
   arrows resize). Rows move by drag or with the up and down arrows.

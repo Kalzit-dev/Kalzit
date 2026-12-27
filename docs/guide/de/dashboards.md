@@ -54,7 +54,9 @@ Zeilenlimit der Datenquelle abgeschnitten wurde.
 
 Drücke **Bearbeiten** (braucht Schreibzugriff). Hinter dem Namen des Dashboards steht dann die
 Markierung **Bearbeiten**, und die Werkzeugzeile zeigt **Einstellungen**, **Bearbeiten beenden**
-(fragt vorher, wenn sich etwas geändert hat) und **Dashboard speichern**.
+(fragt vorher, wenn sich etwas geändert hat) und **Dashboard speichern**. Auf dem Handy stehen
+**Speichern** und **Verwerfen** stattdessen in einer Leiste am unteren Rand, und Mehr enthält den
+Rest.
 
 - Zieh ein Panel an seinem Titel, um es zu verschieben, oder nimm die Schaltfläche zum Anordnen
   und die Pfeiltasten (Umschalt und Pfeiltasten ändern die Größe). Zeilen verschiebst du per
