@@ -100,6 +100,7 @@
   "dashboardTools.links.untitled": "Untitled link",
   "dashboardTools.links.tagTitle": "Tagged “{tag}”",
   "dashboardTools.links.noTagged": "No other dashboard has this tag.",
+  "dashboardTools.links.loadFailed": "The dashboards could not be loaded.",
   "dashboardTools.dataLinks.title": "Data links",
   "dashboardTools.dataLinks.hint": "Shown in the panel’s header. Variables such as ${name} are filled in with the current values.",
   "dashboardTools.dataLinks.add": "Add data link",

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { failWhile } from "../../test/failWhile";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -303,5 +304,32 @@ describe("the editor on a phone (board Redesign089, frame 18, D17)", () => {
     expect(server.areas.alerting.rules).toHaveLength(1);
     await user.click(within(sheet).getByRole("button", { name: t("common.dialog.close") }));
     expect(screen.queryByRole("dialog", { name: t("alerting.preview.title") })).toBeNull();
+  });
+});
+
+describe("a rule that could not be read", () => {
+  it.each([
+    { path: "/alerting/rules/new?from=r1", failed: "The rule to copy could not be loaded" },
+    { path: "/alerting/rules/r1/edit", failed: "The rule could not be loaded" },
+    { path: "/alerting/rules/r1", failed: "The rule could not be loaded" },
+  ])("$path says so and loads on another try", async ({ path, failed }) => {
+    let mend = () => {};
+    const { user } = open(path, "editor", () => {
+      mend = failWhile(/\/alerting\/rules\/r1$/).mend;
+    });
+    expect(await screen.findByRole("heading", { name: failed })).toBeTruthy();
+    expect(screen.queryByText("Rule not found")).toBeNull();
+    // Never an empty form in place of the copy.
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    mend();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: failed })).toBeNull());
+    expect((await screen.findAllByText(/Umsatz West, Mittel über Ziel/)).length).toBeGreaterThan(0);
+  });
+
+  it("does not open an empty form for a rule or a panel that is gone", async () => {
+    open("/alerting/rules/new?from=r9", "editor");
+    expect(await screen.findByRole("heading", { name: "Rule not found" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ import { useCrumbTitle } from "../../../shell/crumbTitle";
 import { adminKeys, listMembers, listTeams, MAX_PAGE_SIZE, type Member } from "../api";
 import { roleLabel } from "../catalog";
 import { usePagedList } from "../components/lists";
-import { OrgUnavailable } from "../components/OrgUnavailable";
+import { OrgUnavailable } from "../../../org/OrgUnavailable";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
 import { allowedWhen, useAdminAccess } from "../sections";

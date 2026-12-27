@@ -242,6 +242,7 @@
   "analyses.row.openShortNamed": "Open {title}",
   "analyses.row.openReadOnly": "Opens the analysis to view and run it. You cannot change it, because you may not query “{source}”.",
   "analyses.view.title": "Analysis",
+  "analyses.view.loadFailed": "The analysis could not be loaded",
   "analyses.view.place": "In {place}",
   "analyses.view.run": "Run again",
   "analyses.view.readOnly": "View only: the query runs as saved. People who may query its data source can change it.",

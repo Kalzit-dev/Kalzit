@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../components/Button";
 import { Field, Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { Menu, MenuItem } from "../components/Menu";
 import { useEllipsisTitle } from "../components/useEllipsisTitle";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { useI18n } from "../i18n/i18n";
+import { isMissing, loadFailure } from "../lib/loadFailure";
 import { showErrorToast } from "../lib/toasts";
 import { type DashboardEntry, MAX_PINS, orderPins, pinsQuery, search, setPinned } from "./homeApi";
 import { apiErrorText } from "./shellErrors";
@@ -75,12 +77,29 @@ export function PinnedSection({ orgId }: { orgId: string }) {
   }
   if (pins.data === undefined) {
     // The heading holds its place while the pins load (usually they are there already after a
-    // full page load, src/shell/primeShell.ts), so the area does not pop in.
-    return pins.isError ? null : (
-      <section className="shell__pins" aria-labelledby={headingId} aria-busy="true">
+    // full page load, src/shell/primeShell.ts), so the area does not pop in. Pins that could not
+    // be loaded say so: without them the person would look for what they pinned.
+    const failure = loadFailure(pins);
+    if (failure !== null && isMissing(failure.error)) {
+      return null;
+    }
+    return (
+      <section
+        className="shell__pins"
+        aria-labelledby={headingId}
+        aria-busy={failure === null || failure.error === null}
+      >
         <h2 id={headingId} className="shell__group-heading">
           {t("shell.pins.title")}
         </h2>
+        {failure === null ? null : (
+          <p className="shell__pins-full" role="alert">
+            {failure.error === null ? t("common.loading") : t("shell.pins.loadFailed")}{" "}
+            <Button variant="link" loading={failure.error === null} onClick={failure.retry}>
+              {t("common.retry")}
+            </Button>
+          </p>
+        )}
       </section>
     );
   }

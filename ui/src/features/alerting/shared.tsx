@@ -7,9 +7,16 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import {
+  type OrgPermissions,
+  useCurrentOrg,
+  useOrgLoadFailure,
+  useOrgPermissions,
+} from "../../org/useOrg";
 import {
   type AlertingStatus,
   type AlertState,
@@ -29,15 +36,9 @@ export interface AlertingContext {
   permissions: OrgPermissions;
   status: AlertingStatus | undefined;
   /** Why there is no status, for a page that cannot do without it; null while it loads. */
-  statusFailure: StatusFailure | null;
+  statusFailure: LoadFailure | null;
   canWrite: boolean;
   canContacts: boolean;
-}
-
-export interface StatusFailure {
-  /** Null while the status is asked again. */
-  error: unknown;
-  retry: () => void;
 }
 
 /** The organization, the person's alerting rights and the status every page reads. */
@@ -53,13 +54,7 @@ export function useAlerting(): AlertingContext {
     orgId,
     permissions,
     status: status.data,
-    // From the first failure until an answer arrives: the query is "pending" again whenever it is
-    // asked again (every 30 s, on "Try again", when another part of the page mounts), and a page
-    // that gave way to the wait each time would flash, or mount and unmount its parts without end.
-    statusFailure:
-      status.data === undefined && (status.isError || status.errorUpdateCount > 0)
-        ? { error: status.error, retry: () => void status.refetch() }
-        : null,
+    statusFailure: loadFailure(status),
     canWrite: permissions.has("alerts:write"),
     canContacts: permissions.has("alerts:contacts"),
   };
@@ -84,9 +79,16 @@ export function AlertingLoadFailed({
   );
 }
 
-/** In place of a page for someone without `alerts:read`: its reads are never sent. */
+/**
+ * In place of a page for someone without `alerts:read`: its reads are never sent. While the
+ * organization did not answer nobody knows the rights: then it says that, with "Try again".
+ */
 export function AlertingForbidden() {
   const { t } = useI18n();
+  const orgLoad = useOrgLoadFailure();
+  if (orgLoad.failed) {
+    return <OrgUnavailable onRetry={orgLoad.retry} />;
+  }
   return (
     <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
       {t("alerting.forbidden.text")}
