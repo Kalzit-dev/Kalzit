@@ -1,7 +1,7 @@
 //! What a time series counts and how (PERF-J1), against the fake of `fake`: the numbers are those
 //! of every issue's own times, whether Kalzit reads the issues or Jira counts them.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -248,7 +248,7 @@ async fn a_rate_limit_delays_the_series_and_changes_no_number() {
     assert!(codes(&frame).contains(&"jira.waited".to_string()));
 }
 
-/// Requests, bytes and time per time series:
+/// Requests, bytes and time per time series, at 100 ms a request:
 /// `cargo test --lib jira::series_tests::perf -- --ignored --nocapture`.
 #[tokio::test]
 #[ignore = "measurement: prints requests, bytes and times, asserts nothing about them"]
@@ -258,16 +258,20 @@ async fn perf_j1_series_requests_and_bytes() {
         for cloud in BOTH {
             let mut fake = Fake::new(cloud, berlin(), spread(issues, WEEK));
             fake.max_page = max_page;
+            fake.latency = Duration::from_millis(100);
+            let started = Instant::now();
             let outcome = match ask(&fake, json!({ "series": ["created", "resolved"] }), cut_week()).await {
                 Ok(frame) => codes(&frame).join(" "),
                 Err(e) => e.detail().reason.to_string(),
             };
+            let took = started.elapsed();
             let seen = fake.searches();
             println!(
-                "PERF-J1 | {} | {issues} issues, pages of {max_page}, 7 days | {} requests | {} bytes | {outcome}",
+                "PERF-J1 | {} | {issues} issues, pages of {max_page}, 7 days | {} requests | {} bytes | {} ms | {outcome}",
                 if cloud { "Cloud" } else { "Data Center" },
                 seen.len(),
                 seen.iter().map(|s| s.bytes).sum::<usize>(),
+                took.as_millis(),
             );
         }
     }

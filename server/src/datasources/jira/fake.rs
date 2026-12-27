@@ -6,6 +6,7 @@
 //! behind it: how far Cloud's approximate counts are off is not shown by these tests.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Bytes;
@@ -40,6 +41,8 @@ pub struct Fake {
     pub broken: Option<&'static str>,
     /// This many of the next requests that search or count are answered `429`.
     pub throttled: Arc<Mutex<usize>>,
+    /// What every request takes before it is answered.
+    pub latency: Duration,
     pub seen: Arc<Mutex<Vec<Seen>>>,
 }
 
@@ -53,6 +56,7 @@ impl Fake {
             count_refused: false,
             broken: None,
             throttled: Arc::default(),
+            latency: Duration::ZERO,
             seen: Arc::default(),
         }
     }
@@ -219,6 +223,7 @@ pub async fn serve(fake: Fake) -> String {
         let fake = fake.clone();
         async move {
             let body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+            tokio::time::sleep(fake.latency).await;
             fake.handle(uri.path(), &body)
         }
     });
