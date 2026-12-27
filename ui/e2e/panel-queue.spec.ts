@@ -67,7 +67,7 @@ test("panels of a slow source hold up neither other panels nor the page's own re
       await signInOwner(page);
       await page.goto(`/dashboards/${dashboardId}`, { timeout: STEP_MS });
       await expect(page.getByRole("article", { name: "Quick", exact: true })).toContainText(
-        "Hamburg",
+        "1 document.",
         { timeout: STEP_MS },
       );
       await expect(page.getByRole("article", { name: "Slow 0", exact: true })).toHaveAttribute(
@@ -88,7 +88,7 @@ test("panels of a slow source hold up neither other panels nor the page's own re
       slow.release();
       for (let i = 0; i < 8; i += 1) {
         await expect(page.getByRole("article", { name: `Slow ${i}`, exact: true })).toContainText(
-          "Hamburg",
+          "1 document.",
           { timeout: STEP_MS },
         );
       }
