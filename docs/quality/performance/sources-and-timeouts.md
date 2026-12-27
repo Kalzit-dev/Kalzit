@@ -22,7 +22,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | fixed (#811) |
 | PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | fixed (#811) |
 | PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | fixed in part (#812) |
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
 | PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
@@ -240,7 +240,10 @@ Checked and not a cause: see "Checked without findings" at the end.
   dependency graph exists already, `features/dashboards/dependencies.ts`), and leave the range out
   of the key for targets that do not use it (the server already knows which kinds bind the range;
   for Jira, a JQL without `$__timeFilter`/range macros).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `storedQueryVariables` still sends every dashboard variable (`model.ts:496`).
+- **Status:** fixed in part (#812): a change runs only the panels that depend on the variable
+  (`panelVariables.ts`, `usePacedPanel.ts`); all variables are still sent. Library panels, saved
+  analyses and panels on TigerGraph, a plugin source or a source the person cannot see still run
+  with every change. Not fixed: the time range stays in every key, also where a query does not use it.
 
 ## PERF-J2 Jira worklogs: one more request per issue, one issue after another
 

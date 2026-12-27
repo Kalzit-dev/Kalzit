@@ -214,7 +214,9 @@ move it up or down (the filter bar shows them in this order), and **Duplicate** 
 below it under a free name. Names use letters, digits and underscores. Queries use a variable as
 `$name` (MongoDB pipelines write `"${name}"`); it never changes the query's structure: SQL, Cypher
 and MongoDB get it as a parameter, PromQL, LogQL, InfluxQL and Lucene as escaped text. The
-variables appear as the filter bar in the toolbar. A multi-value variable is a list box where Ctrl
+variables appear as the filter bar in the toolbar. Changing a value runs the panels that use the
+variable and leaves the others as they are; library panels, saved analyses and panels on TigerGraph
+or plugin sources always run. A multi-value variable is a list box where Ctrl
 or Shift with a click, or Space, picks more. Panels and rows can repeat per selected value.
 
 ### Variables across result shapes
