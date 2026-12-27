@@ -80,7 +80,9 @@ impl TextLayout {
     /// `source` in lines of at most `w`; `plain` text keeps its own lines and spaces.
     pub fn new(fonts: &Fonts, source: &str, plain: bool, fill: &Fill, w: f32, words: &Words) -> Self {
         // Letters and their accents as one character each ("ä", not "a" and two dots).
-        let source: String = source.chars().take(MAX_PANEL_TEXT_CHARS).nfc().collect();
+        let mut chars = source.chars();
+        let source: String = chars.by_ref().take(MAX_PANEL_TEXT_CHARS).nfc().collect();
+        let cut = chars.as_str().lines().filter(|l| !l.trim().is_empty()).count();
         let mut flow = Flow { fonts, lines: Vec::new(), boxes: Vec::new(), open: Vec::new(), gap: 0.0, words };
         let face = Face { size: SIZE, weight: Weight::Regular, color: TEXT };
         if plain {
@@ -89,12 +91,10 @@ impl TextLayout {
             flow.blocks(&markdown::blocks(&source, fill), face, 0.0, w);
         }
         let Flow { mut lines, boxes, .. } = flow;
-        if lines.len() > MAX_TEXT_LINES {
-            let more = lines[MAX_TEXT_LINES..].iter().filter(|l| !l.pieces.is_empty()).count();
-            lines.truncate(MAX_TEXT_LINES);
-            if more > 0 {
-                lines.push(note(fonts, format!("{more} {}", words.more_text)));
-            }
+        let over = lines.iter().skip(MAX_TEXT_LINES).filter(|l| !l.pieces.is_empty()).count();
+        lines.truncate(MAX_TEXT_LINES);
+        if over + cut > 0 {
+            lines.push(note(fonts, format!("{} {}", over + cut, words.more_text)));
         }
         Self { lines, boxes }
     }
@@ -187,16 +187,8 @@ impl TextLayout {
 /// What the PDF leaves out, said in a line of its own.
 fn note(fonts: &Fonts, text: String) -> Line {
     let w = fonts.width(&text, NOTE_SIZE, Weight::Regular);
-    let piece = Piece {
-        x: 0.0,
-        w,
-        text,
-        size: NOTE_SIZE,
-        weight: Weight::Regular,
-        color: MUTED,
-        em: false,
-        code: false,
-    };
+    let piece =
+        Piece { x: 0.0, w, text, size: NOTE_SIZE, weight: Weight::Regular, color: MUTED, em: false, code: false };
     Line { gap: HEADING_GAP, height: LINE_H, pieces: vec![piece], ..Line::default() }
 }
 
@@ -450,8 +442,7 @@ impl Flow<'_> {
             .map(|(text, style)| {
                 let (size, weight) = set(face, style);
                 let w = self.fonts.width(&text, size, weight);
-                let piece =
-                    Piece { x, w, text, size, weight, color: face.color, em: style.em, code: style.code };
+                let piece = Piece { x, w, text, size, weight, color: face.color, em: style.em, code: style.code };
                 x += w;
                 piece
             })
@@ -552,7 +543,9 @@ mod tests {
     #[test]
     fn marks_are_drawn_not_printed() {
         assert_eq!(
-            lines("# Übersicht\nEin **fetter** und *schräger* Text mit `code` und [Größe](https://example.com).\n\n- eins\n- zwei"),
+            lines(
+                "# Übersicht\nEin **fetter** und *schräger* Text mit `code` und [Größe](https://example.com).\n\n- eins\n- zwei"
+            ),
             ["Übersicht", "Ein fetter und schräger Text mit code und Größe.", "•eins", "•zwei"]
         );
         assert_eq!(lines("3. a\n4. b"), ["1.a", "2.b"]);
@@ -589,7 +582,7 @@ mod tests {
         assert_eq!(l.split(0, 40.0), 1);
         assert_eq!(l.split(1, 400.0), 3);
         // Every line is drawn once, in order, whatever the room.
-        let source = (0..40).map(|i| format!("## T{i}\n{}\n- a\n- b\n", "Wort ".repeat(300))).collect::<String>();
+        let source = (0..80).map(|i| format!("## T{i}\n{}\n- a\n- b\n", "Wort ".repeat(40))).collect::<String>();
         let l = layout(&source, false);
         for room in [5.0, 60.0, 200.0, 400.0] {
             let mut at = 0;
@@ -603,5 +596,8 @@ mod tests {
         // What is left out is counted.
         assert_eq!(l.len(), MAX_TEXT_LINES + 1);
         assert!(l.text(l.len() - 1..l.len())[0].contains("weitere Textzeilen"));
+        // So is the end of a text too long to read whole.
+        let l = layout(&format!("{}\n\neins\nzwei", "x".repeat(MAX_PANEL_TEXT_CHARS)), true);
+        assert!(l.text(l.len() - 1..l.len())[0].starts_with("2 weitere Textzeilen"));
     }
 }

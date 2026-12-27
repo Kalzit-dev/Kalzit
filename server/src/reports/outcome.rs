@@ -153,6 +153,7 @@ mod tests {
             range: TimeRange { from: 0, to: 1 },
             zone: chrono_tz::UTC,
             variables: Default::default(),
+            constants: Default::default(),
             panels,
         }
     }

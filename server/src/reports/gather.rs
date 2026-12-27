@@ -16,6 +16,7 @@ use crate::analysis::steps::{self, Control, Input, NamedFrame};
 use crate::app::AppState;
 use crate::authz::OrgCtx;
 use crate::dashboards::model::{DashboardModel, Panel, VariableType};
+use crate::dashboards::variables::saved_value;
 use crate::error::{ApiError, ApiResult};
 use crate::routes::query::{
     AllRights, check_variables, expand_all, panel_uses, readable_model, resolve_variables, stored_items, without_all,
@@ -36,6 +37,8 @@ pub struct Gathered {
     pub zone: Tz,
     /// The variable values the queries ran with, for the cover.
     pub variables: BTreeMap<String, Value>,
+    /// The dashboard's constants, which nobody picks: not on the cover, but text panels name them.
+    pub constants: BTreeMap<String, Value>,
     pub panels: Vec<PanelOut>,
 }
 
@@ -125,7 +128,7 @@ pub fn variables(model: &DashboardModel, fixed: &BTreeMap<String, Value>) -> Api
         if v.kind == VariableType::Constant || merged.contains_key(&v.name) {
             continue;
         }
-        if let Some(value) = crate::dashboards::variables::saved_value(v) {
+        if let Some(value) = saved_value(v) {
             let mut tried = merged.clone();
             tried.insert(v.name.clone(), value);
             if resolve_variables(model, &without_all(model, &tried)).is_ok() {
@@ -183,7 +186,9 @@ pub async fn gather(state: &AppState, ctx: &OrgCtx, spec: &Spec<'_>, now: i64, b
             outs.push(out);
         }
     }
-    Ok(Gathered { dashboard_title: model.title.clone(), range, zone: spec.zone, variables, panels: outs })
+    let constants = model.variables.iter().filter(|v| v.kind == VariableType::Constant);
+    let constants = constants.filter_map(|v| Some((v.name.clone(), saved_value(v)?))).collect();
+    Ok(Gathered { dashboard_title: model.title.clone(), range, zone: spec.zone, variables, constants, panels: outs })
 }
 
 #[expect(clippy::too_many_arguments, reason = "the parts of one panel's run, passed through")]

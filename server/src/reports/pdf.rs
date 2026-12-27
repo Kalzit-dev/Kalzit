@@ -1423,7 +1423,8 @@ pub fn render_until(
     let content_w = PAGE_W - 2.0 * MARGIN;
     let body_w = content_w - 2.0 * CARD_PAD;
     let bodies: Vec<Body<'_>> = g.panels.iter().map(|p| body(p, g.zone, w)).collect();
-    let fill = TextFill::new(g.variables.iter().map(|(name, v)| (name.clone(), variable_text(v, w))).collect());
+    let named = g.constants.iter().chain(&g.variables).map(|(name, v)| (name.clone(), variable_text(v, w)));
+    let fill = TextFill::new(named.collect());
     let mut texts: Vec<Option<TextLayout>> = Vec::with_capacity(bodies.len());
     for (panel, b) in g.panels.iter().zip(&bodies) {
         if let Some(e) = late() {
@@ -2638,6 +2639,7 @@ mod tests {
             range: TimeRange { from: T0, to: T0 + 48 * HOUR },
             zone: chrono_tz::Europe::Berlin,
             variables: [("region".to_string(), json!("nord"))].into(),
+            constants: Default::default(),
             panels,
         }
     }
