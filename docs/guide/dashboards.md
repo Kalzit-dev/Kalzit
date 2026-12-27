@@ -37,8 +37,10 @@ mode**, **TV mode** or **Full screen**.
 **More** holds Settings..., History, **Dashboard info** (folder, version, last saved, tags, number
 of panels, time zone), **Pin to sidebar**, Access..., Team and visibility, Save as..., Create
 report... (and the dashboard's reports once there are some) and Delete...; what you see depends on
-your rights. On a phone the toolbar takes two rows and More also holds Edit and the entries of
-View.
+your rights. On a phone the toolbar is one row: the time range, **Filter** with the number of
+variables, which opens them from below, Refresh and More. More then also holds Edit, Share, the
+favorite, **Refresh automatically**, the steps of the time range, the dashboard's links and the
+entries of View.
 
 A panel's actions sit in a menu button in its title bar and appear when you point at the panel or
 reach it with the keyboard: its links, view alone, **Annotate**, **Inspect**, export, **Save
