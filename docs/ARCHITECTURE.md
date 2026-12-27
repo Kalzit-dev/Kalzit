@@ -431,9 +431,15 @@ contract:
   and a run from before a change of rights or source is not joined. Only `CacheMode::Use` joins:
   "Refresh", alert rules, reports, exports, live feeds and annotations always ask the source, and
   graph streams do too. All callers hold the run: it goes on while one of them waits and is
-  cancelled with the last. Only whole answers and "took too long" are handed on; after any other
-  error, or an answer cut at the response size, those who joined run the query themselves. Who
-  joined pays for the answer from their own response budget, like a hit.
+  cancelled with the last. The run waits for its slot without a limit of its own; each caller
+  gives up after their own wait, and the others keep the place in the queue. The outcome of a run
+  that was alone in its request is handed on whatever it is; one that shared its request's memory
+  with other queries, or met a full server, hands on only whole answers and "took too long".
+  After any other end one of those who joined runs the query next, in the slot of the run before,
+  and the others join that. All of it together takes a caller at most one wait and one time limit
+  after a first run that did not count. A panic hands on nothing: everyone runs the query
+  themselves. Who joined pays for the answer from their own response budget, like a hit. For
+  plugin kinds the key also holds the reference id, which a plugin is told.
 - **Rights in the key.** The key is a SHA-256 over the caller (organization, user, role, sorted
   permissions, scope) and the query (source id and `updated_at`, kind and shapes, canonical query
   and steps, cursor, rounded range, interval, data points, variables and identifier variables, row

@@ -133,8 +133,8 @@ translates those, and the English `message` is only the fallback. See [Reasons](
   `cacheTtlSecs` (1 to 86,400, default 60): the [query cache](#query-cache) of this source. The
   default of `cacheEnabled` depends on the kind and is in the kind list: on for `postgres`,
   `mysql`, `sqlite`, `mssql`, `oracle`, `bigquery`, `snowflake`, `databricks` (each run costs money
-  there), `elasticsearch`, `neo4j`, `memgraph`, `tigergraph`, `arangodb`, `gremlin` and `couchbase`;
-  off for
+  there), `elasticsearch`, `neo4j`, `memgraph`, `tigergraph`, `arangodb`, `gremlin`, `couchbase`
+  and `jira`; off for
   `prometheus`, `mongodb`, `file`, `http_json`, `zabbix` and plugin kinds, whose values are often live.
 
 Fields per kind (common fields omitted):
@@ -2966,8 +2966,11 @@ schema never use it. AI calls that run queries use it with their AI data rules i
   running waits for that run's answer instead of asking the source again (two panels with the same
   query, two tabs), also when the source or the server keeps no answers. "Equal" is everything the
   key holds; without the cache the time range is compared as asked. `refresh` always starts its own
-  run. Someone who leaves does not stop the run for the others. An error other than
-  `query_timeout` is not passed on: those who waited run the query themselves.
+  run. Someone who leaves does not stop the run for the others. Those who waited get its error
+  too, unless it may come from what else its request held in memory: then one of them runs the
+  query again in the same slot. Usage counts every such query, like a hit, with the time its
+  caller waited; the metric `kalzit_query_duration_seconds` counts the run once. For plugin kinds
+  `refId` is part of what must be equal, here and in the key.
 - **Hits cost like answers.** A hit waits for a query slot like any query and counts against the
   request's response memory (`datasources.max_response_bytes`) and the server's
   (`datasources.max_inflight_bytes`) with what it held when it was read from its source, at

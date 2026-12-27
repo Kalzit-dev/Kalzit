@@ -209,6 +209,10 @@ pub struct Query<'a> {
     pub variables: &'a BTreeMap<String, Value>,
     pub identifiers: Option<&'a BTreeSet<String>>,
     pub max_rows: usize,
+    /// The query's reference id, for plugin kinds only: a plugin is told it and may use it in its
+    /// answer. Kalzit's own kinds never do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ref_id: Option<&'a str>,
 }
 
 pub type Key = [u8; 32];
@@ -220,10 +224,16 @@ pub fn key(caller: &Caller<'_>, query: &Query<'_>) -> Key {
 }
 
 /// The key of a query in flight (`flight`): the answer's `key`, the generations it starts under,
-/// whose query slots it takes (`with_slot_owner`; none: the caller's own) and how long its answer
-/// is kept (none: not at all).
-pub fn flight_key(key: &Key, stamp: Stamp, slots: Option<&str>, ttl_ms: Option<i64>) -> Key {
-    let text = serde_json::to_vec(&(key, stamp, slots, ttl_ms)).expect("flight keys are plain JSON");
+/// whose query slots it takes (`with_slot_owner`; none: the caller's own), how long its answer is
+/// kept (none: not at all) and its limits (milliseconds, bytes of its request).
+pub fn flight_key(
+    key: &Key,
+    stamp: Stamp,
+    slots: Option<&str>,
+    ttl_ms: Option<i64>,
+    limits: (u64, usize),
+) -> Key {
+    let text = serde_json::to_vec(&(key, stamp, slots, ttl_ms, limits)).expect("flight keys are plain JSON");
     Sha256::digest(&text).into()
 }
 
@@ -756,6 +766,7 @@ mod tests {
             variables: vars,
             identifiers: None,
             max_rows: 100,
+            ref_id: None,
         }
     }
 

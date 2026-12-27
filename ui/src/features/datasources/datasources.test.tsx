@@ -1165,6 +1165,44 @@ describe("adding a data source", () => {
     }
   });
 
+  it.each([
+    [false, {}],
+    [true, { cacheEnabled: false }],
+  ])("keeps the cache switch of a new source only when it was changed (%s)", async (change, kept) => {
+    const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
+    sqlite?.settings.push({
+      name: "cacheEnabled",
+      labelKey: "datasources.settings.cacheEnabled",
+      type: "bool",
+      required: false,
+      secret: false,
+      target: false,
+      default: true,
+    });
+    try {
+      const { server, user } = open("/data-sources/new?kind=sqlite");
+      await fill(user, await screen.findByRole("textbox", { name: "Name" }), "Shop");
+      await fill(user, screen.getByRole("textbox", { name: "Absolute path of the file" }), "/data/a.db");
+      if (change) {
+        await openSection(user, "Cache");
+        await user.click(screen.getByRole("checkbox", { name: "Cache answers on the server" }));
+      }
+      await user.click(screen.getByRole("button", { name: "Add data source" }));
+      await waitFor(() =>
+        expect(lastCall(server, "POST", "/datasources")?.body).toMatchObject({
+          kind: "sqlite",
+          settings: { path: "/data/a.db" },
+        }),
+      );
+      const { settings } = lastCall(server, "POST", "/datasources")?.body as {
+        settings: Record<string, unknown>;
+      };
+      expect("cacheEnabled" in settings ? { cacheEnabled: settings.cacheEnabled } : {}).toEqual(kept);
+    } finally {
+      sqlite?.settings.pop();
+    }
+  });
+
   it("shows a setting this UI does not know under Behavior, summed up when changed", async () => {
     const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
     sqlite?.settings.push({
@@ -1637,6 +1675,37 @@ describe("the data source page", () => {
     expect(name).toHaveProperty("value", "Sales DB (copy)");
     expect(screen.getByRole("textbox", { name: "Host" })).toHaveProperty("value", "db.internal");
     expect(screen.getByLabelText("Password (optional)")).toHaveProperty("value", "");
+  });
+
+  it("keeps a setting a source is copied with, also one that is the default", async () => {
+    const postgres = FAKE_KINDS.find((kind) => kind.kind === "postgres");
+    const added = ["copied", "untouched"].map((name) => ({
+      name,
+      labelKey: "datasources.settings.maxRows",
+      type: "number" as const,
+      required: false,
+      secret: false,
+      target: false,
+      default: 500,
+    }));
+    postgres?.settings.push(...added);
+    try {
+      const { server, user } = open(`/data-sources/${PG_ID}`);
+      const source = server.datasources.datasources.find((item) => item.id === PG_ID);
+      if (source) source.settings.copied = 500;
+      await user.click(await screen.findByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+      await fill(user, await screen.findByLabelText("Password (optional)"), "s3cret");
+      await user.click(screen.getByRole("button", { name: "Add data source" }));
+      await waitFor(() => expect(lastCall(server, "POST", "/datasources")).toBeTruthy());
+      const { settings } = lastCall(server, "POST", "/datasources")?.body as {
+        settings: Record<string, unknown>;
+      };
+      expect(settings).toMatchObject({ host: "db.internal", copied: 500 });
+      expect(settings).not.toHaveProperty("untouched");
+    } finally {
+      postgres?.settings.splice(-added.length);
+    }
   });
 
   it("asks before leaving with unsaved changes and stays when asked to", async () => {

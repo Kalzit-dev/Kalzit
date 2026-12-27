@@ -39,6 +39,8 @@ Jede Datenquelle hat in ihren Einstellungen einen Abschnitt **Cache**:
   Snowflake, Databricks), Elasticsearch und OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB,
   Gremlin-Quellen, Couchbase und Jira; standardmäßig aus für alle anderen, etwa Prometheus,
   MongoDB, Dateien, andere HTTP-APIs, Trace-Quellen und Plugins, deren Werte oft live sind.
+  Jira-Datenquellen, die vor Version 0.9.0 angelegt wurden, behalten ihre Einstellung, meist aus:
+  Schalte den Cache hier ein.
 - **Antworten behalten für (Sekunden)**: standardmäßig 60, bis zu einem Tag. Nimm ein paar Sekunden
   für Daten, die sich oft ändern, Minuten für aufwendige Auswertungen über Daten, die sich langsam
   ändern. Schalte den Cache für Werte aus, die immer aktuell sein müssen.
