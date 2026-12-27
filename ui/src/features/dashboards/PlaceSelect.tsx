@@ -89,35 +89,36 @@ export function PlaceSelect({
   }
 
   return (
-    <Select
-      className="dashboards-place"
-      aria-label={t("dashboards.place.label")}
-      value={view ?? (folderId === undefined ? "all" : `${FOLDER}${folderId}`)}
-      onChange={choose}
-    >
-      <optgroup label={t("dashboards.place.views")}>
-        <option value="all" data-detail={counts?.total}>
-          {t("dashboards.folders.all")}
-        </option>
-        <option value="starred" data-detail={counts?.starred}>
-          {t("dashboards.views.starred")}
-        </option>
-        <option value="recent">{t("dashboards.views.recent")}</option>
-      </optgroup>
-      {entries.length === 0 ? null : (
-        <optgroup label={t("dashboards.folders.label")}>
-          {entries.map((entry) => (
-            <option key={entry.id} value={`${FOLDER}${entry.id}`} data-detail={entry.detail}>
-              {entry.label}
-            </option>
-          ))}
+    <div className="dashboards-place">
+      <Select
+        aria-label={t("dashboards.place.label")}
+        value={view ?? (folderId === undefined ? "all" : `${FOLDER}${folderId}`)}
+        onChange={choose}
+      >
+        <optgroup label={t("dashboards.place.views")}>
+          <option value="all" data-detail={counts?.total}>
+            {t("dashboards.folders.all")}
+          </option>
+          <option value="starred" data-detail={counts?.starred}>
+            {t("dashboards.views.starred")}
+          </option>
+          <option value="recent">{t("dashboards.views.recent")}</option>
         </optgroup>
-      )}
-      <optgroup label={t("dashboards.more.label")}>
-        <option value={`${PAGE}playlists`}>{t("playlists.title")}</option>
-        <option value={`${PAGE}library`}>{t("libraryPanels.title")}</option>
-        {mayOpenTrash ? <option value={`${PAGE}trash`}>{t("dashboards.trash.link")}</option> : null}
-      </optgroup>
-    </Select>
+        {entries.length === 0 ? null : (
+          <optgroup label={t("dashboards.folders.label")}>
+            {entries.map((entry) => (
+              <option key={entry.id} value={`${FOLDER}${entry.id}`} data-detail={entry.detail}>
+                {entry.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <optgroup label={t("dashboards.more.label")}>
+          <option value={`${PAGE}playlists`}>{t("playlists.title")}</option>
+          <option value={`${PAGE}library`}>{t("libraryPanels.title")}</option>
+          {mayOpenTrash ? <option value={`${PAGE}trash`}>{t("dashboards.trash.link")}</option> : null}
+        </optgroup>
+      </Select>
+    </div>
   );
 }

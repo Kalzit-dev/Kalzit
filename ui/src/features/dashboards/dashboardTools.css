@@ -209,7 +209,7 @@
 
   .dashboard--idle .dashboard__bar:not(:focus-within),
   .dashboard--idle .variables:not(:focus-within),
-  .dashboard--idle .filter-sheet-button:not(:focus-visible) {
+  .dashboard--idle .dash-toolbar__filter:not(:focus-within) {
     visibility: hidden;
   }
 
