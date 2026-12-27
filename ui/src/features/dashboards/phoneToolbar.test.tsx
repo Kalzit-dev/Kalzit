@@ -164,6 +164,8 @@ describe("the dashboard toolbar on a phone", () => {
     expect(save.disabled).toBe(false);
     // Discard asks first, as "Finish editing" does.
     await user.click(within(bar).getByRole("button", { name: "Discard" }));
-    expect(await screen.findByRole("dialog", { name: "Finish editing with unsaved changes?" })).toBeTruthy();
+    expect(
+      await screen.findByRole("dialog", { name: "Finish editing with unsaved changes?" }),
+    ).toBeTruthy();
   });
 });
