@@ -179,7 +179,7 @@ Checked and not a cause: see "Checked without findings" at the end.
   raise the total to the server's per-person limit (8). Unit test: six slow and six fast tasks
   on two sources, the fast ones finish first.
 - **Status:** fixed (#811): panels on screen first, then the source with the fewest running
-  queries; one source never takes the last place once several are at work. Five at once over
+  queries; one source never takes the last place while another one waits. Five at once over
   HTTP/1.1, so one connection stays free for a save, and eight over HTTP/2. The price: over
   HTTP/1.1 panels that are all equally slow finish later (24 panels of 1 s in 5.1 s instead of
   4.0 s). The public page of a shared dashboard has its own queries and no queue.
@@ -201,8 +201,9 @@ Checked and not a cause: see "Checked without findings" at the end.
   last run still running" in its status; optionally warn in the refresh menu when the interval
   is shorter than the dashboard's slowest last run.
 - **Status:** fixed (#811): an automatic refresh leaves out a panel whose queries still run, and the
-  panel's header says from when its data is (`usePacedPanel.ts`). The warning in the refresh menu
-  is not built. The public page of a shared dashboard still runs again at every refresh.
+  panel's header says from when its data is (`usePacedPanel.ts`). A request that
+  hears nothing for the longest an answer may take (`answerWithinSecs` of the dashboard) is given
+  up. The warning in the refresh menu is not built. The public page of a shared dashboard still runs again at every refresh.
 
 ## PERF-C1 HTTP API sources start without the query cache; equal queries in flight are not joined
 

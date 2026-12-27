@@ -1021,8 +1021,12 @@ function DashboardView({
   // The range as asked, apart from the moment it was resolved at: a panel whose queries still run
   // leaves an automatic refresh out, but never another range (usePacedPanel).
   const asked: AskedRange = useMemo(
-    () => ({ range: JSON.stringify([textRange, model.nowDelay, timeSettings]), at: now }),
-    [textRange, model.nowDelay, timeSettings, now],
+    () => ({
+      range: JSON.stringify([textRange, model.nowDelay, timeSettings]),
+      at: now,
+      every: refresh,
+    }),
+    [textRange, model.nowDelay, timeSettings, now, refresh],
   );
   const tick = () => setClock((c) => ({ now: Date.now(), run: c.run + 1, manual: c.manual + 1 }));
   // The refresh icon turns while the run the person asked for (button or shortcut) is loading;
@@ -2022,6 +2026,7 @@ function DashboardView({
       run: clock.run,
       manual: clock.manual,
       asked,
+      answerWithinMs: dashboard.answerWithinMs,
       live: liveOptions,
     }),
     [
@@ -2034,6 +2039,7 @@ function DashboardView({
       clock.run,
       clock.manual,
       asked,
+      dashboard.answerWithinMs,
       liveOptions,
     ],
   );
@@ -2198,6 +2204,7 @@ function DashboardView({
               : resolvePanel(saved, dashboard.libraryPanels, dashboard.analyses);
           })()}
           savedVariables={dashboard.model.variables}
+          answerWithinMs={dashboard.answerWithinMs}
           crumbs={editorTrail}
           onSnapshot={(state) => {
             snapshot.current = state;
@@ -2724,6 +2731,7 @@ function DashboardView({
                       run: clock.run,
                       manual: clock.manual,
                       asked,
+                      answerWithinMs: dashboard.answerWithinMs,
                       live: liveOptions,
                     }}
                     view={{ ...viewActions, values: editorValues(alone, rows, sent) }}

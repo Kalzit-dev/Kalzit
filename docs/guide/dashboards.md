@@ -257,6 +257,9 @@ The time range button opens the picker.
   run when the next automatic refresh comes is left out of it: the queries finish, the panel's
   header says from when its data is ("As of 09:41"), and the next refresh runs them again. Another
   time range or variable value and **Refresh** itself replace running queries at once.
+- Panels load a few at a time, those on screen and those of quick data sources first: five at once
+  over HTTP/1.1, so saving does not wait behind them, and eight over HTTPS with HTTP/2 (see
+  [HTTPS](https.md)). A dashboard of many slow panels loads faster over HTTP/2.
 - **Share** > **Copy link with time range** copies a link that opens the dashboard with the range.
 
 Keyboard shortcuts (not in text fields): `t` then Left or Right moves the range, `t` then `z`

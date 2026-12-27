@@ -29,7 +29,7 @@ function sqlPanel(id: string, title: string, datasourceId = PG_ID, y = 0): Panel
   };
 }
 
-function setup(panels: PanelModel[] = [sqlPanel("p1", "Orders")]) {
+function setup(panels: PanelModel[] = [sqlPanel("p1", "Orders")], refreshSeconds = INTERVAL_S) {
   const server = installFakeServer({
     signedIn: true,
     user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role: "viewer" }] },
@@ -37,7 +37,7 @@ function setup(panels: PanelModel[] = [sqlPanel("p1", "Orders")]) {
   const fake = server.areas.dashboards;
   addDashboard(fake, "d-main", {
     ...emptyModel("Main"),
-    refreshSeconds: INTERVAL_S,
+    refreshSeconds,
     variables: [{ name: "region", type: "custom", options: ["eu", "us"] }],
     panels,
   });
@@ -45,8 +45,8 @@ function setup(panels: PanelModel[] = [sqlPanel("p1", "Orders")]) {
 }
 
 /** The next automatic refresh comes, and what it starts is sent. */
-async function refreshes() {
-  await act(() => vi.advanceTimersByTimeAsync(INTERVAL_S * 1000));
+async function refreshes(seconds = INTERVAL_S) {
+  await act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
 }
 
 beforeEach(() => {
@@ -89,7 +89,7 @@ describe("an automatic refresh while a panel's queries still run", () => {
     await refreshes();
     const note = await within(panel).findByText(/^As of \d/);
     expect(note.getAttribute("title")).toMatch(
-      /^The panel’s queries were still running at the last automatic refresh, so it was left out\. The data is as of \d/,
+      /^The panel’s queries were still running at the last automatic refresh, so it was left out\.$/,
     );
     act(() => fake.release());
     await waitFor(() => expect(panel.getAttribute("aria-busy")).toBe("false"));
@@ -140,6 +140,57 @@ describe("an automatic refresh while a panel's queries still run", () => {
     await refreshes();
     await waitFor(() => expect(asked("p-fast")).toBe(2));
     expect(asked("p-slow")).toBe(1);
+  });
+});
+
+describe("a request that never answers", () => {
+  /** The server says 70 s (`answerWithinSecs` of the fake), refreshes come every 60 s. */
+  it("is given up after the server's limit, says so, and the next refresh runs again", async () => {
+    const { fake } = setup();
+    fake.holdPanelQueries = true;
+    await waitFor(() => expect(fake.panelQueries).toHaveLength(1));
+    const panel = screen.getByRole("article", { name: "Orders" });
+    await refreshes();
+    expect(fake.panelQueries).toHaveLength(1);
+    expect(panel.getAttribute("aria-busy")).toBe("true");
+    await act(() => vi.advanceTimersByTimeAsync(11_000));
+    await waitFor(() => expect(panel.getAttribute("aria-busy")).toBe("false"));
+    expect(within(panel).getByText(/^The query took too long/)).toBeTruthy();
+    // It is not asked again by itself, only by the next refresh.
+    expect(fake.panelQueries).toHaveLength(1);
+    await refreshes();
+    await waitFor(() => expect(fake.panelQueries).toHaveLength(2));
+    act(() => fake.release());
+    expect(await within(panel).findByRole("table")).toBeTruthy();
+  });
+
+  it("gives its place back, also when such requests hold every place", async () => {
+    const lost = Array.from({ length: 5 }, (_, i) =>
+      sqlPanel(`p-lost${i}`, `Lost ${i}`, "ds-lost", i * 8),
+    );
+    const { fake } = setup([...lost, sqlPanel("p-last", "Last", "ds-lost", 40)]);
+    fake.holdPanelQueries = true;
+    const asked = () => fake.panelQueries.map((q) => q.panelId);
+    await waitFor(() => expect(asked()).toHaveLength(5));
+    expect(asked()).not.toContain("p-last");
+    await act(() => vi.advanceTimersByTimeAsync(71_000));
+    await waitFor(() => expect(asked()).toContain("p-last"));
+    act(() => fake.releasePanel("p-last"));
+    const last = screen.getByRole("article", { name: "Last" });
+    expect(await within(last).findByRole("table")).toBeTruthy();
+  });
+});
+
+describe("a refresh every few seconds", () => {
+  it("says from when the data is with its seconds", async () => {
+    const { fake } = setup([sqlPanel("p1", "Orders")], 10);
+    const panel = await screen.findByRole("article", { name: "Orders" });
+    await within(panel).findByRole("table");
+    fake.holdPanelQueries = true;
+    await refreshes(10);
+    await waitFor(() => expect(fake.panelQueries).toHaveLength(2));
+    await refreshes(10);
+    expect(await within(panel).findByText(/^As of \d{1,2}:\d{2}:\d{2}/)).toBeTruthy();
   });
 });
 

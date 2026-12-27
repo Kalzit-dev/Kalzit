@@ -272,10 +272,13 @@ describe("problemsText", () => {
 describe("resultTime", () => {
   const now = Date.UTC(2026, 11, 3, 12, 0);
   it("is hours and minutes today, with the day otherwise", () => {
-    const today = resultTime(dateLocaleFor("de", "de"), now - 60_000, now);
+    const today = resultTime(dateLocaleFor("de", "de"), now - 60_000, { now });
     expect(today).toMatch(/^\d{2}:\d{2}$/);
-    expect(resultTime(dateLocaleFor("de", "de"), now - 3 * 86_400_000, now)).not.toMatch(
+    expect(resultTime(dateLocaleFor("de", "de"), now - 3 * 86_400_000, { now })).not.toMatch(
       /^\d{2}:\d{2}$/,
+    );
+    expect(resultTime(dateLocaleFor("de", "de"), now - 1000, { now, seconds: true })).toMatch(
+      /^\d{2}:\d{2}:\d{2}$/,
     );
   });
 });

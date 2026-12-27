@@ -806,7 +806,8 @@ export function PanelCard({
   const behind =
     skipped && marker === null && hold === null && query.live === undefined && !noData
       ? lastGood !== null && lastGood.key === sameQueries
-        ? resultTime(dateLocale, lastGood.asOf)
+        ? // Refreshed within the minute, hours and minutes would not tell how old the data is.
+          resultTime(dateLocale, lastGood.asOf, { seconds: (asked.asked?.every ?? 0) < 60 })
         : null
       : null;
   // Every action of the panel, in one menu with fixed groups (board Panels, frame 4): its links,
@@ -1048,11 +1049,11 @@ export function PanelCard({
       {behind === null ? null : (
         <span
           className="panel-card__note"
-          title={t("dashboards.panel.refreshSkipped", { time: behind })}
+          title={t("dashboards.panel.refreshSkipped")}
         >
           {t("dashboards.panelError.since", { time: behind })}
           <span className="visually-hidden">
-            : {t("dashboards.panel.refreshSkipped", { time: behind })}
+            . {t("dashboards.panel.refreshSkipped")}
           </span>
         </span>
       )}

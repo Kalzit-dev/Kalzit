@@ -12,13 +12,6 @@ import {
   usePanelResults,
 } from "./usePanelResults";
 
-/**
- * How long a run may take before an automatic refresh replaces it after all: the longest a query
- * may be allowed on the server (`datasources.query_timeout_secs`), so only an answer that can no
- * longer come is given up.
- */
-export const RUN_LOST_AFTER_MS = 3_600_000;
-
 /** What a panel runs, apart from what an automatic refresh moves (the run, its moment). */
 export function questionOf(
   input: PanelQueryInput,
@@ -68,9 +61,10 @@ export interface PacedPanel {
  * all values of then.
  *
  * An automatic refresh that comes while the panel's queries still run (or wait their turn) is left
- * out: replacing them would start a slow query over and over, and it might never answer. The next
- * refresh after the answer runs again. Anything else a person changes (range, a variable the panel uses, the panel, the Refresh button) replaces the
- * running queries at once.
+ * out: replacing them would start a slow query over and over, and it might never answer. A run
+ * whose answer can no longer come ends by itself (`answerWithinMs`). The next refresh after the
+ * answer runs again. Anything else a person changes (range, a variable the panel uses, the panel,
+ * the Refresh button) replaces the running queries at once.
  */
 export function usePacedPanel(input: PanelQueryInput, onScreen?: () => boolean): PacedPanel {
   const kindOf = useSourceKinds(input.orgId);
@@ -98,8 +92,7 @@ export function usePacedPanel(input: PanelQueryInput, onScreen?: () => boolean):
   if (!same) {
     setPace(current());
   } else if (held && latest.run !== run) {
-    const lost = (asked?.at ?? 0) - (pace.asked?.at ?? 0) > RUN_LOST_AFTER_MS;
-    setPace(results.isFetching && !lost ? { ...pace, latest: { run, range } } : current());
+    setPace(results.isFetching ? { ...pace, latest: { run, range } } : current());
   }
   return { query, results, skipped: held };
 }

@@ -145,6 +145,8 @@ export interface Dashboard extends DashboardSummary {
    * `dashboards:public` (owner decision D1). Only the single dashboard answer says so.
    */
   publicLinksBlockSave: boolean;
+  /** The longest a panel's answer may take (`PanelQueryInput.answerWithinMs`). */
+  answerWithinMs?: number | undefined;
 }
 
 function parseLinkedAnalyses(value: unknown): Record<string, LinkedAnalysis> {
@@ -336,6 +338,9 @@ function parseDashboard(value: unknown): Dashboard {
     libraryPanels: parseLinkedPanels(value.libraryPanels),
     analyses: parseLinkedAnalyses(value.analyses),
     publicLinksBlockSave: value.publicLinksBlockSave === true,
+    ...(typeof value.answerWithinSecs === "number"
+      ? { answerWithinMs: value.answerWithinSecs * 1000 }
+      : {}),
   };
 }
 
@@ -707,9 +712,14 @@ export async function runPanelQuery(
   panelId: string,
   body: PanelQueryRequest,
   signal?: AbortSignal,
+  silentMs?: number,
 ): Promise<QueryResponse> {
   const path = orgPath(orgId, "dashboards", dashboardId, "panels", panelId, "query");
-  return expectShape(await send("POST", path, body, signal), isQueryResponse, "panel query");
+  return expectShape(
+    await send("POST", path, body, signal, silentMs),
+    isQueryResponse,
+    "panel query",
+  );
 }
 
 /**

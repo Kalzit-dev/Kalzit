@@ -224,6 +224,8 @@ function detail(d: StoredDashboard, areas?: FakeAreaStates) {
     createdBy: d.createdBy,
     libraryPanels,
     analyses,
+    // As the server with its default time limit of 30 s for a query.
+    answerWithinSecs: 70,
   };
 }
 

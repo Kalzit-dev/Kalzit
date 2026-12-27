@@ -589,7 +589,7 @@
   "dashboards.variables.helper.exprHint": "Jede Zeile des Ergebnisses wird ein Wert: Reihe, Wert und Zeit. Mit einer Regex nimmst du einen Teil heraus.",
   "dashboards.variables.helper.behind": "Abfrage dahinter (schreibgeschützt)",
   "dashboards.variables.helper.hint": "Gelesen im Zeitraum des Dashboards. Beim Import werden die Schreibweisen anderer Werkzeuge in diese Felder übersetzt.",
-  "dashboards.panel.refreshSkipped": "Die Abfragen dieses Panels liefen bei der letzten automatischen Aktualisierung noch, deshalb wurde sie ausgelassen. Stand der Daten: {time}.",
+  "dashboards.panel.refreshSkipped": "Die Abfragen dieses Panels liefen bei der letzten automatischen Aktualisierung noch, deshalb wurde sie ausgelassen.",
   "dashboards.panelError.title": "Die Abfrage ist fehlgeschlagen",
   "dashboards.panelError.refreshFailed": "Die letzte Aktualisierung ist fehlgeschlagen. Das Panel zeigt das Ergebnis von {time}.",
   "dashboards.panelError.since": "Stand {time}",

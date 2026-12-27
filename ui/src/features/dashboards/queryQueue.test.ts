@@ -45,18 +45,24 @@ describe("the queue of panel queries", () => {
     expect(started.filter((name) => name.startsWith("fast"))).toHaveLength(4);
   });
 
-  it("keeps a place free from a slow source while others are about", async () => {
-    const { started, add, end } = played(5);
+  it("keeps a place for panels of another source while they wait, also off screen", async () => {
+    const { started, add } = played(5);
     for (let i = 0; i < 8; i += 1) void add(`slow${i}`, from("slow"));
-    void add("fast", from("fast"));
+    void add("below", { ...from("fast"), onScreen: () => false });
     await settled();
-    await end("fast");
-    // Four of the five places, though more of the slow ones wait and a place is free.
-    expect(started.filter((name) => name.startsWith("slow"))).toHaveLength(4);
-    // The fast source's next refresh finds it.
-    void add("fast again", from("fast"));
+    expect(started).toEqual(["slow0", "slow1", "slow2", "slow3", "below"]);
+  });
+
+  it.each([5, 9])("frees that place once the others are done (%i slow ones)", async (count) => {
+    const { started, limiter, add, end } = played(5);
+    for (let i = 0; i < count; i += 1) void add(`slow${i}`, from("slow"));
+    void add("fast0", from("fast"));
+    void add("fast1", from("fast"));
     await settled();
-    expect(started.at(-1)).toBe("fast again");
+    await end("fast0", "fast1");
+    // Nothing of the fast source waits: all five places work for the slow one.
+    expect(started.filter((name) => name.startsWith("slow"))).toHaveLength(5);
+    expect(limiter.stats()).toEqual({ active: 5, waiting: count - 5 });
   });
 
   it("gives a source every place when no other source asks", async () => {

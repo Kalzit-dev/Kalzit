@@ -344,15 +344,20 @@ function reasonOf(body: unknown): string | undefined {
 
 /**
  * The time of a panel's last result as its header says it ("As of 09:41"): hours and minutes, with
- * the day when it is not today.
+ * the day when it is not today, and seconds on request.
  */
-export function resultTime(dateLocale: DateLocale, at: number, now: number = Date.now()): string {
+export function resultTime(
+  dateLocale: DateLocale,
+  at: number,
+  { now = Date.now(), seconds = false }: { now?: number; seconds?: boolean } = {},
+): string {
   const time = new Date(at);
   const today = new Date(now).toDateString() === time.toDateString();
   return dateTimeFormat(dateLocale, {
     ...(today ? {} : { day: "numeric", month: "short" }),
     hour: "2-digit",
     minute: "2-digit",
+    ...(seconds ? { second: "2-digit" } : {}),
   }).format(time);
 }
 
