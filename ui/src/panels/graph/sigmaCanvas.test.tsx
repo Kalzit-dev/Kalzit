@@ -637,6 +637,27 @@ describe("one drawing for changes that come together", () => {
     }
   });
 
+  it("draws a new graph once, its labels checked for room from that first drawing on", async () => {
+    const { base, canvas } = drawnCanvas();
+    canvas.unmount();
+    const draw = vi.spyOn(SigmaClass.prototype as unknown as { render: () => unknown }, "render");
+    const frame = vi.fn();
+    const again = render(<SigmaCanvas {...base} onFrame={frame} />);
+    try {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(draw).toHaveBeenCalledTimes(1);
+      const renderer = draw.mock.contexts[0] as { labelRenderer: object };
+      expect(Object.hasOwn(renderer.labelRenderer, "computeDisplayedNodeLabels")).toBe(true);
+      // What follows the frames hears of it.
+      expect(frame).toHaveBeenCalled();
+    } finally {
+      again.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("merges redraws: everything wins, else the nodes and edges of both", () => {
     const nodes = { partialGraph: { nodes: ["1", "2"] }, skipIndexation: true, schedule: true };
     const more = { partialGraph: { nodes: ["2", "3"], edges: ["e1"] }, skipIndexation: false };

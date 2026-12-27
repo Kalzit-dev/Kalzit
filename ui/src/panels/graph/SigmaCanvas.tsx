@@ -561,6 +561,8 @@ export function mergeRedraws(a: RedrawRequest | null, b: RedrawRequest): RedrawR
 
 /** The box a renderer of each graph frames its first drawing in (FramedSigma.frame). */
 const firstBoxes = new WeakMap<Graph, Spread["bbox"]>();
+/** What is set up on a renderer of each graph before its first drawing (FramedSigma.prepare). */
+const preparations = new WeakMap<Graph, (renderer: Sigma) => void>();
 
 /**
  * Sigma processes and draws the whole graph once while it is constructed, before a box can be set
@@ -572,6 +574,14 @@ export class FramedSigma extends Sigma {
   /** The box the next renderer of `graph` fits its first drawing in. */
   static frame(graph: Graph, box: Spread["bbox"]): void {
     firstBoxes.set(graph, box);
+  }
+
+  /**
+   * What the next renderer of `graph` needs in place before its first drawing. Set up after the
+   * construction it would show with a second drawing only, and the first one was for nothing.
+   */
+  static prepare(graph: Graph, install: (renderer: Sigma) => void): void {
+    preparations.set(graph, install);
   }
 
   /** Redraws asked for since `hold`, as one; null while none is held. */
@@ -623,6 +633,11 @@ export class FramedSigma extends Sigma {
       firstBoxes.delete(graph);
       this.setCustomBBox(box);
     }
+    const install = preparations.get(graph);
+    if (install !== undefined) {
+      preparations.delete(graph);
+      install(this);
+    }
     return super.refresh(...args);
   }
 }
@@ -647,6 +662,17 @@ export function createRenderer(
   if (placed !== undefined && placed.positions.length === graph.order * 2) {
     FramedSigma.frame(graph, placed.bbox);
   }
+  // No label covers a node or another label, checked on every frame, the first included
+  // (labelRoom.ts).
+  FramedSigma.prepare(graph, (starting) => {
+    installLabelRoom(starting, {
+      rank: (i) => live.current.props.ranks[i] ?? 0,
+      shape: (i) => {
+        const p = live.current.props;
+        return boundingShape(p.styled?.nodes[i]?.shape ?? p.view.nodes[i]?.shape ?? "circle");
+      },
+    });
+  });
   // The space around the drawing follows the panel's size, as in the box placed for it.
   let padding = stagePaddingFor(host.offsetWidth, host.offsetHeight);
   const renderer = new FramedSigma(graph, host, {
@@ -735,14 +761,6 @@ export function createRenderer(
     },
   });
   built = renderer;
-  // No label covers a node or another label, checked on every frame (labelRoom.ts).
-  installLabelRoom(renderer, {
-    rank: (i) => live.current.props.ranks[i] ?? 0,
-    shape: (i) => {
-      const p = live.current.props;
-      return boundingShape(p.styled?.nodes[i]?.shape ?? p.view.nodes[i]?.shape ?? "circle");
-    },
-  });
   // Badges of style rules, on a canvas of their own above the drawing (style/badges.ts).
   const removeBadges = installBadges(renderer, host, () => {
     const p = live.current.props;
@@ -1171,8 +1189,9 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     const rings = ringsOf(live.current.props, placed.positions);
     live.current.rings = rings;
     if (rings.size > 0) refreshRings(renderer, graph, live.current.props);
-    // What follows the frames (badges, the minimap, the guides) did not see the first one.
-    renderer.scheduleRender();
+    // What follows the frames (badges, the minimap, the guides) was not there for the first one,
+    // which the renderer drew while it was built: told now, without drawing it again.
+    renderer.emit("afterRender");
     live.current.props.onReady?.(true);
     return () => {
       for (const event of NODE_EVENTS) graph.off(event, nodesChanged);
