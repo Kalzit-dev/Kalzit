@@ -206,7 +206,9 @@ describe("Explore history", () => {
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        within(panel).getByRole("button", { name: /^Load into the editor: .*SELECT 2 FROM orders/ }),
+        within(panel).getByRole("button", {
+          name: /^Load into the editor: .*SELECT 2 FROM orders/,
+        }),
       ),
     );
     // The last entry gone: focus goes to the search.

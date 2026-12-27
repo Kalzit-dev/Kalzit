@@ -190,12 +190,12 @@ export function HistoryPanel({
                   onClick={() => onLoad(entry)}
                 >
                   {/* Named by what it shows, with what it does in front (WCAG 2.5.3). */}
-                  <span className="visually-hidden">{t("explore.history.load")} </span>
+                  <span className="visually-hidden">{t("explore.history.load")}</span>{" "}
                   <span className="explore-history__source">
                     <KindMark kind={entry.datasourceKind} small />
                     <span>{entry.datasourceName}</span>
-                  </span>
-                  <code className="explore-history__query">{preview}</code>
+                  </span>{" "}
+                  <code className="explore-history__query">{preview}</code>{" "}
                   <span className="explore-history__meta">
                     <span>
                       {relativeTime(format, entry.createdAt, now, t("explore.history.justNow"))}
