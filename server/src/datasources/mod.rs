@@ -2692,6 +2692,7 @@ async fn serve_hit(
 }
 
 /// Runs one query in its source (and its graph steps), without the cache.
+#[expect(clippy::too_many_arguments, reason = "the parts of one query, passed through")]
 async fn execute(
     state: &AppState,
     ctx: &OrgCtx,
