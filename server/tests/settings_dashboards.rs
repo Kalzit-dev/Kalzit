@@ -284,6 +284,7 @@ on_both_databases! {
     restricted_folders_do_not_exist_for_members_without_access: |_| {};
     dashboards_save_versions_and_refuse_stale_writes: |_| {};
     dashboard_panels_save_alone_from_the_view: |_| {};
+    panels_say_whether_only_named_variables_count_to_every_reader: |_| {};
     datasource_edits_refuse_stale_writes: |_| {};
     dashboards_go_through_the_trash: |_| {};
     dashboard_lists_search_move_and_page: |_| {};
@@ -1453,6 +1454,73 @@ fn two_panels(title: &str) -> Value {
 /// The panel with `id` in a dashboard answer.
 fn panel_of<'a>(dashboard: &'a Value, id: &str) -> &'a Value {
     dashboard["model"]["panels"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap_or(&Value::Null)
+}
+
+/// Which panels name the variables they take comes with the dashboard, also to a viewer who may see
+/// none of its sources, and says nothing about those.
+async fn panels_say_whether_only_named_variables_count_to_every_reader(t: TestApp) {
+    for (id, kind) in [("src-pg", "postgres"), ("src-tg", "tigergraph"), ("src-plugin", "dev.example.rest")] {
+        sqlx::query(
+            "INSERT INTO datasources (id, org_id, name, kind, settings, created_at, updated_at) \
+             SELECT $1, org_id, $1, $2, '{\"host\":\"db-intern-07\"}', 0, 0 FROM datasources WHERE id = 'ds-1'",
+        )
+        .bind(id)
+        .bind(kind)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    }
+    let panel = |id: &str, sources: &[&str]| {
+        let targets: Vec<Value> = sources
+            .iter()
+            .enumerate()
+            .map(|(i, source)| json!({ "refId": format!("Q{i}"), "datasourceId": source, "query": { "sql": "SELECT 1" } }))
+            .collect();
+        json!({ "id": id, "type": "table", "grid": { "x": 0, "y": 0, "w": 6, "h": 4 }, "targets": targets })
+    };
+    let mut body = model("Variablen");
+    body["panels"] = json!([
+        panel("sql", &["src-pg"]),
+        panel("graph", &["src-tg"]),
+        panel("plugin", &["src-plugin"]),
+        panel("both", &["src-pg", "src-tg"]),
+        panel("picked", &["$quelle"]),
+        panel("picked-graph", &["$graph"]),
+    ]);
+    // Without variables there is nothing to tell.
+    let id = id_of(t.post("~/dashboards", json!({ "model": body }), &t.owner).await);
+    let path = format!("~/dashboards/{id}");
+    assert!(t.get(&path, &t.owner).await.body.get("variablesNamed").is_none());
+
+    body["variables"] = json!([
+        { "name": "region", "type": "custom", "options": ["eu", "us"], "current": "eu" },
+        { "name": "quelle", "type": "datasource", "datasourceKind": "postgres", "current": "src-pg" },
+        { "name": "graph", "type": "datasource", "datasourceKind": "tigergraph", "current": "src-tg" },
+    ]);
+    let saved = t.put(&path, json!({ "model": body, "version": 1 }), &t.owner).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+    let viewer = t.member("Vera", "viewer").await;
+    let sources = t.get("~/datasources", &viewer).await;
+    assert!(!sources.body.to_string().contains("src-pg"), "{}", sources.body);
+    for reader in [&t.owner, &viewer] {
+        let got = t.get(&path, reader).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_eq!(got.body["variablesNamed"], json!(["sql", "picked"]), "{}", got.body);
+        // Neither the address nor the kind of a source.
+        for hidden in ["db-intern-07", "dev.example.rest"] {
+            assert!(!got.body.to_string().contains(hidden), "{hidden} in {}", got.body);
+        }
+    }
+    // Nobody without the right to read the dashboard gets it.
+    let other = t.member("Nora", "viewer").await;
+    let secret = id_of(t.post("~/folders", json!({ "name": "Geheim", "restricted": true }), &t.owner).await);
+    let moved = t.put(&path, json!({ "model": body, "version": 2, "folderId": secret }), &t.owner).await;
+    assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
+    assert_eq!(t.get(&path, &other).await.status, StatusCode::NOT_FOUND);
+
+    // A source in the trash is as good as unknown.
+    sqlx::query("UPDATE datasources SET deleted_at = 1 WHERE id = 'src-pg'").execute(&t.state.db).await.unwrap();
+    assert_eq!(t.get(&path, &t.owner).await.body["variablesNamed"], json!(["picked"]));
 }
 
 async fn dashboard_panels_save_alone_from_the_view(t: TestApp) {

@@ -242,9 +242,10 @@ Checked and not a cause: see "Checked without findings" at the end.
   of the key for targets that do not use it (the server already knows which kinds bind the range;
   for Jira, a JQL without `$__timeFilter`/range macros).
 - **Status:** fixed in part (#812): a change runs only the panels that depend on the variable
-  (`panelVariables.ts`, `usePacedPanel.ts`); all variables are still sent. Library panels, saved
-  analyses and panels on TigerGraph, a plugin source or a source the person cannot see still run
-  with every change. Not fixed: the time range stays in every key, also where a query does not use it.
+  (`panelVariables.ts`, `usePacedPanel.ts`), for viewers too: the server says with the dashboard
+  which panels name the variables they take (`variablesNamed`). All variables are still sent.
+  Library panels, saved analyses and panels on TigerGraph or a plugin source still run with every
+  change. Not fixed: the time range stays in every key, also where a query does not use it.
 
 ## PERF-J2 Jira worklogs: one more request per issue, one issue after another
 

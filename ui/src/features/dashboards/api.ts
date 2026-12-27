@@ -147,6 +147,8 @@ export interface Dashboard extends DashboardSummary {
   publicLinksBlockSave: boolean;
   /** The longest a panel's answer may take (`PanelQueryInput.answerWithinMs`). */
   answerWithinMs?: number | undefined;
+  /** The panels whose queries take a variable only where they name it (`variablesOfPanel`). */
+  variablesNamed: ReadonlySet<string>;
 }
 
 function parseLinkedAnalyses(value: unknown): Record<string, LinkedAnalysis> {
@@ -341,6 +343,11 @@ function parseDashboard(value: unknown): Dashboard {
     ...(typeof value.answerWithinSecs === "number"
       ? { answerWithinMs: value.answerWithinSecs * 1000 }
       : {}),
+    variablesNamed: new Set(
+      Array.isArray(value.variablesNamed)
+        ? value.variablesNamed.filter((id): id is string => typeof id === "string")
+        : [],
+    ),
   };
 }
 

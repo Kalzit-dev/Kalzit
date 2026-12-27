@@ -51,6 +51,8 @@ export interface PanelQueryInput {
   held?: Readonly<Record<string, string | null>> | undefined;
   /** The saved dashboard's variables, which decide what the panel route may be sent. */
   saved?: readonly VariableModel[];
+  /** `Dashboard.variablesNamed`; absent: every variable may change a panel's answer. */
+  variablesNamed?: ReadonlySet<string> | undefined;
   /**
    * `stored` runs the saved panel through the panel query route, as every viewer does. `draft`
    * runs the targets being edited through the free query route, which editors may use; the

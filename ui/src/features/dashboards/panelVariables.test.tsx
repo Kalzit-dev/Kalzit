@@ -24,17 +24,8 @@ function panelOf(id: string, query: unknown, extra: Partial<PanelModel> = {}): P
 
 const custom = (name: string): VariableModel => ({ name, type: "custom", options: ["eu", "us"] });
 
-/** The kinds of the sources these tests name; any other source cannot be seen. */
-const KINDS: Record<string, string> = {
-  pg: "postgres",
-  es: "elasticsearch",
-  neo: "neo4j",
-  tiger: "tigergraph",
-  plugin: "dev.example.source",
-};
-
 function used(panel: PanelModel, saved: VariableModel[], values = {}): string[] | null {
-  const names = variablesOfPanel(panel, values, saved, (id) => KINDS[id]);
+  const names = variablesOfPanel(panel, values, saved, new Set([panel.id]));
   return names === null ? null : [...names].sort();
 }
 
@@ -107,30 +98,21 @@ describe("the variables a panel's answer depends on", () => {
     expect(used(on("pg"), own)).toEqual([]);
   });
 
-  it("are all of them where the browser cannot tell", () => {
-    const sql = { sql: "SELECT 1" };
-    const on = (datasourceId: string, query: unknown) =>
-      panelOf("p", null, { targets: [{ refId: "A", datasourceId, query }] });
-    // Parameters filled by their name, without the query naming the variable.
-    expect(used(on("tiger", { installed: "shortest_path" }), saved)).toBeNull();
-    expect(used(on("plugin", { anything: 1 }), saved)).toBeNull();
-    // A source the person cannot see.
-    expect(used(on("unknown", sql), saved)).toBeNull();
-    expect(used(on("$gone", sql), saved)).toBeNull();
-    // Queries kept elsewhere.
-    expect(used(panelOf("p", sql, { libraryPanelId: "lib" }), saved)).toBeNull();
-    expect(used(panelOf("p", sql, { analysisId: "an" }), saved)).toBeNull();
+  it("are all of them for a panel the server does not list", () => {
+    const panel = panelOf("p", { sql: "SELECT 1" });
+    expect(variablesOfPanel(panel, {}, saved, new Set(["other"]))).toBeNull();
+    expect(variablesOfPanel(panel, {}, saved, undefined)).toBeNull();
   });
 });
 
 describe("changing a variable", () => {
-  function setup(model: Partial<DashboardModel>, path = "/dashboards/d-main") {
+  function setup(model: Partial<DashboardModel>, role = "editor") {
     const server = installFakeServer({
       signedIn: true,
       user: {
         ...TEST_USER,
         isServerAdmin: false,
-        orgs: [{ id: "o1", name: "Org", role: "editor" }],
+        orgs: [{ id: "o1", name: "Org", role }],
       },
     });
     addMongoSource(server.areas.datasources);
@@ -138,7 +120,7 @@ describe("changing a variable", () => {
     const fake = server.areas.dashboards;
     addDashboard(fake, "d-main", { ...emptyModel("Main"), ...model });
     const asked = (id: string) => fake.panelQueries.filter((q) => q.panelId === id);
-    return { fake, asked, ...renderApp(path) };
+    return { fake, asked, ...renderApp("/dashboards/d-main") };
   }
 
   const on = (id: string, sql: string, extra: Partial<PanelModel> = {}) =>
@@ -147,7 +129,8 @@ describe("changing a variable", () => {
       ...extra,
     });
 
-  it("runs the panels that use it and no other, whose links still follow it", async () => {
+  // A viewer sees no data source: what the panels depend on comes with the dashboard.
+  it.each(["editor", "viewer"])("runs the panels that use it and no other, whose links still follow it (%s)", async (role) => {
     const { asked, user } = setup({
       variables: [custom("region"), custom("team")],
       panels: [
@@ -157,7 +140,7 @@ describe("changing a variable", () => {
           links: [{ title: "Details", url: "/dashboards/x?region=$region" }],
         }),
       ],
-    });
+    }, role);
     await waitFor(() => expect(asked("p-region")).toHaveLength(1));
     await waitFor(() => expect(asked("p-plain")).toHaveLength(1));
     await pickOption(user, await screen.findByRole("combobox", { name: "region" }), "us");
@@ -172,6 +155,20 @@ describe("changing a variable", () => {
     expect((await screen.findByRole("menuitem", { name: /Details/ })).getAttribute("href")).toMatch(
       /region=us/,
     );
+  });
+
+  it("runs a panel the server does not list", async () => {
+    const { asked, user } = setup({
+      variables: [custom("region")],
+      panels: [
+        panelOf("p-gone", null, {
+          targets: [{ refId: "A", datasourceId: "gone", query: { sql: "SELECT 1" } }],
+        }),
+      ],
+    });
+    await waitFor(() => expect(asked("p-gone")).toHaveLength(1));
+    await pickOption(user, await screen.findByRole("combobox", { name: "region" }), "us");
+    await waitFor(() => expect(asked("p-gone")).toHaveLength(2));
   });
 
   it("sends the values of now with the next run of a panel it left alone", async () => {

@@ -218,6 +218,19 @@ function detail(d: StoredDashboard, areas?: FakeAreaStates) {
       };
     }
   }
+  // Whatever the caller may see of the sources; not those that get every variable.
+  const kinds = new Map(areas?.datasources.datasources.map((ds) => [ds.id, ds.kind]));
+  const { panels, variables = [] } = latest(d).model;
+  const named = panels
+    .filter((panel) => panel.libraryPanelId === undefined && panel.analysisId === undefined)
+    .filter((panel) =>
+      panel.targets.every(({ datasourceId }) => {
+        const picked = variables.find((v) => `$${v.name}` === datasourceId)?.datasourceKind;
+        const kind = picked ?? kinds.get(datasourceId);
+        return kind !== undefined && kind !== "tigergraph" && !kind.includes(".");
+      }),
+    )
+    .map((panel) => panel.id);
   return {
     ...summary(d),
     model: latest(d).model,
@@ -226,6 +239,7 @@ function detail(d: StoredDashboard, areas?: FakeAreaStates) {
     analyses,
     // As the server with its default time limit of 30 s for a query.
     answerWithinSecs: 70,
+    ...(named.length === 0 ? {} : { variablesNamed: named }),
   };
 }
 

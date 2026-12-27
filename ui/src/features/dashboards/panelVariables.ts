@@ -1,4 +1,3 @@
-import { familyOf } from "../datasources/queryKinds";
 import { filtersReach, variableInputs } from "./dependencies";
 import {
   type PanelModel,
@@ -6,7 +5,6 @@ import {
   targetSource,
   type VariableModel,
   type VariableValues,
-  valueList,
 } from "./model";
 import type { PanelQueryInput } from "./usePanelResults";
 
@@ -23,21 +21,18 @@ import type { PanelQueryInput } from "./usePanelResults";
  * - a variable that counts reads its options with it (chained variables);
  * - its ad hoc filters reach one of the panel's sources, or it picks one of them.
  *
- * All variables count (`null`) where the browser cannot tell: a panel whose queries live elsewhere
- * (a library panel, a saved analysis), which may have changed since the dashboard was opened; and
- * a source that gets the variables by name rather than from the query's text (TigerGraph's
- * parameters, plugins) or whose kind the person cannot see.
+ * All variables count (`null`) for a panel the server does not list (`named`): its source gets the
+ * variables by name rather than from the query's text (TigerGraph's parameters, plugins), or its
+ * queries live elsewhere (a library panel, a saved analysis) and may have changed since the
+ * dashboard was opened. The server says it, since a viewer may not see the sources.
  */
 export function variablesOfPanel(
   panel: PanelModel,
   values: VariableValues,
   saved: readonly VariableModel[],
-  kindOf: (datasourceId: string) => string | undefined,
+  named: ReadonlySet<string> | undefined,
 ): ReadonlySet<string> | null {
-  if (panel.libraryPanelId !== undefined || panel.analysisId !== undefined) return null;
-  for (const target of panel.targets) {
-    if (!readsByName(kindOfTarget(target.datasourceId, values, saved, kindOf))) return null;
-  }
+  if (named?.has(panel.id) !== true) return null;
   const text = JSON.stringify([panel.targets, panel.transformations, panel.repeat ?? null]);
   const used = new Set(
     saved
@@ -67,9 +62,8 @@ export function variablesOfPanel(
  * panel depends on none that changed. A draft is asked again with every change.
  */
 export function sameAnswer(
-  { panel, source, variables, saved = [] }: PanelQueryInput,
+  { panel, source, variables, variablesNamed, saved = [] }: PanelQueryInput,
   before: VariableValues,
-  kindOf: (datasourceId: string) => string | undefined,
 ): boolean {
   if (before === variables) return true;
   const [then, now] = [storedQueryVariables(before, saved), storedQueryVariables(variables, saved)];
@@ -80,28 +74,7 @@ export function sameAnswer(
   if (source !== "stored") return false;
   // Asked for both: a data source variable's value decides the source, and with it what counts.
   return [before, variables].every((values) => {
-    const used = variablesOfPanel(panel, values, saved, kindOf);
+    const used = variablesOfPanel(panel, values, saved, variablesNamed);
     return used !== null && !changed.some((name) => used.has(name));
   });
-}
-
-/** Whether queries of this kind take a variable only where their text names it. */
-function readsByName(kind: string | undefined): boolean {
-  const family = kind === undefined ? undefined : familyOf(kind);
-  return family !== undefined && family !== "plugin" && family !== "gsql";
-}
-
-/** The kind of a target's source; a data source variable offers sources of one kind only. */
-function kindOfTarget(
-  datasourceId: string,
-  values: VariableValues,
-  saved: readonly VariableModel[],
-  kindOf: (datasourceId: string) => string | undefined,
-): string | undefined {
-  const variable = datasourceId.startsWith("$")
-    ? saved.find((v) => v.type === "datasource" && v.name === datasourceId.slice(1))
-    : undefined;
-  if (variable === undefined) return kindOf(datasourceId);
-  const [picked] = valueList(values[variable.name]);
-  return variable.datasourceKind ?? (picked === undefined ? undefined : kindOf(picked));
 }

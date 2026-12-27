@@ -803,6 +803,10 @@ interface Dashboard extends DashboardSummary {
   model: DashboardModel;          // migrated to the current schemaVersion
   createdBy: string | null;
   answerWithinSecs?: number;      // the longest a panel's answer may take, see the GET below
+  variablesNamed?: string[];      // ids of the panels whose queries take a variable only where they
+                                  // name it: no other variable can change their answer. Not listed:
+                                  // library panels, saved analyses, sources that get every variable.
+                                  // Absent when there are none or the dashboard has no variables
 }
 interface DashboardVersionSummary {
   version: number;

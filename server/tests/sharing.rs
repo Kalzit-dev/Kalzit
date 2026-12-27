@@ -533,6 +533,8 @@ async fn public_links_serve_the_stored_queries_per_shape(t: TestApp) {
         "intranet.example",
         "/dashboards/anderes",
         "datasourceId",
+        "variablesNamed",
+        "answerWithinSecs",
     ] {
         assert!(!text.contains(leak), "{leak} in {text}");
     }
@@ -881,7 +883,7 @@ async fn snapshots_freeze_results_in_their_shapes(t: TestApp) {
     let page = t.visit(&format!("/snapshots/{token}"), None).await;
     assert_eq!(page.ok()["results"]["p1"]["results"]["A"]["result"]["frame"]["fields"][1]["values"], json!(["1", "1"]));
     assert_eq!(page.body["timeRange"], json!({ "from": T0 - DAY, "to": T0 }));
-    for leak in ["SELECT", "db-intern-01", "Bestellungen intern"] {
+    for leak in ["SELECT", "db-intern-01", "Bestellungen intern", "variablesNamed", "answerWithinSecs"] {
         assert!(!page.body.to_string().contains(leak), "{leak}");
     }
 }

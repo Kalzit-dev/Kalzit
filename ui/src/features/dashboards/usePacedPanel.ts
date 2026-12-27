@@ -79,7 +79,7 @@ export function usePacedPanel(input: PanelQueryInput, onScreen?: () => boolean):
   });
   const [pace, setPace] = useState(current);
   const { latest } = pace;
-  const own: PanelQueryInput = sameAnswer(input, pace.variables, kindOf)
+  const own: PanelQueryInput = sameAnswer(input, pace.variables)
     ? { ...input, variables: pace.variables }
     : input;
   // The same run with another range: the same range was picked again.
