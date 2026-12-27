@@ -24,7 +24,8 @@ struct Server {
 }
 
 const URL: &str = "KALZIT_TEST_PROMETHEUS_URL";
-const USER: &str = "leser";
+/// Its length matters, see `http_json.rs`.
+const USER: &str = "leserin";
 const PASSWORD: &str = "Richtig-4711";
 const WRONG: &str = "Falsch-0815-geheim";
 /// The time in seconds, as a series with one label.
