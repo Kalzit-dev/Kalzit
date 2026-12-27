@@ -5,7 +5,6 @@ import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
-import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Skeleton } from "../../components/Skeleton";
 import {
@@ -26,7 +25,7 @@ import { runSeconds } from "./model";
 import { PanelOutcomes } from "./ReportPreviewPage";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportPageFrame, useKeptDraftGuard } from "./reportPage";
-import { StateLabel, useReports, useReportTime } from "./shared";
+import { ReportUnavailable, StateLabel, useReports, useReportTime } from "./shared";
 import "./reportRuns.css";
 
 /** A run still on its way: the list reads again until it is done. */
@@ -90,7 +89,6 @@ function happenedText(t: Translate, run: ReportRun): string[] {
  * is "Jetzt senden" in the header; rows have no buttons of their own.
  */
 export function ReportRunList({ reportId }: { reportId: string }) {
-  const { t } = useI18n();
   useDocumentTitle("reports.tab.runs");
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
@@ -99,13 +97,7 @@ export function ReportRunList({ reportId }: { reportId: string }) {
     return <Skeleton lines={4} />;
   }
   if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+    return <ReportUnavailable error={report.error} onRetry={() => void report.refetch()} />;
   }
   return (
     <ReportPageFrame stored={report.data}>

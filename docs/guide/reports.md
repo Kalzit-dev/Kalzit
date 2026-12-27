@@ -59,7 +59,10 @@ The API (`/api/orgs/{orgId}/reports`) is below.
   (last month), or fixed dates. Days, weeks, months and years count on the calendar of the report's
   time zone; weeks start on Monday. Fiscal years and quarters are not available in reports.
 - **Variables.** Fixed values for the dashboard's variables. Variables you leave open take the
-  value saved with the dashboard.
+  value the dashboard opens with: the saved one, else "All" where the variable offers it, else its
+  first option. A query variable's options are read again at every run, with the creator's rights.
+  Where the query finds nothing to choose from, the panels that use the variable say so, and the
+  run counts as failed.
 - **Schedule.** Daily, weekly (on chosen days) or monthly (on a day; in shorter months on their
   last day) at a time of day, or a cron expression with five fields (minute, hour, day of month,
   month, day of week). A report runs at most every 15 minutes.
@@ -91,7 +94,7 @@ schemes):
 | Documents | The first documents as an indented tree, up to 40 lines, in their own field order |
 | Graph | A static layout of up to 150 nodes and 2,000 relationships, coloured by label |
 | Trace | A waterfall of up to 40 spans in tree order: service and operation, start and duration within the trace, errors in red |
-| Text panel | Its text |
+| Text panel | Its text as the panel shows it: headings, lists, bold and italic, code, quotes and tables, with the variables' values; a link is its label only. A long text goes on over the next pages, up to 300 lines |
 
 What is left out (more rows, series, documents or nodes) is said under the panel. A panel type the
 PDF does not draw yet (heatmap, histogram, state timeline, status history, plugin

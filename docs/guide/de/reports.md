@@ -63,7 +63,10 @@ Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltun
   Kalender der Zeitzone des Berichts; Wochen beginnen am Montag. Geschäftsjahre und Quartale gibt
   es in Berichten nicht.
 - **Variablen.** Feste Werte für die Variablen des Dashboards. Variablen, die du offen lässt,
-  nehmen den mit dem Dashboard gespeicherten Wert.
+  nehmen den Wert, mit dem das Dashboard öffnet: den gespeicherten, sonst „Alle“, wo die Variable
+  es anbietet, sonst ihre erste Auswahl. Die Auswahl einer Abfragevariable liest Kalzit bei jedem
+  Lauf neu, mit den Rechten des Erstellers. Findet die Abfrage nichts, sagen es die Panels, die
+  die Variable nutzen, und der Lauf gilt als fehlgeschlagen.
 - **Zeitplan.** Täglich, wöchentlich (an gewählten Tagen) oder monatlich (an einem Tag; in
   kürzeren Monaten am letzten Tag) zu einer Uhrzeit oder ein Cron-Ausdruck mit fünf Feldern
   (Minute, Stunde, Tag des Monats, Monat, Wochentag). Ein Bericht läuft höchstens alle 15 Minuten.
@@ -97,7 +100,7 @@ Farbschemata):
 | Dokumente | Die ersten Dokumente als eingerückter Baum, bis zu 40 Zeilen, in der eigenen Feldreihenfolge |
 | Graph | Ein statisches Layout mit bis zu 150 Knoten und 2.000 Kanten, nach Label gefärbt |
 | Trace | Ein Wasserfall mit bis zu 40 Spans in Baumreihenfolge: Dienst und Operation, Start und Dauer im Trace, Fehler in Rot |
-| Text-Panel | Sein Text |
+| Text-Panel | Sein Text, wie ihn das Panel zeigt: Überschriften, Listen, fett und kursiv, Code, Zitate und Tabellen, mit den Werten der Variablen; von einem Link steht nur die Beschriftung da. Ein langer Text geht auf den nächsten Seiten weiter, bis zu 300 Zeilen |
 
 Was fehlt (weitere Zeilen, Reihen, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
 den die PDF noch nicht zeichnet (Heatmap, Histogramm, Zustandsverlauf,

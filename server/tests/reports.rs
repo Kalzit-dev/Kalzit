@@ -1746,6 +1746,33 @@ async fn a_preview_draws_the_bars_of_every_query() {
     t.finish().await;
 }
 
+/// F4: a text panel's Markdown is drawn as the dashboard shows it, with the variables' values.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_draws_a_text_panels_markdown() {
+    let mut t = TestApp::new().await;
+    let text = |id: &str, mode: &str, content: &str| {
+        json!({ "id": id, "type": "text", "title": "Notiz", "grid": { "x": 0, "y": 0, "w": 24, "h": 8 },
+            "options": { "mode": mode, "content": content }, "targets": [] })
+    };
+    let model = json!({ "schemaVersion": 2, "title": "Texte", "timeRange": { "from": "now-6h", "to": "now" },
+        "variables": [{ "name": "ort", "type": "constant", "current": "Köln" }],
+        "panels": [
+            text("t1", "markdown", "## Lage in $ort\n\n**Größe** [Handbuch](/dashboards/x)\n\n- Übersicht"),
+            text("t2", "plain", "**wie getippt**")
+        ] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(t.report_body(&dashboard, json!([])))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", String::from_utf8_lossy(&r.bytes));
+    let (_, text) = pdf_colors_and_text(&r.bytes);
+    for expected in ["LageinKöln", "GrößeHandbuch", "•Übersicht", "**wiegetippt**"] {
+        assert!(text.contains(expected), "{expected} missing in {text}");
+    }
+    assert!(!text.contains("##") && !text.contains("/dashboards"), "{text}");
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_suspended_report_is_taken_over_by_someone_with_its_rights() {
     let mut t = TestApp::new().await;
@@ -1967,5 +1994,171 @@ async fn the_previous_creator_gets_a_mail_only_while_still_a_member() {
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     assert_eq!(smtp.count("nora@example.de"), before_nora + 1, "the member who created it is told");
     assert_eq!(smtp.count("ole@example.de"), before_ole, "who left gets no mail");
+    t.finish().await;
+}
+
+impl TestApp {
+    /// Gives the dashboard `variables` and both of its panels the query `sql`.
+    async fn with_variables(&mut self, dashboard: &str, variables: &Value, sql: &str) {
+        let path = format!("/dashboards/{dashboard}");
+        let d = self.call(&Who::Owner, Method::GET, &path, None).await;
+        let mut model = d.body["model"].clone();
+        let ds = model["panels"][0]["targets"][0]["datasourceId"].clone();
+        model["variables"] = variables.clone();
+        for v in model["variables"].as_array_mut().unwrap() {
+            if v["type"] == "query" {
+                v["datasourceId"] = ds.clone();
+            }
+        }
+        let target = json!([{ "refId": "A", "datasourceId": ds, "query": { "sql": sql } }]);
+        model["panels"][0]["targets"] = target.clone();
+        model["panels"][1]["targets"] = target;
+        let body = json!({ "model": model, "version": d.body["version"] });
+        let r = self.call(&Who::Owner, Method::PUT, &path, Some(body)).await;
+        assert!(r.status.is_success(), "{}", r.body);
+    }
+
+    async fn sql(&self, sql: &str) {
+        let path = self.sources.path().join("lager.db");
+        let pool = sqlx::SqlitePool::connect(&kalzit::config::sqlite_url(&path)).await.unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql.to_string())).execute(&pool).await.unwrap();
+        pool.close().await;
+    }
+}
+
+/// A query variable without a saved value: the dashboard opens with its first option, and so does
+/// the report, read anew at every run. The mail goes out with that option's rows only.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_opens_a_variable_without_a_saved_value_as_the_dashboard_does() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let region = json!([{ "name": "region", "type": "query",
+                          "query": { "sql": "SELECT DISTINCT region FROM umsatz ORDER BY region" } }]);
+    t.with_variables(&dashboard, &region, "SELECT region, betrag FROM umsatz WHERE region = $region").await;
+    let owner_id = t.owner_id.clone();
+    let mut body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!(run["status"], "ok", "{run}");
+    let mails = fake.take();
+    assert_eq!(mails.len(), 1);
+    let text = pdf_colors_and_text(&mails[0].files[0].1).1;
+    assert!(text.contains("region=Nord") && !text.contains("Süd"), "{text}");
+    // The first option is another one the next day.
+    t.sql("DELETE FROM umsatz WHERE region = 'Nord'").await;
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let text = pdf_colors_and_text(&fake.take()[0].files[0].1).1;
+    assert!(text.contains("region=Süd") && !text.contains("Nord"), "{text}");
+    t.finish().await;
+}
+
+/// Chained variables (the child stands first), several values, "All", order and regex: each opens
+/// as on the dashboard.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preview_opens_every_kind_of_variable_as_the_dashboard_does() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let regions = json!({ "sql": "SELECT DISTINCT region FROM umsatz ORDER BY region" });
+    let variables = json!([
+        { "name": "wert", "type": "query", "query": { "sql": "SELECT CAST(betrag AS INTEGER) FROM umsatz WHERE region = $region" } },
+        { "name": "region", "type": "query", "query": regions, "sort": "alphabeticalDesc" },
+        { "name": "erste", "type": "query", "query": regions, "multi": true },
+        { "name": "beide", "type": "query", "query": regions, "multi": true, "allByDefault": true },
+        { "name": "alle", "type": "query", "query": regions, "multi": true, "includeAll": true },
+        { "name": "kurz", "type": "query", "query": regions, "regex": "/^(S)/" },
+        { "name": "art", "type": "custom", "options": ["netto", "brutto"] },
+        { "name": "ungenutzt", "type": "query", "query": { "sql": "SELECT x FROM fehlt" } }
+    ]);
+    let sql = "SELECT region, betrag FROM umsatz WHERE region = $region AND 'Nord' IN ($erste) \
+               AND region IN ($beide) AND region IN ($alle) AND $kurz = 'S' AND $wert <> '' AND $art = 'netto'";
+    t.with_variables(&dashboard, &variables, sql).await;
+    let mut body = t.report_body(&dashboard, json!([]));
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", String::from_utf8_lossy(&r.bytes));
+    let text = pdf_colors_and_text(&r.bytes).1;
+    // A variable no panel uses is not read, so its broken query stops nothing.
+    let cover = "alle=Alle·art=netto·beide=Nord,Süd·erste=Nord·kurz=S·region=Süd·wert=99";
+    assert!(text.contains(cover), "{text}");
+    assert!(!text.contains("Nichtdargestellt") && !text.contains("ungenutzt"), "{text}");
+    // The report's own value counts, also for what hangs on it.
+    body["variables"] = json!({ "region": "Nord" });
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(body)).await;
+    let text = pdf_colors_and_text(&r.bytes).1;
+    assert!(text.contains("region=Nord·wert=1234"), "{text}");
+    t.finish().await;
+}
+
+/// Without any option, with a failing options query or without the right to run it, the panels say
+/// which variable has no value, in the report's language, and never what the source said.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let options = |sql: &str| json!([{ "name": "region", "type": "query", "query": { "sql": sql } }]);
+    let panels = "SELECT region, betrag FROM umsatz WHERE region = $region";
+    t.with_variables(&dashboard, &options("SELECT region FROM umsatz WHERE betrag < 0"), panels).await;
+    let owner_id = t.owner_id.clone();
+    let mut body = t.report_body(&dashboard, json!([{ "userId": owner_id }]));
+    body["formats"] = json!(["pdf"]);
+    let preview = "/reports/preview?outcome=true";
+    let r = t.call(&Who::Owner, Method::POST, preview, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let panel = &r.body["outcome"]["panels"][0];
+    assert_eq!(panel["result"], "failed", "{panel}");
+    assert_eq!(panel["reason"]["code"], "variables.no_options", "{panel}");
+    assert_eq!(panel["reason"]["params"], json!({ "name": "region" }), "{panel}");
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview", Some(body.clone())).await;
+    let text = pdf_colors_and_text(&r.bytes).1;
+    assert!(text.contains("DieVariableregionhatkeinenWert"), "{text}");
+
+    // The run fails after its second try; only the creator hears why, in German.
+    let r = t.create(&Who::Owner, body.clone()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    t.advance(HOUR);
+    t.run(&fake).await;
+    t.advance(5 * MINUTE);
+    t.run(&fake).await;
+    let run = &t.runs(&id).await[0];
+    assert_eq!((run["status"].as_str(), run["error"]["code"].as_str()), (Some("failed"), Some("variables.no_options")));
+    assert_eq!(run["error"]["params"]["name"], "region", "{run}");
+    let mails = fake.take();
+    assert_eq!(mails.len(), 1);
+    assert!(mails[0].text.contains("Grund: Die Variable region hat keinen Wert"), "{}", mails[0].text);
+
+    // A failing options query: a log id, not the source's words.
+    t.with_variables(&dashboard, &options("SELECT region FROM geheim_regionen"), panels).await;
+    let r = t.call(&Who::Owner, Method::POST, preview, Some(body.clone())).await;
+    let reason = &r.body["outcome"]["panels"][0]["reason"];
+    assert_eq!((&reason["code"], &reason["params"]["name"]), (&json!("variables.options_failed"), &json!("region")));
+    assert!(!reason["params"]["id"].as_str().unwrap().is_empty(), "{reason}");
+    for leak in ["geheim", "no such table"] {
+        assert!(!r.body["outcome"].to_string().contains(leak), "{leak} in {}", r.body["outcome"]);
+    }
+
+    // The options query runs with the rights of the report's person, who needs to query its source.
+    t.with_variables(&dashboard, &options("SELECT region FROM umsatz"), panels).await;
+    let permissions = ["dashboards:read", "reports:read", "reports:write"];
+    let role = json!({ "name": "Nur Berichte", "description": "", "permissions": permissions });
+    let r = t.call(&Who::Owner, Method::POST, "/roles", Some(role)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = r.body["id"].as_str().unwrap().to_string();
+    let (person_id, person) = t.person("Ole Berg", "ole@example.de", "viewer").await;
+    t.set_role(&person_id, &role).await;
+    let r = t.call(&person, Method::POST, preview, Some(body)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(
+        r.body["outcome"]["panels"][0]["reason"]["code"], "variables.options_forbidden",
+        "{}",
+        r.body["outcome"]
+    );
     t.finish().await;
 }

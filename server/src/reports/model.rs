@@ -229,12 +229,17 @@ pub struct Suspension {
     pub since: i64,
 }
 
-/// Why a run failed or left recipients out: a stable code the UI translates and an English text.
+/// Why a run failed or left recipients out: a stable code the UI translates, an English text and,
+/// for the reasons whose text names something, what it names (`name`: a variable, `id`: the server
+/// log's).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RunError {
     pub code: String,
     pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub params: Option<BTreeMap<String, String>>,
 }
 
 #[derive(Clone, Debug, Serialize)]

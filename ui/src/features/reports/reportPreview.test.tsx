@@ -40,6 +40,27 @@ afterEach(() => {
   URL.revokeObjectURL = urls.revoke;
 });
 
+describe("a report's page without its report", () => {
+  for (const path of ["/reports/r1", "/reports/r1/preview", "/reports/r1/runs"]) {
+    it(`says that the server failed, not that the report is gone, and tries again: ${path}`, async () => {
+      const { user } = open(path, (s) => {
+        s.areas.reports.reports = [fakeReport("r1")];
+        s.failNext("/api/orgs/o1/reports/r1", 503, "unavailable", "GET");
+      });
+      expect(await screen.findByRole("heading", { name: t("reports.loadFailed") })).toBeTruthy();
+      expect(screen.queryByText(t("reports.notFound"))).toBeNull();
+      await user.click(screen.getByRole("button", { name: t("common.retry") }));
+      expect(await screen.findByRole("navigation", { name: t("reports.tabs") })).toBeTruthy();
+    });
+  }
+
+  it("says that a report is gone, with nothing to try again", async () => {
+    open("/reports/r9");
+    expect(await screen.findByRole("heading", { name: t("reports.notFound") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("common.retry") })).toBeNull();
+  });
+});
+
 describe("the preview tab (board Redesign089, frame 6)", () => {
   it("draws the saved report on the page, with its file against the mail limit", async () => {
     const { server } = open("/reports/r1/preview", (s) => {
