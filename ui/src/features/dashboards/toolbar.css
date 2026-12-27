@@ -165,8 +165,9 @@
       justify-content: flex-start;
     }
 
+    /* As on the Filter button beside it, so the range's words have the room (board MobileNav). */
     .dash-toolbar--phone .time-picker__chevron {
-      margin-inline-start: auto;
+      display: none;
     }
 
     /* The row of a panel shown alone, whose parts share one line with its way back. */
@@ -1580,9 +1581,9 @@
     max-width: none;
     min-height: var(--control-height);
     padding-inline: var(--space-3) var(--space-2);
-    border: var(--border-width) solid var(--border);
+    border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
-    background: var(--bg-surface);
+    background: var(--bg-raised);
   }
 
   .dash-filter-sheet .filter-chip {
