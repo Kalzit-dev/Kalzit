@@ -249,7 +249,8 @@ second waits for the first (`run.lock`), and so does `main-watch.sh`.
 
 ## Setup
 
-Once, and again after a toolchain change:
+Once (a new Rust version in `rust-toolchain.toml` needs no new setup, rustup installs it on the first
+run; docs/process.md, "The Rust version"):
 
 ```sh
 wsl.exe -d Ubuntu -u root -- bash tools/local-ci/setup-wsl.sh   # from Git Bash: prefix MSYS_NO_PATHCONV=1
@@ -258,7 +259,7 @@ wsl.exe --terminate Ubuntu
 
 It installs sccache and cargo-nextest for the user `ci` too.
 
-On Windows: Git for Windows, Rust stable, Node 26, Go, PowerShell 7 and the GitHub CLI (signed
+On Windows: Git for Windows, rustup 1.28 or newer, Node 26, Go, PowerShell 7 and the GitHub CLI (signed
 in, with the right to post commit statuses and open pull requests). For sccache and
 cargo-nextest, in Git Bash:
 

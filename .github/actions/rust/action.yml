@@ -1,0 +1,22 @@
+name: Rust
+description: Installs the Rust version that rust-toolchain.toml names, with rustfmt and clippy.
+
+# Every job that calls cargo or rustfmt uses this after its checkout, so no workflow names a
+# version (docs/process.md, "The Rust version").
+runs:
+  using: composite
+  steps:
+    - name: Rust version of rust-toolchain.toml
+      id: version
+      shell: bash
+      run: |
+        version="$(sed -n 's/^channel = "\([0-9]*\.[0-9]*\.[0-9]*\)"\r\{0,1\}$/\1/p' "$GITHUB_WORKSPACE/rust-toolchain.toml")"
+        if [ -z "$version" ]; then
+          echo "::error::rust-toolchain.toml names no full version (channel = \"1.2.3\")"
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+    - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
+      with:
+        toolchain: ${{ steps.version.outputs.version }}
+        components: rustfmt, clippy

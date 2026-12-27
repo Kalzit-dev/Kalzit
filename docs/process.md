@@ -169,6 +169,26 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   arm64. The Windows installer test (`--msi`) installs a service on the machine and runs only
   when asked, for example before a release.
 
+## The Rust version
+
+`rust-toolchain.toml` names one full version, and every build uses it: rustup reads the file for
+local builds and `tools/local-ci`, the workflows through `.github/actions/rust` (the only place
+that installs Rust there), and the container image through the `Dockerfile`, whatever version its
+base image carries. A new Rust release therefore changes nothing until someone raises the version
+here; before, "stable" moved by itself and a new lint stopped a gate that had nothing to do with it.
+
+Raising it is a pull request of its own, on purpose:
+
+1. Read the release notes, then change `channel` in `rust-toolchain.toml`. No other file names it.
+2. Fix what the new compiler and clippy report in the same pull request. No `allow` only to get
+   past a new lint.
+3. Run the full suite, not only the gate (`run.sh <pr> --full` or `gh-run.sh <pr>`): the image,
+   packages and installer are built there. The first run builds without caches, because the
+   version is part of their key, and takes longer.
+
+Raise it early in a release's work, not in the days before a tag, and soon when a Rust release
+fixes a security fault. Dependabot does not propose it.
+
 ## The complete UI look before a release
 
 `gh workflow run ui-sweep.yml --ref <branch>` opens every page in both languages, themes and four
