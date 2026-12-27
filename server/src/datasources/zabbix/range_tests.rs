@@ -1,7 +1,7 @@
 //! What a range and "only the latest value" read from Zabbix (PERF-Z1), against the fake of
 //! `fake`: raw values wherever they fit, hourly trends only for the reasons the answer names.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -290,7 +290,7 @@ async fn the_latest_value_of_another_history_type_is_not_the_items_own() {
     assert!(times(&frame).is_empty(), "the item collected no unsigned values");
 }
 
-/// Requests and bytes per query for the sizes of docs/quality/performance/sources-and-timeouts.md:
+/// Requests, bytes and time (at 100 ms a request) per query for the sizes of docs/quality/performance/sources-and-timeouts.md:
 /// `cargo test --lib zabbix::range_tests::perf -- --ignored --nocapture`.
 #[tokio::test]
 #[ignore = "measurement: prints requests and bytes, asserts nothing about them"]
@@ -299,7 +299,7 @@ async fn perf_z1_requests_and_bytes() {
     let site = |n: u64, every: i64| zabbix((1..=n).map(|i| FakeItem::new(i, end - 90 * DAY, every, end)).collect());
     let latest = || all(json!({ "latest": true }));
     let range = || all(json!({}));
-    for (name, fake, query, span) in [
+    for (name, mut fake, query, span) in [
         ("latest value, 1 item", site(1, 60), latest(), HOUR),
         ("latest value, 100 items", site(100, 60), latest(), HOUR),
         ("6 hours, 5 items every 60 s", site(5, 60), range(), 6 * HOUR),
@@ -309,13 +309,17 @@ async fn perf_z1_requests_and_bytes() {
         ("30 days, 50 items every 60 s", site(50, 60), range(), 30 * DAY),
         ("90 days, 10 items every 300 s", site(10, 300), range(), 90 * DAY),
     ] {
+        fake.latency = Duration::from_millis(100);
+        let started = Instant::now();
         let frame = ask(&fake, query, end - span, end, 100_000).await.unwrap();
+        let took = started.elapsed();
         let t = times(&frame);
         let days = |clock: Option<&i64>| clock.map_or(0.0, |c| (end - c) as f64 / DAY as f64);
         println!(
-            "PERF-Z1 | {name} | {} requests | {} bytes | {} rows, from {:.2} to {:.2} days before the end | cut: {}",
+            "PERF-Z1 | {name} | {} requests | {} bytes | {} ms | {} rows, from {:.2} to {:.2} days before the end | cut: {}",
             fake.methods().len(),
             fake.bytes(),
+            took.as_millis(),
             t.len(),
             days(t.first()),
             days(t.last()),
