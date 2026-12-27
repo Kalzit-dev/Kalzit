@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import { translate } from "../../i18n/i18n";
 import { expectConsoleOutput } from "../../test/console";
@@ -597,6 +597,49 @@ describe("pages for visitors", () => {
     expect(Object.keys(query?.body as object)).toEqual(["timeRange"]);
     const range = rangeOf(query);
     expect((range?.to ?? 0) - (range?.from ?? 0)).toBe(DAY_MS);
+  });
+
+  describe("its own refresh", () => {
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => vi.useRealTimers());
+
+    /** A link refreshed every 30 s, whose panel queries never answer; `given up` counts them. */
+    async function slowLink() {
+      const server = installFakeServer();
+      publicLink(server);
+      const link = server.areas.sharing.publicLinks[FAKE_TOKEN];
+      if (link !== undefined) link.dashboard.refreshSeconds = 30;
+      const answered = globalThis.fetch;
+      const queries = { sent: 0, givenUp: 0 };
+      vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(url).includes("/panels/p1/query")) return answered(url, init);
+        queries.sent += 1;
+        return new Promise((_resolve, reject) =>
+          init?.signal?.addEventListener("abort", () => {
+            queries.givenUp += 1;
+            reject(init.signal?.reason);
+          }),
+        );
+      });
+      const { user } = renderApp(`/public/dashboards/${FAKE_TOKEN}`);
+      await waitFor(() => expect(queries.sent).toBe(1));
+      return { queries, user };
+    }
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    it("leaves out a panel whose queries still run; the visitor's refresh does not", async () => {
+      const { queries, user } = await slowLink();
+      await pass(65_000);
+      expect(queries).toEqual({ sent: 1, givenUp: 0 });
+      await user.click(screen.getByRole("button", { name: t("sharing.viewer.refresh") }));
+      await waitFor(() => expect(queries).toEqual({ sent: 2, givenUp: 1 }));
+    });
+
+    it("runs a panel again whose answer no longer comes", async () => {
+      const { queries } = await slowLink();
+      await pass(5 * 60_000 + 35_000);
+      expect(queries).toEqual({ sent: 2, givenUp: 1 });
+    });
   });
 
   it("offers ranges inside the window only; the others are disabled with the reason", async () => {
