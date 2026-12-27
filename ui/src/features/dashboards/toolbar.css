@@ -1596,8 +1596,9 @@
     max-width: 100%;
   }
 
+  /* Pulled back by its padding, so its sign starts on the edge of the label above it. */
   .dash-filter-sheet .filter-chips__add {
     justify-self: start;
-    margin-inline-end: 0;
+    margin-inline: calc(var(--space-1) * -1) 0;
   }
 }
