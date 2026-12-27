@@ -24,6 +24,7 @@ use crate::reports::model::{
     MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportPreview,
     ReportRun, ReportTakeover, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
 };
+use crate::reports::preview_files::PreviewFile;
 use crate::reports::run::{self, RUN_COLUMNS, RunRow, Stored};
 use crate::reports::{range, schedule};
 use crate::shapes::Page;
@@ -38,6 +39,8 @@ pub fn routes() -> Vec<RouteDef> {
         // A draft as PDF, with the caller's own rights; nothing is stored or sent. `?outcome=true`
         // answers JSON with the file and what each panel came to (Redesign089 D5).
         route(Method::POST, "/orgs/{orgId}/reports/preview", write, preview).long_running(),
+        // The PDF of a preview the caller had drawn a moment ago, for the frame that shows it.
+        route(Method::GET, "/orgs/{orgId}/reports/preview/{fileId}", write, preview_file),
         route(Method::GET, "/orgs/{orgId}/reports/{reportId}", read, detail),
         route(Method::PUT, "/orgs/{orgId}/reports/{reportId}", write, update),
         route(Method::DELETE, "/orgs/{orgId}/reports/{reportId}", write, delete),
@@ -1021,12 +1024,17 @@ async fn preview(
         let attachment =
             crate::mail::message::Attachment { name: file, content_type: "application/pdf", data: rendered.bytes };
         let attachment_bytes = i64::try_from(run::encoded_size(&[&attachment])).unwrap_or(i64::MAX);
-        let body = ReportPreview {
-            pdf: base64::engine::general_purpose::STANDARD.encode(&attachment.data),
-            pages: i64::try_from(rendered.pages).unwrap_or(i64::MAX),
-            attachment_bytes,
-            outcome,
+        let pdf = base64::engine::general_purpose::STANDARD.encode(&attachment.data);
+        let kept = PreviewFile {
+            org_id: ctx.org_id.clone(),
+            user_id: ctx.user.id.clone(),
+            input,
+            name: attachment.name,
+            data: attachment.data.into(),
         };
+        let file_id = state.reports.preview_files.keep(kept, state.clock.monotonic_ms());
+        let pages = i64::try_from(rendered.pages).unwrap_or(i64::MAX);
+        let body = ReportPreview { pdf, pages, attachment_bytes, file_id, outcome };
         return Ok(([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response());
     }
     Ok((
@@ -1036,6 +1044,44 @@ async fn preview(
             (header::CACHE_CONTROL, "no-store".to_string()),
         ],
         rendered.bytes,
+    )
+        .into_response())
+}
+
+/// What the answer with a preview's PDF allows, in place of the policy of every other answer
+/// (`net::security_headers`): Kalzit's own pages may show it in a frame, nobody else, and it may
+/// load nothing.
+const PREVIEW_CSP: &str = "default-src 'none'; frame-ancestors 'self'";
+
+/// The PDF of a preview the caller had drawn (`fileId` of `ReportPreview`), while it is kept. The
+/// draft is checked again with the caller's rights of now, as a new preview would; when they no
+/// longer suffice the file is dropped.
+async fn preview_file(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Path((_, file_id)): Path<(String, String)>,
+) -> ApiResult<Response> {
+    let files = &state.reports.preview_files;
+    let file = files
+        .find(&file_id, &ctx.org_id, &ctx.user.id, state.clock.monotonic_ms())
+        .ok_or_else(ApiError::not_found)?;
+    let allowed = if crate::reports::enabled_for(&state, &ctx.org_id).await? {
+        check(&state, &ctx, &file.input, state.clock.now_ms(), true, &[]).await.map(|_| ())
+    } else {
+        Err(disabled())
+    };
+    if let Err(e) = allowed {
+        files.drop_file(&file_id);
+        return Err(e);
+    }
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/pdf".to_string()),
+            (header::CONTENT_DISPOSITION, format!("inline; filename=\"{}\"", file.name)),
+            (header::CACHE_CONTROL, "private, no-store".to_string()),
+            (header::CONTENT_SECURITY_POLICY, PREVIEW_CSP.to_string()),
+        ],
+        file.data.clone(),
     )
         .into_response())
 }

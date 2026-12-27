@@ -181,7 +181,7 @@ export function errorFromResponse(
   );
 }
 
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export interface RequestOptions {
   /** Cancels the request; the rejection is the AbortError itself, not an ApiError. */

@@ -1167,7 +1167,12 @@ pdf: string, pages: number,
  * The PDF's size in a mail (base64 with line breaks), to compare with
  * `ReportLimits.maxAttachmentBytes`.
  */
-attachmentBytes: number, outcome: ReportOutcome, };
+attachmentBytes: number, 
+/**
+ * Where the same file can be read for a few minutes (`GET /reports/preview/{fileId}`), by the
+ * caller only; null when it is too large to keep.
+ */
+fileId: string | null, outcome: ReportOutcome, };
 
 export type ReportLimits = { maxReportsPerOrg: number, maxRunsPerOrgHour: number, maxRecipients: number, maxAttachmentBytes: number, historyRetentionDays: number, };
 

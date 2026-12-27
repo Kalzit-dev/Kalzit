@@ -18,6 +18,7 @@ import { usePhone } from "../../styles/breakpoints";
 import { errorReason } from "../datasources/reasons";
 import {
   type PanelOutcome,
+  previewAddress,
   previewWithOutcome,
   REPORTS_KEY,
   type Report,
@@ -33,7 +34,8 @@ import { ReportsFrame, useReports, useReportTime } from "./shared";
 import "./reportPreview.css";
 
 /**
- * Whether the browser refused to show the PDF, read after the frame's `load`: Safari then leaves
+ * Whether the browser refused to show the PDF (one the page made itself, when the server's address
+ * is gone), read after the frame's `load`: Safari then leaves
  * the frame empty, without a word and with `pdfViewerEnabled` still true, and gives no document
  * for it, where a PDF it shows has one. Only WebKit can be asked this way: Firefox gives no
  * document for any PDF, one it shows included.
@@ -165,15 +167,29 @@ function PreviewBody({
   const file = preview.data?.file;
   const mailBytes = preview.data?.mailBytes ?? 0;
   const outcome = preview.data?.outcome ?? null;
-  // The address of the file for the viewer and "Öffnen"; given back when the page goes.
+  const fileId = preview.data?.fileId ?? null;
+  // The frame takes the file from the server: Safari shows no PDF there that the page made itself.
+  // Asked once per visit, so the frame never loads a second time; later the page's own copy stands
+  // in, as the server keeps the file for a few minutes only.
+  const address = useQuery({
+    queryKey: [REPORTS_KEY, orgId, "previewAddress", fileId],
+    queryFn: ({ signal }) => previewAddress(orgId, fileId ?? "", signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: false,
+    enabled: fileId !== null,
+  });
+  // The page's own copy, for "Öffnen" and that case; given back when the page goes.
   const [url, setUrl] = useState<string | null>(null);
   // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
   const phone = usePhone();
   const [emptyUrl, setEmptyUrl] = useState<string | null>(null);
+  const waiting = preview.isPending || (fileId !== null && address.isPending);
+  const frameUrl = waiting ? null : (address.data ?? url);
   // A browser without a PDF viewer of its own may show an empty frame: a line above it says so.
   const viewer =
     typeof navigator === "undefined" ||
-    (navigator.pdfViewerEnabled !== false && (url === null || emptyUrl !== url));
+    (navigator.pdfViewerEnabled !== false && (frameUrl === null || emptyUrl !== frameUrl));
   useEffect(() => {
     if (file === undefined) return;
     // Typed as a PDF, so the browser shows it instead of saving it.
@@ -226,13 +242,13 @@ function PreviewBody({
       ) : null}
       <div className="report-preview-page__layout">
         {phone ? null : (
-          <div className="report-preview-page__document" aria-busy={preview.isPending || undefined}>
-            {preview.isPending ? (
+          <div className="report-preview-page__document" aria-busy={waiting || undefined}>
+            {waiting ? (
               <div className="report-preview-page__pending" role="status">
                 <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
                 <p>{t("reports.previewPage.pendingHint")}</p>
               </div>
-            ) : url === null ? null : (
+            ) : frameUrl === null ? null : (
               <>
                 {viewer ? null : (
                   // Without a PDF viewer of its own the frame stays empty in some browsers: the
@@ -246,10 +262,10 @@ function PreviewBody({
                 )}
                 <iframe
                   className="report-preview-page__frame"
-                  src={url}
+                  src={frameUrl}
                   title={name}
                   onLoad={(event) => {
-                    if (leftEmpty(event.currentTarget)) setEmptyUrl(url);
+                    if (leftEmpty(event.currentTarget)) setEmptyUrl(frameUrl);
                   }}
                 />
               </>

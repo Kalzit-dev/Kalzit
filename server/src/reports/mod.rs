@@ -10,6 +10,8 @@
 //!   something is missing (Redesign089 D5).
 //! - `run`: one run, from the rights check to the mail; `worker`: the queue of runs on the leading
 //!   server, filled by the schedule and by "send now", and the retention of the history.
+//! - `preview_files`: a preview's PDF under an address of its own for a few minutes, for the frame
+//!   that shows it.
 //!
 //! The routes live in `routes::reports`.
 
@@ -19,6 +21,7 @@ pub mod look;
 pub mod model;
 pub mod outcome;
 pub mod pdf;
+pub mod preview_files;
 pub mod range;
 pub mod run;
 pub mod schedule;
@@ -41,6 +44,8 @@ pub struct Reports {
     pub rendering: std::sync::Arc<tokio::sync::Semaphore>,
     /// Previews per person.
     pub previews: RateLimiter,
+    /// The PDFs of previews, for the frames that show them.
+    pub preview_files: std::sync::Arc<preview_files::PreviewFiles>,
     /// Which organization goes first at the worker's next claim.
     pub turn: std::sync::atomic::AtomicUsize,
 }
@@ -51,6 +56,7 @@ impl Default for Reports {
             queued: tokio::sync::Notify::new(),
             rendering: std::sync::Arc::new(tokio::sync::Semaphore::new(MAX_RENDERING)),
             previews: RateLimiter::new(PREVIEWS_PER_MINUTE, 60, Capacity::SMALL),
+            preview_files: std::sync::Arc::default(),
             turn: std::sync::atomic::AtomicUsize::new(0),
         }
     }

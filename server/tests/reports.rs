@@ -1634,6 +1634,87 @@ fn pdf_colors_and_text(bytes: &[u8]) -> (Vec<(u8, u8, u8)>, String) {
     (colors, text)
 }
 
+/// FR-44: the PDF of a preview has an address of its own, which only Kalzit's pages may frame, for
+/// the person who had it drawn, with their rights of now and for a few minutes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_previews_pdf_has_an_address_for_its_frame() {
+    use base64::Engine;
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let (nora_id, nora) = t.person("Nora Berg", "nora@example.de", "editor").await;
+    let body = t.report_body(&dashboard, json!([]));
+    let mut addresses = Vec::new();
+    for _ in 0..2 {
+        let r = t.call(&nora, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        let policy = r.headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+        assert!(policy.contains("frame-ancestors 'none'"), "every other answer keeps its policy: {policy}");
+        let pdf = base64::engine::general_purpose::STANDARD.decode(r.body["pdf"].as_str().unwrap()).unwrap();
+        addresses.push((format!("/reports/preview/{}", r.body["fileId"].as_str().unwrap()), pdf));
+    }
+    let (address, pdf) = addresses[0].clone();
+    let r = t.call(&nora, Method::GET, &address, None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.bytes, pdf);
+    for (name, value) in [
+        (header::CONTENT_TYPE, "application/pdf"),
+        (header::CONTENT_DISPOSITION, "inline; filename=\"Lager-t-glich.pdf\""),
+        (header::CACHE_CONTROL, "private, no-store"),
+        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; frame-ancestors 'self'"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ] {
+        assert_eq!(r.headers[&name], value, "{name}");
+    }
+    // The UI asks for it first, without the file.
+    let r = t.call(&nora, Method::HEAD, &address, None).await;
+    assert_eq!((r.status, r.bytes.len()), (StatusCode::OK, 0));
+    // Nobody else, not signed in or with more rights, and no made-up address.
+    let r = t.call(&Who::Owner, Method::GET, &address, None).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let path = format!("/api/orgs/{}{address}", t.org);
+    let r = t.raw(Method::GET, &path, None, None).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{}", r.body);
+    let r = t.call(&nora, Method::GET, "/reports/preview/00000000-0000-0000-0000-000000000000", None).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let policy = r.headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+    assert!(policy.contains("frame-ancestors 'none'"), "a refusal cannot be framed: {policy}");
+    // Rights lost since: refused, by the route and by the draft's own checks.
+    t.set_role(&nora_id, "viewer").await;
+    let r = t.call(&nora, Method::GET, &address, None).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    t.set_role(&nora_id, "editor").await;
+    t.server_setting("reports.enabled", json!(false)).await;
+    let r = t.call(&nora, Method::GET, &address, None).await;
+    assert_eq!(reason(&r), "reports.disabled", "{}", r.body);
+    t.server_setting("reports.enabled", json!(true)).await;
+    let r = t.call(&nora, Method::GET, &address, None).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "a refused file is gone: {}", r.body);
+    // The other one lives on, until its time is over.
+    let address = &addresses[1].0;
+    let r = t.call(&nora, Method::GET, address, None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    t.advance(5 * 60 * 1000);
+    let r = t.call(&nora, Method::GET, address, None).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    t.finish().await;
+}
+
+/// The dashboard is trashed after the preview: its PDF is gone with it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_previews_pdf_needs_the_dashboard_to_be_readable() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let body = t.report_body(&dashboard, json!([]));
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body)).await;
+    let address = format!("/reports/preview/{}", r.body["fileId"].as_str().unwrap());
+    let r = t.call(&Who::Owner, Method::DELETE, &format!("/dashboards/{dashboard}"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let r = t.call(&Who::Owner, Method::GET, &address, None).await;
+    assert_eq!(reason(&r), "reports.dashboard_unknown", "{}", r.body);
+    assert!(!r.bytes.starts_with(b"%PDF"));
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_preview_draws_the_bars_of_every_query() {
     let mut t = TestApp::new().await;

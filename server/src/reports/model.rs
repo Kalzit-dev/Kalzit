@@ -326,6 +326,9 @@ pub struct ReportPreview {
     /// The PDF's size in a mail (base64 with line breaks), to compare with
     /// `ReportLimits.maxAttachmentBytes`.
     pub attachment_bytes: i64,
+    /// Where the same file can be read for a few minutes (`GET /reports/preview/{fileId}`), by the
+    /// caller only; null when it is too large to keep.
+    pub file_id: Option<String>,
     pub outcome: ReportOutcome,
 }
 
