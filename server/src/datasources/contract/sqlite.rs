@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Param, Source, T};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T};
 use crate::shapes::Shape;
 
 pub(super) struct Sqlite;
@@ -17,11 +17,11 @@ impl Adapter for Sqlite {
         "sqlite"
     }
 
-    fn not_applicable(&self, case: Case) -> Option<&'static str> {
+    fn left_out(&self, case: Case, _mode: Mode) -> Option<&'static str> {
         (case == Case::WrongLogin).then_some("a file has no login")
     }
 
-    async fn start(&self, app: &T) -> Box<dyn Endpoint> {
+    async fn start(&self, app: &T, _mode: Mode) -> Box<dyn Endpoint> {
         let numbers = (1..=20).map(|n| format!("({n})")).collect::<Vec<_>>().join(", ");
         let sql = format!(
             "CREATE TABLE zahlen (n INTEGER); INSERT INTO zahlen VALUES {numbers};
@@ -35,10 +35,11 @@ impl Adapter for Sqlite {
 
 impl Database {
     fn asked(&self, sql: impl Into<String>) -> Asked {
-        Asked { source: self.source(), query: json!({ "sql": sql.into() }) }
+        Asked { source: self.source(), query: json!({ "sql": sql.into() }), range: RANGE }
     }
 }
 
+#[async_trait::async_trait(?Send)]
 impl Endpoint for Database {
     fn source(&self) -> Source {
         Source { settings: json!({ "path": self.path }), secrets: json!({}) }

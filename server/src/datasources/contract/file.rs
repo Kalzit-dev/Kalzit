@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, DOCUMENT_FIELDS, Endpoint, Known, Param, Source, T, documents};
+use super::{Adapter, Asked, Case, DOCUMENT_FIELDS, Endpoint, Known, Mode, Param, RANGE, Source, T, documents};
 use crate::shapes::Shape;
 
 pub(super) struct Files;
@@ -27,11 +27,11 @@ impl Adapter for Files {
         "file"
     }
 
-    fn not_applicable(&self, case: Case) -> Option<&'static str> {
+    fn left_out(&self, case: Case, _mode: Mode) -> Option<&'static str> {
         (case == Case::WrongLogin).then_some("a file has no login")
     }
 
-    async fn start(&self, app: &T) -> Box<dyn Endpoint> {
+    async fn start(&self, app: &T, _mode: Mode) -> Box<dyn Endpoint> {
         let dir = app.dir.path().join("dateien");
         std::fs::create_dir_all(&dir).unwrap();
         app.set("datasources.file_dirs", json!([dir.to_string_lossy()]));
@@ -48,6 +48,7 @@ impl Directory {
     }
 }
 
+#[async_trait::async_trait(?Send)]
 impl Endpoint for Directory {
     fn source(&self) -> Source {
         self.file("orte.csv", "csv", CSV)
@@ -67,12 +68,13 @@ impl Endpoint for Directory {
             .map(|(format, content)| Asked {
                 source: self.file(&format!("zahlen-{n}.{format}"), format, &content),
                 query: json!({}),
+                range: RANGE,
             })
             .collect()
     }
 
     fn shaped(&self, shape: Shape) -> Vec<(Asked, Value)> {
-        let asked = |source: Source| Asked { source, query: json!({}) };
+        let asked = |source: Source| Asked { source, query: json!({}), range: RANGE };
         match shape {
             Shape::Frame => {
                 let fields = json!([

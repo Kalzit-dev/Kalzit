@@ -9,7 +9,7 @@ use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, DOCUMENT_FIELDS, Endpoint, Known, Param, Source, T, WrongLogin, documents};
+use super::{Adapter, Asked, DOCUMENT_FIELDS, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, documents};
 use crate::shapes::Shape;
 
 pub(super) struct HttpJson;
@@ -53,7 +53,7 @@ impl Adapter for HttpJson {
         "http_json"
     }
 
-    async fn start(&self, _app: &T) -> Box<dyn Endpoint> {
+    async fn start(&self, _app: &T, _mode: Mode) -> Box<dyn Endpoint> {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, Router::new().fallback(answer)).await.unwrap() });
@@ -70,6 +70,7 @@ impl Api {
     }
 }
 
+#[async_trait::async_trait(?Send)]
 impl Endpoint for Api {
     fn source(&self) -> Source {
         self.with_password(PASSWORD)
@@ -89,11 +90,11 @@ impl Endpoint for Api {
     }
 
     fn rows(&self, n: usize) -> Vec<Asked> {
-        vec![Asked { source: self.source(), query: json!({ "path": "zahlen", "params": { "n": n } }) }]
+        vec![Asked { source: self.source(), query: json!({ "path": "zahlen", "params": { "n": n } }), range: RANGE }]
     }
 
     fn shaped(&self, _shape: Shape) -> Vec<(Asked, Value)> {
-        vec![(Asked { source: self.source(), query: json!({}) }, documents())]
+        vec![(Asked { source: self.source(), query: json!({}), range: RANGE }, documents())]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

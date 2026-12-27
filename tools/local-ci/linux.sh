@@ -196,6 +196,7 @@ datasources() {
   export KALZIT_TEST_JAEGER2_URL=http://127.0.0.1:16687 KALZIT_TEST_JAEGER2_OTLP_URL=http://127.0.0.1:4320
   cargo test --locked --test datasources -- --nocapture
   cargo test --locked --test mongodb -- --nocapture
+  .github/scripts/contract-real.sh
 }
 
 SQL_KV_CONTAINERS=(kalzit-ci-kv-graphite kalzit-ci-kv-redis kalzit-ci-kv-oracle kalzit-ci-kv-clickhouse)

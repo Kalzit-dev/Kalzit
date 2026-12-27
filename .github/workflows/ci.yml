@@ -531,6 +531,9 @@ jobs:
       - run: cargo test --locked --test datasources -- --nocapture
       - run: cargo test --locked --test mongodb -- --nocapture
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      # The contract every data source kind passes, counted against its list of cases.
+      - run: .github/scripts/contract-real.sh
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
 
   # Graphite, Redis, Oracle and ClickHouse's native protocol against real servers
   # (server/tests/datasources_sql_kv.rs), in a job of their own: the Oracle image is large and slow

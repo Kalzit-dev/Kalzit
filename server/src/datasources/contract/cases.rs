@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
-use super::{ADAPTERS, Case, Endpoint, Known, Param, Source, T};
+use super::{ADAPTERS, Asked, Case, Endpoint, Known, Mode, Param, Source, T};
 use crate::datasources::targets::test_hosts;
 use crate::datasources::{Kind, SettingType};
 
@@ -13,10 +13,12 @@ use crate::datasources::{Kind, SettingType};
 const LIMIT: usize = 5;
 const BLOCKED: &str = "datasource_target_blocked";
 
-/// Runs `case` for `kind`, or says why the kind cannot have it.
-pub(super) async fn run(kind: &str, case: Case) {
+/// Runs `case` for `kind`, or says why it does not run in `mode`. The last line of a case against a
+/// real server is what the full run counts (`.github/scripts/contract-real.sh`): it is printed only
+/// after the whole case.
+pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
     let adapter = ADAPTERS.iter().find(|a| a.kind() == kind).unwrap_or_else(|| panic!("no adapter for {kind}"));
-    if let Some(reason) = adapter.not_applicable(case) {
+    if let Some(reason) = adapter.left_out(case, mode) {
         println!("{kind} leaves out {}: {reason}", case.name());
         return;
     }
@@ -31,7 +33,7 @@ pub(super) async fn run(kind: &str, case: Case) {
         tracing::subscriber::set_default(subscriber)
     });
     let app = T::new().await;
-    let at = adapter.start(&app).await;
+    let at = adapter.start(&app, mode).await;
     {
         let test = Test { app: &app, kind: app.state.datasources.kind(kind).unwrap(), at: at.as_ref() };
         match case {
@@ -43,8 +45,12 @@ pub(super) async fn run(kind: &str, case: Case) {
             Case::Schema => test.schema().await,
         }
     }
+    at.stop().await;
     drop(at);
     app.finish().await;
+    if mode == Mode::Real {
+        println!("contract: {kind} {} ran", case.name());
+    }
 }
 
 struct Test<'a> {
@@ -81,13 +87,13 @@ impl Test<'_> {
         self.app.get(&format!("/datasources/{id}/schema")).await
     }
 
-    /// The answer to one query, a result or an error, and the whole text sent.
-    async fn ask(&self, id: &str, query: &Value, limit: Option<usize>) -> (Value, String) {
-        let mut item = json!({ "refId": "A", "datasourceId": id, "query": query });
+    /// The answer the source `id` gives to one query, a result or an error, and the whole text sent.
+    async fn ask(&self, id: &str, asked: &Asked, limit: Option<usize>) -> (Value, String) {
+        let mut item = json!({ "refId": "A", "datasourceId": id, "query": asked.query });
         if let Some(limit) = limit {
             item["limit"] = json!(limit);
         }
-        let range = json!({ "from": 1_700_000_000_000_i64, "to": 1_700_003_600_000_i64 });
+        let range = json!({ "from": asked.range.0, "to": asked.range.1 });
         let r = self.app.post("/query", json!({ "queries": [item], "timeRange": range })).await;
         assert_eq!(r.status, StatusCode::OK, "{}", r.text);
         (r.body["results"]["A"].clone(), r.text)
@@ -127,7 +133,7 @@ impl Test<'_> {
             assert!(message.contains(wrong.refusal), "the server's own words are missing: {message}");
         }
         for asked in self.at.rows(1) {
-            let (answer, text) = self.ask(&id, &asked.query, None).await;
+            let (answer, text) = self.ask(&id, &asked, None).await;
             assert_eq!(answer["error"]["reason"], "source.auth_failed", "{text}");
             said.push(text);
         }
@@ -189,7 +195,7 @@ impl Test<'_> {
         assert_eq!(health.body["ok"], false, "{}", health.text);
         assert_eq!((&health.body["code"], &health.body["reason"]), (&json!(BLOCKED), &json!(reason)), "{}", health.text);
         for asked in self.at.rows(1) {
-            let (answer, text) = self.ask(id, &asked.query, None).await;
+            let (answer, text) = self.ask(id, &asked, None).await;
             assert_eq!((&answer["error"]["code"], &answer["error"]["reason"]), (&json!(BLOCKED), &json!(reason)), "{text}");
         }
         let schema = self.schema_of(id).await;
@@ -278,9 +284,9 @@ impl Test<'_> {
                 let mut limited = asked.source.clone();
                 limited.settings["maxRows"] = json!(LIMIT);
                 let id = self.stored(&format!("{what}, Quelle"), &limited).await;
-                let (by_source, _) = self.ask(&id, &asked.query, None).await;
+                let (by_source, _) = self.ask(&id, &asked, None).await;
                 let id = self.stored(&format!("{what}, Abfrage"), &asked.source).await;
-                let (by_query, _) = self.ask(&id, &asked.query, Some(LIMIT)).await;
+                let (by_query, _) = self.ask(&id, &asked, Some(LIMIT)).await;
                 for answer in [by_source, by_query] {
                     let (rows, note) = counted(&answer);
                     assert_eq!(rows, n.min(LIMIT), "{what}: {answer}");
@@ -298,7 +304,7 @@ impl Test<'_> {
             assert!(!questions.is_empty(), "no question for {shape:?}");
             for (i, (asked, expected)) in questions.into_iter().enumerate() {
                 let id = self.stored(&format!("{shape:?} {i}"), &asked.source).await;
-                let (answer, text) = self.ask(&id, &asked.query, None).await;
+                let (answer, text) = self.ask(&id, &asked, None).await;
                 let result = &answer["result"];
                 assert_eq!(result["shape"], json!(shape), "{text}");
                 let content = match result["shape"].as_str().unwrap() {
@@ -338,6 +344,12 @@ impl Test<'_> {
                     found.sort();
                     assert_eq!(found, paths, "{}", r.text);
                 }
+                Known::Metric { metric, label } => {
+                    assert_eq!(r.body["kind"], "metrics", "{}", r.text);
+                    for (list, name) in [("metrics", metric), ("labels", label)] {
+                        assert!(r.body[list].as_array().unwrap().contains(&json!(name)), "no {name}: {}", r.text);
+                    }
+                }
             }
         }
     }
@@ -345,7 +357,7 @@ impl Test<'_> {
 
 /// Settings that decide where secrets go but hold no address. Every other text field marked as a
 /// target is one, so a new address field is tested without a change here.
-const NO_ADDRESS: &[&str] = &["apiKeyHeader", "basicAuthUser", "tlsPinSha256"];
+const NO_ADDRESS: &[&str] = &["apiKeyHeader", "basicAuthUser", "database", "tlsPinSha256", "user"];
 
 fn address_fields(kind: &Kind) -> Vec<&'static str> {
     kind.all_settings()
