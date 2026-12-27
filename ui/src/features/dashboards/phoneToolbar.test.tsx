@@ -126,7 +126,9 @@ describe("the dashboard toolbar on a phone", () => {
     await user.click(entry);
     const again = await openMore(user);
     expect(
-      within(again).getByRole("menuitemcheckbox", { name: "Favorite" }).getAttribute("aria-checked"),
+      within(again)
+        .getByRole("menuitemcheckbox", { name: "Favorite" })
+        .getAttribute("aria-checked"),
     ).toBe("true");
   });
 

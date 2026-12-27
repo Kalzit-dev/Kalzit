@@ -1571,7 +1571,7 @@
     overflow-wrap: anywhere;
   }
 
-  .dash-filter-sheet .variables__input {
+  .dash-filter-sheet .variables__item > .variables__input {
     width: 100%;
   }
 

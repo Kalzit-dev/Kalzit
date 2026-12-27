@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useRef, useState } from "react";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -8,12 +9,7 @@ import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
-import {
-  AutoRefreshSheet,
-  type LiveChoice,
-  RefreshControl,
-  refreshState,
-} from "./RefreshControl";
+import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
 import { useToolbarFold } from "./toolbarFold";
@@ -311,12 +307,10 @@ export function DashboardToolbar({
         onSelect: star.toggle,
       });
     }
-    more.push(
-      ...shareEntries,
-      { key: "share-sep", kind: "separator" },
-      ...phoneTime,
-      { key: "time-sep", kind: "separator" },
-    );
+    more.push(...shareEntries, { key: "share-sep", kind: "separator" }, ...phoneTime, {
+      key: "time-sep",
+      kind: "separator",
+    });
     if (links.length > 0) {
       more.push(...links, { key: "links-sep", kind: "separator" });
     }
@@ -479,7 +473,7 @@ export function DashboardToolbar({
             />
           ) : null}
         </div>
-        {rangeError === undefined ? null : <p className="field__error">{rangeError}</p>}
+        {rangeError === undefined ? null : <FieldError announce={false}>{rangeError}</FieldError>}
         {controls}
         {mark}
         <AutoRefreshSheet

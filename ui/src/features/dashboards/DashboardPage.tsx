@@ -65,7 +65,7 @@ import { noticeKey, parseNotice } from "../provisioning/importNotice";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import { useDashboardReports } from "../reports/nav";
 import type { ShareDialogProps } from "../sharing/ShareDialog";
-import { AnnotationDialog } from "./AnnotationDialog";
+import type { AnnotationDialogProps } from "./AnnotationDialog";
 import { mayManageAccess } from "./accessIntegration";
 import { annotationRanges, type DashboardMark, useDashboardAnnotations } from "./annotations";
 import {
@@ -195,6 +195,11 @@ const SHARE_DIALOG = pieceSource<ShareDialogProps>(() =>
 );
 const IMPORT_NOTICE = pieceSource<{ dashboardId: string }>(() =>
   import("../provisioning/ImportReport").then((module) => ({ default: module.ImportNoticeBar })),
+);
+
+// So does the annotation's dialog: only someone who writes or opens an annotation needs it.
+const ANNOTATION_DIALOG = pieceSource<AnnotationDialogProps>(() =>
+  import("./AnnotationDialog").then((module) => ({ default: module.AnnotationDialog })),
 );
 
 // The two questions of the panel editor opened from the view load with their texts when that
@@ -1449,6 +1454,12 @@ function DashboardView({
     }));
   }
 
+  function annotationLoadFailed() {
+    // Closed again, with the reason; opening it once more tries anew.
+    setDialog(null);
+    showErrorToast(t("dashboards.annotationLoadFailed"));
+  }
+
   function leaveEditor(mode: LeaveMode) {
     leaveMode.current = mode;
     onDisplay({ editPanel: undefined });
@@ -2335,22 +2346,22 @@ function DashboardView({
       // the toolbar's "…" (board MobileNav, decision 6). Without a variable there is no button.
       offeredVariables(model.variables).length === 0 ? null : (
         <div className="dash-toolbar__filter">
-        <FilterSheet count={filterCount(model.variables, values)}>
-          <div className="dash-filter-sheet">
-            <VariablesBar
-              orgId={orgId}
-              dashboardId={dashboard.id}
-              variables={model.variables}
-              values={values}
-              textRange={textRange}
-              range={resolved.range}
-              run={clock.manual}
-              stored={draft === null ? undefined : dashboard.model.variables}
-              onChange={pick}
-              onOptions={noteOptions}
-            />
-          </div>
-        </FilterSheet>
+          <FilterSheet count={filterCount(model.variables, values)}>
+            <div className="dash-filter-sheet">
+              <VariablesBar
+                orgId={orgId}
+                dashboardId={dashboard.id}
+                variables={model.variables}
+                values={values}
+                textRange={textRange}
+                range={resolved.range}
+                run={clock.manual}
+                stored={draft === null ? undefined : dashboard.model.variables}
+                onChange={pick}
+                onOptions={noteOptions}
+              />
+            </div>
+          </FilterSheet>
         </div>
       )
     ) : (
@@ -3115,24 +3126,32 @@ function DashboardView({
         />
       ) : null}
       {dialog?.kind === "annotate" ? (
-        <AnnotationDialog
-          mode="add"
-          orgId={orgId}
-          dashboardId={dashboard.id}
-          time={dialog.time}
-          panelId={dialog.panelId}
-          canWrite={canAnnotate}
-          onClose={() => setDialog(null)}
+        <LazyPiece
+          source={ANNOTATION_DIALOG}
+          onLoadError={annotationLoadFailed}
+          props={{
+            mode: "add",
+            orgId,
+            dashboardId: dashboard.id,
+            time: dialog.time,
+            panelId: dialog.panelId,
+            canWrite: canAnnotate,
+            onClose: () => setDialog(null),
+          }}
         />
       ) : null}
       {dialog?.kind === "mark" ? (
-        <AnnotationDialog
-          mode="open"
-          orgId={orgId}
-          dashboardId={dashboard.id}
-          mark={dialog.mark}
-          canWrite={canAnnotate}
-          onClose={() => setDialog(null)}
+        <LazyPiece
+          source={ANNOTATION_DIALOG}
+          onLoadError={annotationLoadFailed}
+          props={{
+            mode: "open",
+            orgId,
+            dashboardId: dashboard.id,
+            mark: dialog.mark,
+            canWrite: canAnnotate,
+            onClose: () => setDialog(null),
+          }}
         />
       ) : null}
       {dialog?.kind === "save" && draft !== null ? (
