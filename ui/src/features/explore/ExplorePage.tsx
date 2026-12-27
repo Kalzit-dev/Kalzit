@@ -65,6 +65,7 @@ import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { type ExplorationSource, PanelHostContext } from "../../panels/host";
 import { PANELS, panelsForShapes, suggestPanel } from "../../panels/registry";
 import { useCrumbTitle, usePublishCrumbTitle } from "../../shell/crumbTitle";
+import { Held } from "../../shell/Held";
 import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
@@ -2226,60 +2227,64 @@ function Explore({
               }}
             />
           ) : null}
-          {/* A graph source shows its schema per label in the Schema tab and the builder instead
-              of the flat list (board Graph083, notes). */}
-          {familyOf(datasource.kind) === "cypher" || familyOf(datasource.kind) === "gsql" ? null : (
-            <SchemaList
-              state={guide}
-              onUse={(value) => applyGuideQuery(value, "run")}
-              searchRef={schemaSearch}
-            />
-          )}
-          <aside className="explore__aside" aria-label={t("explore.aside")} ref={asideRef}>
-            <StepsEditor
-              compact
-              steps={steps}
-              onChange={setSteps}
-              refIds={[REF_ID]}
-              inputs={namedInputs(outcomes)}
-              run={stepsRun}
-              kindOf={() =>
-                submitted === null
-                  ? undefined
-                  : list.find((source) => source.id === submitted.datasourceId)?.kind
-              }
-            />
-            <StepsQuery
-              kind={datasource.kind}
-              steps={steps}
-              query={submitted?.query ?? query}
-              onTakeOver={(value, stepId) => {
-                const kept = steps;
-                setSteps((all) => all.filter((step) => step.id !== stepId));
-                applyGuideQuery(value, "run", false, () => setSteps(kept));
-              }}
-            />
-            <div className="explore__aside-actions">
-              {permissions.has("data:export") ? (
-                <Button
-                  onClick={() => setExporting(true)}
-                  disabled={result.data === undefined || blocked}
-                  aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
-                >
-                  {t("analysis.export.button")}
-                </Button>
-              ) : null}
-              {permissions.has("dashboards:write") ? (
-                <Button
-                  onClick={() => setAdding(true)}
-                  disabled={result.data === undefined || blocked}
-                  aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
-                >
-                  {t("explore.addToDashboard")}
-                </Button>
-              ) : null}
-            </div>
-          </aside>
+          {/* On a narrow page the rail stands below the start help, and the steps stand below the
+              names: they come once both have their height. */}
+          <Held until={!blank || (startSettled && !guide.schemaWaiting)}>
+            {/* A graph source shows its schema per label in the Schema tab and the builder instead
+                of the flat list (board Graph083, notes). */}
+            {familyOf(datasource.kind) === "cypher" || familyOf(datasource.kind) === "gsql" ? null : (
+              <SchemaList
+                state={guide}
+                onUse={(value) => applyGuideQuery(value, "run")}
+                searchRef={schemaSearch}
+              />
+            )}
+            <aside className="explore__aside" aria-label={t("explore.aside")} ref={asideRef}>
+              <StepsEditor
+                compact
+                steps={steps}
+                onChange={setSteps}
+                refIds={[REF_ID]}
+                inputs={namedInputs(outcomes)}
+                run={stepsRun}
+                kindOf={() =>
+                  submitted === null
+                    ? undefined
+                    : list.find((source) => source.id === submitted.datasourceId)?.kind
+                }
+              />
+              <StepsQuery
+                kind={datasource.kind}
+                steps={steps}
+                query={submitted?.query ?? query}
+                onTakeOver={(value, stepId) => {
+                  const kept = steps;
+                  setSteps((all) => all.filter((step) => step.id !== stepId));
+                  applyGuideQuery(value, "run", false, () => setSteps(kept));
+                }}
+              />
+              <div className="explore__aside-actions">
+                {permissions.has("data:export") ? (
+                  <Button
+                    onClick={() => setExporting(true)}
+                    disabled={result.data === undefined || blocked}
+                    aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
+                  >
+                    {t("analysis.export.button")}
+                  </Button>
+                ) : null}
+                {permissions.has("dashboards:write") ? (
+                  <Button
+                    onClick={() => setAdding(true)}
+                    disabled={result.data === undefined || blocked}
+                    aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
+                  >
+                    {t("explore.addToDashboard")}
+                  </Button>
+                ) : null}
+              </div>
+            </aside>
+          </Held>
         </div>
       </div>
       {exporting && submitted !== null ? (

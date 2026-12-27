@@ -1,6 +1,7 @@
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { BackupRun, BackupsView } from "../src/features/settings/backupsApi";
-import { Api, OWNER, SQL, unique } from "./support/api";
+import { Api, fixturesDir, OWNER, SQL, unique } from "./support/api";
 import { THRESHOLDS } from "./support/glitches";
 import { t } from "./support/i18n";
 import { expect, test } from "./support/test";
@@ -146,6 +147,16 @@ let viewer: { email: string; password: string };
 test.beforeAll(async ({ world }) => {
   owner = await Api.owner();
   viewer = await owner.createMember(unique("Vera Viewer"), "viewer");
+  // A source of its own: opting in the shared one would change what other specs see.
+  const watched = await owner.createSqliteSource(
+    unique("Überwacht"),
+    join(fixturesDir(), "sales.db"),
+  );
+  const alerting = await owner.context.put(
+    `/api/orgs/${owner.orgId}/datasources/${watched}/alerting`,
+    { data: { enabled: true } },
+  );
+  expect(alerting.ok(), await alerting.text()).toBe(true);
   await owner.createAnalysis({
     schemaVersion: 1,
     title: unique("Umsatz je Region"),
@@ -157,7 +168,7 @@ test.beforeAll(async ({ world }) => {
   const rule = await owner.context.post(`/api/orgs/${owner.orgId}/alerting/rules`, {
     data: {
       name: unique("Umsatz Nord"),
-      datasourceId: world.sourceId,
+      datasourceId: watched,
       query: { query: { sql: SQL.series }, steps: [], variables: { region: "Nord" } },
       reduce: { shape: "frame", function: "max" },
       condition: { op: "gt", value: 1_000_000 },

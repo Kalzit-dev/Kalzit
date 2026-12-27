@@ -270,7 +270,7 @@ export function preloadCodeEditor(): Promise<EditorModule> | null {
 
 /**
  * Whether the query editor has its final form (or failed to load and stays the plain one), for
- * what stands below it: the plain editor in its place meanwhile is not as high.
+ * what stands below it: the plain editor in its place meanwhile may wrap its lines elsewhere.
  */
 export function useCodeEditorSettled(): boolean {
   const [settled, setSettled] = useState(!HAS_LAYOUT || loaded !== null);
@@ -309,7 +309,10 @@ export function CodeEditor(props: CodeEditorProps): ReactNode {
     return <TextareaCodeEditor {...props} />;
   }
   return (
-    <Suspense fallback={<TextareaCodeEditor {...props} />}>
+    // As many rows as lines, so the editor that takes its place is as high.
+    <Suspense
+      fallback={<TextareaCodeEditor {...props} rows={props.value.split("\n").length} />}
+    >
       <LazyCodeMirrorEditor {...props} />
     </Suspense>
   );
