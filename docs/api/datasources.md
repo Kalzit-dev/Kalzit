@@ -2136,8 +2136,16 @@ The query has one result kind (`result`) and so one shape: `frame`, except `link
 - `timeseries`: `time` and one number per series of `series` (`created`, `resolved`, `open`;
   default the first two) per `interval` (`hour`, `day`, `week`) in the Jira account's time
   zone. Kalzit reads only `created` and `resolutiondate` of the issues created or resolved in
-  the range and counts on the server; more than 10,000 matches stop the query
-  (`jira.series_too_many`). `open` goes on from the issues open at the range's start.
+  the range and counts them (`jira.counted`). Jira counts them instead (`jira.counted_by_jira`),
+  one request per interval and for each of `created` and `resolved` the series need, when more than
+  10,000 match, or when that takes fewer requests than reading the remaining pages: on Data Center
+  with any number of issues, since its counts are exact (`total` of a search with `maxResults: 0`),
+  on Cloud above about 3,000, since its counts are estimates (`POST /search/approximate-count`; the
+  answer then carries `values.approximate`, which the UI shows on the panel). The issues of a minute
+  that the range cuts are read, so its ends stay exact. Counting takes at most 200 requests, four
+  at a time, and is left out where an interval starts at a time the clock shows twice; more than
+  10,000 matches then stop the query (`jira.series_too_many`). `open` goes on from the issues open
+  at the range's start.
 - `sprints`: one row per sprint of `board` in `sprintState` (`all`, `active`, `closed`,
   `future`), newest first, at most 100, with the number of issues and of done issues (of the
   JQL's issues when it is set).
@@ -3579,7 +3587,7 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `jira.mapping_field` | `field` | a mapping names something that is no field id, or a version time other than `releaseDate` or `startDate` |
 | `jira.mapping_time` | `field` | the time or end of an `events` mapping is no date or time field |
 | `jira.jql_invalid` | `detail` | Jira refused the JQL (`400`); `detail` is Jira's text |
-| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues |
+| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues, and Jira cannot count its intervals (too many, or one starts at a clock change) |
 | `jira.redirect_refused` | `path` | Jira answered with a redirect, which Kalzit does not follow |
 
 ### Graph patterns, schema and plans
@@ -4006,6 +4014,8 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `jira.no_issues` | | notice: the JQL is valid but matches no issue |
 | `jira.field_unknown` | `field` | notice: Jira knows no field with this id |
 | `jira.counted` | `issues`, `interval`, `timeZone` | notice: how a time series was counted |
+| `jira.counted_by_jira` | `interval`, `timeZone` | notice: Jira counted a time series itself, one request per interval |
+| `values.approximate` | | notice, shown on the panel and on public pages: the source estimates the counts, and the newest changes may be missing |
 | `jira.no_sprints` | | notice: the board has no sprint in these states |
 | `jira.link_issue_limit` | `limit`, `max`, `total` (when known) | notice: the graph holds only the first `limit` issues of the JQL |
 | `jira.no_links` | `issues` | notice: the issues match, none is linked to another |

@@ -20,7 +20,7 @@
   "jira.editor.interval.hour": "Hour",
   "jira.editor.interval.day": "Day",
   "jira.editor.interval.week": "Week",
-  "jira.editor.seriesHint": "Jira cannot count over time. Kalzit reads only the two time fields of the matches and counts on the server, up to 10,000 issues.",
+  "jira.editor.seriesHint": "Jira cannot count over time. Kalzit reads only the two time fields of the matches and counts them. Above 10,000 issues Jira counts per interval; on Jira Cloud these counts are approximate.",
   "jira.editor.board": "Jira board",
   "jira.editor.boardId": "Jira board ID",
   "jira.editor.chooseBoard": "Choose a board",

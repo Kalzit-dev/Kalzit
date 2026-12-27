@@ -17,7 +17,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 
 | Id | Area | Severity | Status |
 |---|---|---|---|
-| PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
+| PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed: steps 1 to 3 in 9063cabfe (#617), step 4 for 0.9.0 (`perf/jira-series-counts`) |
 | PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | not fixed, target 0.9 (owner decision 2026-12-20) |
@@ -109,7 +109,11 @@ Checked and not a cause: see "Checked without findings" at the end.
   10); 10,000 issues in 2.9 s with 10 searches (was 28.1 s, 100), about ten times faster. Cloud
   gains the page size part only (1 request instead of 10 per 1,000 issues where the site
   answers large pages).
-- **Status:** fixed in part in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Not fixed: step 4, counting a Cloud time series per bucket with `/search/approximate-count` (the count endpoint, `Endpoint::Count`, is in `jira.rs` and `jira/api.rs`, but not used per bucket for Cloud time series); a series over very many issues still reads them all; target 0.9 (owner decision 2026-12-20).
+- **Status:** fixed: steps 1 to 3 in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Step 4
+  for 0.9.0 (`perf/jira-series-counts`): Jira counts per interval above 10,000 issues, which was an
+  error before, and below that where it takes fewer requests than the pages left (Cloud only above
+  3,000 issues, since its counts are estimates; Data Center with exact totals). A result that fits
+  a few pages is still read.
 
 ## PERF-T1 One timeout for queueing and running, and an error that does not help
 

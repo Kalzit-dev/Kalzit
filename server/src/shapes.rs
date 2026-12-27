@@ -84,7 +84,8 @@ impl QueryResult {
 /// Notices that the values of a frame are not the source's raw, exact ones. Whoever reads the
 /// panel must know, so the UI says them on it and public pages keep them; their texts name no
 /// source.
-pub const VALUE_NOTICES: &[&str] = &["values.hourly_avg", "values.hourly_min", "values.hourly_max"];
+pub const VALUE_NOTICES: &[&str] =
+    &["values.hourly_avg", "values.hourly_min", "values.hourly_max", "values.approximate"];
 
 /// Columnar table: every field holds one value per row.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]

@@ -20,7 +20,7 @@
   "jira.editor.interval.hour": "Stunde",
   "jira.editor.interval.day": "Tag",
   "jira.editor.interval.week": "Woche",
-  "jira.editor.seriesHint": "Jira kennt keine Zeitreihen. Kalzit holt von den Treffern nur die beiden Zeitfelder und zählt auf dem Server, bis 10.000 Vorgänge.",
+  "jira.editor.seriesHint": "Jira kennt keine Zeitreihen. Kalzit holt von den Treffern nur die beiden Zeitfelder und zählt sie. Ab 10.000 Vorgängen zählt Jira je Intervall; bei Jira Cloud sind diese Zahlen ungefähr.",
   "jira.editor.board": "Jira-Board",
   "jira.editor.boardId": "Jira-Board-ID",
   "jira.editor.chooseBoard": "Jira-Board wählen",

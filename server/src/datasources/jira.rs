@@ -10,6 +10,7 @@
 //! checks its own rights on the source, not Jira's rights per person.
 
 pub mod api;
+pub mod counts;
 pub mod jql;
 pub mod links;
 pub mod marks;
@@ -65,8 +66,12 @@ const SETTINGS: &[SettingField] = &[
 pub const DEFAULT_MAX_ISSUES: usize = 1_000;
 /// The server's highest limit for one query.
 pub const MAX_ISSUES: usize = 10_000;
-/// Issues a time series counts at most; more stop the query with a sentence (D6).
+/// Issues a time series reads at most to count them (D6). Beyond them Jira counts per interval
+/// (`counts`); where it cannot, the query stops with a sentence.
 pub const MAX_SERIES_ISSUES: usize = 10_000;
+/// Up to this many issues a time series on Cloud is always read, since Cloud's own counts are only
+/// estimates.
+const CLOUD_EXACT_ISSUES: u64 = 3_000;
 /// Worklog entries one query reads at most.
 pub const MAX_WORKLOGS: usize = 5_000;
 /// Sprints one query lists at most, the newest first.
@@ -679,7 +684,21 @@ async fn search_by_offset(
     run: &Run<'_>,
 ) -> Result<(Vec<Value>, bool, Option<u64>), SourceError> {
     let asked = page_size(fields).min(max).max(1);
-    let (mut out, total) = page_at(s, jql, fields, 0, asked, run).await?;
+    let (first, total) = page_at(s, jql, fields, 0, asked, run).await?;
+    offset_rest(s, jql, fields, max, first, total, run).await
+}
+
+/// The Data Center pages after the first one, which named the `total`.
+async fn offset_rest(
+    s: &Shared,
+    jql: &str,
+    fields: &[String],
+    max: usize,
+    first: Vec<Value>,
+    total: u64,
+    run: &Run<'_>,
+) -> Result<(Vec<Value>, bool, Option<u64>), SourceError> {
+    let mut out = first;
     // The site may answer fewer than asked (its own largest page): that is the step.
     let step = out.len();
     let end = usize::try_from(total).unwrap_or(usize::MAX).min(max);
@@ -718,32 +737,58 @@ async fn search_by_token(
     max: usize,
     run: &Run<'_>,
 ) -> Result<(Vec<Value>, bool, Option<u64>), SourceError> {
-    let d = Deployment::Cloud;
-    let size = page_size(fields);
-    let mut cursor = Cursor::first(d);
-    let mut out: Vec<Value> = Vec::new();
-    let mut total = None;
+    let size = page_size(fields).min(max).max(1);
+    let first = token_page(s, jql, fields, size, &Cursor::first(Deployment::Cloud), run).await?;
+    token_rest(s, jql, fields, max, first, run).await
+}
+
+/// A Cloud page: its issues, the cursor of the next one, and the total if it names one.
+struct TokenPage {
+    issues: Vec<Value>,
+    next: Option<Cursor>,
+    total: Option<u64>,
+}
+
+async fn token_page(
+    s: &Shared,
+    jql: &str,
+    fields: &[String],
+    size: usize,
+    cursor: &Cursor,
+    run: &Run<'_>,
+) -> Result<TokenPage, SourceError> {
+    let body = api::search_body(Deployment::Cloud, jql, fields, size, cursor);
+    let page = s.api.get(&Endpoint::Search, Some(&body), run.budget.remaining(), run).await?;
+    let issues = page["issues"].as_array().cloned().ok_or_else(api::not_jira)?;
+    let next = cursor.next(&page, issues.len());
+    Ok(TokenPage { issues, next, total: page["total"].as_u64() })
+}
+
+/// The Cloud pages after `read`, one after another as their tokens come.
+async fn token_rest(
+    s: &Shared,
+    jql: &str,
+    fields: &[String],
+    max: usize,
+    mut read: TokenPage,
+    run: &Run<'_>,
+) -> Result<(Vec<Value>, bool, Option<u64>), SourceError> {
     loop {
-        let page_size = size.min(max - out.len()).max(1);
-        let body = api::search_body(d, jql, fields, page_size, &cursor);
-        let remaining = run.budget.remaining();
-        let page = s.api.get(&Endpoint::Search, Some(&body), remaining, run).await?;
-        if let Some(t) = page["total"].as_u64() {
-            total = Some(t);
+        if read.issues.len() >= max {
+            read.issues.truncate(max);
+            return Ok((read.issues, read.next.is_some(), read.total));
         }
-        let issues = page["issues"].as_array().cloned().ok_or_else(api::not_jira)?;
-        let got = issues.len();
-        out.extend(issues);
-        let next = cursor.next(&page, got);
-        if out.len() >= max {
-            out.truncate(max);
-            let more = next.is_some();
-            return Ok((out, more, total));
-        }
-        match next {
-            Some(n) => cursor = n,
-            None => return Ok((out, false, total)),
-        }
+        let Some(cursor) = read.next.take() else { return Ok((read.issues, false, read.total)) };
+        let size = page_size(fields).min(max - read.issues.len());
+        read.append(token_page(s, jql, fields, size, &cursor, run).await?);
+    }
+}
+
+impl TokenPage {
+    fn append(&mut self, page: TokenPage) {
+        self.issues.extend(page.issues);
+        self.next = page.next;
+        self.total = page.total.or(self.total);
     }
 }
 
@@ -976,6 +1021,85 @@ fn step(interval: Interval) -> i64 {
     }
 }
 
+/// When an issue was created and when it was resolved.
+fn issue_times(issue: &Value) -> (Option<i64>, Option<i64>) {
+    let at = |field: &str| issue["fields"][field].as_str().and_then(parse_time);
+    (at("created"), at("resolutiondate"))
+}
+
+fn too_many(total: Option<u64>) -> SourceError {
+    let n = total.map_or_else(|| format!("more than {MAX_SERIES_ISSUES}"), |t| t.to_string());
+    SourceError::rejected(
+        "jira.series_too_many",
+        format!(
+            "the JQL matches {n} issues; a time series reads at most {MAX_SERIES_ISSUES}, and Jira cannot count this many intervals: choose a longer interval or a shorter time range, or filter more narrowly"
+        ),
+    )
+    .with("max", MAX_SERIES_ISSUES)
+    .with("total", n)
+}
+
+/// How a time series gets its numbers.
+enum Found {
+    /// The issues themselves, to be counted here.
+    Issues(Vec<Value>),
+    /// Jira counts them.
+    Counts,
+}
+
+/// The issues of a time series, or that Jira should count them: where `plan` allows it, and there
+/// are more than a series reads or counting takes fewer requests than reading the rest.
+async fn series_issues(
+    s: &Shared,
+    jql: &str,
+    fields: &[String],
+    plan: Option<&counts::Plan>,
+    run: &Run<'_>,
+) -> Result<Found, SourceError> {
+    let max = MAX_SERIES_ISSUES;
+    let size = page_size(fields);
+    let (issues, more, total) = match s.api.deployment() {
+        Deployment::DataCenter => {
+            let (first, total) = page_at(s, jql, fields, 0, size, run).await?;
+            let left = usize::try_from(total).unwrap_or(usize::MAX).saturating_sub(first.len());
+            // The site may answer fewer than asked: that is its page.
+            let pages = left.div_ceil(first.len().max(1));
+            match plan {
+                Some(p) if left > 0 && (total > max as u64 || p.requests() < pages) => return Ok(Found::Counts),
+                // The total is exact, so there is no need to read what is too much.
+                None if total > max as u64 => return Err(too_many(Some(total))),
+                _ => offset_rest(s, jql, fields, max, first, total, run).await?,
+            }
+        }
+        Deployment::Cloud => {
+            let mut read = token_page(s, jql, fields, size, &Cursor::first(Deployment::Cloud), run).await?;
+            if let Some(p) = plan
+                && let Some(cursor) = read.next.take()
+            {
+                // Cloud names no total: it is asked for next to the second page. Without an answer
+                // the pages are read on.
+                let (about, page) = tokio::join!(count(s, jql, run), token_page(s, jql, fields, size, &cursor, run));
+                let page_len = read.issues.len().max(1);
+                read.append(page?);
+                if let (Ok(about), true) = (about, read.next.is_some()) {
+                    let left = usize::try_from(about).unwrap_or(usize::MAX).saturating_sub(read.issues.len());
+                    let fewer = about > CLOUD_EXACT_ISSUES && p.requests() < left.div_ceil(page_len);
+                    if about > max as u64 || fewer {
+                        return Ok(Found::Counts);
+                    }
+                }
+            }
+            token_rest(s, jql, fields, max, read, run).await?
+        }
+    };
+    match (more, plan) {
+        (false, _) => Ok(Found::Issues(issues)),
+        // More than the estimate said.
+        (true, Some(_)) => Ok(Found::Counts),
+        (true, None) => Err(too_many(total)),
+    }
+}
+
 async fn timeseries(
     s: &Shared,
     q: &JiraQuery,
@@ -992,18 +1116,6 @@ async fn timeseries(
     let in_range = format!("({} OR {})", range.condition("created"), range.condition("resolved"));
     let wrapped = jql::and(&jql::without_order(text), &in_range);
     let fields = vec!["created".to_string(), "resolutiondate".to_string()];
-    let (found, more, total) = search(s, &wrapped, &fields, MAX_SERIES_ISSUES, run).await?;
-    if more {
-        let n = total.map_or_else(|| format!("more than {MAX_SERIES_ISSUES}"), |t| t.to_string());
-        return Err(SourceError::rejected(
-            "jira.series_too_many",
-            format!(
-                "the JQL matches {n} issues; a time series counts at most {MAX_SERIES_ISSUES}, filter more narrowly"
-            ),
-        )
-        .with("max", MAX_SERIES_ISSUES)
-        .with("total", n));
-    }
     // Buckets over the whole range, empty ones as zero.
     let first = bucket(req.range.from, q.interval, tz);
     let mut times = Vec::new();
@@ -1026,12 +1138,30 @@ async fn timeseries(
     };
     let mut created = vec![0u64; times.len()];
     let mut resolved = vec![0u64; times.len()];
-    for issue in &found {
-        if let Some(i) = issue["fields"]["created"].as_str().and_then(parse_time).and_then(index) {
-            created[i] += 1;
+    let mut counted = Vec::new();
+    if series.contains(&Series::Created) || series.contains(&Series::Open) {
+        counted.push("created");
+    }
+    if series.contains(&Series::Resolved) || series.contains(&Series::Open) {
+        counted.push("resolved");
+    }
+    let plan = counts::Plan::new((req.range.from, req.range.to), &times, tz, counted);
+    let found = series_issues(s, &wrapped, &fields, plan.as_ref(), run).await?;
+    match (&found, &plan) {
+        (Found::Counts, Some(plan)) => {
+            plan.run(s, &jql::without_order(text), index, (&mut created, &mut resolved), run).await?;
         }
-        if let Some(i) = issue["fields"]["resolutiondate"].as_str().and_then(parse_time).and_then(index) {
-            resolved[i] += 1;
+        (Found::Counts, None) => return Err(too_many(None)),
+        (Found::Issues(issues), _) => {
+            for issue in issues {
+                let (made, done) = issue_times(issue);
+                if let Some(i) = made.and_then(index) {
+                    created[i] += 1;
+                }
+                if let Some(i) = done.and_then(index) {
+                    resolved[i] += 1;
+                }
+            }
         }
     }
     let open_start = if series.contains(&Series::Open) {
@@ -1066,20 +1196,31 @@ async fn timeseries(
             break;
         }
     }
-    frame.notice(
-        NoticeSeverity::Info,
-        Detail::new(
+    let how = match &found {
+        Found::Issues(issues) => Detail::new(
             "jira.counted",
             format!(
                 "Kalzit read the time fields of {} issues and counted them on the server, per {} in {tz}",
-                found.len(),
+                issues.len(),
                 interval_name(q.interval)
             ),
         )
-        .with("issues", found.len())
-        .with("interval", interval_name(q.interval))
-        .with("timeZone", tz),
-    );
+        .with("issues", issues.len()),
+        Found::Counts => {
+            if s.api.deployment() == Deployment::Cloud {
+                // Said on the panel too, also on public pages: it names no source.
+                frame.notice(
+                    NoticeSeverity::Warning,
+                    Detail::new("values.approximate", "approximate counts; the newest changes may be missing"),
+                );
+            }
+            Detail::new(
+                "jira.counted_by_jira",
+                format!("Jira counted the issues itself, per {} in {tz}", interval_name(q.interval)),
+            )
+        }
+    };
+    frame.notice(NoticeSeverity::Info, how.with("interval", interval_name(q.interval)).with("timeZone", tz));
     Ok(frame)
 }
 
@@ -1285,6 +1426,12 @@ async fn worklogs(
     }
     Ok(frame)
 }
+
+#[cfg(test)]
+pub mod fake;
+
+#[cfg(test)]
+mod series_tests;
 
 #[cfg(test)]
 mod tests;
