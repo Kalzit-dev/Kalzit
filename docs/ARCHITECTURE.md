@@ -282,6 +282,9 @@ type QueryResult =
       fn capabilities(&self) -> &'static [Capability] { &[] }
   }
   ```
+- **Contract.** Every built-in kind passes the same tests in `datasources::contract`: connection
+  test, wrong login, refused targets, row limit, shapes and schema, each through the router. A kind
+  brings an adapter of about 100 lines there; a guard test fails for one without.
 - **Targets.** Data sources may point at hosts in private networks and on localhost (self-hosting
   means databases in the own network). Always refused, answering `datasource_target_blocked`:
   Kalzit's own data folder and database (also through a PostgreSQL source at the same server
