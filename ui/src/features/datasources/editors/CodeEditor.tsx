@@ -310,9 +310,7 @@ export function CodeEditor(props: CodeEditorProps): ReactNode {
   }
   return (
     // As many rows as lines, so the editor that takes its place is as high.
-    <Suspense
-      fallback={<TextareaCodeEditor {...props} rows={props.value.split("\n").length} />}
-    >
+    <Suspense fallback={<TextareaCodeEditor {...props} rows={props.value.split("\n").length} />}>
       <LazyCodeMirrorEditor {...props} />
     </Suspense>
   );
