@@ -49,9 +49,10 @@ describe("the variables a panel's answer depends on", () => {
     // A graph pattern names its parameters without a sign.
     const pattern = { pattern: { nodes: [{ where: [{ param: "team" }] }] } };
     expect(
-      used(panelOf("p", null, { targets: [{ refId: "A", datasourceId: "neo", query: pattern }] }), [
-        ...saved,
-      ]),
+      used(
+        panelOf("p", null, { targets: [{ refId: "A", datasourceId: "neo", query: pattern }] }),
+        saved,
+      ),
     ).toEqual(["team"]);
   });
 
