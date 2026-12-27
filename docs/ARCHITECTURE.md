@@ -2218,11 +2218,13 @@ through `settings::get`; new registry entries are requested from the orchestrato
   job is still rerun. If `changes` itself fails, every job runs. A newer push to a pull request
   cancels its running CI; every other run has a concurrency group of its own (its run id), so
   runs on `main`, in the merge queue and by hand always finish and never wait for each other.
-  Merge queue runs restore the caches of `main` but
-  do not save their own (Rust build cache, Playwright browsers, browser system packages), since a
-  cache saved there belongs to the queue's temporary branch. The exception is the npm cache of
-  `actions/setup-node`, which cannot be told not to save: it saves only when no cache matches
-  `ui/package-lock.json`, so in the queue only for a pull request that changes the lockfile.
-  The Rust caches are shared by `shared-key`: `server tests` saves one debug cache per system
-  that the PostgreSQL, LDAP, update rights, data source and ACME jobs read, and `e2e tests` one
-  e2e-profile cache per system that `msi` and `packages` (x64) read.
+  Every run restores the caches of `main`, and only a run on `main` saves any (Rust build cache,
+  Playwright browsers, browser system packages, visual baselines, Docker layers): GitHub lets no
+  other branch read a cache of a gate's own branch, and such copies fill the repository's 10 GB
+  until `main`'s caches are dropped. The exception is the npm cache of `actions/setup-node`,
+  which cannot be told not to save: it saves only when no cache matches the lock file.
+  The Rust caches are shared by `shared-key`: `server`, one debug cache per system that every job
+  building the server's tests reads (the nightlies too), and `e2e-profile`, one per system for
+  the e2e, `msi`, `packages` (x64), visual, sweep and gallery builds. `rust-caches.yml` builds
+  them on `main` when the Rust version or a dependency changes, so a gate does not compile the
+  dependencies again.

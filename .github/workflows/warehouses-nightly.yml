@@ -41,7 +41,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   warehouses:
@@ -93,6 +92,10 @@ jobs:
         if: steps.credentials.outputs.any == 'true'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.credentials.outputs.any == 'true'
+        with:
+          # Reads the debug cache of ci.yml's server job; saves none of its own.
+          shared-key: server
+          save-if: false
       # Build scripts and dependencies run here, without any secret in scope.
       - name: Build the tests
         if: steps.credentials.outputs.any == 'true'

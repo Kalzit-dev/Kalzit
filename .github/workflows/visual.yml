@@ -126,7 +126,8 @@ jobs:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
       - name: Save the visual baselines
         if: >-
-          !cancelled() && env.VISUAL_UPDATE != 'true' && steps.baselines.outputs.cache-hit != 'true'
+          !cancelled() && github.ref == 'refs/heads/main' && env.VISUAL_UPDATE != 'true'
+          && steps.baselines.outputs.cache-hit != 'true'
           && hashFiles('ui/e2e/.visual-baselines/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

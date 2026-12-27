@@ -1,5 +1,7 @@
 name: Rust
-description: Installs the Rust version that rust-toolchain.toml names, with rustfmt and clippy.
+description: >-
+  Installs the Rust version that rust-toolchain.toml names, with rustfmt and clippy, and sets how
+  much debug information the debug builds carry.
 
 # Every job that calls cargo or rustfmt uses this after its checkout, so no workflow names a
 # version (docs/process.md, "The Rust version").
@@ -20,3 +22,10 @@ runs:
       with:
         toolchain: ${{ steps.version.outputs.version }}
         components: rustfmt, clippy
+    # Line tables only in debug and test builds, as in tools/local-ci (common.sh): panics and
+    # backtraces keep their files and lines. Full debug information is written into every one of
+    # the server's test binaries, and linking those took most of the server job on Windows. Set
+    # here, before the build cache is restored, because it is part of the cache's key.
+    - name: Line tables only in debug builds
+      shell: bash
+      run: echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"

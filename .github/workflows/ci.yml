@@ -123,10 +123,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         id: prepared
         with:
-          # One debug build cache per system for every job that builds the server's tests: this
-          # job saves it, the PostgreSQL, LDAP, update rights, data source and ACME jobs read it.
+          # One debug build cache per system for every job that builds the server's tests: the
+          # PostgreSQL, LDAP, update rights, data source and ACME jobs read it too. Saved only on
+          # main, here and by rust-caches.yml: another branch cannot read what a gate saved, and
+          # those copies pushed main's caches over GitHub's limit.
           shared-key: server
-          save-if: ${{ github.event_name != 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The steps below run after a failed one too, and the tests go on after a failing test
       # binary, so one run shows every failure; the job fails when any of them did.
       - run: cargo fmt --all --check
@@ -176,7 +178,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: plugins
-          save-if: ${{ github.event_name != 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release --locked -p kalzit-csv-http -p kalzit-plugin-tool -p kalzit-release
       # The release's steps: packages built unsigned, their manifests signed by kalzit-sign (here
       # with a throwaway key in place of the release environment's), the signatures attached and
@@ -928,7 +930,7 @@ jobs:
       - name: Save MongoDB, OpenSearch and Neo4j for Windows
         if: >-
           runner.os == 'Windows' && steps.services.outputs.cache-hit != 'true'
-          && github.event_name != 'merge_group'
+          && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/kalzit-e2e-services
@@ -946,9 +948,10 @@ jobs:
       - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # One e2e-profile cache per system: this job saves it, `msi` and `packages` (x64) read it.
+          # One e2e-profile cache per system, which `msi` and `packages` (x64) read too. Saved
+          # only on main, here and by rust-caches.yml.
           shared-key: e2e-profile
-          save-if: ${{ github.event_name != 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
         working-directory: ui
       # Strict (CI is set): the license lists of the bundle need cargo, which is installed above.
@@ -964,7 +967,7 @@ jobs:
         working-directory: ui
         shell: bash
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      # A merge queue run restores the browsers but does not save, since its cache would be its own.
+      # Only a run on main saves the browsers, since no other branch could read them.
       - name: Restore Playwright browsers
         id: browsers
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -985,7 +988,7 @@ jobs:
       - name: Save Playwright browsers
         if: >-
           steps.browsers.outputs.cache-hit != 'true'
-          && github.event_name != 'merge_group'
+          && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .playwright-browsers
@@ -995,7 +998,7 @@ jobs:
       # without failing. They are kept between runs per runner image, so apt downloads only what
       # changed; .github/scripts/browser-deps.sh retries with a limit per attempt and moves to
       # the main Ubuntu archive. Its test runs first, so a broken retry shows before it is needed.
-      # A merge queue run restores them but does not save, since its cache would be its own.
+      # Only a run on main saves them, since no other branch could read them.
       - name: Test the browser package install script
         if: runner.os == 'Linux'
         run: .github/scripts/browser-deps.test.sh
@@ -1021,7 +1024,7 @@ jobs:
       - name: Save browser system packages
         if: >-
           runner.os == 'Linux' && steps.debs.outputs.cache-hit != 'true'
-          && github.event_name != 'merge_group'
+          && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/kalzit-browser-debs
@@ -1116,7 +1119,7 @@ jobs:
       - name: Save the visual baselines
         if: >-
           !cancelled() && runner.os == 'Linux' && steps.baselines.outputs.cache-hit != 'true'
-          && steps.compare.outcome != 'skipped' && github.event_name != 'merge_group'
+          && steps.compare.outcome != 'skipped' && github.ref == 'refs/heads/main'
           && hashFiles('ui/e2e/.visual-baselines/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1267,7 +1270,7 @@ jobs:
             CARGO_PROFILE=e2e
             KALZIT_BUILD_COMMIT=${{ steps.commit.outputs.short }}
           cache-from: type=gha,scope=kalzit-image-amd64
-          cache-to: ${{ github.event_name != 'merge_group' && 'type=gha,scope=kalzit-image-amd64,mode=max' || '' }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=kalzit-image-amd64,mode=max' || '' }}
       - run: .github/scripts/docker-smoke.sh kalzit:ci
 
   # The deb and rpm (deploy/linux): built with nfpm from a Linux binary (the faster e2e profile),
