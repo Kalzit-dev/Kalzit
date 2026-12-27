@@ -202,7 +202,8 @@ test("a viewer reaches every place and filter, without actions of others", async
   await selectOption(place(page, "en"), `folder:${seed.innerId}`);
   await expect(page.getByRole("link", { name: seed.title, exact: true })).toBeVisible();
   await expectPhoneClean(page, 360);
-  await selectOption(place(page, "en"), "page:playlists");
+  // Another page: the select is gone with the choice, so no helper that waits for it to close.
+  await (await selectList(place(page, "en"))).locator('[data-value="page:playlists"]').click();
   await expect(page).toHaveURL(/\/dashboards\/playlists$/);
 });
 
