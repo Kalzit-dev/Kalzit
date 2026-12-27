@@ -26,12 +26,12 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 | UI kit | 15 | 0 | 15 | 0 | - | - | - |
 | Performance | 14 | 14 | 0 | 0 | 4 | 5 | 5 |
 | Reliability | 6 | 6 | 0 | 0 | 0 | 3 | 3 |
-| UI | 84 | 77 | 7 | 0 | 5 | 25 | 54 |
+| UI | 85 | 78 | 7 | 0 | 5 | 25 | 55 |
 | Server and data sources | 10 | 9 | 0 | 0 | 0 | 3 | 7 |
 | Tests and CI | 76 | 75 | 1 | 0 | 8 | 38 | 30 |
 | Dependencies | 11 | 11 | 0 | 0 | 0 | 2 | 9 |
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
-| Total | 220 | 192 | 23 | 4 | 17 | 76 | 108 |
+| Total | 221 | 193 | 23 | 4 | 17 | 76 | 109 |
 
 The counts are from the day of the list. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
 TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
@@ -212,6 +212,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PIC-4 | same | Other limits set in steps of 1024 are still written in steps of 1000 (update package, plugin memory) | low | S | yes | 0.9.0 |
 | PIC-5 | same | Lists still empty in the guard seed: group mappings, directory sync, invitations, AI providers of an organization; fill them as in `ui/e2e/support/filled-lists.ts` | low | M | yes | 0.9.0 |
 | PIC-6 | same | German: the three buttons in the side panel of a data source take two lines | low | S | yes | 0.9.0 |
+| PIC-7 | same | Data sources at 1280 px: the name column is 34 px narrower than before #800 (names from about 15 letters are cut, whole in the tooltip); share the columns' widths anew | low | S | yes | 0.9.0 |
 
 ## Server and data sources
 
