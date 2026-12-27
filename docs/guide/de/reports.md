@@ -63,7 +63,10 @@ Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltun
   Kalender der Zeitzone des Berichts; Wochen beginnen am Montag. Geschäftsjahre und Quartale gibt
   es in Berichten nicht.
 - **Variablen.** Feste Werte für die Variablen des Dashboards. Variablen, die du offen lässt,
-  nehmen den mit dem Dashboard gespeicherten Wert.
+  nehmen den Wert, mit dem das Dashboard öffnet: den gespeicherten, sonst „Alle“, wo die Variable
+  es anbietet, sonst ihre erste Auswahl. Die Auswahl einer Abfragevariable liest Kalzit bei jedem
+  Lauf neu, mit den Rechten des Erstellers. Findet die Abfrage nichts, sagen es die Panels, die
+  die Variable nutzen, und der Lauf gilt als fehlgeschlagen.
 - **Zeitplan.** Täglich, wöchentlich (an gewählten Tagen) oder monatlich (an einem Tag; in
   kürzeren Monaten am letzten Tag) zu einer Uhrzeit oder ein Cron-Ausdruck mit fünf Feldern
   (Minute, Stunde, Tag des Monats, Monat, Wochentag). Ein Bericht läuft höchstens alle 15 Minuten.

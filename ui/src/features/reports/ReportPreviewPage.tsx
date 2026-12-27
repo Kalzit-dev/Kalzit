@@ -8,7 +8,6 @@ import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
@@ -29,7 +28,7 @@ import {
 import { storedInput } from "./model";
 import { codeText, reportErrorText } from "./reasons";
 import { keptDraft, ReportPageFrame, useKeptDraftGuard } from "./reportPage";
-import { ReportsFrame, useReports, useReportTime } from "./shared";
+import { ReportsFrame, ReportUnavailable, useReports, useReportTime } from "./shared";
 import "./reportPreview.css";
 
 /**
@@ -51,7 +50,6 @@ function leftEmpty(frame: HTMLIFrameElement): boolean {
  */
 export function ReportPreviewPage() {
   const { reportId } = useParams({ from: "/_app/reports/$reportId/preview" });
-  const { t } = useI18n();
   useDocumentTitle("reports.preview");
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
@@ -60,13 +58,7 @@ export function ReportPreviewPage() {
     return <Skeleton lines={4} />;
   }
   if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+    return <ReportUnavailable error={report.error} onRetry={() => void report.refetch()} />;
   }
   const kept = keptDraft(reportId);
   return (

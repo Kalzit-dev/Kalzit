@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useRef } from "react";
+import { isApiError } from "../../api/client";
 import { appRoute } from "../../app/baseRoutes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { buttonClass } from "../../components/Button";
@@ -11,6 +12,7 @@ import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { type ReportsStatus, type RunStatus, statusQuery } from "./api";
+import { reportErrorText } from "./reasons";
 // Lists, steps and states look as in alerting; reports.css adds what only reports have.
 import "../alerting/alerting.css";
 import "./reports.css";
@@ -28,6 +30,26 @@ export interface ReportsContext {
    * `reports:write`.
    */
   manages: (report: { ownerId: string }) => boolean;
+}
+
+/**
+ * One report's page without its report: gone or not the person's to see, or, under a title of its
+ * own, a server that did not answer, with the way to ask again.
+ */
+export function ReportUnavailable({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useI18n();
+  const gone = isApiError(error, "not_found");
+  return (
+    <Page title={t("reports.title")}>
+      <EmptyState
+        icon="alert"
+        title={t(gone ? "reports.notFound" : "reports.loadFailed")}
+        action={gone ? undefined : { label: t("common.retry"), onClick: onRetry }}
+      >
+        {reportErrorText(t, error)}
+      </EmptyState>
+    </Page>
+  );
 }
 
 /** The organization, the person's rights on reports and the status every page reads. */

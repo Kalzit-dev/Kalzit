@@ -59,7 +59,10 @@ The API (`/api/orgs/{orgId}/reports`) is below.
   (last month), or fixed dates. Days, weeks, months and years count on the calendar of the report's
   time zone; weeks start on Monday. Fiscal years and quarters are not available in reports.
 - **Variables.** Fixed values for the dashboard's variables. Variables you leave open take the
-  value saved with the dashboard.
+  value the dashboard opens with: the saved one, else "All" where the variable offers it, else its
+  first option. A query variable's options are read again at every run, with the creator's rights.
+  Where the query finds nothing to choose from, the panels that use the variable say so, and the
+  run counts as failed.
 - **Schedule.** Daily, weekly (on chosen days) or monthly (on a day; in shorter months on their
   last day) at a time of day, or a cron expression with five fields (minute, hour, day of month,
   month, day of week). A report runs at most every 15 minutes.

@@ -1105,7 +1105,7 @@ export type RunTrigger = "schedule" | "manual" | "test";
 
 export type RunStatus = "queued" | "running" | "ok" | "partial" | "failed" | "suspended" | "skipped";
 
-export type RunError = { code: string, message: string, };
+export type RunError = { code: string, message: string, params?: { [key in string]: string }, };
 
 export type ReportRun = { id: string, trigger: RunTrigger, 
 /**
