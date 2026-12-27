@@ -275,8 +275,8 @@ pub struct Dashboard {
     /// can say so before anyone edits.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     public_links_block_save: bool,
-    /// `GET` of one dashboard only: the longest a panel's answer may take. The UI gives a request
-    /// up after it, since its connection is lost.
+    /// The longest a panel's answer may take: the UI gives a request up after it, since its
+    /// connection is lost. Absent in the answer to a change, after which the UI reads it anew.
     #[serde(skip_serializing_if = "Option::is_none")]
     answer_within_secs: Option<u64>,
 }
@@ -416,7 +416,9 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
 
 /// `view` on a pooled connection, where no change is involved.
 async fn pool_view(state: &AppState, ctx: &OrgCtx, row: DashboardRow) -> ApiResult<Dashboard> {
-    view(&mut *state.db.acquire().await?, ctx, row).await
+    let mut answer = view(&mut *state.db.acquire().await?, ctx, row).await?;
+    answer.answer_within_secs = Some(answer_within(state).await?);
+    Ok(answer)
 }
 
 fn parse_model(raw: Value) -> ApiResult<model::DashboardModel> {
@@ -1568,7 +1570,6 @@ async fn get_one(
     let row = load(&state, &ctx, &id, Permission::DashboardsRead).await?;
     let deleted = row.deleted_at.is_some();
     let mut answer = pool_view(&state, &ctx, row).await?;
-    answer.answer_within_secs = Some(answer_within(&state).await?);
     // The answer's own access says whether the caller may edit; `check_resource` would record an
     // org admin's reach into team content as an access for a write nobody made.
     if !deleted && answer.summary.access.write() {

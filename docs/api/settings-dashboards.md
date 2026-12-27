@@ -802,6 +802,7 @@ interface DashboardLayout {
 interface Dashboard extends DashboardSummary {
   model: DashboardModel;          // migrated to the current schemaVersion
   createdBy: string | null;
+  answerWithinSecs?: number;      // the longest a panel's answer may take, see the GET below
 }
 interface DashboardVersionSummary {
   version: number;
@@ -879,7 +880,7 @@ caller cannot see. `publicLinksBlockSave: true` tells someone who may edit it th
 refused for now: it has live public links and they lack `dashboards:public`. `answerWithinSecs` is
 the longest a panel's answer may take, from the server's time limit for a query
 (`datasources.query_timeout_secs`: twice the limit and 10 s); the UI gives up a panel request that
-sent nothing for that long. Only this answer has it.
+sent nothing for that long. The answers to changes and the lists leave it out.
 
 ### `PUT /orgs/{orgId}/dashboards/{dashboardId}`
 
