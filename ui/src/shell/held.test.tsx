@@ -38,7 +38,7 @@ describe("parts of a page below one that still loads", () => {
     installFakeServer(owner);
     const stars = holdBack(/\/stars(\?|$)/);
     renderApp("/");
-    expect(await screen.findByRole("heading", { name: "Starred" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Favorites" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Recently opened" })).toBeNull();
     stars.answer();
     expect(await screen.findByRole("heading", { name: "Recently opened" })).toBeTruthy();
@@ -49,7 +49,7 @@ describe("parts of a page below one that still loads", () => {
     installFakeServer(owner);
     const stars = holdBack(/\/stars(\?|$)/);
     renderApp("/");
-    await screen.findByRole("heading", { name: "Starred" });
+    await screen.findByRole("heading", { name: "Favorites" });
     stars.answer(500);
     expect(await screen.findByRole("heading", { name: "Recently opened" })).toBeTruthy();
   });
@@ -58,7 +58,7 @@ describe("parts of a page below one that still loads", () => {
     installFakeServer(owner);
     const members = holdBack(/\/members\?/);
     renderApp("/admin/org/audit");
-    const filters = await screen.findByRole("search", { name: "Filters" });
+    const filters = await screen.findByRole("search", { name: "Filter the audit log" });
     const person = within(filters).getByLabelText("Person") as HTMLButtonElement;
     expect(person.disabled).toBe(true);
     members.answer();
