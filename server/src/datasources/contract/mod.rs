@@ -263,7 +263,10 @@ struct WrongLogin {
 
 /// What a schema has to name, exactly.
 enum Known {
-    Table { name: String, columns: Vec<&'static str> },
+    Table {
+        name: String,
+        columns: Vec<&'static str>,
+    },
     Fields(&'static [&'static str]),
     /// A metric and a label among the server's own.
     Metric {
@@ -331,7 +334,10 @@ fn every_case_runs_or_says_why_not() {
             }
             // It runs nowhere: only a wrong login may, and only where there is no login.
             assert_eq!(*case, Case::WrongLogin, "{name} runs nowhere");
-            assert!(kind.settings.iter().all(|f| !f.secret), "{name}: the kind has secrets, so a wrong one can be tested");
+            assert!(
+                kind.settings.iter().all(|f| !f.secret),
+                "{name}: the kind has secrets, so a wrong one can be tested"
+            );
         }
     }
 }

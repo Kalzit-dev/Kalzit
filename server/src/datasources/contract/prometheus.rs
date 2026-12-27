@@ -136,11 +136,7 @@ impl Server {
     fn points(&self, n: usize) -> Asked {
         let expr = if n == 0 { NOTHING } else { CLOCK };
         let end = START + STEP_MS * (n.max(1) as i64 - 1);
-        Asked {
-            source: self.source(),
-            query: json!({ "expr": expr, "minStepMs": STEP_MS }),
-            range: (START, end),
-        }
+        Asked { source: self.source(), query: json!({ "expr": expr, "minStepMs": STEP_MS }), range: (START, end) }
     }
 }
 
