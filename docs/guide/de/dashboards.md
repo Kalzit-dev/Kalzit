@@ -16,6 +16,8 @@ Dashboards**, **Kein Ordner**). Ordner lassen sich anlegen (**Neuer Ordner…**)
 verschieben und als **Eingeschränkt** markieren: Ein eingeschränkter Ordner und alles darin ist
 nur für Mitglieder mit Zugriff sichtbar (siehe [Verwaltung](administration.md#rollen-und-rechte)).
 **Zugriff…** an einem Ordner oder Dashboard legt fest, wer es über seine Rolle hinaus nutzen darf.
+Auf dem Handy kommt zuerst die Liste: Eine Auswahl darüber enthält die Orte des Baums, **Filter**
+öffnet Suche, Schlagwörter, Sortierung und Ansicht, und das Menü daneben die Aktionen des Ordners.
 
 ![Die Liste der Dashboards](../../screenshots/dashboards.png)
 

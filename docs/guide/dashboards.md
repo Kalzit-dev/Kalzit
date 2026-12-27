@@ -15,7 +15,9 @@ folder or last saved, and pick a folder in the tree on the left (**All dashboard
 folder**). Folders can be created (**New folder...**), renamed and moved, and marked
 **Restricted**: a restricted folder and everything in it is visible only to members with access
 (see [Administration](administration.md#roles-and-permissions)). **Access...** on a folder or
-dashboard decides who may use it beyond their role.
+dashboard decides who may use it beyond their role. On a phone the list comes first: a select above
+it holds the places of the tree, **Filter** opens search, tags, sorting and the view, and the menu
+beside it the folder's actions.
 
 ![The dashboard list](../screenshots/dashboards.png)
 
