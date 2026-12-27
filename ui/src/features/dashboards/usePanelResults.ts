@@ -66,6 +66,12 @@ export interface PanelQueryInput {
   manual?: number;
   /** How the range was asked for: tells an automatic refresh from another range (usePacedPanel). */
   asked?: AskedRange | undefined;
+  /**
+   * The longest an answer may take, as the server says with the dashboard: a request that hears
+   * nothing for that long is given up and fails as a query that took too long, which frees its
+   * place in the queue and lets the next refresh run. Absent: the longest any server allows.
+   */
+  answerWithinMs?: number | undefined;
   /** Set while the dashboard is live: the stored panel follows its results (usePanelLive). */
   live?: PanelLiveOptions | undefined;
 }
@@ -75,7 +81,12 @@ export interface AskedRange {
   range: string;
   /** The moment the range was resolved at (Unix ms). */
   at: number;
+  /** Seconds between the automatic refreshes; 0 without them. */
+  every?: number | undefined;
 }
+
+/** With the longest time limit a server may set for a query (an hour), as the server counts. */
+const LONGEST_ANSWER_MS = (2 * 3600 + 10) * 1000;
 
 export interface PanelLiveOptions {
   /** The dashboard's range ends now, so each run looks back from its own moment. */
@@ -104,6 +115,7 @@ export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean
   const kindOf = useSourceKinds(orgId);
   const { variables, targets, refIds, queryKey, graphSteps, maxDataPoints, intervalMs } =
     panelRequest(input, kindOf);
+  const silentMs = input.answerWithinMs ?? LONGEST_ANSWER_MS;
   const waiting = holdOf(panelUses(panel), input.held) !== null;
   const streamed = GRAPH_STREAM_PANELS.has(panel.type);
   // The sources the panel asks, for the queue; a stored target may name one by a variable.
@@ -162,8 +174,9 @@ export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean
                   panel.id,
                   { ...common, cursors: {} },
                   signal,
+                  silentMs,
                 )
-              : await runQuery(orgId, free, signal)
+              : await runQuery(orgId, free, signal, silentMs)
             : await readGraphs(
                 panelReadingKey(queryKey),
                 // Held results live as long as this cache entry: each copy of a repeated panel has
@@ -178,9 +191,9 @@ export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean
                         panel.id,
                         { ...common, cursors: {} },
                         // Panels with the same query and values share one held result per run.
-                        { ...options, share: `${PAGE_RUN}:${input.run}` },
+                        { ...options, silentMs, share: `${PAGE_RUN}:${input.run}` },
                       )
-                    : runQueryStreamed(orgId, free, options),
+                    : runQueryStreamed(orgId, free, { ...options, silentMs }),
                 signal,
               );
           dropOlderResults(

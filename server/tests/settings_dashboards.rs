@@ -1328,6 +1328,15 @@ async fn dashboards_save_versions_and_refuse_stale_writes(t: TestApp) {
         (got.status, &got.body["model"]["schemaVersion"]),
         (StatusCode::OK, &json!(kalzit::dashboards::model::SCHEMA_VERSION))
     );
+    // How long the UI waits for a panel's answer follows the server's limit for a query.
+    assert_eq!(got.body["answerWithinSecs"], json!(70), "{}", got.body);
+    let limit = json!({ "value": 120, "version": 0 });
+    let changed = t.patch("/admin/settings/datasources.query_timeout_secs", limit, &t.owner).await;
+    assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+    let longer = t.get(&format!("~/dashboards/{id}"), &t.owner).await;
+    assert_eq!(longer.body["answerWithinSecs"], json!(250));
+    let list = t.get("~/dashboards", &t.owner).await;
+    assert!(list.body["items"].as_array().unwrap().iter().all(|d| d.get("answerWithinSecs").is_none()));
 
     let saved = t
         .put(

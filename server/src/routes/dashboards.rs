@@ -275,6 +275,20 @@ pub struct Dashboard {
     /// can say so before anyone edits.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     public_links_block_save: bool,
+    /// `GET` of one dashboard only: the longest a panel's answer may take. The UI gives a request
+    /// up after it, since its connection is lost.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    answer_within_secs: Option<u64>,
+}
+
+/// What the way of an answer and the reading of its request may take beside the query itself.
+const ANSWER_MARGIN_SECS: u64 = 10;
+
+/// The longest a panel's answer may take with the server's time limit for a query. Twice the
+/// limit: a kept answer that cannot be served in time is followed by a run of its own.
+async fn answer_within(state: &AppState) -> ApiResult<u64> {
+    let limit = settings::get(state, "datasources.query_timeout_secs").await?.as_u64().unwrap_or(30).max(1);
+    Ok(limit.saturating_mul(2).saturating_add(ANSWER_MARGIN_SECS))
 }
 
 /// The folder as the caller sees it: `None` when it is hidden from them.
@@ -396,6 +410,7 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
         library_panels,
         analyses,
         public_links_block_save: false,
+        answer_within_secs: None,
     })
 }
 
@@ -1553,6 +1568,7 @@ async fn get_one(
     let row = load(&state, &ctx, &id, Permission::DashboardsRead).await?;
     let deleted = row.deleted_at.is_some();
     let mut answer = pool_view(&state, &ctx, row).await?;
+    answer.answer_within_secs = Some(answer_within(&state).await?);
     // The answer's own access says whether the caller may edit; `check_resource` would record an
     // org admin's reach into team content as an access for a write nobody made.
     if !deleted && answer.summary.access.write() {

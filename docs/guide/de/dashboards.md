@@ -281,6 +281,10 @@ Die Schaltfläche für den Zeitraum öffnet die Zeitauswahl.
   Kopfzeile des Panels sagt, von wann seine Daten sind („Stand 09:41“), und die nächste
   Aktualisierung führt sie wieder aus. Ein anderer Zeitraum, ein anderer Variablenwert und
   **Aktualisieren** selbst ersetzen laufende Abfragen sofort.
+- Panels laden nacheinander in kleinen Gruppen, zuerst die sichtbaren und die schneller
+  Datenquellen: fünf gleichzeitig über HTTP/1.1, damit das Speichern nicht hinter ihnen wartet, und
+  acht über HTTPS mit HTTP/2 (siehe [HTTPS](https.md)). Ein Dashboard mit vielen langsamen Panels
+  lädt über HTTP/2 schneller.
 - **Teilen** > **Link mit Zeitraum kopieren** kopiert einen Link, der das Dashboard mit dem
   Zeitraum öffnet.
 

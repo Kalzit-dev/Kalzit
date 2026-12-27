@@ -9,8 +9,8 @@
  * - then the source with the fewest running queries, so a slow source does not hold up the others;
  * - then first come, first served.
  *
- * Once panels of several sources are at work, one source never takes the last place: the next
- * refresh of a fast source finds a place while a slow source still runs.
+ * While panels of another source wait, one source never takes the last place, also not when those
+ * others are off screen. Once none of them waits, the place is free for every source.
  */
 
 /**
@@ -61,22 +61,23 @@ export function createLimiter(
   let queue: Waiting[] = [];
   /** Running tasks per source. */
   const running = new Map<string, number>();
-  /** The sources seen since the queue was last empty and idle. */
-  const known = new Set<string>();
 
   const busiest = (item: Waiting) =>
     item.sources.reduce((most, source) => Math.max(most, running.get(source) ?? 0), 0);
+
+  /** Whether a task waits that asks none of these sources. */
+  const othersWait = (sources: readonly string[]) =>
+    queue.some((item) => !item.sources.some((source) => sources.includes(source)));
 
   /** The waiting task to start next, if one may start. */
   function choose(): Waiting | undefined {
     const max = typeof places === "number" ? places : places();
     if (active >= max) return undefined;
-    const perSource = known.size > 1 ? Math.max(1, max - 1) : max;
     const at = now();
     let best: { item: Waiting; offScreen: boolean; busy: number } | undefined;
     for (const item of queue) {
       const busy = busiest(item);
-      if (busy >= perSource) continue;
+      if (busy > 0 && busy >= max - 1 && othersWait(item.sources)) continue;
       const offScreen =
         item.onScreen !== undefined && at - item.since < OFF_SCREEN_WAIT_MS && !item.onScreen();
       if (
@@ -106,11 +107,6 @@ export function createLimiter(
       queue = queue.filter((waiting) => waiting !== chosen);
       chosen.start();
     }
-    forget();
-  }
-
-  function forget() {
-    if (active === 0 && queue.length === 0) known.clear();
   }
 
   // The panels of a dashboard ask one after another in the same turn: they are looked at once all
@@ -149,10 +145,8 @@ export function createLimiter(
         if (!queue.includes(item)) return;
         queue = queue.filter((waiting) => waiting !== item);
         item.cancel();
-        forget();
       }
       signal?.addEventListener("abort", onAbort, { once: true });
-      for (const source of sources) known.add(source);
       queue.push(item);
       plan();
     });

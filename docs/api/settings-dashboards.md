@@ -876,7 +876,10 @@ permission); data source check (see above).
 Any member; needs `dashboards:read` on the dashboard. Answers the `Dashboard`, also while it is in
 the trash (`deletedAt` set). `404 not_found` for ids of other organizations and dashboards the
 caller cannot see. `publicLinksBlockSave: true` tells someone who may edit it that a save is
-refused for now: it has live public links and they lack `dashboards:public`.
+refused for now: it has live public links and they lack `dashboards:public`. `answerWithinSecs` is
+the longest a panel's answer may take, from the server's time limit for a query
+(`datasources.query_timeout_secs`: twice the limit and 10 s); the UI gives up a panel request that
+sent nothing for that long. Only this answer has it.
 
 ### `PUT /orgs/{orgId}/dashboards/{dashboardId}`
 
