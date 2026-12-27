@@ -142,7 +142,9 @@ export function FilterSheet({
   return (
     <>
       <Button
-        className={className === undefined ? "filter-sheet-button" : `filter-sheet-button ${className}`}
+        className={
+          className === undefined ? "filter-sheet-button" : `filter-sheet-button ${className}`
+        }
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >

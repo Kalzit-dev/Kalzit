@@ -242,11 +242,7 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
         value={query}
         onChange={setQuery}
       />
-      <LabelledSelect
-        label={t("dashboards.tags.label")}
-        value={tagValue}
-        onChange={chooseTag}
-      >
+      <LabelledSelect label={t("dashboards.tags.label")} value={tagValue} onChange={chooseTag}>
         <option value="">{t("dashboards.tags.all")}</option>
         {tags.map((tag) => (
           <option key={tag} value={tag}>
@@ -267,11 +263,7 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
       </LabelledSelect>
       <ListToolbarEnd>
         {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form fieldset */}
-        <div
-          className="dashboards-display"
-          role="group"
-          aria-label={t("dashboards.display.label")}
-        >
+        <div className="dashboards-display" role="group" aria-label={t("dashboards.display.label")}>
           {(["list", "tiles"] as const).map((name) => (
             <button
               key={name}
@@ -535,9 +527,7 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
             <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
           </div>
           {phone ? null : folderActions}
-          {phone ? null : (
-            <ListToolbar className="dashboards-toolbar">{listControls}</ListToolbar>
-          )}
+          {phone ? null : <ListToolbar className="dashboards-toolbar">{listControls}</ListToolbar>}
           <DashboardList
             orgId={orgId}
             meId={userId}
