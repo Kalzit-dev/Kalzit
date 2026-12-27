@@ -57,11 +57,18 @@ const MAX_USER_SHARE: usize = 4;
 /// The bytes the budget counts for one value (`frame::value_size`).
 const VALUE_SIZE: usize = 32;
 
+/// HTTP APIs that cache unless their settings say otherwise. Jira: its issues change at the pace
+/// of people, one query can take many requests, and the site limits how many it answers.
+const CACHED_HTTP_APIS: &[&str] = &["jira"];
+
 /// Kinds whose sources cache unless their settings say otherwise: databases whose answers change
-/// at the pace of their data. Metrics (Prometheus), sources that report changes as they happen
-/// (MongoDB change streams), files and HTTP APIs, and plugins start without, so a dashboard of
-/// live values never shows an older one.
+/// at the pace of their data, and `CACHED_HTTP_APIS`. Metrics (Prometheus), sources that report
+/// changes as they happen (MongoDB change streams), files and the other HTTP APIs, and plugins
+/// start without, so a dashboard of live values never shows an older one.
 pub fn enabled_by_default(kind: &str) -> bool {
+    if CACHED_HTTP_APIS.contains(&kind) {
+        return true;
+    }
     matches!(
         kind,
         "postgres"
@@ -94,10 +101,10 @@ pub fn source_ttl_ms(kind: &str, settings: &Value) -> Option<i64> {
 /// options use it; live updates, exports and annotations never do.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CacheMode {
-    /// Neither read nor written.
+    /// Neither read nor written, and no equal query in flight is joined (`flight`).
     #[default]
     Off,
-    /// Read, and written on a miss.
+    /// Read, and written on a miss; a miss joins an equal query in flight.
     Use,
     /// Not read, but the new answer replaces the kept one ("Refresh").
     Refresh,
@@ -212,6 +219,14 @@ pub fn key(caller: &Caller<'_>, query: &Query<'_>) -> Key {
     Sha256::digest(&text).into()
 }
 
+/// The key of a query in flight (`flight`): the answer's `key`, the generations it starts under,
+/// whose query slots it takes (`with_slot_owner`; none: the caller's own) and how long its answer
+/// is kept (none: not at all).
+pub fn flight_key(key: &Key, stamp: Stamp, slots: Option<&str>, ttl_ms: Option<i64>) -> Key {
+    let text = serde_json::to_vec(&(key, stamp, slots, ttl_ms)).expect("flight keys are plain JSON");
+    Sha256::digest(&text).into()
+}
+
 /// What an entry keeps: the answer and the graph steps it ran.
 #[derive(Deserialize)]
 pub struct Stored {
@@ -231,7 +246,7 @@ struct StoredRef<'a> {
 /// The generations an entry was kept under: rights server-wide, the target rules, the rights of
 /// its organization and its data source. An entry whose stamp is no longer the current one is
 /// never served and goes when it is next asked for (invalidation in O(1), without a scan).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Stamp {
     global: u64,
     policy: u64,

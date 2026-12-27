@@ -24,6 +24,7 @@ pub mod distribution;
 pub mod document_schema;
 pub mod elasticsearch;
 pub mod file;
+pub mod flight;
 pub mod frame;
 pub mod graph;
 pub mod graph_schema;
@@ -73,6 +74,7 @@ use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
 use base64::Engine;
+use futures_util::FutureExt;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -1416,6 +1418,12 @@ tokio::task_local! {
 pub async fn with_slot_owner<F: Future>(owner: String, f: F) -> F::Output {
     SLOT_OWNER.scope(owner, f).await
 }
+
+/// The owner `with_slot_owner` set for this task, if any.
+fn slot_owner() -> Option<String> {
+    SLOT_OWNER.try_with(String::clone).ok()
+}
+
 /// Queries in one request.
 pub const MAX_QUERIES_PER_REQUEST: usize = 50;
 /// A pool is rebuilt after this long, so a host name is resolved (and checked) again.
@@ -1514,6 +1522,8 @@ pub struct DataSources {
     forget_hooks: std::sync::RwLock<Vec<ForgetHook>>,
     /// Answers of read-only queries (`cache`).
     cache: cache::QueryCache,
+    /// Equal queries under way (`flight`).
+    flights: Arc<flight::Flights>,
     /// Tells the other servers on the same database what `forget` dropped (`cluster`).
     publisher: std::sync::OnceLock<crate::cluster::Publisher>,
     /// Setting values for tests, until the settings layers (stream B) can be written to.
@@ -1544,6 +1554,7 @@ impl DataSources {
             blocked: std::sync::RwLock::default(),
             forget_hooks: std::sync::RwLock::default(),
             cache: cache::QueryCache::default(),
+            flights: Arc::default(),
             publisher: std::sync::OnceLock::new(),
             #[cfg(test)]
             test_settings: Mutex::new(BTreeMap::new()),
@@ -1753,7 +1764,7 @@ impl DataSources {
             running.1.clone()
         };
         let closed = |_| SourceError::failed("server.shutting_down", "the server is shutting down");
-        let owner = SLOT_OWNER.try_with(String::clone).ok();
+        let owner = slot_owner();
         let seconds = wait.as_secs().max(1);
         let deadline = tokio::time::Instant::now() + wait;
         let user = self.user_slots(owner.as_deref().unwrap_or(user_id)).acquire_owned();
@@ -2186,7 +2197,8 @@ where
 /// queries, `dashboards:read` for a dashboard's stored queries).
 ///
 /// Everything runs inside the caller's future, so when the client goes away and the request is
-/// dropped, the queries are dropped (cancelled) with it.
+/// dropped, the queries are dropped (cancelled) with it; one that others joined (`flight`) goes
+/// on in theirs.
 pub async fn run_queries(
     state: &AppState,
     ctx: &OrgCtx,
@@ -2241,15 +2253,17 @@ pub async fn run_queries_cached(
         }
     };
     // The server-wide switch and limit, read once per request; when they cannot be read, the
-    // queries run without the cache.
-    let cache_limit = match cache.mode {
+    // queries run without the cache. Equal queries in flight are joined with the cache on or off.
+    let cache = match cache.mode {
         cache::CacheMode::Off => None,
-        _ => state.datasources.cache_limit(state).await.unwrap_or_else(|e| {
-            tracing::warn!("query cache settings: {}", e.message);
-            None
-        }),
+        _ => {
+            let limit = state.datasources.cache_limit(state).await.unwrap_or_else(|e| {
+                tracing::warn!("query cache settings: {}", e.message);
+                None
+            });
+            Some((cache, limit))
+        }
     };
-    let cache = cache_limit.map(|limit| (cache, limit));
     let run = Run { range, interval_ms: interval, max_data_points, variables, identifier_variables };
     let runs = items.into_iter().map(|item| {
         let budget = budget.clone();
@@ -2292,7 +2306,7 @@ async fn run_one(
     item: QueryItem,
     run: Run<'_>,
     budget: ResponseBudget,
-    cache: Option<(&cache::CacheUse, usize)>,
+    cache: Option<(&cache::CacheUse, Option<usize>)>,
 ) -> QueryOutcome {
     let registry = &state.datasources;
     let ds = match resolve_in_org(&state.db, &ctx.org_id, &item.datasource_id).await {
@@ -2343,18 +2357,19 @@ async fn run_one(
     outcome
 }
 
-/// One query through the cache when the request, the server and the source all use it, with the
-/// time range it ran with (rounded when the cache took part).
+/// One query through the cache when the request, the server and the source all use it, joining
+/// an equal one in flight (`flight`), with the time range it ran with (rounded when the cache
+/// took part).
 #[allow(clippy::too_many_arguments)]
 async fn run_cached(
     state: &AppState,
     ctx: &OrgCtx,
     ds: &Datasource,
-    kind: &Kind,
+    kind: &Arc<Kind>,
     item: QueryItem,
     run: Run<'_>,
     limits: Limits,
-    cache: Option<(&cache::CacheUse, usize)>,
+    cache: Option<(&cache::CacheUse, Option<usize>)>,
 ) -> (QueryOutcome, TimeRange) {
     let registry = &state.datasources;
     // The cache, when the request, the server and the source all use it: the answer kept for
@@ -2362,10 +2377,11 @@ async fn run_cached(
     // A streamed graph query reads with other limits than `POST /query` (the hold limits), so it
     // neither serves nor keeps answers of the cache (board Graph087, D20).
     let cache = if crate::graph_hold::tap::active().is_some() { None } else { cache };
-    let ttl_ms = cache.and_then(|(use_, _)| cache::source_ttl_ms(&ds.kind, &ds.settings).map(|t| use_.ttl_ms(t)));
-    let (Some((use_, limit)), Some(ttl_ms)) = (cache, ttl_ms) else {
+    let Some((use_, limit)) = cache else {
         return (execute(state, ctx, ds, kind, item, run, limits).await, run.range);
     };
+    let ttl_ms = cache::source_ttl_ms(&ds.kind, &ds.settings).map(|t| use_.ttl_ms(t));
+    let kept_for = limit.zip(ttl_ms);
     // The current target rules first: a change of them starts a new generation
     // (`DataSources::policy`), so an answer read under the old ones is neither served nor kept.
     if let Err(e) = registry.policy(state).await {
@@ -2373,7 +2389,10 @@ async fn run_cached(
     }
     let stamp = registry.cache.stamp(&ctx.org_id, &ds.id);
     let now = state.clock.now_ms();
-    let range = cache::round_range(run.range, run.interval_ms, ttl_ms, now);
+    let range = match kept_for {
+        Some((_, ttl_ms)) => cache::round_range(run.range, run.interval_ms, ttl_ms, now),
+        None => run.range,
+    };
     let caller = cache::Caller {
         org_id: &ctx.org_id,
         user_id: &ctx.user.id,
@@ -2400,7 +2419,9 @@ async fn run_cached(
             max_rows: limits.max_rows,
         },
     );
-    if use_.mode == cache::CacheMode::Use {
+    if let Some((_, ttl_ms)) = kept_for
+        && use_.mode == cache::CacheMode::Use
+    {
         // An answer kept by a run that allowed a longer TTL (another panel with the same query)
         // is not served past this run's.
         let found = registry.cache.get(&key, stamp, now).filter(|f| f.info.age_ms <= ttl_ms as u64);
@@ -2413,18 +2434,101 @@ async fn run_cached(
             return (outcome, range);
         }
     }
-    let budget = limits.budget.clone();
-    let mut outcome = execute(state, ctx, ds, kind, item, Run { range, ..run }, limits).await;
-    if let QueryOutcome::Ok { result, steps, cache: info, .. } = &mut outcome {
-        // A graph step that failed may have run out of time: such an answer is not kept.
-        let complete = steps.as_ref().is_none_or(|places| places.iter().all(|p| p.error.is_none()));
-        let stored = (&*result, steps.as_ref());
-        let kept = complete
-            && registry.cache.put(key, (&ctx.org_id, &ctx.user.id), &ds.id, stored, stamp, now, ttl_ms, limit, &budget);
+    let run = Run { range, ..run };
+    let keep = kept_for.map(|(limit, ttl_ms)| {
         let status = if use_.mode == cache::CacheMode::Refresh { CacheStatus::Refresh } else { CacheStatus::Miss };
-        *info = Some(CacheInfo { status, age_ms: 0, ttl_ms: if kept { ttl_ms as u64 } else { 0 } });
+        Keep { key, stamp, now, ttl_ms, limit, status }
+    });
+    // "Refresh" asks the source now; a run that started earlier may have read before it.
+    if !flight::JOIN_EQUAL_QUERIES || use_.mode != cache::CacheMode::Use {
+        return (run_and_keep(state, ctx, ds, kind, item, run, limits, keep).await.into_outcome(), range);
     }
-    (outcome, range)
+    let flight = cache::flight_key(&key, stamp, slot_owner().as_deref(), keep.map(|k| k.ttl_ms));
+    let (ran, joined) = registry.flights.join_or_start(flight, || {
+        let (state, ctx, ds, kind) = (state.clone(), ctx.clone(), ds.clone(), kind.clone());
+        let (item, limits) = (item.clone(), limits.clone());
+        let (variables, identifiers) = (run.variables.clone(), run.identifier_variables.cloned());
+        let Run { range, interval_ms, max_data_points, .. } = run;
+        let work = async move {
+            let run = Run {
+                range,
+                interval_ms,
+                max_data_points,
+                variables: &variables,
+                identifier_variables: identifiers.as_ref(),
+            };
+            run_and_keep(&state, &ctx, &ds, &kind, item, run, limits, keep).await
+        };
+        // A fault of one run is not the fault of those who joined it.
+        let caught = std::panic::AssertUnwindSafe(work).catch_unwind();
+        caught
+            .map(|ran| {
+                ran.unwrap_or_else(|_| {
+                    let error = outcome_error("internal", Detail::new("query.failed", "the query failed in Kalzit"));
+                    flight::Ran::new(error, false)
+                })
+            })
+            .boxed()
+    });
+    let ran = ran.await;
+    // Who joined pays for the copy they hold, as for a hit; without room for it, or with an
+    // outcome that is the other request's alone, the query runs for them.
+    let fits = || match ran.outcome() {
+        QueryOutcome::Ok { result, .. } => limits.budget.take(cache::held_size(result)),
+        QueryOutcome::Err { .. } => true,
+    };
+    if joined && !(ran.for_all && fits()) {
+        drop(ran);
+        return (run_and_keep(state, ctx, ds, kind, item, run, limits, keep).await.into_outcome(), range);
+    }
+    (ran.into_outcome(), range)
+}
+
+/// Where and for how long the answer of a run is kept in the query cache.
+#[derive(Clone, Copy)]
+struct Keep {
+    key: cache::Key,
+    stamp: cache::Stamp,
+    now: i64,
+    ttl_ms: i64,
+    limit: usize,
+    status: CacheStatus,
+}
+
+/// Runs one query in its source and keeps its answer as `keep` says.
+#[expect(clippy::too_many_arguments, reason = "the parts of one query, passed through")]
+async fn run_and_keep(
+    state: &AppState,
+    ctx: &OrgCtx,
+    ds: &Datasource,
+    kind: &Kind,
+    item: QueryItem,
+    run: Run<'_>,
+    limits: Limits,
+    keep: Option<Keep>,
+) -> flight::Ran {
+    let budget = limits.budget.clone();
+    let refusals = budget.refusals();
+    let mut outcome = execute(state, ctx, ds, kind, item, run, limits).await;
+    let for_all = match &mut outcome {
+        QueryOutcome::Ok { result, steps, cache: info, .. } => {
+            // A graph step that failed may have run out of time: such an answer is not kept.
+            let complete = steps.as_ref().is_none_or(|places| places.iter().all(|p| p.error.is_none()));
+            if let Some(Keep { key, stamp, now, ttl_ms, limit, status }) = keep {
+                let stored = (&*result, steps.as_ref());
+                let owner = (ctx.org_id.as_str(), ctx.user.id.as_str());
+                let cache = &state.datasources.cache;
+                let kept = complete && cache.put(key, owner, &ds.id, stored, stamp, now, ttl_ms, limit, &budget);
+                *info = Some(CacheInfo { status, age_ms: 0, ttl_ms: if kept { ttl_ms as u64 } else { 0 } });
+            }
+            // What was cut because its request or the server had no memory left is that
+            // request's alone.
+            complete && budget.refusals() == refusals && !result.cut_at_size_limit()
+        }
+        // The time limit is the same for all; other errors may come from this request's memory.
+        QueryOutcome::Err { error } => error.code == "query_timeout",
+    };
+    flight::Ran::new(outcome, for_all)
 }
 
 /// What a hit costs the request: the answer is read only after it got a query slot (hits wait

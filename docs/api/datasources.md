@@ -2962,6 +2962,12 @@ schema never use it. AI calls that run queries use it with their AI data rules i
   administrator changing a user, disabling or removing a plugin ends all answers), and when the
   TTL ends. A folder's new name changes nothing. An answer read while such a change happened is
   not kept. Least recently used answers go first when memory runs short.
+- **Equal queries at the same time run once.** A query that equals one of the same person still
+  running waits for that run's answer instead of asking the source again (two panels with the same
+  query, two tabs), also when the source or the server keeps no answers. "Equal" is everything the
+  key holds; without the cache the time range is compared as asked. `refresh` always starts its own
+  run. Someone who leaves does not stop the run for the others. An error other than
+  `query_timeout` is not passed on: those who waited run the query themselves.
 - **Hits cost like answers.** A hit waits for a query slot like any query and counts against the
   request's response memory (`datasources.max_response_bytes`) and the server's
   (`datasources.max_inflight_bytes`) with what it held when it was read from its source, at

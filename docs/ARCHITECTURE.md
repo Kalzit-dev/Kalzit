@@ -423,6 +423,16 @@ contract:
   (`run_queries`, `run_queries_with`: live feeds, exports, annotations) never does. The server
   setting `datasources.cache_enabled` and the source's `cacheEnabled` (default per kind,
   `cache::enabled_by_default`) must both be on.
+- **Equal queries in flight run once** (`datasources/flight.rs`). A miss that equals a query still
+  running waits for its answer, with the cache on or off. Equal means the cache key (with the exact
+  range when nothing is kept), the generations below and whose query slots the run takes, so a run
+  is never shared between people or organizations, visitors of a public link join only each other,
+  and a run from before a change of rights or source is not joined. Only `CacheMode::Use` joins:
+  "Refresh", alert rules, reports, exports, live feeds and annotations always ask the source, and
+  graph streams do too. All callers hold the run: it goes on while one of them waits and is
+  cancelled with the last. Only whole answers and "took too long" are handed on; after any other
+  error, or an answer cut at the response size, those who joined run the query themselves. Who
+  joined pays for the answer from their own response budget, like a hit.
 - **Rights in the key.** The key is a SHA-256 over the caller (organization, user, role, sorted
   permissions, scope) and the query (source id and `updated_at`, kind and shapes, canonical query
   and steps, cursor, rounded range, interval, data points, variables and identifier variables, row

@@ -29,6 +29,8 @@ struct Budget {
     loan: Option<Arc<Loan>>,
     /// Bytes drawn from `loan`.
     lent: AtomicUsize,
+    /// How often `take` had no room.
+    refusals: AtomicUsize,
 }
 
 impl Drop for Budget {
@@ -126,11 +128,26 @@ impl ResponseBudget {
             drawn: AtomicUsize::new(0),
             loan,
             lent: AtomicUsize::new(0),
+            refusals: AtomicUsize::new(0),
         }))
     }
 
     /// Reserves `bytes`; false (and nothing reserved) when not enough is left.
     pub fn take(&self, bytes: usize) -> bool {
+        let taken = self.try_take(bytes);
+        if !taken {
+            self.0.refusals.fetch_add(1, Ordering::SeqCst);
+        }
+        taken
+    }
+
+    /// How often there was no room so far: an answer read while this grew may be cut, or refused,
+    /// only because of what else its request or the server held.
+    pub fn refusals(&self) -> usize {
+        self.0.refusals.load(Ordering::SeqCst)
+    }
+
+    fn try_take(&self, bytes: usize) -> bool {
         if !reserve(&self.0.left, bytes) {
             return false;
         }
