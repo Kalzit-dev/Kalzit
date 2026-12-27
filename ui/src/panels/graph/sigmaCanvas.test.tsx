@@ -672,3 +672,94 @@ describe("one drawing for changes that come together", () => {
     });
   });
 });
+
+describe("moving the picture", () => {
+  const twoFrames = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  };
+
+  /** A renderer of 2,000 nodes, how many it evaluates from now on and how often it draws. */
+  function moved() {
+    const view = bigView(10);
+    const live: { current: LiveProps } = {
+      current: { ratioBucket: 0, props: canvasProps(view, { current: null }) },
+    };
+    const handover = handOver(view, live.current.props.positions, (graph) =>
+      createRenderer(graph, host(), live),
+    );
+    const renderer = handover.renderer;
+    const own = SigmaClass.prototype as unknown as Record<"addNode" | "addEdge" | "render", () => 0>;
+    const nodes = vi.spyOn(own, "addNode");
+    const edges = vi.spyOn(own, "addEdge");
+    const draws = vi.spyOn(own, "render");
+    return { renderer, nodes, edges, draws, view };
+  }
+
+  it("does not evaluate the graph again when the pointer rests on a node or a pan begins", async () => {
+    const { renderer, nodes, edges, draws } = moved();
+    try {
+      await twoFrames();
+      nodes.mockClear();
+      edges.mockClear();
+      draws.mockClear();
+      renderer.setNodeState("3", { isHovered: true });
+      await twoFrames();
+      renderer.setGraphState({ isPanning: true });
+      await twoFrames();
+      expect(draws).toHaveBeenCalled();
+      expect(nodes).not.toHaveBeenCalled();
+      expect(edges).not.toHaveBeenCalled();
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("brings back edges and labels after a drag with a drawing alone", async () => {
+    const { renderer, nodes, edges, draws } = moved();
+    try {
+      await twoFrames();
+      const captor = renderer.getMouseCaptor() as unknown as {
+        isMouseDown: boolean;
+        draggedEvents: number;
+        handleUp(event: MouseEvent): void;
+      };
+      captor.isMouseDown = true;
+      captor.draggedEvents = 5;
+      nodes.mockClear();
+      edges.mockClear();
+      draws.mockClear();
+      captor.handleUp(new MouseEvent("pointerup"));
+      await twoFrames();
+      expect(captor.draggedEvents).toBe(0);
+      expect(draws).toHaveBeenCalled();
+      // One node, for the labels to be laid out anew; no edge.
+      expect(nodes.mock.calls.length).toBeLessThanOrEqual(1);
+      expect(edges).not.toHaveBeenCalled();
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("shows the labels of where a zoom ended, also within one zoom level", async () => {
+    const { renderer, view } = moved();
+    try {
+      await twoFrames();
+      const shown = () =>
+        view.nodes.filter(
+          (_, i) => renderer.getNodeDisplayData(String(i))?.labelVisibility !== "hidden",
+        ).length;
+      const before = shown();
+      // Closer by less than half a level: more labels fit the budget.
+      await renderer.getCamera().animate({ ratio: 0.9 }, { duration: 0 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(shown()).toBeGreaterThan(before);
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+});

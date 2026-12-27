@@ -51,6 +51,7 @@ import { frames, handOver, restyle, sameStructure } from "./handover";
 import { type DetailLevel, detailFor, FrameWatch, nodeSizeOnScreen } from "./held/detail";
 import { arcCurvature, placeRings, type Ring, ringRadiusPx } from "./held/rings";
 import { installLabelPickingFix } from "./labelPicking";
+import { ignoreRendererStates } from "./rendererStates";
 import {
   displayDataOf,
   drawnFrame,
@@ -588,6 +589,8 @@ export class FramedSigma extends Sigma {
   private held: { request: RedrawRequest | null } | null = null;
   /** Set while a setting changes that nothing drawn depends on. */
   private quiet = false;
+  /** Unset while Sigma's constructor runs, whose own refresh reads the graph the first time. */
+  private readonly built: boolean = true;
 
   /**
    * Keeps every redraw asked for until `release`, which does them as one. Each redraw processes
@@ -621,8 +624,25 @@ export class FramedSigma extends Sigma {
     }
   }
 
+  /**
+   * Draws the next frame from what the renderer already knows of the graph, its labels anew. Sigma
+   * asks for a refresh without a request in one case only: when a drag of the picture ends, to
+   * bring back the edges and labels left out on the way. It processed every node and edge again
+   * for that, though none had changed. The canvas' own refreshes always name what they want.
+   */
+  private drawAgain(): this {
+    const first = this.getGraph().findNode(() => true);
+    return super.refresh({
+      // One node, so that the labels are laid out again; without any they are left as they are.
+      partialGraph: { nodes: first === undefined ? [] : [first] },
+      skipIndexation: true,
+      schedule: true,
+    });
+  }
+
   override refresh(...args: Parameters<Sigma["refresh"]>): this {
     if (this.quiet) return this;
+    if (this.built && args[0] === undefined) return this.drawAgain();
     if (this.held) {
       this.held.request = mergeRedraws(this.held.request, args[0] ?? {});
       return this;
@@ -761,6 +781,7 @@ export function createRenderer(
     },
   });
   built = renderer;
+  ignoreRendererStates(renderer);
   // Badges of style rules, on a canvas of their own above the drawing (style/badges.ts).
   const removeBadges = installBadges(renderer, host, () => {
     const p = live.current.props;
@@ -1010,18 +1031,33 @@ export function createRenderer(
     if (!killed) detailNow();
   }, 0);
   // Labels by zoom level: refresh the reducers when the camera crosses into another level.
+  let labelledAt = renderer.getCamera().ratio;
+  let zoomTimer: ReturnType<typeof setTimeout> | undefined;
+  const labelsAt = (ratio: number) => {
+    labelledAt = ratio;
+    // Labels belong to nodes; edges need no new pass.
+    renderer.scheduleRefresh({
+      partialGraph: { nodes: renderer.getGraph().nodes() },
+      skipIndexation: true,
+    });
+  };
+  const zoomEnded = () => {
+    clearTimeout(zoomTimer);
+    const { ratio } = renderer.getCamera();
+    if (!killed && ratio !== labelledAt) labelsAt(ratio);
+  };
   const onCamera = ({ ratio }: { ratio: number }) => {
     const bucket = Math.round(Math.log2(Math.max(ratio, 1e-3)) * 2);
     if (bucket !== live.current.ratioBucket) {
       live.current.ratioBucket = bucket;
-      // Labels belong to nodes; edges need no new pass.
-      renderer.scheduleRefresh({
-        partialGraph: { nodes: renderer.getGraph().nodes() },
-        skipIndexation: true,
-      });
+      labelsAt(ratio);
     }
+    // A zoom that ends within a level still shows the labels of where it ended.
+    clearTimeout(zoomTimer);
+    if (ratio !== labelledAt) zoomTimer = setTimeout(zoomEnded, DETAIL_SETTLE_MS);
   };
   renderer.getCamera().on("updated", onCamera);
+  renderer.getCamera().on("animationEnd", zoomEnded);
   renderer.on("kill", () => {
     killed = true;
     clearTimeout(settle);
@@ -1032,6 +1068,8 @@ export function createRenderer(
     removeBadges();
     removeSuggestions();
     renderer.getCamera().off("updated", onCamera);
+    renderer.getCamera().off("animationEnd", zoomEnded);
+    clearTimeout(zoomTimer);
     renderer.getCamera().off("updated", onCameraChange);
     clearTimeout(detailTimer);
     // Sigma's own pointer handling refreshes the renderer a moment after a drag ends
@@ -1183,7 +1221,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     ] as const;
     for (const event of NODE_EVENTS) graph.on(event, nodesChanged);
     // A panel image reads the canvases right after this draw (panels/image.ts).
-    const redraw = () => renderer.refresh();
+    const redraw = () => renderer.refresh({});
     host.addEventListener(IMAGE_REDRAW, redraw);
     // The rings of a held result need the renderer's scale, so they come with its next drawing.
     const rings = ringsOf(live.current.props, placed.positions);
@@ -1212,7 +1250,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     if (renderer === null || graph === null || shownView.current === view) return;
     shownView.current = view;
     restyle(graph, view);
-    renderer.refresh();
+    renderer.refresh({});
     place(renderer, graph, live);
   }, [view]);
 
