@@ -869,8 +869,6 @@ try {
     answers: answered,
   };
 
-  if (options.back !== undefined) await goBack(at, made, answered);
-
   if (options.postgres !== undefined) {
     run(BINARY, ["--config", at.config, "db", "copy", "--to", options.postgres]);
     comparePostgres(options.postgres, lines);
@@ -890,6 +888,9 @@ try {
     }
     if (options.back !== undefined) await goBack(pg, made, there);
   }
+
+  // Last: the release before adds sessions and views to the database the copy above is made from.
+  if (options.back !== undefined) await goBack(at, made, answered);
 
   const out = join(resolve(options.out), VERSION);
   mkdirSync(out, { recursive: true });
