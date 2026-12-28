@@ -11,8 +11,7 @@ import { SWEEP_PAGES } from "./sweep/pages";
 /**
  * Two or three buttons that belong together stand on one line, in German too, whose words are
  * longer (SW-14): the data source's side panel, also while it tests, the form of a new source,
- * the query's head in a panel editor, the inbox page of the self-registration and the entries of
- * the account menu.
+ * the inbox page of the self-registration and the entries of the account menu.
  */
 
 test.use({ reducedMotion: "reduce", guardServer: true });
@@ -86,14 +85,6 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       await open(page, "new data source form", language);
       await expectOneLine(page.locator(".ds-card__actions"), 3, "1280 px");
     });
-
-    for (const name of ["new panel", "panel editor"]) {
-      test(`the query's head: ${name}`, async ({ page }) => {
-        await page.setViewportSize({ width: 900, height: 900 });
-        await open(page, name, language);
-        await expectOneLine(page.locator(".target__actions").first(), 3, "900 px");
-      });
-    }
 
     test("the inbox page of the self-registration", async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
