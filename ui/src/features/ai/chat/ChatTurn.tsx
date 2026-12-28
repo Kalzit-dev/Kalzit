@@ -57,7 +57,13 @@ export function QuestionBubble({
 }
 
 /** Why a call or the answer failed; the codes of a cause named in plain words stand below. */
-function ToolErrorNote({ error, alert = false }: { error: ChatError | undefined; alert?: boolean }) {
+function ToolErrorNote({
+  error,
+  alert = false,
+}: {
+  error: ChatError | undefined;
+  alert?: boolean;
+}) {
   const { t } = useI18n();
   const { text, codes } = toolErrorText(t, error);
   return (
@@ -568,9 +574,7 @@ export function ChatAnswer({
           );
         })}
         {waiting ? <p className="ask-result__note">{t("ai.chat.waiting")}</p> : null}
-        {outcome === "failed" || error !== undefined ? (
-          <ToolErrorNote error={error} alert />
-        ) : null}
+        {outcome === "failed" || error !== undefined ? <ToolErrorNote error={error} alert /> : null}
         {outcome === "stopped" ? <p className="ask-result__note">{t("ai.chat.stopped")}</p> : null}
         {outcome === "toolLimit" ? (
           <p className="ask-result__note">{t("ai.chat.toolLimit")}</p>

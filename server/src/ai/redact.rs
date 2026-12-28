@@ -392,8 +392,8 @@ fn redact_column_type(policy: &DataPolicy, column: &mut Value) {
     let name = column.get("name").and_then(Value::as_str).unwrap_or_default();
     let data_type = column.get("type").and_then(Value::as_str).unwrap_or_default();
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let names_excluded = policy.excludes(name)
-        || data_type.split(|c| !is_word(c)).any(|word| !word.is_empty() && policy.excludes(word));
+    let names_excluded =
+        policy.excludes(name) || data_type.split(|c| !is_word(c)).any(|word| !word.is_empty() && policy.excludes(word));
     if data_type.contains(['\'', '"']) && names_excluded {
         column["type"] = json!(EXCLUDED);
     }
