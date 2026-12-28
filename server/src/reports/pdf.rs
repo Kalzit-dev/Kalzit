@@ -40,7 +40,7 @@ use super::markdown::Fill as TextFill;
 use super::model::ReportLanguage;
 use super::range::local;
 use crate::analysis::steps::{NamedFrame, number_at};
-use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet};
+use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, json_cell_text};
 
 mod text;
 
@@ -559,7 +559,7 @@ fn cell(value: &Value, field_type: FieldType, zone: Tz, lang: ReportLanguage) ->
         (_, FieldType::Number) => number_at(value).map_or_else(|| value.to_string(), |n| number(n, lang)),
         (Value::String(s), _) => s.clone(),
         (Value::Bool(b), _) => b.to_string(),
-        (other, _) => other.to_string(),
+        (other, _) => json_cell_text(other),
     }
 }
 

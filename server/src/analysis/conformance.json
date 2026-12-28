@@ -60,6 +60,12 @@
       {"name": "preis", "type": "number", "values": [3]},
       {"name": "note", "type": "string", "values": ["x"]}
     ],
+    "numberOnly": [
+      {"name": "n", "type": "number", "values": [7]}
+    ],
+    "int64Only": [
+      {"name": "n", "type": "int64", "values": ["2", "9007199254740993", null]}
+    ],
     "nrText": [
       {"name": "nr", "type": "string", "values": ["9"]}
     ],
@@ -76,6 +82,14 @@
         { "at": { "$type": "date", "value": "1767225600000" }, "customer": { "city": "Wien" }, "items": [{ "price": 10 }, { "price": 5 }], "n": { "$type": "int64", "value": "9007199254740993" }, "total": { "$type": "decimal", "value": "15.50" } },
         { "at": { "$type": "date", "value": "1767312000000" }, "customer": { "city": "Graz" }, "items": [{ "price": 7 }], "n": 3, "total": 20 },
         { "customer": null, "items": [], "total": "x" }
+      ],
+      "schema": []
+    },
+    "bigNumbers": {
+      "documents": [
+        { "ids": 2, "mixed": { "$type": "int64", "value": "9007199254740993" }, "small": 1, "large": 3 },
+        { "ids": { "$type": "int64", "value": "9007199254740993" }, "mixed": 2.5, "small": 2, "large": 1e300 },
+        { "ids": null, "mixed": 4, "small": "x", "large": { "$type": "int64", "value": "9007199254740993" } }
       ],
       "schema": []
     }
@@ -388,6 +402,19 @@
       ] } }
     },
     {
+      "name": "a projected column of integers is int64 when one is beyond 2^53, and a number with others",
+      "frames": { "A": "bigNumbers" },
+      "steps": [{ "id": "p", "type": "toFrame", "frame": "A", "columns": [
+        { "path": "ids" }, { "path": "mixed" }, { "path": "small" }, { "path": "large" }
+      ] }],
+      "expect": { "A": { "names": ["ids", "mixed", "small", "large"], "fields": [
+        { "name": "ids", "type": "int64", "values": ["2", "9007199254740993", null] },
+        { "name": "mixed", "type": "number", "values": [9007199254740992, 2.5, 4] },
+        { "name": "small", "type": "number", "values": [1, 2, null] },
+        { "name": "large", "type": "number", "values": [3, 1e300, 9007199254740992] }
+      ] } }
+    },
+    {
       "name": "a projection of a frame changes nothing",
       "frames": { "A": "visits" },
       "steps": [{ "id": "p", "type": "toFrame", "frame": "A", "columns": [{ "path": "x" }] }],
@@ -591,6 +618,9 @@
     {"name": "reduce series into one row, one field per series and calculation", "frames": {"A": "prices", "B": "prices"}, "steps": [{"id": "r", "type": "reduceSeries", "frame": "A", "mode": "columns", "calculations": ["max"]}, {"id": "s", "type": "reduceSeries", "frame": "B", "mode": "columns", "calculations": ["min", "max"], "fields": ["preis"]}], "expect": {"A": {"names": ["nr", "preis"], "fields": [{"name": "nr", "type": "number", "values": [3]}, {"name": "preis", "type": "number", "values": [9]}]}, "B": {"names": ["min(preis)", "max(preis)"], "fields": [{"name": "min(preis)", "type": "number", "values": [1.5]}]}}},
     {"name": "reduce to rows needs numbers", "frames": {"A": "sales"}, "steps": [{"id": "r", "type": "reduceSeries", "frame": "A", "mode": "rows", "calculations": ["last"], "fields": ["land"]}], "error": {"index": 0, "reason": "steps.field_type", "params": {"field": "land", "type": "string"}}},
     {"name": "stack tables: fields by name, missing ones empty", "frames": {"A": "prices", "B": "morePrices"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "expect": {"A": {"names": ["nr", "preis", "note"], "fields": [{"name": "nr", "type": "number", "values": [2, 3, 3, null, 7]}, {"name": "note", "type": "string", "values": [null, null, null, null, "x"]}]}}, "gone": ["B"]},
+    {"name": "stack tables: int64 under number is number", "frames": {"A": "numberOnly", "B": "int64Only"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "expect": {"A": {"names": ["n"], "fields": [{"name": "n", "type": "number", "values": [7, 2, 9007199254740992, null]}]}}},
+    {"name": "stack tables: number under int64 is number", "frames": {"A": "numberOnly", "B": "int64Only"}, "steps": [{"id": "s", "type": "stack", "frames": ["B", "A"]}], "expect": {"B": {"names": ["n"], "fields": [{"name": "n", "type": "number", "values": [2, 9007199254740992, null, 7]}]}}},
+    {"name": "stack tables: int64 alone keeps every digit", "frames": {"A": "int64Only", "B": "int64Only"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "expect": {"A": {"names": ["n"], "fields": [{"name": "n", "type": "int64", "values": ["2", "9007199254740993", null, "2", "9007199254740993", null]}]}}},
     {"name": "stack tables refuses one field name with two types", "frames": {"A": "prices", "B": "nrText"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "error": {"index": 0, "reason": "steps.stack_types", "params": {"field": "nr", "first": "number", "other": "string"}}},
     {"name": "series to rows: one row per time and series, labels in the name", "frames": {"A": "metrics", "B": "visits"}, "steps": [{"id": "s", "type": "seriesToRows", "frames": ["A", "B"]}], "expect": {"A": {"names": ["time", "metric", "value"], "fields": [{"name": "time", "type": "time", "values": [1767225600000, 1767225600000, 1767225600000, 1767229200000, 1767312000000, 1768003200000]}, {"name": "metric", "type": "string", "values": ["cpu{host=\"a\", zone=\"eu\"}", "mem", "sitzungen", "mem", "sitzungen", "sitzungen"]}, {"name": "value", "type": "number", "values": [1, 10, 5, 20, 4, 1]}]}}, "gone": ["B"], "outputOrder": ["A"]},
     {"name": "series to rows needs a time field", "frames": {"A": "prices"}, "steps": [{"id": "s", "type": "seriesToRows", "frames": ["A"]}], "error": {"index": 0, "reason": "steps.no_time_field", "params": {"frame": "A"}}},

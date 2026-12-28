@@ -52,7 +52,8 @@ impl ReportLanguage {
 }
 
 /// A recipient: a member of the organization by id, or an address outside it (only while the
-/// organization allows that, `reports.allow_external_recipients`). Exactly one of the two.
+/// organization allows that, `reports.allow_external_recipients`). Exactly one of the two, or, in
+/// an update, the `key` of an outside address the report has already.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -63,6 +64,10 @@ pub struct Recipient {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub email: Option<String>,
+    /// `RecipientView.key`: keeps that outside address in an update. Never stored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub key: Option<String>,
 }
 
 /// A time range as the dashboard writes it, resolved at each run (`reports::range`).
@@ -113,7 +118,8 @@ pub struct ReportInput {
     pub version: Option<i64>,
 }
 
-/// A recipient as answered: members with their name and address as they are now.
+/// A recipient as answered: members with their name and address as they are now. Addresses need
+/// `users:read`, as in the lists of a team's members.
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -121,13 +127,18 @@ pub struct RecipientView {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub user_id: Option<String>,
-    /// `null` for a member who left the organization (left out of every run).
+    /// `null` for a member who left the organization (left out of every run). Without `users:read`
+    /// empty for a member and shortened for an outside address (`j…@example.com`).
     pub email: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub name: Option<String>,
     /// An address outside the organization.
     pub external: bool,
+    /// Set with a shortened address: what an update sends as `Recipient.key` to keep it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub key: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
