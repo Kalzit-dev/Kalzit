@@ -507,6 +507,15 @@
     resize: vertical;
   }
 
+  /* Where a field cannot take its text's height, a phone gets the third line from the start. */
+  @supports not (field-sizing: content) {
+    @media (width < 48rem) {
+      .ask-composer__input {
+        min-height: calc(3lh + 2 * var(--space-1));
+      }
+    }
+  }
+
   .ask-composer__limit {
     margin: 0;
     color: var(--text-muted);

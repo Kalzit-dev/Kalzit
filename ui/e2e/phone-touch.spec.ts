@@ -124,6 +124,35 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       expect(await past(tokens), "the tokens").toBeLessThanOrEqual(1);
     });
 
+    test("the touch areas of the alert rules' filters do not overlap", async ({ page }) => {
+      await open(page, "alert rules", language);
+      const tags = page.locator(".rule-list__filters .tag--selectable");
+      await expect(tags.first()).toBeVisible();
+      const [rows, overlaps] = await tags.evaluateAll((all) => {
+        // The touch area is the layer around the tag (tag.css), centred on it.
+        const areas = all.map((tag) => {
+          const box = tag.getBoundingClientRect();
+          const layer = getComputedStyle(tag, "::before");
+          const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+          const [w, h] = [Number.parseFloat(layer.width) / 2, Number.parseFloat(layer.height) / 2];
+          return { text: tag.textContent, left: x - w, right: x + w, top: y - h, bottom: y + h };
+        });
+        const found: string[] = [];
+        areas.forEach((one, index) => {
+          for (const other of areas.slice(index + 1)) {
+            const wide = Math.min(one.right, other.right) - Math.max(one.left, other.left);
+            const high = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
+            if (wide > 0.5 && high > 0.5) {
+              found.push(`${one.text} / ${other.text}: ${wide.toFixed(1)} x ${high.toFixed(1)} px`);
+            }
+          }
+        });
+        return [new Set(areas.map((area) => Math.round(area.top))).size, found] as const;
+      });
+      expect(rows).toBeGreaterThan(1);
+      expect(overlaps).toEqual([]);
+    });
+
     test("the views of a panel's options stand whole in their row", async ({ page }) => {
       await open(page, "panel editor", language);
       const views = page.locator(".options-pane__view");

@@ -240,10 +240,12 @@ export function DataSourceDrawer({
           <Link
             to="/explore"
             className="button button--secondary button--small"
+            aria-label={t("datasources.menu.explore")}
             onClick={() => openWithSource(source.id)}
           >
             <Icon name="explore" />
-            {t("datasources.drawer.explore")}
+            {/* Short where Edit stands in the row too; the name is always the whole one. */}
+            {t(access.write ? "datasources.drawer.explore" : "datasources.menu.explore")}
           </Link>
         ) : null}
         {access.query ? (
@@ -255,9 +257,8 @@ export function DataSourceDrawer({
             disabled={entry?.pending === true}
           >
             <Icon name="refresh" />
-            {entry?.pending === true
-              ? t("datasources.drawer.testing")
-              : t("datasources.drawer.test")}
+            {/* The status above says that it tests; the button's width stays. */}
+            {t("datasources.drawer.test")}
           </button>
         ) : null}
         {access.write ? (

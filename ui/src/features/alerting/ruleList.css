@@ -18,10 +18,15 @@
     gap: var(--space-1);
   }
 
-  /* On a phone the tags' touch areas are larger than the tags: their lines stand further apart. */
+  /*
+   * On a phone a tag's touch area is higher than the tag (tag.css): its lines stand so far apart
+   * that the areas of two lines meet and never overlap.
+   */
   @media (width < 48rem) {
     .rule-list__filters {
-      gap: var(--space-3) var(--space-2);
+      --tag-height: calc(var(--font-size-2xs) * var(--line-height) + 2 * var(--border-width));
+
+      gap: calc(var(--size-touch-target) - var(--tag-height)) var(--space-2);
     }
   }
 

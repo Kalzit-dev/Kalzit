@@ -29,7 +29,7 @@ const browsers = (process.env.KALZIT_E2E_BROWSERS ?? "chromium,firefox,webkit")
 
 /** The page guards, which the UI sweep also runs in the other engines (support/sweep-mode.ts). */
 const PAGE_GUARDS = /(glitch-rules|frames|focus-rings|layout-rules)\.spec\.ts/;
-const ENGINE_CHECKS = REPORTING ? PAGE_GUARDS : /(editor-csp|leave-page)\.spec\.ts/;
+const ENGINE_CHECKS = REPORTING ? PAGE_GUARDS : /(editor-csp|leave-page|small-layout)\.spec\.ts/;
 /** Timing budgets (Chromium only: they slow the CPU down through the DevTools protocol). */
 const BUDGETS = /budget\.spec\.ts/;
 

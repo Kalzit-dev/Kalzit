@@ -184,6 +184,22 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       });
     }
 
+    test("members: a missing second factor is said on one line", async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await signInAs(page, language);
+      await openMembers(page, readRouteSeed().world, language);
+      const said = page.locator(".admin-members__folded .security-status--missing");
+      await expect(said.filter({ visible: true }).first()).toBeVisible();
+      const lines = await said.evaluateAll((all) =>
+        all.map((one) => {
+          const range = document.createRange();
+          range.selectNodeContents(one);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        }),
+      );
+      expect(Math.max(...lines)).toBe(1);
+    });
+
     for (const name of WORDS) {
       test(`${name}: no word is broken in two`, async ({ page }) => {
         const one = SWEEP_PAGES.find((each) => each.name === name);

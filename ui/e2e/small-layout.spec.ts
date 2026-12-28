@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { OWNER } from "./support/api";
 import { fixGuardClock } from "./support/guard-clock";
-import { t } from "./support/i18n";
+import { type Language, t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signIn, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -9,8 +9,9 @@ import { SWEEP_PAGES } from "./sweep/pages";
 /**
  * Small faults of the layout the last whole UI run before 0.8.9 found: a trail that wraps began
  * its second line with the separator, "Save" in Explore looked like half of a control whose menu
- * is not there, the example in the assistant's empty field was cut on a phone, and the card that
- * deletes an organization touched the one above it.
+ * is not there, the example in the assistant's empty field was cut on a phone, the card that
+ * deletes an organization touched the one above it, and a link in a sentence stood indented when
+ * it wrapped to a line of its own. In every browser: they size a field by its text differently.
  */
 
 test.use({ reducedMotion: "reduce", guardServer: true });
@@ -18,15 +19,26 @@ test.beforeEach(async ({ context }) => {
   await fixGuardClock(context);
 });
 
-async function open(page: Page, name: string, width: number): Promise<void> {
+async function open(
+  page: Page,
+  name: string,
+  width: number,
+  language: Language = "en",
+): Promise<void> {
   const one = SWEEP_PAGES.find((each) => each.name === name);
   if (one === undefined) throw new Error(`no sweep page ${name}`);
   const { world, extras } = readRouteSeed();
   await page.setViewportSize({ width, height: 900 });
-  await signIn(page, OWNER.email, OWNER.password, "en");
+  // The owner's stored language is English.
+  await page.route(/\/api\/me\/preferences$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const answer = await route.fetch();
+    return route.fulfill({ json: { ...((await answer.json()) as object), language } });
+  });
+  await signIn(page, OWNER.email, OWNER.password, language);
   await one.prepare?.(page, world);
   await page.goto(one.path(world, extras));
-  await one.ready(page, world, "en");
+  await one.ready(page, world, language);
 }
 
 test("a trail that wraps starts no line with its separator", async ({ page }) => {
@@ -66,13 +78,52 @@ test("Save in Explore has four round corners while it has no menu", async ({ pag
   expect(corners[0]).not.toBe("0px");
 });
 
-test("the example in the assistant's empty field shows whole on a phone", async ({ page }) => {
-  await open(page, "ask", 360);
-  const field = page.locator(".ask-composer__input");
-  await expect(field).toHaveValue("");
-  const cut = await field.evaluate((one) => one.scrollHeight - one.clientHeight);
-  expect(cut).toBeLessThanOrEqual(1);
-});
+for (const language of ["en", "de"] as const satisfies readonly Language[]) {
+  test.describe(`a phone in ${language}`, () => {
+    test.use({ locale: language === "de" ? "de-DE" : "en-GB" });
+
+    test("the example in the assistant's empty field shows whole", async ({ page }) => {
+      await open(page, "ask", 360, language);
+      const field = page.locator(".ask-composer__input");
+      await expect(field).toHaveValue("");
+      // Browsers differ in whether an example counts as the field's content, so the same text is
+      // laid out beside it, in the field's width and font.
+      const cut = await field.evaluate((one) => {
+        const { font, lineHeight, letterSpacing } = getComputedStyle(one);
+        const text = document.createElement("div");
+        Object.assign(text.style, {
+          position: "absolute",
+          width: `${one.clientWidth}px`,
+          font,
+          lineHeight,
+          letterSpacing,
+          whiteSpace: "pre-wrap",
+        });
+        text.textContent = (one as HTMLTextAreaElement).placeholder;
+        document.body.append(text);
+        const height = text.getBoundingClientRect().height;
+        text.remove();
+        return height - one.clientHeight;
+      });
+      expect(cut).toBeLessThanOrEqual(1);
+    });
+
+    test("a link that wraps starts where the sentence starts", async ({ page }) => {
+      await open(page, "report", 360, language);
+      const link = page.locator(".report-banner .link-button");
+      await expect(link).toBeVisible();
+      // On a line of its own, whatever the length of the sentence before it.
+      const [text, sentence] = await link.evaluate((one) => {
+        one.before(document.createElement("br"));
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        const box = (one.parentElement as HTMLElement).getBoundingClientRect();
+        return [range.getClientRects()[0]?.left ?? 0, box.left];
+      });
+      expect(Math.abs((text ?? 0) - (sentence ?? 0))).toBeLessThanOrEqual(1);
+    });
+  });
+}
 
 test("the cards of an organization's settings stand apart", async ({ page }) => {
   await open(page, "home", 1280);

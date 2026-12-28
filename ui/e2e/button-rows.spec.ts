@@ -3,7 +3,7 @@ import { OWNER } from "./support/api";
 import { openSourceDetails } from "./support/filled-lists";
 import { fixGuardClock } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
-import type { Language } from "./support/i18n";
+import { type Language, t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signIn, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -68,6 +68,9 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       await signInAs(page, language);
       await openSourceDetails(page, readRouteSeed().world, language);
       const row = page.locator(".ds-drawer__actions");
+      // Its visible word may be short; its name is always the whole one.
+      const name = t("datasources.menu.explore", {}, language);
+      await expect(row.getByRole("link", { name, exact: true })).toBeVisible();
       for (const width of [1280, 1500, 2560]) {
         await page.setViewportSize({ width, height: 900 });
         await settle(page);
