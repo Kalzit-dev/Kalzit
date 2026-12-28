@@ -488,9 +488,12 @@
     display: block;
   }
 
+  /* As high as its text: on a phone the example in the empty field takes a third line. */
   .ask-composer__input {
+    field-sizing: content;
     width: 100%;
-    min-height: calc(var(--control-height) * 1.5);
+    min-height: calc(2lh + 2 * var(--space-1));
+    max-height: 50dvh;
     padding: var(--space-1) 0;
     border: 0;
     background: transparent;

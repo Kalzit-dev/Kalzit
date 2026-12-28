@@ -23,7 +23,8 @@
     max-width: 100%;
   }
 
-  .breadcrumbs__item + .breadcrumbs__item::before {
+  /* After its level, so a trail that wraps never starts a line with it. */
+  .breadcrumbs__item:not(:last-child)::after {
     content: "/";
     color: var(--text-muted);
   }
@@ -62,7 +63,7 @@
       display: none;
     }
 
-    .breadcrumbs__item + .breadcrumbs__item::before {
+    .breadcrumbs__item:not(:last-child)::after {
       content: none;
     }
 
