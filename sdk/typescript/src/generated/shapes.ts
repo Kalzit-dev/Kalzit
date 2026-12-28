@@ -1048,7 +1048,11 @@ export type ReportFormat = "pdf" | "csv";
 
 export type ReportLanguage = "de" | "en";
 
-export type Recipient = { userId?: string, email?: string, };
+export type Recipient = { userId?: string, email?: string, 
+/**
+ * `RecipientView.key`: keeps that outside address in an update. Never stored.
+ */
+key?: string, };
 
 export type ReportTimeRange = { from: string, to: string, };
 
@@ -1076,13 +1080,18 @@ version?: number, };
 
 export type RecipientView = { userId?: string, 
 /**
- * `null` for a member who left the organization (left out of every run).
+ * `null` for a member who left the organization (left out of every run). Without `users:read`
+ * empty for a member and shortened for an outside address (`j…@example.com`).
  */
 email: string | null, name?: string, 
 /**
  * An address outside the organization.
  */
-external: boolean, };
+external: boolean, 
+/**
+ * Set with a shortened address: what an update sends as `Recipient.key` to keep it.
+ */
+key?: string, };
 
 export type Report = { id: string, name: string, description: string, dashboardId: string, dashboardTitle: string, panelIds: Array<string> | null, timeRange: ReportTimeRange | null, variables: Record<string, unknown>, schedule: Schedule, timeZone: string, formats: Array<ReportFormat>, language: ReportLanguage, recipients: Array<RecipientView>, paused: boolean, 
 /**

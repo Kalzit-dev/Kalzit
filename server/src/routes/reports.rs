@@ -178,6 +178,25 @@ async fn check(
     })
 }
 
+/// Puts the report's own outside addresses in the place of their keys; `false` when a key names
+/// none of them.
+fn keep_addresses(current: &Stored, input: &mut [Recipient]) -> bool {
+    let stored = current.recipients();
+    let mut all = true;
+    for r in input.iter_mut() {
+        let (None, None, Some(key)) = (&r.user_id, &r.email, &r.key) else { continue };
+        let address = stored
+            .iter()
+            .filter_map(|s| s.email.as_deref())
+            .find(|email| run::recipient_key(&current.unsubscribe_key, email) == *key);
+        match address {
+            Some(email) => *r = Recipient { user_id: None, email: Some(email.to_string()), key: None },
+            None => all = false,
+        }
+    }
+    all
+}
+
 /// Members must be able to read the dashboard; addresses outside the organization need its
 /// setting (and domain list) and the server's public address, for their unsubscribe link.
 async fn check_recipients(
@@ -205,6 +224,9 @@ async fn check_recipients(
     let mut seen = BTreeSet::new();
     for (i, r) in input.iter().enumerate() {
         let at = |reason: &'static str, message: String| invalid("recipients", reason, message).param("index", i);
+        if r.key.is_some() {
+            return Err(at("reports.recipient_unknown", format!("recipient {i} is not on this report")));
+        }
         match (&r.user_id, &r.email) {
             (Some(user_id), None) => {
                 let account: Option<(i64, i64)> =
@@ -234,7 +256,7 @@ async fn check_recipients(
                 if !seen.insert(format!("user:{user_id}")) {
                     return Err(at("reports.recipient_duplicate", format!("recipient {i} is listed twice")));
                 }
-                out.push(Recipient { user_id: Some(user_id.clone()), email: None });
+                out.push(Recipient { user_id: Some(user_id.clone()), email: None, key: None });
             }
             (None, Some(email)) => {
                 let email = crate::routes::normalize_email(email).map_err(|_| {
@@ -244,7 +266,7 @@ async fn check_recipients(
                 if run::is_account(&state.db, &email).await? {
                     return Err(at(
                         "reports.recipient_is_account",
-                        format!("{email} belongs to an account; add the person by their account instead"),
+                        format!("recipient {i} belongs to an account; add the person by their account instead"),
                     ));
                 }
                 if !external_ok {
@@ -256,7 +278,7 @@ async fn check_recipients(
                 if !crate::reports::domain_allowed(&email, &domains) {
                     return Err(at(
                         "reports.external_domain_not_allowed",
-                        format!("{email} is not in a mail domain this organization allows"),
+                        format!("recipient {i} is not in a mail domain this organization allows"),
                     ));
                 }
                 if crate::mail::public_url(state).is_none() {
@@ -269,7 +291,7 @@ async fn check_recipients(
                 if !seen.insert(format!("mail:{email}")) {
                     return Err(at("reports.recipient_duplicate", format!("recipient {i} is listed twice")));
                 }
-                out.push(Recipient { user_id: None, email: Some(email) });
+                out.push(Recipient { user_id: None, email: Some(email), key: None });
             }
             _ => return Err(at("reports.recipient_invalid", format!("recipient {i} needs either userId or email"))),
         }
@@ -317,7 +339,7 @@ async fn list(
     let mut items = Vec::new();
     for r in page.items {
         if run::reads_dashboard(&state, &ctx, &r.dashboard_id).await? {
-            items.push(run::view(&state, r).await?);
+            items.push(run::view(&state, &ctx, r).await?);
         }
     }
     Ok(Json(Page { items, next_cursor: page.next_cursor }))
@@ -389,7 +411,7 @@ async fn create(
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.created", ("report", &id), summary(&id, &c)).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
     crate::db::commit(tx).await?;
-    Ok((StatusCode::CREATED, Json(run::view(&state, stored).await?)))
+    Ok((StatusCode::CREATED, Json(run::view(&state, &ctx, stored).await?)))
 }
 
 async fn detail(
@@ -398,7 +420,7 @@ async fn detail(
     Path((_, id)): Path<(String, String)>,
 ) -> ApiResult<Json<Report>> {
     let report = visible(&state, &ctx, &id).await?;
-    Ok(Json(run::view(&state, report).await?))
+    Ok(Json(run::view(&state, &ctx, report).await?))
 }
 
 async fn update(
@@ -406,13 +428,18 @@ async fn update(
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
     Path((_, id)): Path<(String, String)>,
-    JsonBody(input): JsonBody<ReportInput>,
+    JsonBody(mut input): JsonBody<ReportInput>,
 ) -> ApiResult<Json<Report>> {
     let current = visible(&state, &ctx, &id).await?;
     manages(&ctx, &current)?;
     let Some(version) = input.version else {
         return Err(invalid("version", "reports.version_required", "send the version the change started from"));
     };
+    if !keep_addresses(&current, &mut input.recipients) && version != current.version {
+        // The address was taken off the report meanwhile.
+        let view = run::view(&state, &ctx, current).await?;
+        return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
+    }
     let now = state.clock.now_ms();
     let c = check(&state, &ctx, &input, now, false, &current.recipients()).await?;
     let mut tx = crate::db::begin(&state.db).await?;
@@ -447,7 +474,7 @@ async fn update(
     .rows_affected();
     if changed == 0 {
         drop(tx);
-        let view = run::view(&state, current).await?;
+        let view = run::view(&state, &ctx, current).await?;
         return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
     }
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
@@ -456,7 +483,7 @@ async fn update(
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.updated", ("report", &id), s).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
     crate::db::commit(tx).await?;
-    Ok(Json(run::view(&state, stored).await?))
+    Ok(Json(run::view(&state, &ctx, stored).await?))
 }
 
 async fn delete(
@@ -538,7 +565,7 @@ async fn set_paused(
     .rows_affected();
     if changed == 0 {
         drop(tx);
-        let view = run::view(state, current).await?;
+        let view = run::view(state, ctx, current).await?;
         return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
     }
     let actor = Actor { user_id: &ctx.user.id, info, at_ms: now };
@@ -558,7 +585,7 @@ async fn set_paused(
     .await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
     crate::db::commit(tx).await?;
-    Ok(Json(run::view(state, stored).await?))
+    Ok(Json(run::view(state, ctx, stored).await?))
 }
 
 /// Pauses a report whatever its content: a removed panel, a lost right or a recipient who left
@@ -573,7 +600,7 @@ async fn pause(
     let current = visible(&state, &ctx, &id).await?;
     // Already paused: nothing changes, so no new version and no audit entry.
     if current.paused != 0 {
-        return Ok(Json(run::view(&state, current).await?));
+        return Ok(Json(run::view(&state, &ctx, current).await?));
     }
     set_paused(&state, &ctx, &info, current, body.version, Switch { paused: true, next_run_at: None, kept: None }).await
 }
@@ -592,7 +619,7 @@ async fn resume(
     manages(&ctx, &current)?;
     // Already running: nothing changes, so no new version and no audit entry.
     if current.paused == 0 {
-        return Ok(Json(run::view(&state, current).await?));
+        return Ok(Json(run::view(&state, &ctx, current).await?));
     }
     let stored = current.recipients();
     let mut kept = Vec::new();
@@ -728,7 +755,7 @@ async fn takeover(
         if now_stored.version == body.version && now_stored.suspended_reason.is_none() {
             return Err(conflict("only a suspended report can be taken over").because("reports.takeover_not_suspended"));
         }
-        let view = run::view(&state, now_stored).await?;
+        let view = run::view(&state, &ctx, now_stored).await?;
         return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
     }
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
@@ -751,7 +778,7 @@ async fn takeover(
     crate::db::commit(tx).await?;
     // After the answer, not before it: a slow mail server does not hold the takeover up.
     tokio::spawn(tell_previous_owner(state.clone(), ctx.user.name.clone(), current));
-    Ok(Json(ReportTakeover { report: run::view(&state, stored).await?, recipients_removed: removed }))
+    Ok(Json(ReportTakeover { report: run::view(&state, &ctx, stored).await?, recipients_removed: removed }))
 }
 
 /// The short mail to the person a report was taken over from, while they are still a member
