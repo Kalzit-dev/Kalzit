@@ -1425,7 +1425,8 @@ pub fn render_until(
         }
         let notes_h = value_notes_h(&g.panels[i], b);
         let h = (body_height(b, &fonts, body_w) + notes_h + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
-        if y + h > bottom && !(pages.len() == 1 && pages[0].is_empty() && y <= top + cover_h + GAP) {
+        // Also behind the cover: a card that does not fit there would run over the footer.
+        if y + h > bottom && y > top {
             pages.push(Vec::new());
             y = top;
         }
@@ -2615,6 +2616,18 @@ mod tests {
         let wrong = panel("p1", "timeseries", "Last", Content::Results(noted(documents())));
         let (_, text) = render_all(vec![wrong], ReportLanguage::En);
         assert!(text.contains("reports.shape_mismatch") && !text.contains("Hourlyaverages"), "{text}");
+    }
+
+    #[test]
+    fn a_table_that_does_not_fit_below_the_cover_starts_a_page() {
+        let table = |rows: i64| frame(vec![field("Last", FieldType::Number, (0..rows).map(|i| json!(i)).collect())]);
+        let pages = |results| {
+            let table = panel("p1", "table", "Last", Content::Results(results));
+            render_all(vec![table], ReportLanguage::De).0.pages
+        };
+        assert_eq!(pages(table(10)), 1);
+        assert_eq!(pages(table(40)), 2);
+        assert_eq!(pages(Results { value_notes: vec!["values.hourly_avg"], ..table(40) }), 2);
     }
 
     #[test]
