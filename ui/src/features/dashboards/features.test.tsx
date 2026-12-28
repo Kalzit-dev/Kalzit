@@ -415,7 +415,11 @@ describe("“All” of a variable", () => {
           allowCustom: true,
         },
       ],
-      panels: [panel("p1", "Orders")],
+      panels: [
+        panel("p1", "Orders", {
+          targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT $site" } }],
+        }),
+      ],
     });
     const { user } = renderApp("/dashboards/d-main");
     await user.click(await screen.findByRole("button", { name: "site: site-1" }));
