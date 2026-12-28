@@ -229,7 +229,7 @@
 
   /* "Try again" starts where the sentence starts, also on a line of its own. */
   .shell__pins-full .link-button {
-    padding-inline: 0;
+    margin-inline-start: calc(-1 * var(--space-2));
   }
 
   .pin-picker {

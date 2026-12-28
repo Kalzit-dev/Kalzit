@@ -158,6 +158,11 @@
     list-style: none;
   }
 
+  /* Room for the notice's icon and text side by side; its list is as narrow as its titles. */
+  .dash-links__failed {
+    width: min(var(--size-menu-max), 100vw - 2 * var(--space-4) - 2 * var(--space-3));
+  }
+
   .tool-menu__list {
     inset-inline-end: 0;
   }
