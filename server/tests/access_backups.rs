@@ -867,6 +867,126 @@ async fn a_local_target_must_be_allowed_and_backups_are_encrypted_and_pruned() {
     app.finish().await;
 }
 
+/// The built program, with nothing of this process's configuration.
+fn program(dir: &std::path::Path) -> std::process::Command {
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_kalzit"));
+    for (name, _) in std::env::vars_os().filter(|(name, _)| name.to_string_lossy().starts_with("KALZIT_")) {
+        command.env_remove(name);
+    }
+    command.current_dir(dir).env("KALZIT_PATHS_DATA_DIR", dir);
+    command
+}
+
+/// What an update or the Updates page keeps, put back by the program itself.
+#[tokio::test]
+async fn the_program_restores_a_plain_database_file() {
+    let dir = common::private_tempdir();
+    let mut config = Config::default();
+    config.paths.data_dir = dir.path().to_path_buf();
+    let url = config.database_url();
+    let backups = dir.path().join("updates").join("backups");
+    std::fs::create_dir_all(&backups).unwrap();
+    let db = kalzit::db::connect(&url, 1).await.unwrap();
+    let vacuum = async |name: &str| {
+        let file = backups.join(name);
+        sqlx::query("VACUUM INTO $1").bind(file.to_string_lossy().into_owned()).execute(&db).await.unwrap();
+        file
+    };
+    let add = "INSERT INTO server_secrets (owner, field, key_id, nonce, ciphertext) VALUES ($1, 'f', 'lost', '', '')";
+    let good = vacuum("good.db").await;
+    sqlx::query(add).bind("in the backup").execute(&db).await.unwrap();
+    let locked = vacuum("locked.db").await;
+    sqlx::query(add).bind("later").execute(&db).await.unwrap();
+    db.close().await;
+    let owners = async |url: String| {
+        let db = kalzit::db::connect(&url, 1).await.unwrap();
+        let rows: Vec<(String,)> =
+            sqlx::query_as("SELECT owner FROM server_secrets ORDER BY owner").fetch_all(&db).await.unwrap();
+        db.close().await;
+        rows.into_iter().map(|(owner,)| owner).collect::<Vec<_>>()
+    };
+    let restore = |file: &std::path::Path, more: &[&str]| {
+        let out = program(dir.path()).args(["backup", "restore"]).arg(file).arg("--yes").args(more).output().unwrap();
+        let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        (out.status.success(), format!("{stdout}{stderr}"))
+    };
+
+    let (done, text) = restore(&locked, &[]);
+    assert!(!done && text.contains("--allow-unreadable-secrets"), "{text}");
+    assert_eq!(owners(url.clone()).await, ["in the backup", "later"]);
+
+    let (done, text) = restore(&locked, &["--allow-unreadable-secrets"]);
+    assert!(done && text.contains("restored the database"), "{text}");
+    assert_eq!(owners(url.clone()).await, ["in the backup"]);
+    let kept: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.to_string_lossy().contains(".before-restore-"))
+        .collect();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    let name = kept[0].file_name().unwrap().to_string_lossy();
+    assert!(text.contains("kept the replaced database as") && text.contains(&*name), "{text}");
+    assert_eq!(owners(kalzit::config::sqlite_url(&kept[0])).await, ["in the backup", "later"]);
+
+    let (done, text) = restore(&good, &[]);
+    assert!(done, "{text}");
+    assert!(owners(url).await.is_empty());
+    common::remove_dir(dir);
+}
+
+/// `KALZIT_DATABASE_URL=sqlite:kalzit.db` names a file in the folder Kalzit runs in: its first
+/// start after an update runs and ends the update.
+#[test]
+fn an_update_ends_with_a_relative_database_path() {
+    use kalzit::updates::install::{self, Layout, PlanKind, Switch};
+    let dir = common::private_tempdir();
+    let layout = Layout::new(dir.path());
+    let exe = dir.path().join("not-started");
+    std::fs::write(&exe, "the version before").unwrap();
+    let url = "sqlite:kalzit.db";
+    let switch = Switch {
+        kind: PlanKind::Update,
+        from: "0.0.1".into(),
+        to: env!("CARGO_PKG_VERSION").into(),
+        exe: exe.clone(),
+        exe_file: std::fs::File::open(&exe).unwrap(),
+        release: None,
+        backup: None,
+        database: install::sqlite_file(url),
+        schema: kalzit::db::latest_migration(),
+        health_timeout_secs: 120,
+        actor: None,
+        now: 1,
+        source_kind: "offline".into(),
+        scheduled: false,
+    };
+    install::record_switch(&layout, switch).unwrap();
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let log = std::fs::File::create(dir.path().join("out.log")).unwrap();
+    let mut server = program(dir.path())
+        .arg("serve")
+        .env("KALZIT_DATABASE_URL", url)
+        .env("KALZIT_SERVER_HTTP_ADDR", format!("127.0.0.1:{port}"))
+        .stdin(std::process::Stdio::null())
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    let started = std::time::Instant::now();
+    let mut ended = None;
+    while layout.plan_file().exists() && ended.is_none() && started.elapsed().as_secs() < 100 {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        ended = server.try_wait().unwrap();
+    }
+    let finished = !layout.plan_file().exists();
+    server.kill().ok();
+    server.wait().unwrap();
+    let log = std::fs::read_to_string(dir.path().join("out.log")).unwrap();
+    assert!(finished && ended.is_none(), "the update did not end ({ended:?}):\n{log}");
+    assert!(dir.path().join("kalzit.db").exists(), "{log}");
+    common::remove_dir(dir);
+}
+
 #[tokio::test]
 async fn an_unencrypted_backup_restores_into_a_stopped_server() {
     let app = test_app(false).await;

@@ -11,13 +11,14 @@
 //! overwritten.
 //!
 //! A plain SQLite file, as an update and the Updates page keep them in `updates/backups`, replaces
-//! only the database.
+//! only the database. It has no checksums, so SQLite checks it first; its schema and the keys of its
+//! secrets are checked as well. The replaced database is kept as `kalzit.db.before-restore-<time>`.
 
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use sqlx::sqlite::SqliteConnectOptions;
+use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use sqlx::{ConnectOptions, Connection};
 
 use crate::config::Config;
@@ -26,6 +27,8 @@ use crate::secrets::Keyring;
 /// What a restore did, for the command's output.
 pub struct Restored {
     pub database: bool,
+    /// The database replaced by a plain file, and the files that belong to it.
+    pub kept_database: Vec<PathBuf>,
     pub folders: Vec<String>,
     pub config_copy: Option<PathBuf>,
     pub kept: Vec<PathBuf>,
@@ -37,6 +40,10 @@ impl std::fmt::Display for Restored {
             writeln!(f, "restored the database")?;
         } else {
             writeln!(f, "the backup holds no database (PostgreSQL: restore it with pg_restore)")?;
+        }
+        for (i, kept) in self.kept_database.iter().enumerate() {
+            let what = if i == 0 { "the replaced database" } else { "its latest changes" };
+            writeln!(f, "kept {what} as {}", kept.display())?;
         }
         for folder in &self.folders {
             writeln!(f, "restored {folder}/")?;
@@ -99,14 +106,22 @@ fn extract_to(zip: &mut zip::ZipArchive<std::fs::File>, index: usize, target: &P
     Ok(())
 }
 
-/// Restores `file` into the data directory of `config`. `now_ms` names the kept folders.
+/// `restore_file` without a database whose secrets no loaded key reads.
 pub async fn restore(config: &Config, file: &Path, now_ms: i64) -> Result<Restored> {
+    restore_file(config, file, now_ms, false).await
+}
+
+/// Restores `file` into the data directory of `config`. `now_ms` names what is kept.
+/// `unreadable_secrets` also takes a plain database whose secrets need a key that is not loaded.
+pub async fn restore_file(config: &Config, file: &Path, now_ms: i64, unreadable_secrets: bool) -> Result<Restored> {
     let data_dir = &config.paths.data_dir;
     let _lock = crate::secrets::hold_exclusive(data_dir)?;
     // A server takes this one before it opens the database, so none starts in the middle.
     let _database = crate::db::InstanceLock::acquire(&config.database_url(), data_dir)?;
+    // The next start could put the backup of the update over what is restored here.
+    crate::updates::boot::refuse_unfinished(data_dir)?;
     if is_sqlite(file)? {
-        return restore_plain(config, file).await;
+        return restore_plain(config, file, now_ms, unreadable_secrets).await;
     }
     let keyring = Keyring::load(data_dir).ok();
     let work = data_dir.join("backup-work").join(format!("restore-{now_ms}"));
@@ -124,7 +139,7 @@ fn is_sqlite(file: &Path) -> Result<bool> {
     Ok(head == HEAD)
 }
 
-async fn restore_plain(config: &Config, file: &Path) -> Result<Restored> {
+async fn restore_plain(config: &Config, file: &Path, now_ms: i64, unreadable_secrets: bool) -> Result<Restored> {
     let Some(db) = crate::db::sqlite_file(&config.database_url()) else {
         bail!("the backup is a SQLite database, but this server is configured for PostgreSQL");
     };
@@ -137,25 +152,109 @@ async fn restore_plain(config: &Config, file: &Path) -> Result<Restored> {
             Path::new(&wal).display()
         );
     }
-    let ours = is_kalzits(file).await.with_context(|| format!("reading {}", file.display()))?;
-    if !ours {
+    let found = inspect(file)
+        .await
+        .with_context(|| format!("{} is damaged or not complete; nothing was changed", file.display()))?;
+    let Some(found) = found else {
         bail!("{} is not a database of Kalzit; nothing was changed", file.display());
+    };
+    let latest = crate::db::latest_migration();
+    if found.schema > latest {
+        bail!(
+            "{} was written by a newer Kalzit (schema {}; this version knows up to {latest}). Install that version \
+             first, then restore it; nothing was changed",
+            file.display(),
+            found.schema
+        );
     }
-    crate::updates::install::restore_database(file, &db).context("restoring the database")?;
-    Ok(Restored { database: true, folders: Vec::new(), config_copy: None, kept: Vec::new() })
+    let (ring, no_key) = match Keyring::load(&config.paths.data_dir) {
+        Ok(ring) => (Some(ring), String::new()),
+        Err(e) => (None, format!(" ({e:#})")),
+    };
+    let unreadable: Vec<&str> = found
+        .secrets
+        .iter()
+        .filter(|(_, ids)| ids.iter().any(|id| !ring.as_ref().is_some_and(|ring| ring.knows(id))))
+        .map(|(what, _)| *what)
+        .collect();
+    if !unreadable.is_empty() && !unreadable_secrets {
+        bail!(
+            "some passwords and tokens in {} need a secrets key that is not loaded{no_key}: {}. Nothing was changed. \
+             Give Kalzit the key the backup was taken with; or run again with --allow-unreadable-secrets, then they \
+             do not work until you enter them again",
+            file.display(),
+            unreadable.join(", ")
+        );
+    }
+    let kept_database = crate::updates::install::keep_database(&db, now_ms)
+        .context("keeping the current database; nothing was changed")?;
+    if let Err(e) = crate::updates::install::restore_database(file, &db) {
+        // The current database is still in place.
+        for path in &kept_database {
+            let _ = std::fs::remove_file(path);
+        }
+        return Err(anyhow::Error::new(e).context("restoring the database"));
+    }
+    Ok(Restored { database: true, kept_database, folders: Vec::new(), config_copy: None, kept: Vec::new() })
 }
 
-async fn is_kalzits(file: &Path) -> Result<bool> {
+/// What a plain database file holds.
+struct Found {
+    schema: i64,
+    /// The keys of its secrets, by what the secrets belong to. Values nobody has to enter again
+    /// (`db_copy::Encrypted::spare`) are left out.
+    secrets: Vec<(&'static str, Vec<String>)>,
+}
+
+/// Reads a plain database file; `None` when it is not one of Kalzit, an error when it is damaged.
+async fn inspect(file: &Path) -> Result<Option<Found>> {
     // Immutable: SQLite creates no files next to the backup.
     let options = SqliteConnectOptions::new().filename(file).read_only(true).immutable(true);
     let mut db = options.connect().await?;
+    let found = inspect_open(&mut db).await;
+    // Closed on every path: Windows cannot move a file that is still open.
+    db.close().await.ok();
+    found
+}
+
+async fn inspect_open(db: &mut SqliteConnection) -> Result<Option<Found>> {
     let (tables,): (i64,) = sqlx::query_as(
         "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('_sqlx_migrations', 'orgs', 'users')",
     )
-    .fetch_one(&mut db)
+    .fetch_one(&mut *db)
     .await?;
-    db.close().await?;
-    Ok(tables == 3)
+    if tables != 3 {
+        return Ok(None);
+    }
+    let (check,): (String,) = sqlx::query_as("PRAGMA quick_check(1)").fetch_one(&mut *db).await?;
+    if check != "ok" {
+        bail!("{check}");
+    }
+    let (schema,): (i64,) = sqlx::query_as("SELECT COALESCE(MAX(version), 0) FROM _sqlx_migrations WHERE success")
+        .fetch_one(&mut *db)
+        .await?;
+    let mut secrets = Vec::new();
+    for e in crate::db_copy::ENCRYPTED.iter().filter(|e| e.spare.is_none()) {
+        // An older database may not have the table or the column yet.
+        let (there,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM pragma_table_info($1) WHERE name = $2")
+            .bind(e.table)
+            .bind(e.key_id)
+            .fetch_one(&mut *db)
+            .await?;
+        if there > 0 {
+            let select = format!("SELECT DISTINCT {key} FROM {} WHERE {key} IS NOT NULL", e.table, key = e.key_id);
+            let ids: Vec<(String,)> = sqlx::query_as(sqlx::AssertSqlSafe(select)).fetch_all(&mut *db).await?;
+            secrets.push((e.what, ids.into_iter().map(|(id,)| id).collect()));
+        }
+    }
+    let (shared,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM pragma_table_info('acme_shared')").fetch_one(&mut *db).await?;
+    if shared > 0 {
+        let rows: Vec<(String,)> = sqlx::query_as("SELECT envelope FROM acme_shared").fetch_all(&mut *db).await?;
+        let ids = rows.iter().filter_map(|(text,)| crate::acme::store::shared_key_id(text)).collect();
+        secrets.push(("the ACME account and certificates", ids));
+    }
+    Ok(Some(Found { schema, secrets }))
 }
 
 fn restore_in(config: &Config, file: &Path, now_ms: i64, work: &Path, keyring: Option<&Keyring>) -> Result<Restored> {
@@ -178,7 +277,13 @@ fn restore_in(config: &Config, file: &Path, now_ms: i64, work: &Path, keyring: O
     if has_db && db_file.is_none() {
         bail!("the backup holds a SQLite database, but this server is configured for PostgreSQL");
     }
-    let mut restored = Restored { database: false, folders: Vec::new(), config_copy: None, kept: Vec::new() };
+    let mut restored = Restored {
+        database: false,
+        kept_database: Vec::new(),
+        folders: Vec::new(),
+        config_copy: None,
+        kept: Vec::new(),
+    };
     // Everything is unpacked into the work folder first, so a broken entry changes nothing.
     let staged = work.join("staged");
     for (i, name) in &names {
@@ -343,10 +448,54 @@ mod tests {
         db.close().await.unwrap();
         let Err(e) = restore(&config, &other, 1).await else { panic!("the restore went through") };
         assert!(e.to_string().contains("not a database of Kalzit"), "{e:#}");
+
+        // A file that ends too early, one with a damaged page, and one a newer Kalzit wrote.
+        let bytes = std::fs::read(&backup).unwrap();
+        let mut damaged = bytes.clone();
+        let last_page = damaged.len() - 4096;
+        damaged[last_page..].fill(0xff);
+        for bytes in [&bytes[..bytes.len() / 2], &damaged[..]] {
+            let broken = dir.path().join("broken.db");
+            std::fs::write(&broken, bytes).unwrap();
+            let Err(e) = restore(&config, &broken, 1).await else { panic!("the restore went through") };
+            assert!(e.to_string().contains("damaged or not complete"), "{e:#}");
+        }
+        let change = async |name: &str, sql: &'static str| {
+            let file = dir.path().join(name);
+            std::fs::write(&file, &bytes).unwrap();
+            let mut db = SqliteConnectOptions::new().filename(&file).connect().await.unwrap();
+            sqlx::query(sql).execute(&mut db).await.unwrap();
+            db.close().await.unwrap();
+            file
+        };
+        let newer = change("newer.db", "UPDATE _sqlx_migrations SET version = 9999 WHERE version = 1").await;
+        let Err(e) = restore(&config, &newer, 1).await else { panic!("the restore went through") };
+        assert!(e.to_string().contains("a newer Kalzit (schema 9999"), "{e:#}");
+
+        // Secrets under a key that is not loaded need an extra word.
+        let secret = "INSERT INTO server_secrets (owner, field, key_id, nonce, ciphertext) \
+                      VALUES ('o', 'f', 'k', '', '')";
+        let locked = change("locked.db", secret).await;
+        let Err(e) = restore(&config, &locked, 1).await else { panic!("the restore went through") };
+        assert!(e.to_string().contains("server settings") && e.to_string().contains("--allow-unreadable"), "{e:#}");
+
+        // An update that is not finished could still put its own backup in place.
+        let plan = crate::updates::install::Layout::new(dir.path()).plan_file();
+        std::fs::create_dir_all(plan.parent().unwrap()).unwrap();
+        std::fs::write(&plan, "{").unwrap();
+        let Err(e) = restore(&config, &backup, 1).await else { panic!("the restore went through") };
+        assert!(e.to_string().contains("plan.json"), "{e:#}");
+        std::fs::remove_file(&plan).unwrap();
+
+        let kept = dir.path().join("kalzit.db.before-restore-1");
+        assert!(!kept.exists(), "a refused restore copies nothing");
         assert_eq!(std::fs::read(&database).unwrap(), later);
 
         let done = restore(&config, &backup, 1).await.unwrap();
         assert!(done.database && done.folders.is_empty());
+        assert_eq!(done.kept_database, [kept.clone()]);
+        assert!(done.to_string().contains(&format!("kept the replaced database as {}", kept.display())), "{done}");
+        assert_eq!(std::fs::read(&kept).unwrap(), later);
         let db = crate::db::connect(&url, 1).await.unwrap();
         let (now,): (String,) = sqlx::query_as(migration).fetch_one(&db).await.unwrap();
         assert_eq!(now, before);

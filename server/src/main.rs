@@ -262,6 +262,10 @@ enum BackupCommand {
         /// Confirms that the current database and folders are replaced.
         #[arg(long)]
         yes: bool,
+        /// Restores a .db file although some of its stored passwords and tokens need a secrets key
+        /// that is not loaded. They do not work until they are entered again.
+        #[arg(long)]
+        allow_unreadable_secrets: bool,
     },
 }
 
@@ -384,7 +388,7 @@ fn main() -> ExitCode {
                 }
             }
         }
-        Command::Backup { action: BackupCommand::Restore { file, yes } } => {
+        Command::Backup { action: BackupCommand::Restore { file, yes, allow_unreadable_secrets } } => {
             if !yes {
                 eprintln!(
                     "kalzit: restoring replaces the database, acme/ and plugins/ of {}; run again with --yes",
@@ -396,7 +400,8 @@ fn main() -> ExitCode {
             let now =
                 std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
             let Some(runtime) = runtime() else { return ExitCode::FAILURE };
-            match runtime.block_on(kalzit::backups::restore::restore(&config, &file, now)) {
+            let restoring = kalzit::backups::restore::restore_file(&config, &file, now, allow_unreadable_secrets);
+            match runtime.block_on(restoring) {
                 Ok(done) => {
                     println!("{done}");
                     ExitCode::SUCCESS

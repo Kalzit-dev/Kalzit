@@ -307,6 +307,11 @@ pub async fn stored_key_ids(db: &sqlx::AnyPool, data_dir: &Path) -> Result<Store
     Ok(StoredKeyIds { ids: envelopes.map(|e| e.key_id).collect(), unreadable })
 }
 
+/// The id of the key a shared copy in the database needs.
+pub fn shared_key_id(envelope: &str) -> Option<String> {
+    serde_json::from_str::<Envelope>(envelope).ok().map(|e| e.key_id)
+}
+
 /// The shared copies (`share`) not yet under `new`, encrypted with it.
 async fn shared_under(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<Vec<(String, String)>> {
     let rows: Vec<(String, String)> = sqlx::query_as("SELECT name, envelope FROM acme_shared").fetch_all(db).await?;

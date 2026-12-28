@@ -81,7 +81,9 @@ fn locked(layout: &Layout, decide: impl FnOnce() -> Boot) -> anyhow::Result<(Boo
     let lock = match install::read_plan_checked(layout) {
         Ok(None) => return Ok((Boot::Run(None), None)),
         Ok(Some(plan)) => {
-            if let Some(folder) = plan.database.as_deref().and_then(Path::parent)
+            // The folder of a relative path such as `kalzit.db` has no name: the one Kalzit runs in.
+            let folder = plan.database.as_deref().and_then(Path::parent).filter(|d| !d.as_os_str().is_empty());
+            if let Some(folder) = folder
                 && !folder.is_dir()
             {
                 anyhow::bail!(
@@ -112,7 +114,9 @@ fn now_ms() -> i64 {
 /// Refuses a command that must not run while the next start may put the database backup of an
 /// update back.
 pub fn refuse_unfinished(data_dir: &Path) -> anyhow::Result<()> {
-    match install::read_plan_checked(&Layout::new(data_dir)).map_err(anyhow::Error::msg)? {
+    let plan = install::read_plan_checked(&Layout::new(data_dir))
+        .map_err(|e| anyhow::anyhow!("{e}; start Kalzit, which sets it aside, then stop it and try again"))?;
+    match plan {
         Some(plan) if plan.state != PlanState::RolledBack => {
             anyhow::bail!("a switch is still in progress (updates/plan.json); start Kalzit to finish it first")
         }
