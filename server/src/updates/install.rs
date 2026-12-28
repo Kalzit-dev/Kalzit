@@ -419,10 +419,12 @@ fn remove_backup(path: &Path) {
 
 /// Puts a backup in place of the SQLite database. Only while no connection is open: at a start
 /// before the database opens, or after the server stopped. The WAL and shared memory files go
-/// first, so the old WAL is never replayed onto the restored file.
+/// first, so the old WAL is never replayed onto the restored file. They are only set aside until
+/// the backup is in place: when that fails, the old database keeps the changes in its WAL.
 pub fn restore_database(backup: &Path, database: &Path) -> io::Result<()> {
     let name = database.file_name().ok_or_else(|| io::Error::other("the database path has no file name"))?;
-    let tmp = database.with_file_name(format!("{}.restore", name.to_string_lossy()));
+    let beside = |suffix: &str| database.with_file_name(format!("{}{suffix}", name.to_string_lossy()));
+    let tmp = beside(".restore");
     {
         let mut source = open_regular(backup)?;
         let mut out = create_fresh(&tmp)?;
@@ -430,15 +432,34 @@ pub fn restore_database(backup: &Path, database: &Path) -> io::Result<()> {
         out.sync_all()?;
     }
     private(&tmp)?;
-    for suffix in ["-wal", "-shm"] {
-        let side = database.with_file_name(format!("{}{suffix}", name.to_string_lossy()));
-        match fs::remove_file(&side) {
-            Ok(()) => {}
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
+    let mut aside = Vec::new();
+    let placed = ["-wal", "-shm"]
+        .into_iter()
+        .try_for_each(|suffix| {
+            let (side, kept) = (beside(suffix), beside(&format!("{suffix}.before-restore")));
+            match fs::rename(&side, &kept) {
+                Ok(()) => aside.push((side, kept)),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
+            }
+            Ok(())
+        })
+        .and_then(|()| fs::rename(&tmp, database));
+    if let Err(e) = placed {
+        for (side, kept) in &aside {
+            if let Err(e) = fs::rename(kept, side) {
+                tracing::error!("putting {} back from {} failed: {e}", side.display(), kept.display());
+            }
+        }
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
+    for (_, kept) in &aside {
+        if let Err(e) = fs::remove_file(kept) {
+            tracing::warn!("removing {} failed: {e}", kept.display());
         }
     }
-    fs::rename(&tmp, database)
+    Ok(())
 }
 
 /// The name of the copy next to the binary: hidden, and with the binary's extension so Windows
