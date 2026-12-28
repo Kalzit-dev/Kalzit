@@ -1,0 +1,66 @@
+name: Rust caches
+
+# Builds the dependencies that every Rust job needs and saves them on main: one debug cache and
+# one e2e-profile cache per system (the `shared-key` values of ci.yml). GitHub lets a branch read
+# main's caches and its own, and a gate runs on a branch of its own (tools/local-ci/gh-run.sh), so
+# only a cache of main helps the next one. A key holds the Rust version, the build settings, the
+# manifests and Cargo.lock: this runs when one of them changes on main, and twice a week in case
+# GitHub dropped a cache (its limit is 10 GB for the repository). With the cache in place a job
+# ends after a minute.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.lock
+      - "**/Cargo.toml"
+      - rust-toolchain.toml
+      - .github/actions/rust/**
+      - .github/workflows/rust-caches.yml
+  schedule:
+    - cron: "17 4 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-caches-${{ github.ref }}
+  cancel-in-progress: true
+
+# As in ci.yml: both belong to the cache key.
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  dependencies:
+    name: ${{ matrix.cache }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        cache: [server, e2e-profile]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      # Only asks whether the cache exists; without it everything is built anew, so a cache never
+      # carries leftovers of an older one.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        id: cache
+        with:
+          shared-key: ${{ matrix.cache }}
+          lookup-only: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The same packages and features as the server job's clippy and tests; the integration tests
+      # need no dependency beyond these.
+      - if: ${{ matrix.cache == 'server' && steps.cache.outputs.cache-hit != 'true' }}
+        run: cargo clippy --locked --all-targets
+      - if: ${{ matrix.cache == 'server' && steps.cache.outputs.cache-hit != 'true' }}
+        run: cargo test --locked --no-run --lib --bins
+      - if: ${{ matrix.cache == 'e2e-profile' && steps.cache.outputs.cache-hit != 'true' }}
+        run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
