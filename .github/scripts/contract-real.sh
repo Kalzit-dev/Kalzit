@@ -5,7 +5,7 @@
 #
 #   contract-real.sh          every server but those of the groups below
 #   contract-real.sh sql-kv   Graphite, Redis, Oracle and ClickHouse's native protocol
-#   contract-real.sh more     ArangoDB and Couchbase
+#   contract-real.sh more     ArangoDB, Couchbase and Gremlin Server
 #
 # A test that never started its case still counts as passed for cargo. So the suite prints a line when
 # a case comes back without a failure, and those lines have to be exactly the ones real-cases.txt
@@ -19,7 +19,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 tests=datasources::contract::real::
 list=server/src/datasources/contract/real-cases.txt
 sql_kv=(graphite redis oracle clickhouse_native)
-more=(arangodb couchbase)
+more=(arangodb couchbase gremlin gremlin_login)
 
 # The lines of the list for the servers named.
 of() { grep -E "^($(IFS='|'; echo "$*")) " "$list" | sort; }

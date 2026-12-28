@@ -21,6 +21,7 @@ mod couchbase;
 mod elasticsearch;
 mod file;
 mod graphite;
+mod gremlin;
 mod http_json;
 mod influxdb;
 mod loki;
@@ -203,17 +204,19 @@ adapters! {
         real clickhouse_native "KALZIT_TEST_CLICKHOUSE_NATIVE_URL";
     arangodb: arangodb::ArangoDb, real arangodb "KALZIT_TEST_ARANGODB_URL";
     couchbase: couchbase::Couchbase, real couchbase "KALZIT_TEST_COUCHBASE_URL";
+    gremlin: gremlin::Gremlin,
+        real gremlin "KALZIT_TEST_GREMLIN_URL",
+        real gremlin_login "KALZIT_TEST_GREMLIN_LOGIN_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 7] = [
+const WAITING: [(&str, &str); 6] = [
     ("bigquery", "P8"),
     ("snowflake", "P8"),
     ("databricks", "P8"),
     ("tigergraph", "P7"),
-    ("gremlin", "P7"),
     ("jira", "P8"),
     ("zabbix", "P8"),
 ];

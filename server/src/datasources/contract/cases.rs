@@ -437,6 +437,7 @@ const NO_ADDRESS: &[&str] = &[
     "serviceName",
     "tenantId",
     "tlsPinSha256",
+    "traversalSource",
     "user",
 ];
 

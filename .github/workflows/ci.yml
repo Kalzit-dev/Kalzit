@@ -636,6 +636,7 @@ jobs:
       KALZIT_TEST_REQUIRE_DATABASES: "1"
       KALZIT_TEST_ARANGODB_URL: http://root:kalzit-ci-arango@127.0.0.1:8529
       KALZIT_TEST_GREMLIN_URL: ws://127.0.0.1:8182/gremlin
+      KALZIT_TEST_GREMLIN_LOGIN_URL: ws://stephen:password@127.0.0.1:8183/gremlin
       KALZIT_TEST_COUCHBASE_URL: http://Administrator:kalzit-ci-couchbase@127.0.0.1:8093
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -651,9 +652,20 @@ jobs:
           save-if: false
       # Gremlin Server with TinkerPop's "modern" toy graph as g; it needs its own command, so it
       # runs as a step, as does Couchbase, which is set up through its REST API afterwards.
+      # A second one asks for the login that TinkerPop ships as an example.
       - name: Start Gremlin Server and Couchbase
         run: |
           docker run -d --name gremlin -p 8182:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-modern.yaml
+          docker create --name gremlin-login -p 8183:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-login.yaml
+          docker cp gremlin-login:/opt/gremlin-server/conf/gremlin-server-modern.yaml login.yaml
+          cat >> login.yaml <<'YAML'
+
+          authentication:
+            authenticator: org.apache.tinkerpop.gremlin.server.auth.SimpleAuthenticator
+            config: { credentialsDb: conf/tinkergraph-credentials.properties }
+          YAML
+          docker cp login.yaml gremlin-login:/opt/gremlin-server/conf/gremlin-server-login.yaml
+          docker start gremlin-login
           docker run -d --name couchbase -p 8091-8097:8091-8097 couchbase/server:community-7.6.2
       - run: cargo build --locked --tests
       - name: Wait for ArangoDB and Gremlin Server
@@ -663,11 +675,13 @@ jobs:
           for i in $(seq 1 150); do
             if curl -fs -u root:kalzit-ci-arango http://127.0.0.1:8529/_api/version > /dev/null; then arango=ok; fi
             if timeout 1 bash -c "</dev/tcp/127.0.0.1/8182" 2> /dev/null; then gremlin=ok; fi
-            if [ "${arango:-}" = ok ] && [ "${gremlin:-}" = ok ]; then exit 0; fi
+            if timeout 1 bash -c "</dev/tcp/127.0.0.1/8183" 2> /dev/null; then login=ok; fi
+            if [ "${arango:-}${gremlin:-}${login:-}" = okokok ]; then exit 0; fi
             sleep 2
           done
           docker logs --tail 50 gremlin >&2 || true
-          echo "ArangoDB (${arango:-pending}) or Gremlin Server (${gremlin:-pending}) did not become ready" >&2
+          docker logs --tail 50 gremlin-login >&2 || true
+          echo "ArangoDB (${arango:-pending}) or Gremlin Server (${gremlin:-pending}, with login ${login:-pending}) did not become ready" >&2
           exit 1
       - name: Set up Couchbase
         id: couchbase
@@ -681,7 +695,7 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - run: cargo test --locked --test couchbase -- --nocapture
         if: ${{ !cancelled() && steps.couchbase.outcome == 'success' }}
-      # The contract of ArangoDB and Couchbase, counted like the one of `datasources`.
+      # The contract of these servers, counted like the one of `datasources`.
       - run: .github/scripts/contract-real.sh more
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.couchbase.outcome == 'success' }}
 

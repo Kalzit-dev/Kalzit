@@ -128,3 +128,14 @@ couchbase c4_refused_targets
 couchbase c6_row_limit
 couchbase c16_shapes
 couchbase c17_schema
+gremlin c1_connection_test
+gremlin c4_refused_targets
+gremlin c6_row_limit
+gremlin c16_shapes
+gremlin c17_schema
+gremlin_login c1_connection_test
+gremlin_login c2_wrong_login
+gremlin_login c4_refused_targets
+gremlin_login c6_row_limit
+gremlin_login c16_shapes
+gremlin_login c17_schema
