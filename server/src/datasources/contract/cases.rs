@@ -357,6 +357,7 @@ impl Test<'_> {
                         .collect(),
                     "documents" => result["documents"]["documents"].clone(),
                     "graph" => graph_content(&result["graph"]),
+                    "trace" => result["trace"]["spans"].clone(),
                     other => panic!("the suite does not read {other} yet"),
                 };
                 assert_eq!(content, expected, "{text}");
@@ -408,7 +409,7 @@ impl Test<'_> {
                 Known::Label { label, value } => {
                     assert_eq!(r.body["kind"], "labels", "{}", r.text);
                     assert!(r.body["labels"].as_array().unwrap().contains(&json!(label)), "no {label}: {}", r.text);
-                    let values = r.body["values"][label].as_array().unwrap();
+                    let values = r.body["values"][&label].as_array().unwrap();
                     assert!(values.contains(&json!(value)), "no {value}: {}", r.text);
                 }
                 Known::Metric { metric, label } => {

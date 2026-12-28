@@ -161,7 +161,8 @@ impl DataSourcePlugin for Tempo {
             Plan::TagValues(tag) => {
                 let range = [("start", seconds(req.range.from, false)), ("end", seconds(req.range.to, true))];
                 let data = c.json(&["api", "v2", "search", "tag", &tag, "values"], &range).await?;
-                let values = tag_values(&data, req.limits.max_rows).into_iter().map(|v| (v, None)).collect();
+                // The table cuts at the row limit and says so.
+                let values = tag_values(&data, usize::MAX).into_iter().map(|v| (v, None)).collect();
                 return Ok(QueryResult::Frame { frame: traces::names_frame("value", values, None, &req) });
             }
             Plan::Search { traceql, limit, spss } => (traceql, limit, spss),
