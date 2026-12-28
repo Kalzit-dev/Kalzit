@@ -511,7 +511,7 @@ async fn get_schema(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord
             });
         }
     };
-    let schema = redact::schema_for_model(&policy, &schema).unwrap_or(Value::Null);
+    let schema = redact::schema_for_model(&policy, &ds.kind, &schema).unwrap_or(Value::Null);
     Ok(ToolRecord {
         status: "ok".into(),
         datasource: Some(source_ref(&ds)),
@@ -1538,8 +1538,9 @@ impl Visibility {
     }
 }
 
-/// Applies `policy` to a stored record in place: its results' data (`redact::restrict_stored`)
-/// and its errors (`ToolError::restricted`). Answers whether it now shows less.
+/// Applies `policy` to a stored record in place: its results' data (`redact::restrict_stored`),
+/// its schema (`redact::redact_schema`) and its errors (`ToolError::restricted`). Answers whether
+/// it now shows less.
 fn restrict(policy: &redact::DataPolicy, record: &mut ToolRecord) -> bool {
     let mut changed = false;
     let mut restrict_error = |error: &mut ToolError| {
@@ -1570,6 +1571,10 @@ fn restrict(policy: &redact::DataPolicy, record: &mut ToolRecord) -> bool {
             result.truncated = true;
         }
         result.data = now.value;
+    }
+    if let Some(schema) = &mut record.schema {
+        let kind = record.datasource.as_ref().map_or("", |d| d.kind.as_str());
+        changed |= redact::redact_schema(policy, kind, schema);
     }
     changed
 }

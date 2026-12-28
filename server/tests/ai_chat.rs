@@ -1079,6 +1079,63 @@ async fn stored_errors_lose_a_sources_words_once_a_field_is_excluded() {
     x.t.finish().await;
 }
 
+/// A Loki server with the labels `app` and `email` and their values.
+#[expect(clippy::disallowed_methods, reason = "a mock Loki, not an API route")]
+async fn loki() -> String {
+    use axum::routing::get;
+    let answer = |data: Value| axum::Json(json!({ "status": "success", "data": data }));
+    let app = Router::new()
+        .route("/loki/api/v1/labels", get(move || async move { answer(json!(["app", "email"])) }))
+        .route("/loki/api/v1/label/app/values", get(move || async move { answer(json!(["laden"])) }))
+        .route("/loki/api/v1/label/email/values", get(move || async move { answer(json!(["ana@geheim.example"])) }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    format!("http://{addr}")
+}
+
+/// A schema that lists values gives none of an excluded field to the model: not to the chat's
+/// tool, to explain or to draft, and a schema stored before the field was excluded loses them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn schemas_carry_no_values_of_excluded_fields() {
+    let x = Excluding::new().await;
+    let body = json!({ "name": "Protokolle", "kind": "loki", "settings": { "url": loki().await } });
+    let r = x.t.post(&format!("/api/orgs/{}/datasources", x.org), body, &x.owner).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let logs = r.body["id"].as_str().unwrap().to_string();
+    let schema = || tool("get_schema", json!({ "datasourceId": logs }));
+
+    x.t.access(&x.org, &logs, true, &[], &x.owner).await;
+    let (records, chat, _) = x.ask(vec![schema()]).await;
+    assert_eq!(records[0]["schema"]["values"]["email"], json!(["ana@geheim.example"]), "{}", records[0]);
+    assert!(x.sent().contains("ana@geheim.example"), "{}", x.sent());
+
+    x.t.access(&x.org, &logs, true, &["email"], &x.owner).await;
+    let before = x.mock.requests().len();
+    let r = x.t.get(&format!("/api/orgs/{}/ai/chats/{chat}", x.org), &x.editor).await;
+    let answer = &r.body["messages"][1]["content"];
+    let stored = &answer["rounds"][0]["calls"][0]["record"]["schema"];
+    assert_eq!(stored["values"], json!({ "app": ["laden"], "email": ["[excluded]"] }), "{answer}");
+    assert_eq!(answer["withheld"], true, "{answer}");
+    let (records, _, _) = x.ask(vec![schema()]).await;
+    assert_eq!(records[0]["schema"]["labels"], json!(["app", "email"]), "names stay: {}", records[0]);
+    assert_eq!(records[0]["schema"]["values"], json!({ "app": ["laden"], "email": ["[excluded]"] }));
+
+    let query = json!({ "logql": "{app=\"laden\"}" });
+    for (route, body) in [
+        ("explain", json!({ "datasourceId": logs, "query": query, "language": "de" })),
+        ("draft", json!({ "datasourceId": logs, "request": "Fehler von heute" })),
+    ] {
+        let r = x.t.post(&format!("/api/orgs/{}/ai/{route}", x.org), body, &x.editor).await;
+        assert_eq!(r.status, StatusCode::OK, "{route}: {}", r.text);
+        let sent = x.mock.requests().last().unwrap().to_string();
+        assert!(sent.contains("<kalzit:schema>") && sent.contains("laden"), "{route}: {sent}");
+    }
+    let sent = Value::Array(x.mock.requests().split_off(before)).to_string();
+    assert!(!sent.contains("geheim.example"), "{sent}");
+    x.t.finish().await;
+}
+
 /// A variable takes no option from an excluded field: neither from the columns its query
 /// returns nor through `valuesFrom`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

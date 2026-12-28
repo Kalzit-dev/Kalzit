@@ -7,6 +7,7 @@
 //!   (`result_for_model` answers `ai.datasource_not_readable`).
 //! - Excluded fields keep their name and lose their value: it becomes `EXCLUDED`, so the model
 //!   sees that the field exists but never its content.
+//! - A schema loses the values it lists for an excluded field (`redact_schema`).
 //! - A result is cut to `ai.max_rows_to_model` rows, documents or nodes, and says so.
 //!
 //! Matching is deliberately broad, since results do not always name their table: an entry
@@ -267,10 +268,163 @@ pub fn clean_excluded(entries: &[String]) -> ApiResult<Vec<String>> {
     Ok(out)
 }
 
-/// The schema of a source for a prompt, or `None` when the source is closed to AI: then explain
-/// and draft send only the query text. Field names stay, as excluded fields keep their names.
-pub fn schema_for_model(policy: &DataPolicy, schema: &SourceSchema) -> Option<Value> {
-    policy.readable.then(|| serde_json::to_value(schema).unwrap_or(Value::Null))
+/// The schema of a source of `kind` for a prompt, or `None` when the source is closed to AI: then
+/// explain and draft send only the query text. Field names stay, as excluded fields keep their
+/// names; values a schema lists are redacted (`redact_schema`).
+pub fn schema_for_model(policy: &DataPolicy, kind: &str, schema: &SourceSchema) -> Option<Value> {
+    if !policy.readable {
+        return None;
+    }
+    let mut value = serde_json::to_value(schema).unwrap_or(Value::Null);
+    redact_schema(policy, kind, &mut value);
+    Some(value)
+}
+
+/// Takes the values of excluded fields out of the schema of a source of `kind`, in place, and
+/// answers whether that changed it. Most schemas hold only names; values are in
+///
+/// - the label values of log and trace sources, and with Jaeger the services themselves,
+/// - the lists where a name is the value of a field of the results (metric names, item keys, keys),
+/// - a column type that spells out its values (`Enum8('a' = 1)`).
+///
+/// Of a plugin's schema, which the plugin writes freely, only the members Kalzit knows go on.
+/// Without excluded fields nothing changes.
+pub fn redact_schema(policy: &DataPolicy, kind: &str, schema: &mut Value) -> bool {
+    if !policy.excludes_any() || schema.is_null() {
+        return false;
+    }
+    let before = schema.clone();
+    let form = schema.get("kind").and_then(Value::as_str).unwrap_or_default().to_string();
+    match form.as_str() {
+        "labels" => {
+            only(schema, &["kind", "labels", "values"]);
+            redact_labels(policy, kind, schema);
+        }
+        "tables" | "indices" => {
+            only(schema, &["kind", form.as_str()]);
+            for table in list(schema, &form) {
+                only(table, &["schema", "name", "columns"]);
+                for column in list(table, "columns") {
+                    only(column, &["name", "type"]);
+                    redact_column_type(policy, column);
+                }
+            }
+        }
+        "metrics" => {
+            only(schema, &["kind", "metrics", "labels"]);
+            let field = match kind {
+                "prometheus" => Some("__name__"),
+                "graphite" => Some("name"),
+                "zabbix" => Some("key"),
+                _ => None,
+            };
+            if field.is_some_and(|f| policy.excludes(f)) {
+                hide(schema.get_mut("metrics"));
+            }
+        }
+        "keys" => {
+            only(schema, &["kind", "keys", "complete"]);
+            if policy.excludes("key") {
+                hide(schema.get_mut("keys"));
+            }
+        }
+        "jira" => {
+            only(schema, &["kind", "fields", "boards", "projects"]);
+            for (field, listed) in [("project", "projects"), ("board", "boards")] {
+                if policy.excludes(field) {
+                    hide(schema.get_mut(listed));
+                }
+            }
+        }
+        "fields" => {
+            only(schema, &["kind", "fields"]);
+            known_fields(schema);
+        }
+        "collections" => {
+            only(schema, &["kind", "database", "collections"]);
+            for collection in list(schema, "collections") {
+                only(collection, &["name", "type", "indexes", "fields", "sampled"]);
+                known_fields(collection);
+                for index in list(collection, "indexes") {
+                    only(index, &["name", "keys", "unique"]);
+                    list(index, "keys").for_each(|key| only(key, &["field", "kind"]));
+                }
+            }
+        }
+        "graph" => {
+            let known = ["kind", "labels", "edgeTypes", "propertyKeys", "queries", "queryParams", "gsql"];
+            // What a GSQL editor completes comes from Kalzit's own TigerGraph source only.
+            only(schema, if kind == "tigergraph" { &known[..] } else { &known[..6] });
+            for params in schema.get_mut("queryParams").and_then(Value::as_object_mut).into_iter().flatten() {
+                for param in params.1.as_array_mut().into_iter().flatten() {
+                    only(param, &["name", "type"]);
+                }
+            }
+        }
+        // A form without rules here: nothing of it goes on.
+        _ => *schema = Value::Null,
+    }
+    *schema != before
+}
+
+fn redact_labels(policy: &DataPolicy, kind: &str, schema: &mut Value) {
+    // Jaeger lists its services as labels and their operations as values.
+    if kind == "jaeger" && policy.excludes("service") {
+        hide(schema.get_mut("labels"));
+        schema["values"] = json!({});
+    }
+    for (label, values) in schema.get_mut("values").and_then(Value::as_object_mut).into_iter().flatten() {
+        // Spans carry two of Tempo's tags as fields of their own.
+        let field = match (kind, label.as_str()) {
+            ("jaeger", _) | ("tempo", "name") => Some("operation"),
+            ("tempo", "resource.service.name") => Some("service"),
+            _ => None,
+        };
+        if (kind != "jaeger" && policy.excludes(label)) || field.is_some_and(|f| policy.excludes(f)) {
+            hide(Some(values));
+        }
+    }
+}
+
+/// A type that spells out values (`Enum8('a' = 1)`), of an excluded column or with an excluded
+/// field inside (`Tuple(email Enum8(...))`).
+fn redact_column_type(policy: &DataPolicy, column: &mut Value) {
+    let name = column.get("name").and_then(Value::as_str).unwrap_or_default();
+    let data_type = column.get("type").and_then(Value::as_str).unwrap_or_default();
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let names_excluded = policy.excludes(name)
+        || data_type.split(|c| !is_word(c)).any(|word| !word.is_empty() && policy.excludes(word));
+    if data_type.contains(['\'', '"']) && names_excluded {
+        column["type"] = json!(EXCLUDED);
+    }
+}
+
+fn known_fields(schema: &mut Value) {
+    for field in list(schema, "fields") {
+        only(field, &["path", "coverage", "types"]);
+        list(field, "types").for_each(|share| only(share, &["name", "share"]));
+    }
+}
+
+/// The entries of the list `key` of `value`.
+fn list<'a>(value: &'a mut Value, key: &str) -> impl Iterator<Item = &'a mut Value> {
+    value.get_mut(key).and_then(Value::as_array_mut).into_iter().flatten()
+}
+
+/// Keeps only `members` of an object.
+fn only(value: &mut Value, members: &[&str]) {
+    if let Value::Object(map) = value {
+        map.retain(|key, _| members.contains(&key.as_str()));
+    }
+}
+
+/// Replaces a list of values that is not empty by one marker, so their number is not told either.
+fn hide(values: Option<&mut Value>) {
+    if let Some(values) = values
+        && values.as_array().is_none_or(|v| !v.is_empty())
+    {
+        *values = json!([EXCLUDED]);
+    }
 }
 
 /// A result for a prompt: excluded values replaced, cut to the row limit.
@@ -566,12 +720,185 @@ mod tests {
         assert!(!p.excludes("A.emails"));
     }
 
+    /// The schemas that list values, by the kind of their source: the fields to exclude, and the
+    /// schema with the values gone.
+    #[test]
+    fn a_schema_loses_the_values_of_excluded_fields() {
+        let labels = |labels: Value, values: Value| json!({ "kind": "labels", "labels": labels, "values": values });
+        let hidden = json!([EXCLUDED]);
+        let tempo = json!({ "resource.service.name": ["shop"], "name": ["GET /"] });
+        let cases = [
+            (
+                "loki",
+                "kunden.email",
+                labels(json!(["app", "email"]), json!({ "app": ["shop"], "email": ["a@b", "c@d"] })),
+                labels(json!(["app", "email"]), json!({ "app": ["shop"], "email": hidden })),
+            ),
+            (
+                "tempo",
+                "service",
+                labels(json!(["name"]), tempo.clone()),
+                labels(json!(["name"]), json!({ "resource.service.name": hidden, "name": ["GET /"] })),
+            ),
+            (
+                "tempo",
+                "operation",
+                labels(json!(["name"]), tempo),
+                labels(json!(["name"]), json!({ "resource.service.name": ["shop"], "name": hidden })),
+            ),
+            (
+                "jaeger",
+                "operation",
+                labels(json!(["shop"]), json!({ "shop": ["GET /"] })),
+                labels(json!(["shop"]), json!({ "shop": hidden })),
+            ),
+            (
+                "jaeger",
+                "service",
+                labels(json!(["shop"]), json!({ "shop": ["GET /"] })),
+                labels(hidden.clone(), json!({})),
+            ),
+            (
+                "clickhouse",
+                "email",
+                json!({ "kind": "tables", "tables": [{ "name": "kunden", "columns": [
+                    { "name": "email", "type": "Enum8('a@b' = 1)" }, { "name": "art", "type": "Enum8('neu' = 1)" },
+                    { "name": "person", "type": "Tuple(email Enum8('a@b' = 1))" }] }] }),
+                json!({ "kind": "tables", "tables": [{ "name": "kunden", "columns": [
+                    { "name": "email", "type": EXCLUDED }, { "name": "art", "type": "Enum8('neu' = 1)" },
+                    { "name": "person", "type": EXCLUDED }] }] }),
+            ),
+            (
+                "zabbix",
+                "key",
+                json!({ "kind": "metrics", "metrics": ["system.cpu.idle"], "labels": [] }),
+                json!({ "kind": "metrics", "metrics": hidden, "labels": [] }),
+            ),
+            (
+                "prometheus",
+                "__name__",
+                json!({ "kind": "metrics", "metrics": ["up"], "labels": ["job"] }),
+                json!({ "kind": "metrics", "metrics": hidden, "labels": ["job"] }),
+            ),
+            (
+                "graphite",
+                "name",
+                json!({ "kind": "metrics", "metrics": ["a.b"], "labels": [] }),
+                json!({ "kind": "metrics", "metrics": hidden, "labels": [] }),
+            ),
+            (
+                "redis",
+                "key",
+                json!({ "kind": "keys", "keys": [{ "name": "kunde:ana", "type": "hash" }], "complete": true }),
+                json!({ "kind": "keys", "keys": hidden, "complete": true }),
+            ),
+            (
+                "jira",
+                "project",
+                json!({ "kind": "jira", "fields": [], "boards": [{ "id": 1 }], "projects": [{ "key": "SHOP" }] }),
+                json!({ "kind": "jira", "fields": [], "boards": [{ "id": 1 }], "projects": hidden }),
+            ),
+            // A plugin writes its schema itself: members Kalzit does not know are left out.
+            (
+                "dev.example.rest",
+                "email",
+                json!({ "kind": "tables", "examples": ["a@b"], "tables": [{ "name": "kunden", "columns": [
+                    { "name": "email", "type": "text", "values": ["a@b"] }] }] }),
+                json!({ "kind": "tables", "tables": [{ "name": "kunden", "columns": [
+                    { "name": "email", "type": "text" }] }] }),
+            ),
+            ("dev.example.rest", "email", json!({ "kind": "neu", "values": ["a@b"] }), Value::Null),
+        ];
+        for (kind, excluded, schema, expected) in cases {
+            let mut unchanged = schema.clone();
+            assert!(!redact_schema(&policy(&[], 10), kind, &mut unchanged));
+            assert_eq!(unchanged, schema, "{kind}: unchanged without excluded fields");
+            let mut now = schema;
+            assert!(redact_schema(&policy(&[excluded], 10), kind, &mut now), "{kind}");
+            assert_eq!(now, expected, "{kind}");
+            assert!(!redact_schema(&policy(&[excluded], 10), kind, &mut now), "{kind}: once is enough");
+        }
+    }
+
+    /// Schemas of Kalzit's own sources keep every member, whatever is excluded elsewhere.
+    #[test]
+    fn a_schema_without_excluded_values_stays_whole() {
+        use crate::datasources::{QueryParam, Table, TableColumn, jira, mongodb, redis};
+        use crate::shapes::{FieldSchema, GsqlSchema, TypeShare};
+        let field = || FieldSchema {
+            path: "adresse.ort".into(),
+            coverage: 1.0,
+            types: vec![TypeShare { name: "string".into(), share: 1.0 }],
+        };
+        let table = || Table {
+            schema: Some("public".into()),
+            name: "kunden".into(),
+            columns: vec![TableColumn { name: "art".into(), data_type: "Enum8('neu' = 1)".into() }],
+        };
+        let collection = mongodb::CollectionSchema {
+            name: "kunden".into(),
+            collection_type: "collection",
+            indexes: vec![mongodb::IndexSchema {
+                name: "ort".into(),
+                keys: vec![mongodb::IndexKey { field: "ort".into(), kind: json!(1) }],
+                unique: true,
+            }],
+            fields: vec![field()],
+            sampled: 3,
+        };
+        let schemas = [
+            ("postgres", SourceSchema::Tables { tables: vec![table()] }),
+            ("elasticsearch", SourceSchema::Indices { indices: vec![table()] }),
+            ("prometheus", SourceSchema::Metrics { metrics: vec!["up".into()], labels: vec!["job".into()] }),
+            (
+                "loki",
+                SourceSchema::Labels {
+                    labels: vec!["app".into()],
+                    values: [("app".to_string(), vec!["shop".to_string()])].into(),
+                },
+            ),
+            ("file", SourceSchema::Fields { fields: vec![field()] }),
+            ("mongodb", SourceSchema::Collections { database: "shop".into(), collections: vec![collection] }),
+            (
+                "tigergraph",
+                SourceSchema::Graph {
+                    labels: vec!["Person".into()],
+                    edge_types: vec!["KNOWS".into()],
+                    property_keys: vec!["name".into()],
+                    queries: vec!["freunde".into()],
+                    query_params: [("freunde".to_string(), vec![QueryParam { name: "p".into(), ty: "INT".into() }])]
+                        .into(),
+                    gsql: Some(Box::new(GsqlSchema::default())),
+                },
+            ),
+            (
+                "jira",
+                SourceSchema::Jira {
+                    fields: vec![],
+                    boards: vec![jira::JiraBoard { id: 1, name: "Shop".into(), ty: "scrum".into() }],
+                    projects: vec![jira::JiraProject { key: "SHOP".into(), name: "Shop".into() }],
+                },
+            ),
+            (
+                "redis",
+                SourceSchema::Keys {
+                    keys: vec![redis::KeyInfo { name: "kunde:1".into(), key_type: "hash".into() }],
+                    complete: true,
+                },
+            ),
+        ];
+        for (kind, schema) in schemas {
+            let whole = serde_json::to_value(&schema).unwrap();
+            assert_eq!(schema_for_model(&policy(&["iban"], 10), kind, &schema), Some(whole), "{kind}");
+        }
+    }
+
     #[test]
     fn a_closed_source_gives_nothing() {
         let closed = DataPolicy::new(&DatasourceAccess::default(), 10);
         let schema = SourceSchema::Metrics { metrics: vec!["up".into()], labels: vec![] };
-        assert_eq!(schema_for_model(&closed, &schema), None);
-        assert!(schema_for_model(&policy(&[], 10), &schema).is_some());
+        assert_eq!(schema_for_model(&closed, "prometheus", &schema), None);
+        assert!(schema_for_model(&policy(&[], 10), "prometheus", &schema).is_some());
         let frame = QueryResult::Frame { frame: Frame::new(vec![]).unwrap() };
         let e = result_for_model(&closed, &frame).unwrap_err();
         assert_eq!(e.reason.unwrap().code, "ai.datasource_not_readable");
