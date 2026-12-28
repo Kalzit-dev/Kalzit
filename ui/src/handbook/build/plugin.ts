@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { type CatalogPage, HANDBOOK_PAGES } from "../catalog.ts";
@@ -163,6 +171,24 @@ export function checkAnchors(
   }
 }
 
+/**
+ * A PNG's size in pixels, from its header: the page keeps a picture's place free with it while
+ * the file loads.
+ */
+export function pngSize(path: string): { width: number; height: number } {
+  const head = Buffer.alloc(24);
+  const file = openSync(path, "r");
+  try {
+    readSync(file, head, 0, head.length, 0);
+  } finally {
+    closeSync(file);
+  }
+  if (head.toString("latin1", 1, 4) !== "PNG" || head.toString("latin1", 12, 16) !== "IHDR") {
+    throw new Error(`handbook: ${path} is not a PNG, so its size is unknown`);
+  }
+  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+}
+
 /** The ids Vite gets for a file: absolute, with forward slashes. */
 function fileId(path: string): string {
   return path.replaceAll("\\", "/");
@@ -182,9 +208,10 @@ export function moduleSource(built: BuiltHandbook, repo: string, cache: string):
     (page) =>
       `{ slug: ${JSON.stringify(page.slug)}, group: ${JSON.stringify(page.group)}, label: ${JSON.stringify(page.label ?? null)}, en: ${version(page.en)}, de: ${page.de === undefined ? "null" : version(page.de)} }`,
   );
-  const images = built.images.map(
-    (path) => `[${JSON.stringify(path)}, ${urlOf(join(repo, path))}]`,
-  );
+  const images = built.images.map((path) => {
+    const { width, height } = pngSize(join(repo, path));
+    return `[${JSON.stringify(path)}, { url: ${urlOf(join(repo, path))}, width: ${width}, height: ${height} }]`;
+  });
   mkdirSync(cache, { recursive: true });
   const search = (["en", "de"] as const).map((language) => {
     const file = join(cache, `handbook-search-${language}.json`);

@@ -275,6 +275,11 @@ const CASES: readonly Case[] = [
     ready: heading("serverAdmin.backup.runs"),
   },
   {
+    name: "trusted plugin keys",
+    path: () => "/admin/server/plugins#trust",
+    ready: heading("plugins.trust.unsigned.title"),
+  },
+  {
     name: "new report",
     path: () => "/reports/new",
     ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
@@ -334,4 +339,56 @@ test("Explore's steps wait for a slow schema only where they stand below it", as
   await expect(list.getByText("table_1", { exact: true })).toBeVisible();
   await page.setViewportSize(WIDTHS[1]);
   await expect.poll(async () => (await steps.boundingBox())?.y).toBe(before?.y);
+});
+
+for (const size of WIDTHS) {
+  test(`a handbook page at ${size.width} px: nothing moves while its text and pictures arrive`, async ({
+    pageAs,
+  }) => {
+    const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
+    // The text and the pictures are files of the app, which a server nearby gives in one frame.
+    await page.route(/\/assets\/[^?]+\.(md|png)$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4 * STEP_MS));
+      await route.continue();
+    });
+    const picture = page.locator(".hb-figure img").first();
+    const load = await shiftsOf(page, "/handbook/dashboards", async () => {
+      await expect(page.locator(".hb-footer")).toBeAttached();
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+        .toBeGreaterThan(0);
+    });
+    test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
+    expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
+  });
+}
+
+test("the settings list never shows without its current entry in view", async ({ pageAs }) => {
+  const page = await pageAs(OWNER.email, OWNER.password, { viewport: WIDTHS[1] });
+  await page.addInitScript(() => {
+    const seen = { shown: 0, outside: 0 };
+    Object.assign(window, { currentEntry: seen });
+    // Right after each change of the page, before the browser can paint it.
+    new MutationObserver(() => {
+      const list = document.querySelector(".settings-nav__list");
+      const entry = list?.querySelector('[aria-current="page"]');
+      if (list == null || entry == null) {
+        return;
+      }
+      const box = list.getBoundingClientRect();
+      const at = entry.getBoundingClientRect();
+      seen.shown += 1;
+      seen.outside += at.top < box.top - 1 || at.bottom > box.bottom + 1 ? 1 : 0;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/admin/server/audit");
+  const list = page.locator(".settings-nav__list");
+  await expect(list.locator('[aria-current="page"]')).toBeInViewport();
+  // The entry stands below the fold of the list, or this would prove nothing.
+  expect(await list.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
+  const seen = await page.evaluate(
+    () => (window as unknown as { currentEntry: { shown: number; outside: number } }).currentEntry,
+  );
+  expect(seen.shown).toBeGreaterThan(0);
+  expect(seen.outside).toBe(0);
 });

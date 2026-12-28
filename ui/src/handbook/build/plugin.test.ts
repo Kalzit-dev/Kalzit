@@ -1,9 +1,10 @@
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HANDBOOK_PAGES, type HandbookSlug } from "../catalog";
 import { dockerContext } from "./dockerContext";
-import { buildHandbook, checkAnchors } from "./plugin";
+import { buildHandbook, checkAnchors, moduleSource, pngSize } from "./plugin";
 
 /**
  * The handbook as the build makes it from docs/ (decision 9): every page and picture there, both
@@ -51,6 +52,23 @@ describe("the handbook's content", () => {
   it("ships only the pictures the pages show", () => {
     expect(built.images.length).toBeGreaterThan(20);
     expect(built.images.every((path) => path.startsWith("docs/screenshots/"))).toBe(true);
+  });
+
+  it("names every picture's size, so its place is kept while it loads", () => {
+    const cache = mkdtempSync(join(tmpdir(), "kalzit-handbook-"));
+    try {
+      const source = moduleSource(built, resolve(DOCS, ".."), cache);
+      for (const path of built.images) {
+        const { width, height } = pngSize(resolve(DOCS, "..", path));
+        expect(width, path).toBeGreaterThan(0);
+        expect(source.split("\n").find((line) => line.startsWith(`["${path}"`))).toContain(
+          `width: ${width}, height: ${height}`,
+        );
+      }
+    } finally {
+      rmSync(cache, { recursive: true });
+    }
+    expect(() => pngSize(join(DOCS, "PLAN.md"))).toThrow(/not a PNG/);
   });
 
   it("indexes both languages", () => {

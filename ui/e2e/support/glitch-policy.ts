@@ -69,11 +69,6 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
     category: "layout-shift",
     key: "layout-shift /admin/server/organizations/:id ol.breadcrumbs__list > li.breadcrumbs__item",
   },
-  {
-    id: "SEN-7",
-    category: "layout-shift",
-    key: "layout-shift /handbook/explore article.hb-article > footer.hb-footer",
-  },
   { id: "SEN-7", category: "layout-shift", key: "layout-shift /members section.admin-section > p" },
   {
     id: "SEN-10",
