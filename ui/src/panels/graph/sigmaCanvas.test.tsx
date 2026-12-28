@@ -5,6 +5,7 @@ import type { CameraState } from "sigma/types";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { GraphSet } from "../../api/generated/shapes";
 import { installWebGLStub } from "../../test/webglStub";
+import { IMAGE_REDRAW, IMAGE_REDRAW_ATTRIBUTE } from "../image";
 import { DEFAULT_STYLE } from "./drawing";
 import { EDGE_CHUNK, handOver } from "./handover";
 import { seedPositions } from "./layoutEngine";
@@ -768,6 +769,35 @@ describe("one drawing for changes that come together", () => {
     try {
       canvas.rerender(<SigmaCanvas {...base} tool="rect" reducedMotion={false} restEdges={true} />);
       expect(refresh).not.toHaveBeenCalled();
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("draws at once for a picture of the panel, without evaluating the graph again", () => {
+    const { base, canvas } = drawnCanvas();
+    try {
+      type Own = Record<"addNode" | "addEdge" | "render", () => unknown>;
+      const own = SigmaClass.prototype as unknown as Own;
+      const nodes = vi.spyOn(own, "addNode");
+      const edges = vi.spyOn(own, "addEdge");
+      const draws = vi.spyOn(own, "render");
+      const drawing = canvas.container.querySelector(`[${IMAGE_REDRAW_ATTRIBUTE}]`);
+      drawing?.dispatchEvent(new Event(IMAGE_REDRAW));
+      expect(draws).toHaveBeenCalledTimes(1);
+      expect(nodes.mock.calls.length).toBeLessThanOrEqual(1);
+      expect(edges).not.toHaveBeenCalled();
+      // A change that still waits for its frame is in the picture, too.
+      const renderer = draws.mock.contexts[0] as InstanceType<typeof SigmaClass>;
+      renderer.refresh({ schedule: true });
+      nodes.mockClear();
+      const processed = vi.fn();
+      renderer.on("afterProcess", processed);
+      drawing?.dispatchEvent(new Event(IMAGE_REDRAW));
+      expect(draws).toHaveBeenCalledTimes(2);
+      expect(processed).toHaveBeenCalledTimes(1);
+      expect(renderer.getGraph().order).toBe(base.view.nodes.length);
     } finally {
       canvas.unmount();
       vi.restoreAllMocks();

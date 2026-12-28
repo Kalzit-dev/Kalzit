@@ -9,7 +9,7 @@ import type { Cost, Phase } from "./draw/main";
  * how long a click next to the graph waited meanwhile, for a small, a middle and a large
  * graph. Each sample a fresh page that gets a first result, the same one again (an auto
  * refresh), one with nodes sized and colored by a number (an algorithm step), then a click on a
- * node and a pan. Printed with the smallest and largest sample and written to
+ * node, a pan and a picture of the panel. Printed with the smallest and largest sample and written to
  * `.output/bench/graph-draw.json`; not part of tools/bench/baseline.json.
  *
  * `KALZIT_BENCH_PROFILE=1` samples the processor instead, one page per size, and prints the
@@ -29,7 +29,7 @@ const PROFILE = process.env.KALZIT_BENCH_PROFILE === "1";
 const OUTPUT = process.env.KALZIT_E2E_OUTPUT || join(import.meta.dirname, "..", ".output");
 const FOLDER = join(OUTPUT, "bench");
 
-type Step = Phase | "select" | "pan";
+type Step = Phase | "select" | "pan" | "picture";
 /** What the page measured, and the time in its scripts, in ms (drawing in software is not in it). */
 type Measured = Cost & { script: number };
 
@@ -90,6 +90,9 @@ async function walk(
     await page.mouse.up();
     return watched;
   });
+  costs.picture = await around("picture", () =>
+    page.evaluate(() => window.drawBench.picture()),
+  );
   return costs;
 }
 

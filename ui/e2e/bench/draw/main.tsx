@@ -6,6 +6,7 @@ import { loadAllLanguages, loadArea } from "../../../src/i18n/i18n";
 import type { CanvasHost } from "../../../src/panels/graph/SigmaCanvas";
 import { generateGraph } from "../../../src/panels/graph/test/generate";
 import { PanelHostContext } from "../../../src/panels/host";
+import { panelImage } from "../../../src/panels/image";
 import { getPanel } from "../../../src/panels/registry";
 import type { AnyPanelPlugin } from "../../../src/panels/types";
 
@@ -40,7 +41,12 @@ export interface Cost {
 
 declare global {
   interface Window {
-    drawBench: { ready: boolean; run(phase: Phase): Promise<Cost>; watch(): Promise<Cost> };
+    drawBench: {
+      ready: boolean;
+      run(phase: Phase): Promise<Cost>;
+      watch(): Promise<Cost>;
+      picture(): Promise<Cost>;
+    };
     __kalzitTestHooks?: boolean;
   }
 }
@@ -162,5 +168,13 @@ window.drawBench = {
   /** What the page does from now on (a click, a drag the test makes) costs. */
   watch() {
     return costSince(performance.now(), 0, renderers);
+  },
+  /** Saves the panel as a picture, as its menu does; `firstPicture` is the time until it is there. */
+  async picture() {
+    const before = renderers;
+    const started = performance.now();
+    const image = await panelImage(container);
+    if (image.size < 5_000) throw new Error("an empty picture");
+    return costSince(started, performance.now() - started, before);
   },
 };

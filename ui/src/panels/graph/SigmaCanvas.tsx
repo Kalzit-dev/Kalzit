@@ -670,17 +670,22 @@ export class FramedSigma extends Sigma {
     }, 0);
   }
 
-  /** Draws the next frame from what the renderer already knows of the graph, its labels anew. */
-  private drawAgain(): this {
-    // The next frame processes everything already, and until then no node can be drawn in place.
+  /**
+   * Draws from what the renderer already knows of the graph, its labels anew: in the next frame,
+   * or right away for a picture of the panel, which is read as soon as this returns.
+   */
+  drawAgain(schedule: boolean): this {
+    // This drawing processes everything already, and until then no node can be drawn in place.
     const { pendingProcess } = this as unknown as { pendingProcess?: string };
-    if (pendingProcess !== undefined && pendingProcess !== "none") return this.scheduleRender();
+    if (pendingProcess !== undefined && pendingProcess !== "none") {
+      return super.refresh({ partialGraph: {}, schedule });
+    }
     const first = this.getGraph().findNode(() => true);
     return super.refresh({
       // One node, so that the labels are laid out again; without any they are left as they are.
       partialGraph: { nodes: first === undefined ? [] : [first] },
       skipIndexation: true,
-      schedule: true,
+      schedule,
     });
   }
 
@@ -688,7 +693,7 @@ export class FramedSigma extends Sigma {
     if (this.quiet) return this;
     if (this.dragEnded && args[0] === undefined) {
       this.dragEnded = false;
-      return this.drawAgain();
+      return this.drawAgain(true);
     }
     if (this.held) {
       this.held.request = mergeRedraws(this.held.request, args[0] ?? {});
@@ -1274,7 +1279,7 @@ export function SigmaCanvas(props: SigmaCanvasProps) {
     ] as const;
     for (const event of NODE_EVENTS) graph.on(event, nodesChanged);
     // A panel image reads the canvases right after this draw (panels/image.ts).
-    const redraw = () => renderer.refresh({});
+    const redraw = () => renderer.drawAgain(false);
     host.addEventListener(IMAGE_REDRAW, redraw);
     // The rings of a held result need the renderer's scale, so they come with its next drawing.
     const rings = ringsOf(live.current.props, placed.positions);
