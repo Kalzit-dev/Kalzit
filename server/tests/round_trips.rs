@@ -220,7 +220,7 @@ async fn a_copy_into_postgres_keeps_every_value() {
 }
 
 /// A copy that breaks off leaves the target empty and the source as it was, so it can simply run
-/// again: once because the connection ends in the middle, once because a late table holds a text
+/// again: once because the connection ends in the middle, once because a late table holds an id
 /// PostgreSQL cannot store.
 #[tokio::test]
 async fn a_copy_that_breaks_off_can_run_again() {
@@ -274,7 +274,7 @@ async fn a_copy_that_breaks_off_can_run_again() {
     let error = format!("{error:#}");
     assert!(error.contains("explore_history") && error.contains("column id"), "{error}");
     assert_eq!(tables_in(&target.url).await, 0, "the failed copy left tables behind");
-    db.execute("UPDATE explore_history SET id = replace(id, char(0), '')").await;
+    db.execute("UPDATE explore_history SET id = substr(id, 1, 36)").await;
     db.close().await;
 
     assert_same(&before, &read(&sqlite_url(&file)).await, &keys);
@@ -306,7 +306,8 @@ async fn a_copy_leaves_nul_characters_out_of_texts_and_says_so() {
     assert_eq!(summary.without_nul, [("explore_history", "search_text".to_string(), texts as u64)]);
     let line = format!("explore_history: NUL characters left out of {texts} texts in search_text");
     assert!(summary.to_string().contains(&line), "{summary}");
-    assert_same(&before, &read(&target.url).await, &keys);
+    let found = differences(&before, &read(&target.url).await, &keys, &BTreeSet::new());
+    assert!(found.is_empty(), "{}", found.join("\n"));
     target.drop_now().await;
     common::remove_dir(dir);
 }
