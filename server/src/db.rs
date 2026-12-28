@@ -162,11 +162,19 @@ pub async fn connect_with(url: &str, max_connections: u32, busy_timeout: Duratio
     connect_tuned(url, max_connections, busy_timeout, PgLink::default()).await
 }
 
+/// Ends a restore of the SQLite database `file` that was cut off (`install::settle_restore`):
+/// before anything opens the database, since the first connection already decides about the WAL.
+pub fn settle_restore(file: &Path) -> Result<()> {
+    crate::updates::install::settle_restore(file)
+        .with_context(|| format!("ending an interrupted restore of {}", file.display()))
+}
+
 /// `connect_with` with the PostgreSQL connection settings `link` (ignored on SQLite).
 pub async fn connect_tuned(url: &str, max_connections: u32, busy_timeout: Duration, link: PgLink) -> Result<AnyPool> {
     sqlx::any::install_default_drivers();
     if let Some(file) = sqlite_file(url) {
         ensure_local_disk(&file)?;
+        settle_restore(&file)?;
     }
     let postgres = url.starts_with("postgres");
     let options = connect_options(url).with_context(|| format!("reading the database URL ({})", redact(url)))?;
@@ -865,6 +873,8 @@ pub fn spawn_session_cleanup(state: crate::app::AppState) {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     /// The floating-point columns of `schema` (SQL text), as table and column.
@@ -1468,5 +1478,76 @@ mod tests {
         ] {
             assert_eq!(ambiguity(url), None, "{url}");
         }
+    }
+
+    /// Versions from 0.8.8 on whose notes are in `docs/releases` but which were never published,
+    /// so no state can be made from them, each with the reason.
+    const NEVER_PUBLISHED: &[(&str, &str)] = &[];
+
+    /// The tables that rows.mjs names as the first text of a list: in `rows`, `MAY_BE_EMPTY` and
+    /// `FILLED_BY_API`.
+    fn recorded_tables(rows_mjs: &str) -> BTreeSet<String> {
+        let entry = regex::Regex::new(r#"\[\s*"(\w+)",\s"#).unwrap();
+        entry.captures_iter(rows_mjs).map(|found| found[1].to_string()).collect()
+    }
+
+    /// The state of the next release is made only after it is published, and then every table must
+    /// have a row. So the pull request that adds a table says how it gets one: the newest stored
+    /// state has rows of it, or rows.mjs names it.
+    #[test]
+    fn every_table_has_a_record_for_the_next_upgrade_state() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/upgrades");
+        let newest = std::fs::read_dir(folder.join("states"))
+            .unwrap()
+            .filter_map(|entry| semver::Version::parse(entry.unwrap().file_name().to_str()?).ok())
+            .max()
+            .unwrap();
+        let state = std::fs::read_to_string(folder.join(format!("states/{newest}/rows.jsonl"))).unwrap();
+        let mut recorded: BTreeSet<String> = state
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap()["table"].as_str().unwrap().to_string())
+            .collect();
+        assert!(recorded.len() > 100, "the state of {newest} is not read as it is written");
+        recorded.extend(recorded_tables(&std::fs::read_to_string(folder.join("rows.mjs")).unwrap()));
+        let missing: Vec<&&str> = crate::db_copy::TABLES.iter().filter(|t| !recorded.contains(**t)).collect();
+        assert!(
+            missing.is_empty(),
+            "no record for the upgrade state of the next release: {missing:?}. Add rows to rows.mjs, or a request \
+             to make.mjs and the table to FILLED_BY_API, see server/tests/upgrades/README.md"
+        );
+    }
+
+    #[test]
+    fn the_tables_of_rows_mjs_are_found() {
+        let text =
+            "[\"one\", [{ a: 1 }]],\n    [\n      \"two\",\n      [\n columns: [\"key\"] }, { table: \"three\", b";
+        assert_eq!(recorded_tables(text), BTreeSet::from(["one".to_string(), "two".to_string()]));
+    }
+
+    /// The upgrade tests (`tests/upgrades.rs`) start from what published releases left in their
+    /// database. Every release from 0.8.8 on has its state there, except the version this code
+    /// has now: it may not be published yet. So this fails in one place only, the pull request
+    /// that raises the version, and asks there for the release before it, which can be downloaded.
+    #[test]
+    fn every_published_release_has_its_upgrade_state() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        let first = semver::Version::new(0, 8, 8);
+        let mut released: Vec<semver::Version> = std::fs::read_dir(root.join("../docs/releases"))
+            .unwrap()
+            .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+            .filter_map(|name| semver::Version::parse(name.strip_prefix('v')?.strip_suffix(".md")?).ok())
+            .filter(|v| *v >= first && *v < current && !NEVER_PUBLISHED.iter().any(|(n, _)| *n == v.to_string()))
+            .collect();
+        released.sort();
+        assert_eq!(released.first(), (current > first).then_some(&first), "the release notes are not where they were");
+        let states = root.join("tests/upgrades/states");
+        released.retain(|v| !states.join(v.to_string()).join("rows.jsonl").is_file());
+        let missing: Vec<String> = released.iter().map(ToString::to_string).collect();
+        assert!(
+            missing.is_empty(),
+            "published releases without a state: {missing:?}. Run the workflow \"Upgrade state\" on the tag of each \
+             and add what it makes, see server/tests/upgrades/README.md"
+        );
     }
 }

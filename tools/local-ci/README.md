@@ -197,7 +197,8 @@ under `.github/` or `tools/local-ci/` runs everything (of the stage).
 The gate's integration tests are `GATE_RUST_TESTS` in `common.sh` (and the same list in
 `ci.yml`): access, alerting (rules, delivery, routing), analyses, api, dashboard features,
 Explore history, provisioning, reports, service accounts, settings and dashboards, sharing,
-shell, team spaces, two-factor sign-in. The smoke e2e set is every test tagged `@smoke`
+shell, team spaces, two-factor sign-in; and the upgrade tests when the change touches them or
+the stored states of released versions. The smoke e2e set is every test tagged `@smoke`
 (`npx playwright test -c e2e/playwright.config.ts --list --grep @smoke`): setup, sign-in (also
 with two factors) and sign-out, dashboards (view, time range, create, edit, save, conflict),
 the panel editor, Explore (SQL, a CSV file, MongoDB, Neo4j, saved analyses), data sources,

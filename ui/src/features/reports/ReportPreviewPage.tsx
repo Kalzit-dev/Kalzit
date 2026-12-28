@@ -11,6 +11,7 @@ import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
+import { loadFailure } from "../../lib/loadFailure";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../styles/breakpoints";
@@ -27,9 +28,10 @@ import {
   statusOffers,
 } from "./api";
 import { storedInput } from "./model";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { codeText, reportErrorText } from "./reasons";
 import { keptDraft, ReportPageFrame, useKeptDraftGuard } from "./reportPage";
-import { ReportsFrame, ReportUnavailable, useReports, useReportTime } from "./shared";
+import { ReportsFrame, useReports, useReportTime } from "./shared";
 import "./reportPreview.css";
 
 /**
@@ -56,11 +58,12 @@ export function ReportPreviewPage() {
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
   const leave = useKeptDraftGuard(reportId);
-  if (report.isPending) {
-    return <Skeleton lines={4} />;
+  const failure = loadFailure(report);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
   }
-  if (report.isError) {
-    return <ReportUnavailable error={report.error} onRetry={() => void report.refetch()} />;
+  if (report.data === undefined) {
+    return <Skeleton lines={4} />;
   }
   const kept = keptDraft(reportId);
   return (
