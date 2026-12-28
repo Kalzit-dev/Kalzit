@@ -14,6 +14,7 @@ import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
@@ -62,6 +63,9 @@ import { ReportsFrame, Segmented, useReports, useReportTime } from "./shared";
 import "../alerting/alerting.css";
 import "./reports.css";
 import "./reportEditor.css";
+
+/** The length of a dashboard's name the form holds room for until it is known, in letters. */
+const NAME_ROOM = 24;
 
 /** "Neuer Bericht": empty, from a dashboard as it is shown now, or a copy of another report. */
 export function NewReportPage() {
@@ -617,9 +621,14 @@ function ReportEditor({
         <p className="alert-hint">{t("reports.recipients.gone", { count: gone })}</p>
       )}
       <p className="alert-hint">
-        {dashboardTitle === ""
-          ? null
-          : `${t("reports.recipients.hint", { dashboard: dashboardTitle })} `}
+        {dashboardTitle !== "" ? (
+          `${t("reports.recipients.hint", { dashboard: dashboardTitle })} `
+        ) : draft.dashboardId !== "" && [dashboards, dashboard].some(awaitsFirstAnswer) ? (
+          // The room of the sentence until the dashboard's name is known, so the form below stays.
+          <span className="report-recipients__room" aria-hidden="true">
+            {t("reports.recipients.hint", { dashboard: "n".repeat(NAME_ROOM) })}{" "}
+          </span>
+        ) : null}
         {status?.allowExternalRecipients === true
           ? status.externalDomains.length === 0
             ? t("reports.recipients.external")

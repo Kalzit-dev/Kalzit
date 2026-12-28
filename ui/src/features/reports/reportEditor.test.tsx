@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { setTimeZone } from "../../lib/timeSettings";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { holdBack } from "../../test/holdBack";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
 import { emptyModel } from "../dashboards/model";
@@ -66,6 +67,18 @@ describe("what the save bar counts as a change", () => {
 });
 
 describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () => {
+  it("holds the room of the recipients' note until the dashboard's name is known", async () => {
+    let names = { answer: (_status?: number) => {} };
+    open("/reports/new?dashboard=d1", "editor", (s) => {
+      addSales(s);
+      names = holdBack(/\/dashboards(\/d1)?(\?|$)/);
+    });
+    const note = await screen.findByText(/Everyone must be able to read/);
+    expect(note.getAttribute("aria-hidden")).toBe("true");
+    names.answer();
+    expect(await screen.findByText(/read “Verkauf Überblick”/)).toBeTruthy();
+  });
+
   it("builds a new report as one form, says it as a sentence and creates it from the bar", async () => {
     // A new report starts in the person's time zone (the browser's when they chose none); the
     // test chooses one, already in effect when the page opens and kept by the preferences the

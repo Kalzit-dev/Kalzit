@@ -159,6 +159,10 @@
     }
   }
 
+  .report-recipients__room {
+    visibility: hidden;
+  }
+
   .report-recipients__add {
     display: flex;
     gap: var(--space-2);

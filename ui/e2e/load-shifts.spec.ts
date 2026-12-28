@@ -166,6 +166,7 @@ function movedOn(page: Page): Promise<Load> {
 let owner: Api;
 let ruleId = "";
 let reportId = "";
+let dashboardId = "";
 let teamId = "";
 let tracesId = "";
 let viewer: { id: string; email: string; password: string };
@@ -174,6 +175,7 @@ const made: string[] = [];
 
 test.beforeAll(async ({ world }) => {
   owner = await Api.owner();
+  dashboardId = world.dashboardId;
   const org = `/api/orgs/${owner.orgId}`;
   viewer = await owner.createMember(unique("Vera Viewer"), "viewer");
   // Out of the organization: deleting the account itself takes an admin with a second factor.
@@ -322,6 +324,11 @@ const CASES: readonly Case[] = [
   {
     name: "new report",
     path: () => "/reports/new",
+    ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
+  },
+  {
+    name: "new report for a dashboard",
+    path: () => `/reports/new?dashboard=${dashboardId}`,
     ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
   },
   {

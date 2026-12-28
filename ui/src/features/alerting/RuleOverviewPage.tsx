@@ -455,8 +455,8 @@ function Overview({ rule }: { rule: Rule }) {
       <div className="rule-overview__main">
         <p className="rule-overview__sentence" data-room={naming || heldRoom ? room : undefined}>
           <span>
-            {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}{" "}
-            {naming ? null : fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}
+            {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}
+            {naming ? null : <> {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}</>}
           </span>
         </p>
         {rule.lastError === null || rule.paused ? null : (
