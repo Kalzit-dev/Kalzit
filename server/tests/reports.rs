@@ -22,6 +22,8 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 mod common;
+#[path = "common/zabbix.rs"]
+mod zabbix;
 
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
@@ -460,6 +462,50 @@ async fn a_scheduled_report_arrives_as_pdf_and_csv_at_its_time() {
     t.finish().await;
 }
 
+/// The PDF says under the panel, and the mail about the CSV file, that the values are hourly
+/// averages; the file's columns stay as they are.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_says_which_values_are_not_raw() {
+    let mut t = TestApp::new().await;
+    let (url, _) = zabbix::serve().await;
+    let source = json!({ "name": "Zabbix", "kind": "zabbix", "settings": { "url": url },
+        "secrets": { "apiToken": "token-0123456789" } });
+    let r = t.call(&Who::Owner, Method::POST, "/datasources", Some(source)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let ds = r.body["id"].as_str().unwrap().to_string();
+    let target = json!([{ "refId": "A", "datasourceId": ds, "query": { "key": "load", "values": "trends" } }]);
+    let model = json!({ "schemaVersion": 2, "title": "Server", "timeRange": { "from": "now-60d", "to": "now" },
+        "panels": [{ "id": "p1", "type": "timeseries", "title": "Last",
+            "grid": { "x": 0, "y": 0, "w": 12, "h": 8 }, "targets": target }] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    let line = "Zu den Werten in den CSV-Dateien (Last): Mittelwerte je Stunde, keine Rohwerte.";
+    for (formats, in_mail, wait) in [(json!(["pdf", "csv"]), true, HOUR), (json!(["pdf"]), false, 24 * HOUR)] {
+        let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+        body["formats"] = formats;
+        let r = t.create(&Who::Owner, body).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        t.advance(wait);
+        assert_eq!(t.run(&fake).await, 1);
+        let mails = fake.take();
+        assert_eq!(mails[0].text.contains(line), in_mail, "{}", mails[0].text);
+        let pdf = lopdf::Document::load_mem(&mails[0].files[0].1).unwrap();
+        let pages: Vec<u32> = pdf.get_pages().keys().copied().collect();
+        let text: String = pdf.extract_text(&pages).unwrap().chars().filter(|c| !c.is_whitespace()).collect();
+        assert!(text.contains("MittelwertejeStunde,keineRohwerte."), "{text}");
+        if in_mail {
+            let csv = String::from_utf8(mails[0].files[1].1.clone()).unwrap();
+            assert!(!csv.contains("Mittelwerte"), "{}", csv.lines().next().unwrap_or_default());
+        }
+        let id = r.body["id"].as_str().unwrap();
+        let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{id}"), None).await;
+        assert!(r.status.is_success(), "{}", r.body);
+    }
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_creators_rights_are_checked_at_every_run() {
     let mut t = TestApp::new().await;
@@ -827,6 +873,92 @@ async fn outside_addresses_need_the_setting_and_can_unsubscribe() {
         .await
         .unwrap();
     assert!(!summaries.is_empty() && summaries.iter().all(|(s,)| !s.contains("partner@")), "{summaries:?}");
+    t.finish().await;
+}
+
+/// Addresses need `users:read`, as in the lists of a team: without it members go by name and
+/// outside addresses are shortened, and a report saved as it was read keeps every recipient.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recipients_show_addresses_only_with_users_read_and_stay_through_a_save() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+    let role = json!({ "name": "Berichte", "permissions": ["dashboards:read", "reports:read", "reports:write"] });
+    let r = t.call(&Who::Owner, Method::POST, "/roles", Some(role)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = r.body["id"].as_str().unwrap().to_string();
+    let (_, rita) = t.person("Rita Bericht", "rita@example.de", &role).await;
+
+    // Two addresses that read the same once shortened.
+    let mut body = t.report_body(
+        &dashboard,
+        json!([{ "userId": owner_id }, { "email": "partner@example.com" }, { "email": "paula@example.com" }]),
+    );
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&rita, body.clone()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let path = format!("/reports/{}", r.body["id"].as_str().unwrap());
+    let shown = |report: &Value| {
+        let list = report["recipients"].as_array().unwrap();
+        assert_eq!(list.len(), 3, "{report}");
+        assert_eq!((list[0]["name"].as_str(), list[0]["email"].as_str()), (Some("Lea Hoffmann"), Some("")), "{report}");
+        for outside in &list[1..] {
+            assert_eq!(outside["email"], "p…@example.com", "{report}");
+        }
+        assert_ne!(list[1]["key"], list[2]["key"], "{report}");
+        for address in ["lea@", "partner", "paula"] {
+            assert!(!report.to_string().contains(address), "{address}: {report}");
+        }
+    };
+    shown(&r.body);
+    let r = t.call(&rita, Method::GET, "/reports", None).await;
+    shown(&r.body["items"][0]);
+    let read = t.call(&rita, Method::GET, &path, None).await.body;
+    shown(&read);
+
+    // Saved as the form sends it: members by account, outside addresses by their key.
+    let keys = [read["recipients"][1]["key"].clone(), read["recipients"][2]["key"].clone()];
+    body["name"] = json!("Lager neu");
+    body["recipients"] = json!([{ "userId": owner_id }, { "key": keys[0] }, { "key": keys[1] }]);
+    body["version"] = read["version"].clone();
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    shown(&r.body);
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+    shown(&r.body["current"]);
+    for action in ["pause", "pause", "resume", "resume"] {
+        let version = t.call(&rita, Method::GET, &path, None).await.body["version"].clone();
+        let send = Some(json!({ "version": version }));
+        let r = t.call(&rita, Method::POST, &format!("{path}/{action}"), send).await;
+        assert_eq!(r.status, StatusCode::OK, "{action}: {}", r.body);
+        shown(&r.body);
+    }
+    let whole = t.call(&Who::Owner, Method::GET, &path, None).await.body;
+    let addresses: Vec<_> = whole["recipients"].as_array().unwrap().iter().map(|r| r["email"].clone()).collect();
+    assert_eq!(addresses, ["lea@example.de", "partner@example.com", "paula@example.com"], "{whole}");
+    assert!(whole["recipients"].as_array().unwrap().iter().all(|r| r.get("key").is_none()), "{whole}");
+
+    // One taken off with its key; the other stays. A key counts only on its own report.
+    body["recipients"] = json!([{ "userId": owner_id }, { "key": keys[1] }]);
+    body["version"] = whole["version"].clone();
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let whole = t.call(&Who::Owner, Method::GET, &path, None).await.body;
+    assert_eq!(whole["recipients"].as_array().unwrap().len(), 2, "{whole}");
+    assert_eq!(whole["recipients"][1]["email"], "paula@example.com", "{whole}");
+    // An older form that still names the removed one hears of the newer version.
+    body["recipients"] = json!([{ "key": keys[0] }]);
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+    body["version"] = whole["version"].clone();
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(reason(&r), "reports.recipient_unknown", "{}", r.body);
+    body.as_object_mut().unwrap().remove("version");
+    body["recipients"] = json!([{ "key": keys[1] }]);
+    let r = t.create(&rita, body).await;
+    assert_eq!(reason(&r), "reports.recipient_unknown", "{}", r.body);
     t.finish().await;
 }
 
@@ -2133,6 +2265,14 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
     let mails = fake.take();
     assert_eq!(mails.len(), 1);
     assert!(mails[0].text.contains("Grund: Die Variable region hat keinen Wert"), "{}", mails[0].text);
+
+    // Its query waits for a variable that has nothing to choose from: that one is named.
+    let mut waits = options("SELECT region FROM umsatz WHERE region <> $art").as_array().unwrap().clone();
+    waits.push(json!({ "name": "art", "type": "custom", "options": [] }));
+    t.with_variables(&dashboard, &json!(waits), panels).await;
+    let r = t.call(&Who::Owner, Method::POST, preview, Some(body.clone())).await;
+    let reason = &r.body["outcome"]["panels"][0]["reason"];
+    assert_eq!((&reason["code"], &reason["params"]["name"]), (&json!("variables.no_options"), &json!("art")));
 
     // A failing options query: a log id, not the source's words.
     t.with_variables(&dashboard, &options("SELECT region FROM geheim_regionen"), panels).await;

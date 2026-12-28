@@ -1294,6 +1294,11 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   both directions, NFKC and case folding, JSON columns included), since results do not always
   name their table. It works by name and is best effort, not a security boundary: an alias or an
   expression passes values under another name; the boundary is the opt-in and the user's rights.
+  An error of a source with excluded fields goes in without the source's own text
+  (`ai::tool_error`): a tool's record can only hold a `ToolError`, which is made with the rules of
+  the sources involved or keeps nothing but Kalzit's own refusals.
+  Values a schema lists (label values, item keys, spelled-out column types) are redacted the same
+  way (`redact::redact_schema`), also in stored chats when they are read.
   Secrets, connection
   settings and Kalzit's own data never go into a prompt. A local provider (Ollama) keeps
   everything on the network of the installation.

@@ -202,8 +202,9 @@ impl RunRow {
     }
 }
 
-/// The report as answered, with its recipients as they are now and its last run.
-pub async fn view(state: &AppState, s: Stored) -> ApiResult<Report> {
+/// The report as `ctx` may see it, with its recipients as they are now and its last run.
+pub async fn view(state: &AppState, ctx: &OrgCtx, s: Stored) -> ApiResult<Report> {
+    let addresses = ctx.permissions.contains(&Permission::UsersRead);
     let dashboard_title: Option<(String,)> = sqlx::query_as("SELECT title FROM dashboards WHERE id = $1")
         .bind(&s.dashboard_id)
         .fetch_optional(&state.db)
@@ -224,12 +225,22 @@ pub async fn view(state: &AppState, s: Stored) -> ApiResult<Report> {
                 .await?;
                 recipients.push(RecipientView {
                     user_id: Some(user_id),
-                    email: row.as_ref().map(|r| r.0.clone()),
+                    email: row.as_ref().map(|r| if addresses { r.0.clone() } else { String::new() }),
                     name: row.map(|r| r.1),
                     external: false,
+                    key: None,
                 });
             }
-            (None, email) => recipients.push(RecipientView { user_id: None, email, name: None, external: true }),
+            (None, Some(email)) if !addresses => recipients.push(RecipientView {
+                user_id: None,
+                email: Some(crate::alerting::contact_points::shorten_address(&email)),
+                name: None,
+                external: true,
+                key: Some(recipient_key(&s.unsubscribe_key, &email)),
+            }),
+            (None, email) => {
+                recipients.push(RecipientView { user_id: None, email, name: None, external: true, key: None });
+            }
         }
     }
     let last: Option<RunRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
@@ -437,6 +448,16 @@ pub fn address_hash(report_key: &str, email: &str) -> String {
     hex::encode(mac.finalize().into_bytes())
 }
 
+/// Names an outside address of a report without saying it, for people who see it shortened: an HMAC
+/// with the report's own key, apart from the hash its unsubscribe address carries.
+pub fn recipient_key(report_key: &str, email: &str) -> String {
+    use hmac::{KeyInit, Mac};
+    let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(report_key.as_bytes()).expect("HMAC takes any key");
+    mac.update(b"kalzit-report-recipient\0");
+    mac.update(email.trim().to_lowercase().as_bytes());
+    hex::encode(&mac.finalize().into_bytes()[..16])
+}
+
 fn token_mac(report_key: &str, report_id: &str, hash: &str) -> Vec<u8> {
     use hmac::{KeyInit, Mac};
     let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(report_key.as_bytes()).expect("HMAC takes any key");
@@ -504,6 +525,9 @@ fn report_mail(
     let lang = report.language();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     let left: Vec<&str> = left_out.iter().map(|l| l.panel.as_str()).collect();
+    // The CSV files hold only the values: what is not raw or exact among them is said here.
+    let has_csv = files.iter().any(|f| f.content_type != "application/pdf");
+    let csv_notes = if has_csv { super::value_notes::csv_lines(g, lang) } else { Vec::new() };
     let mut paragraphs = Vec::new();
     let (subject, footer) = match lang {
         ReportLanguage::De => {
@@ -528,6 +552,7 @@ fn report_mail(
                     left.join(", ")
                 ));
             }
+            paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
                 paragraphs.push("Diese Adresse ist als Empfänger des Berichts eingetragen. Abmelden kannst du dich mit einem Klick über den Link unten oder die Abmeldefunktion deines Mailprogramms.".to_string());
             }
@@ -559,6 +584,7 @@ fn report_mail(
                     left.join(", ")
                 ));
             }
+            paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
                 paragraphs.push("This address is listed as a recipient of the report. Unsubscribe with one click through the link below or your mail program's unsubscribe function.".to_string());
             }

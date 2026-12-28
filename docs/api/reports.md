@@ -30,6 +30,19 @@ A report runs and mails with its creator's rights, so only the creator and organ
 (`org:write`) change, resume, send or delete it; others with `reports:write` get `403 forbidden`,
 reason `reports.not_owner`, and may still pause it.
 
+## Recipients and their addresses
+
+Every answer that carries a report (list, detail, create, change, pause, resume, takeover, and the
+`current` report of a `409 version_conflict`) shows the recipients' addresses under the same rule as
+the lists of a team's members (docs/api/access.md): with `users:read`. Without it a member has the
+name and an empty `email`, and an outside address is shortened (`j…@example.com`) and carries a
+`key`. This holds for the report's creator too. The runs hold counts only, never an address.
+
+An update sends members by `userId` and a shortened address by its key (`{ "key": "…" }`), which
+keeps the address as stored and is checked like the address itself. A key counts only for an
+address on this report: another one is refused with `reports.recipient_unknown`, or with
+`409 version_conflict` when the update started from an older version.
+
 ## Takeover
 
 A suspended report stops until its creator's rights return. Someone else with `reports:write`
@@ -196,8 +209,8 @@ UI, with `message` as the English fallback.
 | `reports.takeover_no_export` | | `403 forbidden`: the report has CSV files and the caller lacks `data:export` |
 | `reports.recipients_required` | | the report has no recipient |
 | `reports.too_many_recipients` | `max` | more recipients than `reports.max_recipients` |
-| `reports.recipient_invalid` | `index` | a recipient has neither or both of `userId` and `email` |
-| `reports.recipient_unknown` | `index` | a `userId` is no active member of the organization |
+| `reports.recipient_invalid` | `index` | a recipient has neither or both of `userId` and `email`, and no `key` |
+| `reports.recipient_unknown` | `index` | a `userId` is no active member of the organization, or a `key` names no address of this report |
 | `reports.recipient_no_access` | `index`, `name` | a member cannot read the dashboard |
 | `reports.recipient_duplicate` | `index` | a recipient is listed twice |
 | `reports.recipient_technical` | `index` | a technical account that is not a recipient of this report already (docs/api/access.md, "Technical accounts") |
@@ -222,7 +235,7 @@ UI, with `message` as the English fallback.
 | `reports.dashboard_unavailable` | | run failed: the dashboard is gone |
 | `reports.panel_link_missing` | | run failed: a panel's library panel or saved analysis is gone |
 | `reports.query_missing` | | run failed: a query gave no answer |
-| `variables.no_options` | `name` | a panel failed: a query variable the report leaves open has no saved value, and its options query found none |
+| `variables.no_options` | `name` | a panel failed: a variable the report leaves open has no saved value and nothing to choose from (its options query found nothing); also when it is only needed by another variable's options query |
 | `variables.options_failed` | `name`, `id` | a panel failed: that options query failed; `id` finds the cause in the server log |
 | `variables.all_options_failed` | `name`, `id` | a panel failed: the options query of a variable at "All" failed |
 | `variables.options_forbidden` | `name` | a panel failed: the creator may not query the data source of that options query |

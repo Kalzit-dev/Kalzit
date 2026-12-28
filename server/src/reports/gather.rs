@@ -16,11 +16,11 @@ use crate::analysis::steps::{self, Control, Input, NamedFrame};
 use crate::app::AppState;
 use crate::authz::OrgCtx;
 use crate::dashboards::model::{DashboardModel, Panel, VariableType};
-use crate::dashboards::variables::{opening_value, saved_value};
+use crate::dashboards::variables::saved_value;
 use crate::error::{ApiError, ApiResult};
 use crate::routes::query::{
-    AllRights, Opened, check_variables, expand_all, fill_open, needed_variables, panel_uses, readable_model,
-    resolve_variables, stored_items, without_all,
+    AllRights, Opened, check_variables, expand_all, fill_open, needed_variables, opening_values, panel_uses,
+    readable_model, resolve_variables, stored_items, without_all,
 };
 use crate::shapes::{DocumentSet, FieldType, GraphSet, QueryOutcome, QueryResult, TimeRange, TraceSet};
 
@@ -76,6 +76,8 @@ pub struct Results {
     /// A target ran on a picked data source without the dashboard's ad hoc filters, which belong
     /// to the variable's default source (`query::PanelRun::unfiltered`); the report says so.
     pub filters_not_applied: bool,
+    /// What the sources said about values that are not raw or exact (`shapes::VALUE_NOTICES`).
+    pub value_notes: Vec<&'static str>,
 }
 
 pub enum Content {
@@ -140,26 +142,12 @@ pub fn ordered(model: &DashboardModel) -> Vec<&Panel> {
 }
 
 /// The report's values, and for the variables it leaves open those the dashboard opens with
-/// (`variables::opening_value`). Saved values the dashboard would no longer accept are left out,
-/// the report's own never. An "All" (`$__all`) stays as it is, and a query variable without a
+/// (`query::opening_values`). An "All" (`$__all`) stays as it is, and a query variable without a
 /// saved value stays open: each run fills them in with the creator's rights (`gather`).
 pub fn variables(model: &DashboardModel, fixed: &BTreeMap<String, Value>) -> ApiResult<BTreeMap<String, Value>> {
     check_variables(fixed)?;
     resolve_variables(model, &without_all(model, fixed))?;
-    let mut merged = fixed.clone();
-    for v in &model.variables {
-        if v.kind == VariableType::Constant || merged.contains_key(&v.name) {
-            continue;
-        }
-        if let Some(value) = opening_value(v) {
-            let mut tried = merged.clone();
-            tried.insert(v.name.clone(), value);
-            if resolve_variables(model, &without_all(model, &tried)).is_ok() {
-                merged = tried;
-            }
-        }
-    }
-    Ok(merged)
+    Ok(opening_values(model, fixed))
 }
 
 /// The report's range at `now`: its own, else the dashboard's.
@@ -243,7 +231,7 @@ async fn open_values(
             uses.push(Value::String(text.replace("[[", "$")));
         }
     }
-    fill_open(state, ctx, model, values, range, &Value::Array(uses)).await
+    fill_open(state, ctx, model, values, range, &Value::Array(uses), AllRights::Query).await
 }
 
 #[expect(clippy::too_many_arguments, reason = "the parts of one panel's run, passed through")]
@@ -395,11 +383,13 @@ async fn content_of(
     )
     .await;
     let mut inputs = Vec::new();
+    let mut value_notes = Vec::new();
     let mut done = BTreeSet::new();
     for ref_id in &order {
         match response.results.remove(ref_id) {
             Some(QueryOutcome::Ok { result, steps: ran, .. }) => {
                 done.extend(ran.into_iter().flatten().filter(|p| p.error.is_none()).map(|p| p.id));
+                super::value_notes::collect(&result, &mut value_notes);
                 let input = match result {
                     QueryResult::Frame { frame } => Input::Frame(frame),
                     QueryResult::Documents { documents } => Input::Documents(documents),
@@ -426,6 +416,7 @@ async fn content_of(
             graphs: out.graphs,
             traces: out.traces,
             filters_not_applied,
+            value_notes,
             ..Default::default()
         }),
         Ok(Err(failure)) => {
