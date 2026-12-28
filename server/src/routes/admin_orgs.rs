@@ -607,8 +607,9 @@ pub(super) struct Quotas {
 
 async fn quotas(State(state): State<AppState>, Path(org_id): Path<String>) -> ApiResult<Json<Quotas>> {
     load(&state.db, &org_id).await?;
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut conn = state.db.acquire().await?;
-    Ok(Json(Quotas { quotas: crate::orgs::quotas(&state, &mut conn, &org_id).await? }))
+    Ok(Json(Quotas { quotas: crate::orgs::quotas(&defaults, &mut conn, &org_id).await? }))
 }
 
 #[derive(Deserialize)]
@@ -652,6 +653,7 @@ async fn set_quotas(
         changes.push((quota, change.max));
     }
     let now = state.clock.now_ms();
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     crate::authz::lock_org(&mut tx, &org_id).await?;
     load(&mut *tx, &org_id).await?;
@@ -664,7 +666,7 @@ async fn set_quotas(
         "quotas": changes.iter().map(|(q, max)| json!({ "kind": q.key(), "max": max })).collect::<Vec<_>>(),
     });
     audit(&mut tx, &actor, Some(&org_id), "org.quotas_changed", ("org", &org_id), summary).await?;
-    let quotas = crate::orgs::quotas(&state, &mut tx, &org_id).await?;
+    let quotas = crate::orgs::quotas(&defaults, &mut tx, &org_id).await?;
     crate::db::commit(tx).await?;
     Ok(Json(Quotas { quotas }))
 }

@@ -19,6 +19,7 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod deadline;
 mod joining;
 mod slots_perf;
 mod slow_source;
@@ -1824,6 +1825,89 @@ async fn prometheus_through_the_client_factory() {
 
 // ---- a dashboard's stored queries ----
 
+/// A Loki with `lines` log lines that answers at most `maximum` of them to one query, and the
+/// limits it was asked for.
+async fn fake_loki(lines: usize, maximum: usize) -> (SocketAddr, Arc<std::sync::Mutex<Vec<usize>>>) {
+    use axum::extract::Query;
+    use axum::response::IntoResponse;
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let limits = seen.clone();
+    let answer = move |Query(params): Query<std::collections::HashMap<String, String>>| {
+        let limit: usize = params["limit"].parse().unwrap();
+        limits.lock().unwrap().push(limit);
+        async move {
+            if limit > maximum {
+                let text = format!(
+                    "max entries limit per query exceeded, limit > max_entries_limit_per_query ({limit} > {maximum})"
+                );
+                return (StatusCode::BAD_REQUEST, text).into_response();
+            }
+            let values: Vec<Value> = (0..lines.min(limit))
+                .map(|i| json!([format!("{}", 1_800_000_000_000_000_000_i64 - i as i64), format!("Zeile {i}")]))
+                .collect();
+            axum::Json(json!({ "status": "success", "data": { "resultType": "streams",
+                "result": [{ "stream": { "app": "api" }, "values": values }] } }))
+            .into_response()
+        }
+    };
+    let app = Router::new().fallback(answer);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (addr, seen)
+}
+
+#[tokio::test]
+async fn loki_says_that_lines_are_missing_only_when_they_are() {
+    let t = T::new().await;
+    // Lines the server holds, its maximum per query, the limits it is asked for, lines shown, cut.
+    for (lines, maximum, asked, shown, cut) in [
+        (0, 100, vec![4], 0, false),
+        (2, 100, vec![4], 2, false),
+        (3, 100, vec![4], 3, false),
+        (4, 100, vec![4], 3, true),
+        // The server allows no line more than the limit: asked again as it allows.
+        (2, 3, vec![4, 3], 2, false),
+        (3, 3, vec![4, 3], 3, true),
+        (9, 3, vec![4, 3], 3, true),
+    ] {
+        let (addr, seen) = fake_loki(lines, maximum).await;
+        let what = format!("{lines} lines, at most {maximum}");
+        let source = json!({ "name": what, "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+        let r = t.post("/datasources", source).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        let query = json!({ "logql": "{app=\"api\"}", "limit": 3 });
+        let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": r.body["id"], "query": query }])).await;
+        let set = &r.body["results"]["A"]["result"]["documents"];
+        assert_eq!(set["documents"].as_array().unwrap().len(), shown, "{what}: {}", r.text);
+        assert_eq!(set["truncated"]["reason"] == "documents.limit", cut, "{what}: {}", r.text);
+        assert_eq!(*seen.lock().unwrap(), asked, "{what}");
+    }
+    // The next queries know what the server refused, and still ask for the line more below it.
+    let (addr, seen) = fake_loki(3, 3).await;
+    let source = json!({ "name": "Genau", "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+    let id = t.post("/datasources", source).await.body["id"].clone();
+    for (at, limit) in [3, 3, 2].into_iter().enumerate() {
+        let query = json!({ "logql": format!("{{app=\"api\"}} |= \"{at}\""), "limit": limit });
+        let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": query }])).await;
+        let set = &r.body["results"]["A"]["result"]["documents"];
+        assert_eq!(set["documents"].as_array().unwrap().len(), limit, "{}", r.text);
+        assert_eq!(set["truncated"]["reason"], "documents.limit", "{}", r.text);
+    }
+    assert_eq!(*seen.lock().unwrap(), [4, 3, 3, 3]);
+    // A maximum below the limit stays the server's own error.
+    let (addr, seen) = fake_loki(9, 2).await;
+    let source = json!({ "name": "Enger", "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+    let id = t.post("/datasources", source).await.body["id"].clone();
+    let query = json!({ "logql": "{app=\"api\"}", "limit": 3 });
+    let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": query }])).await;
+    let error = &r.body["results"]["A"]["error"];
+    assert_eq!(error["reason"], "loki.error", "{}", r.text);
+    assert!(error["message"].as_str().unwrap().contains("(3 > 2)"), "{}", r.text);
+    assert_eq!(*seen.lock().unwrap(), [4, 3]);
+    t.finish().await;
+}
+
 fn dashboard_model(ds: &str) -> Value {
     json!({
         "schemaVersion": 1,
@@ -2427,11 +2511,12 @@ async fn unchanged_queries_need_no_query_rights_when_saving() {
     model["title"] = json!("Umsatz 2026");
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model.clone(), "version": 1 })), Some(&viewer)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    // A changed query needs the right on its source, and says which source.
+    // A changed query needs the right on its source, and says which source. The viewer does not
+    // see it, so it answers like one that does not exist.
     model["panels"][0]["targets"][0]["query"] = json!({ "sql": "SELECT 1" });
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model.clone(), "version": 2 })), Some(&viewer)).await;
-    assert_eq!(r.code(), "forbidden", "{}", r.text);
-    assert!(r.body["error"]["message"].as_str().unwrap().contains(&ds));
+    assert_eq!((r.code(), r.body["error"]["field"].as_str()), ("validation", Some("model")), "{}", r.text);
+    assert_eq!(r.body["error"]["message"], format!("data source {ds} does not exist"));
     // A source that does not exist is a model error.
     model["panels"][0]["targets"][0]["datasourceId"] = json!(uuid::Uuid::now_v7().to_string());
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model, "version": 2 })), Some(&t.owner)).await;
@@ -2615,7 +2700,7 @@ async fn variable_changes_recheck_every_stored_query() {
     changes.push(("a constant turned textbox", m));
     for (what, m) in changes {
         let r = t.send(Method::PUT, &path, Some(json!({ "model": m, "version": 1 })), Some(&viewer)).await;
-        assert_eq!(r.code(), "forbidden", "{what}: {}", r.text);
+        assert_eq!((r.code(), r.body["error"]["field"].as_str()), ("validation", Some("model")), "{what}: {}", r.text);
     }
     // Labels and the selection of query and textbox variables do not affect the queries.
     let mut m = model.clone();

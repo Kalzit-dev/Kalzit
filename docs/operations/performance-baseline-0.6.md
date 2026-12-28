@@ -158,7 +158,8 @@ Measured or seen during this check, not changed here because they are not regres
    the first page load is 234 kB gzip but about 1.8 MB on the wire, a dashboard about 4 MB, and a
    2,000-document answer travels as plain JSON. Precompressed `br`/`gzip` copies of the embedded
    files (built once with the UI) and on-the-fly compression for larger JSON answers would cut
-   both by 70 to 85 %. The largest single win for remote and slow connections.
+   both by 70 to 85 %. The largest single win for remote and slow connections. (0.9.0 packs the UI
+   files; the answers are open: docs/quality/performance/compressing-answers.md.)
 2. **A reference table from dashboards and library panels to data sources**, kept on save, so
    "Used in", the usage of a source, the Start page status ("unused") and the purge check read an
    index instead of every current model (now linear in the size of all models: 7.7 ms at 460

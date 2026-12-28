@@ -739,8 +739,9 @@ The projection step turns the documents of one query into a frame (docs/PLAN.md,
   without an index reads nothing. `name` (1 to 200 characters) defaults to the path. Neither holds
   control characters, and no two columns have the same name (their own, or the path where they
   have none). `type` is `time`, `number`, `int64`, `string` or `bool`; without it the type is taken
-  from the first value. `json` is not a stored type: an object or array read without a type shows
-  as JSON, but a step naming `json` is refused. A value that does not fit the type is `null`.
+  from the first value, and a column of integers is `int64` when one of them is an `int64`. `json` is
+  not a stored type: an object or array read without a type shows as JSON, but a step naming `json`
+  is refused. A value that does not fit the type is `null`.
   Numbers in text are read as decimal or hexadecimal numbers, dates as Unix milliseconds or
   RFC 3339 text.
 - The UI leaves columns without a path out when it stores the step, and leaves out a step with no
@@ -1105,7 +1106,8 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
   `rows` answers `field` and one field per calculation (numbers only), `columns` one row with a
   field per series and calculation (`calc(field)`, the field's name for a single calculation).
 - **stack** puts the rows of `frames` one under the other at the place of the first; the others
-  are used up. Fields of the same name become one (different types answer `steps.stack_types`).
+  are used up. Fields of the same name become one: `int64` and `number` together are `number`, other
+  different types answer `steps.stack_types`.
 - **seriesToRows** makes `time`, `metric` (the field's name and its labels, `cpu{host="a"}`) and
   `value` of every number field next to the first time field of its table, by time, at the place
   of the first of `frames`. Both answer at most 500,000 rows (`steps.result_rows`).
