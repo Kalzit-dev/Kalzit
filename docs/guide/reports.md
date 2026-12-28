@@ -34,7 +34,8 @@ and dashboard. The row menu edits, pauses, sends now, duplicates and deletes. Th
 - **Preview** draws the form as it stands as PDF, with the same renderer as a run, the data of now
   and your own rights, and sends nothing. It shows the file against the largest mail allowed and,
   per panel, whether it is in the PDF and the CSV files. **Send only to me** sends a test run to
-  you alone, if you can read the dashboard like any recipient.
+  you alone, if you can read the dashboard like any recipient. Is the PDF's frame empty behind a
+  reverse proxy, look at [its headers](reverse-proxy.md#what-every-proxy-must-do).
 - **Send now** asks first: the report goes to all of its recipients, not only to you. It is off,
   with the reason, without a mail server, while reports are off, or while the report is paused or
   suspended.
@@ -94,10 +95,10 @@ schemes):
 | Documents | The first documents as an indented tree, up to 40 lines, in their own field order |
 | Graph | A static layout of up to 150 nodes and 2,000 relationships, coloured by label |
 | Trace | A waterfall of up to 40 spans in tree order: service and operation, start and duration within the trace, errors in red |
-| Text panel | Its text |
+| Text panel | Its text as the panel shows it: headings, lists, bold and italic, code, quotes and tables, with the variables' values; a link is its label only. A long text goes on over the next pages, up to 300 lines |
 
-What is left out (more rows, series, documents or nodes) is said under the panel. A panel type the
-PDF does not draw yet (heatmap, histogram, state timeline, status history, plugin
+A table, documents or a trace that a page does not hold go on on the next one. What is left out
+(more rows, series, documents or nodes) is said under the panel. A panel type the PDF does not draw yet (heatmap, histogram, state timeline, status history, plugin
 panels) shows a note and its values as a table. A panel whose result does not fit its type (a
 documents result in a time series panel) shows a placeholder with the reason; Kalzit never turns
 documents or graphs into a table on its own.

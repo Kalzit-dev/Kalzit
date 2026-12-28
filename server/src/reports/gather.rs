@@ -16,10 +16,11 @@ use crate::analysis::steps::{self, Control, Input, NamedFrame};
 use crate::app::AppState;
 use crate::authz::OrgCtx;
 use crate::dashboards::model::{DashboardModel, Panel, VariableType};
+use crate::dashboards::variables::saved_value;
 use crate::error::{ApiError, ApiResult};
 use crate::routes::query::{
-    AllRights, Opened, check_variables, expand_all, fill_open, needed_variables, opening_values, panel_uses, readable_model,
-    resolve_variables, stored_items, without_all,
+    AllRights, Opened, check_variables, expand_all, fill_open, needed_variables, opening_values, panel_uses,
+    readable_model, resolve_variables, stored_items, without_all,
 };
 use crate::shapes::{DocumentSet, FieldType, GraphSet, QueryOutcome, QueryResult, TimeRange, TraceSet};
 
@@ -37,6 +38,8 @@ pub struct Gathered {
     pub zone: Tz,
     /// The variable values the queries ran with, for the cover.
     pub variables: BTreeMap<String, Value>,
+    /// The dashboard's constants, which nobody picks: not on the cover, but text panels name them.
+    pub constants: BTreeMap<String, Value>,
     pub panels: Vec<PanelOut>,
 }
 
@@ -195,7 +198,9 @@ pub async fn gather(state: &AppState, ctx: &OrgCtx, spec: &Spec<'_>, now: i64, b
         }
     }
     let variables = opened.values;
-    Ok(Gathered { dashboard_title: model.title.clone(), range, zone: spec.zone, variables, panels: outs })
+    let constants = model.variables.iter().filter(|v| v.kind == VariableType::Constant);
+    let constants = constants.filter_map(|v| Some((v.name.clone(), saved_value(v)?))).collect();
+    Ok(Gathered { dashboard_title: model.title.clone(), range, zone: spec.zone, variables, constants, panels: outs })
 }
 
 /// `values` with those of the query variables they leave open, as far as the chosen panels use

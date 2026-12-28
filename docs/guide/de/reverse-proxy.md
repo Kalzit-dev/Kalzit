@@ -29,6 +29,10 @@ wie `https://example.com/kalzit/`.
 - **Leerlaufende Verbindungen zu Kalzit vor 75 Sekunden schließen.** Kalzit schließt eine
   Verbindung ohne Anfrage nach 75 Sekunden; ein Proxy, der eine Verbindung wiederverwendet, die
   Kalzit gerade schließt, antwortet mit 502.
+- **Die Sicherheits-Header von Kalzit in Ruhe lassen.** Kalzit sendet seine eigene
+  `Content-Security-Policy` und entscheidet je Antwort, wer sie in einem Frame zeigen darf. Ein
+  Proxy, der jeder Antwort `X-Frame-Options: DENY` hinzufügt, lässt die PDF-Vorschau eines Berichts
+  leer; nimm `SAMEORIGIN` oder lass den Header weg.
 
 Auf der Seite von Kalzit, in `kalzit.toml`:
 

@@ -17,6 +17,7 @@ import type {
   ReportsStatus,
   ReportTakeover,
 } from "../../api/generated/shapes";
+import { withBase } from "../../lib/basePath";
 import { orgPath, send } from "../datasources/api";
 
 /**
@@ -269,6 +270,8 @@ export interface PreviewResult {
   /** The size in a mail when the server says it, else the file's own size. */
   mailBytes: number;
   outcome: ReportOutcome | null;
+  /** Where the server keeps the same file for a few minutes, for the frame; null without one. */
+  fileId: string | null;
 }
 
 /**
@@ -283,7 +286,7 @@ export async function previewWithOutcome(
 ): Promise<PreviewResult> {
   if (!withOutcome) {
     const file = await previewReport(orgId, input, signal);
-    return { file, mailBytes: file.blob.size, outcome: null };
+    return { file, mailBytes: file.blob.size, outcome: null, fileId: null };
   }
   const preview = await previewReportWithOutcome(orgId, input, signal);
   const bytes = Uint8Array.from(atob(preview.pdf), (char) => char.charCodeAt(0));
@@ -294,5 +297,26 @@ export async function previewWithOutcome(
     },
     mailBytes: preview.attachmentBytes,
     outcome: preview.outcome,
+    fileId: preview.fileId,
   };
+}
+
+/**
+ * The address of a preview's PDF on the server, or null when it leads nowhere any more: the file
+ * is kept for a few minutes only, on the one server that drew it. Asked before a frame opens it,
+ * as a frame shows an error's text like a page and says nothing about it.
+ */
+export async function previewAddress(
+  orgId: string,
+  fileId: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const address = path(orgId, "preview", fileId);
+  try {
+    await send("HEAD", address, undefined, signal);
+    return withBase(address);
+  } catch (error) {
+    if (isApiError(error)) return null;
+    throw error;
+  }
 }
