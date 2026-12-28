@@ -7,7 +7,7 @@ name: Visual
 #   gh workflow run visual.yml --ref <branch> -f discover=true  list text that differs by run
 #                                                               outside its known places
 #
-# The comparison also runs in ci.yml's Linux e2e job and in tools/local-ci/linux.sh. This
+# The comparison also runs in ci.yml's `visual comparison` jobs and in tools/local-ci/linux.sh. This
 # workflow is for writing baselines on Linux without a Linux machine at hand: with `update` it
 # checks out Kalzit-dev/kalzit-visual at the commit ui/e2e/visual/baselines.lock names, writes the
 # changed pictures into it, and the artifact `visual-baselines` holds its whole `baselines`
@@ -57,9 +57,7 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       # Reads the e2e profile cache ci.yml's e2e job saves; saves none of its own.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -121,14 +119,15 @@ jobs:
       - name: Visual comparison
         if: ${{ env.VISUAL_UPDATE != 'true' }}
         run: npm run visual
-        # Same limit as the comparison in ci.yml's full suite: 850 screens take 33 to 40 minutes.
+        # All 850 screens take 33 to 40 minutes; the limit leaves room for a slow runner.
         timeout-minutes: 75
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
       - name: Save the visual baselines
         if: >-
-          !cancelled() && env.VISUAL_UPDATE != 'true' && steps.baselines.outputs.cache-hit != 'true'
+          !cancelled() && github.ref == 'refs/heads/main' && env.VISUAL_UPDATE != 'true'
+          && steps.baselines.outputs.cache-hit != 'true'
           && hashFiles('ui/e2e/.visual-baselines/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -146,7 +145,7 @@ jobs:
       - name: Write the baselines that changed
         if: ${{ env.VISUAL_UPDATE == 'true' }}
         run: npm run visual:update
-        # Same limit as the comparison in ci.yml's full suite: 850 screens take 33 to 40 minutes.
+        # All 850 screens take 33 to 40 minutes; the limit leaves room for a slow runner.
         timeout-minutes: 75
         working-directory: ui
         env:
