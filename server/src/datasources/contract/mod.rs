@@ -29,6 +29,7 @@ use serde_json::{Value, json};
 
 use super::api_tests::T;
 use super::registry::KindRegistry;
+use super::targets::TargetPolicy;
 use crate::shapes::Shape;
 
 /// The cases, and the tests of a kind: one per case, so none can be left out for one kind.
@@ -242,6 +243,18 @@ trait Adapter: Send + Sync {
 
     /// Starts the kind's server or writes its files for one test, or prepares the real `server`.
     async fn start(&self, app: &T, server: Option<Url>) -> Box<dyn Endpoint>;
+}
+
+/// Kalzit's own HTTP client, for what an adapter has to say to a real server itself.
+fn http() -> crate::http::HttpClient {
+    let policy = TargetPolicy::new(&std::env::temp_dir().join("kalzit-none"), "sqlite::memory:", &[], &[]);
+    crate::http::client(crate::http::HttpOptions {
+        timeout: std::time::Duration::from_secs(60),
+        extra_root_pem: None,
+        skip_tls_verify: false,
+        policy: std::sync::Arc::new(policy),
+    })
+    .unwrap()
 }
 
 /// The address of the real server in the variable `name`. Only tests that need the server ask, so
