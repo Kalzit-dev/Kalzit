@@ -5,6 +5,8 @@
 //! beyond their role; the routes other than the list only require membership. What lives at the
 //! top level, outside every folder, needs the org-wide permission.
 
+use std::collections::HashMap;
+
 use axum::extract::{Path, State};
 use axum::http::{Method, StatusCode};
 use axum::response::IntoResponse;
@@ -275,6 +277,25 @@ pub struct Dashboard {
     /// can say so before anyone edits.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     public_links_block_save: bool,
+    /// The longest a panel's answer may take: the UI gives a request up after it, since its
+    /// connection is lost. Absent in the answer to a change, after which the UI reads it anew.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    answer_within_secs: Option<u64>,
+    /// The panels whose queries take a variable only where they name it: the UI runs them again
+    /// only for a variable they use. It says nothing about why another panel is not listed, since
+    /// the reader may not see the data sources.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    variables_named: Vec<String>,
+}
+
+/// What the way of an answer and the reading of its request may take beside the query itself.
+const ANSWER_MARGIN_SECS: u64 = 10;
+
+/// The longest a panel's answer may take with the server's time limit for a query. Twice the
+/// limit: a kept answer that cannot be served in time is followed by a run of its own.
+async fn answer_within(state: &AppState) -> ApiResult<u64> {
+    let limit = settings::get(state, "datasources.query_timeout_secs").await?.as_u64().unwrap_or(30).max(1);
+    Ok(limit.saturating_mul(2).saturating_add(ANSWER_MARGIN_SECS))
 }
 
 /// The folder as the caller sees it: `None` when it is hidden from them.
@@ -375,6 +396,51 @@ async fn model_at(conn: &mut sqlx::AnyConnection, dashboard_id: &str, version: i
     Ok(row.map(|(m,)| m))
 }
 
+/// The panels of `variables_named`. Panels whose queries live elsewhere (a library panel, a saved
+/// analysis) are left out, and those with a source that is gone.
+async fn panels_naming_variables(
+    conn: &mut sqlx::AnyConnection,
+    org_id: &str,
+    model: &Value,
+) -> ApiResult<Vec<String>> {
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let (panels, variables) = (list(&model["panels"]), list(&model["variables"]));
+    if panels.is_empty() || variables.is_empty() {
+        return Ok(Vec::new());
+    }
+    let kinds: HashMap<String, String> = sqlx::query_as::<_, (String, String)>(
+        "SELECT id, kind FROM datasources WHERE org_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(org_id)
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .collect();
+    // A data source variable offers sources of one kind. A pick of another kind is refused when it
+    // runs, its default is not, so the default has to be of that kind.
+    let kind_of = |target: &Value| -> Option<String> {
+        let id = target["datasourceId"].as_str()?;
+        match id.strip_prefix('$') {
+            Some(name) => variables
+                .iter()
+                .find(|v| v["type"] == "datasource" && v["name"] == name)
+                .and_then(|v| kinds.get(v["current"].as_str()?).filter(|kind| v["datasourceKind"] == kind.as_str()))
+                .cloned(),
+            None => kinds.get(id).cloned(),
+        }
+    };
+    Ok(panels
+        .iter()
+        .filter(|panel| panel["libraryPanelId"].as_str().is_none() && panel["analysisId"].as_str().is_none())
+        .filter(|panel| {
+            list(&panel["targets"])
+                .iter()
+                .all(|target| kind_of(target).is_some_and(|kind| crate::datasources::names_its_variables(&kind)))
+        })
+        .filter_map(|panel| panel["id"].as_str().map(str::to_string))
+        .collect())
+}
+
 /// The answer for one dashboard, read through `conn`: after a change, the change's own
 /// transaction before its commit, so a failing read can still be answered as "nothing changed".
 async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -> ApiResult<Dashboard> {
@@ -389,6 +455,7 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
     let linked: std::collections::BTreeSet<&str> =
         model["panels"].as_array().into_iter().flatten().filter_map(|p| p["analysisId"].as_str()).collect();
     let analyses = saved_analyses::linked_analyses(conn, &ctx.org_id, &linked).await?;
+    let variables_named = panels_naming_variables(conn, &ctx.org_id, &model).await?;
     Ok(Dashboard {
         summary: DashboardSummary::new(&row, &index),
         model,
@@ -396,12 +463,16 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
         library_panels,
         analyses,
         public_links_block_save: false,
+        answer_within_secs: None,
+        variables_named,
     })
 }
 
 /// `view` on a pooled connection, where no change is involved.
 async fn pool_view(state: &AppState, ctx: &OrgCtx, row: DashboardRow) -> ApiResult<Dashboard> {
-    view(&mut *state.db.acquire().await?, ctx, row).await
+    let mut answer = view(&mut *state.db.acquire().await?, ctx, row).await?;
+    answer.answer_within_secs = Some(answer_within(state).await?);
+    Ok(answer)
 }
 
 fn parse_model(raw: Value) -> ApiResult<model::DashboardModel> {

@@ -33,6 +33,8 @@ export type ProblemKind =
   | "busy"
   /** Kalzit's own server could not be reached. */
   | "offline"
+  /** Kalzit's server sent nothing for as long as an answer may take. */
+  | "noAnswer"
   /** Anything else: the server's text says what. */
   | "other";
 
@@ -204,6 +206,8 @@ export function problemKind({ code, reason }: ErrorFacts): ProblemKind {
       return "busy";
     case "network":
       return "offline";
+    case "no_answer":
+      return "noAnswer";
     case "query_rejected":
       return "rejected";
     default:
@@ -223,6 +227,7 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
   tooLarge: "dashboards.panelError.kind.tooLarge",
   busy: "dashboards.panelError.kind.busy",
   offline: "dashboards.panelError.kind.offline",
+  noAnswer: "dashboards.panelError.kind.noAnswer",
   other: "dashboards.panelError.kind.other",
 };
 
@@ -344,15 +349,20 @@ function reasonOf(body: unknown): string | undefined {
 
 /**
  * The time of a panel's last result as its header says it ("As of 09:41"): hours and minutes, with
- * the day when it is not today.
+ * the day when it is not today, and seconds on request.
  */
-export function resultTime(dateLocale: DateLocale, at: number, now: number = Date.now()): string {
+export function resultTime(
+  dateLocale: DateLocale,
+  at: number,
+  { now = Date.now(), seconds = false }: { now?: number; seconds?: boolean } = {},
+): string {
   const time = new Date(at);
   const today = new Date(now).toDateString() === time.toDateString();
   return dateTimeFormat(dateLocale, {
     ...(today ? {} : { day: "numeric", month: "short" }),
     hour: "2-digit",
     minute: "2-digit",
+    ...(seconds ? { second: "2-digit" } : {}),
   }).format(time);
 }
 

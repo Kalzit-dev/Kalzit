@@ -1027,6 +1027,46 @@ pub const NETWORK_PROFILE_KINDS: &[&str] = &[
     "zabbix",
 ];
 
+/// The kinds whose queries take a dashboard variable only where their stored query names it, so a
+/// change of any other variable cannot change their answer. Not here: TigerGraph (parameters of an
+/// installed query are filled by name) and the kinds of plugins, which get every variable. A new
+/// kind that is not added costs a query too many, never old data.
+const VARIABLES_NAMED_KINDS: &[&str] = &[
+    "arangodb",
+    "bigquery",
+    "clickhouse",
+    "clickhouse_native",
+    "couchbase",
+    "databricks",
+    "elasticsearch",
+    "file",
+    "graphite",
+    "gremlin",
+    "http_json",
+    "influxdb",
+    "jaeger",
+    "jira",
+    "loki",
+    "memgraph",
+    "mongodb",
+    "mssql",
+    "mysql",
+    "neo4j",
+    "oracle",
+    "postgres",
+    "prometheus",
+    "redis",
+    "snowflake",
+    "sqlite",
+    "tempo",
+    "zabbix",
+];
+
+/// Whether queries of `kind` take a variable only where they name it.
+pub fn names_its_variables(kind: &str) -> bool {
+    VARIABLES_NAMED_KINDS.contains(&kind)
+}
+
 /// Whether sources of `kind` can go through a network profile.
 pub fn supports_network_profile(kind: &str) -> bool {
     NETWORK_PROFILE_KINDS.contains(&kind)
