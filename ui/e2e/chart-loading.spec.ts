@@ -123,7 +123,10 @@ test("a large chart whose code is missing draws as SVG, and the next result trie
 
   // The code is there again: the next result brings the canvas, without a reload.
   gone = false;
-  await page.getByRole("button", { name: t("dashboards.refresh"), exact: true }).first().click();
+  await page
+    .getByRole("button", { name: t("dashboards.refresh"), exact: true })
+    .first()
+    .click();
   await expect(page.locator(".ts__uplot canvas")).toBeVisible();
   await expect(page.locator("svg.ts__svg")).toHaveCount(0);
   await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
