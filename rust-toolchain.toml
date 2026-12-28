@@ -1,0 +1,7 @@
+# The Rust version of every build: local builds and tools/local-ci (rustup installs it on the
+# first cargo command here), the workflows (.github/actions/rust) and the container image
+# (Dockerfile). This line is the only place to change it; docs/process.md, "The Rust version".
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
