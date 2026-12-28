@@ -182,7 +182,7 @@
   "admin.settings.datasources.max_response_bytes.label": "Result memory per request (bytes)",
   "admin.settings.datasources.max_response_bytes.description": "How much memory the results of one request may take, with all its queries together. Counted as held in memory (every value, text and document entry), which is more than the JSON text.",
   "admin.settings.datasources.max_parallel_queries.label": "Concurrent queries on the server",
-  "admin.settings.datasources.max_parallel_queries.description": "How many queries run at once on the whole server. Further ones wait for a free slot, at most until their time limit runs out.",
+  "admin.settings.datasources.max_parallel_queries.description": "How many queries run at once on the whole server. Further ones wait for a free slot, at most as long as a query may run.",
   "admin.settings.datasources.max_inflight_bytes.label": "Results in memory (bytes)",
   "admin.settings.datasources.max_inflight_bytes.description": "How much memory the results of all running queries may take together.",
   "admin.settings.datasources.cache_enabled.label": "Query cache",

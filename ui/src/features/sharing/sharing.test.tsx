@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import { translate } from "../../i18n/i18n";
 import { expectConsoleOutput } from "../../test/console";
@@ -597,6 +597,93 @@ describe("pages for visitors", () => {
     expect(Object.keys(query?.body as object)).toEqual(["timeRange"]);
     const range = rangeOf(query);
     expect((range?.to ?? 0) - (range?.from ?? 0)).toBe(DAY_MS);
+  });
+
+  describe("its own refresh", () => {
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => vi.useRealTimers());
+
+    /**
+     * A link refreshed every 30 s, whose panel queries answer only with `answer()`; `givenUp`
+     * counts those the page ended.
+     */
+    async function slowLink() {
+      const server = installFakeServer();
+      publicLink(server);
+      const link = server.areas.sharing.publicLinks[FAKE_TOKEN];
+      if (link !== undefined) link.dashboard = fakePublicDashboard({ refreshSeconds: 30 });
+      const answered = globalThis.fetch;
+      const queries = { sent: 0, givenUp: 0 };
+      let answer = () => {};
+      vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(url).includes("/panels/p1/query")) return answered(url, init);
+        queries.sent += 1;
+        return new Promise((resolve, reject) => {
+          let open = true;
+          answer = () => {
+            open = false;
+            resolve(answered(url, init));
+          };
+          init?.signal?.addEventListener("abort", () => {
+            if (open) queries.givenUp += 1;
+            reject(init.signal?.reason);
+          });
+        });
+      });
+      const { user } = renderApp(`/public/dashboards/${FAKE_TOKEN}`);
+      await waitFor(() => expect(queries.sent).toBe(1));
+      return { queries, user, answer: () => answer() };
+    }
+    /** In steps, so that the page draws after each of its refreshes. */
+    const pass = async (seconds: number) => {
+      for (let passed = 0; passed < seconds; passed += 5) {
+        await act(() => vi.advanceTimersByTimeAsync(5_000));
+      }
+    };
+
+    it("leaves out a panel whose queries still run; the visitor's refresh does not", async () => {
+      const { queries, user } = await slowLink();
+      await pass(65);
+      expect(queries).toEqual({ sent: 1, givenUp: 0 });
+      await user.click(screen.getByRole("button", { name: t("sharing.viewer.refresh") }));
+      await waitFor(() => expect(queries).toEqual({ sent: 2, givenUp: 1 }));
+    });
+
+    it("runs a panel again whose answer no longer comes, and waits longer each time", async () => {
+      const { queries } = await slowLink();
+      await pass(5 * 60 + 35);
+      expect(queries).toEqual({ sent: 2, givenUp: 1 });
+      // The next run may take ten minutes: it began after five.
+      await pass(9 * 60);
+      expect(queries).toEqual({ sent: 2, givenUp: 1 });
+      await pass(60);
+      expect(queries).toEqual({ sent: 3, givenUp: 2 });
+    });
+
+    it("is back at five minutes after an answer, however many runs were lost before", async () => {
+      const { queries, answer } = await slowLink();
+      await pass(5 * 60 + 35);
+      expect(queries).toEqual({ sent: 2, givenUp: 1 });
+      answer();
+      expect(await screen.findByText("Krause")).toBeTruthy();
+      await pass(30);
+      expect(queries).toEqual({ sent: 3, givenUp: 1 });
+      // Lost again.
+      await pass(5 * 60 + 35);
+      expect(queries).toEqual({ sent: 4, givenUp: 2 });
+    });
+
+    it("lets a query that took eight minutes take as long the next time", async () => {
+      const { queries, answer } = await slowLink();
+      await pass(5 * 60 + 35);
+      await pass(7 * 60 + 25);
+      answer();
+      expect(await screen.findByText("Krause")).toBeTruthy();
+      await pass(30);
+      expect(queries).toEqual({ sent: 3, givenUp: 1 });
+      await pass(9 * 60);
+      expect(queries).toEqual({ sent: 3, givenUp: 1 });
+    });
   });
 
   it("offers ranges inside the window only; the others are disabled with the reason", async () => {
