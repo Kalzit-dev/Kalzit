@@ -647,6 +647,15 @@ async fn a_nul_character_in_a_search_changes_nothing(t: TestApp) {
         assert_eq!((with_nul.status, with_nul.body), (plain.status, plain.body), "{list}");
     }
 
+    // One export per user at a time: the slot comes back shortly after the file's last byte.
+    let slot_is_free = async || {
+        let freed = async {
+            while !t.state.export_users.lock().unwrap().is_empty() {
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        };
+        tokio::time::timeout(std::time::Duration::from_secs(10), freed).await.expect("the user's slot comes back");
+    };
     // The export takes the audit list's filters in its body.
     for (export, filter, value) in [
         ("~/audit/export", "actor", "er"),
@@ -657,8 +666,10 @@ async fn a_nul_character_in_a_search_changes_nothing(t: TestApp) {
     ] {
         // Before the first export: a later one would list the entry of the one before.
         let ask = |value: String| json!({ "format": "json", "to": T0 - 1, filter: value });
+        slot_is_free().await;
         let plain = t.post(export, ask(value.into()), &t.owner).await;
         assert_eq!(plain.status, StatusCode::OK, "{export} {filter}: {}", plain.body);
+        slot_is_free().await;
         let with_nul = t.post(export, ask(format!("\0{value}\0")), &t.owner).await;
         assert_eq!((with_nul.status, with_nul.body), (plain.status, plain.body), "{export} {filter}");
     }
