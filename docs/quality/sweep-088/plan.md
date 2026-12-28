@@ -82,9 +82,9 @@ Principles for every detector below:
 | G6 | No interaction exploration: no crawler clicks every control or walks every keyboard path. |
 | G7 | Frontend performance per route: only editing budgets and graph benchmarks; no load/interaction timings per route, no memory growth check, no 100k-node frame times. |
 | G8 | Server performance: no latency under concurrent load, no query count per request (N+1), the slow-statement log is not read, no EXPLAIN or index check, no startup time budget. |
-| G9 | Database upgrades: migrations only run on fresh databases. No database from 0.6.0 .. 0.8.7 is ever upgraded in CI; no integrity check after upgrade; no large volumes. |
+| G9 | Database upgrades: migrations only run on fresh databases. No database from 0.6.0 .. 0.8.7 is ever upgraded in CI; no integrity check after upgrade; no large volumes. Upgrades settled for 0.9.0 by `server/tests/upgrades.rs` (states of eight releases, SQLite and PostgreSQL, integrity check); an upgrade of a large database is still not tested. |
 | G10 | Concurrency: SQLITE_BUSY, PostgreSQL deadlocks and leader handover are tested on single cases, not under load. |
-| G11 | Backup/restore and `db copy` are not round-tripped with a full, large, upgraded database. |
+| G11 | Backup/restore and `db copy` are not round-tripped with a full, large, upgraded database. Settled for 0.9.0 by `server/tests/round_trips.rs`. |
 | G12 | API: no inventory of every endpoint, no fuzzing, no full authorization matrix (endpoint x role x org x public link), no check that errors never leak internals. |
 | G13 | Soak: nothing runs for hours; leaks of memory, file handles, connections or database growth go unseen. |
 | G14 | Windows: paths with spaces, DPAPI key, service restart and offline mode are covered by the MSI test on demand and manual checklists only. |
