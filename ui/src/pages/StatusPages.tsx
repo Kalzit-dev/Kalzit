@@ -63,12 +63,13 @@ function StaleBuildPage({ error }: { error: unknown }) {
   // to another address no reload calls that off; the message shows if the way takes long.
   const [held, setHeld] = useState(unsaved);
   useEffect(() => {
-    if (unsaved) return;
-    if (isLeaving()) {
-      const timer = setTimeout(() => setHeld(true), LEAVING_MS);
-      return () => clearTimeout(timer);
+    if (unsaved) return undefined;
+    if (!isLeaving()) {
+      if (!reloadForNewBuild(error)) setHeld(true);
+      return undefined;
     }
-    if (!reloadForNewBuild(error)) setHeld(true);
+    const timer = setTimeout(() => setHeld(true), LEAVING_MS);
+    return () => clearTimeout(timer);
   }, [error, unsaved]);
   if (!held) {
     return null;
