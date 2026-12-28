@@ -153,10 +153,7 @@ impl Endpoint for Database {
         let s = &self.suffix;
         run(
             admin,
-            &[
-                (None, format!("MATCH (n:Zahl_{s}|Ort_{s}) DETACH DELETE n")),
-                (SYSTEM, format!("DROP USER leser_{s}")),
-            ],
+            &[(None, format!("MATCH (n:Zahl_{s}|Ort_{s}) DETACH DELETE n")), (SYSTEM, format!("DROP USER leser_{s}"))],
         )
         .await;
     }

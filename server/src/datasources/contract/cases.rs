@@ -428,8 +428,7 @@ fn graph_content(graph: &Value) -> Value {
         json!({ "type": e["type"], "from": place(&e["from"]), "to": place(&e["to"]), "properties": e["properties"] })
     });
     let edges: Value = edges.collect();
-    let nodes: Value =
-        nodes.iter().map(|n| json!({ "labels": n["labels"], "properties": n["properties"] })).collect();
+    let nodes: Value = nodes.iter().map(|n| json!({ "labels": n["labels"], "properties": n["properties"] })).collect();
     json!({ "nodes": nodes, "edges": edges })
 }
 
