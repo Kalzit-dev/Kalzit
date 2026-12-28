@@ -405,7 +405,7 @@ fn limit_record(max: usize) -> ToolRecord {
     )
     .because("ai.chat_tool_limit")
     .param("max", max);
-    ToolRecord { status: "error".into(), error: Some(crate::datasources::api_error_body(error)), ..Default::default() }
+    tools::error_record(error)
 }
 
 fn add_usage(total: &mut Usage, more: Usage) {

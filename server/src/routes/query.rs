@@ -1313,7 +1313,7 @@ pub(crate) async fn reader_source_error(
 }
 
 /// The message of an error whose source's own words are withheld (`for_reader`).
-const WITHHELD_MESSAGE: &str = "the query failed";
+pub(crate) const WITHHELD_MESSAGE: &str = "the query failed";
 
 /// A query error without the source's own words: its code (what kind of failure it was) and a
 /// neutral message, with a request id: the error's own, else `id`, else the current request's,

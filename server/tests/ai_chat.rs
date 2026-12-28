@@ -910,7 +910,9 @@ async fn the_panel_tool_opens_variables_as_the_dashboard_does() {
     let r = t.ask(&org, &chat, "Zeig die Panels", &editor).await;
     let records = r.records();
     assert_eq!(records[0]["status"], "ok", "{}", records[0]);
-    assert_eq!(records[3]["error"]["reason"], "variables.options_failed", "{}", records[3]);
+    // The list's source has an excluded field, so its own words stay out (`ai::tool_error`).
+    assert_eq!(records[3]["error"]["reason"], "ai.error_withheld", "{}", records[3]);
+    assert_eq!(records[3]["error"]["params"]["cause"], "variables.options_failed, kaputt", "{}", records[3]);
     assert_eq!(records[3]["error"]["params"]["name"], "kaputt", "{}", records[3]);
     assert_eq!(records[5]["error"]["reason"], "ai.datasource_not_readable", "{}", records[5]);
     assert_eq!(records[5]["error"]["params"]["name"], "Intern", "{}", records[5]);
@@ -925,100 +927,208 @@ async fn the_panel_tool_opens_variables_as_the_dashboard_does() {
     t.finish().await;
 }
 
-/// The rules for excluded fields hold for a panel's variables as for its results: the error of an
-/// options query loses its quoted parts, and no value is taken from an excluded field, whatever
-/// names it. The audit entry of a failed options query names its source.
+/// A chat over two sources: `Kunden`, which the panels read, and `Listen`, whose field `email` is
+/// excluded from AI and which fills their variables.
+struct Excluding {
+    t: TestApp,
+    mock: Mock,
+    owner: Session,
+    editor: Session,
+    org: String,
+    ds: String,
+    lists: String,
+}
+
+/// Fails with an error that repeats the word, in a form that quotes alone do not mark.
+const FAILING: &str =
+    "SELECT name FROM kunden WHERE json_extract('{}', 'Key (mail)=(geheimwort) »geheimwort« can''t') = 1";
+
+impl Excluding {
+    async fn new() -> Self {
+        let t = test_app().await;
+        let (owner, org) = t.setup().await;
+        let editor = t.member(&owner, &org, "ede@example.de", "editor").await;
+        let ds = t.source(&owner, &org, "Kunden").await;
+        let lists = t.source(&owner, &org, "Listen").await;
+        let mock = mock().await;
+        t.enable(&owner, &mock, "openai").await;
+        t.ack(&org, &editor).await;
+        t.access(&org, &ds, true, &[], &owner).await;
+        t.access(&org, &lists, true, &["kunden.email"], &owner).await;
+        Self { t, mock, owner, editor, org, ds, lists }
+    }
+
+    fn variable(&self, name: &str, sql: &str) -> Value {
+        json!({ "name": name, "type": "query", "datasourceId": self.lists, "query": { "sql": sql } })
+    }
+
+    fn variable_at_all(&self, name: &str, sql: &str) -> Value {
+        let mut v = self.variable(name, sql);
+        (v["multi"], v["includeAll"], v["current"]) = (json!(true), json!(true), json!("$__all"));
+        v
+    }
+
+    fn panel(&self, id: &str, source: &str, sql: &str) -> Value {
+        json!({ "id": id, "type": "table", "title": id, "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                "targets": [ { "refId": "A", "datasourceId": source, "query": { "sql": sql } } ] })
+    }
+
+    /// A panel on `Kunden` that uses the variable of its own name.
+    fn panel_with(&self, variable: &str) -> Value {
+        self.panel(variable, &self.ds, &format!("SELECT name FROM kunden WHERE name IN (${variable})"))
+    }
+
+    async fn dashboard(&self, variables: Vec<Value>, mut panels: Vec<Value>) -> String {
+        for (i, panel) in panels.iter_mut().enumerate() {
+            panel["grid"]["y"] = json!(i * 8);
+        }
+        let model = json!({ "schemaVersion": SCHEMA_VERSION, "title": "Ausgenommen",
+                            "timeRange": { "from": "now-6h", "to": "now" }, "variables": variables, "panels": panels });
+        let path = format!("/api/orgs/{}/dashboards", self.org);
+        let r = self.t.post(&path, json!({ "folderId": null, "model": model }), &self.owner).await;
+        assert!(r.status.is_success(), "{}", r.body);
+        r.body["id"].as_str().unwrap().to_string()
+    }
+
+    /// The records of `calls` in a new chat, that chat's id and all the person gets of the answer.
+    async fn ask(&self, mut calls: Vec<Answer>) -> (Vec<Value>, String, String) {
+        let chat = self.t.new_chat(&self.org, &self.editor, &[]).await;
+        calls.push(text("Fertig."));
+        self.mock.script(calls);
+        let r = self.t.ask(&self.org, &chat, "Zeig die Panels", &self.editor).await;
+        (r.records(), chat, r.text)
+    }
+
+    fn sent(&self) -> String {
+        self.mock.requests().iter().flat_map(tool_results).collect()
+    }
+}
+
+/// No tool passes the words of a source with excluded fields on, neither to the model nor into the
+/// chat: free queries, panels, their steps, the options of their variables and the schema.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_panel_tool_applies_excluded_fields_to_variables() {
-    let t = test_app().await;
-    let (owner, org) = t.setup().await;
-    let editor = t.member(&owner, &org, "ede@example.de", "editor").await;
-    let ds = t.source(&owner, &org, "Kunden").await;
-    let lists = t.source(&owner, &org, "Listen").await;
-    let mock = mock().await;
-    t.enable(&owner, &mock, "openai").await;
-    t.ack(&org, &editor).await;
-    t.access(&org, &ds, true, &[], &owner).await;
-    t.access(&org, &lists, true, &["kunden.email"], &owner).await;
-
-    // Fails with an error that quotes the path.
-    let failing = "SELECT name FROM kunden WHERE json_extract('{}', 'geheimwort') = 1";
-    let first = |name: &str, source: &str, sql: &str| json!({ "name": name, "type": "query", "datasourceId": source, "query": { "sql": sql } });
-    let all = |name: &str, sql: &str| {
-        json!({ "name": name, "type": "query", "datasourceId": lists, "query": { "sql": sql },
-                "multi": true, "includeAll": true, "current": "$__all" })
-    };
-    let mut from_field = first("feld", &lists, "SELECT name FROM kunden");
-    from_field["valuesFrom"] = json!({ "from": "documents", "value": "kontakt.email" });
-    let names = ["erste", "alle", "stern", "sterne", "feld", "offen"];
-    let panels: Vec<Value> = names
-        .iter()
-        .enumerate()
-        .map(|(i, name)| {
-            json!({ "id": name, "type": "table", "title": name, "grid": { "x": 0, "y": i * 8, "w": 12, "h": 8 },
-                    "targets": [ { "refId": "A", "datasourceId": ds,
-                                   "query": { "sql": format!("SELECT name FROM kunden WHERE name IN (${name})") } } ] })
-        })
-        .collect();
-    let model = json!({
-        "schemaVersion": SCHEMA_VERSION,
-        "title": "Ausgenommen",
-        "timeRange": { "from": "now-6h", "to": "now" },
-        "variables": [
-            first("erste", &lists, failing),
-            all("alle", failing),
-            first("stern", &lists, "SELECT * FROM kunden"),
-            all("sterne", "SELECT * FROM kunden"),
-            from_field,
-            first("offen", &ds, failing)
-        ],
-        "panels": panels
-    });
-    let r = t.post(&format!("/api/orgs/{org}/dashboards"), json!({ "folderId": null, "model": model }), &owner).await;
-    assert!(r.status.is_success(), "{}", r.body);
-    let dashboard = r.body["id"].as_str().unwrap().to_string();
+async fn no_tool_passes_a_sources_words_on_when_it_has_excluded_fields() {
+    let x = Excluding::new().await;
+    let mut stepped = x.panel("schritt", &x.lists, FAILING);
+    stepped["transformations"] =
+        json!([{ "id": "1", "type": "calculate", "frame": "A", "name": "Neu", "expression": "umsatz * 2" }]);
+    let dashboard = x
+        .dashboard(
+            vec![x.variable("erste", FAILING), x.variable_at_all("alle", FAILING)],
+            vec![x.panel_with("erste"), x.panel_with("alle"), x.panel("abfrage", &x.lists, FAILING), stepped],
+        )
+        .await;
     let run = |id: &str| tool("run_panel", json!({ "dashboardId": dashboard, "panelId": id }));
-
-    let chat = t.new_chat(&org, &editor, &[]).await;
-    let mut script: Vec<Answer> = names[..5].iter().map(|name| run(name)).collect();
-    script.push(text("Fertig."));
-    mock.script(script);
-    let r = t.ask(&org, &chat, "Zeig die Panels", &editor).await;
-    let records = r.records();
-    assert_eq!(records.len(), 5, "{}", r.text);
-    for (record, reason) in records.iter().zip(["variables.options_failed", "variables.all_options_failed"]) {
+    let (records, _, _) = x.ask(vec![run("erste"), run("alle"), run("abfrage"), run("schritt")]).await;
+    assert_eq!(records.len(), 4, "{records:?}");
+    let causes = ["variables.options_failed, erste", "variables.all_options_failed, alle"];
+    for (i, record) in records.iter().enumerate() {
         let error = &record["error"];
-        assert_eq!(error["reason"], reason, "{record}");
-        for text in [&error["message"], &error["params"]["detail"]] {
-            assert!(text.as_str().is_some_and(|m| m.contains("[excluded]")), "{record}");
+        assert_eq!(record["status"], "error", "{record}");
+        assert_eq!(error["reason"], "ai.error_withheld", "{record}");
+        assert_eq!(error["code"], "datasource_error", "{record}");
+        if let Some(cause) = causes.get(i) {
+            assert_eq!(error["params"]["cause"], *cause, "{record}");
+        }
+        // The record also carries the panel's stored query, which the person may read.
+        for error in [error, &record["results"][0]["error"]] {
+            assert!(!error.to_string().contains("geheimwort"), "{record}");
         }
     }
-    let sent: String = mock.requests().iter().map(Value::to_string).collect();
-    for text in [r.text.as_str(), sent.as_str()] {
-        assert!(!text.contains("geheimwort") && !text.contains("geheim.example"), "{text}");
-    }
-    for (record, (variable, field)) in
-        records[2..].iter().zip([("stern", "email"), ("sterne", "email"), ("feld", "kontakt.email")])
-    {
-        assert_eq!(record["error"]["reason"], "ai.query_names_excluded_field", "{record}");
-        assert_eq!(record["error"]["params"]["name"], variable, "{record}");
-        assert_eq!(record["error"]["params"]["field"], field, "{record}");
-    }
-    let audited = t.audited("ai.tool_called").await;
-    for panel in ["erste", "alle", "stern", "sterne"] {
-        let entry = audited.iter().find(|e| e["panelId"] == panel).unwrap_or_else(|| panic!("{panel}: {audited:?}"));
-        assert_eq!(entry["datasourceId"], lists.as_str(), "{entry}");
-        assert_eq!(entry["outcome"], "error", "{entry}");
-    }
 
-    // A source without excluded fields keeps its words, for a caller who may read it.
-    let chat = t.new_chat(&org, &editor, &[]).await;
-    mock.script(vec![run("offen"), text("Fertig.")]);
-    let r = t.ask(&org, &chat, "Und das?", &editor).await;
-    let records = r.records();
+    let free = json!({ "datasourceId": x.lists, "query": { "sql": FAILING } });
+    let (records, _, _) = x.ask(vec![tool("run_query", free)]).await;
+    assert_eq!(records[0]["error"]["reason"], "ai.error_withheld", "{}", records[0]);
+    assert!(!records[0]["error"].to_string().contains("geheimwort"), "{}", records[0]);
+    assert!(!records[0]["results"][0]["error"].to_string().contains("geheimwort"), "{}", records[0]);
+    assert!(!x.sent().contains("geheimwort"), "{}", x.sent());
+
+    // The source's file is outside the allowed directories now, so its schema cannot be read.
+    x.t.setting("datasources.sqlite_dirs", json!([]), &x.owner).await;
+    let (records, _, _) = x.ask(vec![tool("get_schema", json!({ "datasourceId": x.lists }))]).await;
+    assert_eq!(records[0]["error"]["reason"], "ai.error_withheld", "{}", records[0]);
+    assert_eq!(records[0]["datasource"]["id"], x.lists.as_str(), "{}", records[0]);
+    x.t.finish().await;
+}
+
+/// Without excluded fields the source's words stay as they are; once a field is excluded, they
+/// leave the stored chat too, and the model does not get them again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stored_errors_lose_a_sources_words_once_a_field_is_excluded() {
+    let x = Excluding::new().await;
+    x.t.access(&x.org, &x.lists, true, &[], &x.owner).await;
+    let dashboard = x.dashboard(vec![x.variable("erste", FAILING)], vec![x.panel_with("erste")]).await;
+    let run = tool("run_panel", json!({ "dashboardId": dashboard, "panelId": "erste" }));
+    let (records, chat, _) = x.ask(vec![run]).await;
+    assert_eq!(records[0]["error"]["reason"], "variables.options_failed", "{}", records[0]);
     let detail = records[0]["error"]["params"]["detail"].as_str().unwrap_or_default();
-    assert!(detail.contains("geheimwort"), "{}", records[0]);
-    t.finish().await;
+    assert!(detail.contains("Key (mail)=(geheimwort)"), "{}", records[0]);
+    assert!(x.sent().contains("geheimwort"), "{}", x.sent());
+
+    x.t.access(&x.org, &x.lists, true, &["kunden.email"], &x.owner).await;
+    let r = x.t.get(&format!("/api/orgs/{}/ai/chats/{chat}", x.org), &x.editor).await;
+    let answer = &r.body["messages"][1]["content"];
+    let error = &answer["rounds"][0]["calls"][0]["record"]["error"];
+    assert_eq!(error["reason"], "ai.error_withheld", "{answer}");
+    assert_eq!(answer["withheld"], true, "{answer}");
+    assert!(!r.text.contains("geheimwort"), "{}", r.text);
+    x.mock.script(vec![text("Gut.")]);
+    x.t.ask(&x.org, &chat, "Und jetzt?", &x.editor).await;
+    let sent = x.mock.requests().last().unwrap().to_string();
+    assert!(!sent.contains("geheimwort"), "{sent}");
+    x.t.finish().await;
+}
+
+/// A variable takes no option from an excluded field: neither from the columns its query
+/// returns nor through `valuesFrom`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn variables_take_no_options_from_excluded_fields() {
+    let x = Excluding::new().await;
+    let mut from_field = x.variable("feld", "SELECT name FROM kunden");
+    from_field["valuesFrom"] = json!({ "from": "documents", "value": "kontakt.email" });
+    let all = "SELECT * FROM kunden";
+    let dashboard = x
+        .dashboard(
+            vec![x.variable("stern", all), x.variable_at_all("sterne", all), from_field],
+            vec![x.panel_with("stern"), x.panel_with("sterne"), x.panel_with("feld")],
+        )
+        .await;
+    let run = |id: &str| tool("run_panel", json!({ "dashboardId": dashboard, "panelId": id }));
+    let (records, _, _) = x.ask(vec![run("stern"), run("sterne"), run("feld")]).await;
+    let found: Vec<[&str; 3]> = records
+        .iter()
+        .map(|r| {
+            let error = &r["error"];
+            [&error["reason"], &error["params"]["name"], &error["params"]["field"]]
+                .map(|v| v.as_str().unwrap_or_default())
+        })
+        .collect();
+    let refused = "ai.query_names_excluded_field";
+    let wanted = [[refused, "stern", "email"], [refused, "sterne", "email"], [refused, "feld", "kontakt.email"]];
+    assert_eq!(found, wanted, "{records:?}");
+    x.t.finish().await;
+}
+
+/// The audit entry of a panel call that failed on a variable's options names their source; the
+/// record, which the person sees, does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_audit_names_the_source_of_a_failed_options_query() {
+    let x = Excluding::new().await;
+    let dashboard = x
+        .dashboard(
+            vec![x.variable("erste", FAILING), x.variable_at_all("alle", FAILING)],
+            vec![x.panel_with("erste"), x.panel_with("alle")],
+        )
+        .await;
+    let run = |id: &str| tool("run_panel", json!({ "dashboardId": dashboard, "panelId": id }));
+    let (records, _, _) = x.ask(vec![run("erste"), run("alle")]).await;
+    let entries = x.t.audited("ai.tool_called").await;
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    let sources: Vec<&Value> = entries.iter().map(|e| &e["datasourceId"]).collect();
+    assert_eq!(sources, [x.lists.as_str(), x.lists.as_str()], "{entries:?}");
+    assert!(entries.iter().all(|e| e["outcome"] == "error"), "{entries:?}");
+    assert!(records.iter().all(|r| r.get("failedSource").is_none()), "{records:?}");
+    x.t.finish().await;
 }
 
 /// A saved value the run does not take leaves the other variables at their saved values, as the
@@ -1629,10 +1739,10 @@ async fn outward_sources_take_no_free_queries_and_panels_cannot_rename_excluded_
     assert_eq!(records[2]["error"]["reason"], "ai.query_names_excluded_field", "{}", records[2]);
     assert_eq!(records[3]["error"]["reason"], "ai.panel_step_reads_excluded_field", "{}", records[3]);
     assert_eq!(records[3]["error"]["params"]["field"], "iban");
-    // A failed query before a panel's steps: its error goes through the source's rules too.
+    // A failed query before a panel's steps: the source's own words stay out too.
     assert_eq!(records[4]["status"], "error", "{}", records[4]);
-    let message = records[4]["error"]["message"].as_str().unwrap();
-    assert!(!message.contains("geheimwort") && message.contains("[excluded]"), "{message}");
+    assert_eq!(records[4]["error"]["reason"], "ai.error_withheld", "{}", records[4]);
+    assert!(!records[4]["error"].to_string().contains("geheimwort"), "{}", records[4]);
     for request in mock.requests() {
         assert!(!request.to_string().contains("geheimwort"), "{request}");
     }

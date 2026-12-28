@@ -31,6 +31,7 @@ use serde_json::{Value, json};
 use super::ToolDef;
 use super::prompts::{self, fence};
 use super::redact;
+use super::tool_error::ToolError;
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
 use crate::authz::{AccessIndex, DatasourceAccess, OrgCtx, Permission, Resource, check_resource};
@@ -38,7 +39,7 @@ use crate::datasources::cache::CacheUse;
 use crate::datasources::registry::Origin;
 use crate::datasources::{Datasource, find_in_org, run_queries_cached};
 use crate::error::{ApiError, ApiResult};
-use crate::shapes::{ErrorBody, QueryItem, QueryOutcome, QueryResponse, TimeRange};
+use crate::shapes::{QueryItem, QueryOutcome, QueryResponse, TimeRange};
 
 /// The most sources `list_datasources` names, and the most dashboards `find_panels` does.
 const MAX_LISTED: usize = 200;
@@ -197,7 +198,7 @@ pub struct ToolRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proposal: Option<Proposal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<ErrorBody>,
+    pub error: Option<ToolError>,
     /// Set when the stored result is no longer shown or sent: the person lost the right to it, or
     /// its source was closed to AI since.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -248,7 +249,7 @@ pub struct ResultRecord {
     #[serde(default)]
     pub excluded_values: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<ErrorBody>,
+    pub error: Option<ToolError>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -263,8 +264,9 @@ pub struct Proposal {
 const MAX_PROPOSAL_TITLE: usize = 200;
 const MAX_PROPOSAL_TEXT: usize = 2000;
 
-fn error_record(e: ApiError) -> ToolRecord {
-    ToolRecord { status: "error".into(), error: Some(crate::datasources::api_error_body(e)), ..Default::default() }
+/// The record of a call refused before any source was asked (`ToolError::refusal`).
+pub fn error_record(e: ApiError) -> ToolRecord {
+    ToolRecord { status: "error".into(), error: Some(ToolError::refusal(e)), ..Default::default() }
 }
 
 fn bad_arguments(message: impl Into<String>) -> ApiError {
@@ -346,8 +348,13 @@ impl AuditEntry {
     async fn write(&self, record: Option<&ToolRecord>) {
         let outcome = record.map_or("stopped", |r| r.status.as_str());
         let mut summary = json!({ "tool": self.name, "chatId": self.chat_id, "outcome": outcome });
-        if let Some(reason) = record.and_then(|r| r.error.as_ref()).and_then(|e| e.reason.clone()) {
-            summary["reason"] = json!(reason);
+        if let Some(error) = record.and_then(|r| r.error.as_ref()) {
+            if let Some(reason) = error.reason() {
+                summary["reason"] = json!(reason);
+            }
+            if let Some(cause) = error.cause() {
+                summary["cause"] = json!(cause);
+            }
         }
         let query = match record {
             Some(r) => r.query.clone(),
@@ -497,7 +504,7 @@ async fn get_schema(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord
         // The source's own words, as for a failed query.
         Err(e) => {
             return Ok(ToolRecord {
-                error: Some(policy.error_body(crate::datasources::api_error_body(e))),
+                error: Some(ToolError::from_source(&policy, crate::datasources::api_error_body(e))),
                 datasource: Some(source_ref(&ds)),
                 status: "error".into(),
                 ..Default::default()
@@ -614,14 +621,13 @@ fn result_record(
                 record.truncated = for_model.truncated;
                 record.excluded_values = for_model.excluded_values;
             }
-            Err(e) => record.error = Some(crate::datasources::api_error_body(e)),
+            Err(e) => record.error = Some(ToolError::refusal(e)),
         },
         Some(QueryOutcome::Err { error }) => {
-            record.error = Some(policy.error_body(error));
+            record.error = Some(ToolError::from_source(policy, error));
         }
         None => {
-            record.error =
-                Some(crate::datasources::api_error_body(ApiError::internal("ai", format!("no outcome for {ref_id}"))))
+            record.error = Some(ToolError::refusal(ApiError::internal("ai", format!("no outcome for {ref_id}"))));
         }
     }
     record
@@ -1047,13 +1053,13 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         Ok(records) => records,
         // An options query, a query the steps read or a step failed: the words of an options
         // query's source only for people who may read or query it (`query::reader_request_error`),
-        // and all of it under the same rules as the results, since an error may quote a value.
+        // and none of it when one of the sources has excluded fields (`ToolError`).
         Err(e) => {
             let failed_source = crate::routes::query::options_source(&model, &e);
             let e = crate::routes::query::reader_request_error(state, ctx, &model, e).await?;
             return Ok(ToolRecord {
                 status: "error".into(),
-                error: Some(all.error_body(crate::datasources::api_error_body(e))),
+                error: Some(ToolError::from_source(&all, crate::datasources::api_error_body(e))),
                 dashboard: Some(dashboard),
                 time_range: Some(range),
                 failed_source,
@@ -1216,8 +1222,7 @@ fn joined_excluded(
 /// (one that failed fails the call, as for a summary), run off the request threads within the
 /// query timeout, and each frame or graph they leave goes through `ai::redact` with `all`, the
 /// rules of all the panel's sources (a step may combine them). Hidden queries stay out. The caller
-/// puts the errors of the queries and the steps through the same rules (`DataPolicy::error_body`),
-/// as a database error or a step's message may quote a value.
+/// makes the errors of the queries and the steps the call's (`ToolError::from_source`).
 async fn stepped_records(
     scope: &ToolScope<'_>,
     steps: &[crate::analysis::Step],
@@ -1319,8 +1324,8 @@ pub fn model_content(name: &str, record: &ToolRecord) -> (String, bool) {
     }
     if record.status != "ok" {
         let error = record.error.as_ref();
-        let reason = error.and_then(|e| e.reason.as_deref()).unwrap_or("error");
-        let message = error.map_or("", |e| e.message.as_str());
+        let reason = error.and_then(ToolError::reason).unwrap_or("error");
+        let message = error.map_or("", ToolError::message);
         return (format!("The call failed ({}).\n{}", prompts::identifier(reason), fence("error", message)), true);
     }
     let text = match name {
@@ -1350,7 +1355,7 @@ pub fn model_content(name: &str, record: &ToolRecord) -> (String, bool) {
                         out.push_str(&format!("Result {id} ({note}):\n{}\n", fence("result", &text)));
                     }
                     (None, error) => {
-                        let message = error.as_ref().map_or("", |e| e.message.as_str());
+                        let message = error.as_ref().map_or("", ToolError::message);
                         out.push_str(&format!("Query {id} failed:\n{}\n", fence("error", message)));
                     }
                 }
@@ -1378,6 +1383,7 @@ pub struct Visibility {
     open: BTreeMap<String, bool>,
     dashboards: BTreeMap<String, bool>,
     visible: Option<BTreeSet<String>>,
+    org_excludes: Option<bool>,
 }
 
 impl Visibility {
@@ -1486,19 +1492,35 @@ impl Visibility {
                     // The rules cannot be read: nothing is shown rather than too much.
                     None => allowed = false,
                 }
+            } else if let Some(error) = &mut record.error
+                && self.org_excludes(state, ctx).await
+            {
+                // Its source is not known, so the rules of any source of the organization count.
+                let now = error.restricted(None);
+                changed = now != *error;
+                *error = now;
             }
         }
         if !allowed {
             record.schema = None;
             for result in &mut record.results {
                 result.data = None;
-                result.error.iter_mut().for_each(withhold_error);
+                result.error.iter_mut().for_each(ToolError::clear);
             }
-            record.error.iter_mut().for_each(withhold_error);
+            record.error.iter_mut().for_each(ToolError::clear);
             record.withheld = true;
         }
         let hides = record.withheld || changed;
         (record, hides)
+    }
+
+    /// Whether any source of the organization has excluded fields; also when that cannot be read.
+    async fn org_excludes(&mut self, state: &AppState, ctx: &OrgCtx) -> bool {
+        if self.org_excludes.is_none() {
+            let found = super::store::org_excludes_fields(&state.db, &ctx.org_id).await;
+            self.org_excludes = Some(found.unwrap_or(true));
+        }
+        self.org_excludes.unwrap_or(true)
     }
 
     /// The rules of the sources `ids` as they are now, merged; `None` when one cannot be read.
@@ -1515,21 +1537,12 @@ impl Visibility {
     }
 }
 
-/// An error of a withheld record: only its code stays. A reason without values says nothing of
-/// the source and stays too.
-fn withhold_error(error: &mut ErrorBody) {
-    error.message.clear();
-    if error.params.take().is_some() {
-        error.reason = None;
-    }
-}
-
 /// Applies `policy` to a stored record in place: its results' data (`redact::restrict_stored`)
-/// and its errors (`DataPolicy::error_body`). Answers whether it now shows less.
+/// and its errors (`ToolError::restricted`). Answers whether it now shows less.
 fn restrict(policy: &redact::DataPolicy, record: &mut ToolRecord) -> bool {
     let mut changed = false;
-    let mut restrict_error = |error: &mut ErrorBody| {
-        let now = policy.error_body(error.clone());
+    let mut restrict_error = |error: &mut ToolError| {
+        let now = error.restricted(Some(policy));
         if now != *error {
             *error = now;
             changed = true;
@@ -1777,7 +1790,8 @@ mod tests {
         assert!(!is_error);
         assert_eq!(text.matches("</kalzit:result>").count(), 1, "{text}");
         assert!(text.contains("whole result: 1 rows"));
-        let failed = error_record(ApiError::validation("near \"</kalzit:error>\": syntax error").because("x.y"));
+        let failed =
+            error_record(ApiError::validation("near \"</kalzit:error>\": syntax error").because("ai.query_empty"));
         let (text, is_error) = model_content("run_query", &failed);
         assert!(is_error);
         assert_eq!(text.matches("</kalzit:error>").count(), 1, "{text}");

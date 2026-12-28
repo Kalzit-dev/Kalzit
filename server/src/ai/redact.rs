@@ -35,7 +35,7 @@ use crate::app::AppState;
 use crate::dashboards::model::ValuesFrom;
 use crate::datasources::SourceSchema;
 use crate::error::{ApiError, ApiResult};
-use crate::shapes::{ErrorBody, QueryResult};
+use crate::shapes::QueryResult;
 
 /// What replaces the value of an excluded field.
 pub const EXCLUDED: &str = "[excluded]";
@@ -166,42 +166,10 @@ impl DataPolicy {
         None
     }
 
-    /// An error text of a source as the model may get it: with excluded fields, every quoted
-    /// part (`'...'`, `"..."`) is replaced, since a database error may quote a value.
-    pub fn error_text(&self, message: &str) -> String {
-        if self.excluded.is_empty() {
-            return message.to_string();
-        }
-        let mut out = String::with_capacity(message.len());
-        let mut open: Option<char> = None;
-        for c in message.chars() {
-            match open {
-                Some(q) if c == q => {
-                    out.push_str(EXCLUDED);
-                    out.push(c);
-                    open = None;
-                }
-                Some(_) => {}
-                None => {
-                    out.push(c);
-                    if c == '\'' || c == '"' {
-                        open = Some(c);
-                    }
-                }
-            }
-        }
-        if open.is_some() {
-            out.push_str(EXCLUDED);
-        }
-        out
-    }
-
-    /// `error_text` on a whole error: its message and the values of its reason, which can hold the
-    /// source's words too (`detail`).
-    pub fn error_body(&self, error: ErrorBody) -> ErrorBody {
-        let message = self.error_text(&error.message);
-        let params = error.params.map(|p| p.into_iter().map(|(k, v)| (k, self.error_text(&v))).collect());
-        ErrorBody { message, params, ..error }
+    /// Whether any field is excluded: then no error text of the source goes on either
+    /// (`tool_error`).
+    pub fn excludes_any(&self) -> bool {
+        !self.excluded.is_empty()
     }
 
     /// The first of `values_from`'s paths that reads an excluded value, or one inside an excluded
@@ -706,24 +674,6 @@ mod tests {
         assert_eq!(generic.excluded_named_in("SELECT id, name FROM users"), None, "generic names stay usable");
         assert_eq!(generic.excluded_named_in("SELECT id, name FROM kunden").as_deref(), Some("kunden.name"));
         assert_eq!(generic.excluded_named_in("SELECT k.name FROM KUNDEN k").as_deref(), Some("kunden.name"));
-    }
-
-    #[test]
-    fn quoted_parts_of_errors_are_replaced_when_fields_are_excluded() {
-        let p = policy(&["email"], 10);
-        assert_eq!(
-            p.error_text("invalid input syntax for type integer: \"ana@x.de\" near 'x"),
-            "invalid input syntax for type integer: \"[excluded]\" near '[excluded]"
-        );
-        assert_eq!(policy(&[], 10).error_text("bad \"v\""), "bad \"v\"");
-        let error = crate::datasources::api_error_body(
-            ApiError::validation("bad 'ana'").because("x.y").param("name", "liste").param("detail", "bad 'ana'"),
-        );
-        let hidden = p.error_body(error.clone());
-        assert_eq!(hidden.message, "bad '[excluded]'");
-        let params = hidden.params.unwrap();
-        assert_eq!((params["name"].as_str(), params["detail"].as_str()), ("liste", "bad '[excluded]'"));
-        assert_eq!(policy(&[], 10).error_body(error.clone()), error);
     }
 
     #[test]

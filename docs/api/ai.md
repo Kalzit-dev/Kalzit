@@ -538,10 +538,14 @@ Viewers have no free queries (`datasources:query`), so for them `get_schema`, `r
 days) or epoch milliseconds; the default is the last 24 hours. A refused or failed call is not an
 error of the answer: its record has `status` `error` and `error` (the error envelope's body, with
 its `reason`), and the model reads it. A source of a panel that is closed to AI is named only to a
-caller who may read the source. For a source with excluded fields, quoted parts of its error
-messages (`'...'`, `"..."`) are replaced by `[excluded]`, since a database error may quote a
-value, in the message and in the values of its reason alike; the same holds for the errors of a
-panel's steps, of the options queries of its variables and of `get_schema`.
+caller who may read the source. When a source has excluded fields, none of its own error text goes
+to the model or into the stored chat, since a database error may quote a value in any form. The
+record then keeps the `code`, and `reason` is `ai.error_withheld` (`ai.error_withheld_at_line` where
+Kalzit counted a line): its params hold only what Kalzit made itself, `cause` (the original reason
+or, without one, the code), `line` and the `name` of the variable. This holds for every tool: free
+queries, panels (the rules of all their sources), their steps, the options queries of their
+variables and `get_schema`. The full error is on the panel and in Explore. Without excluded fields
+errors stay as they are.
 
 The record of a call (`toolResult`, and in the stored answer) holds only what went to the
 provider: `status`, `datasource` or `dashboard` (`id`, `title`, `panelId`, `panelTitle`,
@@ -556,7 +560,7 @@ Otherwise the record is withheld: it says `"withheld": true` and keeps no data a
 message (nor the values of its reason), and the model gets a note instead. What is still shown follows the source's AI rules as
 they are now (for a panel, the rules of all its sources merged): a field excluded since loses its
 stored values (`excludedValues` counts them), a lower `ai.max_rows_to_model` cuts the stored rows
-(`truncated`), and error messages are redacted again. Lists keep only the sources the caller may
+(`truncated`), and errors lose the source's own text once a field is excluded. Lists keep only the sources the caller may
 still read and the dashboards they may still read.
 
 When one record of an answer is withheld or shows less than the model saw, the model's own words
@@ -572,7 +576,8 @@ change them (the audit log is for administrators only).
 Each tool call is audited as `ai.tool_called`: the tool, the chat, the source or the dashboard
 and panel, the query (at most 4000 characters), the number of rows, the outcome and its reason;
 never result data, the question or the answer. When a panel call fails on a variable's options
-query, the summary names that query's source (`datasourceId`). A call cut off when the person stops the answer is
+query, the summary names that query's source (`datasourceId`); for `ai.error_withheld` it names the
+`cause` too. A call cut off when the person stops the answer is
 audited too, with the outcome `stopped`, the query the model gave and `"unverified": true`: the
 ids the model named are in the summary (`datasourceId`, `dashboardId`, `panelId`), not as the
 entry's resource, since they were not checked yet. So a query sent to a source always leaves an
@@ -637,6 +642,8 @@ sources' own.
 | `ai.chat_tool_arguments` | | the model called a tool with missing or malformed arguments |
 | `ai.chat_tool_limit` | `max` | the answer used its `max` tool calls (`ai.max_tool_calls`) |
 | `ai.query_names_excluded_field` | `field`, `name` (a variable's options) | a chat query, or a stored query of a panel the chat runs, names a field excluded from AI, or a variable of the panel takes its options from one |
+| `ai.error_withheld` | `cause`, `name` (a variable's options) | a tool call of the chat failed on a source with fields excluded from AI; the source's own text is left out |
+| `ai.error_withheld_at_line` | `cause`, `line` | the same, at a line Kalzit counted (a file) |
 | `ai.panel_step_reads_excluded_field` | `field` | an enabled step of a panel the chat runs reads a field excluded from AI, or joins a frame that holds one |
 | `ai.outward_source_time_range` | | the chat ran a panel that reads an outward-facing source with a time range that is neither a preset nor the dashboard's own |
 | `ai.outward_source_free_query` | `name` | the model wrote a query for an outward-facing source (HTTP JSON, plugin kinds); only stored panel queries run there |
