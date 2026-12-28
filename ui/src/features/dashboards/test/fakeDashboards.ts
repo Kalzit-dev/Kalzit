@@ -227,8 +227,9 @@ function detail(d: StoredDashboard, areas?: FakeAreaStates) {
     .filter((panel) => panel.libraryPanelId === undefined && panel.analysisId === undefined)
     .filter((panel) =>
       panel.targets.every(({ datasourceId }) => {
-        const picked = variables.find((v) => `$${v.name}` === datasourceId)?.datasourceKind;
-        const kind = picked ?? kinds.get(datasourceId);
+        const variable = variables.find((v) => `$${v.name}` === datasourceId);
+        const kind = kinds.get(variable === undefined ? datasourceId : String(variable.current));
+        if (variable !== undefined && variable.datasourceKind !== kind) return false;
         return kind !== undefined && kind !== "tigergraph" && !kind.includes(".");
       }),
     )

@@ -1492,11 +1492,14 @@ async fn panels_say_whether_only_named_variables_count_to_every_reader(t: TestAp
         panel("both", &["src-pg", "src-tg"]),
         panel("picked", &["$quelle"]),
         panel("picked-graph", &["$graph"]),
+        panel("wrong-default", &["$falsch"]),
     ]);
     body["variables"] = json!([
         { "name": "region", "type": "custom", "options": ["eu", "us"], "current": "eu" },
         { "name": "quelle", "type": "datasource", "datasourceKind": "postgres", "current": "src-pg" },
         { "name": "graph", "type": "datasource", "datasourceKind": "tigergraph", "current": "src-tg" },
+        // Saving does not compare the default with the kind; its source fills parameters by name.
+        { "name": "falsch", "type": "datasource", "datasourceKind": "postgres", "current": "src-tg" },
     ]);
     let saved = t.put(&path, json!({ "model": body, "version": 1 }), &t.owner).await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
@@ -1519,9 +1522,9 @@ async fn panels_say_whether_only_named_variables_count_to_every_reader(t: TestAp
     assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
     assert_eq!(t.get(&path, &other).await.status, StatusCode::NOT_FOUND);
 
-    // A source in the trash is as good as unknown.
+    // A source in the trash is as good as unknown, also as a variable's default.
     sqlx::query("UPDATE datasources SET deleted_at = 1 WHERE id = 'src-pg'").execute(&t.state.db).await.unwrap();
-    assert_eq!(t.get(&path, &t.owner).await.body["variablesNamed"], json!(["picked"]));
+    assert!(t.get(&path, &t.owner).await.body.get("variablesNamed").is_none());
 }
 
 async fn dashboard_panels_save_alone_from_the_view(t: TestApp) {

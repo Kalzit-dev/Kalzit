@@ -416,14 +416,16 @@ async fn panels_naming_variables(
     .await?
     .into_iter()
     .collect();
-    // A data source variable offers sources of one kind.
+    // A data source variable offers sources of one kind. A pick of another kind is refused when it
+    // runs, its default is not, so the default has to be of that kind.
     let kind_of = |target: &Value| -> Option<String> {
         let id = target["datasourceId"].as_str()?;
         match id.strip_prefix('$') {
             Some(name) => variables
                 .iter()
                 .find(|v| v["type"] == "datasource" && v["name"] == name)
-                .and_then(|v| v["datasourceKind"].as_str().map(str::to_string)),
+                .and_then(|v| kinds.get(v["current"].as_str()?).filter(|kind| v["datasourceKind"] == kind.as_str()))
+                .cloned(),
             None => kinds.get(id).cloned(),
         }
     };
