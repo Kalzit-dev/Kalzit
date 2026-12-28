@@ -26,13 +26,25 @@ rows stand for both databases.
 
 ## Adding a release
 
-From 0.8.8 on every release needs a state: `every_release_has_its_state` fails in the pull request
-of the next release until it is there. On Linux x64 with Node 24, `gh`, `psql` and a PostgreSQL
-server (a job on GitHub with a `postgres` service does):
+From 0.8.8 on every published release needs a state. Make it right after the release is published:
+
+1. Run the workflow `Upgrade state` (`.github/workflows/upgrade-state.yml`) by hand with the version.
+   It needs nothing but the published Linux program.
+2. Put the folder `<version>` of its artifact `states` into `states/`, add the version to `STATES` in
+   `upgrades.rs`, and open a pull request.
+
+The unit test `every_published_release_has_its_upgrade_state` (`server/src/db.rs`) asks for it. It
+runs with every pull request and looks at the releases older than the version in
+`server/Cargo.toml`, so it fails in the pull request that raises the version, before that merges:
+the pull request of 0.9.1 needs the state of 0.9.0. It never asks for the version being released,
+whose program does not exist yet. A version that got release notes but was never published goes
+into `NEVER_PUBLISHED` there, with the reason.
+
+Without the workflow, on Linux x64 with Node 24, `gh`, `psql` and a PostgreSQL server:
 
     UPGRADE_POSTGRES=postgres://user:password@localhost:5432 \
       server/tests/upgrades/make.sh server/tests/upgrades/states 0.9.0
 
-`make.mjs` fails when a table has no row. A new table that people fill gets its record in `seed`
-there, through the API; one that needs a second system (an identity provider, a plugin) gets rows
-in `rows.mjs`. A stored state is never edited or made again.
+`make.mjs` fails when a table has no row. So a pull request that adds a table also adds its record:
+in `seed` there, through the API, or, when it needs a second system (an identity provider, a
+plugin), as rows in `rows.mjs`. A stored state is never edited or made again.

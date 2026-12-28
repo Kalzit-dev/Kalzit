@@ -1469,4 +1469,35 @@ mod tests {
             assert_eq!(ambiguity(url), None, "{url}");
         }
     }
+
+    /// Versions from 0.8.8 on whose notes are in `docs/releases` but which were never published,
+    /// so no state can be made from them, each with the reason.
+    const NEVER_PUBLISHED: &[(&str, &str)] = &[];
+
+    /// The upgrade tests (`tests/upgrades.rs`) start from what published releases left in their
+    /// database. Every release from 0.8.8 on has its state there, except the version this code
+    /// has now: it may not be published yet. So this fails in one place only, the pull request
+    /// that raises the version, and asks there for the release before it, which can be downloaded.
+    #[test]
+    fn every_published_release_has_its_upgrade_state() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        let first = semver::Version::new(0, 8, 8);
+        let mut released: Vec<semver::Version> = std::fs::read_dir(root.join("../docs/releases"))
+            .unwrap()
+            .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+            .filter_map(|name| semver::Version::parse(name.strip_prefix('v')?.strip_suffix(".md")?).ok())
+            .filter(|v| *v >= first && *v < current && !NEVER_PUBLISHED.iter().any(|(n, _)| *n == v.to_string()))
+            .collect();
+        released.sort();
+        assert_eq!(released.first(), (current > first).then_some(&first), "the release notes are not where they were");
+        let states = root.join("tests/upgrades/states");
+        released.retain(|v| !states.join(v.to_string()).join("rows.jsonl").is_file());
+        let missing: Vec<String> = released.iter().map(ToString::to_string).collect();
+        assert!(
+            missing.is_empty(),
+            "published releases without a state: {missing:?}. Run the workflow \"Upgrade state\" with each version \
+             and add what it makes, see server/tests/upgrades/README.md"
+        );
+    }
 }
