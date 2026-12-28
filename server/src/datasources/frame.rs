@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use serde_json::Value;
 
 use super::detail::Detail;
+use super::json_api::safe_numbers;
 use super::sql::{Fill, FillMode};
 use crate::shapes::{Field, FieldType, Frame, FrameMeta, Notice, NoticeSeverity};
 
@@ -322,9 +323,10 @@ impl FrameBuilder {
         self.truncated
     }
 
-    /// Appends one row (one value per column). Returns false when a limit was reached; the row
+    /// Appends one row (one value per column); integers inside a JSON cell that JavaScript cannot
+    /// hold exactly become typed `int64` values. Returns false when a limit was reached; the row
     /// is then not added and the caller stops reading.
-    pub fn push_row(&mut self, row: Vec<Value>) -> bool {
+    pub fn push_row(&mut self, mut row: Vec<Value>) -> bool {
         debug_assert_eq!(row.len(), self.columns.len());
         if self.truncated {
             return false;
@@ -333,6 +335,11 @@ impl FrameBuilder {
             let message = format!("only the first {} rows are shown (row limit)", self.max_rows);
             self.truncate(Detail::new("frame.row_limit", message).with("rows", self.max_rows));
             return false;
+        }
+        for (column, value) in self.columns.iter().zip(&mut row) {
+            if column.field_type == Some(FieldType::Json) {
+                *value = safe_numbers(value.take());
+            }
         }
         let size: usize = row.iter().map(value_size).sum();
         if !self.budget.take(size) {
@@ -559,6 +566,17 @@ impl Iterator for Slots<'_> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn whole_numbers_in_json_cells_keep_every_digit() {
+        let columns = vec![Column::new("doc", Some(FieldType::Json)), Column::new("n", Some(FieldType::Number))];
+        let mut b = FrameBuilder::new(columns, 10, ResponseBudget::new(1 << 20));
+        assert!(b.push_row(vec![json!({ "id": 9_007_199_254_740_993_i64, "n": [2, 2.5] }), json!(3)]));
+        let frame = b.finish();
+        let id = json!({ "$type": "int64", "value": "9007199254740993" });
+        assert_eq!(frame.fields()[0].values, [json!({ "id": id, "n": [2, 2.5] })]);
+        assert_eq!(frame.fields()[1].values, [json!(3)]);
+    }
 
     #[test]
     fn charges_are_given_back_and_requests_return_their_bytes_to_the_server() {

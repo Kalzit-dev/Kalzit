@@ -112,6 +112,8 @@ describe("table panel", () => {
       "123,456,789,012,345,678,901,234,567,890",
     );
     expect(formatValue("int64", "-1234567", "de")).toBe("-1.234.567");
+    const cell = { id: { $type: "int64", value: "9007199254740993" }, n: [1, 'a"b', null] };
+    expect(formatValue("json", cell, "de")).toBe('{"id":9007199254740993,"n":[1,"a\\"b",null]}');
   });
 
   it("sorts int64 by value, not as text or doubles, with nulls last both ways", async () => {

@@ -1016,7 +1016,9 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   the server's `lc_monetary`, asked per query),
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
-  `bool`, `json`; missing values are `null`. A decimal that is not a number (PostgreSQL's `NaN`,
+  `bool`, `json` (an integer beyond 2^53 inside is `{"$type": "int64", "value"}`; tables, CSV and
+  Excel files and reports show it as the number); missing values are `null`. A decimal that is not a number
+  (PostgreSQL's `NaN`,
   infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
   outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
   how many. A `TIME` is a `string`, also beyond a day where the source has such values

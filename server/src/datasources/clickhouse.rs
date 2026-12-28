@@ -410,7 +410,8 @@ impl Decoder {
             },
             Self::Int64 => match parsed() {
                 Value::String(s) => Value::String(s),
-                Value::Number(n) => Value::String(n.to_string()),
+                // The digits as written: a 128 or 256-bit integer is beyond what the parser holds.
+                Value::Number(_) => Value::String(text.to_string()),
                 _ => Value::Null,
             },
             Self::Decimal(scale) => {
@@ -584,6 +585,16 @@ mod tests {
             column_types: None,
         };
         sql::prepare(sql_text, Engine::ClickHouse, &ctx)
+    }
+
+    /// ClickHouse writes large integers with or without quotes, depending on its version.
+    #[test]
+    fn wide_integers_keep_every_digit() {
+        let largest = "170141183460469231731687303715884105727";
+        for text in [largest.to_string(), format!("\"{largest}\"")] {
+            let raw = RawValue::from_string(text).unwrap();
+            assert_eq!(Decoder::for_type("Int128").decode(&raw, chrono_tz::UTC), json!(largest));
+        }
     }
 
     #[test]
