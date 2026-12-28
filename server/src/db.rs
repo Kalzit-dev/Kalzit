@@ -873,6 +873,8 @@ pub fn spawn_session_cleanup(state: crate::app::AppState) {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     /// The floating-point columns of `schema` (SQL text), as table and column.
@@ -1482,6 +1484,45 @@ mod tests {
     /// so no state can be made from them, each with the reason.
     const NEVER_PUBLISHED: &[(&str, &str)] = &[];
 
+    /// The tables that rows.mjs names as the first text of a list: in `rows`, `MAY_BE_EMPTY` and
+    /// `FILLED_BY_API`.
+    fn recorded_tables(rows_mjs: &str) -> BTreeSet<String> {
+        let entry = regex::Regex::new(r#"\[\s*"(\w+)",\s"#).unwrap();
+        entry.captures_iter(rows_mjs).map(|found| found[1].to_string()).collect()
+    }
+
+    /// The state of the next release is made only after it is published, and then every table must
+    /// have a row. So the pull request that adds a table says how it gets one: the newest stored
+    /// state has rows of it, or rows.mjs names it.
+    #[test]
+    fn every_table_has_a_record_for_the_next_upgrade_state() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/upgrades");
+        let newest = std::fs::read_dir(folder.join("states"))
+            .unwrap()
+            .filter_map(|entry| semver::Version::parse(entry.unwrap().file_name().to_str()?).ok())
+            .max()
+            .unwrap();
+        let state = std::fs::read_to_string(folder.join(format!("states/{newest}/rows.jsonl"))).unwrap();
+        let mut recorded: BTreeSet<String> = state
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap()["table"].as_str().unwrap().to_string())
+            .collect();
+        assert!(recorded.len() > 100, "the state of {newest} is not read as it is written");
+        recorded.extend(recorded_tables(&std::fs::read_to_string(folder.join("rows.mjs")).unwrap()));
+        let missing: Vec<&&str> = crate::db_copy::TABLES.iter().filter(|t| !recorded.contains(**t)).collect();
+        assert!(
+            missing.is_empty(),
+            "no record for the upgrade state of the next release: {missing:?}. Add rows to rows.mjs, or a request \
+             to make.mjs and the table to FILLED_BY_API, see server/tests/upgrades/README.md"
+        );
+    }
+
+    #[test]
+    fn the_tables_of_rows_mjs_are_found() {
+        let text = "[\"one\", [{ a: 1 }]],\n    [\n      \"two\",\n      [\n columns: [\"key\"] }, { table: \"three\", b";
+        assert_eq!(recorded_tables(text), BTreeSet::from(["one".to_string(), "two".to_string()]));
+    }
+
     /// The upgrade tests (`tests/upgrades.rs`) start from what published releases left in their
     /// database. Every release from 0.8.8 on has its state there, except the version this code
     /// has now: it may not be published yet. So this fails in one place only, the pull request
@@ -1504,7 +1545,7 @@ mod tests {
         let missing: Vec<String> = released.iter().map(ToString::to_string).collect();
         assert!(
             missing.is_empty(),
-            "published releases without a state: {missing:?}. Run the workflow \"Upgrade state\" with each version \
+            "published releases without a state: {missing:?}. Run the workflow \"Upgrade state\" on the tag of each \
              and add what it makes, see server/tests/upgrades/README.md"
         );
     }

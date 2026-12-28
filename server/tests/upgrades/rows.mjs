@@ -2,7 +2,7 @@
  * Rows of the tables the API cannot fill without a second system (an identity provider, a mail
  * server, a plugin) or without waiting, for the states of the upgrade tests (make.mjs). Every
  * column of the newest schema is named where it says something; a release that does not have a
- * column or table yet leaves it out. A new table without rows here fails make.mjs.
+ * column or table yet leaves it out. A new table without a record fails a unit test (`FILLED_BY_API`).
  *
  * All values are made up.
  */
@@ -57,6 +57,14 @@ export const MAY_BE_EMPTY = new Map([
   ["cluster_events", "messages between servers, deleted after minutes"],
   ["acme_challenges", "answers to a certificate order, deleted after minutes"],
 ]);
+
+/**
+ * Tables newer than the last stored state that `seed` in make.mjs fills through the API, each with
+ * the request that does. The unit test `every_table_has_a_record_for_the_next_upgrade_state`
+ * (server/src/db.rs) asks for a new table here, in `rows` or in `MAY_BE_EMPTY`; make.mjs still fails
+ * when the table stays empty. An entry can go once a stored state has rows of its table.
+ */
+export const FILLED_BY_API = new Map([]);
 
 /** Every hash is of a made-up text, never of something that was a token. */
 const hash = (text) => createHash("sha256").update(`upgrade state ${text}`).digest("hex");

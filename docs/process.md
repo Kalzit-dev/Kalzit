@@ -79,8 +79,8 @@ flowchart TD
    the version in `server/Cargo.toml` are missing, so a release cannot ship without them
    (`ui/src/features/settings/releaseNotes`). The tag follows one full local CI run
    on the release commit (`tools/local-ci/run.sh --ref origin/main --full`). Releases
-   are published on GitHub only. Right after, the workflow `Upgrade state` makes the new
-   release's state for the upgrade tests, and a small pull request adds it; the pull request of
+   are published on GitHub only. Right after, the workflow `Upgrade state`, run on the tag,
+   makes the new release's state for the upgrade tests, and a small pull request adds it; the pull request of
    the next release fails without it (`server/tests/upgrades/README.md`).
    Open findings block the release pull request: `tools/quality-open.sh <version>` lists the
    rows in `docs/quality/**` marked "not fixed" whose target release is this version or an

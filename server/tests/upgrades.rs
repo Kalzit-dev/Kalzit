@@ -37,6 +37,15 @@ const HOUR_MS: i64 = 3_600_000;
 /// Releases whose state must be there.
 const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9"];
 
+/// The tables with a sort key: the name it is made from, and the key.
+const SORTED: &[(&str, &str, &str)] = &[
+    ("dashboards", "title", "sort_title"),
+    ("analyses", "title", "sort_title"),
+    ("library_panels", "name", "sort_name"),
+    ("playlists", "name", "sort_name"),
+    ("service_accounts", "name", "sort_name"),
+];
+
 /// Columns the start of a new version writes itself; `check_derived` holds them to their meaning.
 const WRITTEN_AT_START: &[&str] = &[
     // The sort order's own version and keys (`collation::refresh`).
@@ -117,17 +126,11 @@ fn check_derived(state: &State, now: &Tables) {
         assert_eq!((&import["file_uid"], &import["file_uid_known"]), (kept, &known), "{version}: {old:?}");
     }
     // Every sort key is the one this version makes from the title or name.
-    for (table, name, key) in [
-        ("dashboards", "title", "sort_title"),
-        ("analyses", "title", "sort_title"),
-        ("library_panels", "name", "sort_name"),
-        ("playlists", "name", "sort_name"),
-        ("service_accounts", "name", "sort_name"),
-    ] {
-        assert!(!now[table].is_empty(), "{version}: no {table}");
-        for row in &now[table] {
-            let expected = Cell::Bytes(kalzit::collation::key(text(&row[name])));
-            assert_eq!(row[key], expected, "{version}: {table} {:?}", row["id"]);
+    for (table, name, key) in SORTED {
+        assert!(!now[*table].is_empty(), "{version}: no {table}");
+        for row in &now[*table] {
+            let expected = Cell::Bytes(kalzit::collation::key(text(&row[*name])));
+            assert_eq!(row[*key], expected, "{version}: {table} {:?}", row["id"]);
         }
     }
     let order: Vec<&str> = now["sort_key_state"].iter().map(|r| text(&r["version"])).collect();
@@ -352,6 +355,16 @@ async fn upgrade(version: &str, dir: &Path, url: &str) -> Vec<String> {
     let started = std::time::Instant::now();
     let mut state = load(version);
     state.write(url).await;
+    if stored().last().is_some_and(|newest| newest != version) {
+        // The releases so far all sorted in the order of this version, so the start would leave the
+        // keys alone. The older states get another order, as after a change of the sort library.
+        let mut db = Db::open(url).await;
+        db.execute("UPDATE sort_key_state SET version = 'another order'").await;
+        for (table, _, key) in SORTED {
+            db.execute(&format!("UPDATE {table} SET {key} = ''")).await;
+        }
+        db.close().await;
+    }
 
     // What the server does at its start with the new version.
     let mut config = Config::default();

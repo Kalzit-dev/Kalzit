@@ -2,16 +2,22 @@ name: Upgrade state
 
 # Makes the state of a published release for the upgrade tests (server/tests/upgrades/README.md):
 # the release's own Linux program fills a database, and its rows and answers become the artifact.
-# Run it by hand right after a release is published, with its version; the files of the artifact go
-# into server/tests/upgrades/states/ through a pull request. It builds nothing and writes nothing
-# to the repository.
+# Run it by hand on the release's tag, right after the release is published:
+#
+#   gh workflow run upgrade-state.yml --ref v0.9.0
+#
+# The files of the artifact go into server/tests/upgrades/states/ through a pull request. On the tag
+# the scripts fit the release; those on main may already name tables it does not have. Only when the
+# scripts of the tag have a fault, run it on a branch made from the tag, with the version. It builds
+# nothing and writes nothing to the repository.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Published version without "v", for example 0.9.0
-        required: true
+        description: "Only on a branch made from the tag: the published version, for example 0.9.0. On a tag, leave it empty"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -43,6 +49,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           UPGRADE_POSTGRES: postgres://kalzit:kalzit-ci-pg@localhost:5432
         run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ -z "$VERSION" ] || [ "v$VERSION" = "$GITHUB_REF_NAME" ] \
+              || { echo "::error::the tag is $GITHUB_REF_NAME, the version $VERSION"; exit 1; }
+            VERSION=${GITHUB_REF_NAME#v}
+          elif [ "$GITHUB_REF_NAME" = main ] || [ -z "$VERSION" ]; then
+            echo "::error::start this on the tag of the release: gh workflow run upgrade-state.yml --ref v0.9.0"
+            exit 1
+          else
+            echo "::warning::made with the scripts of the branch $GITHUB_REF_NAME, not of the tag v$VERSION"
+          fi
           [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version: $VERSION"; exit 1; }
           bash server/tests/upgrades/make.sh "$RUNNER_TEMP/states" "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
