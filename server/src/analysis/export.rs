@@ -1178,7 +1178,7 @@ pub fn file_name(base: &str, extension: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shapes::{Field, QueryResult};
+    use crate::shapes::{Field, QueryResult, binary_cell, unread_cell};
     use serde_json::json;
     use std::io::Read;
 
