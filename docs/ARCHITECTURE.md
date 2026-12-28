@@ -394,7 +394,10 @@ type QueryResult =
     (`$CREDENTIALS_DIRECTORY/kalzit-secrets-key`); on Windows a key file protected with DPAPI in
     machine scope; otherwise `secrets.key` in the data folder with mode 0600 and a warning in
     the log. Backups of the database need the key; without it secrets are unrecoverable and must
-    be entered again.
+    be entered again. The server creates a key only while nothing is stored that needs one: every
+    column in `db_copy::ENCRYPTED` and the ACME files count (`Keyring::load_for_server`), except
+    short-lived values nobody has to enter again (`spare`). An ACME file that cannot be read stops
+    a new key, but not a server that has its key.
   - `kalzit secrets rotate` re-encrypts every blob with a new key.
   - Settings fields that decide where secrets are sent (host, port, database, user, TLS checks,
     URL, path) are marked `target` in the kind's settings schema. A change to one requires every
@@ -1898,7 +1901,9 @@ the ACME and plugin folders and a restore drill, is docs/guide/backup.md):
   the newest `backups.keep_count`. The target is the versioned setting `backups.target` with its
   secret in `server_secrets`, saved only after a test. Runs land in `backup_runs` and the audit
   log. Restoring is only `kalzit backup restore` on the stopped server (`backups::restore`, under
-  the data directory's exclusive lock).
+  the data directory's exclusive lock). While it replaces the database, `kalzit.db.restoring` holds
+  the SHA-256 of the old file and of the backup; after a cut the next opening compares them once
+  (`install::settle_restore`) and refuses when the file is neither.
 - Moving to PostgreSQL: `kalzit db copy` copies a stopped server's SQLite database into a new,
   empty PostgreSQL database, one way (`server/src/db_copy.rs`, operator steps in
   docs/operations/high-availability.md). It is not a backup: back up the SQLite files first.

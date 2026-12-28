@@ -1,6 +1,6 @@
-import { EmptyState } from "../../../components/EmptyState";
-import { useI18n } from "../../../i18n/i18n";
-import { useCurrentOrg } from "../../../org/useOrg";
+import { EmptyState } from "../components/EmptyState";
+import { useI18n } from "../i18n/i18n";
+import { useCurrentOrg } from "./useOrg";
 
 /**
  * In place of a page that decides by the organization's permissions while its record did not
@@ -13,10 +13,10 @@ export function OrgUnavailable({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState
       icon="alert"
-      title={t("admin.orgUnavailable.title")}
+      title={t("common.orgUnavailable.title")}
       action={{ label: t("common.retry"), onClick: onRetry }}
     >
-      {t("admin.orgUnavailable.text", { org: org?.name ?? "" })}
+      {t("common.orgUnavailable.text", { org: org?.name ?? "" })}
     </EmptyState>
   );
 }

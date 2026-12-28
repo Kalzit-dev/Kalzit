@@ -18,14 +18,16 @@ import {
 } from "../../components/Table";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
+import { loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../styles/breakpoints";
 import { fetchRuns, REPORTS_KEY, type Report, type ReportRun, reportQuery, runPanels } from "./api";
 import { runSeconds } from "./model";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { PanelOutcomes } from "./ReportPreviewPage";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportPageFrame, useKeptDraftGuard } from "./reportPage";
-import { ReportUnavailable, StateLabel, useReports, useReportTime } from "./shared";
+import { StateLabel, useReports, useReportTime } from "./shared";
 import "./reportRuns.css";
 
 /** A run still on its way: the list reads again until it is done. */
@@ -93,11 +95,12 @@ export function ReportRunList({ reportId }: { reportId: string }) {
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
   const leave = useKeptDraftGuard(reportId);
-  if (report.isPending) {
-    return <Skeleton lines={4} />;
+  const failure = loadFailure(report);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
   }
-  if (report.isError) {
-    return <ReportUnavailable error={report.error} onRetry={() => void report.refetch()} />;
+  if (report.data === undefined) {
+    return <Skeleton lines={4} />;
   }
   return (
     <ReportPageFrame stored={report.data}>
