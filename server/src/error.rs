@@ -532,7 +532,8 @@ mod tests {
         for path in sources {
             let text = std::fs::read_to_string(&path).unwrap();
             // The samples of this module are no answers.
-            let text = if path.ends_with("src/error.rs") { text.split("mod tests").next().unwrap() } else { text.as_str() };
+            let text =
+                if path.ends_with("src/error.rs") { text.split("mod tests").next().unwrap() } else { text.as_str() };
             match codes_in(text) {
                 Ok(codes) => {
                     found += codes.len();
