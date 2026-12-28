@@ -1461,11 +1461,8 @@ mod tests {
 
     /// One row of `e.table` whose value `key_id` encrypted; every other column gets a filler.
     async fn insert_blob(db: &sqlx::AnyPool, e: &crate::db_copy::Encrypted, key_id: &str, expires_at: i64) {
-        let columns: Vec<(String, String)> = sqlx::query_as("SELECT name, type FROM pragma_table_info($1)")
-            .bind(e.table)
-            .fetch_all(db)
-            .await
-            .unwrap();
+        let columns: Vec<(String, String)> =
+            sqlx::query_as("SELECT name, type FROM pragma_table_info($1)").bind(e.table).fetch_all(db).await.unwrap();
         let (names, values): (Vec<&str>, Vec<String>) = columns
             .iter()
             .map(|(name, kind)| {
@@ -1595,7 +1592,10 @@ mod tests {
         let known: BTreeMap<String, usize> = PLACES.iter().map(|(file, to)| (file.to_string(), to.len())).collect();
         assert_eq!(found, known, "say in PLACES where the values go, and add a new table to db_copy::ENCRYPTED");
         for table in PLACES.iter().flat_map(|(_, to)| *to).filter(|to| !to.starts_with("elsewhere: ")) {
-            assert!(crate::db_copy::ENCRYPTED.iter().any(|e| e.table == *table), "{table} is not in db_copy::ENCRYPTED");
+            assert!(
+                crate::db_copy::ENCRYPTED.iter().any(|e| e.table == *table),
+                "{table} is not in db_copy::ENCRYPTED"
+            );
         }
     }
 
