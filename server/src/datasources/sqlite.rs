@@ -359,9 +359,9 @@ fn row_values(
             );
             // Among numbers or times the value stays empty.
             out.push(match column.field_type {
-                None | Some(FieldType::String) => row
-                    .try_get_unchecked::<Vec<u8>, _>(i)
-                    .map_or(Value::Null, |b| binary_cell(b.len() as u64)),
+                None | Some(FieldType::String) => {
+                    row.try_get_unchecked::<Vec<u8>, _>(i).map_or(Value::Null, |b| binary_cell(b.len() as u64))
+                }
                 Some(_) => Value::Null,
             });
             continue;
