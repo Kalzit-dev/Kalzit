@@ -18,6 +18,7 @@ use serde_json::Value;
 use super::Detail;
 use super::frame::ResponseBudget;
 use super::http_source::{self, Auth, Scrubber, header_value};
+use super::json_api::safe_numbers;
 use super::json_documents::DocumentsBuilder;
 use super::{
     Connection, DataSourcePlugin, FieldError, Health, Kind, SettingField, SettingType, SourceError, SourceQuery,
@@ -337,13 +338,13 @@ fn documents(
     match value {
         Value::Array(items) => {
             for item in items {
-                if !docs.push(item) {
+                if !docs.push(safe_numbers(item)) {
                     break;
                 }
             }
         }
         other => {
-            docs.push(other);
+            docs.push(safe_numbers(other));
         }
     }
     Ok(docs)
@@ -515,6 +516,21 @@ mod tests {
 
         let h = HttpJson.health(&conn).await;
         assert!(h.ok && h.detail.reason == "health.http_json_answered", "{h:?}");
+    }
+
+    #[test]
+    fn whole_numbers_keep_every_digit() {
+        let answer = json!([{ "id": 9_007_199_254_740_993_i64, "n": [1, 2.5] }, 9_223_372_036_854_775_808_u64]);
+        let set = documents(answer, None, 10, &ResponseBudget::new(1 << 20)).unwrap().finish();
+        let big = |digits: &str| json!({ "$type": "int64", "value": digits });
+        let first = json!({ "id": big("9007199254740993"), "n": [1, 2.5] });
+        assert_eq!(set.documents, [first, big("9223372036854775808")]);
+        let one = json!({ "a": { "id": -9_007_199_254_740_993_i64 } });
+        let set = documents(one, Some("a"), 10, &ResponseBudget::new(1 << 20)).unwrap().finish();
+        assert_eq!(set.documents, [json!({ "id": big("-9007199254740993") })]);
+        // The schema lists the field as a number, without the parts of the typed value.
+        let paths: Vec<_> = set.schema.iter().map(|f| (f.path.as_str(), f.types[0].name.as_str())).collect();
+        assert_eq!(paths, [("id", "number")]);
     }
 
     #[tokio::test]
