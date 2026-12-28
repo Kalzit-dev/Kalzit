@@ -665,6 +665,7 @@ HTTP JSON answer the sampled document schema of the first 1,000 documents (see
 MongoDB lists the database's collections (up to 1,000, by name, without `system.*`). The first
 100 also get their indexes (keys in index order) and the field paths of a random sample of up to
 100 documents (`$sample`, 2 seconds each; `sampled` is 0 where the sample did not run or failed).
+Couchbase samples 20 documents each of its first 50 collections, 2 seconds each and 15 in all.
 `fields` has the form of the result schema (see [The documents shape](#the-documents-shape)).
 
 ```json
