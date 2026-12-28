@@ -955,6 +955,8 @@ fn reports_and_provisioning() -> Vec<Row> {
         r("POST /orgs/{orgId}/reports", "reports:write dashboards:read=422 data:export", 201).body("<reportInput>"),
         r("POST /orgs/{orgId}/reports/preview", "reports:write dashboards:read=422 data:export", 200)
             .body("<reportInput>"),
+        // Only a preview the caller had drawn a moment ago is there, and only for them.
+        r("GET /orgs/{orgId}/reports/preview/{fileId}", "reports:write", 404).at("fileId", "unknown"),
         r("GET /orgs/{orgId}/reports/{reportId}", READ, 200),
         r("PUT /orgs/{orgId}/reports/{reportId}", CHANGE_CSV, 200).body("<reportChange>"),
         r("DELETE /orgs/{orgId}/reports/{reportId}", CHANGE, 204),
