@@ -37,6 +37,7 @@ The scripts of that first drawing, with what they called: Sigma's `render` 854 m
 | GD-2 | A refreshed result with the same nodes and edges built a new renderer and compiled its shaders again | fixed, 0.9.0 |
 | GD-3 | The pointer coming to rest on a node, and the start and end of every movement, made the renderer evaluate every node and edge | fixed, 0.9.0 |
 | GD-4 | Large graphs add their edges in chunks and were drawn once per chunk | fixed, 0.9.0 |
+| GD-6 | Saving a panel as a picture made the renderer read every node and edge again before it drew | fixed, 0.9.0 |
 | GD-5 | A single drawing of a very large graph still holds the page without a graphics card: Sigma sends all edges in one frame | not fixed, moved to a later release than 0.9.0 (decided 2026-12-28): needs drawing in slices or a canvas in a worker; the default grouping avoids it |
 
 ## Before and after
@@ -75,3 +76,23 @@ size above needs grouping switched off and the node limit raised.
 
 The pictures were compared pixel by pixel with those of the code before, for all three sizes after
 each step, once and by a script that is not kept in the repository: 8 of 9 are equal; in the ninth one pixel of a label differs by 1 of 255 (GD-2).
+
+## Saving a panel as a picture (GT-14)
+
+Measured on 2026-12-28 in the same way, the code before twice. Longest single task, in ms:
+
+| Graph | Before | Before, again | After |
+|---|---|---|---|
+| 150 nodes, 300 edges | 376 (366-381) | 372 (366-375) | 369 (364-388) |
+| 2,000 nodes, 6,000 edges | 810 (795-909) | 788 (782-799) | 747 (739-753) |
+| 20,000 nodes, 60,000 edges | 5285 (5269-5303) | 5352 (5316-5466) | 4703 (4672-4761) |
+
+Nothing is gained for the small graph. What is left there is the copy of the panel's elements with
+their computed styles (`copyStyle` in `ui/src/panels/image.ts` and the style reads it makes), for
+the large one the graphics (`toDataURL` waits for them, GD-5). Both are the same for every panel
+or need the work of GD-5, so they stay.
+
+`Response.text` in GT-14 is no cause of its own: the browser names a long frame after the promise
+that started it, and an answer is read with `response.text()` (`ui/src/api/client.ts`), so what
+React and the renderer do with it runs under that name. That is the refreshed and the first result
+above (GD-1, GD-2, GD-4). This follows from the code; the frames were not recorded again.

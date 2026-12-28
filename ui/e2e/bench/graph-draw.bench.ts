@@ -90,9 +90,7 @@ async function walk(
     await page.mouse.up();
     return watched;
   });
-  costs.picture = await around("picture", () =>
-    page.evaluate(() => window.drawBench.picture()),
-  );
+  costs.picture = await around("picture", () => page.evaluate(() => window.drawBench.picture()));
   return costs;
 }
 
