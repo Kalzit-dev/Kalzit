@@ -15,7 +15,7 @@
 //!   minutes; when that fails too, the creator gets a mail, at most one per report and day.
 //!   Recipients reached by the first attempt are not mailed again.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
@@ -166,6 +166,12 @@ pub struct RunRow {
 
 impl RunRow {
     pub fn view(self) -> ReportRun {
+        let outcome: Option<ReportOutcome> = self.outcome.as_deref().and_then(|o| serde_json::from_str(o).ok());
+        // What the reason names is kept with the panel that failed the run.
+        let params = |code: &str| {
+            let panels = outcome.as_ref().map(|o| o.panels.as_slice()).unwrap_or_default();
+            panels.iter().filter_map(|p| p.reason.as_ref()).find(|r| r.code == code)?.params.clone()
+        };
         ReportRun {
             id: self.id,
             trigger: match self.trigger_kind.as_str() {
@@ -180,14 +186,18 @@ impl RunRow {
             created_at: self.created_at,
             started_at: self.started_at,
             finished_at: self.finished_at,
-            error: self.error_code.map(|code| RunError { code, message: self.error_message.unwrap_or_default() }),
+            error: self.error_code.map(|code| RunError {
+                params: params(&code),
+                code,
+                message: self.error_message.unwrap_or_default(),
+            }),
             recipients: self.recipients,
             sent: self.sent,
             skipped_recipients: self.skipped_recipients,
             csv_withheld: self.csv_withheld,
             attachment_bytes: self.attachment_bytes,
             pages: self.pages,
-            outcome: self.outcome.as_deref().and_then(|o| serde_json::from_str(o).ok()),
+            outcome,
         }
     }
 }
@@ -307,15 +317,16 @@ pub async fn reads_dashboard(state: &AppState, ctx: &OrgCtx, dashboard_id: &str)
     Ok(matches!(trashed, Some((None,))))
 }
 
-/// A stable code and an English text.
+/// A stable code and an English text, with what a translation of it names (`reasons`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
     pub code: String,
     pub message: String,
+    pub params: BTreeMap<String, String>,
 }
 
 fn problem(code: &str, message: impl Into<String>) -> Problem {
-    Problem { code: code.to_string(), message: message.into() }
+    Problem { code: code.to_string(), message: message.into(), params: BTreeMap::new() }
 }
 
 /// The creator as the caller the report runs as, or what is missing. A server admin without a
@@ -571,6 +582,8 @@ fn report_mail(
 
 /// The mail to the creator after the retry failed too.
 fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
+    let said = super::reasons::text(&error.code, &error.params, report.language());
+    let reason = said.as_ref().unwrap_or(&error.message);
     let (subject, paragraphs, footer) = match report.language() {
         ReportLanguage::De => (
             format!("Bericht nicht gesendet: {}", report.name),
@@ -579,7 +592,7 @@ fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
                     "Der Bericht „{}“ konnte auch beim zweiten Versuch nicht erstellt oder gesendet werden.",
                     report.name
                 ),
-                format!("Grund: {} ({})", error.message, error.code),
+                format!("Grund: {reason} ({})", error.code),
                 "Die Empfänger haben nichts bekommen. Den Verlauf siehst du in Kalzit unter Berichte.".to_string(),
             ],
             format!("Gesendet von Kalzit ({host}). Höchstens eine solche Mail pro Bericht und Tag."),
@@ -588,7 +601,7 @@ fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
             format!("Report not sent: {}", report.name),
             vec![
                 format!("The report \"{}\" could not be made or sent, on the second attempt either.", report.name),
-                format!("Reason: {} ({})", error.message, error.code),
+                format!("Reason: {reason} ({})", error.code),
                 "The recipients received nothing. Kalzit shows the history under Reports.".to_string(),
             ],
             format!("Sent by Kalzit ({host}). At most one such mail per report and day."),
@@ -756,7 +769,7 @@ pub async fn make(
         Ok(g) => g,
         Err(e) if e.code == "validation" || e.code == "payload_too_large" => {
             let code = e.reason.as_ref().map_or("validation".to_string(), |r| r.code.clone());
-            return Ok(Err(NotMade { problem: Problem { code, message: e.message }, gathered: None }));
+            return Ok(Err(NotMade { problem: problem(&code, e.message), gathered: None }));
         }
         Err(e) if e.code == "not_found" => {
             let problem = problem("reports.dashboard_unavailable", "the dashboard is gone");
@@ -765,9 +778,9 @@ pub async fn make(
         Err(e) => return Err(e),
     };
     let failed = g.panels.iter().find_map(|p| match &p.content {
-        Content::Unavailable { code, message } if !super::outcome::placeholder_only(code) => {
+        Content::Unavailable { code, message, params } if !super::outcome::placeholder_only(code) => {
             let title = if p.title.is_empty() { p.id.as_str() } else { p.title.as_str() };
-            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}") })
+            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}"), params: params.clone() })
         }
         _ => None,
     });

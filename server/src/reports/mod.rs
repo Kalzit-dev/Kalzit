@@ -6,20 +6,26 @@
 //! - `gather`: runs the panels' stored queries and steps with the rights of the report's owner and
 //!   keeps every result in its own shape; `pdf` draws them (Kalzit's own renderer, no browser),
 //!   with the series' names and colours from `look` (the panel's field options, as the UI reads
-//!   them), and `csv` writes the tables; `outcome` says per panel what the files hold and why
-//!   something is missing (Redesign089 D5).
+//!   them) and the text panels' Markdown from `markdown`, and `csv` writes the tables; `outcome`
+//!   says per panel what the files hold and why something is missing (Redesign089 D5), and
+//!   `reasons` says it in the report's language.
 //! - `run`: one run, from the rights check to the mail; `worker`: the queue of runs on the leading
 //!   server, filled by the schedule and by "send now", and the retention of the history.
+//! - `preview_files`: a preview's PDF under an address of its own for a few minutes, for the frame
+//!   that shows it.
 //!
 //! The routes live in `routes::reports`.
 
 pub mod csv;
 pub mod gather;
 pub mod look;
+pub mod markdown;
 pub mod model;
 pub mod outcome;
 pub mod pdf;
+pub mod preview_files;
 pub mod range;
+pub mod reasons;
 pub mod run;
 pub mod schedule;
 pub mod worker;
@@ -41,6 +47,8 @@ pub struct Reports {
     pub rendering: std::sync::Arc<tokio::sync::Semaphore>,
     /// Previews per person.
     pub previews: RateLimiter,
+    /// The PDFs of previews, for the frames that show them.
+    pub preview_files: std::sync::Arc<preview_files::PreviewFiles>,
     /// Which organization goes first at the worker's next claim.
     pub turn: std::sync::atomic::AtomicUsize,
 }
@@ -51,6 +59,7 @@ impl Default for Reports {
             queued: tokio::sync::Notify::new(),
             rendering: std::sync::Arc::new(tokio::sync::Semaphore::new(MAX_RENDERING)),
             previews: RateLimiter::new(PREVIEWS_PER_MINUTE, 60, Capacity::SMALL),
+            preview_files: std::sync::Arc::default(),
             turn: std::sync::atomic::AtomicUsize::new(0),
         }
     }
