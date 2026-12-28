@@ -119,7 +119,7 @@ test("the handbook's search list follows the arrow keys", async ({ page }) => {
   await signInOwner(page);
   await page.goto("/handbook/explore");
   const field = page.getByRole("combobox", { name: t("handbook.search.label") });
-  await field.click();
+  await field.fill("dashboard");
   const list = page.getByRole("listbox", { name: t("handbook.search.results") });
   await expect(list.getByRole("option").first()).toBeVisible();
   const room = await list.evaluate((box) => box.scrollHeight - box.clientHeight);
