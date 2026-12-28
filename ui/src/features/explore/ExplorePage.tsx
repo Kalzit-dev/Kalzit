@@ -2222,7 +2222,9 @@ function Explore({
           <Tip tip={runShortcutTip} id={`${tabsId}-tip`} keyboardOnly>
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
-          <Tip tip={stepsTip} id={`${tabsId}-tip`}>{t("explore.tip.steps")}</Tip>
+          <Tip tip={stepsTip} id={`${tabsId}-tip`}>
+            {t("explore.tip.steps")}
+          </Tip>
         </div>
         {/* The steps and what to do with the result, beside it as on the blueprint. */}
         <div className="explore__rail">

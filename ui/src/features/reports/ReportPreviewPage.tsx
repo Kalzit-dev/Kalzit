@@ -323,7 +323,12 @@ function PreviewBody({
                   </div>
                 ) : (
                   <div className="report-preview-page__actions">
-                    <a className={buttonClass({})} href={ready.url} target="_blank" rel="noreferrer">
+                    <a
+                      className={buttonClass({})}
+                      href={ready.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       {t("reports.preview.open")}
                     </a>
                     <Button onClick={() => saveFile(ready.file)}>

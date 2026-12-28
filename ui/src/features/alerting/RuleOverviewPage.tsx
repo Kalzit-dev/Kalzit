@@ -514,8 +514,7 @@ function Instances({
       ? new Map<string, Segment[]>()
       : instanceSegments(window.entries, instances, window.from, window.to);
   const since = window?.from ?? (waiting ? opened - OVERVIEW_HOURS * 3_600_000 : undefined);
-  const span =
-    since === undefined ? undefined : t("alerting.overview.span", { from: time(since) });
+  const span = since === undefined ? undefined : t("alerting.overview.span", { from: time(since) });
   const head =
     instances.length === 0
       ? span

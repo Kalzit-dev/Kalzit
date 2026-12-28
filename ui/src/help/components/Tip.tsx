@@ -115,11 +115,8 @@ export function TipJump({
     return null;
   }
   return (
-    <Button
-      className={keyboardOnly ? "skip-link keyboard-only" : "skip-link"}
-      onClick={() => document.getElementById(target)?.focus()}
-    >
-      {t("help.tip.jump")}
-    </Button>
+    <div className={keyboardOnly ? "help-tip-jump keyboard-only" : "help-tip-jump"}>
+      <Button onClick={() => document.getElementById(target)?.focus()}>{t("help.tip.jump")}</Button>
+    </div>
   );
 }

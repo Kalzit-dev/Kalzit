@@ -184,7 +184,9 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     // The room of the file's buttons is held, but nothing can be opened yet.
     expect(screen.queryByRole("link", { name: t("reports.preview.open") })).toBeNull();
     await user.click(send);
-    expect(await screen.findByText(new RegExp(t("reports.previewPage.testRefusedHint")))).toBeTruthy();
+    expect(
+      await screen.findByText(new RegExp(t("reports.previewPage.testRefusedHint"))),
+    ).toBeTruthy();
     expect(server.areas.reports.previews).toHaveLength(0);
     render();
     expect(await screen.findByText("wochenbericht.pdf")).toBeTruthy();
