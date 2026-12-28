@@ -116,12 +116,22 @@ fn check_derived(state: &State, now: &Tables) {
         let known = Cell::Int(i64::from(*kept != Cell::Null));
         assert_eq!((&import["file_uid"], &import["file_uid_known"]), (kept, &known), "{version}: {old:?}");
     }
-    // The sort keys start like the title they are made from: none stays empty.
-    for (table, key) in [("dashboards", "sort_title"), ("analyses", "sort_title"), ("playlists", "sort_name")] {
+    // Every sort key is the one this version makes from the title or name.
+    for (table, name, key) in [
+        ("dashboards", "title", "sort_title"),
+        ("analyses", "title", "sort_title"),
+        ("library_panels", "name", "sort_name"),
+        ("playlists", "name", "sort_name"),
+        ("service_accounts", "name", "sort_name"),
+    ] {
+        assert!(!now[table].is_empty(), "{version}: no {table}");
         for row in &now[table] {
-            assert!(matches!(&row[key], Cell::Bytes(k) if !k.is_empty()), "{version}: {table} {:?}", row["id"]);
+            let expected = Cell::Bytes(kalzit::collation::key(text(&row[name])));
+            assert_eq!(row[key], expected, "{version}: {table} {:?}", row["id"]);
         }
     }
+    let order: Vec<&str> = now["sort_key_state"].iter().map(|r| text(&r["version"])).collect();
+    assert_eq!(order, [kalzit::collation::VERSION], "{version}");
 }
 
 /// Every secret of the state still opens and holds what was entered.
