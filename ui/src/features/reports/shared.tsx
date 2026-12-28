@@ -17,7 +17,6 @@ import {
   useOrgLoadFailure,
   useOrgPermissions,
 } from "../../org/useOrg";
-import { Held } from "../../shell/Held";
 import { type ReportsStatus, type RunStatus, statusQuery } from "./api";
 // Lists, steps and states look as in alerting; reports.css adds what only reports have.
 import "../alerting/alerting.css";
@@ -181,7 +180,7 @@ export function ReportsFrame({
         ) : null}
         {status?.enabled === true && !status.mailConfigured ? <NoMail /> : null}
         {/* Below the notes on every report, which come with the status. */}
-        <Held until={!statusWaiting}>{children}</Held>
+        {statusWaiting ? null : children}
       </div>
     </Page>
   );

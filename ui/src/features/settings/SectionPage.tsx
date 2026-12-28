@@ -11,7 +11,6 @@ import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
-import { Held } from "../../shell/Held";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
 import { AccountSections, ProfileCard } from "../admin/account/AccountPage";
 import {
@@ -433,10 +432,13 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
   return saved;
 }
 
-/** Cards below the server's settings: they come once those are there, not to be pushed down. */
+/**
+ * Cards below the server's settings: they come once those are there, not to be pushed down. Not
+ * `Held`: a choice in them measures its room and would do so while hidden.
+ */
 function AfterServerSettings({ children }: { children: ReactNode }) {
   const settings = useQuery({ queryKey: adminKeys.serverSettings, queryFn: listServerSettings });
-  return <Held until={!awaitsFirstAnswer(settings)}>{children}</Held>;
+  return awaitsFirstAnswer(settings) ? null : children;
 }
 
 function ServerSettings({ section, after }: { section: SectionDef; after?: ReactNode }) {

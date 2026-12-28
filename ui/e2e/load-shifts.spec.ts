@@ -202,7 +202,8 @@ test.beforeAll(async ({ world }) => {
 });
 
 test.afterAll(async () => {
-  for (const path of made) {
+  // Emptied: one worker may run this file more than once.
+  for (const path of made.splice(0)) {
     const gone = await owner.context.delete(path);
     expect(gone.ok(), `${path}: ${await gone.text()}`).toBe(true);
   }
