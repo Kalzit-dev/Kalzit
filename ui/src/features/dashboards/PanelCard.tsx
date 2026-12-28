@@ -1590,6 +1590,9 @@ export function PanelBody({
   // Drawn again when the plugins' panel types arrive.
   const plugins = useExternalPanels();
   const plugin = getPanel(panel.type, plugins);
+  // Code the panel draws with loads while its queries run.
+  const preload = plugin?.preload;
+  useEffect(() => preload?.(), [preload]);
   // The dashboard's interplay (Graph084 board, frames 18 to 20): a panel that takes another
   // panel's selection shows the loaded rows that carry one of its values, without a query.
   const interplayStore = useInterplayStore();
