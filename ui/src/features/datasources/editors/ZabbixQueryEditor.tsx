@@ -5,7 +5,13 @@ import { Hint } from "../../../components/Hint";
 import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
-import { parseZabbixQuery, ZABBIX_HISTORY_TYPES, type ZabbixQuery } from "../queryKinds";
+import {
+  parseZabbixQuery,
+  ZABBIX_HISTORY_TYPES,
+  ZABBIX_TREND_VALUES,
+  ZABBIX_VALUES,
+  type ZabbixQuery,
+} from "../queryKinds";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -33,13 +39,21 @@ export function cleanZabbixQuery(next: ZabbixQuery, by: FindBy): ZabbixQuery {
   }
   if (next.latest === true) {
     clean.latest = true;
+    return clean;
+  }
+  if (next.values !== undefined) {
+    clean.values = next.values;
+  }
+  if (next.trend !== undefined && next.values !== "history") {
+    clean.trend = next.trend;
   }
   return clean;
 }
 
 /**
  * Zabbix: the history of items through Zabbix's API, found by item key (on one host, or every
- * host with that key) or by item ID. Kalzit calls only `item.get` and `history.get` for it.
+ * host with that key) or by item ID. Kalzit calls only `item.get`, `history.get`
+ * and `trend.get` for it.
  */
 export function ZabbixQueryEditor({ query, onChange, label }: QueryEditorProps) {
   const { t } = useI18n();
@@ -108,6 +122,48 @@ export function ZabbixQueryEditor({ query, onChange, label }: QueryEditorProps) 
           ))}
         </Select>
       </Field>
+      {value.latest === true ? null : (
+        <Field
+          id={`${id}-values`}
+          label={t("datasources.editor.zabbix.values")}
+          hint={t("datasources.editor.zabbix.valuesHint")}
+        >
+          <Select
+            value={value.values ?? ""}
+            onChange={(next) => {
+              const { values: _, ...rest } = value;
+              const values = ZABBIX_VALUES.find((v) => v === next);
+              update(values === undefined ? rest : { ...rest, values });
+            }}
+          >
+            <option value="">{t("datasources.editor.zabbix.values.auto")}</option>
+            {ZABBIX_VALUES.map((values) => (
+              <option key={values} value={values}>
+                {t(`datasources.editor.zabbix.values.${values}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      {value.latest === true || value.values === "history" ? null : (
+        <Field id={`${id}-trend`} label={t("datasources.editor.zabbix.trend")}>
+          <Select
+            value={value.trend ?? ""}
+            onChange={(next) => {
+              const { trend: _, ...rest } = value;
+              const trend = ZABBIX_TREND_VALUES.find((v) => v === next);
+              update(trend === undefined ? rest : { ...rest, trend });
+            }}
+          >
+            <option value="">{t("datasources.editor.zabbix.trend.avg")}</option>
+            {ZABBIX_TREND_VALUES.map((trend) => (
+              <option key={trend} value={trend}>
+                {t(`datasources.editor.zabbix.trend.${trend}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       <Checkbox
         checked={value.latest === true}
         onChange={(event) => update({ ...value, latest: event.currentTarget.checked })}

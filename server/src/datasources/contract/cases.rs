@@ -357,6 +357,7 @@ impl Test<'_> {
                         .collect(),
                     "documents" => result["documents"]["documents"].clone(),
                     "graph" => graph_content(&result["graph"]),
+                    "trace" => result["trace"]["spans"].clone(),
                     other => panic!("the suite does not read {other} yet"),
                 };
                 assert_eq!(content, expected, "{text}");
@@ -408,8 +409,11 @@ impl Test<'_> {
                 Known::Label { label, value } => {
                     assert_eq!(r.body["kind"], "labels", "{}", r.text);
                     assert!(r.body["labels"].as_array().unwrap().contains(&json!(label)), "no {label}: {}", r.text);
-                    let values = r.body["values"][label].as_array().unwrap();
+                    let values = r.body["values"][&label].as_array().unwrap();
                     assert!(values.contains(&json!(value)), "no {value}: {}", r.text);
+                }
+                Known::Key { name, key_type } => {
+                    assert_eq!(named("keys", &name)["type"], key_type, "{}", r.text);
                 }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
@@ -424,8 +428,17 @@ impl Test<'_> {
 
 /// Settings that decide where secrets go but hold no address. Every other text field marked as a
 /// target is one, so a new address field is tested without a change here.
-const NO_ADDRESS: &[&str] =
-    &["apiKeyHeader", "authSource", "basicAuthUser", "database", "replicaSet", "tenantId", "tlsPinSha256", "user"];
+const NO_ADDRESS: &[&str] = &[
+    "apiKeyHeader",
+    "authSource",
+    "basicAuthUser",
+    "database",
+    "replicaSet",
+    "serviceName",
+    "tenantId",
+    "tlsPinSha256",
+    "user",
+];
 
 fn address_fields(kind: &Kind) -> Vec<&'static str> {
     kind.all_settings()
