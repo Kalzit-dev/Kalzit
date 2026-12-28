@@ -1168,41 +1168,48 @@ describe("adding a data source", () => {
   it.each([
     [false, {}],
     [true, { cacheEnabled: false }],
-  ])("keeps the cache switch of a new source only when it was changed (%s)", async (change, kept) => {
-    const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
-    sqlite?.settings.push({
-      name: "cacheEnabled",
-      labelKey: "datasources.settings.cacheEnabled",
-      type: "bool",
-      required: false,
-      secret: false,
-      target: false,
-      default: true,
-    });
-    try {
-      const { server, user } = open("/data-sources/new?kind=sqlite");
-      await fill(user, await screen.findByRole("textbox", { name: "Name" }), "Shop");
-      await fill(user, screen.getByRole("textbox", { name: "Absolute path of the file" }), "/data/a.db");
-      if (change) {
-        await openSection(user, "Cache");
-        await user.click(screen.getByRole("checkbox", { name: "Cache answers on the server" }));
+  ])(
+    "keeps the cache switch of a new source only when it was changed (%s)",
+    async (change, kept) => {
+      const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
+      sqlite?.settings.push({
+        name: "cacheEnabled",
+        labelKey: "datasources.settings.cacheEnabled",
+        type: "bool",
+        required: false,
+        secret: false,
+        target: false,
+        default: true,
+      });
+      try {
+        const { server, user } = open("/data-sources/new?kind=sqlite");
+        await fill(user, await screen.findByRole("textbox", { name: "Name" }), "Shop");
+        await fill(
+          user,
+          screen.getByRole("textbox", { name: "Absolute path of the file" }),
+          "/data/a.db",
+        );
+        if (change) {
+          await openSection(user, "Cache");
+          await user.click(screen.getByRole("checkbox", { name: "Cache answers on the server" }));
+        }
+        await user.click(screen.getByRole("button", { name: "Add data source" }));
+        await waitFor(() =>
+          expect(lastCall(server, "POST", "/datasources")?.body).toMatchObject({
+            kind: "sqlite",
+            settings: { path: "/data/a.db" },
+          }),
+        );
+        const body = lastCall(server, "POST", "/datasources")?.body as {
+          settings: Record<string, unknown>;
+        };
+        const { cacheEnabled } = body.settings;
+        expect(cacheEnabled === undefined ? {} : { cacheEnabled }).toEqual(kept);
+      } finally {
+        sqlite?.settings.pop();
       }
-      await user.click(screen.getByRole("button", { name: "Add data source" }));
-      await waitFor(() =>
-        expect(lastCall(server, "POST", "/datasources")?.body).toMatchObject({
-          kind: "sqlite",
-          settings: { path: "/data/a.db" },
-        }),
-      );
-      const body = lastCall(server, "POST", "/datasources")?.body as {
-        settings: Record<string, unknown>;
-      };
-      const { cacheEnabled } = body.settings;
-      expect(cacheEnabled === undefined ? {} : { cacheEnabled }).toEqual(kept);
-    } finally {
-      sqlite?.settings.pop();
-    }
-  });
+    },
+  );
 
   it("shows a setting this UI does not know under Behavior, summed up when changed", async () => {
     const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
