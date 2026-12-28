@@ -131,6 +131,33 @@ fn odd_text(dice: &mut Dice) -> String {
     }
 }
 
+/// The ends of the integer types, and the numbers next to them.
+const EDGES: &[i128] = &[
+    0,
+    1,
+    -1,
+    i16::MAX as i128,
+    u16::MAX as i128,
+    i32::MAX as i128 - 1,
+    i32::MAX as i128,
+    u32::MAX as i128 - 1,
+    u32::MAX as i128,
+    i64::MAX as i128 - 1,
+    i64::MAX as i128,
+    u64::MAX as i128 - 1,
+    u64::MAX as i128,
+    i64::MIN as i128,
+];
+
+fn edge(dice: &mut Dice) -> Value {
+    let n = *dice.pick(EDGES);
+    u64::try_from(n).map_or_else(|_| json!(n as i64), |n| json!(n))
+}
+
+/// Number fields a valid request may leave out.
+const NUMBER_FIELDS: &[&str] =
+    &["offset", "limit", "version", "from", "to", "intervalMs", "maxDataPoints", "days", "startsAt", "endsAt"];
+
 fn odd_value(dice: &mut Dice) -> Value {
     match dice.below(14) {
         0 => Value::Null,
@@ -192,6 +219,9 @@ fn change(body: &mut Value, dice: &mut Dice) {
             let name = fields.keys().nth(dice.below(fields.len())).unwrap().clone();
             fields.remove(&name);
         }
+        Value::Object(fields) if action == 1 && dice.once_in(2) => {
+            fields.insert((*dice.pick(NUMBER_FIELDS)).to_string(), edge(dice));
+        }
         Value::Object(fields) if action == 1 => {
             fields.insert(odd_text(dice), odd_value(dice));
         }
@@ -201,6 +231,7 @@ fn change(body: &mut Value, dice: &mut Dice) {
         }
         Value::String(text) if action == 0 => text.push_str(&odd_text(dice)),
         Value::Number(n) if action == 0 => *place = json!(n.as_f64().unwrap_or(0.0) + 0.5),
+        Value::Number(_) if action <= 4 => *place = edge(dice),
         _ => *place = odd_value(dice),
     }
 }
@@ -286,12 +317,16 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
             "refresh",
         ];
         for _ in 0..1 + dice.below(3) {
-            let value = match dice.below(3) {
+            let param = *dice.pick(PARAMS);
+            let value = match dice.below(4) {
                 0 => json!(dice.next() as i64).to_string(),
+                // A cursor holds its position as JSON.
+                1 if param == "cursor" => hex::encode(edge(&mut dice).to_string()),
+                1 => edge(&mut dice).to_string(),
                 _ => odd_text(&mut dice).chars().take(500).collect(),
             };
             let mark = if url.contains('?') { '&' } else { '?' };
-            url.push_str(&format!("{mark}{}={}", dice.pick(PARAMS), percent(&value)));
+            url.push_str(&format!("{mark}{param}={}", percent(&value)));
         }
     }
 
