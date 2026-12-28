@@ -402,8 +402,8 @@ export function Blocks({
                   // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
                   <tr key={r} {...STACK_ROLES.row}>
                     {block.head.map((_, c) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
                       <td
+                        // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
                         key={c}
                         {...STACK_ROLES.cell}
                         data-label={c === 0 ? undefined : columns[c]}

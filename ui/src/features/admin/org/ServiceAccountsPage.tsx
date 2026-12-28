@@ -422,7 +422,9 @@ function AccountDetail({
                           {...STACK_ROLES.row}
                         >
                           {name}
-                          <td {...STACK_ROLES.cell} colSpan={3}>{ended}</td>
+                          <td {...STACK_ROLES.cell} colSpan={3}>
+                            {ended}
+                          </td>
                           <td {...STACK_ROLES.cell} />
                         </tr>
                       );
