@@ -106,6 +106,23 @@ import {
 } from "./shared";
 import "./ruleEditor.css";
 
+/** The page in place of the form: the way back stays in the top bar. */
+function RuleFallbackPage({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <Page title={title}>
+      <Breadcrumbs
+        crumbs={[
+          { label: t("alerting.title"), link: { to: "/alerting" } },
+          { label: t("alerting.tab.rules"), link: { to: "/alerting" } },
+          { label: title },
+        ]}
+      />
+      {children}
+    </Page>
+  );
+}
+
 /** "Neue Regel": empty, from a panel, or a copy of another rule. */
 export function NewRulePage() {
   const search = useSearch({ from: "/_app/alerting/rules/new" }) as NewRuleSearch;
@@ -118,9 +135,9 @@ export function NewRulePage() {
   const { t } = useI18n();
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return (
-      <Page title={t("alerting.editor.newTitle")}>
+      <RuleFallbackPage title={t("alerting.editor.newTitle")}>
         <AlertingForbidden />
-      </Page>
+      </RuleFallbackPage>
     );
   }
   // Asked for a copy or a rule from a panel: an empty form would read as if there was nothing in
@@ -129,7 +146,7 @@ export function NewRulePage() {
   const failure = copyFailure ?? panel.failure;
   if (failure !== null || panel.gone) {
     return (
-      <Page title={t("alerting.editor.newTitle")}>
+      <RuleFallbackPage title={t("alerting.editor.newTitle")}>
         {failure === null || isMissing(failure.error) ? (
           <EmptyState
             icon="alert"
@@ -153,7 +170,7 @@ export function NewRulePage() {
             onRetry={failure.retry}
           />
         )}
-      </Page>
+      </RuleFallbackPage>
     );
   }
   if (
@@ -197,9 +214,9 @@ export function EditRulePage() {
   );
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return (
-      <Page title={t("alerting.editor.title")}>
+      <RuleFallbackPage title={t("alerting.editor.title")}>
         <AlertingForbidden />
-      </Page>
+      </RuleFallbackPage>
     );
   }
   if (permissions.loaded && !canWrite) {
@@ -208,7 +225,7 @@ export function EditRulePage() {
   const failure = loadFailure(rule);
   if (failure !== null) {
     return (
-      <Page title={t("alerting.editor.title")}>
+      <RuleFallbackPage title={t("alerting.editor.title")}>
         {isMissing(failure.error) ? (
           <EmptyState icon="alert" title={t("alerting.editor.notFound")}>
             {alertingErrorText(t, failure.error)}
@@ -220,7 +237,7 @@ export function EditRulePage() {
             onRetry={failure.retry}
           />
         )}
-      </Page>
+      </RuleFallbackPage>
     );
   }
   if (rule.data === undefined) {
