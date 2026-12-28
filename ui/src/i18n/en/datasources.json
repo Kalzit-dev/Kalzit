@@ -658,7 +658,7 @@
   "datasources.editor.zabbix.historyType.3": "3 · Numeric (unsigned)",
   "datasources.editor.zabbix.historyType.4": "4 · Text",
   "datasources.editor.zabbix.values": "Values",
-  "datasources.editor.zabbix.valuesHint": "Zabbix keeps raw values for some weeks and hourly averages, minimums and maximums for longer. Automatic reads raw values, and hourly ones for ranges of a day or more whose raw values are gone or too many.",
+  "datasources.editor.zabbix.valuesHint": "Zabbix keeps raw values for some weeks and hourly averages, minimums and maximums for longer. Automatic reads raw values, and hourly ones for ranges of a day or more whose raw values are gone or too many. An alert rule reads raw values unless you choose hourly ones.",
   "datasources.editor.zabbix.values.auto": "Automatic",
   "datasources.editor.zabbix.values.history": "Raw values",
   "datasources.editor.zabbix.values.trends": "Hourly values (trends)",

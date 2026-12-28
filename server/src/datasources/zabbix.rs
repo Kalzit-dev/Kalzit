@@ -153,7 +153,11 @@ impl DataSourcePlugin for Zabbix {
 
     async fn query(&self, conn: &Connection, req: SourceQuery) -> Result<QueryResult, SourceError> {
         let q: ZabbixQuery = req.parse()?;
-        let prepared = prepare(&q, &req)?;
+        let mut prepared = prepare(&q, &req)?;
+        // An alert rule measures averages only when its query says so.
+        if prepared.values == Values::Auto && super::is_alert_rule() {
+            prepared.values = Values::History;
+        }
         let c = client(conn).await?;
         let timeout = req.limits.timeout;
         match tokio::time::timeout(timeout, run(&c, &prepared, &req)).await {
@@ -438,21 +442,27 @@ impl Reader<'_> {
     }
 
     /// The trends of the range as history rows, at most the newest `hours`, and whether older
-    /// ones were left out.
+    /// ones were left out. An hour that is not over has none, also where Zabbix already wrote
+    /// what it has of it.
     async fn trends(
         &mut self,
         ids: &[&str],
         value: TrendValue,
         hours: usize,
+        now: i64,
     ) -> Result<(Vec<Value>, bool), SourceError> {
         let (from, till) = range(self.req);
-        let start = trends::newest_hours(from, till, hours as i64);
-        let mut rows = self.rows("trend.get", trends::params(ids, value, start, till)).await?;
+        let (first, last) = trends::full_hours(from, till, now);
+        let start = first.max(last - (hours.max(1) as i64 - 1) * trends::HOUR);
+        if start > last {
+            return Ok((Vec::new(), false));
+        }
+        let mut rows = self.rows("trend.get", trends::params(ids, value, start, last)).await?;
         for row in rows.iter_mut().filter(|r| r.is_object()) {
             let v = row[value.property()].take();
             row["value"] = v;
         }
-        Ok((rows, start > from))
+        Ok((rows, start > first))
     }
 
     /// The newest value of each item, whatever its age: from the item list, and for items
@@ -548,7 +558,7 @@ async fn read_range(
         let mut rows = Vec::new();
         let mut cut = false;
         if !trended.is_empty() {
-            match r.trends(&trended, p.trend, hours).await {
+            match r.trends(&trended, p.trend, hours, now).await {
                 Ok((list, short)) => {
                     // An item without a trend yet (new, or its first hour) keeps its raw values.
                     if auto {
@@ -597,7 +607,7 @@ async fn read_range(
             TrendValue::Max => ("values.hourly_max", "maximums"),
         };
         // Said on the panel too, also on public pages: it names no source.
-        let message = format!("hourly {what}, not raw values; the running hour follows once it is over");
+        let message = format!("hourly {what}, not raw values, for the full hours of the range");
         let severity = if auto { NoticeSeverity::Warning } else { NoticeSeverity::Info };
         out.notices.push((severity, Detail::new(reason, message)));
         out.notices.push((

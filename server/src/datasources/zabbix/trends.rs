@@ -90,11 +90,13 @@ pub fn available(item: &Item, history: u8) -> bool {
 }
 
 /// Whether the raw values of the range `from` to `till` (Unix seconds) are, by the item's own
-/// setting, no longer kept: all of them, or for a range of a day or more its beginning.
+/// setting, no longer kept: all of them, or for a range of a day or more its beginning. A range
+/// as long as the setting is still kept: it was built a moment ago, by a clock that may differ,
+/// and Zabbix deletes only about once an hour.
 pub fn raw_is_gone(item: &Item, from: i64, till: i64, now: i64) -> bool {
     let Some(kept) = item.history.as_str().and_then(seconds) else { return false };
     let oldest = now - kept;
-    kept == 0 || till < oldest || (from < oldest && long_enough(from, till))
+    kept == 0 || till < oldest || (from < oldest - HOUR && long_enough(from, till))
 }
 
 pub fn long_enough(from: i64, till: i64) -> bool {
@@ -108,10 +110,12 @@ pub fn expected_rows<'a>(items: impl Iterator<Item = &'a Item>, from: i64, till:
     items.filter_map(interval).map(|every| span / every).sum()
 }
 
-/// The start of the range so that at most `hours` hours lie in it, the newest ones. The same
-/// start when they fit.
-pub fn newest_hours(from: i64, till: i64, hours: i64) -> i64 {
-    from.max(till.div_euclid(HOUR) * HOUR - (hours.max(1) - 1) * HOUR)
+/// The first and the last hour, by their starts, that may have a trend in the range: those that
+/// begin in it and are over. The first lies after the last when there is none.
+pub fn full_hours(from: i64, till: i64, now: i64) -> (i64, i64) {
+    let first = (from + HOUR - 1).div_euclid(HOUR) * HOUR;
+    let last = till.div_euclid(HOUR).min(now.div_euclid(HOUR) - 1) * HOUR;
+    (first, last)
 }
 
 /// The `trend.get` parameters: it takes no sorting, so there is no limit either (a limit would
@@ -175,6 +179,10 @@ mod tests {
         let kept = item("0", "60", "31d", "365d");
         assert!(!raw_is_gone(&kept, now - 30 * day, now, now));
         assert!(raw_is_gone(&kept, now - 32 * day, now, now));
+        for later in [0, 1, 60, HOUR] {
+            assert!(!raw_is_gone(&kept, now - 31 * day, now, now + later), "as long as kept, asked {later} s later");
+        }
+        assert!(raw_is_gone(&kept, now - 31 * day, now, now + HOUR + 1));
         assert!(raw_is_gone(&kept, now - 40 * day, now - 40 * day + HOUR, now), "a short range, all of it gone");
         let hour = item("0", "60", "1h", "365d");
         assert!(!raw_is_gone(&hour, now - 6 * HOUR, now, now), "a value per hour says little about six hours");
@@ -183,11 +191,16 @@ mod tests {
     }
 
     #[test]
-    fn the_range_is_cut_to_the_newest_hours_that_fit() {
+    fn only_hours_that_begin_in_the_range_and_are_over_have_a_trend() {
         let till = 100 * HOUR + 1_800;
-        assert_eq!(newest_hours(0, till, 3), 98 * HOUR, "the hours 98, 99 and 100");
-        assert_eq!(newest_hours(99 * HOUR + 5, till, 3), 99 * HOUR + 5, "they fit");
-        assert_eq!(newest_hours(0, till, 0), 100 * HOUR);
+        assert_eq!(full_hours(90 * HOUR, till, till), (90 * HOUR, 99 * HOUR), "the hour 100 is running");
+        assert_eq!(full_hours(90 * HOUR + 5, till, till + HOUR), (91 * HOUR, 100 * HOUR), "it is over by now");
+        let (first, last) = full_hours(100 * HOUR + 5, till, till);
+        assert!(first > last, "none");
+    }
+
+    #[test]
+    fn expected_rows_follow_the_interval() {
         let items = [item("0", "60", "31d", "365d"), item("0", "0", "31d", "365d")];
         assert_eq!(expected_rows(items.iter(), 0, HOUR, 2 * HOUR), 60);
         assert_eq!(expected_rows(items.iter(), 0, HOUR, 600), 10, "nothing is collected ahead of time");
