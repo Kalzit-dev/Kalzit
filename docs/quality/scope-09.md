@@ -99,13 +99,14 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PERF-C1 | same | HTTP sources start without the query cache; equal queries in flight are not joined | high | M | partly | 0.9.0 |
 | PERF-J1 | same | Jira time series still read every issue (step 4) | medium | M | yes | 0.9.0 |
 | PERF-U3 | same | Every variable change reruns every panel | medium | M | no | 0.9.0 |
-| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 |
+| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 (gzip; HTTP/2 only after a measurement) |
 | PERF-Z1 | same | Zabbix asks once per item; long ranges read raw history | medium | M | yes | 0.9.0 |
 | PERF-H2 | same | Prometheus and Loki are not told the query deadline | low | S | yes | 0.9.0 |
 | PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
-| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | 0.9.0 |
-| PERF-U4 | same | Large answers are sent uncompressed and parsed on the UI main thread | low | M | partly | 0.9.0 |
-| FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); needs a performance profile | medium | L | yes | 0.9.0 |
+| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | after 0.9: a few ms per request, but it changes the check of allowed targets |
+| PERF-U4 | same | Large answers are sent uncompressed (open). Parsing them in a worker: measured, not built; copying the result back holds the page as long as parsing or longer in Chromium (20 MB of documents: 122 ms instead of 65 ms) | low | S | yes | 0.9.0 |
+| FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); profiled in performance/graph-drawing-090.md, fixed in part (GD-1 to GD-4); GD-5, very large graphs without a graphics card, moved to a later release (decided 2026-12-28) | medium | L | yes | 0.9.0 |
+| 811-5 | review of #811 | A panel whose refresh was left out loses its data when it is opened alone (View) and on the way back: the card starts with the latest run; the run a panel shows has to live above the card | low | M | yes | 0.9.x |
 | SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.0 |
 
 ## Reliability
@@ -113,31 +114,31 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
 | RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | 0.9.0 |
-| SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 |
-| SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 |
+| SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 (#824) |
+| SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 (#847) |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
 | 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.0 |
-| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows | low | S | no | 0.9.0 |
+| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows; fixed in #805 | low | S | no | 0.9.0 |
 
 ## UI
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| UI-1 | ui/ui-testkit-interactions | Kiosk and TV mode: hidden sidebar and top bar stay in the Tab order | high | S | yes | 0.9.0 |
+| UI-1 | ui/ui-testkit-interactions | Kiosk and TV mode: hidden sidebar and top bar stay in the Tab order | high | S | yes | 0.9.0 (#847) |
 | #680 | GitHub issue | In edit mode the panel menu button also selects the panel and opens "Selected" (today on purpose; needs a UX call) | medium | S | yes | 0.9.0 |
 | UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0 |
 | M-7 | ui/mobile-2026-12 | Phones: the dashboards side panel pushes the first dashboard below the fold | high | M | yes | 0.9.0 |
 | M-12 | same | Phones: the dashboard toolbar takes several rows; the approved "Filter" sheet is missing | high | L | yes | 0.9.0 |
-| KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | 97 cut focus rings over 18 elements | high | M | yes | 0.9.0 |
+| KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | Cut focus rings: 97 when this list was made, 78 entries over 18 elements before the fix | high | M | yes | 0.9.0 (#825) |
 | KL-tap | `e2e/phone-rules.known.json` | 30 phone targets under 44 px | medium | M | yes | 0.9.0 |
 | KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.0 |
 | KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.0 |
 | KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.0 |
-| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads | medium | M | partly | 0.9.0 |
-| SEN-2 | same, UT-10 | Audit log filters and pager move on load | medium | S | partly | 0.9.0 |
-| SEN-3 | same, UI-6 | Usage cards jump in (largest shift) | medium | S | partly | 0.9.0 |
+| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 |
+| SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 |
+| SEN-3 | same, UI-6 | Usage cards jump in (largest shift); fixed in #805 | medium | S | partly | 0.9.0 |
 | SEN-4 | same, UI-14 | Service account grid moves on load | low | S | partly | 0.9.0 |
-| SEN-5 | same, UT-6 | Explore jumps when the start help appears | medium | M | partly | 0.9.0 |
+| SEN-5 | same, UT-6 | Explore jumps when the start help appears; loading fixed in #805; left: the answer to a run takes the place of the start help | medium | M | partly | 0.9.0 |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
 | SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 |
 | M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.0 |
@@ -150,15 +151,15 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | M-11 | same | Phones: the Ask context panel sits under the composer | low | M | no | 0.9.0 |
 | M-14 | same | Phones: a cut dashboard title is nowhere shown in full (its `h1` is hidden) | low | S | partly | 0.9.0 |
 | M-18 | same | Phones: the time picker is a tall popover, not a bottom sheet | low | M | yes | 0.9.0 |
-| UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 |
-| UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 |
-| UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 |
-| UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 |
+| UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 (#824) |
+| UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 (#824) |
+| UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 (#826) |
+| UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 (#826) |
 | UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 |
 | UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 |
 | UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 |
 | UI-12 | same | Phones: graph details cover the canvas | medium | M | no | 0.9.0 |
-| UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 |
+| UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 (#826) |
 | UT-5 | same | Phones: minimap toggle and "important nodes" may overlap | medium | S | no | 0.9.0 |
 | UW-D3 | ultrawide/dashboards | Tables spread a few columns over the whole width | medium | M | yes | 0.9.0 |
 | UW-D4 | same | Panel editor options pane stays 330 px on any screen | low | S | yes | 0.9.0 |
@@ -203,7 +204,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | RG-45 | same | Refusal screens do not link to "Why not?" | low | S | no | 0.9.0 |
 | FR-44 | ui/final-run-089 (SW-3) | Safari shows no PDF in the report preview, only a note above the frame: serve the PDF from an address of its own | medium | M | yes | 0.9.0 |
 | FR-47 | ui/final-run-089 | A failed panel's opened error details lie over the panel's own error text | medium | S | yes | 0.9.0 |
-| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder) | low | S | no | 0.9.0 |
+| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder); fixed in #805 | low | S | no | 0.9.0 |
 | FR-92 | same | A saved exploration that takes over a second to replay still moves the graph when it reopens | low | S | yes | 0.9.0 |
 | FR-97 | same | No German picture of the plugin page's tab row between 768 and 960 px, where it may wrap: add pictures, and a fix if it wraps badly | low | S | no | 0.9.0 |
 | PIC-1 | README pictures, 2026-12-22 | The graph's legend shows two size rules once PageRank sizes the nodes | low | S | yes | 0.9.0 |
@@ -239,7 +240,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.0 |
 | TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
 | TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.0 |
-| G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested | high | L | yes | 0.9.0 |
+| G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested (settled by `server/tests/upgrades.rs` and `server/tests/round_trips.rs`; the upgrade of a large database is open) | high | L | yes | 0.9.0 |
 | G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 |
 | TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.8.9 (#766) |
 | TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.0 |
@@ -348,7 +349,7 @@ self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as 
    data sources.
 5. Faster CI, so the rest is cheap: TP-1 first step, TP-4, TP-5, then TP-2 with TP-3.
 6. Dependency updates, one PR per group, majors alone (#736, #676 first).
-7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, H3, C2; PERF-J1, Z1.
+7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, C2; PERF-J1, Z1.
 8. UI speed: PERF-U1, U2, U3 in one area; PERF-U4; FR-93 with RO-1.
 9. UI bugs area by area: dashboards and panel editor, auth pages, reports, Start and shell, graph.
 10. The other phone rows (KL-tap, KL-tiny) and focus rings (KL-focus).

@@ -620,8 +620,13 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    /* The base ring is pushed out and clipped; the field around it shows the focus instead. */
-    outline-offset: var(--space-16);
+  }
+
+  /* The field around it shows the focus, icon and count included; the input draws no ring. */
+  .trace-search__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   /* The whole trace in a few pixels; the tinted part is what the waterfall shows. */
@@ -770,7 +775,15 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .trace-row:focus-visible {
+  /* The grid scrolls and clips at its edges: the rings of its rows and cells are drawn inside. */
+  :is(
+    .trace-grid__head,
+    .trace-grid__label,
+    .trace-axis,
+    .trace-row,
+    .trace-row__name,
+    .trace-row__lane
+  ):focus-visible {
     outline: var(--focus-outline);
     outline-offset: calc(-1 * var(--focus-ring-width));
   }

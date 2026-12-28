@@ -5,6 +5,7 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -79,6 +80,26 @@ export async function loadAllPieces(): Promise<void> {
     done = PIECES.length;
     await Promise.all(next.map((piece) => piece.load()));
   }
+}
+
+/**
+ * Whether a piece has arrived, or failed to: for a page that shows what stands below the piece
+ * only once its height is known. True from the start for a piece loaded before.
+ */
+export function usePieceSettled<P>(source: PieceSource<P>): boolean {
+  const [settled, setSettled] = useState(source.loaded !== undefined);
+  useEffect(() => {
+    if (settled) return;
+    let live = true;
+    const done = () => {
+      if (live) setSettled(true);
+    };
+    source.load().then(done, done);
+    return () => {
+      live = false;
+    };
+  }, [source, settled]);
+  return settled;
 }
 
 interface BoundaryProps {

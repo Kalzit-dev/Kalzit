@@ -40,8 +40,9 @@ export function send(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  silentMs?: number,
 ): Promise<unknown> {
-  return request(method, path, body, { signal });
+  return request(method, path, body, { signal, silentMs });
 }
 
 export const SETTING_TYPES = ["string", "text", "number", "bool", "select"] as const;
@@ -1039,9 +1040,10 @@ export async function runQuery(
   orgId: string,
   body: QueryRequest,
   signal?: AbortSignal,
+  silentMs?: number,
 ): Promise<QueryResponse> {
   return expectShape(
-    await send("POST", orgPath(orgId, "query"), body, signal),
+    await send("POST", orgPath(orgId, "query"), body, signal, silentMs),
     isQueryResponse,
     "query",
   );

@@ -1,0 +1,11 @@
+postgres c1_connection_test
+postgres c2_wrong_login
+postgres c4_refused_targets
+postgres c6_row_limit
+postgres c16_shapes
+postgres c17_schema
+prometheus c1_connection_test
+prometheus c4_refused_targets
+prometheus c6_row_limit
+prometheus c16_shapes
+prometheus c17_schema

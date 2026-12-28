@@ -496,6 +496,14 @@ on every connect.
   redirect to another origin drops the `Authorization` header and every other credential header
   (the HTTP JSON API key). A 307 or 308 redirect repeats a search with its body; any other
   redirect continues as a GET without body.
+- Data sources over HTTP, except those on the server's own computer (`localhost`, `127.0.0.1`), are
+  asked for gzip (`Accept-Encoding: gzip`) and unpacked while they are
+  read. The response size limit and the server's memory for answers count unpacked bytes, so a
+  small answer that unpacks to a huge one ends at the limit (`http.too_large`); one that takes far
+  more bytes than it unpacks to ends as well (`http.failed`). An answer marked
+  `Content-Encoding: gzip` that is not gzip (it does not begin with the bytes 1f 8b) is read as it
+  is; gzip that ends too early or is followed by something else is an error. Webhooks, updates, the
+  plugin catalog, sign-in, backups and AI providers are not asked for it.
 - The samples directory `<data folder>/samples` is the one place in Kalzit's data folder
   a SQLite source may open, also when `datasources.sqlite_dirs` is empty. It is decided by the
   canonical path: a symlink or junction in it that leads to Kalzit's own database or elsewhere in
@@ -1071,8 +1079,9 @@ such as WAL switches, statistics resets, replication slots, backups, advisory lo
 sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped names and strings
 (`U&"..."`, `U&'...'`) are refused. SQL Server table hints other than `NOLOCK` and
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
-hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their place and line breaks
-stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
+hints (`OPTION (...)`) are refused, and so are SQL Server table names with more than three parts:
+write `database.schema.table`, and add another server as a data source of its own. Comments are not
+sent: spaces take their place and line breaks stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
 the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks.
 Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
 (PostgreSQL, MySQL/MariaDB, SQL Server, Oracle), `E'...'` (PostgreSQL, InfluxDB 3),
@@ -3344,6 +3353,7 @@ at the end of the queue.
 | `sql.legacy_table_hint` | `alias` | the old `t (HINT)` form |
 | `sql.reserved_alias` | `name` | a reserved word of SQL Server used as a name without quotes (write `[name]`) |
 | `sql.not_tsql` | `name` | a clause, operator or value SQL Server does not have in a `SELECT` (such as `LIMIT`) |
+| `sql.table_name_parts` | `name` | a SQL Server table name with more than three parts; write `database.schema.table`, and add another server as a data source of its own |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
 | `sql.unicode_escape` | | PostgreSQL, InfluxDB 3: `U&"..."`, `U&'...'` |

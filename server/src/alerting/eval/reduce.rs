@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use super::{EvalError, Labels};
 use crate::alerting::rule::{self, DocumentFunction, DocumentMode, FrameFunction, GraphMeasure, PathStep, Reduce};
-use crate::shapes::{DocumentSet, FieldType, Frame, QueryResult, Shape};
+use crate::shapes::{DocumentSet, FieldType, Frame, QueryResult, Shape, VALUE_NOTICES};
 
 pub use graph::{EDGE_TYPE_LABEL, MeasureStep, NODE_LABEL, StepsRan};
 
@@ -297,9 +297,11 @@ fn reduce_frame(function: FrameFunction, frame: &Frame, max_instances: usize) ->
     let label_fields: Vec<usize> =
         fields.iter().enumerate().filter(|(_, f)| f.field_type == FieldType::String).map(|(i, _)| i).collect();
     let truncated = frame.meta().filter(|m| m.rows_truncated).map(|m| {
-        // Zabbix has a way out that other sources do not have: hourly values.
-        let zabbix = m.notices.iter().any(|n| n.code == ZABBIX_CUT);
-        let reason = if zabbix { ZABBIX_CUT } else { "rows_truncated" };
+        // Zabbix has a way out that other sources do not have, unless the rule takes it already:
+        // hourly values.
+        let has = |code: &str| m.notices.iter().any(|n| n.code == code);
+        let hourly = VALUE_NOTICES.iter().any(|code| has(code));
+        let reason = if has(ZABBIX_CUT) && !hourly { ZABBIX_CUT } else { "rows_truncated" };
         EvalError::Truncated { limit: None, reason: Some(reason.into()) }
     });
     let mut reduction = Reduction {
@@ -465,7 +467,9 @@ mod tests {
 
     use super::*;
     use crate::alerting::rule::{GraphCount, GraphReduce};
-    use crate::shapes::{Edge, Field, FrameMeta, GraphPath, GraphSet, Node, OrderedJson, Truncated};
+    use crate::shapes::{
+        Edge, Field, FrameMeta, GraphPath, GraphSet, Node, Notice, NoticeSeverity, OrderedJson, Truncated,
+    };
 
     fn field(name: &str, field_type: FieldType, values: Vec<Value>) -> Field {
         Field { name: name.into(), field_type, unit: None, values, labels: None }
@@ -794,6 +798,28 @@ mod tests {
         let big = frame(vec![field("v", FieldType::Number, vec![json!(f64::MAX), json!(f64::MAX)])]);
         assert_eq!(one(reduce(&frame_spec(FrameFunction::Mean), &big, 100)), Reduced::Value(f64::MAX));
         assert_eq!(one(reduce(&frame_spec(FrameFunction::Sum), &big, 100)), Reduced::Value(f64::INFINITY));
+    }
+
+    #[test]
+    fn a_cut_zabbix_answer_offers_hourly_values_only_to_a_rule_that_reads_raw_ones() {
+        let reason = |codes: &[&str]| {
+            let notice = |code: &&str| Notice {
+                severity: NoticeSeverity::Warning,
+                code: code.to_string(),
+                params: None,
+                text: String::new(),
+            };
+            let notices = codes.iter().map(notice).collect();
+            let meta = FrameMeta { rows_truncated: true, notices, ..FrameMeta::default() };
+            let fields = vec![field("v", FieldType::Number, vec![json!(1)])];
+            let cut = QueryResult::Frame { frame: Frame::new(fields).unwrap().with_meta(meta) };
+            match reduce(&frame_spec(FrameFunction::Max), &cut, 100).unwrap().truncated {
+                Some(EvalError::Truncated { reason, .. }) => reason.unwrap(),
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(reason(&["zabbix.newest_rows"]), "zabbix.newest_rows");
+        assert_eq!(reason(&["values.hourly_max", "zabbix.newest_rows"]), "rows_truncated");
     }
 
     #[test]

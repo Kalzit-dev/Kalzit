@@ -4,7 +4,9 @@ import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { Field } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { DateLocale } from "../../../lib/regionalFormat";
+import { Held } from "../../../shell/Held";
 import { type AuditEvent, type AuditFilter, adminKeys, listAudit } from "../api";
 import { AUDIT_AREAS, auditActionLabel, knownAuditActions } from "../catalog";
 import { AuditExportDialog } from "./AuditExport";
@@ -206,25 +208,28 @@ export function AuditLog({
         </ul>
       )}
 
-      <div className="admin-pager">
-        <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
-          {t("admin.audit.newer")}
-        </Button>
-        <Button
-          disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
-          onClick={() => {
-            const next = page.data?.nextCursor;
-            if (next !== null && next !== undefined) {
-              setCursors([...cursors, next]);
-            }
-          }}
-        >
-          {t("admin.audit.older")}
-        </Button>
-        <Button disabled={backwards} onClick={() => setExporting(true)}>
-          {t("admin.audit.export.button")}
-        </Button>
-      </div>
+      {/* Below the entries, so it comes with them. */}
+      <Held until={!awaitsFirstAnswer(page)}>
+        <div className="admin-pager">
+          <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
+            {t("admin.audit.newer")}
+          </Button>
+          <Button
+            disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
+            onClick={() => {
+              const next = page.data?.nextCursor;
+              if (next !== null && next !== undefined) {
+                setCursors([...cursors, next]);
+              }
+            }}
+          >
+            {t("admin.audit.older")}
+          </Button>
+          <Button disabled={backwards} onClick={() => setExporting(true)}>
+            {t("admin.audit.export.button")}
+          </Button>
+        </div>
+      </Held>
       {exporting ? (
         <AuditExportDialog orgId={orgId} filter={filter} onClose={() => setExporting(false)} />
       ) : null}

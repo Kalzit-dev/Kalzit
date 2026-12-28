@@ -27,38 +27,39 @@ mod waiting;
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
 
-struct T {
+/// The app with one organization and its owner; the contract suite (`contract`) uses it too.
+pub(super) struct T {
     app: Router,
     clock: Arc<ManualClock>,
-    state: AppState,
+    pub(super) state: AppState,
     org: String,
     owner: String,
-    dir: tempfile::TempDir,
+    pub(super) dir: tempfile::TempDir,
 }
 
-struct Reply {
-    status: StatusCode,
-    body: Value,
-    text: String,
+pub(super) struct Reply {
+    pub(super) status: StatusCode,
+    pub(super) body: Value,
+    pub(super) text: String,
     /// `X-Kalzit-Cache`, empty when absent.
     cache: String,
 }
 
 impl Reply {
-    fn code(&self) -> &str {
+    pub(super) fn code(&self) -> &str {
         self.body["error"]["code"].as_str().unwrap_or("")
     }
 }
 
 impl T {
     /// Closes the app and deletes its directory (`app::finish_test_app`).
-    async fn finish(self) {
+    pub(super) async fn finish(self) {
         let T { app, state, dir, .. } = self;
         drop(app);
         crate::app::finish_test_app(state, dir).await;
     }
 
-    async fn new() -> T {
+    pub(super) async fn new() -> T {
         let dir = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().join("data");
@@ -96,7 +97,7 @@ impl T {
         self.dir.path().join("erlaubt")
     }
 
-    fn set(&self, key: &str, value: Value) {
+    pub(super) fn set(&self, key: &str, value: Value) {
         self.state.datasources.test_settings.lock().unwrap().insert(key.into(), value);
     }
 
@@ -193,16 +194,16 @@ impl T {
         format!("/api/orgs/{}{rest}", self.org)
     }
 
-    async fn post(&self, rest: &str, body: Value) -> Reply {
+    pub(super) async fn post(&self, rest: &str, body: Value) -> Reply {
         self.send(Method::POST, &self.path(rest), Some(body), Some(&self.owner)).await
     }
 
-    async fn get(&self, rest: &str) -> Reply {
+    pub(super) async fn get(&self, rest: &str) -> Reply {
         self.send(Method::GET, &self.path(rest), None, Some(&self.owner)).await
     }
 
     /// A SQLite file in the allowed directory, filled by `sql`.
-    async fn sqlite_file(&self, name: &str, sql: &str) -> PathBuf {
+    pub(super) async fn sqlite_file(&self, name: &str, sql: &str) -> PathBuf {
         let path = self.allowed_dir().join(name);
         let url = crate::config::sqlite_url(&path);
         let pool = sqlx::SqlitePool::connect(&url).await.unwrap();
@@ -3154,11 +3155,33 @@ async fn http_json_sources_through_the_routes() {
     assert_eq!(r.body["error"]["reason"], "secrets.resend_on_target_change", "{}", r.text);
 }
 
+/// A small compressed answer that unpacks to gigabytes ends at the response size limit, and the
+/// server's memory for answers is whole again.
+#[tokio::test]
+async fn a_gzip_bomb_from_a_source_ends_at_the_size_limit() {
+    let t = T::new().await;
+    let addr = crate::http::gzip_tests::server().await;
+    let settings = json!({ "url": format!("http://{addr}/") });
+    let r = t.post("/datasources", json!({ "name": "Bombe", "kind": "http_json", "settings": settings })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.state.datasources.test_settings.lock().unwrap().insert("datasources.max_response_bytes".into(), json!(2_000_000));
+    let ask = async |path: &str| {
+        t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": { "path": path } }])).await
+    };
+    let r = ask("data").await;
+    assert!(r.body["results"]["A"]["result"]["documents"].is_object(), "{}", r.text);
+    let free = t.state.datasources.inflight_available();
+    let r = ask("bomb").await;
+    assert_eq!(r.body["results"]["A"]["error"]["reason"], "http.too_large", "{}", r.text);
+    assert_eq!(t.state.datasources.inflight_available(), free);
+}
+
 // ---- testing settings before they are saved ----
 
 /// Everything tracing writes while a test runs, for checking that no secret reaches the logs.
 #[derive(Clone, Default)]
-struct LogCapture(Arc<std::sync::Mutex<Vec<u8>>>);
+pub(super) struct LogCapture(pub(super) Arc<std::sync::Mutex<Vec<u8>>>);
 
 impl std::io::Write for LogCapture {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {

@@ -233,12 +233,12 @@ rust_tests() {
 }
 
 # The fast gate's Rust tests: the unit tests of every crate and the integration tests of the
-# core flows (accounts and access, dashboards, Explore, analyses, alerting, sharing, reports,
-# provisioning). The full suite runs all of them. Kept short on purpose: every integration test
-# is a binary of its own that links the whole server.
+# core flows (accounts and access, data sources, dashboards, Explore, analyses, alerting, sharing,
+# reports, provisioning). The full suite runs all of them. Kept short on purpose: every
+# integration test is a binary of its own that links the whole server.
 GATE_RUST_TESTS=(access alerting alerting_delivery alerting_routing analyses api dashboard_features
-  explore_history provisioning reports service_accounts settings_dashboards sharing shell team_spaces
-  two_factor)
+  datasource_purge explore_history network_profiles provisioning reports service_accounts
+  settings_dashboards sharing shell team_spaces two_factor warehouses)
 
 # A bisect (main-watch.sh, run.sh --tests) narrows the server and e2e jobs to the failed tests,
 # one per line in KALZIT_CI_TESTS_FILE as failed_tests names them.
@@ -263,6 +263,8 @@ server() {
   elif [ "$STAGE" = gate ]; then
     local args=(--lib --bins) name
     for name in "${GATE_RUST_TESTS[@]}"; do args+=(--test "$name"); done
+    # A new state of a released version is checked before it merges (changes.sh, `upgrades`).
+    if area_on upgrades; then args+=(--test upgrades); fi
     rust_tests "${args[@]}"
   else
     rust_tests

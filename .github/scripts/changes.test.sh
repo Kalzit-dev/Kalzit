@@ -9,8 +9,8 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 
 flags() {
-  # The devgen, devkit, roadmap and sdk flags have checks of their own (expect_flag), so the columns below stay as they are.
-  grep -v -e '^devgen' -e '^devkit' -e '^roadmap' -e '^sdk' | cut -d= -f2 | tr '\n' ' ' | sed 's/ $//'
+  # The devgen, devkit, roadmap, sdk and upgrades flags have checks of their own (expect_flag), so the columns below stay as they are.
+  grep -v -e '^devgen' -e '^devkit' -e '^roadmap' -e '^sdk' -e '^upgrades' | cut -d= -f2 | tr '\n' ' ' | sed 's/ $//'
 }
 
 # expect_flag <flag> "<true|false>" path...
@@ -113,6 +113,12 @@ expect "false false false false false true false false"   docs/roadmap/progress.
 expect_flag roadmap true   docs/roadmap/progress.json
 expect_flag roadmap true   tools/roadmap/render-progress.mjs
 expect_flag roadmap true   README.md
+expect_flag upgrades true  server/tests/upgrades/states/0.9.0/rows.jsonl
+expect_flag upgrades true  server/tests/upgrades.rs
+expect_flag upgrades true  server/tests/support/old_state.rs
+expect_flag upgrades true  .github/workflows/ci.yml
+expect_flag upgrades true
+expect_flag upgrades false server/src/main.rs server/tests/api.rs ui/src/app.tsx docs/PLAN.md
 expect_flag sdk true       sdk/typescript/src/index.ts
 expect_flag sdk true       sdk/go/kalzit.go
 expect_flag sdk true       server/src/shapes.rs

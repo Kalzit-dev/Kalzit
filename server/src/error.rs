@@ -37,11 +37,12 @@ pub const ERROR_CODES: &[&str] = &[
     "ai_unavailable",
     "ai_provider_error",
     "network_profile_unavailable",
+    "jira_unavailable",
     "busy",
     "internal",
 ];
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
@@ -63,7 +64,7 @@ pub struct ApiError {
     pub retry_after_secs: Option<std::num::NonZeroU32>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Reason {
     pub code: String,
     pub params: std::collections::BTreeMap<String, String>,

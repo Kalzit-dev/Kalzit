@@ -762,7 +762,8 @@ async fn run_query(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
 }
 
 async fn find_panels(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord> {
-    let search = args.get("search").and_then(Value::as_str).map(str::trim).unwrap_or("").to_lowercase();
+    let search = args.get("search").and_then(Value::as_str).unwrap_or("");
+    let search = crate::text::without_nul(search).trim().to_lowercase();
     let pattern = format!("%{}%", search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
     let mut conn = scope.state.db.acquire().await?;
     let index = AccessIndex::load(&mut conn, scope.ctx).await?;

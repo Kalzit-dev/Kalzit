@@ -170,6 +170,8 @@ interface PanelEditorProps {
   stored?: PanelModel | undefined;
   /** The saved dashboard's variables, for the panel route. */
   savedVariables?: readonly VariableModel[];
+  /** The longest an answer may take (`PanelQueryInput.answerWithinMs`). */
+  answerWithinMs?: number | undefined;
   /** The trail up to the dashboard; the editor adds itself as the last crumb. */
   crumbs: readonly Crumb[];
   /** Called with the editor's state as it changes, so leaving by any route keeps the change. */
@@ -317,6 +319,7 @@ export function PanelEditor({
   variables,
   stored,
   savedVariables = NO_VARIABLES,
+  answerWithinMs,
   crumbs,
   onSnapshot,
   onApply,
@@ -487,6 +490,7 @@ export function PanelEditor({
     saved: savedVariables,
     source: unchanged ? "stored" : "draft",
     run: preview.run + refresh,
+    answerWithinMs,
   };
   const results = usePanelResults(previewQuery);
   // Pages loaded after the answer, as on the dashboard: the stored panel continues through the

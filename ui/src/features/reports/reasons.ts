@@ -31,10 +31,18 @@ export function reportErrorText(t: Translate, error: unknown): string {
   return errorMessage(t, error);
 }
 
-/** Why a run failed or a report is suspended: `{ code, message }` as the server stored it. */
-export function codeText(t: Translate, problem: { code: string; message: string }): string {
+/**
+ * Why a run failed, a panel is missing or a report is suspended: `{ code, message }` as the server
+ * stored it. A reason about a variable names it (`params`); runs from before it did keep the
+ * server's text.
+ */
+export function codeText(
+  t: Translate,
+  problem: { code: string; message: string; params?: Record<string, string> },
+): string {
   const key = reasonKey(problem.code);
-  if (key !== undefined) return t(key);
+  const named = problem.params?.name !== undefined || !problem.code.startsWith("variables.");
+  if (key !== undefined && named) return t(key, problem.params ?? {});
   return problem.message === "" ? t("reports.reason.internal") : problem.message;
 }
 

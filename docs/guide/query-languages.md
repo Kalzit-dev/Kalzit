@@ -217,7 +217,9 @@ Orders per day within the selected range.
 
 **Time range and variables:** `$__timeFilter(column)`, `$__timeFrom`, `$__timeTo`, `$__interval`
 and `$__interval_ms`, as for the other SQL sources. Variables are `$name`, lists go into
-`IN ($name)`. Query hints (`OPTION (...)`) and table hints other than `NOLOCK` are refused.
+`IN ($name)`. Query hints (`OPTION (...)`) and table hints other than `NOLOCK` are refused. A
+table name has up to three parts (`database.schema.table`); add another server as a data source of
+its own.
 
 ## ClickHouse
 
