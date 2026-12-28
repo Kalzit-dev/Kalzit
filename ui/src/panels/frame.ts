@@ -296,9 +296,7 @@ function unreadText(value: string, language: Language): string | undefined {
   if (!value.startsWith("(")) return undefined;
   const [, bytes, type] = UNREAD.exec(value) ?? [];
   if (bytes !== undefined) return translate(language, "datasources.cell.binary", { bytes });
-  return type === undefined
-    ? undefined
-    : translate(language, "datasources.cell.unread", { type });
+  return type === undefined ? undefined : translate(language, "datasources.cell.unread", { type });
 }
 
 /**
