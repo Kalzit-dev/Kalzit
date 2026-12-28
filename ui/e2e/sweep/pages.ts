@@ -74,6 +74,14 @@ const RULE_SQL = [
   ") ORDER BY time",
 ].join(" ");
 
+/**
+ * How long the seeded silence lasts: longer than any run (GitHub ends a job after six hours), so
+ * the last test of a run still finds it among the active ones. Less than half a day, because the
+ * visual comparison moves times by whole days (e2e/visual/stage.ts): its pictures show the end at
+ * their fixed moment, as they do for any length up to there.
+ */
+const SILENCE_MS = 10 * 3_600_000;
+
 /** A team, a role, an alert rule with its routing, a saved analysis, a playlist and a report. */
 export async function seedExtras(
   world: Pick<World, "sourceId" | "dashboardId">,
@@ -144,7 +152,7 @@ export async function seedExtras(
       await owner.context.post(org("/alerting/silences"), {
         data: {
           matchers: [{ label: "team", op: "=", value: "lager" }],
-          endsAt: Date.now() + 3_600_000,
+          endsAt: Date.now() + SILENCE_MS,
           comment: "Wartung am Lagerrechner",
         },
       }),
