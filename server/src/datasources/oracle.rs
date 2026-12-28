@@ -117,8 +117,8 @@ fn statement_failed() -> SourceError {
     SourceError::failed(
         "oracle.statement_failed",
         "Oracle refused the statement and closed the session without saying why: often a table or view \
-         that does not exist, a change in a read-only transaction, missing privileges, or a table changed \
-         a moment ago",
+         that does not exist, a change in a read-only transaction, missing privileges, a table changed a \
+         moment ago, or a conversion of a value the type cannot hold",
     )
 }
 
@@ -333,29 +333,6 @@ fn check_columns(columns: &[ColumnInfo]) -> Result<(), SourceError> {
         }
     }
     Ok(())
-}
-
-/// Whether `check_columns` gave this reason.
-fn unread_reason(reason: &str) -> bool {
-    matches!(reason, "oracle.column_unsupported" | "oracle.float_unsupported")
-}
-
-/// The refusal of `check_columns` for a query the driver failed on. It reads the first rows before it
-/// hands over the columns, and a ROWID in them can end in an error of its own that says nothing. So
-/// the columns are asked for without rows, in a session of their own; `None` where they are not why.
-async fn unread_column(
-    conn: &Connection,
-    pool: &Arc<ConnPool<Conn>>,
-    sql: &str,
-    binds: &[OraValue],
-) -> Option<SourceError> {
-    let mut lease = lease(conn, pool).await.ok()?;
-    lease.begin_read_only().await.ok()?;
-    let described = format!("SELECT * FROM (\n{sql}\n) WHERE 1 = 0");
-    let found = lease.rows(&described, binds, 1, |_, _| true, &mut Notes::default()).await;
-    // Not released, so the session ends with the transaction it is in.
-    drop(lease);
-    found.err().filter(|e| unread_reason(e.detail().reason))
 }
 
 /// What a result needs to say about its values.
@@ -656,11 +633,6 @@ impl DataSourcePlugin for Oracle {
                 } else {
                     drop(lease);
                 }
-                let reason = e.detail().reason;
-                let known = unread_reason(reason) || reason == "oracle.error" || super::connect::is_lost(&e);
-                if !known && let Some(refused) = unread_column(conn, &pool, &prepared.sql, &binds).await {
-                    return Err(refused);
-                }
                 return Err(e);
             }
         };
@@ -846,7 +818,7 @@ mod tests {
             let detail = check_columns(&[read.clone(), column(refused, 0, 0)]).unwrap_err().detail();
             let float = conversion.starts_with("CAST");
             assert_eq!(detail.reason == "oracle.float_unsupported", float, "{refused:?}");
-            assert!(unread_reason(detail.reason), "{refused:?}");
+            assert!(["oracle.column_unsupported", "oracle.float_unsupported"].contains(&detail.reason), "{refused:?}");
             assert_eq!(detail.params["conversion"], conversion, "{refused:?}");
         }
         // A BOOLEAN comes as its bytes.

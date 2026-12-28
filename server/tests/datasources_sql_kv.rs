@@ -540,15 +540,16 @@ async fn oracle_refuses_what_it_cannot_read_and_says_how_to_convert_it() {
     }
     // Many rows, which the driver reads before it hands over the columns.
     for columns in ["ROWID AS wert, 'da' AS rest", "LEVEL AS n, ROWID AS wert, 'Text ' || LEVEL AS rest", "ROWID"] {
-        let sql = format!("SELECT {columns} FROM dual CONNECT BY LEVEL <= 200");
+        let sql = format!("SELECT {columns} FROM dual CONNECT BY LEVEL <= 2000");
         let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
         assert_eq!(r["error"]["reason"], "oracle.column_unsupported", "{columns}: {r}");
         assert_eq!(r["error"]["params"]["type"], "ROWID", "{columns}: {r}");
     }
-    // A NUMBER does not hold these; as text they are read.
+    // A NUMBER does not hold these: a statement error (see above), and as text they are read.
     for value in ["BINARY_DOUBLE_INFINITY", "BINARY_DOUBLE_NAN", "1e300d"] {
         let r = ask(&format!("CAST({value} AS NUMBER)")).await;
-        assert_eq!(r["error"]["reason"], "oracle.error", "{value}: {r}");
+        let reason = r["error"]["reason"].as_str().unwrap_or("");
+        assert!(["oracle.error", "oracle.statement_failed"].contains(&reason), "{value}: {r}");
         let r = ask(&format!("TO_CHAR({value})")).await;
         assert!(field(&r, "WERT")[0].as_str().is_some_and(|text| !text.is_empty()), "{value}: {r}");
     }

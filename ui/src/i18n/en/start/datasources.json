@@ -692,7 +692,7 @@
   "datasources.reason.oracle.error": "Oracle answered with an error ({code}): {detail}",
   "datasources.reason.oracle.listener_refused": "The Oracle listener refused the connection. Check the service name: {detail}",
   "datasources.reason.oracle.redirect_refused": "The Oracle listener redirected the connection to another address, which Kalzit does not follow. Enter the address of the database server itself.",
-  "datasources.reason.oracle.statement_failed": "Oracle refused the query and closed the session without saying why. Often a table or view does not exist, or the login may not read it. If the table was created or changed just now, try again in a moment.",
+  "datasources.reason.oracle.statement_failed": "Oracle refused the query and closed the session without saying why. Often a table or view does not exist, or the login may not read it, or a value does not fit the type the query converts it to. If the table was created or changed just now, try again in a moment.",
   "datasources.reason.oracle.encryption_required": "The server requires Oracle native network encryption. Turn on TLS for this source and on the server instead.",
   "datasources.reason.oracle.lob_skipped": "Large CLOB and BLOB values are not shown; read a part of them in the query, such as TO_CHAR(SUBSTR(col, 1, 4000)).",
   "datasources.reason.oracle.column_unsupported": "{column} has the type {type}, which Kalzit cannot read. Convert the column in the query: {conversion}.",
