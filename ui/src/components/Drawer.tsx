@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
 import { useBackGuard } from "../lib/useBackGuard";
 import { focusables } from "./focus";
-import { focusOrigin, returnFocus } from "./focusReturn";
+import { focusOrigin, keepFocusInside, returnFocus } from "./focusReturn";
 import { IconButton } from "./IconButton";
 import "./drawer.css";
 
@@ -60,7 +60,11 @@ export function Drawer({
         drawer;
       target.focus();
     }
-    return () => returnFocus(origin);
+    const release = drawer === null ? undefined : keepFocusInside(drawer);
+    return () => {
+      release?.();
+      returnFocus(origin);
+    };
   }, [open]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

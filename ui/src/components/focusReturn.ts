@@ -144,3 +144,37 @@ export function returnFocus(origin: FocusOrigin): void {
     settle(origin, lost() ? landNearby(origin) : element);
   });
 }
+
+/**
+ * Keeps the focus in an open dialog or drawer whose content changes: the control that had it is
+ * gone (a step done, its answer shown instead) or unavailable, so the box itself takes it, and
+ * Tab goes on inside. Gives back how to stop.
+ */
+export function keepFocusInside(box: HTMLElement): () => void {
+  const inside = (element: Element | null): element is HTMLElement =>
+    element instanceof HTMLElement && element !== box && box.contains(element);
+  let last = inside(document.activeElement) ? document.activeElement : null;
+  const onFocus = (event: FocusEvent) => {
+    last = event.target instanceof HTMLElement && event.target !== box ? event.target : null;
+  };
+  const observer = new MutationObserver(() => {
+    if (last === null || (box.contains(last) && !last.matches(":disabled"))) {
+      return;
+    }
+    // An unavailable control holds the focus until the browser draws again, then loses it.
+    if (lost() || document.activeElement === last) {
+      box.focus({ preventScroll: true });
+    }
+  });
+  box.addEventListener("focusin", onFocus);
+  observer.observe(box, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["disabled"],
+  });
+  return () => {
+    observer.disconnect();
+    box.removeEventListener("focusin", onFocus);
+  };
+}
