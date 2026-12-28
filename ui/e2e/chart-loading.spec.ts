@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { Api, unique } from "./support/api";
 import { DENSE_ROWS } from "./support/fixture-db";
@@ -10,6 +11,20 @@ import { expect, signInOwner, test } from "./support/test";
  */
 
 const CHART_CODE = /\/assets\/UplotTimeSeriesChart-[^/]+\.js$/;
+const PANEL_QUERY = /\/panels\/[^/]+\/query$/;
+
+/** Holds every request to `url` until the returned function is called. */
+async function hold(page: Page, url: RegExp): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route(url, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
 
 /** A dashboard with one panel: 100,000 rows of two series, or a text without a chart. */
 async function dashboard(sourceId: string, type: "timeseries" | "text"): Promise<string> {
@@ -52,15 +67,8 @@ test("a large chart waits for its code in its final place, and never draws as SV
 }) => {
   const id = await dashboard(world.sourceId, "timeseries");
   await signInOwner(page);
-  let release = () => {};
-  const held = new Promise<void>((done) => {
-    release = done;
-  });
-  await page.route(CHART_CODE, async (route) => {
-    await held;
-    await route.continue();
-  });
-  const answered = page.waitForResponse(/\/panels\/[^/]+\/query$/);
+  const release = await hold(page, CHART_CODE);
+  const answered = page.waitForResponse(PANEL_QUERY);
   await page.goto(`/dashboards/${id}`);
   const answer = (await (await answered).json()) as {
     results: { A: { result: { frame: { fields: { values: unknown[] }[] } } } };
@@ -91,6 +99,58 @@ test("a large chart waits for its code in its final place, and never draws as SV
   expect(await page.evaluate(() => (window as unknown as { svgSeen: boolean }).svgSeen)).toBe(
     false,
   );
+});
+
+test("the chart's code loads while the panel's query still runs", async ({ page, world }) => {
+  const id = await dashboard(world.sourceId, "timeseries");
+  await signInOwner(page);
+  const answer = await hold(page, PANEL_QUERY);
+  const asked = page.waitForRequest(CHART_CODE, { timeout: 15_000 });
+  await page.goto(`/dashboards/${id}`);
+  // The query is not answered before the code was asked for.
+  await asked;
+  await expect(page.locator(".ts__plot")).toHaveCount(0);
+  answer();
+  await expect(page.locator(".ts__uplot canvas")).toBeVisible();
+});
+
+test("the image of a large chart that still loads shows the chart", async ({ page, world }) => {
+  const id = await dashboard(world.sourceId, "timeseries");
+  await signInOwner(page);
+  const release = await hold(page, CHART_CODE);
+  await page.goto(`/dashboards/${id}`);
+  await expect(page.locator('.ts__plot[aria-busy="true"]')).toBeVisible();
+  const card = page.getByRole("article", { name: "Dense", exact: true });
+  const menu = card.getByRole("button", {
+    name: t("dashboards.panel.menuNamed", { title: "Dense" }),
+  });
+  await menu.focus();
+  await menu.press("Enter");
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("menuitem", { name: t("dashboards.panel.imageNamed", { title: "Dense" }) })
+    .click();
+  release();
+  const png = await readFile(await (await download).path());
+  // Pixels in the middle of the picture, inside the plot, that are not the panel's own colour.
+  const drawn = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const { width, height } = bitmap;
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+    context.drawImage(bitmap, 0, 0);
+    const pixels = new Uint32Array(context.getImageData(0, 0, width, height).data.buffer);
+    const own = pixels[0];
+    let count = 0;
+    for (let y = Math.floor(height * 0.3); y < height * 0.6; y++) {
+      for (let x = Math.floor(width * 0.2); x < width * 0.8; x++) {
+        if (pixels[y * width + x] !== own) count++;
+      }
+    }
+    return count;
+  }, png.toString("base64"));
+  expect(drawn).toBeGreaterThan(1_000);
 });
 
 test("a large chart whose code is missing draws as SVG, and the next result tries again", async ({

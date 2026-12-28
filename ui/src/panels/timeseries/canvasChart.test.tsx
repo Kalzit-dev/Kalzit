@@ -114,4 +114,15 @@ describe("the canvas chart while its code loads", () => {
     await act(async () => attempts[0]?.arrive());
     expect(screen.getByText("Canvas chart")).toBeTruthy();
   });
+
+  it("does not wait longer because new results keep coming", () => {
+    const { load } = pendingLoad();
+    const Chart = canvasChart(load);
+    const view = render(<Chart {...props(LARGE)} />);
+    act(() => void vi.advanceTimersByTime(STAND_IN_AFTER_MS - 1));
+    view.rerender(<Chart {...props(line(STAND_IN_VALUES + 2))} />);
+    expect(standIn()).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(standIn()).not.toBeNull();
+  });
 });

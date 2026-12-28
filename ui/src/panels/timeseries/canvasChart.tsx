@@ -85,13 +85,20 @@ export function canvasChart(load: () => Promise<Chart>): CanvasChart {
     const [Canvas, setCanvas] = useState<Chart | null>(() => loaded);
     const [late, setLate] = useState(false);
     const waiting = Canvas === null;
+    // On its own, so results that come faster than this do not start the wait again.
+    useEffect(() => {
+      if (!waiting) {
+        return;
+      }
+      const timer = setTimeout(() => setLate(true), STAND_IN_AFTER_MS);
+      return () => clearTimeout(timer);
+    }, [waiting]);
     // biome-ignore lint/correctness/useExhaustiveDependencies: a new result asks again after a failed load
     useEffect(() => {
       if (!waiting) {
         return;
       }
       let mounted = true;
-      const timer = setTimeout(() => setLate(true), STAND_IN_AFTER_MS);
       once().then(
         (chart) => {
           if (mounted) setCanvas(() => chart);
@@ -102,7 +109,6 @@ export function canvasChart(load: () => Promise<Chart>): CanvasChart {
       );
       return () => {
         mounted = false;
-        clearTimeout(timer);
       };
     }, [waiting, series]);
     if (Canvas !== null) {
