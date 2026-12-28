@@ -189,6 +189,36 @@ export function returnWhenRemoved(button: HTMLElement | null): (() => void) | un
   };
 }
 
+/**
+ * As `returnWhenRemoved`, for a button with a better place to go on than the heading around it:
+ * `next` finds it once the button is gone. Without one, the heading it is.
+ */
+export function returnWhenRemovedTo(
+  next: () => HTMLElement | null,
+): (button: HTMLElement | null) => (() => void) | undefined {
+  return (button) => {
+    if (button === null) {
+      return undefined;
+    }
+    return () => {
+      if (document.activeElement !== button) {
+        return;
+      }
+      const origin = originAt(button);
+      // After the change is on the page: what replaces the button is there only then.
+      queueMicrotask(() => {
+        if (button.isConnected || !lost()) {
+          return;
+        }
+        const place = next();
+        if (place === null || !land(place)) {
+          returnFocus(origin, { preventScroll: true });
+        }
+      });
+    };
+  };
+}
+
 /** Whether the browser lets `element` keep the focus: enabled, shown and not in an inert part. */
 function canHoldFocus(element: HTMLElement): boolean {
   return (

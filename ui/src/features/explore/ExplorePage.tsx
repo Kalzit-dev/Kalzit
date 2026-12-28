@@ -1842,6 +1842,7 @@ function Explore({
             )
           ) : (
             <section
+              id={`${tabsId}-view`}
               className="explore__result"
               aria-label={t("explore.result")}
               aria-busy={result.isFetching}
@@ -2213,16 +2214,16 @@ function Explore({
             </section>
           )}
           {/* Below the result they come with: above it they would push it down as it is read. */}
-          <Tip tip={firstResultTip} id={`${tabsId}-tip`}>
+          <Tip tip={firstResultTip} id={`${tabsId}-tip`} after={`${tabsId}-view`}>
             <KeysInText
               text={t(guide.guide?.tip ?? "help.source.plugin.tip", { keys: KEYS_SLOT })}
               id="explore.helpPanel"
             />
           </Tip>
-          <Tip tip={runShortcutTip} id={`${tabsId}-tip`} keyboardOnly>
+          <Tip tip={runShortcutTip} id={`${tabsId}-tip`} after={`${tabsId}-view`} keyboardOnly>
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
-          <Tip tip={stepsTip} id={`${tabsId}-tip`}>
+          <Tip tip={stepsTip} id={`${tabsId}-tip`} after={`${tabsId}-view`}>
             {t("explore.tip.steps")}
           </Tip>
         </div>

@@ -313,6 +313,8 @@ describe("Explore's tips", () => {
     );
     await user.click(within(tip).getByRole("button", { name: "Turn off tips" }));
     expect(screen.queryByRole("note", { name: "Tip" })).toBeNull();
+    // The button went with it: the keyboard goes on at the result.
+    await waitFor(() => expect(document.activeElement).toBe(result));
     await waitFor(() => expect(server.state.preferences.showTips).toBe(false));
   });
 

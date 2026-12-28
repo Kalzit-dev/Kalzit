@@ -279,7 +279,8 @@ function PreviewBody({
         )}
         <aside className="report-preview-page__side" aria-label={t("reports.previewPage.files")}>
           <Card title={t("reports.previewPage.files")} titleAs="h2" padded>
-            {preview.isError ? (
+            {/* After a failed "Neu rendern" the last file stays, as it does in the frame. */}
+            {preview.isError && file === undefined ? (
               <p className="report-preview-page__muted">–</p>
             ) : (
               // Laid out from the start, the name and the size empty: what stands below, the test

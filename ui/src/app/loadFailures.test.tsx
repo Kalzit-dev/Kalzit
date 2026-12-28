@@ -7,6 +7,7 @@ import { addDashboard } from "../features/dashboards/test/fakeDashboards";
 import { PG_ID } from "../features/datasources/test/fakeDatasources";
 import { FAKE_REPORTS_ON, fakeReport } from "../features/reports/test/fakeReports";
 import { SAMPLE_APP } from "../features/settings/test/fake075";
+import { SIDEBAR_STORAGE_KEY } from "../shell/sidebarState";
 import { failWhile } from "../test/failWhile";
 import { type FakeServer, installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
@@ -216,6 +217,22 @@ describe("parts of a page whose load failed", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pinned" })),
     );
+  });
+
+  it("the pins of the collapsed sidebar take the keyboard once another try brings them", async () => {
+    const server = setup();
+    server.areas.shell.pins.push({ dashboardId: "d-stock", at: 1 });
+    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "true");
+    const outage = failWhile(/\/pins$/);
+    const { user } = renderApp("/dashboards");
+    const nav = await screen.findByRole("navigation", { name: "Main navigation" });
+    const again = await within(nav).findByRole("button", {
+      name: /The pins could not be loaded\./,
+    });
+    outage.mend();
+    await user.click(again);
+    const pin = await within(nav).findByRole("link", { name: "Stock" });
+    await waitFor(() => expect(document.activeElement).toBe(pin));
   });
 
   it("the hints on Start do not say that nothing needs a look", async () => {

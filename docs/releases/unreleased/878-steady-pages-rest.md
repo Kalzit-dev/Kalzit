@@ -14,4 +14,6 @@
 - An alert rule's overview no longer speaks of a deleted data source while the sources are still
   loading, cannot be loaded, or are closed to the reader.
 - After "Try again" at a part of a page that could not be loaded, the keyboard goes on at that part
-  instead of at the top of the page.
+  instead of at the top of the page. In the collapsed sidebar it goes on at the first pinned
+  dashboard, and after closing a tip in Explore at the result.
+- When drawing a report's preview again fails, the last file can still be opened and downloaded.

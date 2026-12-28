@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { Button } from "../../components/Button";
+import { returnWhenRemovedTo } from "../../components/focusReturn";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import type { TipState } from "../tips";
@@ -13,6 +14,7 @@ import "../help.css";
 export function Tip({
   tip,
   id,
+  after,
   words,
   keyboardOnly = false,
   children,
@@ -20,6 +22,8 @@ export function Tip({
   tip: TipState;
   /** For a `TipJump` to it. */
   id?: string;
+  /** The `id` of the work it belongs to, which takes the focus when the tip closes. */
+  after?: string;
   words?: { dismiss: string; turnOff: string };
   /** A tip about keys only: left out on a touch screen without a keyboard pointer (D10). */
   keyboardOnly?: boolean;
@@ -28,6 +32,10 @@ export function Tip({
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const { visible } = tip;
+  // Its buttons leave with it: the keyboard goes on at the work, not at the top of the page.
+  const leave = returnWhenRemovedTo(() =>
+    after === undefined ? null : document.getElementById(after),
+  );
   const seen = useEffectEvent(() => tip.seen());
   // One below the fold is not used up before the person scrolled to it.
   useEffect(() => {
@@ -72,15 +80,16 @@ export function Tip({
       <div className="help-tip__actions">
         {/* Worded, "Verstanden" comes first (board Graph084, frame 25). */}
         {words === undefined ? null : (
-          <Button variant="ghost" size="small" onClick={tip.dismiss}>
+          <Button ref={leave} variant="ghost" size="small" onClick={tip.dismiss}>
             {words.dismiss}
           </Button>
         )}
-        <Button variant="ghost" size="small" onClick={tip.turnOff}>
+        <Button ref={leave} variant="ghost" size="small" onClick={tip.turnOff}>
           {words?.turnOff ?? t("help.tip.turnOff")}
         </Button>
         {words !== undefined ? null : (
           <Button
+            ref={leave}
             variant="ghost"
             size="small"
             className="help-tip__close"

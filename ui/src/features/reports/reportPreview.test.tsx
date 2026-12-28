@@ -218,6 +218,19 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
   });
 
+  it("keeps the last file when drawing it again fails", async () => {
+    const { server, user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    expect(await screen.findByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    server.areas.reports.status = { ...FAKE_REPORTS_ON, enabled: false };
+    await user.click(screen.getByRole("button", { name: t("reports.previewPage.redraw") }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("reports.preview.download") })).toBeTruthy();
+  });
+
   it("says so above the frame where the browser has no PDF viewer", async () => {
     Object.defineProperty(navigator, "pdfViewerEnabled", { value: false, configurable: true });
     try {
