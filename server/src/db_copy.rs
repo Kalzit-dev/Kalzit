@@ -217,6 +217,7 @@ pub async fn copy(config: &Config, target_url: &str) -> Result<Summary> {
     // A running server holds this lock; holding it keeps a server from starting during the copy.
     let _lock = crate::db::InstanceLock::acquire(&source_url, &config.paths.data_dir)
         .context("stop the Kalzit server before copying its database")?;
+    crate::db::settle_restore(&file)?;
     let data_dir = config.paths.data_dir.clone();
     copy_file(&file, target_url, move || Keyring::load(&data_dir)).await
 }
