@@ -1416,8 +1416,10 @@ lines; `direction` is `backward` (newest first, default) or `forward`.
 
 - Log queries answer `documents`, one per line, newest first (oldest first going forward):
   `{"time": {"$type": "date", "value": "<ms>"}, "timestampNs": "<ns>", "line": "...", "labels":
-  {...}}`, with `metadata` where Loki has structured metadata for the line. When Loki answered
-  exactly `limit` lines, `truncated` is set with `documents.limit`: there may be more in the range.
+  {...}}`, with `metadata` where Loki has structured metadata for the line. When the
+  range holds more than `limit` lines, `truncated` is set with `documents.limit`; Kalzit asks Loki for
+  one line more to tell. At 5,000 lines, or when Loki itself allows no more than `limit`
+  (`max_entries_limit_per_query`), it cannot ask for more, and exactly `limit` lines set it too.
 - Metric queries (`rate(...)`, `count_over_time(...)`) answer a frame as Prometheus does.
 
 Macros and variables as for Prometheus (`$__interval`, `$__rate_interval`, `$__range`, ...);
