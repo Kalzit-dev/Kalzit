@@ -316,9 +316,9 @@ export function HistoryView({
         </div>
       )}
       {/* The next entries did not come: said where "Load more" was pressed, which asks again. */}
-      {history.isFetchNextPageError ? (
-        <FormAlert>{alertingErrorText(t, history.error)}</FormAlert>
-      ) : null}
+      <FormAlert>
+        {history.isFetchNextPageError ? alertingErrorText(t, history.error) : null}
+      </FormAlert>
       {history.hasNextPage ? (
         <Button
           aria-disabled={history.isFetchingNextPage || undefined}

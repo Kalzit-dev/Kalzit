@@ -31,6 +31,7 @@ import { fill } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
@@ -93,7 +94,8 @@ function useRule(orgId: string, ruleId: string) {
     ...ruleQuery(orgId, ruleId),
     enabled: orgId !== "",
     staleTime: 10_000,
-    refetchInterval: REFRESH_MS,
+    // A rule that is gone or closed to the person is not asked for again on its own.
+    refetchInterval: (query) => (isMissing(query.state.error) ? false : REFRESH_MS),
   });
 }
 
@@ -152,8 +154,11 @@ function RulePageShell({ children }: { children: (rule: Rule) => ReactNode }) {
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return <RuleFallback state="forbidden" />;
   }
-  // Only without a rule: a refresh that fails later leaves the page as it is.
-  const failure = loadFailure(rule);
+  // A refresh that fails leaves the page as it is, unless it says that the rule is gone or closed
+  // to the person by now: then its last states would stay on screen for good.
+  const failure = isMissing(rule.error)
+    ? { error: rule.error, retry: () => void rule.refetch() }
+    : loadFailure(rule);
   if (failure !== null) return <RuleFallback state="error" failure={failure} />;
   if (rule.data === undefined) return <RuleFallback state="loading" />;
   return <RuleFrame rule={rule.data}>{children(rule.data)}</RuleFrame>;
@@ -643,6 +648,8 @@ function Recent({
   const time = useAlertTime();
   const pointName = new Map(points.map((point) => [point.id, point.name]));
   const recent = activity.data === undefined ? [] : recentActivity(activity.data.entries);
+  // Only without a list: a refresh that fails later keeps the one on screen.
+  const failure = loadFailure(activity);
   return (
     <Card
       title={t("alerting.overview.recent")}
@@ -657,14 +664,14 @@ function Recent({
         </Link>
       }
     >
-      {activity.isPending ? (
+      {failure !== null ? (
+        <div className="rule-overview__pad">
+          <LoadFailedNotice text={t("alerting.overview.recentFailed")} failure={failure} />
+        </div>
+      ) : activity.data === undefined ? (
         <div className="rule-overview__pad">
           <Skeleton lines={3} />
         </div>
-      ) : activity.isError ? (
-        <p className="rule-overview__pad rule-overview__muted">
-          {`${t("alerting.overview.recentFailed")} ${alertingErrorText(t, activity.error)}`}
-        </p>
       ) : recent.length === 0 ? (
         <p className="rule-overview__pad rule-overview__muted">
           {t("alerting.overview.recentNone", { hours: OVERVIEW_HOURS })}
