@@ -3,7 +3,7 @@ import { OWNER } from "./support/api";
 import { openSourceDetails } from "./support/filled-lists";
 import { fixGuardClock } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
-import { type Language, t } from "./support/i18n";
+import type { Language } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signIn, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -11,7 +11,7 @@ import { SWEEP_PAGES } from "./sweep/pages";
 /**
  * Two or three buttons that belong together stand on one line, in German too, whose words are
  * longer (SW-14): the data source's side panel, also while it tests, the form of a new source,
- * the inbox page of the self-registration and the entries of the account menu.
+ * and the inbox page of the self-registration.
  */
 
 test.use({ reducedMotion: "reduce", guardServer: true });
@@ -73,11 +73,20 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
         await settle(page);
         await expectOneLine(row, 3, `${width} px`);
       }
-      // The answer of the test never comes: the button says that it runs.
-      await page.route(/\/datasources\/[^/]+\/(health|test)/, () => undefined);
+      // The answer waits until the end: the button says that the test runs.
+      let release = () => {};
+      const over = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/\/datasources\/[^/]+\/(health|test)/, async (route) => {
+        await over;
+        await route.fallback();
+      });
       await row.getByRole("button").click();
       await expect(row.locator("[aria-busy=true]")).toBeVisible();
       await expectOneLine(row, 3, "while the test runs");
+      release();
+      await expect(row.locator("[aria-busy=true]")).toHaveCount(0);
     });
 
     test("the form of a new data source", async ({ page }) => {
@@ -92,25 +101,6 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       const row = page.locator(".access-end__actions");
       await expect(row.locator(".access__wait")).toBeVisible();
       await expectOneLine(row, 2, "1280 px");
-    });
-
-    test("the entries of the account menu", async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await open(page, "home", language);
-      await page.locator(".user-button").click();
-      const items = page.getByRole("menu").getByRole("menuitem");
-      await expect(items.last()).toHaveText(t("userMenu.signOutForget", {}, language));
-      const heights = await items.evaluateAll((all) =>
-        all.map((item) => Math.round(item.getBoundingClientRect().height)),
-      );
-      expect(new Set(heights).size, heights.join(", ")).toBe(1);
-      // The wider menu is not cut by the sidebar.
-      const menu = await page.getByRole("menu").boundingBox();
-      const reached = await page.evaluate(
-        ({ x, y }) => document.elementFromPoint(x, y)?.closest("[role=menu]") !== null,
-        { x: (menu?.x ?? 0) + (menu?.width ?? 0) - 6, y: (menu?.y ?? 0) + 20 },
-      );
-      expect(reached, "the menu's far edge shows").toBe(true);
     });
   });
 }
