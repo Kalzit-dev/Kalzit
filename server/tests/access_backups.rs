@@ -936,10 +936,12 @@ async fn the_program_restores_a_plain_database_file() {
 
 /// `KALZIT_DATABASE_URL=sqlite:kalzit.db` names a file in the folder Kalzit runs in: its first
 /// start after an update runs and ends the update.
-#[test]
-fn an_update_ends_with_a_relative_database_path() {
+#[tokio::test]
+async fn an_update_ends_with_a_relative_database_path() {
     use kalzit::updates::install::{self, Layout, PlanKind, Switch};
     let dir = common::private_tempdir();
+    let database = kalzit::config::sqlite_url(&dir.path().join("kalzit.db"));
+    kalzit::db::connect(&database, 1).await.unwrap().close().await;
     let layout = Layout::new(dir.path());
     let exe = dir.path().join("not-started");
     std::fs::write(&exe, "the version before").unwrap();
@@ -975,7 +977,7 @@ fn an_update_ends_with_a_relative_database_path() {
     let started = std::time::Instant::now();
     let mut ended = None;
     while layout.plan_file().exists() && ended.is_none() && started.elapsed().as_secs() < 100 {
-        std::thread::sleep(std::time::Duration::from_millis(200));
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
         ended = server.try_wait().unwrap();
     }
     let finished = !layout.plan_file().exists();
@@ -983,7 +985,6 @@ fn an_update_ends_with_a_relative_database_path() {
     server.wait().unwrap();
     let log = std::fs::read_to_string(dir.path().join("out.log")).unwrap();
     assert!(finished && ended.is_none(), "the update did not end ({ended:?}):\n{log}");
-    assert!(dir.path().join("kalzit.db").exists(), "{log}");
     common::remove_dir(dir);
 }
 

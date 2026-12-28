@@ -451,9 +451,14 @@ mod tests {
 
         // A file that ends too early, one with a damaged page, and one a newer Kalzit wrote.
         let bytes = std::fs::read(&backup).unwrap();
+        // A table no other check reads.
+        let root = "SELECT rootpage, (SELECT page_size FROM pragma_page_size) FROM sqlite_master WHERE name = 'users'";
+        let mut db = SqliteConnectOptions::new().filename(&backup).read_only(true).connect().await.unwrap();
+        let (page, page_size): (i64, i64) = sqlx::query_as(root).fetch_one(&mut db).await.unwrap();
+        db.close().await.unwrap();
         let mut damaged = bytes.clone();
-        let last_page = damaged.len() - 4096;
-        damaged[last_page..].fill(0xff);
+        let (page, page_size) = (page as usize, page_size as usize);
+        damaged[(page - 1) * page_size..page * page_size].fill(0xff);
         for bytes in [&bytes[..bytes.len() / 2], &damaged[..]] {
             let broken = dir.path().join("broken.db");
             std::fs::write(&broken, bytes).unwrap();
@@ -493,7 +498,7 @@ mod tests {
 
         let done = restore(&config, &backup, 1).await.unwrap();
         assert!(done.database && done.folders.is_empty());
-        assert_eq!(done.kept_database, [kept.clone()]);
+        assert_eq!(done.kept_database, std::slice::from_ref(&kept));
         assert!(done.to_string().contains(&format!("kept the replaced database as {}", kept.display())), "{done}");
         assert_eq!(std::fs::read(&kept).unwrap(), later);
         let db = crate::db::connect(&url, 1).await.unwrap();
