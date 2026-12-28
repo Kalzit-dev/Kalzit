@@ -30,6 +30,8 @@
   "playlists.down": "„{name}“ nach unten",
   "playlists.remove": "„{name}“ entfernen",
   "playlists.addDashboard": "Dashboard zum Hinzufügen suchen",
+  "playlists.dashboardsFailed": "Die Dashboards ließen sich nicht laden.",
+  "playlists.titleFailed": "Eintrag {n}: Titel nicht geladen",
   "playlists.add": "Hinzufügen",
   "playlists.addNamed": "„{name}“ hinzufügen",
   "playlists.addTag": "Schlagwort",

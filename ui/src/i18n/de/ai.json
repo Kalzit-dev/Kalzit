@@ -380,6 +380,7 @@
   "ai.chat.contextSearch": "Dashboard suchen",
   "ai.chat.contextList": "Dashboards",
   "ai.chat.contextNone": "Kein Dashboard passt.",
+  "ai.chat.contextFailed": "Die Dashboards ließen sich nicht laden.",
   "ai.chat.usedData": "Verwendete Daten und Abfrage",
   "ai.chat.read.table": "Tabelle {name}",
   "ai.chat.read.collection": "Collection „{name}“",

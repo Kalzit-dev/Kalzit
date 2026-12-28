@@ -5,7 +5,6 @@ import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
-import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Skeleton } from "../../components/Skeleton";
 import {
@@ -19,11 +18,13 @@ import {
 } from "../../components/Table";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
+import { loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../styles/breakpoints";
 import { fetchRuns, REPORTS_KEY, type Report, type ReportRun, reportQuery, runPanels } from "./api";
 import { runSeconds } from "./model";
 import { PanelOutcomes } from "./ReportPreviewPage";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { codeText, reportErrorText } from "./reasons";
 import { ReportPageFrame, useKeptDraftGuard } from "./reportPage";
 import { StateLabel, useReports, useReportTime } from "./shared";
@@ -95,17 +96,12 @@ export function ReportRunList({ reportId }: { reportId: string }) {
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
   const leave = useKeptDraftGuard(reportId);
-  if (report.isPending) {
-    return <Skeleton lines={4} />;
+  const failure = loadFailure(report);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
   }
-  if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+  if (report.data === undefined) {
+    return <Skeleton lines={4} />;
   }
   return (
     <ReportPageFrame stored={report.data}>

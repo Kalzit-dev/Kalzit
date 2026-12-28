@@ -7,9 +7,11 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
+import { Held } from "../../shell/Held";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
 import { AccountSections, ProfileCard } from "../admin/account/AccountPage";
 import {
@@ -253,8 +255,10 @@ function SectionBody({ section }: { section: SectionDef }) {
       return (
         <>
           <ServerSettings section={section} />
-          <OutboundLink />
-          <AcmeSection />
+          <AfterServerSettings>
+            <OutboundLink />
+            <AcmeSection />
+          </AfterServerSettings>
         </>
       );
     case "outbound":
@@ -427,6 +431,12 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
   // Users without a theme of their own get the default through their preferences.
   void queryClient.invalidateQueries({ queryKey: [PREFERENCES_KEY] });
   return saved;
+}
+
+/** Cards below the server's settings: they come once those are there, not to be pushed down. */
+function AfterServerSettings({ children }: { children: ReactNode }) {
+  const settings = useQuery({ queryKey: adminKeys.serverSettings, queryFn: listServerSettings });
+  return <Held until={!awaitsFirstAnswer(settings)}>{children}</Held>;
 }
 
 function ServerSettings({ section, after }: { section: SectionDef; after?: ReactNode }) {

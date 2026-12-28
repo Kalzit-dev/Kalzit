@@ -2244,9 +2244,12 @@ function Explore({
               }}
             />
           ) : null}
-          {/* On a narrow page the rail stands below the start help, and the steps stand below the
-              names: they come once both have their height. */}
-          <Held until={!blank || (startSettled && !guide.schemaWaiting)}>
+          {/* On a narrow page this stands below the start help and comes once that has its height;
+              beside it, on a wide one, nothing pushes it, so it never waits (explore.css). */}
+          <Held
+            until={!blank || (startSettled && !guide.schemaWaiting)}
+            className="explore__rail-parts"
+          >
             {/* A graph source shows its schema per label in the Schema tab and the builder instead
                 of the flat list (board Graph083, notes). */}
             {familyOf(datasource.kind) === "cypher" ||

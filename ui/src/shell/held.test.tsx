@@ -45,6 +45,28 @@ describe("parts of a page below one that still loads", () => {
     expect(await screen.findByRole("heading", { name: "Hints" })).toBeTruthy();
   });
 
+  it.each([
+    {
+      path: "/reports/new",
+      above: /\/reports\/status(\?|$)/,
+      below: { role: "button", name: "Create report" },
+    },
+    {
+      path: "/admin/server/network",
+      above: /\/admin\/settings(\?|$)/,
+      below: { role: "link", name: "Open outbound connections" },
+    },
+  ])("of $path come with what stands above them", async ({ path, above, below }) => {
+    installFakeServer(owner);
+    const first = holdBack(above);
+    renderApp(path);
+    await screen.findByRole("heading", { level: 1 });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole(below.role, { name: below.name })).toBeNull();
+    first.answer();
+    expect(await screen.findByRole(below.role, { name: below.name })).toBeTruthy();
+  });
+
   it("are not held back by a part that fails", async () => {
     installFakeServer(owner);
     const stars = holdBack(/\/stars(\?|$)/);

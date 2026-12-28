@@ -242,14 +242,20 @@ export function SchemaList({
   const searchId = useId();
   const [search, setSearch] = useState("");
   const { guide, objects, context } = state;
-  if (guide === undefined || objects.length === 0) {
+  // The list holds its place while the names are on their way, so the steps below it can be used.
+  const waiting = objects.length === 0 && state.schemaWaiting && guide?.pick != null;
+  if (guide === undefined || (objects.length === 0 && !waiting)) {
     return null;
   }
   const words = search.trim().toLowerCase();
   const found = objects.filter((o) => objectLabel(o).toLowerCase().includes(words));
   const shown = found.slice(0, SHOWN_OBJECTS);
   return (
-    <section className="explore-schema" aria-labelledby={headingId}>
+    <section
+      className="explore-schema"
+      aria-labelledby={headingId}
+      aria-busy={waiting || undefined}
+    >
       <h2 className="explore-schema__title" id={headingId}>
         {t("explore.schema.title")}
       </h2>
@@ -257,11 +263,17 @@ export function SchemaList({
         <Input
           ref={searchRef}
           type="search"
+          disabled={waiting}
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
       </Field>
-      <ul className="explore-schema__list">
+      {waiting ? (
+        <div className="explore-schema__waiting">
+          <Skeleton lines={6} />
+        </div>
+      ) : null}
+      <ul className="explore-schema__list" hidden={waiting}>
         {shown.map((object) => {
           const label = objectLabel(object);
           const actions = OBJECT_ACTIONS.flatMap((action) => {
@@ -319,7 +331,7 @@ export function SchemaList({
           {t("explore.schema.more", { count: found.length - shown.length })}
         </p>
       ) : null}
-      {found.length === 0 ? (
+      {found.length === 0 && !waiting ? (
         <p className="explore-schema__more">{t("explore.schema.none")}</p>
       ) : null}
     </section>

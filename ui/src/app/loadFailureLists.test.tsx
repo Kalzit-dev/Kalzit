@@ -166,6 +166,52 @@ describe("lists and pickers whose load failed", () => {
     expect(within(scope).queryByText(failed)).toBeNull();
   });
 
+  it("the dashboards for a playlist, with the titles of its entries", async () => {
+    const server = setup();
+    server.areas.dashboardFeatures.playlists.push({
+      id: "pl1",
+      name: "Wall",
+      intervalSeconds: 60,
+      items: [{ type: "dashboard", dashboardId: "d-stock" }],
+      version: 1,
+    });
+    const outage = failWhile(/\/dashboards(\?|$)/);
+    const { user } = renderApp("/dashboards/playlists");
+    await user.click(await screen.findByRole("button", { name: "Change “Wall”" }));
+    const dialog = screen.getByRole("dialog", { name: "Change playlist" });
+    const failed = "The dashboards could not be loaded.";
+    expect(await within(dialog).findByText(failed)).toBeTruthy();
+    expect(await within(dialog).findByText("Entry 1: title not loaded")).toBeTruthy();
+    expect(within(dialog).queryByText("d-stock")).toBeNull();
+    outage.mend();
+    await user.click(await retry(dialog));
+    expect(await within(dialog).findByRole("button", { name: "Add “Main”" })).toBeTruthy();
+    expect(await within(dialog).findByRole("button", { name: "Remove “Stock”" })).toBeTruthy();
+    expect(within(dialog).queryByText(failed)).toBeNull();
+  });
+
+  it("the dashboards that show a library panel", async () => {
+    const server = setup();
+    server.areas.dashboardFeatures.libraryPanels.push({
+      id: "lib-1",
+      folderId: null,
+      name: "Revenue",
+      model: { ...PANEL },
+      version: 1,
+    });
+    addDashboard(server.areas.dashboards, "d-lib", {
+      ...emptyModel("With library"),
+      panels: [{ ...PANEL, targets: [], libraryPanelId: "lib-1" }],
+    });
+    const outage = failWhile(/\/library-panels\/lib-1\/uses/);
+    const { user } = renderApp("/dashboards/library");
+    await user.click(await screen.findByText("Dashboards showing it"));
+    expect(await screen.findByText("The dashboards could not be loaded.")).toBeTruthy();
+    outage.mend();
+    await user.click(await retry(document.body));
+    expect(await screen.findByRole("link", { name: "With library" })).toBeTruthy();
+  });
+
   it("the dashboards to pin", async () => {
     setup();
     const outage = failWhile(/\/search\?/);

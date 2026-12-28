@@ -13,6 +13,7 @@
   "libraryPanels.uses": "In {count} Dashboards",
   "libraryPanels.where": "Ordner: {folder}",
   "libraryPanels.showUses": "Dashboards, die es zeigen",
+  "libraryPanels.usesFailed": "Die Dashboards ließen sich nicht laden.",
   "libraryPanels.make": "Zum Bibliothekspanel machen…",
   "libraryPanels.makeTitle": "Zum Bibliothekspanel machen",
   "libraryPanels.makeHint": "Das Panel liegt dann in der Bibliothek, und dieses Dashboard zeigt es von dort. Andere Dashboards können es ebenfalls hinzufügen.",

@@ -385,3 +385,18 @@ it("says that what happened last could not be loaded, and loads it on another tr
   await user.click(screen.getByRole("button", { name: t("common.retry") }));
   expect(await screen.findByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
 });
+
+it("says that the contact points could not be loaded, not that nobody is told", async () => {
+  let mend = () => {};
+  const { user } = open("/alerting/rules/r1", "editor", () => {
+    mend = failWhile(/\/contact-points$/).mend;
+  });
+  const where = await screen.findByRole("region", { name: t("alerting.overview.where") });
+  const failed = t("alerting.editor.contactPointsFailed");
+  expect(await within(where).findByText(failed)).toBeTruthy();
+  expect(within(where).queryByText(t("alerting.overview.directNone"))).toBeNull();
+  mend();
+  await user.click(within(where).getByRole("button", { name: t("common.retry") }));
+  expect(await within(where).findByText(/Vertrieb Bereitschaft/)).toBeTruthy();
+  expect(within(where).queryByText(failed)).toBeNull();
+});

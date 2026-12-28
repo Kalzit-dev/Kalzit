@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../../components/Icon";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
+import { loadFailure } from "../../../lib/loadFailure";
+import { LoadFailedNotice } from "../../../shell/LoadFailedNotice";
 import { DASHBOARDS_KEY, fetchDashboards } from "../../dashboards/api";
 import "./chat.css";
 
@@ -49,6 +51,7 @@ export function ContextPicker({
     queryFn: ({ signal }) => fetchDashboards(orgId, q === "" ? {} : { q }, signal),
     placeholderData: keepPreviousData,
   });
+  const failure = loadFailure(found);
   const items = (found.data?.items ?? []).slice(0, SHOWN);
   return (
     <fieldset
@@ -90,6 +93,9 @@ export function ContextPicker({
           </li>
         ))}
       </ul>
+      {failure === null ? null : (
+        <LoadFailedNotice text={t("ai.chat.contextFailed")} failure={failure} />
+      )}
       {found.isSuccess && items.length === 0 ? (
         <p className="ask-result__note">{t("ai.chat.contextNone")}</p>
       ) : null}

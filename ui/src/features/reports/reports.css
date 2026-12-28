@@ -25,7 +25,8 @@
   }
 
   .report-page > :is(.alert-note, .alert-tabs, .alert-toolbar, .alert-hint),
-  .report-page > .tabs-fit:has(> .alert-tabs) {
+  .report-page > .held > :is(.alert-note, .alert-tabs, .alert-toolbar, .alert-hint),
+  .report-page > .held > .tabs-fit:has(> .alert-tabs) {
     margin-block: 0;
   }
 

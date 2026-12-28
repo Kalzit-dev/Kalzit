@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -442,7 +442,7 @@ function Overview({ rule }: { rule: Rule }) {
         )}
         <Instances rule={rule} activity={activity} canWrite={canWrite} language={language} />
         <Recent rule={rule} activity={activity} points={points.data ?? []} />
-        <WhereItGoes rule={rule} points={points.data} />
+        <WhereItGoes rule={rule} points={points} />
       </div>
       <Facts rule={rule} sourceName={sourceName} />
     </div>
@@ -739,13 +739,14 @@ function WhereItGoes({
   points,
 }: {
   rule: Rule;
-  points: readonly ContactPoint[] | undefined;
+  points: UseQueryResult<readonly ContactPoint[]>;
 }) {
   const { t } = useI18n();
+  const failure = loadFailure(points);
   const names = (ids: readonly string[]) =>
     [...new Set(ids)]
       .flatMap((id) => {
-        const point = points?.find((each) => each.id === id);
+        const point = points.data?.find((each) => each.id === id);
         return point === undefined
           ? []
           : [`${point.name} (${t(`alerting.contact.kind.${point.kind}`)})`];
@@ -778,9 +779,14 @@ function WhereItGoes({
   return (
     <Card title={t("alerting.overview.where")} titleAs="h2" padded>
       <div className="rule-overview__where">
-        {lines.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        {/* Without the contact points the ways would read as if they led nowhere. */}
+        {failure !== null ? (
+          <LoadFailedNotice text={t("alerting.editor.contactPointsFailed")} failure={failure} />
+        ) : points.data === undefined ? (
+          <Skeleton lines={2} />
+        ) : (
+          lines.map((line) => <p key={line}>{line}</p>)
+        )}
         {rule.routing === "direct" ? null : (
           <p>
             <Link to="/alerting/policies" search={{ check: rule.id }}>

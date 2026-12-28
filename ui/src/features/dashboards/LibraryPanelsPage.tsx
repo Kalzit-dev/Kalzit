@@ -186,12 +186,16 @@ function Uses({ orgId, panel }: { orgId: string; panel: LibraryPanel }) {
     queryFn: ({ signal }) => fetchLibraryUses(orgId, panel.id, signal),
     enabled: open,
   });
+  const failure = loadFailure(uses);
   if (panel.uses === 0) {
     return null;
   }
   return (
     <details className="tool-uses" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{t("libraryPanels.showUses")}</summary>
+      {failure === null ? null : (
+        <LoadFailedNotice text={t("libraryPanels.usesFailed")} failure={failure} />
+      )}
       <ul className="tool-list">
         {(uses.data?.items ?? []).map((d) => (
           <li key={d.id}>

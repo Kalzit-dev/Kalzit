@@ -2,7 +2,6 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { BackupRun, BackupsView } from "../src/features/settings/backupsApi";
 import { Api, fixturesDir, OWNER, SQL, unique } from "./support/api";
-import { THRESHOLDS } from "./support/glitches";
 import { t } from "./support/i18n";
 import { expect, test } from "./support/test";
 
@@ -17,6 +16,13 @@ const STEP_MS = 120;
 const STEPS = 8;
 /** No request for this long: the page has what it asked for. */
 const QUIET_MS = 600;
+
+/**
+ * What a page may move in all, as the browser's sum of layout shifts. Far below the sentinels'
+ * limit (0.1): the pages stand still (0.000, About 0.001 at 1280 px), and what each of them moved
+ * by before it was fixed lies above (0.013 to 0.31), so one part that jumps again fails here.
+ */
+const STILL = 0.005;
 
 const WIDTHS = [
   { width: 360, height: 800 },
@@ -55,6 +61,15 @@ const BACKUPS: BackupsView = {
     nextRunAt: NOW + DAY / 2,
   },
   lastRun: RUN,
+};
+
+/** More tables than Explore's schema list shows without scrolling, as most databases have. */
+const TABLES = {
+  kind: "tables",
+  tables: Array.from({ length: 12 }, (_, index) => ({
+    name: `table_${index + 1}`,
+    columns: [{ name: "amount", type: "REAL" }],
+  })),
 };
 
 interface Answer {
@@ -142,22 +157,32 @@ async function shiftsOf(
 
 let owner: Api;
 let ruleId = "";
-let viewer: { email: string; password: string };
+let viewer: { id: string; email: string; password: string };
+/** What this file made on the shared server, to delete in this order. */
+const made: { path: string; data?: unknown }[] = [];
 
 test.beforeAll(async ({ world }) => {
   owner = await Api.owner();
+  const org = `/api/orgs/${owner.orgId}`;
   viewer = await owner.createMember(unique("Vera Viewer"), "viewer");
+  made.unshift({
+    path: `/api/admin/users/${viewer.id}`,
+    data: { email: viewer.email, transferTo: {} },
+  });
   // A source of its own: opting in the shared one would change what other specs see.
   const watched = await owner.createSqliteSource(
     unique("Überwacht"),
     join(fixturesDir(), "sales.db"),
   );
-  const alerting = await owner.context.put(
-    `/api/orgs/${owner.orgId}/datasources/${watched}/alerting`,
-    { data: { enabled: true } },
+  made.unshift(
+    { path: `${org}/datasources/${watched}` },
+    { path: `${org}/datasources/${watched}/purge` },
   );
+  const alerting = await owner.context.put(`${org}/datasources/${watched}/alerting`, {
+    data: { enabled: true },
+  });
   expect(alerting.ok(), await alerting.text()).toBe(true);
-  await owner.createAnalysis({
+  const analysis = await owner.createAnalysis({
     schemaVersion: 1,
     title: unique("Umsatz je Region"),
     timeRange: { from: "now-1h", to: "now" },
@@ -165,7 +190,11 @@ test.beforeAll(async ({ world }) => {
     steps: [],
     visualization: { type: "table", options: {} },
   });
-  const rule = await owner.context.post(`/api/orgs/${owner.orgId}/alerting/rules`, {
+  made.unshift(
+    { path: `${org}/analyses/${analysis}` },
+    { path: `${org}/analyses/${analysis}/purge` },
+  );
+  const rule = await owner.context.post(`${org}/alerting/rules`, {
     data: {
       name: unique("Umsatz Nord"),
       datasourceId: watched,
@@ -177,10 +206,14 @@ test.beforeAll(async ({ world }) => {
   });
   expect(rule.ok(), await rule.text()).toBe(true);
   ruleId = ((await rule.json()) as { id: string }).id;
+  made.unshift({ path: `${org}/alerting/rules/${ruleId}` });
 });
 
 test.afterAll(async () => {
-  await owner.context.delete(`/api/orgs/${owner.orgId}/alerting/rules/${ruleId}`);
+  for (const { path, data } of made) {
+    const gone = await owner.context.delete(path, data === undefined ? {} : { data });
+    expect(gone.ok(), `${path}: ${await gone.text()}`).toBe(true);
+  }
   await owner.dispose();
 });
 
@@ -220,6 +253,7 @@ const CASES: readonly Case[] = [
   {
     name: "Explore",
     path: (sourceId) => `/explore?source=${sourceId}`,
+    answers: [{ path: /\/schema$/, json: TABLES }],
     ready: (page) => expect(page.locator(".help-start__footer")).toBeVisible(),
   },
   {
@@ -247,6 +281,16 @@ const CASES: readonly Case[] = [
     ],
     ready: heading("serverAdmin.backup.runs"),
   },
+  {
+    name: "new report",
+    path: () => "/reports/new",
+    ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
+  },
+  {
+    name: "network and HTTPS",
+    path: () => "/admin/server/network",
+    ready: heading("settings.acme.title"),
+  },
 ];
 
 for (const one of CASES) {
@@ -264,7 +308,37 @@ for (const one of CASES) {
         one.answers,
       );
       test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
-      expect(load.total, load.parts.join("\n")).toBeLessThan(THRESHOLDS.layoutShift);
+      expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
     });
   }
 }
+
+test("Explore's steps wait for a slow schema only where they stand below it", async ({
+  pageAs,
+  world,
+}) => {
+  const page = await pageAs(OWNER.email, OWNER.password, { viewport: WIDTHS[1] });
+  let answer = () => {};
+  const slow = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(/\/schema$/, async (route) => {
+    await slow;
+    await route.fulfill({ json: TABLES });
+  });
+  await page.goto(`/explore?source=${world.sourceId}`);
+  await expect(page.locator(".help-start")).toBeVisible();
+  const steps = page.getByRole("complementary", { name: t("explore.aside") });
+  const list = page.getByRole("region", { name: t("explore.schema.title") });
+  await expect(steps).toBeVisible();
+  await expect(list).toHaveAttribute("aria-busy", "true");
+  const before = await steps.boundingBox();
+  // On a phone the steps stand below the start help, which still grows.
+  await page.setViewportSize(WIDTHS[0]);
+  await expect(steps).toBeHidden();
+  answer();
+  await expect(steps).toBeVisible();
+  await expect(list.getByText("table_1", { exact: true })).toBeVisible();
+  await page.setViewportSize(WIDTHS[1]);
+  await expect.poll(async () => (await steps.boundingBox())?.y).toBe(before?.y);
+});

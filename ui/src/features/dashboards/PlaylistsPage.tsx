@@ -212,9 +212,27 @@ function PlaylistDialog({
     queryKey: ["dashboards", orgId, "playlist-titles"],
     queryFn: ({ signal }) => fetchDashboards(orgId, {}, signal),
   });
-  const titleOf = (id: string) =>
+  const searchFailure = loadFailure(all);
+  const titlesFailure = loadFailure(known);
+  const failure =
+    searchFailure === null && titlesFailure === null
+      ? null
+      : {
+          // Null, so "loading", only once nothing that failed is left but what is asked again.
+          error: searchFailure?.error ?? titlesFailure?.error ?? null,
+          retry: () => {
+            searchFailure?.retry();
+            titlesFailure?.retry();
+          },
+        };
+  // Without the titles an entry says so by its place; its id would tell nobody anything.
+  const titleOf = (id: string, index: number) =>
     [...(known.data?.items ?? []), ...(all.data?.items ?? [])].find((d) => d.id === id)?.title ??
-    id;
+    (titlesFailure !== null
+      ? t("playlists.titleFailed", { n: index + 1 })
+      : known.data === undefined
+        ? t("common.loading")
+        : id);
   const save = useMutation({
     mutationFn: () => {
       const input = { name: name.trim(), intervalSeconds: interval, items };
@@ -235,9 +253,9 @@ function PlaylistDialog({
         next.splice(Math.max(0, Math.min(list.length - 1, index + by)), 0, item);
       return next;
     });
-  const itemLabel = (item: PlaylistItem) =>
+  const itemLabel = (item: PlaylistItem, index: number) =>
     item.type === "dashboard"
-      ? titleOf(item.dashboardId)
+      ? titleOf(item.dashboardId, index)
       : t("playlists.tagItem", { tag: item.tag });
 
   return (
@@ -313,8 +331,8 @@ function PlaylistDialog({
             {items.map((item, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order and may repeat
               <li key={index} className="tool-list__item">
-                <span className="truncate" title={itemLabel(item)}>
-                  {itemLabel(item)}
+                <span className="truncate" title={itemLabel(item, index)}>
+                  {itemLabel(item, index)}
                 </span>
                 <span className="tool-list__actions">
                   <button
@@ -322,7 +340,7 @@ function PlaylistDialog({
                     className="button button--ghost button--small"
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
-                    aria-label={t("playlists.up", { name: itemLabel(item) })}
+                    aria-label={t("playlists.up", { name: itemLabel(item, index) })}
                   >
                     <Icon name="arrowUp" />
                   </button>
@@ -331,7 +349,7 @@ function PlaylistDialog({
                     className="button button--ghost button--small"
                     disabled={index === items.length - 1}
                     onClick={() => move(index, 1)}
-                    aria-label={t("playlists.down", { name: itemLabel(item) })}
+                    aria-label={t("playlists.down", { name: itemLabel(item, index) })}
                   >
                     <Icon name="arrowDown" />
                   </button>
@@ -339,7 +357,7 @@ function PlaylistDialog({
                     type="button"
                     className="button button--ghost button--small"
                     onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
-                    aria-label={t("playlists.remove", { name: itemLabel(item) })}
+                    aria-label={t("playlists.remove", { name: itemLabel(item, index) })}
                   >
                     {t("dashboards.editor.remove")}
                   </button>
@@ -354,6 +372,9 @@ function PlaylistDialog({
             onValueChange={setQ}
             autoComplete="off"
           />
+          {failure === null ? null : (
+            <LoadFailedNotice text={t("playlists.dashboardsFailed")} failure={failure} />
+          )}
           <ul className="tool-list">
             {(all.data?.items ?? []).slice(0, 8).map((d) => (
               <li key={d.id} className="tool-list__item">

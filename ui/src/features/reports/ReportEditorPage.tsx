@@ -6,17 +6,15 @@ import { appRoute } from "../../app/baseRoutes";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
-import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
-import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
@@ -48,6 +46,7 @@ import {
   weekdayName,
 } from "./model";
 import { RecipientsField } from "./RecipientsField";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { errorField, errorRecipient, reportErrorText } from "./reasons";
 import {
   EditorNotices,
@@ -105,23 +104,6 @@ export function NewReportPage() {
       initial={initial}
       copiedFrom={copy.data?.suspended === null ? undefined : copy.data}
     />
-  );
-}
-
-/** In place of the editor: the report is gone or closed to the person, or could not be loaded. */
-function ReportLoadFailed({ title, failure }: { title: string; failure: LoadFailure }) {
-  const { t } = useI18n();
-  const missing = isMissing(failure.error);
-  return (
-    <Page title={t("reports.title")}>
-      <EmptyState
-        icon="alert"
-        title={missing ? t("reports.notFound") : title}
-        action={missing ? undefined : { label: t("common.retry"), onClick: failure.retry }}
-      >
-        {failure.error === null ? t("common.loading") : reportErrorText(t, failure.error)}
-      </EmptyState>
-    </Page>
   );
 }
 

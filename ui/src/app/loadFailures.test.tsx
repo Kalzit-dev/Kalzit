@@ -185,6 +185,10 @@ it.each([
   { path: "/alerting/rules/new?from=r1", address: /\/alerting\/rules\/r1$/, back: "/alerting" },
   { path: "/alerting/policies/new", address: /\/orgs\/o1$/, back: "/alerting" },
   { path: "/explore/saved/a1", address: /\/orgs\/o1$/, back: "/explore/saved" },
+  { path: "/reports/r1", address: /\/reports\/r1$/, back: "/reports" },
+  { path: "/reports/r1/runs", address: /\/reports\/r1$/, back: "/reports" },
+  { path: "/reports/r1/preview", address: /\/reports\/r1$/, back: "/reports" },
+  { path: "/reports/new?copy=r1", address: /\/reports\/r1$/, back: "/reports" },
 ])("the way back stays in the top bar of $path", async ({ path, address, back }) => {
   setup();
   failWhile(address);

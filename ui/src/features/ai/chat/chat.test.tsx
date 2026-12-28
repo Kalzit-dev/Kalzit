@@ -594,6 +594,23 @@ describe("Fragen: from the board", () => {
     expect(server.areas.aiChat.asks[0]?.body.dashboardId).toBe("d-region");
   });
 
+  it("says that the dashboards to choose from could not be loaded, and loads them", async () => {
+    const { server, user } = open("/ask", USABLE);
+    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
+    const composer = await screen.findByRole("form", { name: "Ask a question" });
+    const outage = failWhile(/\/dashboards(\?|$)/);
+    await user.click(within(composer).getByRole("button", { name: "Dashboard as context" }));
+    const failed = "The dashboards could not be loaded.";
+    expect(await within(composer).findByText(failed)).toBeTruthy();
+    expect(within(composer).queryByText("No dashboard matches.")).toBeNull();
+    outage.mend();
+    await user.click(within(composer).getByRole("button", { name: "Try again" }));
+    expect(
+      await within(composer).findByRole("button", { name: "Umsatz nach Region" }),
+    ).toBeTruthy();
+    expect(within(composer).queryByText(failed)).toBeNull();
+  });
+
   it("moves into the pickers and Escape hands the focus back to their buttons", async () => {
     const { server, user } = open("/ask", USABLE);
     addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
