@@ -1,31 +1,45 @@
-//! Neo4j. The cases need the real server of the full run, except the one that must not reach any. The
-//! free edition has one database for all, so each test marks its nodes with labels of its own and
-//! signs in with a user of its own (Neo4j locks a user out after a few wrong passwords).
+//! Neo4j and Memgraph, which speak the same protocol. The cases need the real servers of the full
+//! run, except the one that must not reach any. Their free editions have one database for all, so each
+//! test marks its nodes with labels of its own.
+//!
+//! Neo4j: each test signs in with a user of its own, as a user is locked out after a few wrong
+//! passwords. Memgraph: a server without users takes any login, and one with a user takes no other. So
+//! its tests run one after the other, and each makes the only user and removes it.
 
 use std::time::Duration;
 
 use reqwest::Url;
 use serde_json::{Value, json};
+use tokio::sync::{Mutex, MutexGuard};
 
 use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin};
 use crate::datasources::bolt::{self, ConnectOptions};
 use crate::datasources::targets::TargetPolicy;
 use crate::shapes::Shape;
 
-pub(super) struct Neo4j;
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Graphs {
+    Neo4j,
+    Memgraph,
+}
 
 struct Database {
+    product: Graphs,
     /// The address with the administrator's login; `None` where no server is needed.
     admin: Option<Url>,
     host: String,
     port: u16,
     /// The end of every name this test makes on the server.
     suffix: String,
+    /// Memgraph: no other test of this kind runs until this one is through.
+    _turn: Option<MutexGuard<'static, ()>>,
 }
+
+static MEMGRAPH: Mutex<()> = Mutex::const_new(());
 
 const PASSWORD: &str = "Richtig-4711";
 const WRONG: &str = "Falsch-0815-geheim";
-/// Users belong to the server, not to a database.
+/// Neo4j's users belong to the server, not to a database.
 const SYSTEM: Option<&str> = Some("system");
 
 /// Runs statements as the administrator, each in the database beside it.
@@ -47,21 +61,40 @@ async fn run(admin: &Url, statements: &[(Option<&str>, String)]) {
 }
 
 #[async_trait::async_trait(?Send)]
-impl Adapter for Neo4j {
+impl Adapter for Graphs {
     fn kind(&self) -> &'static str {
-        "neo4j"
+        match self {
+            Graphs::Neo4j => "neo4j",
+            Graphs::Memgraph => "memgraph",
+        }
     }
 
     fn left_out(&self, case: Case, mode: Mode) -> Option<&'static str> {
-        (mode == Mode::Gate && case != Case::RefusedTargets).then_some("needs a real Neo4j")
+        (mode == Mode::Gate && case != Case::RefusedTargets).then_some("needs a real Neo4j or Memgraph")
     }
 
     async fn start(&self, _app: &T, server: Option<Url>) -> Box<dyn Endpoint> {
         let id = uuid::Uuid::now_v7().simple().to_string();
         // The end of the id is random, its start is the time, which tests started together share.
         let suffix = id[id.len() - 12..].to_string();
-        let Some(url) = server else {
-            return Box::new(Database { admin: None, host: "127.0.0.1".into(), port: 7687, suffix });
+        let product = *self;
+        let Some(mut url) = server else {
+            let host = "127.0.0.1".to_string();
+            return Box::new(Database { product, admin: None, host, port: 7687, suffix, _turn: None });
+        };
+        let turn = match product {
+            Graphs::Neo4j => None,
+            Graphs::Memgraph => Some(MEMGRAPH.lock().await),
+        };
+        let user = format!("leser_{suffix}");
+        let new_user = match product {
+            Graphs::Neo4j => (SYSTEM, format!("CREATE USER {user} SET PASSWORD '{PASSWORD}' CHANGE NOT REQUIRED")),
+            Graphs::Memgraph => {
+                // Taken while there is no user yet, and the user's own login from then on.
+                url.set_username(&user).unwrap();
+                url.set_password(Some(PASSWORD)).unwrap();
+                (None, format!("CREATE USER {user} IDENTIFIED BY '{PASSWORD}'"))
+            }
         };
         run(
             &url,
@@ -74,21 +107,23 @@ impl Adapter for Neo4j {
                          -[:NEBEN_{suffix} {{km: 3}}]->(:Ort_{suffix} {{name: 'Schweiz', hoehe: 7.25}})"
                     ),
                 ),
-                (SYSTEM, format!("CREATE USER leser_{suffix} SET PASSWORD '{PASSWORD}' CHANGE NOT REQUIRED")),
+                new_user,
             ],
         )
         .await;
         let (host, port) = (url.host_str().unwrap().to_string(), url.port().unwrap_or(7687));
-        Box::new(Database { admin: Some(url), host, port, suffix })
+        Box::new(Database { product, admin: Some(url), host, port, suffix, _turn: turn })
     }
 }
 
 impl Database {
     fn with_password(&self, password: &str) -> Source {
-        Source {
-            settings: json!({ "host": self.host, "port": self.port, "user": format!("leser_{}", self.suffix) }),
-            secrets: json!({ "password": password }),
+        let mut settings = json!({ "host": self.host, "port": self.port, "user": format!("leser_{}", self.suffix) });
+        if self.product == Graphs::Memgraph {
+            // Its first user may do everything.
+            settings["allowWriteCapableUser"] = json!(true);
         }
+        Source { settings, secrets: json!({ "password": password }) }
     }
 
     fn asked(&self, cypher: String) -> Asked {
@@ -103,14 +138,21 @@ impl Endpoint for Database {
     }
 
     fn connected(&self) -> (&'static str, Vec<(&'static str, Param)>) {
-        ("health.connected", vec![("engine", Param::Is("Neo4j".into())), ("version", Param::Version)])
+        let (reason, engine) = match self.product {
+            Graphs::Neo4j => ("health.connected", "Neo4j"),
+            Graphs::Memgraph => ("health.connected_write_capable", "Memgraph"),
+        };
+        (reason, vec![("engine", Param::Is(engine.into())), ("version", Param::Version)])
     }
 
     fn wrong_login(&self) -> Option<WrongLogin> {
         Some(WrongLogin {
             source: self.with_password(WRONG),
             forms: vec![WRONG.into()],
-            refusal: "unauthorized due to authentication failure",
+            refusal: match self.product {
+                Graphs::Neo4j => "unauthorized due to authentication failure",
+                Graphs::Memgraph => "Authentication failure",
+            },
         })
     }
 
@@ -151,9 +193,14 @@ impl Endpoint for Database {
     async fn stop(&self) {
         let Some(admin) = &self.admin else { return };
         let s = &self.suffix;
+        let users = if self.product == Graphs::Neo4j { SYSTEM } else { None };
         run(
             admin,
-            &[(None, format!("MATCH (n:Zahl_{s}|Ort_{s}) DETACH DELETE n")), (SYSTEM, format!("DROP USER leser_{s}"))],
+            &[
+                (None, format!("MATCH (n:Zahl_{s}) DETACH DELETE n")),
+                (None, format!("MATCH (n:Ort_{s}) DETACH DELETE n")),
+                (users, format!("DROP USER leser_{s}")),
+            ],
         )
         .await;
     }

@@ -14,6 +14,7 @@
 //! that has to run; `.github/scripts/contract-real.sh` runs them and fails when one is missing.
 
 mod cases;
+mod clickhouse;
 mod elasticsearch;
 mod file;
 mod http_json;
@@ -169,7 +170,9 @@ adapters! {
     mysql: mysql::MySql, real mysql "KALZIT_TEST_MYSQL_URL", real mariadb "KALZIT_TEST_MARIADB_URL";
     mssql: mssql::MsSql, real mssql "KALZIT_TEST_MSSQL_URL";
     mongodb: mongodb::MongoDb, real mongodb "KALZIT_TEST_MONGODB_URL";
-    neo4j: neo4j::Neo4j, real neo4j "KALZIT_TEST_NEO4J_URL";
+    clickhouse: clickhouse::ClickHouse, real clickhouse "KALZIT_TEST_CLICKHOUSE_URL";
+    neo4j: neo4j::Graphs::Neo4j, real neo4j "KALZIT_TEST_NEO4J_URL";
+    memgraph: neo4j::Graphs::Memgraph, real memgraph "KALZIT_TEST_MEMGRAPH_URL";
     elasticsearch: elasticsearch::Elasticsearch,
         real elasticsearch "KALZIT_TEST_ELASTICSEARCH_URL",
         real opensearch "KALZIT_TEST_OPENSEARCH_URL";
@@ -179,8 +182,7 @@ adapters! {
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 19] = [
-    ("clickhouse", "P4"),
+const WAITING: [(&str, &str); 17] = [
     ("bigquery", "P8"),
     ("snowflake", "P8"),
     ("databricks", "P8"),
@@ -188,7 +190,6 @@ const WAITING: [(&str, &str); 19] = [
     ("loki", "P5"),
     ("tempo", "P6"),
     ("jaeger", "P6"),
-    ("memgraph", "P7"),
     ("tigergraph", "P7"),
     ("graphite", "P5"),
     ("redis", "P7"),
