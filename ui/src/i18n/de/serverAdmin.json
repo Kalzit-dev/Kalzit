@@ -302,7 +302,7 @@
   "serverAdmin.auditField.detail": "Einzelheiten",
   "serverAdmin.auditField.directory": "Zertifizierungsstelle",
   "serverAdmin.auditField.directoryUrl": "Adresse der Zertifizierungsstelle",
-  "serverAdmin.auditField.domains": "Domänen",
+  "serverAdmin.auditField.domains": "Domains des Zertifikats",
   "serverAdmin.auditField.drifted": "Weicht von den Dateien ab",
   "serverAdmin.auditField.droppedUpdates": "Ausgelassene Live-Aktualisierungen",
   "serverAdmin.auditField.entries": "Einträge",
