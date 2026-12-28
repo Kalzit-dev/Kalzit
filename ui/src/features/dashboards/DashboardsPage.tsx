@@ -1172,9 +1172,7 @@ function FolderActions({
   const confirmed = useConfirmedCalls();
   const restrict = useMutation({
     mutationFn: (restricted: boolean) =>
-      confirmed.run(() =>
-        updateFolder(orgId, folder.id, { restricted, version: folder.version }),
-      ),
+      confirmed.run(() => updateFolder(orgId, folder.id, { restricted, version: folder.version })),
     onSuccess: refresh,
   });
   const remove = useMutation({
