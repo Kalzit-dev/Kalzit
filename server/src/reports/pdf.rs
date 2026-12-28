@@ -2620,7 +2620,10 @@ mod tests {
 
     #[test]
     fn a_table_that_does_not_fit_below_the_cover_starts_a_page() {
-        let table = |rows: i64| frame(vec![field("Last", FieldType::Number, (0..rows).map(|i| json!(i)).collect())]);
+        let table = |rows: i64| {
+            let values = (0..rows).map(|i| json!(i)).collect();
+            frame(vec![field("Last", FieldType::Number, values)])
+        };
         let pages = |results| {
             let table = panel("p1", "table", "Last", Content::Results(results));
             render_all(vec![table], ReportLanguage::De).0.pages
