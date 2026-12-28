@@ -191,7 +191,7 @@
   "reports.reason.time_range_reversed": "Der Zeitraum endet vor seinem Anfang.",
   "reports.reason.results_too_large": "Die Ergebnisse sind zu groß für einen Bericht.",
   "reports.reason.panel_link_missing": "Ein Bibliothekspanel oder eine Auswertung fehlt.",
-  "reports.reason.variables.no_options": "Die Variable {name} hat keinen Wert: Ihre Abfrage findet keine Auswahl.",
+  "reports.reason.variables.no_options": "Die Variable {name} hat keinen Wert: Die Abfrage für ihre Auswahl findet nichts.",
   "reports.reason.variables.options_failed": "Die Werte der Variable {name} ließen sich nicht lesen. Die Ursache steht im Server-Log unter {id}.",
   "reports.reason.variables.all_options_failed": "Die Werte der Variable {name} ließen sich nicht lesen. Die Ursache steht im Server-Log unter {id}.",
   "reports.reason.variables.options_forbidden": "Die Variable {name} hat keinen Wert: Der Ersteller des Berichts darf ihre Datenquelle nicht abfragen.",

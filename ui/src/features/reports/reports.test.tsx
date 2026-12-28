@@ -263,7 +263,7 @@ describe("report editor logic", () => {
       params: { name: "region" },
     };
     expect(codeText((key, params) => translate("de", key, params ?? {}), problem)).toBe(
-      "Die Variable region hat keinen Wert: Ihre Abfrage findet keine Auswahl.",
+      "Die Variable region hat keinen Wert: Die Abfrage für ihre Auswahl findet nichts.",
     );
     // A run stored before the server named the variable keeps its text.
     expect(codeText(t, { code: "variables.all_options_failed", message: "the query failed" })).toBe(

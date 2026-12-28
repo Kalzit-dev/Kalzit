@@ -3416,9 +3416,8 @@ mod tests {
         }
         for (what, first) in cases {
             for before in [0, 1, 6] {
-                let mut panels: Vec<PanelOut> = (0..before)
-                    .map(|_| panel("a", "text", "Notiz", Content::Text("Kurz.".into())))
-                    .collect();
+                let mut panels: Vec<PanelOut> =
+                    (0..before).map(|_| panel("a", "text", "Notiz", Content::Text("Kurz.".into()))).collect();
                 panels.push(first());
                 let (rendered, _) = render_all(panels, ReportLanguage::De);
                 for (page, y) in lowest_marks(&rendered.bytes).into_iter().enumerate() {
