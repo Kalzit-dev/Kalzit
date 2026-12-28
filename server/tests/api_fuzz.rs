@@ -4,13 +4,15 @@
 //! comes in, the server answers: never 500 (a panic is one, `app::router`'s catcher), always with
 //! a request id, and in time.
 //!
-//! The seed is printed and fixed, so a run repeats itself. Each request comes from the seed and
-//! its number alone and finds the world as it was made, so one can be asked again by itself:
+//! The seed and the number of requests are printed and fixed, so a run repeats itself on every
+//! machine, however fast it is. Each request comes from the seed and its number alone and finds
+//! the world as it was made, so one can be asked again by itself:
 //!
 //! - `KALZIT_FUZZ_SEED`: another seed;
-//! - `KALZIT_FUZZ_SECONDS`: how long to go on (the weekly run takes longer);
+//! - `KALZIT_FUZZ_REQUESTS`: how many (the weekly run sends more);
 //! - `KALZIT_FUZZ_CASE`: only the request with this number, with the request and the answer shown;
-//! - `KALZIT_FUZZ_SHOW=1`: the requests that failed. Without it a failure names their numbers.
+//! - `KALZIT_FUZZ_SHOW=1`: the requests that failed, and what a panic said. Without it a failure
+//!   names their numbers.
 
 mod common;
 #[path = "../src/routes/access_matrix.rs"]
@@ -18,7 +20,7 @@ mod matrix;
 mod route_world;
 
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axum::http::{Method, header};
 use matrix::{Caller, Row, rows};
@@ -26,7 +28,8 @@ use route_world::{UNKNOWN, World, holds};
 use serde_json::{Value, json};
 
 const SEED: u64 = 0x6b61_6c7a_6974;
-const SECONDS: u64 = 45;
+/// How often every route comes up.
+const ROUNDS: u64 = 2;
 /// The bodies of routes that take files may be larger; everything else is cut off well below.
 const HUGE: usize = 3 * 1024 * 1024;
 /// No answer takes longer: the server ends a request after `http_limits::REQUEST_TIMEOUT`.
@@ -350,14 +353,18 @@ fn number(name: &str) -> Option<u64> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_request_breaks_the_server() {
     let seed = number("KALZIT_FUZZ_SEED").unwrap_or(SEED);
-    let seconds = number("KALZIT_FUZZ_SECONDS").unwrap_or(SECONDS);
+    let rows = rows();
+    let requests = number("KALZIT_FUZZ_REQUESTS").unwrap_or(ROUNDS * rows.len() as u64);
     let only = number("KALZIT_FUZZ_CASE");
     let show = only.is_some() || std::env::var("KALZIT_FUZZ_SHOW").is_ok_and(|v| v == "1");
-    println!("KALZIT_FUZZ_SEED={seed}, for {seconds} s");
+    println!("KALZIT_FUZZ_SEED={seed}, {requests} requests");
 
     let mut w = World::new().await;
-    let rows = rows();
-    let start = Instant::now();
+    // A panic counts as a fault; what it says is left to a run that shows its requests.
+    let hook = std::panic::take_hook();
+    if !show {
+        std::panic::set_hook(Box::new(|_| eprintln!("a panic; KALZIT_FUZZ_SHOW=1 shows it")));
+    }
     let mut faults: Vec<String> = Vec::new();
     let mut n = only.unwrap_or(0);
     loop {
@@ -398,13 +405,12 @@ async fn no_request_breaks_the_server() {
             w.finish().await;
             w = World::new().await;
         }
-        if only.is_some() || start.elapsed() > Duration::from_secs(seconds) {
+        if only.is_some() || n >= requests {
             break;
         }
     }
+    std::panic::set_hook(hook);
     println!("{n} requests, {} of them with a fault", faults.len());
-    // Every route came up at least once, or the time is too short for the number of routes.
-    assert!(only.is_some() || n >= rows.len() as u64, "only {n} requests in {seconds} s for {} routes", rows.len());
     w.finish().await;
     let list = faults.join(if show { "\n" } else { ", " });
     assert!(

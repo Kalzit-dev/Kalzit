@@ -462,9 +462,57 @@ mod tests {
         assert!(ERROR_CODES.iter().all(|c| seen.insert(*c)));
     }
 
-    /// Every code written next to its status in the source, in `ApiError::new` or in the pair a
-    /// mapping answers, is in the list. The check in `ApiError::new` only sees the ones a debug
-    /// build happens to answer with.
+    /// The error codes a source file answers with: next to a status in `ApiError::new` or in the
+    /// pair a mapping gives, after a status that is a variable, in a `code` picked by a condition,
+    /// and what a `code()` returns. `Err` with the text of a code handed over in another way, which
+    /// would be missed here. The messages of answers outside the API and dotted reasons are no codes.
+    fn codes_in(text: &str) -> Result<Vec<String>, String> {
+        let each = |pattern: &str, text: &str| -> Vec<String> {
+            let pattern = regex::Regex::new(pattern).unwrap();
+            pattern.captures_iter(text).map(|c| c[1].to_string()).collect()
+        };
+        let mut status = vec!["StatusCode".to_string()];
+        status.extend(each(r"StatusCode as (\w+)", text));
+        // A successful answer has no error code.
+        let pair = format!(r#"\b(?:{})::(?:OK|([A-Z_]+)),\s*"([a-z_]+)""#, status.join("|"));
+        let pair = regex::Regex::new(&pair).unwrap();
+        let mut codes: Vec<String> =
+            pair.captures_iter(text).filter(|c| c.get(1).is_some()).map(|c| c[2].to_string()).collect();
+        codes.extend(each(r#"ApiError::new\(\s*[\w.]+(?:\(\))?,\s*"([^"]*)""#, text));
+        let other = each(r#"ApiError::new\(\s*[\w.:]+(?:\(\))?,\s*([^\s",][^,]*),"#, text);
+        if other.iter().any(|by| by == "code") {
+            for part in each(r"let code = (if [^;]*);", text) {
+                codes.extend(each(r#"\{\s*"([^"]*)"\s*\}"#, &part));
+            }
+        }
+        for part in each(r"(?s)fn code\(&self\) -> &'static str \{(.*?)\n    \}", text) {
+            codes.extend(each(r#"=> "([a-z_]+)""#, &part));
+        }
+        match other.into_iter().find(|by| !matches!(by.as_str(), "code" | "e.code" | "e.code()")) {
+            Some(by) => Err(by),
+            None => Ok(codes),
+        }
+    }
+
+    #[test]
+    fn codes_are_found_however_they_are_handed_over() {
+        for (text, codes) in [
+            (r#"ApiError::new(StatusCode::CONFLICT, "one", m)"#, vec!["one"]),
+            ("ApiError::new(\n    axum::http::StatusCode::CONFLICT,\n    \"one\",\n    m,\n)", vec!["one"]),
+            (r#"ApiError::new(status, "one", m); ApiError::new(e.status(), "two", m)"#, vec!["one", "two"]),
+            (r#"match x { 1 => (StatusCode::CONFLICT, "one"), _ => (StatusCode::GONE, "two") }"#, vec!["one", "two"]),
+            (r#"use axum::http::StatusCode as S; (S::CONFLICT, "one")"#, vec!["one"]),
+            (r#"let code = if a { "one" } else { "two" }; ApiError::new(status, code, m)"#, vec!["one", "two"]),
+            ("fn code(&self) -> &'static str {\n        match self { A => \"one\" }\n    }", vec!["one"]),
+            (r#"(StatusCode::OK, "fine"); (StatusCode::CONFLICT, "a text"); e.because("a.reason")"#, vec![]),
+        ] {
+            assert_eq!(codes_in(text).unwrap(), codes, "{text}");
+        }
+        assert_eq!(codes_in(r#"ApiError::new(status, pick(x), m)"#), Err("pick(x)".to_string()));
+    }
+
+    /// Every code in the source is in the list. The check in `ApiError::new` only sees the ones a
+    /// debug build happens to answer with.
     #[test]
     fn every_code_in_the_source_is_listed() {
         fn files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
@@ -480,29 +528,21 @@ mod tests {
         let mut sources = Vec::new();
         files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut sources);
         let mut found = 0;
-        let mut unlisted = Vec::new();
+        let mut wrong = Vec::new();
         for path in sources {
             let text = std::fs::read_to_string(&path).unwrap();
-            for after in text.split("StatusCode::").skip(1) {
-                let Some((status, rest)) = after.split_once(',') else { continue };
-                // A successful answer has no error code.
-                if status == "OK" || status.contains(|c: char| !c.is_ascii_uppercase() && c != '_') {
-                    continue;
+            // The samples of this module are no answers.
+            let text = if path.ends_with("src/error.rs") { text.split("mod tests").next().unwrap() } else { text.as_str() };
+            match codes_in(text) {
+                Ok(codes) => {
+                    found += codes.len();
+                    let unlisted = codes.iter().filter(|code| !ERROR_CODES.contains(&code.as_str()));
+                    wrong.extend(unlisted.map(|code| format!("{}: {code}", path.display())));
                 }
-                let Some((code, _)) = rest.trim_start().strip_prefix('"').and_then(|r| r.split_once('"')) else {
-                    continue;
-                };
-                // The messages of answers outside the API are texts, no codes.
-                if code.contains(|c: char| !c.is_ascii_lowercase() && c != '_') {
-                    continue;
-                }
-                found += 1;
-                if !ERROR_CODES.contains(&code) {
-                    unlisted.push(format!("{}: {code}", path.display()));
-                }
+                Err(by) => wrong.push(format!("{}: a code from {by}, which this test cannot follow", path.display())),
             }
         }
         assert!(found > 100, "only {found} codes found: has the way they are written changed?");
-        assert!(unlisted.is_empty(), "missing from ERROR_CODES:\n{}", unlisted.join("\n"));
+        assert!(wrong.is_empty(), "not in ERROR_CODES:\n{}", wrong.join("\n"));
     }
 }
