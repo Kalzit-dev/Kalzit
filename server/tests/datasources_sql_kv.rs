@@ -546,7 +546,7 @@ async fn oracle_refuses_what_it_cannot_read_and_says_how_to_convert_it() {
         assert_eq!(r["error"]["params"]["type"], "ROWID", "{columns}: {r}");
     }
     // A NUMBER does not hold these: a statement error (see above), and as text they are read.
-    for value in ["BINARY_DOUBLE_INFINITY", "BINARY_DOUBLE_NAN", "1e300d"] {
+    for value in ["BINARY_DOUBLE_INFINITY", "BINARY_DOUBLE_NAN", "TO_BINARY_DOUBLE('1e300')"] {
         let r = ask(&format!("CAST({value} AS NUMBER)")).await;
         let reason = r["error"]["reason"].as_str().unwrap_or("");
         assert!(["oracle.error", "oracle.statement_failed"].contains(&reason), "{value}: {r}");

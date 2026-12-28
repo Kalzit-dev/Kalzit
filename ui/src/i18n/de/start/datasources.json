@@ -696,7 +696,7 @@
   "datasources.reason.oracle.encryption_required": "Der Server verlangt die native Netzwerkverschlüsselung von Oracle. Schalte stattdessen TLS für diese Quelle und auf dem Server ein.",
   "datasources.reason.oracle.lob_skipped": "Große CLOB- und BLOB-Werte werden nicht angezeigt; lies einen Teil davon in der Abfrage, etwa TO_CHAR(SUBSTR(col, 1, 4000)).",
   "datasources.reason.oracle.column_unsupported": "{column} hat den Typ {type}, den Kalzit nicht lesen kann. Wandle die Spalte in der Abfrage um: {conversion}.",
-  "datasources.reason.oracle.float_unsupported": "{column} hat den Typ {type}, den Kalzit nicht lesen kann. Wandle die Spalte in der Abfrage um: {conversion}, oder TO_CHAR(...), wenn sie unendliche Werte, NaN oder Zahlen außerhalb des Bereichs von NUMBER enthält.",
+  "datasources.reason.oracle.float_unsupported": "{column} hat den Typ {type}, den Kalzit nicht lesen kann. Wandle die Spalte in der Abfrage um: {conversion}, oder mit TO_CHAR, wenn sie unendliche Werte, NaN oder Zahlen außerhalb des Bereichs von NUMBER enthält.",
   "datasources.reason.oracle.type_unsupported": "Werte von Objekt-, Cursor- und Vektortypen werden nicht angezeigt; wandle sie in der Abfrage um.",
   "datasources.reason.influxdb.credentials_invalid": "Die Zugangsdaten enthalten Zeichen, die ein HTTP-Header nicht tragen kann.",
   "datasources.reason.influxdb.error": "InfluxDB hat mit einem Fehler geantwortet (HTTP {status}): {detail}",
