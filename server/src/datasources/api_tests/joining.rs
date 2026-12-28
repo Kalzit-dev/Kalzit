@@ -323,6 +323,76 @@ async fn asking_again_has_one_time_limit_for_everything() {
     t.finish().await;
 }
 
+/// A fault of Kalzit in a run, also one the source reports as its failure, stays with whoever ran
+/// it: the others ask again, and when their time is up they are not told of that fault.
+#[tokio::test]
+async fn a_fault_of_kalzit_is_never_handed_on() {
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
+    t.set("datasources.query_timeout_secs", json!(2));
+    let ask = || {
+        t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "fault": true, "ms": 1_500 } }]))
+    };
+    let (a, b, c) = tokio::join!(ask(), ask(), ask());
+    let mut reasons = [&a, &b, &c].map(|r| r.body["results"]["A"]["error"]["reason"].as_str().unwrap().to_string());
+    reasons.sort();
+    // The first two ran it; the third had its turn after 3 s and no more than 4 s in all.
+    assert_eq!(reasons, ["internal", "internal", "query.timeout"], "{} {} {}", a.text, b.text, c.text);
+    assert_eq!(runs.load(SeqCst), 3);
+    t.finish().await;
+}
+
+/// What a run could not hold because the server's memory was full is not handed on, also when it
+/// had its request to itself; with room again one run answers everyone.
+#[tokio::test]
+async fn a_full_server_in_a_joined_run_stays_with_that_run() {
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
+    let ask = || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "bytes": 5_000 } }]));
+    t.set("datasources.max_inflight_bytes", json!(1_000));
+    let (a, b) = tokio::join!(ask(), ask());
+    let error = |r: &Reply| r.body["results"]["A"]["error"].clone();
+    assert!(error(&a).is_object() && error(&b).is_object(), "{} {}", a.text, b.text);
+    assert_ne!(error(&a), error(&b), "each ran it");
+    assert_eq!(runs.load(SeqCst), 2);
+
+    t.set("datasources.max_inflight_bytes", json!(1_000_000));
+    let (a, b) = tokio::join!(ask(), ask());
+    for r in [&a, &b] {
+        assert!(r.body["results"]["A"]["result"].is_object(), "{}", r.text);
+    }
+    assert_eq!(runs.load(SeqCst), 3);
+    t.finish().await;
+}
+
+/// A run keeps the limits it started with, so whoever asks after a change of one starts their own.
+#[tokio::test]
+async fn a_run_from_before_a_change_of_limits_is_not_joined() {
+    let (t, ds, asked) = setup().await;
+    let ask = || t.ask(&t.owner, &ds, "slow_3500");
+    let changed = |ms, key: &'static str, value: Value| {
+        let (t, ask) = (&t, &ask);
+        async move {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            t.set(key, value);
+            ask().await
+        }
+    };
+    let (a, b, c, d, e) = tokio::join!(
+        ask(),
+        changed(500, "datasources.query_timeout_secs", json!(20)),
+        changed(1_000, "datasources.max_response_bytes", json!(2_000_000)),
+        changed(1_500, "datasources.max_rows", json!(500)),
+        after(2_000, ask()),
+    );
+    for r in [&a, &b, &c, &d, &e] {
+        assert!(run_of(r).is_number(), "{}", r.text);
+    }
+    assert_eq!(asked.requests.load(SeqCst), 4, "one run for each set of limits");
+    assert_eq!(run_of(&d), run_of(&e), "with the same limits they share one");
+    t.finish().await;
+}
+
 /// Who joins later waits their own time for a slot: the first gives up, the run keeps its place.
 #[tokio::test]
 async fn everyone_waits_their_own_time_for_a_slot() {
@@ -339,8 +409,9 @@ async fn everyone_waits_their_own_time_for_a_slot() {
 }
 
 /// A plugin kind that takes its time (`ms`, 600 by default) and answers with the reference id it
-/// was told. Asked for `panik` it panics on its first query, asked for `short` it finds too little
-/// memory for its answer and fails with the number of its run.
+/// was told. Asked for `panik` it panics on its first query, asked for `fault` it fails by a fault
+/// of Kalzit, asked for `short` it finds too little memory for its answer, as it does when its
+/// answer takes more `bytes` than there are, and fails with the number of its run.
 struct Told(Arc<std::sync::atomic::AtomicUsize>);
 
 #[async_trait::async_trait]
@@ -370,8 +441,11 @@ impl crate::datasources::DataSourcePlugin for Told {
     ) -> Result<QueryResult, crate::datasources::SourceError> {
         let run = self.0.fetch_add(1, SeqCst) + 1;
         tokio::time::sleep(Duration::from_millis(req.query["ms"].as_u64().unwrap_or(600))).await;
-        if req.query["short"] == true {
-            assert!(!req.limits.budget.take(usize::MAX), "no request has that much");
+        if req.query["fault"] == true {
+            return Err(crate::datasources::SourceError::failed("internal", "a helper task stopped"));
+        }
+        let bytes = req.query["bytes"].as_u64().unwrap_or(0) as usize;
+        if !req.limits.budget.take(if req.query["short"] == true { usize::MAX } else { bytes }) {
             return Err(crate::datasources::SourceError::from_source(format!("run {run} failed")));
         }
         assert!(!(run == 1 && req.query["panik"] == true), "the first query breaks off");

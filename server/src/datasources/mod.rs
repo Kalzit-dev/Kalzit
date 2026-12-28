@@ -2576,7 +2576,8 @@ async fn run_joined(
                 break;
             }
             Some(ran) => {
-                last_error = matches!(ran.outcome(), QueryOutcome::Err { .. }).then(|| ran.outcome().clone());
+                let error = matches!(ran.outcome(), QueryOutcome::Err { error } if !own_fault(error));
+                last_error = error.then(|| ran.outcome().clone());
                 before = Some(ran);
             }
             None => break,
@@ -2658,14 +2659,20 @@ async fn run_and_keep(
             }
             same_for_all || (complete && budget.server_refusals() == refused && !result.cut_at_size_limit())
         }
+        QueryOutcome::Err { error } if own_fault(error) => false,
         QueryOutcome::Err { error } => match error.code.as_str() {
             "query_timeout" | "query_rejected" | "datasource_target_blocked" => true,
-            "internal" | "busy" => false,
             // The source's own failure, unless the query had less memory than its request may hold.
             _ => same_for_all || !budget.was_short() || error.reason.as_deref().is_some_and(not_reached),
         },
     };
     flight::Ran::new(outcome, for_all, slots)
+}
+
+/// Whether Kalzit itself failed or was too busy, which says nothing about the query: asking again
+/// may work. A source's failure can be such a fault too, by its reason (`SourceError::failed`).
+fn own_fault(error: &ErrorBody) -> bool {
+    matches!(error.code.as_str(), "internal" | "busy") || error.reason.as_deref() == Some("internal")
 }
 
 /// Whether a source's failure means that Kalzit did not reach it or was not let in: no answer was
