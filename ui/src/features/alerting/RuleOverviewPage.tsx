@@ -25,6 +25,7 @@ import {
 import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { fill } from "../../lib/sentence";
@@ -418,7 +419,9 @@ function Overview({ rule }: { rule: Rule }) {
     refetchInterval: REFRESH_MS,
   });
   const source = sources.data?.find((item) => item.id === rule.datasourceId);
-  const sourceName = source?.name ?? t("alerting.overview.sourceGone");
+  const sourceName =
+    source?.name ??
+    t(sources.data === undefined ? "alerting.overview.source" : "alerting.overview.sourceGone");
   const fires = ruleSentenceParts(t, language, rule);
   const checks = checkSentenceParts(t, {
     intervalSecs: rule.intervalSecs,
@@ -426,6 +429,14 @@ function Overview({ rule }: { rule: Rule }) {
     source: sourceName,
     forSecs: rule.forSecs,
   });
+  // Drawn once, with the source's name in the sentence and the instances' last day in place.
+  if ([sources, points, activity].some(awaitsFirstAnswer)) {
+    return (
+      <div className="rule-overview__loading" aria-busy="true">
+        <Skeleton lines={6} />
+      </div>
+    );
+  }
   return (
     <div className="rule-overview__body">
       <div className="rule-overview__main">

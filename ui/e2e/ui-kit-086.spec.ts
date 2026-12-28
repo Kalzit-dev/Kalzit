@@ -162,10 +162,9 @@ test.describe("kit pieces on a phone", () => {
     );
     await signInOwner(page, "de");
     await page.goto(`/explore?source=${sourceId}`);
-    // Typed, as a person does: the start help gives way to the first key, which `fill` never sends.
     await page
       .getByRole("combobox", { name: t("traces.query.service", {}, "de") })
-      .pressSequentially("frontend");
+      .fill("frontend");
     await page.getByRole("button", { name: t("explore.run", {}, "de") }).click();
     const list = page.getByRole("table", { name: t("explore.result", {}, "de") });
     await list

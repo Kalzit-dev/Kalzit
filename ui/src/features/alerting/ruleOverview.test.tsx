@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { failWhile } from "../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { holdBack } from "../../test/holdBack";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -384,6 +385,20 @@ it("says that what happened last could not be loaded, and loads it on another tr
   mend();
   await user.click(screen.getByRole("button", { name: t("common.retry") }));
   expect(await screen.findByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
+});
+
+it("does not call the source deleted while the sources load, nor when they cannot be read", async () => {
+  let sources = { answer: (_status?: number) => {} };
+  open("/alerting/rules/r1", "editor", () => {
+    sources = holdBack(/\/datasources$/);
+  });
+  expect(await screen.findByRole("heading", { level: 1, name: RULE.name })).toBeTruthy();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+  expect(screen.queryByRole("region", { name: t("alerting.overview.where") })).toBeNull();
+  sources.answer(500);
+  expect(await screen.findByRole("region", { name: t("alerting.overview.where") })).toBeTruthy();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+  expect(screen.getByText("a data source", { selector: "dd" })).toBeTruthy();
 });
 
 it("says that the contact points could not be loaded, not that nobody is told", async () => {

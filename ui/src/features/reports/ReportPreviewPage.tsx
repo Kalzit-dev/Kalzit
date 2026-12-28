@@ -191,14 +191,18 @@ function PreviewBody({
   return (
     <div className="report-preview-page">
       {changed ? <Notice>{t("reports.previewPage.changed")}</Notice> : null}
-      {preview.isSuccess ? (
-        <p className="report-preview-page__status">
+      {/* While the server renders, the line keeps its room, so the page below stays in place. */}
+      {preview.isError ? null : (
+        <p
+          className={`report-preview-page__status${preview.isPending ? " report-preview-page__status--pending" : ""}`}
+          aria-hidden={preview.isPending || undefined}
+        >
           <span>{t("reports.previewPage.drawn", { time: time.clock(preview.dataUpdatedAt) })}</span>
           <Button size="small" onClick={redraw}>
             {t("reports.previewPage.redraw")}
           </Button>
         </p>
-      ) : null}
+      )}
       {tooLarge && maxBytes !== undefined && file !== undefined ? (
         <Notice tone="warning">
           {t("reports.previewPage.tooLarge", {

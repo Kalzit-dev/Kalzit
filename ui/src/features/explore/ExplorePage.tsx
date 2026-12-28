@@ -126,8 +126,8 @@ import {
   runQuery,
   sourceAccess,
 } from "../datasources/api";
-import { preloadCodeEditor, useCodeEditorSettled } from "../datasources/editors/CodeEditor";
-import { QueryEditor } from "../datasources/editors/QueryEditor";
+import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
+import { QueryEditor, useQueryEditorSettled } from "../datasources/editors/QueryEditor";
 import {
   heldOwnerOf,
   readGraphs,
@@ -775,7 +775,7 @@ function Explore({
 
   const guide = useExploreGuide(orgId, datasource ?? { id: "", kind: "" });
   // The start help stands below the editor and the AI row: it comes once both have their height.
-  const editorSettled = useCodeEditorSettled();
+  const editorSettled = useQueryEditorSettled(datasource?.kind);
   const aiStatus = useQuery(aiStatusQuery(orgId));
   const startSettled = editorSettled && !awaitsFirstAnswer(aiStatus);
   const succeeded = result.data?.some((outcome) => "result" in outcome) === true;
@@ -1818,16 +1818,6 @@ function Explore({
               }
             />
           ) : null}
-          <Tip tip={firstResultTip}>
-            <KeysInText
-              text={t(guide.guide?.tip ?? "help.source.plugin.tip", { keys: KEYS_SLOT })}
-              id="explore.helpPanel"
-            />
-          </Tip>
-          <Tip tip={runShortcutTip} keyboardOnly>
-            <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
-          </Tip>
-          <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
           {blank && startSettled ? (
             <ExploreStart
               state={guide}
@@ -2219,6 +2209,17 @@ function Explore({
               )}
             </section>
           )}
+          {/* Below the result they come with: above it they would push it down as it is read. */}
+          <Tip tip={firstResultTip}>
+            <KeysInText
+              text={t(guide.guide?.tip ?? "help.source.plugin.tip", { keys: KEYS_SLOT })}
+              id="explore.helpPanel"
+            />
+          </Tip>
+          <Tip tip={runShortcutTip} keyboardOnly>
+            <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
+          </Tip>
+          <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
         </div>
         {/* The steps and what to do with the result, beside it as on the blueprint. */}
         <div className="explore__rail">

@@ -20,6 +20,10 @@
     font-size: var(--font-size-sm);
   }
 
+  .report-preview-page__status--pending {
+    visibility: hidden;
+  }
+
   .report-preview-page__layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-settings-preview));
