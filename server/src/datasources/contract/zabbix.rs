@@ -78,6 +78,8 @@ impl Admin {
     async fn store(&self, item: &str, value_type: u8, values: &[Value], stored: i64) {
         let row = |(value, i): (&Value, i64)| json!({ "itemid": item, "value": value, "clock": stored + i, "ns": 0 });
         let mut open: Vec<Value> = values.iter().zip(1..).map(row).collect();
+        // The API counts in text.
+        let all = json!(values.len().to_string());
         let ready = async {
             loop {
                 if !open.is_empty() {
@@ -89,7 +91,7 @@ impl Admin {
                 }
                 let asked = json!({ "history": value_type, "itemids": item, "countOutput": true });
                 let count = self.call("history.get", asked).await;
-                if open.is_empty() && count == values.len().to_string() {
+                if open.is_empty() && count == all {
                     break;
                 }
                 println!("Zabbix is not ready: {count} stored, {} refused", open.len());

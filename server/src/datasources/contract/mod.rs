@@ -214,13 +214,8 @@ adapters! {
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 5] = [
-    ("bigquery", "P8"),
-    ("snowflake", "P8"),
-    ("databricks", "P8"),
-    ("tigergraph", "P7"),
-    ("jira", "P8"),
-];
+const WAITING: [(&str, &str); 5] =
+    [("bigquery", "P8"), ("snowflake", "P8"), ("databricks", "P8"), ("tigergraph", "P7"), ("jira", "P8")];
 
 /// The kinds that had no adapter when the suite came. Only they may wait for one; every kind added
 /// since brings its own. This list never changes.
