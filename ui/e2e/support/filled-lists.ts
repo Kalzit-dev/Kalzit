@@ -163,7 +163,7 @@ type ListedSource = Omit<DatasourceSummary, "details"> & Partial<SourceDetails>;
 const PLUGIN_KIND = "de.basaltlabs.warehouse";
 const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
 /** A name as people give them, which two lines of the name column hold at 1280 px. */
-export const LONG_SOURCE = "Umsatzdaten der Regionen Nord, Ost, Süd und West";
+export const LONG_SOURCE = "Bestellungen der Filialen in Bayern, Hessen und Sachsen";
 
 /** The world's source with a day of latency, and beside it one of a plugin, slow and unshared. */
 async function filledSources(page: Page, world: World): Promise<void> {
@@ -283,7 +283,10 @@ const REQUESTS: Registration[] = ["Konstantin Achterberg", "Mia Okafor"].map((na
 
 /** Administration > Members with people in teams, and requests from self-registration above. */
 export async function openMembers(page: Page, _world: World, language: Language): Promise<void> {
-  await answerGet(page, /\/api\/orgs\/[^/]+\/members(\?.*)?$/, { items: MEMBERS });
+  await answerGet(page, /\/api\/orgs\/[^/]+\/members(\?.*)?$/, {
+    items: MEMBERS,
+    nextCursor: null,
+  });
   await answerGet(page, /\/api\/admin\/registrations(\?.*)?$/, { items: REQUESTS });
   await page.goto("/admin/org/members");
   await expect(
