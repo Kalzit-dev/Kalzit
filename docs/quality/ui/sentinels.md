@@ -56,13 +56,13 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 | SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | not fixed |
 | SEN-5 | layout shift | Explore (`/explore`): help start section | medium | partly fixed (#805): loading moves nothing any more; left: the answer to a run takes the place of the start help, up to 0.473 on a phone |
 | SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
-| SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | handbook fixed (#PRNO): the footer comes with the text, pictures keep their place; members and breadcrumbs not fixed |
+| SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | handbook fixed (#897): the footer comes with the text, pictures keep their place; members and breadcrumbs not fixed |
 | SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
 | SEN-9 | focus lost | Time picker and toolbar menus closed by a resize or outside action | low | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
 | SEN-10 | duplicate request | Sign-in: `POST /api/auth/passkey/options` twice | low | not fixed |
 | SEN-11 | long frame | First load of `/login`, Explore's result; machine-dependent | low | not fixed (not in the known list) |
-| SEN-12 | layout shift | Plugins, signature and trust (`/admin/server/plugins#trust`): the switches below the keys | low | fixed (#PRNO): they come once the keys are known |
-| SEN-13 | scroll jump | Settings navigation: scrolled to the current entry after it could already be painted | low | fixed (#PRNO): scrolled before the first paint |
+| SEN-12 | layout shift | Plugins, signature and trust (`/admin/server/plugins#trust`): the switches below the keys | low | fixed (#897): they come once the keys are known |
+| SEN-13 | scroll jump | Settings navigation: scrolled to the current entry after it could already be painted | low | fixed (#897): scrolled before the first paint |
 | SEN-14 | layout shift | Explore beside the start help on a wide page: the steps move up once when a source has few tables (0.02) | low | not fixed, see below |
 
 ### SEN-1: the Start page moves while its data loads
