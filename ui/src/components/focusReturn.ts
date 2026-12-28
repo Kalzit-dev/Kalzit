@@ -145,10 +145,20 @@ export function returnFocus(origin: FocusOrigin): void {
   });
 }
 
+/** Whether the browser lets `element` keep the focus: enabled, shown and not in an inert part. */
+function canHoldFocus(element: HTMLElement): boolean {
+  return (
+    !element.matches(":disabled") &&
+    element.closest("[hidden], [inert]") === null &&
+    getComputedStyle(element).visibility !== "hidden"
+  );
+}
+
 /**
  * Keeps the focus in an open dialog or drawer whose content changes: the control that had it is
- * gone (a step done, its answer shown instead) or unavailable, so the box itself takes it, and
- * Tab goes on inside. Gives back how to stop.
+ * gone (a step done, its answer shown instead), unavailable or hidden (a row of tabs that became
+ * a select on a phone), so the box itself takes it, and Tab goes on inside. Gives back how to
+ * stop.
  */
 export function keepFocusInside(box: HTMLElement): () => void {
   const inside = (element: Element | null): element is HTMLElement =>
@@ -158,10 +168,10 @@ export function keepFocusInside(box: HTMLElement): () => void {
     last = event.target instanceof HTMLElement && event.target !== box ? event.target : null;
   };
   const observer = new MutationObserver(() => {
-    if (last === null || (box.contains(last) && !last.matches(":disabled"))) {
+    if (last === null || (box.contains(last) && canHoldFocus(last))) {
       return;
     }
-    // An unavailable control holds the focus until the browser draws again, then loses it.
+    // A control that cannot keep it holds the focus until the browser draws again, then loses it.
     if (lost() || document.activeElement === last) {
       box.focus({ preventScroll: true });
     }
@@ -171,7 +181,7 @@ export function keepFocusInside(box: HTMLElement): () => void {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["disabled"],
+    attributeFilter: ["disabled", "hidden", "inert"],
   });
   return () => {
     observer.disconnect();
