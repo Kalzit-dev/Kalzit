@@ -412,6 +412,61 @@ async fn managed_resources_are_read_only_until_unlocked() {
     t.finish().await;
 }
 
+/// The correction that switches the cache on for Jira sources (`datasources::stored_cache`) leaves
+/// managed ones to their files: no drift, no change in a plan, and a file's "off" stays off.
+#[tokio::test]
+async fn the_jira_cache_correction_leaves_managed_sources_to_their_files() {
+    let mut t = TestApp::new().await;
+    let admin = t.token("ci", "admin").await;
+    let settings =
+        |cache: &str| format!("deployment: datacenter\n    url: https://127.0.0.1:9\n    maxIssues: 500\n{cache}");
+    let mut files = BTreeMap::new();
+    for (uid, cache) in [
+        ("jira-off", "    cacheEnabled: false\n    cacheTtlSecs: 90\n"),
+        ("jira-unlocked", "    cacheEnabled: false\n"),
+        ("jira-silent", ""),
+    ] {
+        files.insert(
+            format!("datasources/{uid}.yaml"),
+            format!(
+                "kind: DataSource\nuid: {uid}\nspec:\n  name: {uid}\n  type: jira\n  settings:\n    {}",
+                settings(cache)
+            ),
+        );
+    }
+    let applied = t.apply(&admin, &files, json!({})).await;
+    assert_eq!(applied.status, StatusCode::OK, "{}", applied.body);
+    let plan = &applied.body["plan"];
+    let (off, silent) = (id_of(plan, "jira-off"), id_of(plan, "jira-silent"));
+    t.ok(&admin, Method::POST, "/provisioning/resources/datasource/jira-unlocked/unlock", None).await;
+    let by_hand = json!({ "name": "Von Hand", "kind": "jira",
+        "settings": { "deployment": "datacenter", "url": "https://127.0.0.1:9", "cacheEnabled": false, "cacheTtlSecs": 90 } });
+    let made = t.call(&Who::Owner, Method::POST, "/datasources", Some(by_hand)).await;
+    assert!(made.status.is_success(), "{}", made.body);
+    let by_hand = made.body["id"].as_str().unwrap().to_string();
+
+    assert_eq!(kalzit::datasources::stored_cache::run(&t.state.db, 1).await.unwrap(), 1);
+
+    let read = |settings: &Value| (settings["cacheEnabled"].clone(), settings["cacheTtlSecs"].clone());
+    let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{by_hand}"), None).await;
+    assert_eq!(read(&source["settings"]), (json!(true), json!(60)), "{source}");
+    let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{off}"), None).await;
+    assert_eq!(read(&source["settings"]), (json!(false), json!(90)), "{source}");
+    // A file that says nothing about the cache: the source follows Jira's default, on for 60 s.
+    let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{silent}"), None).await;
+    assert_eq!(read(&source["settings"]), (Value::Null, Value::Null), "{source}");
+    assert_eq!(kalzit::datasources::cache::source_ttl_ms("jira", &source["settings"]), Some(60_000));
+
+    let listed = t.ok(&admin, Method::GET, "/provisioning/resources", None).await;
+    let items = listed["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3, "{listed}");
+    assert!(items.iter().all(|i| i["drifted"] == false), "{listed}");
+    let again = t.plan(&admin, &files, json!({})).await.body;
+    assert_eq!(count(&again, "drifted"), 0, "{again}");
+    assert!(actions(&again).iter().all(|(_, action, _)| action == "unchanged"), "{again}");
+    t.finish().await;
+}
+
 #[tokio::test]
 async fn secrets_come_from_references_and_connection_failures_warn() {
     let mut t = TestApp::new().await;

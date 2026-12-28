@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { LinkProps } from "@tanstack/react-router";
 import type { MessageKey } from "../i18n/i18n";
+import { awaitsFirstAnswer } from "../lib/firstAnswer";
 import { readPreference, writePreference } from "../lib/storage";
 import { useOrgPermissions } from "../org/useOrg";
 import { hasAnyQuery, hasColleagueQuery } from "./startData";
@@ -26,6 +27,8 @@ export interface SetupStep {
 export interface SetupState {
   /** Undefined until every answer the steps depend on has arrived, or while disabled. */
   steps: SetupStep[] | undefined;
+  /** Whether the answers are still on their way, so a card may yet appear; over once one failed. */
+  waiting: boolean;
 }
 
 /**
@@ -51,7 +54,7 @@ export function useSetupSteps(orgId: string, enabled: boolean): SetupState {
   const members = useQuery({ ...hasColleagueQuery(orgId), enabled: enabled && canInvite });
 
   if (!enabled || !permissions.loaded) {
-    return { steps: undefined };
+    return { steps: undefined, waiting: enabled };
   }
   const steps: SetupStep[] = [];
   const pending: boolean[] = [];
@@ -86,7 +89,10 @@ export function useSetupSteps(orgId: string, enabled: boolean): SetupState {
       done: members.data === true,
     });
   }
-  return { steps: pending.some(Boolean) ? undefined : steps };
+  return {
+    steps: pending.some(Boolean) ? undefined : steps,
+    waiting: [datasources, dashboards, members].some(awaitsFirstAnswer),
+  };
 }
 
 export const SETUP_DISMISSED_KEY = "kalzit.setup.dismissed";

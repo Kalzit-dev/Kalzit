@@ -207,7 +207,8 @@ async fn save(db: &sqlx::AnyPool, s: &Saved) -> ApiResult<()> {
     let (reason, message, params, at) = match &s.error {
         Some((f, at)) => (
             Some(f.reason.clone()),
-            Some(f.message.clone()),
+            // It may quote the answer of the catalog's server.
+            Some(crate::text::without_nul(&f.message).into_owned()),
             Some(serde_json::to_string(&f.params).unwrap_or_default()),
             Some(*at),
         ),

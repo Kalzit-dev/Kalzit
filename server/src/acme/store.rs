@@ -203,31 +203,43 @@ fn is_store_file(name: &str) -> bool {
         .is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// The folder's files as they are on disk (still encrypted), by name.
-fn local_files(data_dir: &Path) -> Result<Vec<(String, Vec<u8>)>> {
+/// One of the folder's files: its name and its content as it is on disk (still encrypted).
+type LocalFile = (String, Vec<u8>);
+
+/// The folder's files, each on its own: one that cannot be read is an error with its path and does
+/// not hide the others.
+fn local_files(data_dir: &Path) -> Vec<Result<LocalFile>> {
     let dir = folder(data_dir);
     let entries = match std::fs::read_dir(&dir) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e).with_context(|| format!("reading {}", dir.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
+        Err(e) => return vec![Err(e).with_context(|| format!("reading {}", dir.display()))],
     };
-    let mut files = Vec::new();
-    for entry in entries {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !is_store_file(&name) || !entry.file_type()?.is_file() || entry.metadata()?.len() > MAX_FILE_BYTES {
-            continue;
-        }
-        files.push((name, std::fs::read(entry.path())?));
+    entries
+        .filter_map(|entry| match entry {
+            Ok(entry) => {
+                let read = local_file(&entry);
+                read.with_context(|| format!("reading {}", entry.path().display())).transpose()
+            }
+            Err(e) => Some(Err(e).with_context(|| format!("reading {}", dir.display()))),
+        })
+        .collect()
+}
+
+fn local_file(entry: &std::fs::DirEntry) -> std::io::Result<Option<LocalFile>> {
+    let name = entry.file_name().to_string_lossy().into_owned();
+    if !is_store_file(&name) || !entry.file_type()?.is_file() || entry.metadata()?.len() > MAX_FILE_BYTES {
+        return Ok(None);
     }
-    Ok(files)
+    Ok(Some((name, std::fs::read(entry.path())?)))
 }
 
 /// Copies the account and certificate files into the database (`acme_shared`) for the other
 /// servers on it (`cluster`). They stay encrypted with the secrets key, which all servers share.
 pub async fn share(conn: &mut sqlx::AnyConnection, data_dir: &Path, now_ms: i64) -> Result<()> {
     let dir = data_dir.to_path_buf();
-    let files = tokio::task::spawn_blocking(move || local_files(&dir)).await??;
+    let files: Vec<LocalFile> =
+        tokio::task::spawn_blocking(move || local_files(&dir).into_iter().collect::<Result<_>>()).await??;
     for (name, bytes) in files {
         let text = String::from_utf8(bytes).with_context(|| format!("{name} is damaged"))?;
         sqlx::query(
@@ -268,6 +280,31 @@ pub async fn pull(db: &sqlx::AnyPool, data_dir: &Path) -> Result<bool> {
         Ok(changed)
     })
     .await?
+}
+
+/// The keys the account and certificate files need (`stored_key_ids`).
+pub struct StoredKeyIds {
+    pub ids: Vec<String>,
+    /// Files, or the whole folder, that cannot be read, with their path: which key they need is
+    /// not known.
+    pub unreadable: Vec<anyhow::Error>,
+}
+
+/// The ids of the keys that encrypted the account and certificate files here and the shared copies
+/// in the database. A file that does not parse names no key and is left out.
+pub async fn stored_key_ids(db: &sqlx::AnyPool, data_dir: &Path) -> Result<StoredKeyIds> {
+    let shared: Vec<(String,)> = sqlx::query_as("SELECT envelope FROM acme_shared").fetch_all(db).await?;
+    let dir = data_dir.to_path_buf();
+    let mut texts: Vec<Vec<u8>> = shared.into_iter().map(|(text,)| text.into_bytes()).collect();
+    let mut unreadable = Vec::new();
+    for file in tokio::task::spawn_blocking(move || local_files(&dir)).await? {
+        match file {
+            Ok((_, bytes)) => texts.push(bytes),
+            Err(e) => unreadable.push(e),
+        }
+    }
+    let envelopes = texts.iter().filter_map(|text| serde_json::from_slice::<Envelope>(text).ok());
+    Ok(StoredKeyIds { ids: envelopes.map(|e| e.key_id).collect(), unreadable })
 }
 
 /// Re-encrypts the shared copies (`share`) not yet under `new`, like the files

@@ -213,8 +213,16 @@ test("a panel plugin draws in its sandboxed frame and is edited with options fro
 
   await test.step("its plugin page shows no restart, process or log, and the dashboard that shows it", async () => {
     await page.goto(`/admin/server/plugins/${ID}`);
-    await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
-    await expect(page.getByRole("button", { name: t("plugins.details.turnOff") })).toBeVisible();
+    const heading = page.getByRole("heading", { level: 1, name: NAME });
+    await expect(heading).toBeVisible();
+    // The plugin's own switch: while plugins.spec.ts allows unsigned plugins on the same server, a
+    // banner above it offers to turn that off, in the same words.
+    await expect(
+      page
+        .locator("header")
+        .filter({ has: heading })
+        .getByRole("button", { name: t("plugins.details.turnOff") }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: t("plugins.details.restart") })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: t("plugins.details.tab.log") })).toHaveCount(0);
     const state = page.getByRole("region", { name: t("plugins.details.state") });

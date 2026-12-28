@@ -56,7 +56,7 @@ import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
 import { chatUrlText, contactSummary } from "./RuleEditorPage";
 import { alertingErrorText } from "./reasons";
 import type { NewContactPointSearch } from "./routes";
-import { AlertingForbidden, useAlerting, useAlertTime } from "./shared";
+import { AlertingForbidden, CodeSample, useAlerting, useAlertTime } from "./shared";
 import "./alerting.css";
 import "./contactEditor.css";
 
@@ -225,8 +225,17 @@ function problemOf(t: Translate, error: unknown): Problem {
 /** "/alerting/contact-points/new" with the alerting switch on (route table 19, D13). */
 export function NewContactPointPage() {
   const search = useSearch({ from: "/_app/alerting/contact-points/new" }) as NewContactPointSearch;
-  const { status } = useAlerting();
+  const { t } = useI18n();
+  const { permissions, status } = useAlerting();
   const mailConfigured = status?.mailConfigured ?? true;
+  if (permissions.loaded && !permissions.has("alerts:read")) {
+    return (
+      <Page title={t("alerting.tab.contactPoints")}>
+        <ContactCrumbs name={null} />
+        <AlertingForbidden />
+      </Page>
+    );
+  }
   return (
     <ContactPointFrame point={null} kind={search.kind ?? (mailConfigured ? "mail" : "webhook")} />
   );
@@ -707,7 +716,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
                 label={t("alerting.contact.verify")}
                 hint={t("alerting.contact.verifyHint")}
               >
-                <pre className="alert-code" translate="no">
+                <CodeSample label={t("alerting.contact.verify")}>
                   {[
                     "POST /… HTTP/1.1",
                     "Content-Type: application/json",
@@ -717,7 +726,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
                     "",
                     `// v1 = HMAC-SHA256(secret, t + "." + body)`,
                   ].join("\n")}
-                </pre>
+                </CodeSample>
               </Field>
             )}
           </div>

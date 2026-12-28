@@ -86,10 +86,12 @@ pub fn postgres_base() -> Option<String> {
 }
 
 /// `postgres_base` for a test that only runs on PostgreSQL: says what was not run without it.
+/// Straight to stderr: cargo hides what a passed test prints, and this one passes without running.
 pub fn postgres_url(what: &str) -> Option<String> {
     let url = postgres_base();
     if url.is_none() {
-        eprintln!("KALZIT_TEST_POSTGRES_URL not set, {what} not run");
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "KALZIT_TEST_POSTGRES_URL not set, {what} not run");
     }
     url
 }

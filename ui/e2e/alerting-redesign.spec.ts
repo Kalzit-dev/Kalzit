@@ -635,6 +635,10 @@ test("a contact point opens on its own page, is tested before saving and saved t
   await expect(page).toHaveURL(/\/alerting\/contact-points\/[^/]+$/);
   await expect(page.getByText(t("alerting.contactPage.kindFixed"))).toBeVisible();
   await expect(bar).toHaveCount(0);
+  // The save bar that opened the dialog is gone: the focus stays in the page's content (GT-15).
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.closest("main") !== null))
+    .toBe(true);
 
   // A change shows in the bar; leaving with it asks first.
   await page.getByLabel(t("alerting.editor.name")).fill(`${name} Nord`);

@@ -263,6 +263,8 @@ server() {
   elif [ "$STAGE" = gate ]; then
     local args=(--lib --bins) name
     for name in "${GATE_RUST_TESTS[@]}"; do args+=(--test "$name"); done
+    # A new state of a released version is checked before it merges (changes.sh, `upgrades`).
+    if area_on upgrades; then args+=(--test upgrades); fi
     rust_tests "${args[@]}"
   else
     rust_tests
