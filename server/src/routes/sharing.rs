@@ -158,7 +158,7 @@ async fn panel_stream(
             let run = crate::audit::as_server_admin_if(link.ctx.via_server_admin(), run);
             let response = match crate::datasources::with_slot_owner(format!("public:{org_id}"), run).await {
                 Ok(response) => response,
-                Err(e) if e.code == "busy" => return Err(e),
+                Err(e) if e.code == "busy" => return Err(sharing::busy_for_visitors()),
                 Err(_) => return Err(unavailable()),
             };
             let ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
@@ -1244,7 +1244,7 @@ async fn panel_answer(
     let response = match crate::datasources::with_slot_owner(owner, run).await {
         Ok(response) => response,
         // A busy server says nothing about the link and may be asked again.
-        Err(e) if e.code == "busy" => return Err(e),
+        Err(e) if e.code == "busy" => return Err(sharing::busy_for_visitors()),
         // A stored value that no longer fits the dashboard, or an options query for "All" that
         // failed: the link is broken, not the request. Its message, the variable and the source's
         // error are the creator's to see, never a visitor's.

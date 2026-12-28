@@ -355,7 +355,9 @@ describe("dashboard view", () => {
   });
 
   it("offers custom options stored as value and label, and opens with the first", async () => {
-    const server = setup("viewer");
+    const server = setup("viewer", [
+      sqlPanel("p-orders", "Orders", "SELECT * FROM orders WHERE region = $region"),
+    ]);
     const stored = storedSales(server);
     latest(stored).model = {
       ...latest(stored).model,
@@ -981,8 +983,10 @@ describe("editing a dashboard", () => {
     ).toBe("background");
   });
 
-  it("adds a variable whose value reaches every panel query", async () => {
-    const server = setup();
+  it("adds a variable whose value reaches every panel query that uses it", async () => {
+    const server = setup("editor", [
+      sqlPanel("p-orders", "Orders", "SELECT * FROM orders WHERE region = $region"),
+    ]);
     const { user } = renderApp("/dashboards/d-sales");
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     const dialog = await openSettings(user, "Variables");

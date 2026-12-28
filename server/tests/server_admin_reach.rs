@@ -852,6 +852,10 @@ async fn owners_and_restrictions_of_content_follow_the_rules_for_rights() {
     let r = t.post(&format!("{base}/teams"), json!({ "name": "Betrieb" }), &admin).await;
     let team = r.body["id"].as_str().unwrap().to_string();
     let range = json!({ "from": "now-6h", "to": "now" });
+    let source = json!({ "name": "Zeitreihen", "kind": "prometheus", "settings": { "url": "http://127.0.0.1:9" } });
+    let r = t.post(&format!("{base}/datasources"), source, &admin).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let target = json!({ "refId": "A", "datasourceId": r.body["id"], "query": { "expr": "up" } });
     let mut owners = Vec::new();
     for (kind, body) in [
         ("folders", json!({ "name": "Betrieb" })),
@@ -862,7 +866,7 @@ async fn owners_and_restrictions_of_content_follow_the_rules_for_rights() {
         ),
         (
             "analyses",
-            json!({ "folderId": null, "model": { "schemaVersion": 1, "title": "Kunden", "targets": [],
+            json!({ "folderId": null, "model": { "schemaVersion": 1, "title": "Kunden", "targets": [target],
                                                  "visualization": { "type": "table", "options": {} } } }),
         ),
     ] {
@@ -895,8 +899,9 @@ async fn owners_and_restrictions_of_content_follow_the_rules_for_rights() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 
     // With it, it does.
-    let held = json!(["dashboards:read", "dashboards:write", "dashboards:share", "folders:read", "folders:write",
-        "folders:permissions", "analyses:read", "analyses:write", "rights:automate"]);
+    let held = "dashboards:read dashboards:write dashboards:share folders:read folders:write folders:permissions \
+                analyses:read analyses:write datasources:query rights:automate";
+    let held: Vec<&str> = held.split_whitespace().collect();
     let r = t.post(&format!("{base}/roles"), json!({ "name": "Automatisierung", "permissions": held }), &admin).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let role = json!({ "role": r.body["id"] });
