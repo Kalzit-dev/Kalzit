@@ -603,7 +603,10 @@ describe("pages for visitors", () => {
     beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
     afterEach(() => vi.useRealTimers());
 
-    /** A link refreshed every 30 s, whose panel queries never answer; `given up` counts them. */
+    /**
+     * A link refreshed every 30 s, whose panel queries answer only with `answer()`; `givenUp`
+     * counts those the page ended.
+     */
     async function slowLink() {
       const server = installFakeServer();
       publicLink(server);
@@ -611,19 +614,25 @@ describe("pages for visitors", () => {
       if (link !== undefined) link.dashboard = fakePublicDashboard({ refreshSeconds: 30 });
       const answered = globalThis.fetch;
       const queries = { sent: 0, givenUp: 0 };
+      let answer = () => {};
       vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => {
         if (!String(url).includes("/panels/p1/query")) return answered(url, init);
         queries.sent += 1;
-        return new Promise((_resolve, reject) =>
+        return new Promise((resolve, reject) => {
+          let open = true;
+          answer = () => {
+            open = false;
+            resolve(answered(url, init));
+          };
           init?.signal?.addEventListener("abort", () => {
-            queries.givenUp += 1;
+            if (open) queries.givenUp += 1;
             reject(init.signal?.reason);
-          }),
-        );
+          });
+        });
       });
       const { user } = renderApp(`/public/dashboards/${FAKE_TOKEN}`);
       await waitFor(() => expect(queries.sent).toBe(1));
-      return { queries, user };
+      return { queries, user, answer: () => answer() };
     }
     /** In steps, so that the page draws after each of its refreshes. */
     const pass = async (seconds: number) => {
@@ -649,6 +658,31 @@ describe("pages for visitors", () => {
       expect(queries).toEqual({ sent: 2, givenUp: 1 });
       await pass(60);
       expect(queries).toEqual({ sent: 3, givenUp: 2 });
+    });
+
+    it("is back at five minutes after an answer, however many runs were lost before", async () => {
+      const { queries, answer } = await slowLink();
+      await pass(5 * 60 + 35);
+      expect(queries).toEqual({ sent: 2, givenUp: 1 });
+      answer();
+      expect(await screen.findByText("Krause")).toBeTruthy();
+      await pass(30);
+      expect(queries).toEqual({ sent: 3, givenUp: 1 });
+      // Lost again.
+      await pass(5 * 60 + 35);
+      expect(queries).toEqual({ sent: 4, givenUp: 2 });
+    });
+
+    it("lets a query that took eight minutes take as long the next time", async () => {
+      const { queries, answer } = await slowLink();
+      await pass(5 * 60 + 35);
+      await pass(7 * 60 + 25);
+      answer();
+      expect(await screen.findByText("Krause")).toBeTruthy();
+      await pass(30);
+      expect(queries).toEqual({ sent: 3, givenUp: 1 });
+      await pass(9 * 60);
+      expect(queries).toEqual({ sent: 3, givenUp: 1 });
     });
   });
 

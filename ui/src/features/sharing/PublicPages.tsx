@@ -37,6 +37,7 @@ import {
   fixedRangeText,
   VISITOR_PRESETS,
 } from "./model";
+import { patienceAfterAnswer, patienceAfterLost, RUN_LOST_AFTER_MS } from "./patience";
 import { FixedValues, SharedBoard, SharedPanelBody, variableTextsOf } from "./SharedBoard";
 import "./sharing.css";
 
@@ -50,13 +51,6 @@ import "./sharing.css";
 const PUBLIC_STALE_MS = 30_000;
 /** The shortest refresh a public page runs by itself. */
 const MIN_REFRESH_MS = 30_000;
-/**
- * How long a panel's queries may run before the page's own refresh replaces them after all: the
- * connection may be lost, and then no answer ever comes. A visitor is not told how long the server
- * lets a query run, so each run given up this way doubles the time for the panel's next one: a
- * query that only takes long gets its answer in the end.
- */
-const RUN_LOST_AFTER_MS = 5 * 60_000;
 
 /** A refresh of the page: its number, when it came, and how often the visitor asked for one. */
 interface Tick {
@@ -501,11 +495,15 @@ function LivePanel({
     setPace({ question, tick, latest: tick, patience: RUN_LOST_AFTER_MS });
   } else if (pace.latest !== tick) {
     const waits = result.isFetching && tick.at - pace.tick.at < pace.patience;
+    const ended = Math.max(result.dataUpdatedAt, result.errorUpdatedAt);
+    let patience = pace.patience;
+    if (!result.isFetching) patience = patienceAfterAnswer(ended - pace.tick.at);
+    else if (!waits) patience = patienceAfterLost(patience);
     setPace({
       question,
       tick: waits ? pace.tick : tick,
       latest: tick,
-      patience: result.isFetching && !waits ? pace.patience * 2 : pace.patience,
+      patience,
     });
   }
   // The link stopped working while the page was open: the whole page says so.
