@@ -1102,7 +1102,8 @@ async fn settings_from_the_page_are_checked_before_they_are_saved() {
     // A version that was never given out is a conflict, the largest number too.
     let last = json!({ "settings": null, "version": i64::MAX });
     let r = app.send(Method::PUT, "/api/admin/mail", Some(last), Some(&owner)).await;
-    assert_eq!((r.status, r.code()), (StatusCode::CONFLICT, "version_conflict"), "{}", r.body);
+    let code = r.body["error"]["code"].as_str();
+    assert_eq!((r.status, code), (StatusCode::CONFLICT, Some("version_conflict")), "{}", r.body);
     // A plain relay (no encryption) can be set on the page too; the save checks it and the audit
     // entry says the connection is unencrypted.
     let plain = json!({ "settings": settings("none"), "version": 0 });
