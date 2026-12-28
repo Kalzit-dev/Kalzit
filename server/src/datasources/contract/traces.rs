@@ -177,14 +177,20 @@ fn tempo_summary(s: &Recorded) -> Value {
             "spanSets": [{ "spans": [], "matched": 1 }] })
 }
 
-/// Tempo's answers to the questions below.
+/// Tempo's answers to the questions below. The spans of a trace come latest first, as a server gives
+/// them in any order.
 fn tempo(data: &Data, path: &str, params: &HashMap<String, String>) -> Response {
     let spans = data.spans();
     let numbered: Vec<&Recorded> = spans.iter().filter(|s| s.service == data.named("zahlen")).collect();
     if let Some(id) = path.strip_prefix("/api/traces/") {
-        let batches: Vec<Value> = spans.iter().filter(|s| s.trace == id).map(|s| otlp(s, in_base64)).collect();
+        let batches: Vec<Value> = spans.iter().rev().filter(|s| s.trace == id).map(|s| otlp(s, in_base64)).collect();
         return axum::Json(json!({ "batches": batches })).into_response();
     }
+    // The time range comes in whole seconds.
+    let within = |s: &Recorded| {
+        let at = |name: &str| params[name].parse::<i64>().unwrap() * 1000;
+        (at("start")..=at("end")).contains(&s.start)
+    };
     let texts = |values: Vec<&str>| {
         let values: Vec<Value> = values.iter().map(|v| json!({ "type": "string", "value": v })).collect();
         json!({ "tagValues": values, "metrics": {} })
@@ -205,13 +211,15 @@ fn tempo(data: &Data, path: &str, params: &HashMap<String, String>) -> Response 
             let n = n.unwrap_or_else(|| panic!("an unexpected query: {query}"));
             let limit: usize = params["limit"].parse().unwrap();
             // The newest come first.
-            let traces: Vec<Value> = numbered[..n].iter().rev().take(limit).map(|s| tempo_summary(s)).collect();
+            let found = numbered[..n].iter().rev().filter(|s| within(s));
+            let traces: Vec<Value> = found.take(limit).map(|s| tempo_summary(s)).collect();
             json!({ "traces": traces, "metrics": {} })
         }
         _ => {
             let tag = path.strip_prefix("/api/v2/search/tag/span.").and_then(|p| p.strip_suffix("/values"));
             let tag = tag.unwrap_or_else(|| panic!("an unexpected request: {path}"));
-            let values = numbered.iter().flat_map(|s| &s.attributes).filter(|(k, _)| k == tag);
+            let found = numbered.iter().filter(|s| within(s));
+            let values = found.flat_map(|s| &s.attributes).filter(|(k, _)| k == tag);
             texts(values.map(|(_, v)| v["stringValue"].as_str().unwrap()).collect())
         }
     };
@@ -222,7 +230,7 @@ fn jaeger_tag(key: &str, kind: &str, value: Value) -> Value {
     json!({ "key": key, "type": kind, "value": value })
 }
 
-/// The spans of one trace as Jaeger answers them, each with a process of its own.
+/// The spans of one trace as Jaeger answers them, each with a process of its own, the latest first.
 fn jaeger_trace(spans: &[&Recorded]) -> Value {
     let one = |(i, s): (usize, &&Recorded)| {
         let kind = ["internal", "server", "client"][s.kind as usize - 1];
@@ -267,7 +275,7 @@ fn jaeger_trace(spans: &[&Recorded]) -> Value {
             (format!("p{i}"), json!({ "serviceName": s.service, "tags": tags }))
         })
         .collect();
-    let all: Vec<Value> = spans.iter().enumerate().map(one).collect();
+    let all: Vec<Value> = spans.iter().enumerate().rev().map(one).collect();
     json!({ "traceID": spans[0].trace, "spans": all, "processes": processes, "warnings": null })
 }
 
@@ -538,6 +546,8 @@ impl Endpoint for Server {
         vec![(self.rows(1).swap_remove(0), fields)]
     }
 
+    /// Kalzit lists the operations of the first 50 services only, by name. A Jaeger that has run for
+    /// long and holds more may leave the test's service out; the full run starts a new one.
     fn schemas(&self) -> Vec<(Source, Known)> {
         let service = self.data.named("laden");
         let (label, value) = match self.kind {
