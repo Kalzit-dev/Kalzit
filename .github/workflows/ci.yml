@@ -605,6 +605,9 @@ jobs:
       # ClickHouse's read-only mode refuse writes the statement check never saw.
       - run: cargo test --locked --lib -- datasources::oracle datasources::clickhouse_native --nocapture
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      # The contract of these four against their servers, counted like the one of `datasources`.
+      - run: .github/scripts/contract-real.sh sql-kv
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
 
   # ArangoDB, Gremlin Server and Couchbase against real servers, in a job of their own so the
   # memory of the `datasources` job stays as it was. The passwords belong to throwaway containers
