@@ -30,13 +30,21 @@ mod db_rows;
 mod old_state;
 
 use db_rows::{Cell, Db, Row, Tables, differences, ident, primary_keys};
-use old_state::{KEY, MIGRATIONS, State, data_dir, load, number, stored, text};
+use old_state::{KEY, MIGRATIONS, State, data_dir, load, stored, text};
 
 const HOUR_MS: i64 = 3_600_000;
 
-/// Releases whose state must be there; from `EVERY_RELEASE_FROM` on, every one.
+/// Releases whose state must be there.
 const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9"];
-const EVERY_RELEASE_FROM: [u32; 3] = [0, 8, 8];
+
+/// The tables with a sort key: the name it is made from, and the key.
+const SORTED: &[(&str, &str, &str)] = &[
+    ("dashboards", "title", "sort_title"),
+    ("analyses", "title", "sort_title"),
+    ("library_panels", "name", "sort_name"),
+    ("playlists", "name", "sort_name"),
+    ("service_accounts", "name", "sort_name"),
+];
 
 /// Columns the start of a new version writes itself; `check_derived` holds them to their meaning.
 const WRITTEN_AT_START: &[&str] = &[
@@ -117,12 +125,16 @@ fn check_derived(state: &State, now: &Tables) {
         let known = Cell::Int(i64::from(*kept != Cell::Null));
         assert_eq!((&import["file_uid"], &import["file_uid_known"]), (kept, &known), "{version}: {old:?}");
     }
-    // The sort keys start like the title they are made from: none stays empty.
-    for (table, key) in [("dashboards", "sort_title"), ("analyses", "sort_title"), ("playlists", "sort_name")] {
-        for row in &now[table] {
-            assert!(matches!(&row[key], Cell::Bytes(k) if !k.is_empty()), "{version}: {table} {:?}", row["id"]);
+    // Every sort key is the one this version makes from the title or name.
+    for (table, name, key) in SORTED {
+        assert!(!now[*table].is_empty(), "{version}: no {table}");
+        for row in &now[*table] {
+            let expected = Cell::Bytes(kalzit::collation::key(text(&row[*name])));
+            assert_eq!(row[*key], expected, "{version}: {table} {:?}", row["id"]);
         }
     }
+    let order: Vec<&str> = now["sort_key_state"].iter().map(|r| text(&r["version"])).collect();
+    assert_eq!(order, [kalzit::collation::VERSION], "{version}");
 }
 
 /// Every secret of the state still opens and holds what was entered.
@@ -343,6 +355,16 @@ async fn upgrade(version: &str, dir: &Path, url: &str) -> Vec<String> {
     let started = std::time::Instant::now();
     let mut state = load(version);
     state.write(url).await;
+    if stored().last().is_some_and(|newest| newest != version) {
+        // The releases so far all sorted in the order of this version, so the start would leave the
+        // keys alone. The older states get another order, as after a change of the sort library.
+        let mut db = Db::open(url).await;
+        db.execute("UPDATE sort_key_state SET version = 'another order'").await;
+        for (table, _, key) in SORTED {
+            db.execute(&format!("UPDATE {table} SET {key} = ''")).await;
+        }
+        db.close().await;
+    }
 
     // What the server does at its start with the new version.
     let mut config = Config::default();
@@ -598,24 +620,13 @@ async fn jira_sources_keep_answers_after_the_upgrade_on_postgres() {
     schema.drop_now().await;
 }
 
-/// A new release adds its state: from 0.8.8 on, every release with notes in `docs/releases` has
-/// one, except the version this code is about to become or just became. So the pull request of a
-/// release fails here until the state of the release before it is stored.
+/// A state that is stored stays. That each new release adds one is a unit test of the library
+/// (`db::tests::every_published_release_has_its_upgrade_state`), which every pull request runs.
 #[test]
-fn every_release_has_its_state() {
-    let stored: BTreeSet<String> = stored().into_iter().collect();
-    let missing: Vec<&&str> = STATES.iter().filter(|v| !stored.contains(**v)).collect();
+fn no_state_is_gone() {
+    let stored = stored();
+    let missing: Vec<&&str> = STATES.iter().filter(|v| !stored.iter().any(|s| s == **v)).collect();
     assert!(missing.is_empty(), "states are gone: {missing:?}");
-
-    let notes = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/releases");
-    let current = env!("CARGO_PKG_VERSION");
-    let missing: Vec<String> = std::fs::read_dir(notes)
-        .unwrap()
-        .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
-        .filter_map(|name| name.strip_prefix('v')?.strip_suffix(".md").map(String::from))
-        .filter(|v| number(v) >= EVERY_RELEASE_FROM && v != current && !stored.contains(v))
-        .collect();
-    assert!(missing.is_empty(), "releases without a state, see server/tests/upgrades/README.md: {missing:?}");
 }
 
 /// Every table of a release has at least one row in its state, so a migration that loses it fails.

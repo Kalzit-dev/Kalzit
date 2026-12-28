@@ -7,7 +7,7 @@ import { Card, CardBody } from "../../components/Card";
 import { Disclosure } from "../../components/Disclosure";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
-import { LazyPiece, pieceSource } from "../../components/LazyPiece";
+import { LazyPiece, pieceSource, usePieceSettled } from "../../components/LazyPiece";
 import { List, Row } from "../../components/List";
 import { ListSearch, ListToolbar, ListToolbarEnd } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
@@ -25,6 +25,7 @@ import { HANDBOOK_START, HandbookLink, useHandbookEnabled } from "../../help/han
 import { type Language, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { showToast } from "../../lib/toasts";
+import { Held } from "../../shell/Held";
 import {
   type DarkVariant,
   type LightVariant,
@@ -61,9 +62,15 @@ export const ISSUES_URL = `${REPOSITORY_URL}/issues`;
  * The release notes of this version and the earlier ones, part of the bundle and shown offline
  * (src/features/settings/releaseNotes). Their texts are the handbook's: they load together.
  */
-const RELEASE_NOTES = pieceSource<object>(() => import("./releaseNotes/ReleaseNotes"));
-// Asked for with the settings, not on the first look at About: the notes card is then drawn whole
-// with the page, instead of growing a moment later and moving the cards below it.
+const RELEASE_NOTES = pieceSource<object>(async () => {
+  const notes = await import("./releaseNotes/ReleaseNotes");
+  // This version's notes are open from the start: they belong to the piece, so it has its height
+  // when it shows. Without them it says so itself and offers to ask again.
+  await notes.preloadCurrentNotes();
+  return notes;
+});
+// Asked for with the settings, not on the first look at About: the notes card is then usually
+// drawn with the page. The cards below it wait for it (`notesSettled`).
 void RELEASE_NOTES.load().catch(() => undefined);
 
 /** The website in the shown language: English at the root, German under /de/. */
@@ -124,6 +131,7 @@ export function AboutSection() {
     retry: false,
   });
   const theme = useShownTheme();
+  const notesSettled = usePieceSettled(RELEASE_NOTES);
   const previewRef = useRef<HTMLDivElement>(null);
   const [refused, setRefused] = useState(false);
   const update = serverAdmin && updates.data !== undefined ? updateState(updates.data) : null;
@@ -175,48 +183,55 @@ export function AboutSection() {
       />
       <Card title={t("settings.about.releaseNotes")} titleAs="h2">
         <CardBody>
-          <LazyPiece
-            source={RELEASE_NOTES}
-            props={{}}
-            // Where it still loads: about the height of the notes, so the cards below stay put.
-            pending={
-              <div aria-busy="true">
-                <Skeleton lines={8} />
-              </div>
-            }
-            failed={(retry) => (
-              <Notice
-                tone="info"
-                role="alert"
-                actions={
-                  <Button size="small" onClick={retry}>
-                    {t("common.retry")}
-                  </Button>
-                }
-              >
-                {t("settings.about.releaseNotesFailed")}
-              </Notice>
-            )}
-          />
+          {notesSettled ? (
+            <LazyPiece
+              source={RELEASE_NOTES}
+              props={{}}
+              pending={
+                <div aria-busy="true">
+                  <Skeleton lines={8} />
+                </div>
+              }
+              failed={(retry) => (
+                <Notice
+                  tone="info"
+                  role="alert"
+                  actions={
+                    <Button size="small" onClick={retry}>
+                      {t("common.retry")}
+                    </Button>
+                  }
+                >
+                  {t("settings.about.releaseNotesFailed")}
+                </Notice>
+              )}
+            />
+          ) : (
+            <div aria-busy="true">
+              <Skeleton lines={8} />
+            </div>
+          )}
         </CardBody>
       </Card>
-      <InstallationCard
-        about={about.data}
-        failed={about.isError}
-        serverAdmin={serverAdmin}
-        themeLabel={t(theme.label)}
-        text={text}
-        refused={refused}
-        previewRef={previewRef}
-      />
-      <LinksCard />
-      <LicenseCard />
-      <footer className="about-foot">
-        <Hint>
-          <strong>{t("settings.about.nameTitle")}</strong> {t("settings.about.meaning")}
-        </Hint>
-        <Hint>{t("settings.about.companyText")}</Hint>
-      </footer>
+      <Held until={notesSettled}>
+        <InstallationCard
+          about={about.data}
+          failed={about.isError}
+          serverAdmin={serverAdmin}
+          themeLabel={t(theme.label)}
+          text={text}
+          refused={refused}
+          previewRef={previewRef}
+        />
+        <LinksCard />
+        <LicenseCard />
+        <footer className="about-foot">
+          <Hint>
+            <strong>{t("settings.about.nameTitle")}</strong> {t("settings.about.meaning")}
+          </Hint>
+          <Hint>{t("settings.about.companyText")}</Hint>
+        </footer>
+      </Held>
     </div>
   );
 }
@@ -269,7 +284,7 @@ function IdentityCard({
               {t("app.name")}
             </h2>
             {version === undefined ? (
-              <div aria-busy="true">
+              <div className="about-value--wait" aria-busy="true">
                 <Skeleton lines={1} />
               </div>
             ) : version === null ? null : (

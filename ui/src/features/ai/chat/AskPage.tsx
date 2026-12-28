@@ -16,9 +16,11 @@ import { FormAlert } from "../../../components/FormAlert";
 import { Icon } from "../../../components/Icon";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
+import { loadFailure } from "../../../lib/loadFailure";
 import { zoneOption } from "../../../lib/timeSettings";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
+import { LoadFailedNotice } from "../../../shell/LoadFailedNotice";
 import { shortcutText } from "../../../shortcuts/registry";
 import { DASHBOARDS_KEY, fetchDashboard } from "../../dashboards/api";
 import { datasourcesQuery } from "../../datasources/api";
@@ -848,6 +850,7 @@ function ContextPane({
   const permissions = useOrgPermissions();
   const { status } = useAiStatusFor(orgId);
   const recent = useQuery(chatsQuery(orgId));
+  const recentFailure = loadFailure(recent);
   const when = useWhen();
   // The provider the chat goes to, which the server may have chosen apart from the others.
   const provider = providerFor(status, "chat");
@@ -960,11 +963,15 @@ function ContextPane({
             {t("ai.chat.historyAll")}
           </Link>
         </div>
-        {(recent.data?.items ?? []).length === 0 ? (
+        {recentFailure !== null ? (
+          <LoadFailedNotice text={t("ai.chat.historyFailed")} failure={recentFailure} />
+        ) : recent.data === undefined ? (
+          <p className="ask-result__note">{t("common.loading")}</p>
+        ) : recent.data.items.length === 0 ? (
           <p className="ask-result__note">{t("ai.chat.historyEmpty")}</p>
         ) : (
           <ul className="ask-history">
-            {(recent.data?.items ?? []).slice(0, RECENT_CHATS).map((chat) => (
+            {recent.data.items.slice(0, RECENT_CHATS).map((chat) => (
               <li key={chat.id}>
                 <Link
                   to="/ask"

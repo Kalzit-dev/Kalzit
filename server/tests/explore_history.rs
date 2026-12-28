@@ -238,6 +238,7 @@ on_both_databases! {
     lost_access_hides_entries,
     entries_are_deleted_one_by_one_and_all_at_once,
     listing_filters_searches_and_pages,
+    a_nul_character_in_a_search_changes_nothing,
     every_route_checks_the_caller,
     pages_keep_their_order_when_times_are_equal,
     search_ignores_case_beyond_ascii,
@@ -608,9 +609,43 @@ async fn search_ignores_case_beyond_ascii(t: TestApp) {
         let found = t.history(&format!("?q={needle}"), &t.owner).await;
         assert_eq!(found.texts(), ["SELECT 'ÄRGER' AS wut"], "{needle}");
     }
+    // PostgreSQL takes no NUL character in a text, the pattern of a search included (every search:
+    // `a_nul_character_in_a_search_changes_nothing`).
+    let found = t.history("?q=%C3%A4r%00ger", &t.owner).await;
+    assert_eq!((found.status, found.texts()), (StatusCode::OK, vec!["SELECT 'ÄRGER' AS wut".to_string()]));
     // The text is searched, not the JSON around it: no key names, no quotes.
     assert!(t.history("?q=sql", &t.owner).await.ids().is_empty());
     assert!(t.history("?q=%22", &t.owner).await.ids().is_empty());
+}
+
+/// Every list with a search, and the lists with a filter that is a free text: the character is
+/// left out before the text reaches the database (`QueryParams`), where PostgreSQL refuses it.
+async fn a_nul_character_in_a_search_changes_nothing(t: TestApp) {
+    let team = t.post("~/teams", json!({ "name": "Betrieb" }), &t.owner).await;
+    assert!(team.status.is_success(), "{}", team.body);
+    let candidates = format!("~/teams/{}/candidates?q=", team.body["id"].as_str().unwrap());
+    for list in [
+        "~/ai/chats?q=",
+        "~/analyses?q=",
+        "~/analyses/counts?q=",
+        "~/dashboards?q=",
+        "~/dashboards?tag=",
+        "~/explore/history?q=",
+        "~/library-panels?q=",
+        "~/search?q=",
+        "~/audit?action=",
+        "~/audit?actor=",
+        "~/audit?resourceId=",
+        "/admin/audit?action=",
+        "/admin/orgs?q=",
+        "/admin/users?q=",
+        &candidates,
+    ] {
+        let plain = t.get(&format!("{list}er"), &t.owner).await;
+        assert_eq!(plain.status, StatusCode::OK, "{list}: {}", plain.body);
+        let with_nul = t.get(&format!("{list}%00e%00r%00"), &t.owner).await;
+        assert_eq!((with_nul.status, with_nul.body), (plain.status, plain.body), "{list}");
+    }
 }
 
 async fn a_run_with_several_queries_is_recorded_in_order(t: TestApp) {

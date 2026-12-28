@@ -99,11 +99,11 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PERF-C1 | same | HTTP sources start without the query cache; equal queries in flight are not joined | high | M | partly | 0.9.0 |
 | PERF-J1 | same | Jira time series still read every issue (step 4) | medium | M | yes | 0.9.0 |
 | PERF-U3 | same | Every variable change reruns every panel | medium | M | no | 0.9.0 |
-| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 |
+| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 (gzip; HTTP/2 only after a measurement) |
 | PERF-Z1 | same | Zabbix asks once per item; long ranges read raw history | medium | M | yes | 0.9.0 |
 | PERF-H2 | same | Prometheus and Loki are not told the query deadline | low | S | yes | 0.9.0 |
 | PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
-| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | 0.9.0 |
+| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | after 0.9: a few ms per request, but it changes the check of allowed targets |
 | PERF-U4 | same | Large answers are sent uncompressed (open). Parsing them in a worker: measured, not built; copying the result back holds the page as long as parsing or longer in Chromium (20 MB of documents: 122 ms instead of 65 ms) | low | S | yes | 0.9.0 |
 | FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); profiled in performance/graph-drawing-090.md, fixed in part (GD-1 to GD-4); GD-5, very large graphs without a graphics card, moved to a later release (decided 2026-12-28) | medium | L | yes | 0.9.0 |
 | 811-5 | review of #811 | A panel whose refresh was left out loses its data when it is opened alone (View) and on the way back: the card starts with the latest run; the run a panel shows has to live above the card | low | M | yes | 0.9.x |
@@ -118,7 +118,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
 | 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.0 |
-| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows | low | S | no | 0.9.0 |
+| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows; fixed in #805 | low | S | no | 0.9.0 |
 
 ## UI
 
@@ -134,11 +134,11 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.0 |
 | KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.0 |
 | KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.0 |
-| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads | medium | M | partly | 0.9.0 |
-| SEN-2 | same, UT-10 | Audit log filters and pager move on load | medium | S | partly | 0.9.0 |
-| SEN-3 | same, UI-6 | Usage cards jump in (largest shift) | medium | S | partly | 0.9.0 |
+| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 |
+| SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 |
+| SEN-3 | same, UI-6 | Usage cards jump in (largest shift); fixed in #805 | medium | S | partly | 0.9.0 |
 | SEN-4 | same, UI-14 | Service account grid moves on load | low | S | partly | 0.9.0 |
-| SEN-5 | same, UT-6 | Explore jumps when the start help appears | medium | M | partly | 0.9.0 |
+| SEN-5 | same, UT-6 | Explore jumps when the start help appears; loading fixed in #805; left: the answer to a run takes the place of the start help | medium | M | partly | 0.9.0 |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
 | SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 |
 | M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.0 |
@@ -204,7 +204,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | RG-45 | same | Refusal screens do not link to "Why not?" | low | S | no | 0.9.0 |
 | FR-44 | ui/final-run-089 (SW-3) | Safari shows no PDF in the report preview, only a note above the frame: serve the PDF from an address of its own | medium | M | yes | 0.9.0 |
 | FR-47 | ui/final-run-089 | A failed panel's opened error details lie over the panel's own error text | medium | S | yes | 0.9.0 |
-| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder) | low | S | no | 0.9.0 |
+| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder); fixed in #805 | low | S | no | 0.9.0 |
 | FR-92 | same | A saved exploration that takes over a second to replay still moves the graph when it reopens | low | S | yes | 0.9.0 |
 | FR-97 | same | No German picture of the plugin page's tab row between 768 and 960 px, where it may wrap: add pictures, and a fix if it wraps badly | low | S | no | 0.9.0 |
 | PIC-1 | README pictures, 2026-12-22 | The graph's legend shows two size rules once PageRank sizes the nodes | low | S | yes | 0.9.0 |
@@ -349,7 +349,7 @@ self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as 
    data sources.
 5. Faster CI, so the rest is cheap: TP-1 first step, TP-4, TP-5, then TP-2 with TP-3.
 6. Dependency updates, one PR per group, majors alone (#736, #676 first).
-7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, H3, C2; PERF-J1, Z1.
+7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, C2; PERF-J1, Z1.
 8. UI speed: PERF-U1, U2, U3 in one area; PERF-U4; FR-93 with RO-1.
 9. UI bugs area by area: dashboards and panel editor, auth pages, reports, Start and shell, graph.
 10. The other phone rows (KL-tap, KL-tiny) and focus rings (KL-focus).
