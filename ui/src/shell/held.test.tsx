@@ -32,6 +32,11 @@ describe("parts of a page below one that still loads", () => {
       above: /\/admin\/settings(\?|$)/,
       below: { role: "link", name: "Open outbound connections" },
     },
+    {
+      path: "/admin/server/audit",
+      above: /\/admin\/orgs(\?|$)/,
+      below: { role: "button", name: "Export…" },
+    },
   ])("of $path come with what stands above them", async ({ path, above, below }) => {
     installFakeServer(owner);
     const first = holdBack(above);

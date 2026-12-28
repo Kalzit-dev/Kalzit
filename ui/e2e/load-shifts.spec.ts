@@ -442,12 +442,17 @@ for (const size of WIDTHS) {
       await route.fulfill({ response, json: { ...preferences, showTips: true, seenTips: [] } });
     });
     await page.goto(`/explore?source=${world.sourceId}`);
-    await page.locator(".help-start").getByRole("button").first().click();
+    const start = page.locator(".help-start").getByRole("button").first();
+    await expect(start).toBeVisible();
+    // What moves while the page itself loads is measured above; here it counts from the click.
+    const loaded = await movedOn(page);
+    await start.click();
     await expect(page.locator(".help-start")).toBeHidden();
     await expect(page.locator(".explore__size")).toBeVisible();
     await expect(page.getByRole("note")).toBeVisible();
-    const load = await movedOn(page);
-    test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
-    expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
+    const all = await movedOn(page);
+    const moved = all.total - loaded.total;
+    test.info().annotations.push({ type: "layout shift", description: moved.toFixed(3) });
+    expect(moved, all.parts.slice(loaded.parts.length).join("\n")).toBeLessThan(STILL);
   });
 }

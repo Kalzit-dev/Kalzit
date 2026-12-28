@@ -201,7 +201,7 @@ describe("a rule's overview with the alerting switch on (board Redesign089, fram
         .getAttribute("aria-current"),
     ).toBe("page");
     // The two sentences of the rule.
-    expect(screen.getByText(/Fires when/).textContent).toMatch(/greater than 350/);
+    expect((await screen.findByText(/Fires when/)).textContent).toMatch(/greater than 350/);
 
     const instances = await screen.findByRole("region", { name: t("alerting.overview.instances") });
     expect(

@@ -298,9 +298,9 @@ describe("Explore's tips", () => {
     const tip = await screen.findByRole("note", { name: "Tip" });
     expect(tip.textContent).toMatch(/Add WHERE after FROM/);
     // Below the result, which it would push down above it.
-    const result = screen.getByRole("region", { name: "Result" });
+    const [result] = screen.getAllByRole("region", { name: "Result" });
     expect(
-      result.compareDocumentPosition(tip) & Node.DOCUMENT_POSITION_FOLLOWING,
+      (result?.compareDocumentPosition(tip) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // Seen as soon as it shows, on the server, so it follows the person.
     await waitFor(() =>

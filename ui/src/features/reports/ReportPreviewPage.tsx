@@ -14,6 +14,7 @@ import { formatLimitBytes } from "../../lib/bytes";
 import { loadFailure } from "../../lib/loadFailure";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { Held } from "../../shell/Held";
 import { usePhone } from "../../styles/breakpoints";
 import { errorReason } from "../datasources/reasons";
 import {
@@ -177,6 +178,7 @@ function PreviewBody({
     setUrl(created);
     return () => URL.revokeObjectURL(created);
   }, [file]);
+  const drawn = !preview.isPending && (file === undefined || url !== null);
   const maxBytes = status?.limits.maxAttachmentBytes;
   const tooLarge = file !== undefined && maxBytes !== undefined && mailBytes > maxBytes;
   const withCsv = input.formats.includes("csv");
@@ -297,27 +299,30 @@ function PreviewBody({
             )}
           </Card>
           {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
-          {offersTest ? (
-            <div className="report-preview-page__test">
-              <Button
-                aria-disabled={test.isPending || undefined}
-                aria-describedby={testHint}
-                onClick={() => !test.isPending && test.mutate()}
-              >
-                {t("reports.previewPage.testRun")}
-              </Button>
-              <Hint id={testHint}>{t("reports.previewPage.testHint")}</Hint>
-              {testRefused ? (
-                <Notice tone="danger" role="alert">
-                  {t("reports.previewPage.testRefused", {
-                    dashboard: stored?.dashboardTitle ?? "",
-                  })}{" "}
-                  {t("reports.previewPage.testRefusedHint")}
-                </Notice>
-              ) : null}
-            </div>
-          ) : null}
-          <p className="report-preview-page__muted">{t("reports.previewPage.note")}</p>
+          {/* Below the files and panels, which take their height once the server has rendered. */}
+          <Held until={drawn}>
+            {offersTest ? (
+              <div className="report-preview-page__test">
+                <Button
+                  aria-disabled={test.isPending || undefined}
+                  aria-describedby={testHint}
+                  onClick={() => !test.isPending && test.mutate()}
+                >
+                  {t("reports.previewPage.testRun")}
+                </Button>
+                <Hint id={testHint}>{t("reports.previewPage.testHint")}</Hint>
+                {testRefused ? (
+                  <Notice tone="danger" role="alert">
+                    {t("reports.previewPage.testRefused", {
+                      dashboard: stored?.dashboardTitle ?? "",
+                    })}{" "}
+                    {t("reports.previewPage.testRefusedHint")}
+                  </Notice>
+                ) : null}
+              </div>
+            ) : null}
+            <p className="report-preview-page__muted">{t("reports.previewPage.note")}</p>
+          </Held>
         </aside>
       </div>
     </div>
