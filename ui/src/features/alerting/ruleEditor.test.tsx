@@ -5,6 +5,8 @@ import { failWhile } from "../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
+import { emptyModel, type PanelModel } from "../dashboards/model";
+import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { changedRuleParts, chartScale, conditionHolds } from "./ruleEditorModel";
 import { draftFromRule } from "./ruleModel";
@@ -48,6 +50,17 @@ const RULE = {
   skippedEvaluations: 0,
   state: null,
   instanceCounts: {},
+};
+
+const PANEL: PanelModel = {
+  id: "p1",
+  type: "stat",
+  title: "Revenue today",
+  grid: { x: 0, y: 0, w: 12, h: 8 },
+  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT 1 AS v" } }],
+  transformations: [],
+  options: {},
+  fieldConfig: {},
 };
 
 const PREVIEW = {
@@ -327,9 +340,31 @@ describe("a rule that could not be read", () => {
     expect((await screen.findAllByText(/Umsatz West, Mittel über Ziel/)).length).toBeGreaterThan(0);
   });
 
-  it("does not open an empty form for a rule or a panel that is gone", async () => {
-    open("/alerting/rules/new?from=r9", "editor");
-    expect(await screen.findByRole("heading", { name: "Rule not found" })).toBeTruthy();
+  it.each([
+    { path: "/alerting/rules/new?from=r9", gone: "Rule not found" },
+    { path: "/alerting/rules/new?dashboard=d9&panel=p1", gone: "Panel not found" },
+    { path: "/alerting/rules/new?dashboard=d1&panel=p9", gone: "Panel not found" },
+  ])("$path does not open an empty form for what is gone", async ({ path, gone }) => {
+    open(path, "editor", (server) => {
+      addDashboard(server.areas.dashboards, "d1", { ...emptyModel("Sales"), panels: [PANEL] });
+    });
+    expect(await screen.findByRole("heading", { name: gone })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+  });
+
+  it("a rule from a panel waits for the panel that could not be read", async () => {
+    let mend = () => {};
+    const { user } = open("/alerting/rules/new?dashboard=d1&panel=p1", "editor", (server) => {
+      addDashboard(server.areas.dashboards, "d1", { ...emptyModel("Sales"), panels: [PANEL] });
+      mend = failWhile(/\/dashboards\/d1$/).mend;
+    });
+    const failed = "The panel for this rule could not be loaded";
+    expect(await screen.findByRole("heading", { name: failed })).toBeTruthy();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    mend();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Name")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: failed })).toBeNull();
   });
 });

@@ -1,11 +1,12 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
+import { failWhile } from "../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
-import type { HistoryEntry } from "./api";
+import { ALERTING_KEY, type HistoryEntry } from "./api";
 import { instanceSegments, recentActivity } from "./ruleOverview";
 import { FAKE_STATUS_ON } from "./test/fakeAlerting";
 
@@ -326,4 +327,61 @@ describe("a rule's editor address for someone who may not change rules (route ta
     expect(await screen.findByRole("heading", { name: t("alerting.editor.q.when") })).toBeTruthy();
     expect(location().pathname).toBe("/alerting/rules/r1/edit");
   });
+});
+
+describe("a refresh in the background", () => {
+  /** What the timer does every 30 s, without the wait. */
+  const refresh = (app: ReturnType<typeof open>["app"]) =>
+    act(() => app.queryClient.refetchQueries({ queryKey: [ALERTING_KEY] }));
+
+  it("that fails keeps the rule and what happened last", async () => {
+    const { app } = open("/alerting/rules/r1", "editor");
+    const recent = await screen.findByRole("list", { name: t("alerting.overview.recent") });
+    expect(within(recent).getAllByRole("listitem").length).toBeGreaterThan(0);
+    failWhile(/\/alerting\/(rules\/r1|history)/);
+    await refresh(app);
+    expect(screen.getByRole("heading", { level: 1, name: RULE.name })).toBeTruthy();
+    expect(screen.getByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
+    expect(screen.queryByText(t("alerting.overview.recentFailed"))).toBeNull();
+  });
+
+  it.each([
+    { status: 404, code: "not_found" },
+    { status: 403, code: "forbidden" },
+  ])("that answers $status takes the rule off the screen", async ({ status, code }) => {
+    const { app } = open("/alerting/rules/r1", "editor");
+    await screen.findByRole("heading", { level: 1, name: RULE.name });
+    failWhile(/\/alerting\/rules\/r1$/, status, code);
+    await refresh(app);
+    expect(await screen.findByRole("heading", { name: "Rule not found" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: RULE.name })).toBeNull();
+  });
+
+  it("does not ask again for a rule that is not there", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      open("/alerting/rules/r9", "editor");
+      await screen.findByRole("heading", { name: "Rule not found" });
+      const asked = () =>
+        vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => /\/rules\/r9$/.test(String(url)))
+          .length;
+      const before = asked();
+      expect(before).toBeGreaterThan(0);
+      await act(() => vi.advanceTimersByTimeAsync(95_000));
+      expect(asked()).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+it("says that what happened last could not be loaded, and loads it on another try", async () => {
+  let mend = () => {};
+  const { user } = open("/alerting/rules/r1", "editor", () => {
+    mend = failWhile(/\/alerting\/history/).mend;
+  });
+  expect(await screen.findByText(t("alerting.overview.recentFailed"))).toBeTruthy();
+  mend();
+  await user.click(screen.getByRole("button", { name: t("common.retry") }));
+  expect(await screen.findByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
 });

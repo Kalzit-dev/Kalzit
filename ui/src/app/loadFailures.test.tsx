@@ -10,6 +10,7 @@ import { SAMPLE_APP } from "../features/settings/test/fake075";
 import { failWhile } from "../test/failWhile";
 import { type FakeServer, installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
+import { pickOption } from "../test/select";
 
 /*
  * A load that failed never reads as "nothing there" or "not for you": each place says that it
@@ -243,6 +244,70 @@ describe("parts of a page whose load failed", () => {
         ),
       );
     }
+  });
+
+  it("the status of the sources on Start", async () => {
+    setup();
+    const outage = failWhile(/\/datasources\/status$/);
+    const { user } = renderApp("/");
+    const card = await screen.findByRole("region", { name: "Source status" });
+    const again = await retry(card);
+    expect(within(card).queryByText("No data sources yet.")).toBeNull();
+    outage.mend();
+    await user.click(again);
+    expect((await within(card).findAllByRole("listitem")).length).toBeGreaterThan(0);
+    expect(within(card).queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("the next entries of the alerting history, said where they were asked for", async () => {
+    const server = setup();
+    const change = (id: string, ruleName: string) => ({
+      id,
+      ruleId: id,
+      ruleName,
+      fingerprint: "f",
+      labels: {},
+      kind: "transition",
+      fromState: "ok",
+      toState: "firing",
+      value: 1,
+      error: null,
+      silenceId: null,
+      contactPointId: null,
+      event: null,
+      attempt: null,
+      result: null,
+      at: Date.now() - 60_000,
+    });
+    server.areas.alerting.history = [change("h1", "Stock low"), change("h2", "Orders late")];
+    server.areas.alerting.historyPageSize = 1;
+    const outage = failWhile(/\/alerting\/history\?(?:.*&)?cursor=/);
+    const { user } = renderApp("/alerting/history");
+    const more = await screen.findByRole("button", { name: "Load more" });
+    // The region is there before its text, or a screen reader does not announce it.
+    const region = more.previousElementSibling;
+    expect(region?.getAttribute("role")).toBe("alert");
+    expect(region?.textContent).toBe("");
+    await user.click(more);
+    await waitFor(() => expect(region?.textContent).not.toBe(""));
+    expect(screen.getAllByText("Stock low").length).toBeGreaterThan(0);
+    outage.mend();
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    expect((await screen.findAllByText("Orders late")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(region?.textContent).toBe(""));
+  });
+
+  it("the dashboards a report picks from", async () => {
+    setup();
+    const outage = failWhile(/\/dashboards(\?|$)/);
+    const { user } = renderApp("/reports/new");
+    const failed = "The dashboards could not be loaded.";
+    expect(await screen.findByText(failed)).toBeTruthy();
+    outage.mend();
+    await user.click(await retry());
+    await waitFor(() => expect(screen.queryByText(failed)).toBeNull());
+    await pickOption(user, screen.getByLabelText("Dashboard"), "Stock");
+    expect(screen.getByLabelText("Dashboard").textContent).toContain("Stock");
   });
 
   it("the panels a report picks from", async () => {
