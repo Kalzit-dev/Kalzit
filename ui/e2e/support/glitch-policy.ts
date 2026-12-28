@@ -40,11 +40,6 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
     key: "layout-shift /admin/org/service-accounts section.admin-section > div.admin-sa-grid",
   },
   {
-    id: "SEN-5",
-    category: "layout-shift",
-    key: "layout-shift /explore div.explore__main > section.help-start",
-  },
-  {
     id: "SEN-6",
     category: "layout-shift",
     key: "layout-shift /admin/server/datasources section.settings-section > div.card",

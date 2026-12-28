@@ -720,9 +720,10 @@ test.describe("a result sized by its content", () => {
         .getByRole("group", { name: t("traces.query.mode") })
         .getByRole("button", { name: t("traces.query.traceId"), exact: true })
         .click();
+      // Typed, as a person does: the start help gives way to the first key, which `fill` never sends.
       await page
         .getByRole("textbox", { name: t("traces.query.traceId"), exact: true })
-        .fill(TRACE_ID);
+        .pressSequentially(TRACE_ID);
       await page.getByRole("button", { name: t("explore.run") }).click();
       const grid = page.getByRole("treegrid", { name: t("explore.result") });
       await expect(grid.getByRole("row").nth(3)).toBeVisible({ timeout: STEP_MS });
