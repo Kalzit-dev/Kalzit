@@ -359,6 +359,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 40
     # No service containers: GitHub starts those before the first step, so the build would run next
     # to a dozen databases. Compiling the server's tests beside them starved the runner until it was
     # lost ("received a shutdown signal", exit 143, during the build) in every full run from 14 to
@@ -542,6 +544,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 40
     services:
       graphite:
         image: graphiteapp/graphite-statsd:1.1.10-5
@@ -626,6 +630,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 35
     services:
       arangodb:
         image: arangodb/arangodb:3.12.4
@@ -650,13 +656,17 @@ jobs:
           # The `server` job's cache; only that job saves it.
           shared-key: server
           save-if: false
+      - run: cargo build --locked --tests
+      # The servers start after the build, so they do not take its memory.
       # Gremlin Server with TinkerPop's "modern" toy graph as g; it needs its own command, so it
       # runs as a step, as does Couchbase, which is set up through its REST API afterwards.
       # A second one asks for the login that TinkerPop ships as an example.
       - name: Start Gremlin Server and Couchbase
         run: |
           docker run -d --name gremlin -p 8182:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-modern.yaml
-          docker create --name gremlin-login -p 8183:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-login.yaml
+          docker create --name gremlin-login -p 8183:8182 \
+            tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
+            conf/gremlin-server-login.yaml
           docker cp gremlin-login:/opt/gremlin-server/conf/gremlin-server-modern.yaml login.yaml
           cat >> login.yaml <<'YAML'
 
@@ -667,15 +677,15 @@ jobs:
           docker cp login.yaml gremlin-login:/opt/gremlin-server/conf/gremlin-server-login.yaml
           docker start gremlin-login
           docker run -d --name couchbase -p 8091-8097:8091-8097 couchbase/server:community-7.6.2
-      - run: cargo build --locked --tests
       - name: Wait for ArangoDB and Gremlin Server
         id: ready
         shell: bash
         run: |
           for i in $(seq 1 150); do
             if curl -fs -u root:kalzit-ci-arango http://127.0.0.1:8529/_api/version > /dev/null; then arango=ok; fi
-            if timeout 1 bash -c "</dev/tcp/127.0.0.1/8182" 2> /dev/null; then gremlin=ok; fi
-            if timeout 1 bash -c "</dev/tcp/127.0.0.1/8183" 2> /dev/null; then login=ok; fi
+            # Docker opens the port before the server listens, so the server's own word counts.
+            if docker logs gremlin 2>&1 | grep -q 'Channel started at port'; then gremlin=ok; fi
+            if docker logs gremlin-login 2>&1 | grep -q 'Channel started at port'; then login=ok; fi
             if [ "${arango:-}${gremlin:-}${login:-}" = okokok ]; then exit 0; fi
             sleep 2
           done
