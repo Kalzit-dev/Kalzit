@@ -77,8 +77,7 @@ impl Adapter for Couchbase {
             until(&admin, &format!("CREATE COLLECTION {keyspace} IF NOT EXISTS"), json!([])).await;
             let content = content.as_array().unwrap();
             until(&admin, &format!("SELECT RAW COUNT(*) FROM {keyspace}"), json!([0])).await;
-            let values: Vec<String> =
-                content.iter().zip(1..).map(|(d, i)| format!("VALUES (\"{i}\", {d})")).collect();
+            let values: Vec<String> = content.iter().zip(1..).map(|(d, i)| format!("VALUES (\"{i}\", {d})")).collect();
             let stored = statement(&admin, &format!("INSERT INTO {keyspace} (KEY, VALUE) {}", values.join(", "))).await;
             assert_eq!(stored.1["status"], "success", "{stored:?}");
             until(&admin, &format!("SELECT RAW COUNT(*) FROM {keyspace}"), json!([content.len()])).await;
