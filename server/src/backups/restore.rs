@@ -43,6 +43,8 @@ impl std::fmt::Display for Restored {
         }
         for (i, kept) in self.kept_database.iter().enumerate() {
             let what = if i == 0 { "the replaced database" } else { "its latest changes" };
+            // The database URL has `/` on Windows too: shown with one kind of separator.
+            let kept: PathBuf = kept.components().collect();
             writeln!(f, "kept {what} as {}", kept.display())?;
         }
         for folder in &self.folders {
