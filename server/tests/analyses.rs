@@ -794,14 +794,15 @@ async fn saving_rechecks_the_query_right(t: TestApp) {
     let (vera_id, vera) = t.member("Vera", "viewer").await;
     t.grant("user", &vera_id, "folder", &folder, "edit").await;
 
-    // New queries need `datasources:query` on their source, also on create.
+    // New queries need `datasources:query` on their source, also on create. Vera does not see the
+    // sources, so each answers like one that does not exist.
     let r = t.create("Eigen", &shop, Some(&folder), &vera).await;
-    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
-    assert!(r.body["error"]["message"].as_str().unwrap().contains(&shop));
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    assert_eq!(r.body["error"]["message"], format!("data source {shop} does not exist"));
     let changed = model("Umsatz", &shop, "SELECT * FROM orders");
-    assert_eq!(t.save(&id, changed, &vera).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(t.save(&id, changed, &vera).await.status, StatusCode::UNPROCESSABLE_ENTITY);
     let other_source = model("Umsatz", &lager, SQL);
-    assert_eq!(t.save(&id, other_source, &vera).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(t.save(&id, other_source, &vera).await.status, StatusCode::UNPROCESSABLE_ENTITY);
     // What leaves the queries alone saves: title, steps, visualization.
     let mut same_queries = model("Umsatz je Land", &shop, SQL);
     same_queries["visualization"] = json!({ "type": "bar" });
@@ -810,7 +811,8 @@ async fn saving_rechecks_the_query_right(t: TestApp) {
     // A query grant on the source is enough for that source only.
     t.grant("user", &vera_id, "datasource", &shop, "query").await;
     assert_eq!(t.save(&id, model("Umsatz", &shop, "SELECT * FROM orders"), &vera).await.status, StatusCode::OK);
-    assert_eq!(t.save(&id, model("Umsatz", &lager, SQL), &vera).await.status, StatusCode::FORBIDDEN);
+    let r = t.save(&id, model("Umsatz", &lager, SQL), &vera).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
     assert_eq!(t.create("Eigen", &shop, Some(&folder), &vera).await.status, StatusCode::CREATED);
     // Nothing was written by the refused saves.
     let stored = t.get(&format!("~/analyses/{id}"), &t.owner).await;
@@ -1412,7 +1414,7 @@ async fn dashboards_link_analyses(t: TestApp) {
     let (_, otto) = t.member("Otto", "ohne-abfrage").await;
     let open = id_of(t.create("Offen", &source, None, &t.owner).await);
     let r = t.post("~/dashboards", json!({ "model": linking("Von Otto", &open) }), &otto).await;
-    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
     // A slot holds the place only.
     let mut slot = linking("Doppelt", &open);
     slot["panels"][0]["targets"] = json!([{ "refId": "A", "datasourceId": source, "query": {} }]);
@@ -1730,9 +1732,9 @@ async fn linked_queries_change_only_with_the_query_right(t: TestApp) {
     let d = id_of(t.post("~/dashboards", json!({ "model": linking("Wochenrunde", &id) }), &t.owner).await);
     let (vera_id, vera) = t.member("Vera", "viewer").await;
     t.grant("user", &vera_id, "analysis", &id, "edit").await;
-    // Vera may write the analysis but not query its source: a new query is refused.
+    // Vera may write the analysis but neither query nor see its source: a new query is refused.
     let r = t.save(&id, model("Umsatz", &source, "SELECT country FROM orders"), &vera).await;
-    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
     // The dashboard's readers keep what the authorized query answers.
     let body = json!({ "timeRange": { "from": T0 - DAY, "to": T0 } });
     let r = t.post(&format!("~/dashboards/{d}/panels/p1/query"), body, &vera).await;

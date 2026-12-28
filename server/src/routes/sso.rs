@@ -630,7 +630,7 @@ pub(crate) async fn complete_sign_in(
     return_to: &str,
 ) -> ApiResult<Response> {
     let now = state.clock.now_ms();
-    let quotas = crate::orgs::Defaults::load(state).await?;
+    let rules = crate::sso::signin::Rules::load(state).await?;
     let clear = || vec![clear_binding(info.https)];
     let ids = (provider.id.as_str(), provider.slug.as_str());
     use crate::sso::signin;
@@ -641,18 +641,18 @@ pub(crate) async fn complete_sign_in(
     };
     // The account and its identity (`sso::signin`, which also explains the order below).
     let mut tx = crate::db::begin(&state.db).await?;
-    let linked = match signin::account(&mut tx, state, info, provider, issuer, person, now).await? {
+    let linked = match signin::account(&mut tx, &rules, info, provider, issuer, person, now).await? {
         Ok(l) => l,
         Err(refusal) => {
             drop(tx);
             return Ok(refuse(refusal).await);
         }
     };
-    let outcome = signin::decide(&mut tx, state, &provider.id, &linked, &person.groups).await?;
+    let outcome = signin::decide(&mut tx, &rules, &provider.id, &linked, &person.groups).await?;
     if let Some(o) = outcome.as_ref().filter(|o| o.refused) {
         // Refused, or a server admin without a mapped group: what the provider decided goes now
         // (that only takes rights away); nothing is given.
-        let touched = signin::apply(&mut tx, info, ids, &linked.user.id, o, &quotas, None, now).await?;
+        let touched = signin::apply(&mut tx, info, ids, &linked.user.id, o, &rules.quotas, None, now).await?;
         crate::db::commit(tx).await?;
         crate::sso::rights_changed(state, &touched).await;
         if linked.user.is_server_admin == 0 {
@@ -691,7 +691,7 @@ pub(crate) async fn complete_sign_in(
         return Ok(see_other(&page, cookies));
     }
     let touched = match outcome.as_ref().filter(|o| !o.refused) {
-        Some(o) => signin::apply(&mut tx, info, ids, &linked.user.id, o, &quotas, None, now).await?,
+        Some(o) => signin::apply(&mut tx, info, ids, &linked.user.id, o, &rules.quotas, None, now).await?,
         None => Default::default(),
     };
     cookies.extend(open_session(&mut tx, state, info, headers, &linked.user, &first.via(), now).await?);
@@ -1921,18 +1921,29 @@ async fn mapping_delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// The settings `values` is about to change, as they are now.
+async fn stored_settings(state: &AppState, values: &[(&str, Value)]) -> ApiResult<Vec<crate::settings::Effective>> {
+    let mut stored = Vec::with_capacity(values.len());
+    for (key, _) in values {
+        stored.push(crate::settings::effective(state, key).await?);
+    }
+    Ok(stored)
+}
+
 /// Writes server settings of the sign-in that the generic settings routes do not change
 /// (`ui_editable: false`), refusing when the environment or the file sets one.
+///
+/// `stored` holds what the settings are now, in the order of `values` (`stored_settings`, read
+/// before the transaction); one changed since is refused by its version.
 async fn store_settings(
-    state: &AppState,
     conn: &mut sqlx::AnyConnection,
     values: &[(&str, Value)],
+    stored: &[crate::settings::Effective],
     user_id: &str,
     now: i64,
 ) -> ApiResult<()> {
     use crate::settings::Source;
-    for (key, value) in values {
-        let effective = crate::settings::effective(state, key).await?;
+    for ((key, value), effective) in values.iter().zip(stored) {
         if !matches!(effective.source, Source::Database | Source::Default) {
             return Err(
                 conflict("the environment or kalzit.toml sets the sign-in settings").because("sso.settings_read_only")
@@ -1973,6 +1984,12 @@ async fn set_unmapped(
         return Err(field_error("defaultRole", "sso.role_invalid", "the default role must be viewer or editor"));
     }
     let org = body.default_org_id.clone().unwrap_or_default();
+    let values = [
+        ("signin.unmapped", json!(body.rule)),
+        ("signin.default_org", json!(org)),
+        ("signin.default_role", json!(body.default_role)),
+    ];
+    let stored = stored_settings(&state, &values).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     if !org.is_empty() {
         let found: Option<(i64,)> =
@@ -1982,12 +1999,7 @@ async fn set_unmapped(
         }
     }
     let now = state.clock.now_ms();
-    let values = [
-        ("signin.unmapped", json!(body.rule)),
-        ("signin.default_org", json!(org)),
-        ("signin.default_role", json!(body.default_role)),
-    ];
-    store_settings(&state, &mut tx, &values, &admin.id, now).await?;
+    store_settings(&mut tx, &values, &stored, &admin.id, now).await?;
     let actor = Actor { user_id: &admin.id, info: &info, at_ms: now };
     let summary = json!({ "rule": body.rule, "defaultOrgId": body.default_org_id, "defaultRole": body.default_role });
     audit(&mut tx, &actor, None, "sso.unmapped_changed", ("settings", "signin.unmapped"), summary).await?;
@@ -2190,13 +2202,14 @@ async fn set_local(
         }
     }
     let now = state.clock.now_ms();
-    let mut tx = crate::db::begin(&state.db).await?;
     let values = [
         ("signin.local_password", json!(body.local_password)),
         ("signin.password_form", json!(body.password_form)),
         ("signin.break_glass_user", json!(break_glass.clone().unwrap_or_default())),
     ];
-    store_settings(&state, &mut tx, &values, &admin.id, now).await?;
+    let stored = stored_settings(&state, &values).await?;
+    let mut tx = crate::db::begin(&state.db).await?;
+    store_settings(&mut tx, &values, &stored, &admin.id, now).await?;
     let actor = Actor { user_id: &admin.id, info: &info, at_ms: now };
     let summary = json!({ "localPassword": body.local_password, "passwordForm": body.password_form,
                           "breakGlassUserId": break_glass });
@@ -2208,9 +2221,13 @@ async fn set_local(
 
 /// Refuses disabling the break-glass admin or taking their server admin role
 /// (`routes::admin_users`).
-pub async fn ensure_break_glass_kept(state: &AppState, user_id: &str, disabled: bool, is_admin: bool) -> ApiResult<()> {
-    let policy = crate::sso::local_policy(state).await?;
-    if policy.break_glass.as_deref() == Some(user_id) && (disabled || !is_admin) {
+pub fn ensure_break_glass_kept(
+    break_glass: Option<&str>,
+    user_id: &str,
+    disabled: bool,
+    is_admin: bool,
+) -> ApiResult<()> {
+    if break_glass == Some(user_id) && (disabled || !is_admin) {
         return Err(conflict("the break-glass admin cannot be disabled or lose the server admin role")
             .because("sso.break_glass_protected"));
     }

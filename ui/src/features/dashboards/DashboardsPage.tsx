@@ -37,6 +37,7 @@ import { HOME_KEY, setStarred } from "../../shell/homeApi";
 import { relativeTime } from "../../shell/startData";
 import { usePhone } from "../../styles/breakpoints";
 import { AccessDialog } from "../admin/access";
+import { useConfirmedCalls } from "../security/ConfirmFactorDialog";
 import { AccessButton, mayManageAccess } from "./accessIntegration";
 import {
   createDashboard,
@@ -1238,9 +1239,11 @@ function FolderActions({
     await queryClient.invalidateQueries({ queryKey: [FOLDERS_KEY, orgId] });
     await queryClient.invalidateQueries({ queryKey: [DASHBOARDS_KEY, orgId] });
   };
+  // A server admin in an organization without a membership confirms a change of rights.
+  const confirmed = useConfirmedCalls();
   const restrict = useMutation({
     mutationFn: (restricted: boolean) =>
-      updateFolder(orgId, folder.id, { restricted, version: folder.version }),
+      confirmed.run(() => updateFolder(orgId, folder.id, { restricted, version: folder.version })),
     onSuccess: refresh,
   });
   const remove = useMutation({
@@ -1261,6 +1264,7 @@ function FolderActions({
   const failed = <FormAlert>{restrict.isError ? errorMessage(t, restrict.error) : null}</FormAlert>;
   const dialogs = (
     <>
+      {confirmed.dialog}
       {dialog === "edit" ? (
         <FolderDialog
           orgId={orgId}
