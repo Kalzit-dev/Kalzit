@@ -51,7 +51,6 @@ import { frames, handOver, restyle, sameStructure } from "./handover";
 import { type DetailLevel, detailFor, FrameWatch, nodeSizeOnScreen } from "./held/detail";
 import { arcCurvature, placeRings, type Ring, ringRadiusPx } from "./held/rings";
 import { installLabelPickingFix } from "./labelPicking";
-import { ignoreRendererStates } from "./rendererStates";
 import {
   displayDataOf,
   drawnFrame,
@@ -61,6 +60,7 @@ import {
 } from "./labelRoom";
 import { edgeLabelsOn } from "./options";
 import { refreshVisibility } from "./refresh";
+import { ignoreRendererStates } from "./rendererStates";
 import { boundingShape, SHAPE_SCALE } from "./shapes";
 import { type KeepOut, type Spread, spreadNodes, stagePaddingFor } from "./spread";
 import type { StyledView } from "./style/apply";
