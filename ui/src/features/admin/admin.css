@@ -696,8 +696,7 @@
       padding-inline: var(--space-2);
     }
 
-    .admin-table.admin-members thead th,
-    .admin-members .admin-members__folded {
+    .admin-table.admin-members thead th {
       white-space: normal;
     }
 
@@ -713,8 +712,9 @@
       display: none;
     }
 
-    .admin-members__folded {
+    .admin-members .admin-members__folded {
       display: block;
+      white-space: normal;
     }
   }
 

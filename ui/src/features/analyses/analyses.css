@@ -259,9 +259,40 @@
     gap: var(--space-1);
   }
 
-  /* The kind is one word: the column is never narrower than it. */
+  /*
+   * No column is narrower than its words: the headings and the kind are single words, a name or a
+   * source has room for the long words people use. With less room for the list the cells stand
+   * closer, then the uses give way; the list on a phone and the analysis itself say them.
+   */
+  .data-table.analysis-table th {
+    hyphens: manual;
+  }
+
   .data-table .analysis-table__kind {
     overflow-wrap: break-word;
+  }
+
+  @media (width >= 48rem) {
+    .analysis-table td > .analysis-row__title,
+    .analysis-table .analysis-row__source > .analysis-row__title {
+      min-width: var(--size-label);
+    }
+
+    .analysis-table .analysis-table__kind > .analysis-row__title,
+    .analysis-table .analysis-table__updated > .analysis-row__title {
+      min-width: 0;
+    }
+
+    @container analyses-layout (max-width: 48rem) {
+      .data-table.analysis-table th,
+      .data-table.analysis-table td {
+        padding-inline: var(--space-2);
+      }
+
+      .analysis-table .analysis-table__uses {
+        display: none;
+      }
+    }
   }
 
   .analysis-table__foot {
