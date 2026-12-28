@@ -227,6 +227,11 @@
     font-size: var(--font-size-xs);
   }
 
+  /* "Try again" starts where the sentence starts, also on a line of its own. */
+  .shell__pins-full .link-button {
+    padding-inline: 0;
+  }
+
   .pin-picker {
     display: grid;
     gap: var(--space-half);
@@ -1919,9 +1924,10 @@
   }
 
   /* In place of the pins that could not be loaded: "Try again" on the rail's centre line. */
+  /* A row, as the button is wider than the rail's column: it then sticks out evenly. */
   .shell__rail-retry {
-    display: grid;
-    justify-items: center;
+    display: flex;
+    justify-content: center;
   }
 
   .nav-link[aria-current="page"] .rail-pin {

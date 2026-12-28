@@ -92,6 +92,8 @@ export function AnalysisViewPage() {
   }, [openedOrg, openedId]);
   const orgLoad = useOrgLoadFailure();
   const failure = loadFailure(analysis);
+  /** The analysis itself is on the page and names its own way back. */
+  let shown = false;
   let body = null;
   if (org === undefined) {
     // Nothing is asked without an organization, so waiting for an answer would never end.
@@ -121,6 +123,7 @@ export function AnalysisViewPage() {
       </EmptyState>
     );
   } else if (analysis.data?.model !== undefined) {
+    shown = true;
     body = (
       <AnalysisView
         key={`${analysis.data.id}:${analysis.data.version}`}
@@ -141,6 +144,14 @@ export function AnalysisViewPage() {
         ? {}
         : { lead: analysis.data.model.description })}
     >
+      {shown ? null : (
+        <Breadcrumbs
+          crumbs={[
+            { label: t("analyses.list.title"), link: { to: "/explore/saved", search: {} } },
+            { label: t("analyses.view.title") },
+          ]}
+        />
+      )}
       {body}
     </Page>
   );

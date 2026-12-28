@@ -85,7 +85,7 @@ describe("lists and pickers whose load failed", () => {
     },
     {
       path: "/dashboards/playlists",
-      address: /\/playlists$/,
+      address: /\/playlists\?/,
       failed: "The playlists could not be loaded.",
       empty: "No playlists yet",
     },
