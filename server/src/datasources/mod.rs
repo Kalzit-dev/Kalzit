@@ -757,7 +757,7 @@ impl Connection {
     /// An HTTP client for this source: its target rules, its network profile and its trusted
     /// certificate (`tlsPinSha256`).
     pub fn http(&self, opts: crate::http::HttpOptions) -> Result<crate::http::HttpClient, crate::http::HttpError> {
-        Ok(crate::http::client_pinned(opts, None, self.proxy.clone(), self.tls_pin())?
+        Ok(crate::http::client_for_source(opts, self.proxy.clone(), self.tls_pin())?
             .labelled("datasource", Some(&self.datasource_id)))
     }
 
