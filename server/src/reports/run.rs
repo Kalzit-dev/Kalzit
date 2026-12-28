@@ -647,13 +647,14 @@ struct Target {
     csv: bool,
 }
 
-/// Whether `email` belongs to an account of the server (any organization), case-insensitively.
-pub async fn is_account(db: &sqlx::AnyPool, email: &str) -> ApiResult<bool> {
-    let row: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE LOWER(email) = $1")
+/// The account of the server (any organization) that `email` belongs to, case-insensitively: its
+/// id, and whether it is a technical one.
+pub async fn account_of(db: &sqlx::AnyPool, email: &str) -> ApiResult<Option<(String, bool)>> {
+    let row: Option<(String, i64)> = sqlx::query_as("SELECT id, technical FROM users WHERE LOWER(email) = $1")
         .bind(email.trim().to_lowercase())
         .fetch_optional(db)
         .await?;
-    Ok(row.is_some())
+    Ok(row.map(|(id, technical)| (id, technical != 0)))
 }
 
 /// Whether `user_id` is a person with a mailbox: an account that exists and is no service account.
@@ -663,10 +664,10 @@ pub async fn is_person(db: &sqlx::AnyPool, user_id: &str) -> ApiResult<bool> {
     Ok(matches!(row, Some((0,))))
 }
 
-/// The one recipient of a test run: the person who started it, while they are an active member
-/// who may read the dashboard (checked like any member among the recipients), never a service
-/// account. `None` when they may not receive it now.
-async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
+/// One person as a recipient: the one who started a test run, or whose address is on the report.
+/// They get it while they are an active member who may read the dashboard (checked like any member
+/// among the recipients), never a service account. `None` when they may not receive it now.
+async fn person_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
     if !is_person(&state.db, user_id).await? {
         return Ok(None);
     }
@@ -682,7 +683,7 @@ async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiRes
 /// to the person who started it (`test_for`) and nobody else.
 async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> ApiResult<(Vec<Target>, i64)> {
     if let Some(user_id) = test_for {
-        return Ok(match test_target(state, report, user_id).await? {
+        return Ok(match person_target(state, report, user_id).await? {
             Some(t) => (vec![t], 0),
             None => (Vec::new(), 1),
         });
@@ -719,18 +720,21 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
                 .bind(&hash)
                 .fetch_optional(&state.db)
                 .await?;
-                // An address of an account goes by its account, with its read check; never as an
-                // outside address.
-                let account = is_account(&state.db, &email).await?;
-                if !external_ok
-                    || !public
-                    || account
-                    || unsubscribed.is_some()
-                    || !super::domain_allowed(&email, &domains)
-                {
+                if !external_ok || !public || unsubscribed.is_some() || !super::domain_allowed(&email, &domains) {
                     skipped += 1;
-                } else if seen.insert(email.to_lowercase()) {
-                    out.push(Target { email, external: true, csv: false });
+                    continue;
+                }
+                // An address of an account goes by its account, with its read check; never as an
+                // outside address. The run counts who was left out and does not say why.
+                let target = match account_of(&state.db, &email).await? {
+                    None => Some(Target { email, external: true, csv: false }),
+                    Some((_, true)) => None,
+                    Some((user_id, false)) => person_target(state, report, &user_id).await?,
+                };
+                match target {
+                    Some(target) if seen.insert(target.email.to_lowercase()) => out.push(target),
+                    Some(_) => {}
+                    None => skipped += 1,
                 }
             }
             (None, None) => skipped += 1,

@@ -43,6 +43,13 @@ keeps the address as stored and is checked like the address itself. A key counts
 address on this report: another one is refused with `reports.recipient_unknown`, or with
 `409 version_conflict` when the update started from an older version.
 
+An address (`email`) of a member is refused with `reports.recipient_is_account` when the caller has
+`users:read`; to anyone else, and for accounts outside the organization, it is an address like any
+other. Each run checks it: an address of an account goes by the account, so it gets the report only
+while the person is an active member who can read the dashboard (CSV files with `data:export`), and
+never as an outside address. Otherwise it counts in `skippedRecipients`; the run does not say which
+address or why.
+
 ## Takeover
 
 A suspended report stops until its creator's rights return. Someone else with `reports:write`
@@ -215,7 +222,7 @@ UI, with `message` as the English fallback.
 | `reports.recipient_duplicate` | `index` | a recipient is listed twice |
 | `reports.recipient_technical` | `index` | a technical account that is not a recipient of this report already (docs/api/access.md, "Technical accounts") |
 | `reports.recipient_email_invalid` | `index` | an address is not a mail address |
-| `reports.recipient_is_account` | `index` | an address belongs to an account; list the person by `userId` |
+| `reports.recipient_is_account` | `index` | an address belongs to a member and the caller has `users:read`; list the person by `userId` |
 | `reports.external_not_allowed` | `index` | the organization sends reports to its members only |
 | `reports.external_domain_not_allowed` | `index` | the address is not in an allowed mail domain |
 | `reports.external_needs_public_url` | `index` | outside addresses need `server.public_url` for their unsubscribe link |

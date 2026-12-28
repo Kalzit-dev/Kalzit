@@ -265,8 +265,13 @@ async fn check_recipients(
                 let email = crate::routes::normalize_email(email).map_err(|_| {
                     at("reports.recipient_email_invalid", format!("recipient {i} is not a mail address"))
                 })?;
-                // Someone with an account goes by the account, so the read check applies.
-                if run::is_account(&state.db, &email).await? {
+                // A member goes by the account, so the read check applies now. Only people who see the
+                // members' addresses hear that this is one of them; for everyone else the address
+                // is like any other, and each run applies the read check (`run::targets`).
+                if ctx.permissions.contains(&Permission::UsersRead)
+                    && let Some((user_id, _)) = run::account_of(&state.db, &email).await?
+                    && run::member_ctx(state, &ctx.org_id, &user_id).await?.is_some()
+                {
                     return Err(at(
                         "reports.recipient_is_account",
                         format!("recipient {i} belongs to an account; add the person by their account instead"),

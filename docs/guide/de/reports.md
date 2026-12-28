@@ -150,9 +150,11 @@ ausgelassen.
 Standardmäßig gehen Berichte nur an Mitglieder. Org-Admins schalten
 `reports.allow_external_recipients` ein und können Adressen auf Mail-Domains beschränken
 (`reports.external_domains`, zum Beispiel `example.com`). Externe Adressen brauchen außerdem die
-öffentliche Adresse des Servers (`server.public_url`). Eine Adresse, die zu einem Konto des Servers
-gehört, wird abgelehnt: Füge die Person über ihr Konto hinzu, damit die Leseprüfung gilt; eine
-Adresse, die später zu einem Konto wird, bleibt bei den Läufen außen vor. Mails an externe
+öffentliche Adresse des Servers (`server.public_url`). Füge Mitglieder über ihr Konto hinzu:
+Wer die Adressen der Mitglieder sieht, bekommt einen Hinweis, wenn eine Adresse einem Mitglied gehört.
+Jeder Lauf prüft die Adressen ohnehin: Gehört eine zu einem Konto, geht der Bericht nur dorthin,
+solange die Person Mitglied ist und das Dashboard lesen darf; sonst zählt sie ohne Angabe eines
+Grundes als ausgelassen. Mails an externe
 Adressen enthalten keinen Link zu Kalzit außer einer Abmeldung mit einem Klick (der Link unten und
 die Abmelde-Schaltfläche von Mailprogrammen). Nach dem Abmelden bleibt die Adresse bei den Läufen
 dieses Berichts außen vor. Abmelde-Links funktionieren weiter, nachdem der Secrets-Schlüssel

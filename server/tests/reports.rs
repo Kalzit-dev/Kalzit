@@ -2248,3 +2248,77 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
     );
     t.finish().await;
 }
+
+/// A typed address of an account is like any other to people who do not see the members'
+/// addresses. The run decides: only a member who may read the dashboard gets the report, and the
+/// creator learns how many were left out, not who or why.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_addresses_of_accounts_are_checked_by_the_run() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let role = async |t: &mut TestApp, name: &str, permissions: Value| {
+        let body = json!({ "name": name, "permissions": permissions });
+        let r = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        r.body["id"].as_str().unwrap().to_string()
+    };
+    let writes = role(&mut t, "Berichte", json!(["dashboards:read", "reports:read", "reports:write"])).await;
+    let blind = role(&mut t, "Ohne Dashboards", json!(["reports:read"])).await;
+    let (_, rita) = t.person("Rita Bericht", "rita@example.de", &writes).await;
+    t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    t.person("Nils Ohne", "nils@example.de", &blind).await;
+    let elsewhere = json!({ "name": "Eva Extern", "email": "eva@example.de", "password": PASSWORD });
+    let r = t.raw(Method::POST, "/api/admin/users", Some(elsewhere), Some(&Who::Owner)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+
+    let to = |addresses: &[&str]| {
+        let list: Vec<_> = addresses.iter().map(|a| json!({ "email": a })).collect();
+        let mut body = t.report_body(&dashboard, json!(list));
+        body["formats"] = json!(["pdf"]);
+        body
+    };
+    let addresses = ["OLE@example.de", "nils@example.de", "eva@example.de", "partner@example.de"];
+    let bodies: Vec<_> = addresses.iter().map(|a| to(&[a])).collect();
+    let mut all = to(&addresses);
+    // Where outside addresses are off, every address gets the same answer.
+    for body in &bodies {
+        let r = t.create(&rita, body.clone()).await;
+        assert_eq!(reason(&r), "reports.external_not_allowed", "{}", r.body);
+    }
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+    // Who sees the members' addresses hears of a member, not of an account elsewhere.
+    for (body, wanted) in bodies.iter().zip([true, true, false, false]) {
+        let r = t.create(&Who::Owner, body.clone()).await;
+        assert_eq!(reason(&r) == "reports.recipient_is_account", wanted, "{}", r.body);
+        assert_eq!(r.status == StatusCode::CREATED, !wanted, "{}", r.body);
+        if !wanted {
+            let path = format!("/reports/{}", r.body["id"].as_str().unwrap());
+            assert_eq!(t.call(&Who::Owner, Method::DELETE, &path, None).await.status, StatusCode::NO_CONTENT);
+        }
+    }
+    // The member is on the report by account too: one mail.
+    all["recipients"].as_array_mut().unwrap().push(json!({ "userId": owner_id }));
+    let r = t.create(&rita, all).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let shown = r.body["recipients"].as_array().unwrap();
+    assert!(shown[..4].iter().all(|x| x["external"] == json!(true) && x.get("name").is_none()), "{}", r.body);
+
+    let fake = Fake::default();
+    t.advance(HOUR);
+    t.run(&fake).await;
+    let mails = fake.take();
+    let mut got: Vec<_> = mails.iter().map(|m| m.to.as_str()).collect();
+    got.sort_unstable();
+    assert_eq!(got, ["lea@example.de", "ole@example.de", "partner@example.de"]);
+    // Only the outside address has an unsubscribe link.
+    assert!(mails.iter().all(|m| m.unsubscribe.is_some() == (m.to == "partner@example.de")));
+    let r = t.call(&rita, Method::GET, &format!("/reports/{id}/runs"), None).await;
+    let run = &r.body["items"][0];
+    assert_eq!((&run["status"], &run["sent"], &run["skippedRecipients"]), (&json!("partial"), &json!(3), &json!(2)));
+    for hidden in ["nils", "eva", "account"] {
+        assert!(!r.body.to_string().contains(hidden), "{hidden}: {}", r.body);
+    }
+    t.finish().await;
+}

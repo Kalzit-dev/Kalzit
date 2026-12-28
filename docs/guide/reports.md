@@ -139,9 +139,10 @@ mail names it as left out.
 By default reports go to members only. Organization admins turn on
 `reports.allow_external_recipients` and may limit addresses to mail domains
 (`reports.external_domains`, for example `example.com`). External addresses also need the server's
-public address (`server.public_url`). An address that belongs to an account of the server is
-refused: add the person by their account, so the read check applies; one that becomes an account
-later is left out of the runs. Mails to outside addresses contain no link into Kalzit apart from a
+public address (`server.public_url`). Add members by their account: whoever sees the members' addresses is
+told when an address is a member's. A run checks every address anyway: one that belongs to an account
+gets the report only while that person is a member who may read the dashboard, and otherwise counts as
+left out, without a reason. Mails to outside addresses contain no link into Kalzit apart from a
 one-click unsubscribe (the link at the bottom and the unsubscribe button of mail programs). After
 unsubscribing, the address is left out of that report's runs. Unsubscribe links keep working after
 the secrets key is rotated.
