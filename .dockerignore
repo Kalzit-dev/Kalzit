@@ -6,6 +6,7 @@
 *
 !Cargo.toml
 !Cargo.lock
+!rust-toolchain.toml
 !server/
 !release/
 !plugin-api/
