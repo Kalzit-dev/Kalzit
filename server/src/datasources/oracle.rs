@@ -297,6 +297,29 @@ fn field_type(c: &ColumnInfo) -> FieldType {
     }
 }
 
+/// Types the driver does not decode: it hands over their bytes as if they were text, with every byte
+/// that is no text replaced, so the value cannot be read from it.
+fn undecoded(t: OracleType) -> bool {
+    matches!(
+        t,
+        OracleType::BinaryFloat
+            | OracleType::BinaryDouble
+            | OracleType::IntervalYm
+            | OracleType::IntervalDs
+            | OracleType::Rowid
+            | OracleType::Urowid
+    )
+}
+
+/// One value of a row, as its column's field type wants it.
+fn cell(value: &OraValue, column: &ColumnInfo, notes: &mut Notes) -> Value {
+    if undecoded(column.oracle_type) && matches!(value, OraValue::String(_)) {
+        notes.unsupported = true;
+        return Value::Null;
+    }
+    convert(value, field_type(column), notes)
+}
+
 /// What a result needs to say about its values.
 #[derive(Default)]
 struct Notes {
@@ -330,6 +353,8 @@ fn convert(value: &OraValue, field_type: FieldType, notes: &mut Notes) -> Value 
         OraValue::String(s) if field_type == FieldType::Json => serde_json::from_str(s).unwrap_or(json!(s)),
         // The driver hands some NUMBER columns over as their text: a `number` column gets a number.
         OraValue::String(s) if field_type == FieldType::Number => number_value(s),
+        // A BOOLEAN comes as its bytes, of which the last one is 1 or 0.
+        OraValue::String(s) if field_type == FieldType::Bool => json!(s.ends_with('\u{1}')),
         OraValue::String(s) => json!(s),
         OraValue::Integer(i) => match field_type {
             FieldType::Decimal | FieldType::String => json!(i.to_string()),
@@ -413,12 +438,11 @@ impl Conn {
             Err(e) => return Err(failed(e)),
         };
         let columns = result.columns.clone();
-        let types: Vec<FieldType> = columns.iter().map(field_type).collect();
         let mut read = 0usize;
         let mut bytes = 0usize;
         loop {
             for row in &result.rows {
-                let values: Vec<Value> = row.values().iter().zip(&types).map(|(v, t)| convert(v, *t, notes)).collect();
+                let values: Vec<Value> = row.values().iter().zip(&columns).map(|(v, c)| cell(v, c, notes)).collect();
                 bytes = bytes.saturating_add(values.iter().map(super::frame::value_size).sum());
                 read += 1;
                 if read > max_rows || !keep(&columns, values) {
@@ -619,7 +643,8 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.type_unsupported",
-                    "values of object, cursor and vector types are shown empty; convert them in the query",
+                    "values of BINARY_FLOAT, BINARY_DOUBLE, INTERVAL, ROWID, object, cursor and vector types \
+                     are shown empty; convert them in the query, such as TO_NUMBER(col) or TO_CHAR(col)",
                 ),
             );
         }
@@ -750,6 +775,26 @@ mod tests {
         c.precision = precision;
         c.scale = scale;
         c
+    }
+
+    #[test]
+    fn values_the_driver_does_not_decode_are_empty_with_a_note() {
+        // As the driver hands over the bytes of 7.25 and of an interval.
+        let bytes = OraValue::String(String::from_utf8_lossy(&[0xc0, 0x1d, 0, 0, 0, 0, 0, 0]).into_owned());
+        for undecoded in [OracleType::BinaryDouble, OracleType::BinaryFloat, OracleType::IntervalDs, OracleType::Rowid]
+        {
+            let mut n = Notes::default();
+            assert_eq!(cell(&OraValue::Null, &column(undecoded, 0, 0), &mut n), Value::Null);
+            assert!(!n.unsupported, "{undecoded:?}: a missing value needs no note");
+            assert_eq!(cell(&bytes, &column(undecoded, 0, 0), &mut n), Value::Null);
+            assert!(n.unsupported, "{undecoded:?}");
+        }
+        let mut n = Notes::default();
+        let boolean = column(OracleType::Boolean, 0, 0);
+        assert_eq!(cell(&OraValue::String("\u{1}\u{1}".into()), &boolean, &mut n), json!(true));
+        assert_eq!(cell(&OraValue::String("\u{1}\u{0}".into()), &boolean, &mut n), json!(false));
+        assert_eq!(cell(&OraValue::String("a".into()), &column(OracleType::Varchar, 0, 0), &mut n), json!("a"));
+        assert!(!n.unsupported);
     }
 
     #[test]

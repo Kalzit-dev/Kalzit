@@ -494,6 +494,31 @@ async fn oracle_reads_in_read_only_transactions() {
     t.finish().await;
 }
 
+/// Values of types the driver does not decode are empty with a note, never garbled and never empty
+/// without a word; converted in the query they are there.
+#[tokio::test]
+async fn oracle_says_which_values_it_cannot_read() {
+    let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
+    let (host, port, user, password, service) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "serviceName": service, "user": user });
+    let id = t.create("oracle", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let noted = |r: &Value| r["result"]["frame"]["meta"]["notices"].to_string().contains("oracle.type_unsupported");
+    for value in ["CAST(7.25 AS BINARY_DOUBLE)", "CAST(-7.25 AS BINARY_FLOAT)", "INTERVAL '2' DAY", "ROWID"] {
+        let r = t.recent(&id, json!({ "sql": format!("SELECT {value} AS wert, 'da' AS rest FROM dual") }), json!({})).await;
+        assert_eq!((field(&r, "WERT"), field(&r, "REST")), (&json!([null]), &json!(["da"])), "{value}: {r}");
+        assert!(noted(&r), "{value}: {r}");
+    }
+    let sql = "SELECT TO_NUMBER(CAST(7.25 AS BINARY_DOUBLE)) AS wert, TRUE AS ja, FALSE AS nein, \
+               CAST(NULL AS BINARY_DOUBLE) AS leer FROM dual";
+    let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+    assert_eq!(field(&r, "WERT"), &json!(["7.25"]), "{r}");
+    assert_eq!((field(&r, "JA"), field(&r, "NEIN")), (&json!([true]), &json!([false])), "{r}");
+    assert_eq!(field(&r, "LEER"), &json!([null]), "{r}");
+    assert!(!noted(&r), "{r}");
+    t.finish().await;
+}
+
 // ---- ClickHouse, native protocol ----
 
 /// The same for ClickHouse over the native protocol, through the data source.

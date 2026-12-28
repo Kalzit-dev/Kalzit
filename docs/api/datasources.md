@@ -1266,9 +1266,12 @@ rolled back after, so Oracle refuses a change itself (ORA-01456, answered as
 run SQL given as text, named anywhere in a dotted name (`UTL_HTTP`, `UTL_TCP`, `UTL_SMTP`,
 `UTL_FILE`, `UTL_INADDR`, `DBMS_LDAP`, `DBMS_XMLGEN`, `DBMS_SQL`, `DBMS_JAVA`, `DBMS_SCHEDULER`,
 `DBMS_PIPE`, `DBMS_LOCK`, `HTTPURITYPE`, `BFILENAME`, ...). `$` and `#` inside names
-(`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits and `BINARY_FLOAT`,
-`BINARY_DOUBLE` `number`, other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
-with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`; CLOB
+(`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits `number`,
+other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
+with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`; values
+of `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID` columns are empty with an
+`oracle.type_unsupported` notice, as the driver does not decode them (`TO_NUMBER(col)` or
+`TO_CHAR(col)` in the query gives them); CLOB
 values sent inline are text, larger ones empty with an `oracle.lob_skipped` notice. The driver is
 pure Rust: no Oracle Client is installed or loaded. It speaks TNS directly and does not follow a
 listener's redirect (`oracle.redirect_refused`) or support Oracle native network encryption
@@ -3961,7 +3964,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `redis.search_total` | `total` | notice: how many documents match an `FT.SEARCH` |
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
 | `oracle.lob_skipped` | | notice: CLOB or BLOB values too large to come inline are shown empty |
-| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are shown empty |
+| `oracle.type_unsupported` | | notice: values of `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID`, object, cursor and vector types are shown empty |
 | `loki.warning` | `detail` | notice: a warning from Loki |
 | `elasticsearch.aggregation_skipped` | `name` | notice: an aggregation answers no numbers and is left out |
 | `elasticsearch.timed_out` | | notice: the search timed out on the server; the result may be incomplete |
