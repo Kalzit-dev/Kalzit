@@ -26,6 +26,7 @@ import { Breadcrumbs, type Crumb, folderTrail } from "../../components/Breadcrum
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
+import { returnFocus } from "../../components/focusReturn";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { type Translate, useI18n } from "../../i18n/i18n";
@@ -1160,6 +1161,16 @@ function DashboardView({
     () => onDisplay({ mode: "normal" }),
     { blocking: false, base: true },
   );
+
+  // Kiosk mode's way out is gone once it is used: the focus goes to the page's heading.
+  const shownMode = useRef(display.mode);
+  useEffect(() => {
+    const left = shownMode.current !== "normal" && display.mode === "normal";
+    shownMode.current = display.mode;
+    if (left) {
+      returnFocus({ element: null, around: [] });
+    }
+  }, [display.mode]);
 
   const annotations = useDashboardAnnotations({
     orgId,

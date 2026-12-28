@@ -13,3 +13,5 @@
 
 - An alert rule's overview no longer speaks of a deleted data source while the sources are still
   loading, cannot be loaded, or are closed to the reader.
+- After "Try again" at a part of a page that could not be loaded, the keyboard goes on at that part
+  instead of at the top of the page.

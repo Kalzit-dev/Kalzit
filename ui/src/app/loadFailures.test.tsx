@@ -212,6 +212,10 @@ describe("parts of a page whose load failed", () => {
       const pins = screen.getByRole("region", { name: "Pinned" });
       expect(within(pins).getByRole("link", { name: "Stock" })).toBeTruthy();
     });
+    // The button is gone: the keyboard goes on at the pins, not at the top of the page.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pinned" })),
+    );
   });
 
   it("the hints on Start do not say that nothing needs a look", async () => {

@@ -57,8 +57,8 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 | SEN-5 | layout shift | Explore (`/explore`): help start section | medium | fixed (#805, #878): the start help waits for the editor and the AI row, and for the query form a source loads on first use, which pushed it off a phone (0.473); left: beside the start help on a wide page, the steps move up once when a source has only a few tables (0.02, below the limit) |
 | SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
 | SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | not fixed |
-| SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | not fixed |
-| SEN-9 | focus lost | Time picker and toolbar menus closed by a resize or outside action | low | not fixed |
+| SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
+| SEN-9 | focus lost | Time picker and toolbar menus closed by a resize or outside action | low | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
 | SEN-10 | duplicate request | Sign-in: `POST /api/auth/passkey/options` twice | low | not fixed |
 | SEN-11 | long frame | First load of `/login`, one Explore frame; machine-dependent | low | not fixed (not in the known list) |
 

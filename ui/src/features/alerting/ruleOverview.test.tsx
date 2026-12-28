@@ -385,6 +385,12 @@ it("says that what happened last could not be loaded, and loads it on another tr
   mend();
   await user.click(screen.getByRole("button", { name: t("common.retry") }));
   expect(await screen.findByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
+  // The button is gone with the notice: the keyboard goes on at the card, not at the page's top.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: t("alerting.overview.recent") }),
+    ),
+  );
 });
 
 it("shows the states and the last error while the source, the changes and the contact points load", async () => {

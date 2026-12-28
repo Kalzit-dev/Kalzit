@@ -672,7 +672,8 @@ Next in line: GI-7 (logs and traces), GI-10 (importing again), GI-17 (repeat clo
   formatting the panel shows in the UI.
 - Proposed fix: read the panel's Markdown in the PDF renderer (headings, emphasis, code, lists,
   links as their label, escapes), as the UI does.
-- Status: not fixed; outside the import, moved to 0.8.6 (report renderer).
+- Status: fixed in 0.9.0 (`reports::markdown` reads the text as the UI does, `reports::pdf::text` draws
+  it; tests `text_panels_draw_their_markdown` and `a_preview_draws_a_text_panels_markdown`).
 
 ## Decisions checked
 

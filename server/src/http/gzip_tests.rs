@@ -87,16 +87,54 @@ fn for_source() -> HttpClient {
     client_for_source(options(), None, None).unwrap()
 }
 
+/// Asks for gzip by hand: Kalzit does not on its own computer, where these servers run.
+fn accepts_gzip() -> HeaderMap {
+    HeaderMap::from_iter([(ACCEPT_ENCODING, HeaderValue::from_static("gzip"))])
+}
+
 async fn get(client: &HttpClient, addr: SocketAddr, path: &str) -> reqwest::Response {
     let url = Url::parse(&format!("http://{addr}/{path}")).unwrap();
     client.send(Method::GET, url, HeaderMap::new()).await.unwrap()
 }
 
+/// A source elsewhere is asked for gzip, one on this computer is not.
 #[tokio::test]
-async fn a_source_is_asked_for_gzip_and_read_unpacked() {
+async fn only_sources_elsewhere_are_asked_for_gzip() {
+    let asked = |c: &HttpClient, url: &str, headers: HeaderMap| {
+        let request = c.request(Method::GET, &Url::parse(url).unwrap(), None, headers).unwrap().build().unwrap();
+        request.headers().get(ACCEPT_ENCODING).map(|v| v.to_str().unwrap().to_string())
+    };
+    let c = for_source();
+    for url in [
+        "https://jira.example.test/x",
+        "http://10.0.0.7:9090",
+        "http://[2001:db8::1]/",
+        "http://localhost.example.test/",
+    ] {
+        assert_eq!(asked(&c, url, HeaderMap::new()).as_deref(), Some("gzip"), "{url}");
+        assert_eq!(asked(&client(options()).unwrap(), url, HeaderMap::new()), None, "{url}");
+    }
+    for url in [
+        "http://127.0.0.1:9090/",
+        "http://127.8.0.1/",
+        "http://localhost:9200",
+        "http://[::1]:3100/",
+        "http://[::ffff:127.0.0.1]/",
+    ] {
+        assert_eq!(asked(&c, url, HeaderMap::new()), None, "{url}");
+        assert_eq!(asked(&c, url, accepts_gzip()).as_deref(), Some("gzip"), "{url}: what the caller asks for stays");
+    }
+}
+
+#[tokio::test]
+async fn a_source_that_compresses_is_read_unpacked() {
     let addr = server().await;
     let c = for_source();
-    assert_eq!(read_limited(get(&c, addr, "asked").await, 100).await.unwrap(), b"gzip");
+    assert_eq!(read_limited(get(&c, addr, "asked").await, 100).await.unwrap(), b"nothing");
+    let url = Url::parse(&format!("http://{addr}/data")).unwrap();
+    let r = c.send(Method::GET, url, accepts_gzip()).await.unwrap();
+    assert!(r.headers().contains_key(CONTENT_ENCODING));
+    assert_eq!(read_limited(r, 1000).await.unwrap(), DOCUMENT.as_bytes());
     for path in ["data", "unasked", "members"] {
         let body = read_limited(get(&c, addr, path).await, 1000).await.unwrap();
         assert_eq!(String::from_utf8_lossy(&body), DOCUMENT, "{path}");
@@ -281,11 +319,15 @@ async fn perf_h1_gzip() {
     let addr = serve(Router::new().route("/{mbit}", axum::routing::get(answer))).await;
     println!("PERF-H1 | {} bytes, {} with gzip", plain.len(), packed.len());
     for mbit in [10, 100, 1000, 0] {
-        for (name, c) in [("before", client(options()).unwrap()), ("gzip", for_source())] {
+        for (name, c, headers) in
+            [("before", client(options()).unwrap(), HeaderMap::new()), ("gzip", for_source(), accepts_gzip())]
+        {
+            let url = Url::parse(&format!("http://{addr}/{mbit}")).unwrap();
             let mut took = Vec::new();
             for _ in 0..RUNS {
                 let started = Instant::now();
-                let body = read_limited(get(&c, addr, &mbit.to_string()).await, 64 * MIB).await.unwrap();
+                let r = c.send(Method::GET, url.clone(), headers.clone()).await.unwrap();
+                let body = read_limited(r, 64 * MIB).await.unwrap();
                 took.push(started.elapsed().as_secs_f64() * 1000.0);
                 assert_eq!(body.len(), plain.len());
             }
@@ -307,16 +349,16 @@ async fn perf_h1_gzip() {
 async fn perf_h1_real() {
     const RUNS: usize = 25;
     let urls = std::env::var("KALZIT_PERF_URLS").expect("KALZIT_PERF_URLS");
-    let clients = [("before", client(options()).unwrap()), ("gzip", for_source())];
+    let clients = [("before", client(options()).unwrap(), HeaderMap::new()), ("gzip", for_source(), accepts_gzip())];
     for line in urls.lines().filter(|l| !l.trim().is_empty()) {
         let (name, url) = line.split_once('\t').expect("a name, a tab and an address");
         let url = Url::parse(url.trim()).unwrap();
         let mut took = [Vec::new(), Vec::new()];
         let mut size = 0;
         for run in 0..=RUNS {
-            for (i, (_, c)) in clients.iter().enumerate() {
+            for (i, (_, c, headers)) in clients.iter().enumerate() {
                 let started = Instant::now();
-                let r = c.send(Method::GET, url.clone(), HeaderMap::new()).await.unwrap();
+                let r = c.send(Method::GET, url.clone(), headers.clone()).await.unwrap();
                 assert_eq!(r.status(), StatusCode::OK, "{name}");
                 assert_eq!(r.headers().contains_key(CONTENT_ENCODING), i == 1, "{name}");
                 size = read_limited(r, 256 * MIB).await.unwrap().len();
@@ -326,7 +368,7 @@ async fn perf_h1_real() {
                 }
             }
         }
-        for (took, (client, _)) in took.iter_mut().zip(&clients) {
+        for (took, (client, ..)) in took.iter_mut().zip(&clients) {
             took.sort_by(f64::total_cmp);
             println!(
                 "PERF-H1R | {name} | {size} bytes | {client} | median {:.1} ms, {:.1} to {:.1}",
