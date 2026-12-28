@@ -40,7 +40,7 @@ Commands that find errors exit with 2.
 | `release_note`     | `release-note`     | adds a line under Improved, Fixed or the Windows checklist of the unreleased notes file; creates it; warns when another open PR creates it too      |
 | `i18n_add`         | `i18n-add`         | adds a key in German and English next to its siblings; `--en-one`/`--de-one` make it a `One`/`Many` plural                                          |
 | `i18n_check`       | `i18n-check`       | the translation tests' checks before CI, plus keys the code names without an entry and keys that look unused                                        |
-| `scaffold_route`   | `scaffold-route`   | route table entry, handler with an explicit authorization check, reason and error code, docs section, Reasons row, UI texts and an integration test |
+| `scaffold_route`   | `scaffold-route`   | route table entry, row in the access matrix, handler with an explicit authorization check, reason and error code, docs section, Reasons row, UI texts and an integration test |
 | `scaffold_setting` | `scaffold-setting` | registry entry and rule, generated `SettingKey`, de/en texts, section row, search words, docs row, server and UI tests                              |
 | `pr_overlap`       | `pr-overlap`       | files open PRs share, with a hint at likely conflicts, and migration numbers taken twice                                                            |
 | `rules`            | `rules`            | the binding rules of CLAUDE.md and the owner decisions as a checklist                                                                               |
@@ -107,7 +107,8 @@ node src/cli.ts cleanup-storage --apply
   literals, template heads (`` `settings.density.${v}` ``), prefixes ending in a dot and plural
   bases; it is a hint, the UI builds some keys at runtime.
 - **Route scaffolds** follow `routes::access_guard`: `ServerAdmin` under `/admin`, organization
-  routes under `/orgs/{orgId}`, session-only and public routes added to their lists. A reason
+  routes under `/orgs/{orgId}`, session-only and public routes added to their lists, and one row
+  per route in the access matrix (`server/src/routes/access_matrix.rs`). A reason
   goes into the Reasons table of a docs file the reasons check reads (`datasources.md`,
   `plugins.md`, `mail.md`, `sso.md`, `ai.md`, `access.md`, `scim.md`), its namespace into
   `NAMESPACES`, and its UI texts into the catalog the UI test reads. A new error code goes into
