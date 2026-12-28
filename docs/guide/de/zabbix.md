@@ -76,7 +76,7 @@ Ein Panel mit Stundenwerten sagt das unter seiner Zeichnung, und **Untersuchen**
 Spitzen sind im Mittelwert flacher: Wähle als Stundenwert **Maximum** oder **Minimum**, um sie zu
 sehen, oder **Rohwerte**, um nur diese zu lesen. Ein Item zeigt Rohwerte oder Stundenwerte, nie
 gemischt; Text-Items und Items ohne Trends zeigen immer Rohwerte. Zu sehen sind nur volle Stunden:
-nicht die laufende und nicht eine, die der Zeitraum am Anfang anschneidet. Text-Items teilen sich das
+nicht die laufende und nicht eine, die der Zeitraum am Anfang oder Ende anschneidet. Text-Items teilen sich das
 Zeilenlimit mit den Stundenwerten daneben; haben sie viele Werte, fehlen ältere Stunden, und das Panel
 sagt es.
 

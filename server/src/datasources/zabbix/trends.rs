@@ -111,10 +111,10 @@ pub fn expected_rows<'a>(items: impl Iterator<Item = &'a Item>, from: i64, till:
 }
 
 /// The first and the last hour, by their starts, that may have a trend in the range: those that
-/// begin in it and are over. The first lies after the last when there is none.
+/// lie in it as a whole (`till` is its last second) and are over. The first lies after the last when there is none.
 pub fn full_hours(from: i64, till: i64, now: i64) -> (i64, i64) {
     let first = (from + HOUR - 1).div_euclid(HOUR) * HOUR;
-    let last = till.div_euclid(HOUR).min(now.div_euclid(HOUR) - 1) * HOUR;
+    let last = ((till + 1).min(now).div_euclid(HOUR) - 1) * HOUR;
     (first, last)
 }
 
@@ -191,10 +191,14 @@ mod tests {
     }
 
     #[test]
-    fn only_hours_that_begin_in_the_range_and_are_over_have_a_trend() {
+    fn only_hours_that_lie_in_the_range_and_are_over_have_a_trend() {
         let till = 100 * HOUR + 1_800;
         assert_eq!(full_hours(90 * HOUR, till, till), (90 * HOUR, 99 * HOUR), "the hour 100 is running");
-        assert_eq!(full_hours(90 * HOUR + 5, till, till + HOUR), (91 * HOUR, 100 * HOUR), "it is over by now");
+        let past = |till| full_hours(90 * HOUR + 5, till, till + 24 * HOUR);
+        assert_eq!(past(till), (91 * HOUR, 99 * HOUR), "over by now, but the range ends within it");
+        assert_eq!(past(100 * HOUR), (91 * HOUR, 99 * HOUR));
+        assert_eq!(past(100 * HOUR - 1), (91 * HOUR, 99 * HOUR), "the hour's last second is in the range");
+        assert_eq!(past(100 * HOUR - 2), (91 * HOUR, 98 * HOUR));
         let (first, last) = full_hours(100 * HOUR + 5, till, till);
         assert!(first > last, "none");
     }

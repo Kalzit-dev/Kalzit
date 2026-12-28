@@ -919,6 +919,7 @@ async fn a_rule_takes_hourly_values_only_when_its_query_says_so() {
     let r = t.call(&owner, Method::POST, "/alerting/rules/preview", Some(preview(json!({ "key": "load" })))).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["error"]["code"], "alerting.truncated", "{}", r.body);
+    assert_eq!(r.body["error"]["params"]["reason"], "zabbix.newest_rows", "{}", r.body);
     assert_eq!(*asked.lock().unwrap(), ["item.get", "history.get"]);
     let hourly = preview(json!({ "key": "load", "values": "trends" }));
     let r = t.call(&owner, Method::POST, "/alerting/rules/preview", Some(hourly)).await;

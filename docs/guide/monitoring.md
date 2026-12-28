@@ -67,7 +67,7 @@ scrape_configs:
 | `kalzit_http_requests_total{code}` | counter | Answered requests by status class (`2xx`, `4xx`, ...) |
 | `kalzit_http_requests_in_flight` | gauge | Requests being answered now |
 | `kalzit_http_request_duration_seconds` | histogram | Time to answer a request |
-| `kalzit_query_duration_seconds{kind,outcome}` | histogram | Data source queries by source kind (`postgres`, `neo4j`, a plugin's kind) and `ok`, `error` or `timeout`; answers from the cache are not included |
+| `kalzit_query_duration_seconds{kind,outcome}` | histogram | Data source queries by source kind (`postgres`, `neo4j`, a plugin's kind) and `ok`, `error`, `timeout` or `queued` (no slot was free in time, so it never ran; timed by its wait, which the others leave out); answers from the cache are not included |
 | `kalzit_query_cache_hits_total`, `kalzit_query_cache_misses_total` | counter | Query cache lookups |
 | `kalzit_query_cache_entries`, `kalzit_query_cache_bytes` | gauge | What the query cache holds |
 | `kalzit_sessions_active` | gauge | Sign-in sessions that have not ended |
