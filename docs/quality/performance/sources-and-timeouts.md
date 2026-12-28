@@ -303,7 +303,8 @@ Checked and not a cause: see "Checked without findings" at the end.
   compression bomb stays bounded. Needs the security audit run (Cargo.lock change).
 - **Status:** gzip fixed for 0.9.0 (`perf/http-gzip`): data sources are asked for it and read
   unpacked (`http::client_for_source`, `http::Body`), limits count unpacked bytes, and every other client is as
-  before. Snowflake's own unpacking is gone. HTTP/2 is open: it needs a measurement first.
+  before. A source on the server's own computer is not asked: there gzip was slower in every
+  measurement, by 0.4 to 29 ms. Snowflake's own unpacking is gone. HTTP/2 is open: it needs a measurement first.
 
 ## PERF-Z1 Zabbix: "latest" is one request per item; long ranges read raw history
 

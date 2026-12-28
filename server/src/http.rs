@@ -16,7 +16,7 @@
 //! "Outbound connections").
 //!
 //! Data sources are asked for gzip (`client_for_source`): their answers are large and repeat
-//! themselves. `Body` unpacks a little at a time while it reads, so every limit and budget
+//! themselves. One on this computer is not: there is no line to save, only work for both. `Body` unpacks a little at a time while it reads, so every limit and budget
 //! (`read_counted`) counts unpacked bytes, and a small answer that unpacks to a huge one ends at
 //! the limit. An answer that only says it is gzip is read as it is, as before Kalzit asked for
 //! any. All other clients ask for nothing and hand on what arrives. reqwest's own `gzip`
@@ -542,7 +542,8 @@ impl HttpClient {
         pinned: Option<std::net::IpAddr>,
         mut headers: HeaderMap,
     ) -> Result<reqwest::RequestBuilder, HttpError> {
-        if self.gzip && !headers.contains_key(ACCEPT_ENCODING) {
+        let here = url.host_str().is_some_and(crate::mail::settings::is_loopback_host);
+        if self.gzip && !here && !headers.contains_key(ACCEPT_ENCODING) {
             headers.insert(ACCEPT_ENCODING, HeaderValue::from_static("gzip"));
         }
         let Some(ip) = pinned else { return Ok(self.client.request(method, url.clone()).headers(headers)) };
