@@ -2761,8 +2761,8 @@ Saving checks only queries that are new or changed against the stored version, s
 edit a dashboard can rename or rearrange it without rights on its sources. Any change to a
 variable definition (type, `current`, `options`, query) counts as a change of every stored query,
 since variables shape what the queries read; a new or changed query
-on a source the saver may not query answers `403 forbidden` naming the source, and an id that
-names no data source of the organization `422 validation` (`field: model`).
+on a source the saver sees but may not query answers `403 forbidden` naming the source, and an id
+that names no data source they can see `422 validation` (`field: model`).
 
 A dashboard the
 caller cannot read (another organization, a restricted folder without a grant, unknown or in the

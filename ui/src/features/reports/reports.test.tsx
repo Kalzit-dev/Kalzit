@@ -17,6 +17,7 @@ import {
   recipientsText,
   scheduleOf,
   scheduleText,
+  storedInput,
   upcomingFrom,
   validateDraft,
 } from "./model";
@@ -152,6 +153,22 @@ describe("report editor logic", () => {
       { userId: "u2" },
       { email: "einkauf@spedition-krause.test" },
     ]);
+  });
+
+  it("keeps recipients whose addresses it cannot show", () => {
+    const report = fakeReport("r1", {
+      recipients: [
+        { userId: "u2", email: "", name: "Grace Hopper", external: false },
+        { email: "e…@spedition-krause.test", external: true, key: "k1" },
+        { email: "e…@spedition-krause.test", external: true, key: "k2" },
+      ],
+    });
+    const sent = [{ userId: "u2" }, { key: "k1" }, { key: "k2" }];
+    expect(inputOf(draftFromReport(report)).recipients).toEqual(sent);
+    expect(storedInput(report).recipients).toEqual(sent);
+    expect(recipientsText(t, report.recipients)).toBe(
+      t("reports.recipients.mixed", { count: 1, external: 2 }),
+    );
   });
 
   it("says a schedule in words, in both languages", () => {
@@ -496,6 +513,27 @@ describe("Reports pages", () => {
     expect(
       screen.getByRole("button", { name: "Remove Alan Turing" }).closest("li")?.className,
     ).not.toContain("report-chip--refused");
+  });
+
+  it("saves the other recipients when one with a shortened address is removed", async () => {
+    const { user, server } = open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [
+        fakeReport("r1", {
+          recipients: [
+            { userId: "u1", email: "", name: "Ada Lovelace", external: false },
+            { email: "e…@spedition-krause.test", external: true, key: "k1" },
+            { email: "v…@spedition-krause.test", external: true, key: "k2" },
+          ],
+        }),
+      ];
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Remove e…@spedition-krause.test" }),
+    );
+    await user.click(await barButton(t("common.saveBar.save")));
+    await waitFor(() => expect(server.areas.reports.saved).toHaveLength(1));
+    expect(server.areas.reports.saved[0]?.recipients).toEqual([{ userId: "u1" }, { key: "k2" }]);
   });
 
   it("shows a wrong day of the month at the day field and puts the focus there", async () => {

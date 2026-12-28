@@ -404,3 +404,68 @@ describe("the dashboards page", () => {
     expect(labels.some((label) => /Edit|Move|trash/.test(label))).toBe(false);
   });
 });
+
+describe("a change of rights a server admin confirms", () => {
+  const FOLDERS = "/api/orgs/o1/folders";
+  const OPS = { id: "t-ops", name: "Operations team", member: false, maintainer: false };
+
+  /** Answers the dialog that asks for the second factor. */
+  async function confirm(user: ReturnType<typeof renderApp>["user"], code: string) {
+    const dialog = await screen.findByRole("dialog", { name: "Confirm with your second factor" });
+    await user.type(within(dialog).getByLabelText("Six-digit code"), code);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
+
+  function start(path: string, method: string) {
+    const server = setup("owner");
+    server.security.totp = true;
+    server.areas.dashboards.teams = [OPS];
+    server.failNext(path, 403, "confirmation_required", method);
+    const folder = () => server.areas.dashboards.folders.find((f) => f.id === "f-ops");
+    const sent = () => server.calls.filter((c) => c.method === method && c.path === path).length;
+    return { server, folder, sent };
+  }
+
+  it("restricts a folder once confirmed, and not when the dialog is closed", async () => {
+    const path = `${FOLDERS}/f-ops`;
+    const { server, folder, sent } = start(path, "PATCH");
+    const { user } = renderApp("/dashboards?folder=f-ops");
+    const box = await screen.findByRole("checkbox", {
+      name: "Restricted: visible only to members with access",
+    });
+    await user.click(box);
+    const dialog = await screen.findByRole("dialog", { name: "Confirm with your second factor" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect([folder()?.restricted, sent()]).toEqual([false, 1]);
+
+    server.failNext(path, 403, "confirmation_required", "PATCH");
+    await user.click(box);
+    await confirm(user, server.security.code);
+    expect([folder()?.restricted, sent()]).toEqual([true, 3]);
+  });
+
+  it("sets the team of a folder once confirmed", async () => {
+    const { server, folder, sent } = start(`${FOLDERS}/f-ops/owner`, "PUT");
+    const { user } = renderApp("/dashboards?folder=f-ops");
+    await user.click(await screen.findByRole("button", { name: "Team and visibility" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Team and visibility of Operations",
+    });
+    await user.click(within(dialog).getByRole("radio", { name: "Team only" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await confirm(user, server.security.code);
+    expect([folder()?.restricted, sent()]).toEqual([true, 2]);
+  });
+
+  it("creates a team space once confirmed", async () => {
+    const { server, sent } = start(FOLDERS, "POST");
+    const { user } = renderApp("/dashboards");
+    await user.click(await screen.findByRole("button", { name: "Create team space" }));
+    const dialog = await screen.findByRole("dialog", { name: "New team space" });
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await confirm(user, server.security.code);
+    const space = server.areas.dashboards.folders.find((f) => f.name === OPS.name);
+    expect([space?.ownerTeamId, sent()]).toEqual([OPS.id, 2]);
+  });
+});

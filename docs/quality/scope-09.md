@@ -241,7 +241,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
 | TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.0 |
 | G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested (settled by `server/tests/upgrades.rs` and `server/tests/round_trips.rs`; the upgrade of a large database is open) | high | L | yes | 0.9.0 |
-| G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 |
+| G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 (#864 and the fuzzing after it) |
 | TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.8.9 (#766) |
 | TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.0 |
 | TR-6 | same | The full run's PostgreSQL job leaves out ten test files | medium | S | no | 0.8.9 (#766) |
@@ -262,7 +262,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-4 | same | A named state that fails to open at one width is swallowed; menus dropped silently | medium | S | no | 0.9.0 |
 | TF-5 | same | No guard opens pages as viewer, editor or organisation admin | medium | M | no | 0.9.0 |
 | TF-6 | same | No page is checked while loading, empty, refused or failing | medium | M | no | 0.9.0 |
-| TF-7 | same | No generic test for a member whose role is too weak | medium | M | no | 0.9.0 |
+| TF-7 | same | No generic test for a member whose role is too weak | medium | M | no | 0.9.0 (#864) |
 | TF-9 | same | No test reads the text on the page (plurals, keys, formats) | medium | M | no | 0.9.0 |
 | TF-10 | same | No checks that a page does not contradict itself | medium | M | no | 0.9.0 |
 | TF-11 | same | New baseline pictures need nobody's look | medium | S | no | 0.9.0 |
@@ -294,7 +294,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TR-15 | same | GitHub outages and lost runners fail runs | low | S | no | 0.9.0 |
 | DS-31 | tests/datasources-09.md | The TigerGraph nightly failed on 8 and 18 December. Both times GitHub reported that the runner lost communication with the server, 53 minutes after the start; no test failed. The logs are gone, so whether the image starved the runner of memory is open. All 12 runs since then passed | low | S | yes | watch; at the next loss, log memory and disk during the setup |
 | TR-16 | same as TR-15 | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
-| TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 |
+| TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 (#864) |
 | TF-13 | same | Firefox and WebKit run only the editor test | low | M | no | 0.9.0 |
 | TF-15 | same | No table of security rules and their tests | low | S | no | 0.9.0 |
 | VCI-1 | ci/vitest-cold-imports, flaky.log | First import of the graph code takes seconds in a fresh worker | low | M | yes | 0.9.0 |
