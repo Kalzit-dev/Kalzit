@@ -2277,6 +2277,26 @@ async fn jira_check_and_lists_write_nothing_and_a_test_opens_one_issue() {
     t.finish().await;
 }
 
+/// The form's lists from a Jira that does not answer: the documented refusal with its reason, not a
+/// fault of the server.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_jira_lists_say_that_jira_cannot_be_read() {
+    let mut t = TestApp::new().await;
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let settings = json!({ "deployment": "datacenter", "url": format!("http://{closed}/") });
+    let probe = json!({ "jira": settings, "token": JIRA_TOKEN });
+    let r = t.call(&Who::Owner, Method::POST, "/alerting/contact-points/jira/lookup", Some(probe)).await;
+    assert_eq!(
+        (r.status, r.body["error"]["code"].as_str()),
+        (StatusCode::BAD_GATEWAY, Some("jira_unavailable")),
+        "{}",
+        r.body
+    );
+    assert!(r.body["error"]["reason"].is_string(), "{}", r.body);
+    assert!(!r.body.to_string().contains(JIRA_TOKEN));
+    t.finish().await;
+}
+
 /// A Jira contact point on a self-signed Data Center: refused until "Don't verify certificate" is
 /// on, which only `alerts:contacts` sets and which needs the token again; over http:// the switch
 /// is refused.

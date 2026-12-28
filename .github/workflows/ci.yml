@@ -144,8 +144,8 @@ jobs:
         run: |
           args=(--lib --bins)
           for name in access access_matrix alerting alerting_delivery alerting_routing analyses api dashboard_features \
-            explore_history provisioning reports service_accounts settings_dashboards sharing shell team_spaces \
-            two_factor; do
+            datasource_purge explore_history network_profiles provisioning reports service_accounts \
+            settings_dashboards sharing shell team_spaces two_factor warehouses; do
             args+=(--test "$name")
           done
           cargo test --locked --no-fail-fast "${args[@]}"
@@ -520,6 +520,9 @@ jobs:
           exit 1
       - run: cargo test --locked --test datasources -- --nocapture
       - run: cargo test --locked --test mongodb -- --nocapture
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      # The contract every data source kind passes, counted against its list of cases.
+      - run: .github/scripts/contract-real.sh
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
 
   # Graphite, Redis, Oracle and ClickHouse's native protocol against real servers
