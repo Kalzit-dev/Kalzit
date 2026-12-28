@@ -118,43 +118,6 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   },
   { id: "SEN-7", category: "layout-shift", key: "layout-shift /members section.admin-section > p" },
   {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /alerting/silences div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id div.dialog-backdrop > div.dialog.dialog--large",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id span.managed > div.managed__popover",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id/snapshots/:id div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /explore div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  { id: "SEN-9", category: "focus-lost", key: "focus-lost / body > div.menu.toolbar-menu__list" },
-  { id: "SEN-9", category: "focus-lost", key: "focus-lost /dashboards/:id body > div.time-picker" },
-  {
-    id: "SEN-9",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id main.shell__main > div.menu.toolbar-menu__list",
-  },
-  {
     id: "SEN-10",
     category: "duplicate-request",
     key: "duplicate-request POST /api/auth/passkey/options",

@@ -200,10 +200,11 @@
 
   /*
    * The app under it is out of sight, so it is out of the tab order and of a screen reader's way
-   * too. Hidden, not removed: it keeps its place and its state for the way back.
+   * too. Hidden, not removed: it keeps its place and its state for the way back. Named one by one:
+   * the dashboard's own menus and popovers are drawn at the end of the main landmark as well.
    */
   .shell:has(.dashboard--kiosk) > :is(.skip-link, .shell__edge, .shell__sidebar),
-  .shell:has(.dashboard--kiosk) > .shell__main > :not(.shell__content) {
+  .shell:has(.dashboard--kiosk) > .shell__main > :is(.top-bar, .server-admin-band) {
     visibility: hidden;
   }
 

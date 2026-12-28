@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { Icon } from "../../components/Icon";
 import { tokenPx } from "../../components/menuPlacement";
+import { useScrollStop } from "../../components/useScrollStop";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import {
@@ -71,6 +72,7 @@ export function PanelProblemMarker({
   const headId = useId();
   const popoverId = useId();
   const [copied, setCopied] = useState<string | null>(null);
+  const { ref: detailRef, stop: detailStop } = useScrollStop({ text: true });
 
   const clearTimer = () => {
     if (timer.current !== undefined) window.clearTimeout(timer.current);
@@ -304,7 +306,7 @@ export function PanelProblemMarker({
               {detail ? (
                 <details className="panel-problem__details">
                   <summary>{t("dashboards.panelError.details")}</summary>
-                  <pre className="panel-problem__detail">
+                  <pre ref={detailRef} className="panel-problem__detail" {...detailStop}>
                     {problems
                       .filter((problem) => problem.detail !== "")
                       .map((problem) =>

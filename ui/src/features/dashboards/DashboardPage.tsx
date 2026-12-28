@@ -52,6 +52,7 @@ import { createInterplayStore, InterplayContext } from "../../panels/interplay/s
 import { StarButton, useRecordView } from "../../shell/StarButton";
 import { useWideLayout } from "../../shell/sidebarState";
 import { useDashboardPin } from "../../shell/useDashboardPin";
+import { returnFocus } from "../../components/focusReturn";
 import { shortcutText } from "../../shortcuts/registry";
 import { AccessDialog } from "../admin/access";
 import { datasourcesQuery } from "../datasources/api";
@@ -1136,6 +1137,16 @@ function DashboardView({
     () => onDisplay({ mode: "normal" }),
     { blocking: false, base: true },
   );
+
+  // Kiosk mode's way out is gone once it is used: the focus goes to the page's heading.
+  const shownMode = useRef(display.mode);
+  useEffect(() => {
+    const left = shownMode.current !== "normal" && display.mode === "normal";
+    shownMode.current = display.mode;
+    if (left) {
+      returnFocus({ element: null, around: [] });
+    }
+  }, [display.mode]);
 
   const annotations = useDashboardAnnotations({
     orgId,

@@ -1,6 +1,7 @@
 import type { CacheInfo, Notice } from "../../../api/generated/shapes";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece } from "../../../components/LazyPiece";
+import { useScrollStop } from "../../../components/useScrollStop";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { rowCount } from "../../../panels/frame";
 import { HELD_INSPECT } from "../../../panels/graph/held/pieces";
@@ -179,11 +180,14 @@ function Notices({ notices }: { notices: readonly Notice[] }) {
 
 function Executed({ query }: { query: string | undefined }) {
   const { t } = useI18n();
+  const { ref, stop } = useScrollStop({ text: true });
   if (query === undefined) return null;
   return (
     <>
       <h4 className="inspect__label">{t("dashboards.inspect.executed")}</h4>
-      <pre className="inspect__code">{query}</pre>
+      <pre ref={ref} className="inspect__code" {...stop}>
+        {query}
+      </pre>
     </>
   );
 }

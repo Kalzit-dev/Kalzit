@@ -1,30 +1,88 @@
+import type { Page } from "@playwright/test";
+import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
 
-/** Kiosk and TV mode cover the app: Tab stays in the dashboard, never on what lies under it. */
+/** What Tab can reach outside the dashboard: the app's own bars, by their markup. */
+function appStops(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".shell a[href], .shell button:not(:disabled), .shell input:not(:disabled), .shell [tabindex='0']",
+      ),
+    )
+      .filter(
+        (element) =>
+          element.closest(".dashboard, .toolbar-menu__list, [inert]") === null &&
+          element.checkVisibility({ visibilityProperty: true }),
+      )
+      .map((element) => `${element.localName}.${element.className} ${element.textContent}`),
+  );
+}
+
+/** Where the focus is after one Tab. */
+async function tab(page: Page): Promise<"page" | "dashboard" | "app"> {
+  await page.keyboard.press("Tab");
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    if (active === null || active === document.body) return "page";
+    return active.closest(".dashboard") === null ? "app" : "dashboard";
+  });
+}
+
+/**
+ * Kiosk and TV mode cover the app: Tab stays in the dashboard, never on what lies under it, and
+ * everything is back in reach once the mode is left.
+ */
 for (const mode of ["kiosk", "tv"] as const) {
-  test(`${mode} mode: Tab stays in the dashboard, and the app is back after it`, async ({
+  test(`${mode} mode: Tab stays in the dashboard, and the whole app is back after it`, async ({
     page,
     world,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await signInOwner(page);
-    await page.goto(`/dashboards/${world.dashboardId}?kiosk=${mode}`);
-    const dashboard = page.locator(".dashboard--kiosk");
-    await expect(dashboard).toBeVisible();
+    await page.goto(`/dashboards/${world.dashboardId}`);
+    await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+    const before = await appStops(page);
+    expect(before.length).toBeGreaterThan(5);
+
+    await page.getByRole("button", { name: t("toolbar.view"), exact: true }).click();
+    await page
+      .getByRole("menu", { name: t("toolbar.view") })
+      .getByRole("menuitem", { name: t(`dashboardTools.view.${mode}`), exact: true })
+      .click();
+    const covering = page.locator(".dashboard--kiosk");
+    await expect(covering).toBeVisible();
     await expect(page.locator("[data-panel-id]").first()).toBeVisible();
+    expect(await appStops(page)).toEqual([]);
     let reached = 0;
     for (let stop = 0; stop < 30; stop += 1) {
-      await page.keyboard.press("Tab");
-      const at = await page.evaluate(() => {
-        const active = document.activeElement;
-        if (active === null || active === document.body) return "page";
-        return active.closest(".dashboard--kiosk") === null ? active.outerHTML : "dashboard";
-      });
-      expect(["page", "dashboard"], at).toContain(at);
+      const at = await tab(page);
+      expect(at).not.toBe("app");
       if (at === "dashboard") reached += 1;
     }
     expect(reached).toBeGreaterThan(0);
+
+    if (mode === "tv") {
+      // The time picker of the bar TV mode keeps opens over the dashboard, in reach.
+      await covering.locator(".time-picker__button").click();
+      const picker = page.getByRole("dialog", { name: t("dashboards.time.title") });
+      await expect(picker.getByRole("searchbox")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(picker).toHaveCount(0);
+    } else {
+      // Its way out has the focus when it goes.
+      await covering.getByRole("button", { name: t("dashboardTools.view.exit") }).focus();
+    }
     await page.keyboard.press("Escape");
-    await expect(dashboard).toHaveCount(0);
-    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(covering).toHaveCount(0);
+    if (mode === "kiosk") {
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    }
+    await expect.poll(() => appStops(page)).toEqual(before);
+    let app = 0;
+    for (let stop = 0; stop < 80 && app === 0; stop += 1) {
+      if ((await tab(page)) === "app") app += 1;
+    }
+    expect(app, "Tab reaches the app's bars again").toBe(1);
   });
 }

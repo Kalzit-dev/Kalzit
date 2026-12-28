@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { useEscapeLayer } from "../lib/layers";
+import { originAt, returnFocus } from "./focusReturn";
 import "./popover.css";
 
 // Space kept between the popover and the window's edge, and half of it to its button.
@@ -79,6 +80,23 @@ export function Popover({
       titleRef.current?.focus();
     }
   }, [open]);
+
+  // Closed by something inside it (a choice, a button that opens a dialog), the focus goes back
+  // to its button too, instead of leaving with the popover. A focus that moved on stays there.
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const anchor = anchorRef.current;
+    if (!open || box === null || anchor === null) {
+      return;
+    }
+    const origin = originAt(anchor);
+    return () => {
+      const active = document.activeElement;
+      if (active === null || active === document.body || box.contains(active)) {
+        returnFocus(origin);
+      }
+    };
+  }, [open, anchorRef]);
 
   // Written to the element, as styles stay out of JSX.
   const place = useEffectEvent(() => {

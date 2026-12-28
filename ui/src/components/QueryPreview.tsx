@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useScrollStop } from "./useScrollStop";
 
 /** Keys whose text is the whole query of a source's query form. */
 const TEXT_KEYS = ["sql", "expr", "cypher", "gsql", "lucene", "aql", "gremlin", "sqlpp"];
@@ -25,13 +26,14 @@ export function fullQueryText(query: unknown): string {
 /** The query a dialog is about to save, in full and read-only, with its label above it. */
 export function QueryPreview({ label, query }: { label: string; query: unknown }) {
   const id = useId();
+  const { ref, stop } = useScrollStop({ text: true });
   return (
     <div className="field">
       <span className="field__label" id={id}>
         {label}
       </span>
       <figure className="query-preview__frame" aria-labelledby={id}>
-        <pre className="query-preview" translate="no">
+        <pre ref={ref} className="query-preview" translate="no" {...stop}>
           {fullQueryText(query)}
         </pre>
       </figure>

@@ -759,6 +759,7 @@
   "admin.serviceAccounts.revoked": "Token „{name}“ wurde widerrufen.",
   "admin.serviceAccounts.deleted": "Dienstkonto „{name}“ wurde gelöscht.",
   "admin.serviceAccounts.createToken": "Token erstellen",
+  "admin.serviceAccounts.createTokenNamed": "Token erstellen: {name}",
   "admin.serviceAccounts.noTokensYet": "Noch keine Tokens. Ohne Token kann das Dienstkonto nichts tun.",
   "admin.serviceAccounts.expires": "Läuft ab",
   "admin.serviceAccounts.allowedIps": "Erlaubte IPs",
