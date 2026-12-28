@@ -84,6 +84,14 @@
         { "customer": null, "items": [], "total": "x" }
       ],
       "schema": []
+    },
+    "bigNumbers": {
+      "documents": [
+        { "ids": 2, "mixed": { "$type": "int64", "value": "9007199254740993" }, "small": 1, "large": 3 },
+        { "ids": { "$type": "int64", "value": "9007199254740993" }, "mixed": 2.5, "small": 2, "large": 1e300 },
+        { "ids": null, "mixed": 4, "small": "x", "large": { "$type": "int64", "value": "9007199254740993" } }
+      ],
+      "schema": []
     }
   },
   "graphs": {
@@ -391,6 +399,19 @@
         { "name": "total", "type": "number", "values": [15.5, 20, null] },
         { "name": "kunde", "type": "string", "values": ["{\"city\":\"Wien\"}", "{\"city\":\"Graz\"}", null] },
         { "name": "doppelt", "type": "number", "values": [20, 14, null] }
+      ] } }
+    },
+    {
+      "name": "a projected column of integers is int64 when one is beyond 2^53, and a number with others",
+      "frames": { "A": "bigNumbers" },
+      "steps": [{ "id": "p", "type": "toFrame", "frame": "A", "columns": [
+        { "path": "ids" }, { "path": "mixed" }, { "path": "small" }, { "path": "large" }
+      ] }],
+      "expect": { "A": { "names": ["ids", "mixed", "small", "large"], "fields": [
+        { "name": "ids", "type": "int64", "values": ["2", "9007199254740993", null] },
+        { "name": "mixed", "type": "number", "values": [9007199254740992, 2.5, 4] },
+        { "name": "small", "type": "number", "values": [1, 2, null] },
+        { "name": "large", "type": "number", "values": [3, 1e300, 9007199254740992] }
       ] } }
     },
     {

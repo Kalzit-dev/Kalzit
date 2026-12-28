@@ -739,8 +739,9 @@ The projection step turns the documents of one query into a frame (docs/PLAN.md,
   without an index reads nothing. `name` (1 to 200 characters) defaults to the path. Neither holds
   control characters, and no two columns have the same name (their own, or the path where they
   have none). `type` is `time`, `number`, `int64`, `string` or `bool`; without it the type is taken
-  from the first value. `json` is not a stored type: an object or array read without a type shows
-  as JSON, but a step naming `json` is refused. A value that does not fit the type is `null`.
+  from the first value, and a column of integers is `int64` when one of them is an `int64`. `json` is
+  not a stored type: an object or array read without a type shows as JSON, but a step naming `json`
+  is refused. A value that does not fit the type is `null`.
   Numbers in text are read as decimal or hexadecimal numbers, dates as Unix milliseconds or
   RFC 3339 text.
 - The UI leaves columns without a path out when it stores the step, and leaves out a step with no

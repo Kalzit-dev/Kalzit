@@ -1577,7 +1577,7 @@ are read in name order.
 | `date_histogram`, `auto_date_histogram` | the aggregation's name: the bucket key, `time` (Unix ms) |
 | `composite` | `name.source` per source of the key |
 | keyed buckets (`filters`, `keyed: true`) | the name: the bucket's name, `string` |
-| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number, otherwise `string` |
+| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number (`int64` when all are integers and one is beyond 2^53), otherwise `string` |
 | single-bucket aggregations (`filter`, `nested`, `reverse_nested`, `global`, `missing`, `sampler`, `children`, `parent`) | none; they only narrow the documents |
 | the deepest bucket | `doc_count` (`number`) |
 | metrics with `value` (`avg`, `sum`, `min`, `max`, `cardinality`, `value_count`, pipelines) | the name (`number`) |
@@ -2404,6 +2404,10 @@ Values JSON has no type for keep their BSON type as `{"$type", "value"}`:
 | MinKey, MaxKey, undefined | `{"$type": "minKey", "value": ""}`, `maxKey`, `undefined` |
 | DBPointer | `{"$type": "dbPointer", "value": null}` |
 
+Elasticsearch and OpenSearch hits, JSON and NDJSON files and HTTP JSON answers keep their JSON
+values, with one exception: an integer beyond 2^53 (up to 64 bits) is `{"$type": "int64", "value"}`,
+so no digit is lost.
+
 A stored document with its own `$type` key is wrapped as `{"$type": "document", "value": {...}}`,
 so it cannot be mistaken for a typed value.
 
@@ -2445,7 +2449,7 @@ a path with several types in one document counts for each, so shares may add up 
 MongoDB names types by their alias, as `$type` queries do (`double`, `string`, `object`, `array`,
 `binData`, `objectId`, `bool`, `date`, `null`, `regex`, `javascript`, `int`, `long`, `decimal`,
 `timestamp`, ...); the JSON sources by the JSON type (`string`, `number`, `bool`, `null`,
-`object`, `array`). The schema counts against the response size limit like the documents: the
+`object`, `array`; an `int64` is a `number`). The schema counts against the response size limit like the documents: the
 paths that no longer fit are left out, with the notice `documents.schema_cut`.
 
 `distributable: true` (omitted when false) says the source computes field distributions over the
