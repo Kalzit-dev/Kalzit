@@ -486,7 +486,8 @@ impl DataSourcePlugin for InfluxDb {
             Ok::<_, SourceError>(version)
         };
         match check.await {
-            Ok(version) => Health::connected("InfluxDB", &version, false),
+            // InfluxDB 2 answers `v2.7.12`, the others the bare number.
+            Ok(version) => Health::connected("InfluxDB", version.trim_start_matches('v'), false),
             Err(e) => Health::failed(&e),
         }
     }
