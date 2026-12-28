@@ -166,7 +166,10 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       language: input.language,
       recipients: (input.recipients ?? []).map((recipient) =>
         recipient.userId === undefined
-          ? { email: recipient.email ?? null, external: true }
+          ? (base?.recipients.find(({ key }) => key !== undefined && key === recipient.key) ?? {
+              email: recipient.email ?? null,
+              external: true,
+            })
           : {
               userId: recipient.userId,
               email: state.people[recipient.userId]?.email ?? null,

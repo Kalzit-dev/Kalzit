@@ -830,6 +830,92 @@ async fn outside_addresses_need_the_setting_and_can_unsubscribe() {
     t.finish().await;
 }
 
+/// Addresses need `users:read`, as in the lists of a team: without it members go by name and
+/// outside addresses are shortened, and a report saved as it was read keeps every recipient.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recipients_show_addresses_only_with_users_read_and_stay_through_a_save() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+    let role = json!({ "name": "Berichte", "permissions": ["dashboards:read", "reports:read", "reports:write"] });
+    let r = t.call(&Who::Owner, Method::POST, "/roles", Some(role)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = r.body["id"].as_str().unwrap().to_string();
+    let (_, rita) = t.person("Rita Bericht", "rita@example.de", &role).await;
+
+    // Two addresses that read the same once shortened.
+    let mut body = t.report_body(
+        &dashboard,
+        json!([{ "userId": owner_id }, { "email": "partner@example.com" }, { "email": "paula@example.com" }]),
+    );
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&rita, body.clone()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let path = format!("/reports/{}", r.body["id"].as_str().unwrap());
+    let shown = |report: &Value| {
+        let list = report["recipients"].as_array().unwrap();
+        assert_eq!(list.len(), 3, "{report}");
+        assert_eq!((list[0]["name"].as_str(), list[0]["email"].as_str()), (Some("Lea Hoffmann"), Some("")), "{report}");
+        for outside in &list[1..] {
+            assert_eq!(outside["email"], "p…@example.com", "{report}");
+        }
+        assert_ne!(list[1]["key"], list[2]["key"], "{report}");
+        for address in ["lea@", "partner", "paula"] {
+            assert!(!report.to_string().contains(address), "{address}: {report}");
+        }
+    };
+    shown(&r.body);
+    let r = t.call(&rita, Method::GET, "/reports", None).await;
+    shown(&r.body["items"][0]);
+    let read = t.call(&rita, Method::GET, &path, None).await.body;
+    shown(&read);
+
+    // Saved as the form sends it: members by account, outside addresses by their key.
+    let keys = [read["recipients"][1]["key"].clone(), read["recipients"][2]["key"].clone()];
+    body["name"] = json!("Lager neu");
+    body["recipients"] = json!([{ "userId": owner_id }, { "key": keys[0] }, { "key": keys[1] }]);
+    body["version"] = read["version"].clone();
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    shown(&r.body);
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+    shown(&r.body["current"]);
+    for action in ["pause", "pause", "resume", "resume"] {
+        let version = t.call(&rita, Method::GET, &path, None).await.body["version"].clone();
+        let send = Some(json!({ "version": version }));
+        let r = t.call(&rita, Method::POST, &format!("{path}/{action}"), send).await;
+        assert_eq!(r.status, StatusCode::OK, "{action}: {}", r.body);
+        shown(&r.body);
+    }
+    let whole = t.call(&Who::Owner, Method::GET, &path, None).await.body;
+    let addresses: Vec<_> = whole["recipients"].as_array().unwrap().iter().map(|r| r["email"].clone()).collect();
+    assert_eq!(addresses, ["lea@example.de", "partner@example.com", "paula@example.com"], "{whole}");
+    assert!(whole["recipients"].as_array().unwrap().iter().all(|r| r.get("key").is_none()), "{whole}");
+
+    // One taken off with its key; the other stays. A key counts only on its own report.
+    body["recipients"] = json!([{ "userId": owner_id }, { "key": keys[1] }]);
+    body["version"] = whole["version"].clone();
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let whole = t.call(&Who::Owner, Method::GET, &path, None).await.body;
+    assert_eq!(whole["recipients"].as_array().unwrap().len(), 2, "{whole}");
+    assert_eq!(whole["recipients"][1]["email"], "paula@example.com", "{whole}");
+    // An older form that still names the removed one hears of the newer version.
+    body["recipients"] = json!([{ "key": keys[0] }]);
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.body["error"]["code"], "version_conflict", "{}", r.body);
+    body["version"] = whole["version"].clone();
+    let r = t.call(&rita, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(reason(&r), "reports.recipient_unknown", "{}", r.body);
+    body.as_object_mut().unwrap().remove("version");
+    body["recipients"] = json!([{ "key": keys[1] }]);
+    let r = t.create(&rita, body).await;
+    assert_eq!(reason(&r), "reports.recipient_unknown", "{}", r.body);
+    t.finish().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_failed_run_is_tried_once_more_then_the_creator_hears_of_it() {
     let mut t = TestApp::new().await;
