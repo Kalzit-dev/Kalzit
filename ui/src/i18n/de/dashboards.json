@@ -615,6 +615,7 @@
   "dashboards.panelError.kind.tooLarge": "Das Ergebnis ist größer, als der Server erlaubt. Grenze die Abfrage oder den Zeitraum ein.",
   "dashboards.panelError.kind.busy": "Der Server ist gerade ausgelastet. Versuche es gleich noch einmal.",
   "dashboards.panelError.kind.offline": "Der Kalzit-Server ist gerade nicht erreichbar.",
+  "dashboards.panelError.kind.noAnswer": "Vom Kalzit-Server kam keine Antwort. Wahrscheinlich ist die Verbindung abgebrochen; die nächste Aktualisierung fragt erneut.",
   "dashboards.panelError.kind.other": "Die Datenquelle hat einen Fehler gemeldet.",
   "dashboards.panel.noDataYet": "noch keine Daten",
   "dashboards.panel.group.open": "Öffnen",

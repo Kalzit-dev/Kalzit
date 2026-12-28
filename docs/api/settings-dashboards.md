@@ -880,7 +880,8 @@ caller cannot see. `publicLinksBlockSave: true` tells someone who may edit it th
 refused for now: it has live public links and they lack `dashboards:public`. `answerWithinSecs` is
 the longest a panel's answer may take, from the server's time limit for a query
 (`datasources.query_timeout_secs`: twice the limit and 10 s); the UI gives up a panel request that
-sent nothing for that long. The answers to changes and the lists leave it out.
+sent nothing for that long. An open page keeps the value it read until it reads the dashboard
+again, so after a change of the setting it has to be reloaded. The answers to changes and the lists leave it out.
 
 ### `PUT /orgs/{orgId}/dashboards/{dashboardId}`
 

@@ -222,7 +222,7 @@ describe("request", () => {
 describe("a silent connection", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("is given up as a query that took too long once nothing came for `silentMs`", async () => {
+  it("is given up once nothing came for `silentMs`", async () => {
     vi.useFakeTimers();
     let sent: AbortSignal | undefined;
     vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
@@ -235,7 +235,7 @@ describe("a silent connection", () => {
     await vi.advanceTimersByTimeAsync(999);
     expect(sent?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await failed).toMatchObject({ code: "query_timeout", status: 0 });
+    expect(await failed).toMatchObject({ code: "no_answer", status: 0 });
   });
 
   it("is no silence while parts of a long answer still come", async () => {

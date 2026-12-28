@@ -157,7 +157,7 @@ describe("a request that never answers", () => {
     expect(panel.getAttribute("aria-busy")).toBe("true");
     await act(() => vi.advanceTimersByTimeAsync(11_000));
     await waitFor(() => expect(panel.getAttribute("aria-busy")).toBe("false"));
-    expect(within(panel).getByText(/^The query took too long/)).toBeTruthy();
+    expect(within(panel).getByText(/^The Kalzit server sent no answer/)).toBeTruthy();
     // It is not asked again by itself, only by the next refresh.
     expect(fake.panelQueries).toHaveLength(1);
     await refreshes();

@@ -33,6 +33,8 @@ export type ProblemKind =
   | "busy"
   /** Kalzit's own server could not be reached. */
   | "offline"
+  /** Kalzit's server sent nothing for as long as an answer may take. */
+  | "noAnswer"
   /** Anything else: the server's text says what. */
   | "other";
 
@@ -204,6 +206,8 @@ export function problemKind({ code, reason }: ErrorFacts): ProblemKind {
       return "busy";
     case "network":
       return "offline";
+    case "no_answer":
+      return "noAnswer";
     case "query_rejected":
       return "rejected";
     default:
@@ -223,6 +227,7 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
   tooLarge: "dashboards.panelError.kind.tooLarge",
   busy: "dashboards.panelError.kind.busy",
   offline: "dashboards.panelError.kind.offline",
+  noAnswer: "dashboards.panelError.kind.noAnswer",
   other: "dashboards.panelError.kind.other",
 };
 

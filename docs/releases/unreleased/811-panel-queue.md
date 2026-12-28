@@ -5,6 +5,6 @@
 ## Fixed
 
 - A panel whose queries take longer than the automatic refresh interval shows its data: the refresh leaves it out until its queries have answered, and the panel's header says from when its data is.
-- A panel request whose connection was lost ends after the server's time limit for queries and says so, instead of loading without end.
+- A panel request whose connection was lost ends and says that no answer came, instead of loading without end: after twice the server's time limit for queries and 10 seconds, 70 seconds by default.
 - Choosing another time range runs every panel once instead of twice.
 - The refresh icon turns while the panels load after **Refresh**.
