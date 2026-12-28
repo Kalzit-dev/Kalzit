@@ -3,6 +3,9 @@ import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 /** How far from the end still counts as reading the end, in px. */
 const NEAR_PX = 32;
 
+/** What gets taller by the reader's own hand: a tool call that opens, a result in another view. */
+const OPENS = "summary, .ask-result-card";
+
 /** The box `end` scrolls in: the conversation itself on a desktop, the page elsewhere. */
 function scrollerOf(end: HTMLElement): HTMLElement {
   for (let box = end.parentElement; box !== null; box = box.parentElement) {
@@ -32,7 +35,9 @@ export interface ReadingPlace {
 /**
  * Keeps the end of a conversation in view while its content grows, for whatever reason it grows
  * (words of the same paragraph, a table that is drawn, the row under a finished answer), as long
- * as the reader is at the end. Scrolling up stops it, scrolling back to the end starts it again.
+ * as the reader is at the end. Scrolling up stops it, and so does opening something in it, which
+ * would leave the view upwards; scrolling back to the end starts it again. A reader below the end
+ * (a phone's page goes on with the composer and the side pane) is left there.
  *
  * `content` is the box that grows with the conversation, `end` an element after its last part.
  * `place`: read once when the conversation is drawn, for a reader who had scrolled up.
@@ -63,13 +68,26 @@ export function useFollowEnd(
 
   useEffect(() => {
     if (content.current === null || typeof ResizeObserver === "undefined") return;
+    const thread = content.current;
     // Reported before the frame is painted, so the growth and the scroll show together.
     const growth = new ResizeObserver(() => {
-      if (following.current) end.current?.scrollIntoView?.({ block: "nearest" });
+      if (!following.current || end.current === null) return;
+      // Only down to the end: one that is in view or above it needs no scroll.
+      if (below(end.current, scrollerOf(end.current)) > 0) {
+        end.current.scrollIntoView?.({ block: "nearest" });
+      }
     });
-    growth.observe(content.current);
+    growth.observe(thread);
     // The room for the conversation shrinks when the composer grows (a picker, a longer question).
-    if (content.current.parentElement !== null) growth.observe(content.current.parentElement);
+    if (thread.parentElement !== null) growth.observe(thread.parentElement);
+
+    const onClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(OPENS) !== null) {
+        following.current = false;
+      }
+    };
+    // Enter and Space on a control are clicks too. Captured: before the control acts on it.
+    thread.addEventListener("click", onClick, { capture: true });
 
     const onScroll = (event: Event) => {
       if (end.current === null) return;
@@ -88,6 +106,7 @@ export function useFollowEnd(
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => {
       growth.disconnect();
+      thread.removeEventListener("click", onClick, { capture: true });
       document.removeEventListener("scroll", onScroll, { capture: true });
     };
   }, [content, end]);
@@ -95,7 +114,8 @@ export function useFollowEnd(
   return {
     follow: () => {
       following.current = true;
-      end.current?.scrollIntoView?.({ block: "nearest" });
+      // "end", not "nearest": an end above the window would come to its top edge.
+      end.current?.scrollIntoView?.({ block: "end" });
     },
     keepPlace: (id) => {
       place.current =
