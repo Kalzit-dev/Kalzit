@@ -39,6 +39,7 @@ const SERVER_ERROR_CODE_SET: Record<ServerErrorCode, true> = {
   ai_unavailable: true,
   ai_provider_error: true,
   network_profile_unavailable: true,
+  jira_unavailable: true,
   busy: true,
   internal: true,
 };
