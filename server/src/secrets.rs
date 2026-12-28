@@ -700,6 +700,8 @@ pub async fn load_all(
 #[derive(Debug)]
 pub struct Rotation {
     pub reencrypted: usize,
+    /// Open invitations whose link nobody can read any more: its key is not loaded.
+    pub links_left_out: usize,
     pub key_id: String,
     pub source: KeySource,
     /// What the administrator still has to do.
@@ -708,7 +710,16 @@ pub struct Rotation {
 
 impl fmt::Display for Rotation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "re-encrypted {} secrets with key {}; {}", self.reencrypted, self.key_id, self.next_step)
+        write!(f, "re-encrypted {} secrets with key {}; ", self.reencrypted, self.key_id)?;
+        if self.links_left_out > 0 {
+            write!(
+                f,
+                "invitation links left out, whose secrets key is not loaded: {} ({}); ",
+                self.links_left_out,
+                crate::db_copy::INVITATION_LINKS
+            )?;
+        }
+        f.write_str(&self.next_step)
     }
 }
 
@@ -801,11 +812,11 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
                  the new key and {OLD_KEY_ENV} to the old one"
             );
         }
-        let reencrypted = reencrypt_all(db, &keyring, &keyring.current).await?
+        let (reencrypted, links_left_out) = reencrypt_all(db, &keyring, &keyring.current).await?
             + crate::acme::store::reencrypt(data_dir, &keyring, &keyring.current)?
             + crate::acme::store::reencrypt_shared(db, &keyring, &keyring.current).await?;
         let next_step = format!("{OLD_KEY_ENV} is no longer needed; remove it");
-        return Ok(Rotation { reencrypted, key_id: keyring.current.id.clone(), source, next_step });
+        return Ok(Rotation { reencrypted, links_left_out, key_id: keyring.current.id.clone(), source, next_step });
     }
     let new = match (&store, new_key) {
         (None, None) => unreachable!("handled above"),
@@ -831,7 +842,7 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
     }
     // The ACME account and certificate files follow the database; an interrupted run leaves
     // both keys loadable, so files already moved stay readable.
-    let reencrypted = reencrypt_all(db, &keyring, &new).await?
+    let (reencrypted, links_left_out) = reencrypt_all(db, &keyring, &new).await?
         + crate::acme::store::reencrypt(data_dir, &keyring, &new)?
         + crate::acme::store::reencrypt_shared(db, &keyring, &new).await?;
     let next_step = match &store {
@@ -844,12 +855,13 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
              before starting the server"
         ),
     };
-    Ok(Rotation { reencrypted, key_id: new.id, source, next_step })
+    Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step })
 }
 
 /// Re-encrypts every blob not yet under `new` in one transaction; nothing changes when any blob
 /// cannot be decrypted.
-async fn reencrypt_all(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<usize> {
+/// How many values it re-encrypted, and how many links of open invitations it left out.
+async fn reencrypt_all(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<(usize, usize)> {
     let mut tx = crate::db::begin(db).await?;
     let rows: Vec<(String, String, String, String, String)> =
         sqlx::query_as("SELECT datasource_id, field, key_id, nonce, ciphertext FROM datasource_secrets")
@@ -997,15 +1009,16 @@ async fn reencrypt_all(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -
             .await?;
         count += 1;
     }
-    count += reencrypt_mail(&mut tx, keyring, new).await?;
+    let (mail, links_left_out) = reencrypt_mail(&mut tx, keyring, new).await?;
     crate::db::commit(tx).await?;
-    Ok(count)
+    Ok((count + mail, links_left_out))
 }
 
 /// The mail server's password (`server_secrets`) and the sealed tokens of pending invitations
-/// (`mail::links`).
-async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &SecretKey) -> Result<usize> {
-    let mut count = 0;
+/// (`mail::links`). A token whose key is not loaded is only there to show the link again, and the
+/// invitation is accepted without it: it goes, and the second number counts it.
+async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &SecretKey) -> Result<(usize, usize)> {
+    let (mut count, mut left_out) = (0, 0);
     let rows: Vec<(String, String, String, String, String)> =
         sqlx::query_as("SELECT owner, field, key_id, nonce, ciphertext FROM server_secrets")
             .fetch_all(&mut *tx)
@@ -1054,11 +1067,18 @@ async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &S
         let owner = crate::mail::links::sealed_owner(&id);
         let field = crate::mail::links::TOKEN_FIELD;
         let blob = Blob { key_id, nonce, ciphertext };
-        let plain = match keyring.key(&blob.key_id) {
-            Some(key) => decrypt_with(key, &owner, field, &blob),
-            None => Err(SecretError::UnknownKey(blob.key_id.clone())),
-        }
-        .with_context(|| format!("the link of invitation {id}; nothing was changed"))?;
+        let Some(key) = keyring.key(&blob.key_id) else {
+            sqlx::query(
+                "UPDATE invitations SET token_key_id = NULL, token_nonce = NULL, token_ciphertext = NULL WHERE id = $1",
+            )
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?;
+            left_out += 1;
+            continue;
+        };
+        let plain = decrypt_with(key, &owner, field, &blob)
+            .with_context(|| format!("the link of invitation {id}; nothing was changed"))?;
         let fresh = encrypt_with(new, &owner, field, &plain);
         sqlx::query("UPDATE invitations SET token_key_id = $1, token_nonce = $2, token_ciphertext = $3 WHERE id = $4")
             .bind(&fresh.key_id)
@@ -1069,7 +1089,7 @@ async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &S
             .await?;
         count += 1;
     }
-    Ok(count)
+    Ok((count, left_out))
 }
 
 #[cfg(test)]
@@ -1424,6 +1444,57 @@ mod tests {
         let new = Keyring::load_from(Some(&new_text), None, None, dir.path(), true).unwrap();
         assert_eq!(load_all(&db, &new, "ds1").await.unwrap()["password"].as_str(), "eins");
         assert!(!dir.path().join(KEY_FILE).exists(), "no key file for an external key");
+    }
+
+    /// The link of an open invitation whose key is lost goes; everything else that cannot be read
+    /// still stops the rotation.
+    #[tokio::test]
+    async fn rotation_leaves_out_only_the_links_of_open_invitations() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = db_with_source(&["ds1"]).await;
+        let current = Keyring::load_from(None, None, None, dir.path(), true).unwrap();
+        let lost = Keyring::from_key(key());
+        for (id, ring) in [("readable", &current), ("lost", &lost)] {
+            let link = crate::mail::links::seal(ring, id, "token");
+            sqlx::query(
+                "INSERT INTO invitations (id, org_id, email, role, token_hash, token_key_id, token_nonce, \
+                 token_ciphertext, created_at, expires_at, delivery) \
+                 VALUES ($1, 'o', 'vera@example.de', 'viewer', $1, $2, $3, $4, 0, $5, 'none')",
+            )
+            .bind(id)
+            .bind(&link.key_id)
+            .bind(&link.nonce)
+            .bind(&link.ciphertext)
+            .bind(i64::MAX)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+        let links = async || -> Vec<(String, Option<String>)> {
+            sqlx::query_as("SELECT id, token_key_id FROM invitations ORDER BY id").fetch_all(&db).await.unwrap()
+        };
+        let rotate =
+            async || rotate_with(&db, Keyring::load_from(None, None, None, dir.path(), true)?, dir.path(), None).await;
+
+        let mut conn = db.acquire().await.unwrap();
+        let secret = [("password".into(), Some(Zeroizing::new("eins".to_string())))].into();
+        apply_patch(&mut conn, &lost, "ds1", &secret).await.unwrap();
+        drop(conn);
+        let before = links().await;
+        let err = format!("{:#}", rotate().await.unwrap_err());
+        assert!(err.contains("data source ds1; nothing was changed"), "{err}");
+        assert_eq!(links().await, before);
+
+        sqlx::query("DELETE FROM datasource_secrets").execute(&db).await.unwrap();
+        let done = rotate().await.unwrap();
+        assert_eq!((done.reencrypted, done.links_left_out), (1, 1));
+        assert!(done.to_string().contains("whose secrets key is not loaded: 1 ("), "{done}");
+        assert_eq!(links().await, [("lost".into(), None), ("readable".into(), Some(done.key_id))]);
+
+        // A link whose key is there but which does not decrypt is damage, not a lost key.
+        sqlx::query("UPDATE invitations SET token_nonce = 'AAAA' WHERE id = 'readable'").execute(&db).await.unwrap();
+        let err = format!("{:#}", rotate().await.unwrap_err());
+        assert!(err.contains("the link of invitation readable; nothing was changed"), "{err}");
     }
 
     #[tokio::test]

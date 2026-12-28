@@ -549,12 +549,19 @@ fn serve(config_path: Option<&Path>, logging: Logging) -> ExitCode {
     }
     // An update in progress decides first, before anything opens the database: the first start
     // of a new version runs as a trial, a failed one returns.
-    let trial = match boot::guard(&config) {
-        Boot::Run(trial) => trial,
-        Boot::Relaunch(exe) => return kalzit::updates::platform::relaunch(&exe),
+    let (trial, lock) = match boot::guard(&config) {
+        Ok((Boot::Run(trial), lock)) => (trial, lock),
+        Ok((Boot::Relaunch(exe), lock)) => {
+            drop(lock);
+            return kalzit::updates::platform::relaunch(&exe);
+        }
+        Err(e) => {
+            logging.fatal(&format!("{e:#}"));
+            return ExitCode::FAILURE;
+        }
     };
     let Some(runtime) = runtime() else { return ExitCode::FAILURE };
-    let outcome = runtime.block_on(kalzit::server::run(config, trial));
+    let outcome = runtime.block_on(kalzit::server::run(config, trial, lock));
     // Every task and with it every handle on the data directory ends here, before another binary
     // starts on it.
     runtime.shutdown_timeout(Duration::from_secs(5));

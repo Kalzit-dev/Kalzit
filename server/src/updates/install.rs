@@ -48,6 +48,11 @@ impl Layout {
         Self { root: data_dir.join("updates") }
     }
 
+    /// The data directory `new` got.
+    pub fn data_dir(&self) -> &Path {
+        self.root.parent().unwrap_or(&self.root)
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }
@@ -428,6 +433,10 @@ struct Restoring {
     /// The SHA-256 of the backup; empty until its copy is complete, and until then nothing of the
     /// old database is moved.
     new: String,
+    /// The size of the old database's WAL, written with `new`: without that file the old database
+    /// misses the changes only it held.
+    #[serde(default)]
+    wal: u64,
     /// An earlier restore that was cut off and could not be settled. Its files stay until this
     /// one's backup is in place.
     earlier: Option<Box<Restoring>>,
@@ -495,6 +504,20 @@ impl RestoreFiles {
         } else {
             InPlace::Unclear
         })
+    }
+
+    /// Whether the old database is in place without the WAL it had: a folder copied without that
+    /// file. Once the backup is in place nobody needs it.
+    fn wal_is_missing(&self, database: &Path, restoring: &Restoring) -> io::Result<bool> {
+        let [(wal, kept), _] = &self.sides;
+        if restoring.wal == 0 || size(wal)? > 0 || size(kept)? > 0 {
+            return Ok(false);
+        }
+        if self.tmp.try_exists()? {
+            return Ok(true);
+        }
+        let now = fingerprint(database)?;
+        Ok(now == restoring.old && now != restoring.new)
     }
 }
 
@@ -583,7 +606,7 @@ fn settle(database: &Path) -> io::Result<Option<Restoring>> {
             Ok(text) => serde_json::from_slice(&text).map_err(|e| {
                 io::Error::other(format!(
                     "{} is damaged ({e}). It belongs to a restore that was interrupted; which database is in place is \
-                     not known. Move it to another folder and run the restore again",
+                     not known. Move it to another folder, then restore the backup again with `kalzit backup restore`",
                     marker.display()
                 ))
             })?,
@@ -595,7 +618,9 @@ fn settle(database: &Path) -> io::Result<Option<Restoring>> {
         let [(wal, kept), (_, kept_shm)] = &files.sides;
         let nothing_kept = size(kept)? == 0;
         // Without changes set aside either database can be opened as it is.
-        let in_place = if nothing_kept && restoring.earlier.is_none() {
+        let in_place = if files.wal_is_missing(database, &restoring)? {
+            InPlace::Unclear
+        } else if nothing_kept && restoring.earlier.is_none() {
             InPlace::Old
         } else {
             files.in_place(database, &restoring)?
@@ -611,7 +636,7 @@ fn settle(database: &Path) -> io::Result<Option<Restoring>> {
                     sync_beside(database)?;
                     tracing::warn!(
                         "a restore of {} was interrupted before the backup was in place; the database is as it was \
-                         before. Run the restore again",
+                         before. To restore the backup, start the restore again",
                         database.display()
                     );
                 }
@@ -645,9 +670,11 @@ pub fn settle_restore(database: &Path) -> io::Result<()> {
     let mut next = Some(&restoring);
     while let Some(one) = next {
         let files = RestoreFiles::of(database, one.number)?;
-        let file = &files.sides[0].1;
-        if size(file)? > 0 {
-            kept.push(file.display().to_string());
+        let file = files.sides[0].1.display();
+        if size(&files.sides[0].1)? > 0 {
+            kept.push(file.to_string());
+        } else if files.wal_is_missing(database, one)? {
+            kept.push(format!("{file}, which is missing (was the folder copied without it?)"));
         }
         next = one.earlier.as_deref();
     }
@@ -655,8 +682,8 @@ pub fn settle_restore(database: &Path) -> io::Result<()> {
     Err(io::Error::other(format!(
         "a restore was interrupted, and it is not certain which database {} is now: the file was changed or replaced \
          since, or a file next to it is missing. Changes of the database from before that may be missing in it are \
-         in {kept}. Nothing was changed. Run the restore again; or, to use the database as it is, without those \
-         changes, move {} to another folder and start again",
+         in {kept}. Nothing was changed. Restore a backup with `kalzit backup restore`; or, to use the database as it \
+         is, without those changes, move {} to another folder and start again",
         database.display(),
         beside(database, ".restoring")?.display()
     )))
@@ -709,6 +736,7 @@ fn restore_with(backup: &Path, database: &Path, step: &mut dyn FnMut()) -> io::R
         out.sync_all()?;
         private(&files.tmp)?;
         restoring.new = copied;
+        restoring.wal = size(&files.sides[0].0)?;
         write_marker(database, &restoring)?;
         step();
         Ok(())
@@ -1686,7 +1714,7 @@ mod tests {
         );
         for _ in 0..2 {
             let error = settle_restore(&database).unwrap_err().to_string();
-            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "Run the restore again"] {
+            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "`kalzit backup restore`"] {
                 assert!(error.contains(part), "{part} is not in: {error}");
             }
             assert_eq!(left_over(dir.path()), before);
@@ -1712,6 +1740,36 @@ mod tests {
         settle_restore(&database).unwrap();
         assert_eq!(names_in(&database).await, ["from the backup"]);
         assert!(left_over(dir.path()).is_empty(), "{:?}", left_over(dir.path()));
+    }
+
+    /// A folder copied without the set-aside WAL: the old database is there, its latest changes are
+    /// not. That is said, not passed over, whether the backup's copy came along or not.
+    #[tokio::test]
+    async fn a_copy_without_the_set_aside_wal_does_not_start_silently() {
+        for missing in [&["kalzit.db-wal.before-restore"][..], &["kalzit.db-wal.before-restore", "kalzit.db.restore"]] {
+            let dir = tempfile::tempdir().unwrap();
+            let database = database_with_a_wal(dir.path()).await;
+            let backup = backup_of_another_database(dir.path()).await;
+            assert!(cut_off(&backup, &database, 4));
+            for name in missing {
+                fs::remove_file(dir.path().join(name)).unwrap();
+            }
+            let before = left_over(dir.path());
+            for _ in 0..2 {
+                let error = settle_restore(&database).unwrap_err().to_string();
+                assert!(error.contains("kalzit.db-wal.before-restore, which is missing"), "{error}");
+                assert_eq!(left_over(dir.path()), before, "without {missing:?}");
+            }
+            // The two ways out the message names.
+            let marker = dir.path().join("kalzit.db.restoring");
+            let kept = fs::read(&marker).unwrap();
+            fs::remove_file(&marker).unwrap();
+            settle_restore(&database).unwrap();
+            fs::write(&marker, kept).unwrap();
+            restore_database(&backup, &database).unwrap();
+            assert_eq!(names_in(&database).await, ["from the backup"]);
+            assert!(left_over(dir.path()).is_empty(), "{:?}", left_over(dir.path()));
+        }
     }
 
     /// A folder that was copied has new file times; the old database is still known.

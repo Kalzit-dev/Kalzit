@@ -73,6 +73,23 @@ enum AuditFormat {
 }
 
 impl AuditExportRequest {
+    /// NUL characters are left out of the texts, as in the list's query string (`QueryParams`).
+    fn without_nul(mut self) -> Self {
+        for text in [
+            &mut self.actor,
+            &mut self.action,
+            &mut self.resource_type,
+            &mut self.resource_id,
+            &mut self.org_id,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            *text = crate::text::without_nul(text).into_owned();
+        }
+        self
+    }
+
     /// The list's filters, without paging.
     fn query(&self) -> AuditQuery {
         AuditQuery {
@@ -118,6 +135,7 @@ async fn export_org(
     Extension(info): Extension<RequestInfo>,
     JsonBody(req): JsonBody<AuditExportRequest>,
 ) -> ApiResult<Response> {
+    let req = req.without_nul();
     if req.org_id.is_some() {
         return Err(ApiError::validation("orgId is a filter of the server export only").with_field("orgId"));
     }
@@ -138,6 +156,7 @@ async fn export_server(
     Extension(info): Extension<RequestInfo>,
     JsonBody(req): JsonBody<AuditExportRequest>,
 ) -> ApiResult<Response> {
+    let req = req.without_nul();
     if req.org_id.as_deref().is_some_and(|o| o.trim().is_empty()) {
         return Err(ApiError::validation("orgId must not be empty").with_field("orgId"));
     }
