@@ -299,6 +299,10 @@ the first new document on, every file is there again) or a message with a way ou
 nothing. A case that does not hold yet is listed in `stale-chunk.known.json` with its reason; it
 must then still fail, and once it holds the test fails until the entry is removed.
 
+`leave-page.spec.ts` covers the opposite case, in every browser: the code fails because the person
+leaves by the address bar (Firefox and Safari stop the page's loads then), and no reload may call
+that off.
+
 ## Glitch sentinels
 
 `support/glitches.ts` and the `glitches` fixture in `support/test.ts` watch every test, without

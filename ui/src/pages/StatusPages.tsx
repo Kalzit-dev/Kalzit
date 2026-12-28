@@ -4,7 +4,12 @@ import { isApiError } from "../api/client";
 import { AccessEnd, AccessLayout } from "../auth/AccessLayout";
 import { Button } from "../components/Button";
 import { useI18n } from "../i18n/i18n";
-import { hasUnsavedChanges, isStaleBuildError, reloadForNewBuild } from "../lib/staleBuild";
+import {
+  hasUnsavedChanges,
+  isLeaving,
+  isStaleBuildError,
+  reloadForNewBuild,
+} from "../lib/staleBuild";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 /**
@@ -44,6 +49,9 @@ export function ErrorPage(props: ErrorComponentProps) {
   );
 }
 
+/** How long a page that is being left stays empty before it says what failed, in ms. */
+export const LEAVING_MS = 5_000;
+
 function StaleBuildPage({ error }: { error: unknown }) {
   const { t } = useI18n();
   useDocumentTitle("errorPage.updated.title");
@@ -51,12 +59,16 @@ function StaleBuildPage({ error }: { error: unknown }) {
   // Read while drawing, before the failed page goes: its leave guards still say whether it held
   // unsaved changes. Such a page is not reloaded by itself; the button leaves it to the person.
   const [unsaved] = useState(() => hasUnsavedChanges(router.history));
-  // Nothing while the page reloads; the message only when the reload was held back.
+  // Nothing while the page reloads; the message only when the reload was held back. On the way
+  // to another address no reload calls that off; the message shows if the way takes long.
   const [held, setHeld] = useState(unsaved);
   useEffect(() => {
-    if (!unsaved && !reloadForNewBuild(error)) {
-      setHeld(true);
+    if (unsaved) return;
+    if (isLeaving()) {
+      const timer = setTimeout(() => setHeld(true), LEAVING_MS);
+      return () => clearTimeout(timer);
     }
+    if (!reloadForNewBuild(error)) setHeld(true);
   }, [error, unsaved]);
   if (!held) {
     return null;

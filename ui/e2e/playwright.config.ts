@@ -19,8 +19,8 @@ const BLOB = process.env.KALZIT_E2E_BLOB === "1";
 
 /**
  * Browsers to run. Chromium runs every scenario; Firefox and WebKit run the checks that differ
- * between engines (the query editor under the server's CSP). `KALZIT_E2E_BROWSERS=chromium`
- * skips the others where they cannot be installed.
+ * between engines (the query editor under the server's CSP, leaving a page that still loads).
+ * `KALZIT_E2E_BROWSERS=chromium` skips the others where they cannot be installed.
  */
 const browsers = (process.env.KALZIT_E2E_BROWSERS ?? "chromium,firefox,webkit")
   .split(",")
@@ -29,7 +29,7 @@ const browsers = (process.env.KALZIT_E2E_BROWSERS ?? "chromium,firefox,webkit")
 
 /** The page guards, which the UI sweep also runs in the other engines (support/sweep-mode.ts). */
 const PAGE_GUARDS = /(glitch-rules|frames|focus-rings|layout-rules)\.spec\.ts/;
-const ENGINE_CHECKS = REPORTING ? PAGE_GUARDS : /editor-csp\.spec\.ts/;
+const ENGINE_CHECKS = REPORTING ? PAGE_GUARDS : /(editor-csp|leave-page)\.spec\.ts/;
 /** Timing budgets (Chromium only: they slow the CPU down through the DevTools protocol). */
 const BUDGETS = /budget\.spec\.ts/;
 
