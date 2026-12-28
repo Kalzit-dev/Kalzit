@@ -1124,11 +1124,11 @@
   }
 
   .ds-table__col-kind {
-    width: 15%;
+    width: 12%;
   }
 
   .ds-table__col-team {
-    width: 12%;
+    width: 10%;
   }
 
   .ds-table__col-status {
@@ -1136,11 +1136,12 @@
   }
 
   .ds-table__col-used {
-    width: 13%;
+    width: 11%;
   }
 
+  /* A date with its time on one line. */
   .ds-table__col-changed {
-    width: 14%;
+    width: 16%;
   }
 
   /* Its two icon buttons, each its icon and its padding wide (button.css), and the cell's own. */
@@ -1164,9 +1165,12 @@
         display: none;
       }
 
-      .ds-table__col-kind,
+      .ds-table__col-kind {
+        width: 16%;
+      }
+
       .ds-table__col-changed {
-        width: 18%;
+        width: 21%;
       }
 
       .ds-table__col-status {

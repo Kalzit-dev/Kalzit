@@ -1,4 +1,7 @@
 import type { Page } from "@playwright/test";
+import type { Provisioned } from "../../src/api/generated/shapes";
+import type { Registration } from "../../src/auth/registrationApi";
+import type { Member } from "../../src/features/admin/api";
 import type { ProviderSummary, SignInOverview } from "../../src/features/admin/sso/api";
 import type { AiProvider } from "../../src/features/ai/adminApi";
 import type { DatasourceSummary, SourceDetails } from "../../src/features/datasources/api";
@@ -159,6 +162,8 @@ type ListedSource = Omit<DatasourceSummary, "details"> & Partial<SourceDetails>;
 
 const PLUGIN_KIND = "de.basaltlabs.warehouse";
 const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
+/** A name as people give them, which two lines of the name column hold at 1280 px. */
+export const LONG_SOURCE = "Umsatzdaten der Regionen Nord, Ost, Süd und West";
 
 /** The world's source with a day of latency, and beside it one of a plugin, slow and unshared. */
 async function filledSources(page: Page, world: World): Promise<void> {
@@ -204,6 +209,7 @@ async function filledSources(page: Page, world: World): Promise<void> {
         isDefault: false,
         address: "https://lagerverwaltung.nord.nordlicht-logistik.example:8443",
       },
+      { ...own, id: "long-source", name: LONG_SOURCE, isDefault: false },
       ...body.items.filter((item) => item !== own),
     ];
     return route.fulfill({ json: body });
@@ -230,4 +236,89 @@ export async function openSourceDetails(
   });
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
+}
+
+const member = (
+  position: number,
+  name: string,
+  email: string,
+  fields: Partial<Member> = {},
+): Member => ({
+  userId: `member-${position}`,
+  name,
+  email,
+  role: "editor",
+  joinedAt: NOW - 900 * HOUR,
+  signInProvider: null,
+  lastActiveAt: NOW - 20 * HOUR,
+  teams: [],
+  joinedBy: "direct",
+  ...fields,
+});
+
+const MEMBERS = [
+  member(1, "Aleksandra Wojciechowska-Brandstetter", "aleksandra.wojciechowska@nordlicht.example", {
+    teams: ["Vertrieb Nord und Süd", "Lagerlogistik", "Datenplattform", "Bereitschaft"],
+    signInProvider: "Nordlicht Logistik Entra ID",
+  }),
+  member(2, "Lena Lang", "lena.lang@nordlicht.example", { lastActiveAt: NOW - 11 * 60_000 }),
+  member(3, "Rita Reader", "rita.reader@nordlicht.example", {
+    role: "viewer",
+    teams: ["Vertrieb Nord und Süd"],
+    lastActiveAt: NOW - 800 * HOUR,
+  }),
+];
+
+const REQUESTS: Registration[] = ["Konstantin Achterberg", "Mia Okafor"].map((name, position) => ({
+  id: `request-${position}`,
+  email: `${name.toLowerCase().replace(" ", ".")}@nordlicht-logistik.example`,
+  name,
+  status: "pending",
+  orgId: null,
+  role: null,
+  createdAt: NOW - 30 * HOUR,
+  expiresAt: NOW + 300 * HOUR,
+  confirmedAt: NOW - 29 * HOUR,
+}));
+
+/** Administration > Members with people in teams, and requests from self-registration above. */
+export async function openMembers(page: Page, _world: World, language: Language): Promise<void> {
+  await answerGet(page, /\/api\/orgs\/[^/]+\/members(\?.*)?$/, { items: MEMBERS });
+  await answerGet(page, /\/api\/admin\/registrations(\?.*)?$/, { items: REQUESTS });
+  await page.goto("/admin/org/members");
+  await expect(
+    page.getByRole("button", { name: t("admin.members.moreFor", { name: "Lena Lang" }, language) }),
+  ).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Mia Okafor" })).toBeVisible();
+}
+
+const RESOURCES: Provisioned[] = [
+  ["dashboard", "Umsatz der Regionen", "dashboards/vertrieb/umsatz-der-regionen.json"],
+  ["datasource", "Lagerbestand", "datasources/lagerbestand.yaml"],
+  ["alertRule", "Umsatz zu hoch", "alerts/vertrieb/umsatz-zu-hoch.yaml"],
+].map(([kind, name, path], position) => ({
+  set: position === 0 ? "vertrieb-nord" : "lagerlogistik",
+  kind: kind as Provisioned["kind"],
+  uid: `uid-${position}`,
+  resourceId: `resource-${position}`,
+  name: name as string,
+  path: path as string,
+  checksum: "0".repeat(64),
+  appliedBy: "Olga Owner",
+  unlockedAt: null,
+  unlockedBy: null,
+  drifted: false,
+  missing: false,
+  appliedAt: NOW - 50 * HOUR,
+}));
+
+/** Administration > Provisioning with resources of two sets, each as in its file. */
+export async function openManagedResources(
+  page: Page,
+  _world: World,
+  _language: Language,
+): Promise<void> {
+  await answerGet(page, /\/api\/orgs\/[^/]+\/provisioning\/resources$/, { items: RESOURCES });
+  await page.goto("/admin/org/provisioning");
+  await expect(page.getByRole("row").filter({ hasText: "Lagerbestand" })).toBeVisible();
 }

@@ -259,6 +259,11 @@
     gap: var(--space-1);
   }
 
+  /* The kind is one word: the column is never narrower than it. */
+  .data-table .analysis-table__kind {
+    overflow-wrap: break-word;
+  }
+
   .analysis-table__foot {
     display: flex;
     flex-wrap: wrap;

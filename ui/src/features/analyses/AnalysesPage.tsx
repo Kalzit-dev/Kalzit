@@ -871,7 +871,11 @@ export function AnalysisList({
                     )}
                   </div>
                 </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.kind")}>
+                <td
+                  {...STACK_ROLES.cell}
+                  className="analysis-table__kind"
+                  data-label={t("analyses.column.kind")}
+                >
                   <span className="analysis-row__title">
                     <span>{t(`analyses.kind.${analysisKind(item)}`)}</span>
                     {counts === null ? null : (
