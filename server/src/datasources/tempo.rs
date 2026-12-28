@@ -136,7 +136,8 @@ impl DataSourcePlugin for Tempo {
             Ok::<_, SourceError>(info.and_then(|i| i["version"].as_str().map(str::to_string)).unwrap_or_default())
         };
         match check.await {
-            Ok(version) => Health::connected("Tempo", &version, false),
+            // Tempo names its version `v2.8.1`.
+            Ok(version) => Health::connected("Tempo", version.trim_start_matches('v'), false),
             Err(e) => Health::failed(&e),
         }
     }
@@ -161,7 +162,8 @@ impl DataSourcePlugin for Tempo {
             Plan::TagValues(tag) => {
                 let range = [("start", seconds(req.range.from, false)), ("end", seconds(req.range.to, true))];
                 let data = c.json(&["api", "v2", "search", "tag", &tag, "values"], &range).await?;
-                let values = tag_values(&data, req.limits.max_rows).into_iter().map(|v| (v, None)).collect();
+                // The table cuts at the row limit and says so.
+                let values = tag_values(&data, usize::MAX).into_iter().map(|v| (v, None)).collect();
                 return Ok(QueryResult::Frame { frame: traces::names_frame("value", values, None, &req) });
             }
             Plan::Search { traceql, limit, spss } => (traceql, limit, spss),

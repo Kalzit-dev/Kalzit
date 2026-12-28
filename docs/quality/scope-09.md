@@ -55,6 +55,10 @@ Suggested order per release: at the end of this file.
 Many more tests for all data sources and testing to industry standards; the details are in
 `docs/quality/tests/datasources-09.md` (written separately, merged on its own). Release 0.9.0.
 
+Not proven, and without a release: BigQuery, Snowflake and Databricks were never tested against the
+real service, large whole numbers in their JSON columns included, as there are no accounts for them
+yet. Whole numbers beyond 64 bits inside a JSON cell still lose digits, for every source.
+
 ## UI kit
 
 Goal: every screen built from `ui/src/components`, `kitBaseline.json` at zero and then removed, so
