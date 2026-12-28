@@ -62,7 +62,9 @@ pub fn routes() -> Vec<RouteDef> {
             OrgMember,
             restore_version,
         ),
-        route(Method::PUT, "/orgs/{orgId}/dashboards/{dashboardId}/owner", OrgMember, set_owner).changes_rights(),
+        route(Method::PUT, "/orgs/{orgId}/dashboards/{dashboardId}/owner", OrgMember, set_owner)
+            .changes_rights()
+            .rights(),
     ]
 }
 
@@ -1143,8 +1145,11 @@ async fn import_grafana(
         options.placeholder = text.clone();
     }
     let mut sources = std::collections::BTreeMap::new();
+    let visible = crate::authz::DatasourceAccess::load(&state.db, &ctx).await?;
     for (grafana_ref, id) in &body.datasources {
-        let ds = crate::datasources::resolve_in_org(&state.db, &ctx.org_id, id).await.map_err(|_| {
+        // One the caller may not see answers like an unknown one.
+        let found = crate::datasources::resolve_in_org(&state.db, &ctx.org_id, id).await.ok();
+        let ds = found.filter(|ds| visible.permissions(&ds.id).is_some()).ok_or_else(|| {
             ApiError::validation(format!(
                 "datasources: {id} (for {grafana_ref}) is not a data source of this organization"
             ))

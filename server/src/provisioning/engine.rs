@@ -2533,7 +2533,7 @@ pub async fn list(state: &AppState, ctx: &OrgCtx) -> ApiResult<Vec<Provisioned>>
 }
 
 /// Unlocks a managed resource for normal edits until its set is applied again (an emergency
-/// change). Audited; answers the resource as listed.
+/// change). Audited. A resource the caller may not read is unknown to them, as in `list`.
 pub async fn unlock(
     state: &AppState,
     ctx: &OrgCtx,
@@ -2541,16 +2541,20 @@ pub async fn unlock(
     kind: ResourceKind,
     uid: &str,
 ) -> ApiResult<()> {
+    let listed = list(state, ctx).await?.into_iter().find(|p| p.kind == kind && p.uid == uid);
+    let Some(readable) = listed else { return Err(ApiError::not_found()) };
     let now = state.clock.now_ms();
     let mut tx = crate::db::begin(&state.db).await?;
     authz::lock_org(&mut tx, &ctx.org_id).await?;
+    // Under the lock, still the resource that was checked.
     let found: Option<(String, String, String, Option<i64>)> = sqlx::query_as(
         "SELECT set_name, resource_id, source_path, unlocked_at FROM provisioned_resources \
-         WHERE org_id = $1 AND kind = $2 AND uid = $3",
+         WHERE org_id = $1 AND kind = $2 AND uid = $3 AND resource_id = $4",
     )
     .bind(&ctx.org_id)
     .bind(kind.as_str())
     .bind(uid)
+    .bind(&readable.resource_id)
     .fetch_optional(&mut *tx)
     .await?;
     let Some((set, resource_id, path, unlocked)) = found else { return Err(ApiError::not_found()) };

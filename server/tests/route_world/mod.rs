@@ -888,6 +888,13 @@ impl World {
         .await;
         set("mappingId", id);
 
+        // A role managed by files.
+        let uid = format!("{tag}verwaltet");
+        let file = format!("kind: Role\nuid: {uid}\nspec:\n  name: {name} Prüfer\n  permissions: [dashboards:read]\n");
+        let files = json!({ "set": "rollen", "files": [{ "path": "roles/pruefer.yaml", "content": file }] });
+        self.made(who, post.clone(), &at("/provisioning/apply"), files).await;
+        set("provisionedRole", uid);
+
         set("trashedOrg", self.ids["trashedOrg"].clone());
         // What belongs to the server, or is only a word.
         for (key, value) in [
@@ -900,7 +907,7 @@ impl World {
             ("networkRoute", "alerting"),
             ("serverProvider", "ai-server"),
             ("registrationId", "reg-1"),
-            ("provisionedKind", "dashboard"),
+            ("provisionedKind", "role"),
             ("passkeyId", UNKNOWN),
             ("testId", UNKNOWN),
             ("runId", UNKNOWN),

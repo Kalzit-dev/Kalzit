@@ -521,7 +521,8 @@ fn folders_and_dashboards() -> Vec<Row> {
         r("DELETE /orgs/{orgId}/folders/{folderId}/purge", "folders:read=404 folders:write", 204)
             .at("folderId", "trashedFolder"),
         r("PUT /orgs/{orgId}/folders/{folderId}/owner", "folders:read=404 folders:permissions folders:write", 200)
-            .body(r#"{"ownerTeamId":null,"visibility":"shared"}"#),
+            .body(r#"{"ownerTeamId":null,"visibility":"shared"}"#)
+            .people_only(),
         r("GET /orgs/{orgId}/dashboards", "dashboards:read", 200),
         r("GET /orgs/{orgId}/dashboards/counts", "dashboards:read", 200),
         // Whoever stores a query may run it.
@@ -554,7 +555,8 @@ fn folders_and_dashboards() -> Vec<Row> {
             "dashboards:read=404 dashboards:share dashboards:write folders:permissions",
             200,
         )
-        .body(r#"{"ownerTeamId":null,"visibility":"shared"}"#),
+        .body(r#"{"ownerTeamId":null,"visibility":"shared"}"#)
+        .people_only(),
         r("GET /orgs/{orgId}/dashboards/{dashboardId}/annotations", DASHBOARD, 200)
             .query("from=1799900000000&to=1800000000000"),
         r(
@@ -627,7 +629,8 @@ fn analyses() -> Vec<Row> {
             "analyses:read=404 dashboards:share analyses:write folders:permissions",
             200,
         )
-        .body(r#"{"ownerTeamId":null,"visibility":"shared"}"#),
+        .body(r#"{"ownerTeamId":null,"visibility":"shared"}"#)
+        .people_only(),
         r("GET /orgs/{orgId}/analyses/{analysisId}/uses", ANALYSIS, 200),
         r("POST /orgs/{orgId}/analyses/{analysisId}/opens", ANALYSIS, 204),
         r("GET /orgs/{orgId}/analyses/{analysisId}/versions", ANALYSIS, 200),
@@ -968,9 +971,10 @@ fn reports_and_provisioning() -> Vec<Row> {
         r("POST /orgs/{orgId}/provisioning/plan", "provisioning:read", 200).body(SET),
         r("POST /orgs/{orgId}/provisioning/apply", "provisioning:write", 200).body(SET),
         r("GET /orgs/{orgId}/provisioning/export", "provisioning:read", 200),
-        r("POST /orgs/{orgId}/provisioning/resources/{kind}/{uid}/unlock", "provisioning:write", 404)
+        // A managed role: unknown to who may not read roles.
+        r("POST /orgs/{orgId}/provisioning/resources/{kind}/{uid}/unlock", "provisioning:write roles:read=404", 200)
             .at("kind", "provisionedKind")
-            .at("uid", "unknown"),
+            .at("uid", "provisionedRole"),
     ]
 }
 

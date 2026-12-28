@@ -34,6 +34,7 @@ import { useChooseTeam, useTeamContext } from "../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { HOME_KEY, setStarred } from "../../shell/homeApi";
 import { relativeTime } from "../../shell/startData";
+import { useConfirmedCalls } from "../security/ConfirmFactorDialog";
 import { AccessButton, mayManageAccess } from "./accessIntegration";
 import {
   createDashboard,
@@ -1167,9 +1168,13 @@ function FolderActions({
     await queryClient.invalidateQueries({ queryKey: [FOLDERS_KEY, orgId] });
     await queryClient.invalidateQueries({ queryKey: [DASHBOARDS_KEY, orgId] });
   };
+  // A server admin in an organization without a membership confirms a change of rights.
+  const confirmed = useConfirmedCalls();
   const restrict = useMutation({
     mutationFn: (restricted: boolean) =>
-      updateFolder(orgId, folder.id, { restricted, version: folder.version }),
+      confirmed.run(() =>
+        updateFolder(orgId, folder.id, { restricted, version: folder.version }),
+      ),
     onSuccess: refresh,
   });
   const remove = useMutation({
@@ -1189,6 +1194,7 @@ function FolderActions({
   return (
     <div className="folder-actions">
       <FormAlert>{restrict.isError ? errorMessage(t, restrict.error) : null}</FormAlert>
+      {confirmed.dialog}
       {mayWrite || mayManage ? (
         <div className="toolbar">
           {mayWrite ? (

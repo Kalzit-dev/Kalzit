@@ -78,6 +78,7 @@ interface SetRequest {
   resource is named by id and reason only.
 - `unlock`: `{kind}` is `dashboard`, `datasource`, `role` or `alert_rule`. Audited as
   `provisioning.unlocked`; the next apply of the set overwrites the resource and locks it again.
+  One the caller may not read is `404 not_found`, and nothing changes.
 - Normal changes of a managed, locked resource answer `409 conflict` with the reason
   `provisioning.read_only`: saving, moving, trashing, restoring and purging dashboards, changing
   their owner or restoring a version; renaming, moving, restricting, handing over, trashing and

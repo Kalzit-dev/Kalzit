@@ -1973,3 +1973,50 @@ fn grafana_corpus_follow_ups_carry_over_or_say_why() {
     let overrides = item(&c.report, "panel 3 \"Field config and overrides\"");
     assert!(overrides.notes.iter().all(|n| !n.params.values().any(|v| v.contains("exclude"))), "{:?}", overrides.notes);
 }
+
+#[tokio::test]
+async fn unlocking_and_importing_know_only_what_the_caller_may_read() {
+    let mut t = TestApp::new().await;
+    let admin = t.token("ci", "admin").await;
+    let files = t.files();
+    let r = t.apply(&admin, &files, json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let source = id_of(&r.body["plan"], "lager");
+    let role = json!({ "name": "Schreiber", "permissions": [
+        "provisioning:read", "provisioning:write", "dashboards:read", "dashboards:write", "folders:read"
+    ] });
+    let role = t.ok(&Who::Owner, Method::POST, "/roles", Some(role)).await;
+    let writer = t.token("writer", role["id"].as_str().unwrap()).await;
+
+    // One hidden from the caller answers like an unknown one and stays locked.
+    for path in ["datasource/lager", "alert_rule/lager-hoch", "role/auditors", "role/unbekannt"] {
+        let r = t.call(&writer, Method::POST, &format!("/provisioning/resources/{path}/unlock"), None).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{path}: {}", r.body);
+    }
+    let (unlocked,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM provisioned_resources WHERE unlocked_at IS NOT NULL")
+            .fetch_one(&t.state.db)
+            .await
+            .unwrap();
+    let (noted,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM audit_events WHERE action = 'provisioning.unlocked'")
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!((unlocked, noted), (0, 0));
+    t.ok(&writer, Method::POST, "/provisioning/resources/dashboard/lager-board/unlock", None).await;
+
+    // The same for the data sources of an import.
+    let mut answers = Vec::new();
+    for id in [source.as_str(), "0190a0a0-0000-7000-8000-000000000000"] {
+        let body = json!({ "dashboard": fixture("modern.json"), "datasources": { "${DS_LAGER}": id }, "dryRun": true });
+        let r = t.call(&writer, Method::POST, "/dashboards/import/grafana", Some(body.clone())).await;
+        let message = r.body["error"]["message"].as_str().unwrap_or_default().replace(id, "<id>");
+        answers.push((r.status, message));
+        if id == source {
+            t.ok(&admin, Method::POST, "/dashboards/import/grafana", Some(body)).await;
+        }
+    }
+    assert_eq!(answers[0].0, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(answers[0], answers[1]);
+    t.finish().await;
+}

@@ -1085,7 +1085,8 @@ it away, and it shows in no member list.
   server_admin_second_factor_required` (reason `server_admin.set_up_second_factor`, params
   `orgId`, `setupPath`) when the account has none, `403 server_admin_confirm_required` (reason
   `server_admin.confirm_second_factor`) when it has one. A change of rights (members, roles,
-  teams, grants, invitations, service accounts) through the reach needs a confirmation of at most
+  teams, grants, invitations, service accounts, the owner of a folder, dashboard or analysis,
+  restricting or opening a folder) through the reach needs a confirmation of at most
   10 minutes: `403 confirmation_required`, reason `server_admin.fresh_confirmation`, param
   `maxAgeMinutes: 10`.
 - **Audit.** Every entry written through the reach goes into the organization's log with
@@ -1104,8 +1105,11 @@ it away, and it shows in no member list.
 ### API tokens and `rights:automate`
 
 The routes that change rights (members, roles, teams' members and roles, team deletion, grants,
-invitations) refuse API tokens unless the token's service account holds `rights:automate`: `403
-forbidden`, reason `token.rights_automate`. The owner role has it; custom roles may be given it by
+invitations, the owner of a folder, dashboard or analysis) refuse API tokens unless the token's
+service account holds `rights:automate`: `403 forbidden`, reason `token.rights_automate`. So do
+`POST` and `PATCH /orgs/{orgId}/folders` when they make a folder restricted, open a restricted one
+or create a team space; every other change of a folder stays open to tokens with
+`folders:write`. [Provisioning](provisioning.md) needs `provisioning:write` instead. The owner role has it; custom roles may be given it by
 an owner. Service accounts and the SCIM token stay for people only (`token.not_for_this_route`).
 
 ## Administration overview
@@ -1991,4 +1995,4 @@ The routes of docs/api/mail.md, "Self-registration".
 | `token.ip_too_many` | `max` | `422 validation` on `allowedIps`: more than `max` entries |
 | `token.not_for_this_route` | | `403 forbidden`: API tokens cannot manage service accounts or tokens, nor change an organization's sign-in rules (`security.two_factor_required`, `security.two_factor_methods`, `signin.local_password`) |
 | `token.org_routes_only` | | `403 forbidden`: an API token was sent to a route outside its organization |
-| `token.rights_automate` | | `403 forbidden`: an API token changes members, roles, teams, invitations or grants while its service account does not hold `rights:automate` |
+| `token.rights_automate` | | `403 forbidden`: an API token changes members, roles, teams, invitations, grants, or the owner or restriction of content while its service account does not hold `rights:automate` |

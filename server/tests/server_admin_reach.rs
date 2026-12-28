@@ -16,6 +16,7 @@ use kalzit::app::{AppState, router};
 use kalzit::auth::totp;
 use kalzit::clock::{Clock, ManualClock};
 use kalzit::config::Config;
+use kalzit::dashboards::model::SCHEMA_VERSION;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -840,5 +841,96 @@ async fn new_accounts_join_the_picked_or_the_default_organization() {
         .post("/api/admin/users", json!({ "name": "Eli", "email": "eli@example.de", "password": PASSWORD }), &admin)
         .await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn owners_and_restrictions_of_content_follow_the_rules_for_rights() {
+    let t = TestApp::new().await;
+    let (admin, home) = t.setup().await;
+    let base = format!("/api/orgs/{home}");
+    let r = t.post(&format!("{base}/teams"), json!({ "name": "Betrieb" }), &admin).await;
+    let team = r.body["id"].as_str().unwrap().to_string();
+    let range = json!({ "from": "now-6h", "to": "now" });
+    let mut owners = Vec::new();
+    for (kind, body) in [
+        ("folders", json!({ "name": "Betrieb" })),
+        (
+            "dashboards",
+            json!({ "folderId": null, "model": { "schemaVersion": SCHEMA_VERSION, "title": "Umsatz",
+                                                 "timeRange": range, "panels": [] } }),
+        ),
+        (
+            "analyses",
+            json!({ "folderId": null, "model": { "schemaVersion": 1, "title": "Kunden", "targets": [],
+                                                 "visualization": { "type": "table", "options": {} } } }),
+        ),
+    ] {
+        let r = t.post(&format!("{base}/{kind}"), body, &admin).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{kind}: {}", r.body);
+        owners.push(format!("{base}/{kind}/{}/owner", r.body["id"].as_str().unwrap()));
+    }
+    let folder = owners[0].trim_end_matches("/owner").to_string();
+    let folders = format!("{base}/folders");
+    let owner = json!({ "ownerTeamId": null, "visibility": "shared" });
+    let restricted = json!({ "name": "Eng", "restricted": true });
+    let space = json!({ "name": "Bereich", "ownerTeamId": team });
+
+    // An API token without rights:automate changes neither; other changes of a folder stay open.
+    let (account, token) = t.service_token(&admin, &home, "admin").await;
+    let mut rights = vec![
+        (Method::POST, folders.clone(), restricted.clone()),
+        (Method::POST, folders.clone(), space.clone()),
+        (Method::PATCH, folder.clone(), json!({ "restricted": true, "version": 1 })),
+    ];
+    rights.extend(owners.iter().map(|path| (Method::PUT, path.clone(), owner.clone())));
+    for (method, path, body) in &rights {
+        let r = t.with_token(method.clone(), path, Some(body.clone()), &token).await;
+        assert_eq!((r.status, r.reason()), (StatusCode::FORBIDDEN, "token.rights_automate"), "{path}: {}", r.body);
+    }
+    let r = t.with_token(Method::POST, &folders, Some(json!({ "name": "Offen" })), &token).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let same = json!({ "name": "Betrieb Nord", "restricted": false, "version": 1 });
+    let r = t.with_token(Method::PATCH, &folder, Some(same), &token).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    // With it, it does.
+    let held = json!(["dashboards:read", "dashboards:write", "dashboards:share", "folders:read", "folders:write",
+        "folders:permissions", "analyses:read", "analyses:write", "rights:automate"]);
+    let r = t.post(&format!("{base}/roles"), json!({ "name": "Automatisierung", "permissions": held }), &admin).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let role = json!({ "role": r.body["id"] });
+    let r = t.patch(&format!("{base}/service-accounts/{account}"), role, &admin).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    for (method, path, mut body) in rights {
+        if method == Method::PATCH {
+            body["version"] = json!(2);
+        }
+        let r = t.with_token(method, &path, Some(body), &token).await;
+        assert!(r.status.is_success(), "{path}: {} {}", r.status, r.body);
+    }
+
+    // Through server-admin reach they need a confirmation of at most ten minutes, a new name not.
+    let ada = t.user(&admin, "Ada", "ada@example.de").await;
+    let foreign = t.foreign_org(&admin, &ada).await;
+    let secret = t.enroll_totp(&admin).await;
+    t.confirm(&admin, &secret).await;
+    let folders = format!("/api/orgs/{foreign}/folders");
+    let r = t.post(&folders, json!({ "name": "Vertrieb" }), &admin).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let folder = format!("{folders}/{}", r.body["id"].as_str().unwrap());
+    t.clock.advance_ms(11 * MINUTE);
+    let stale = |r: &Reply| (r.status, r.reason().to_string());
+    let needed = (StatusCode::FORBIDDEN, "server_admin.fresh_confirmation".to_string());
+    assert_eq!(stale(&t.post(&folders, restricted.clone(), &admin).await), needed);
+    let narrow = json!({ "restricted": true, "version": 2 });
+    assert_eq!(stale(&t.patch(&folder, narrow.clone(), &admin).await), needed);
+    assert_eq!(stale(&t.put(&format!("{folder}/owner"), owner.clone(), &admin).await), needed);
+    let r = t.patch(&folder, json!({ "name": "Vertrieb Nord", "version": 1 }), &admin).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    t.confirm(&admin, &secret).await;
+    assert_eq!(t.post(&folders, restricted, &admin).await.status, StatusCode::CREATED);
+    assert_eq!(t.patch(&folder, narrow, &admin).await.status, StatusCode::OK);
+    assert_eq!(t.put(&format!("{folder}/owner"), owner, &admin).await.status, StatusCode::OK);
     t.finish().await;
 }

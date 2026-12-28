@@ -56,7 +56,7 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::DELETE, "/orgs/{orgId}/analyses/{analysisId}", OrgMember, trash).changes_rights(),
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/restore", OrgMember, restore).changes_rights(),
         route(Method::DELETE, "/orgs/{orgId}/analyses/{analysisId}/purge", OrgMember, purge).changes_rights(),
-        route(Method::PUT, "/orgs/{orgId}/analyses/{analysisId}/owner", OrgMember, set_owner).changes_rights(),
+        route(Method::PUT, "/orgs/{orgId}/analyses/{analysisId}/owner", OrgMember, set_owner).changes_rights().rights(),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/uses", OrgMember, uses),
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/opens", OrgMember, record_open),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/versions", OrgMember, versions),
