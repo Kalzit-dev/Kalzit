@@ -41,7 +41,8 @@ Jede Datenquelle hat in ihren Einstellungen einen Abschnitt **Cache**:
   MongoDB, Dateien, andere HTTP-APIs, Trace-Quellen und Plugins, deren Werte oft live sind.
   Das Update auf Version 0.9.0 schaltet ihn bei Jira-Datenquellen ein, bei denen er aus war, für
   60 Sekunden, auch wenn ihn jemand mit Absicht ausgeschaltet hatte: Schalte ihn hier wieder aus.
-  Aus Dateien verwaltete Jira-Datenquellen richten sich nach ihrer Datei.
+  Aus Dateien verwaltete Jira-Datenquellen richten sich nach ihrer Datei; steht dort nichts zum
+  Cache, ist er an.
 - **Antworten behalten für (Sekunden)**: standardmäßig 60, bis zu einem Tag. Nimm ein paar Sekunden
   für Daten, die sich oft ändern, Minuten für aufwendige Auswertungen über Daten, die sich langsam
   ändern. Schalte den Cache für Werte aus, die immer aktuell sein müssen.
