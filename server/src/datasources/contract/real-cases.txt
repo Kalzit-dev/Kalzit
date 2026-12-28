@@ -116,3 +116,15 @@ clickhouse_native c4_refused_targets
 clickhouse_native c6_row_limit
 clickhouse_native c16_shapes
 clickhouse_native c17_schema
+arangodb c1_connection_test
+arangodb c2_wrong_login
+arangodb c4_refused_targets
+arangodb c6_row_limit
+arangodb c16_shapes
+arangodb c17_schema
+couchbase c1_connection_test
+couchbase c2_wrong_login
+couchbase c4_refused_targets
+couchbase c6_row_limit
+couchbase c16_shapes
+couchbase c17_schema

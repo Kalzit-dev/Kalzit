@@ -681,6 +681,9 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - run: cargo test --locked --test couchbase -- --nocapture
         if: ${{ !cancelled() && steps.couchbase.outcome == 'success' }}
+      # The contract of ArangoDB and Couchbase, counted like the one of `datasources`.
+      - run: .github/scripts/contract-real.sh more
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.couchbase.outcome == 'success' }}
 
   # Format, lint, catalogs, types, tests, build and bundle budget of the UI. The required checks
   # `ui (<os>)` follow this job (end of this file).

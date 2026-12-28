@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The data source contract against real servers (server/src/datasources/contract), for the jobs
-# `datasources` and `datasources-sql-kv` of ci.yml and tools/local-ci/linux.sh. The servers'
-# addresses come from KALZIT_TEST_*_URL.
+# `datasources`, `datasources-sql-kv` and `datasources-more` of ci.yml and
+# tools/local-ci/linux.sh. The servers' addresses come from KALZIT_TEST_*_URL.
 #
 #   contract-real.sh          every server but those of the groups below
 #   contract-real.sh sql-kv   Graphite, Redis, Oracle and ClickHouse's native protocol
+#   contract-real.sh more     ArangoDB and Couchbase
 #
 # A test that never started its case still counts as passed for cargo. So the suite prints a line when
 # a case comes back without a failure, and those lines have to be exactly the ones real-cases.txt
@@ -18,21 +19,28 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 tests=datasources::contract::real::
 list=server/src/datasources/contract/real-cases.txt
 sql_kv=(graphite redis oracle clickhouse_native)
-in_sql_kv="^($(IFS='|'; echo "${sql_kv[*]}")) "
+more=(arangodb couchbase)
 
+# The lines of the list for the servers named.
+of() { grep -E "^($(IFS='|'; echo "$*")) " "$list" | sort; }
+
+filters=()
 case "${1-}" in
   "")
     filters=("$tests")
-    for server in "${sql_kv[@]}"; do filters+=(--skip "$tests$server::"); done
-    expected="$(grep -Ev "$in_sql_kv" "$list" | sort)"
+    for server in "${sql_kv[@]}" "${more[@]}"; do filters+=(--skip "$tests$server::"); done
+    expected="$(sort "$list" | comm -23 - <(of "${sql_kv[@]}" "${more[@]}"))"
     ;;
   sql-kv)
-    filters=()
     for server in "${sql_kv[@]}"; do filters+=("$tests$server::"); done
-    expected="$(grep -E "$in_sql_kv" "$list" | sort)"
+    expected="$(of "${sql_kv[@]}")"
+    ;;
+  more)
+    for server in "${more[@]}"; do filters+=("$tests$server::"); done
+    expected="$(of "${more[@]}")"
     ;;
   *)
-    echo "usage: contract-real.sh [sql-kv]" >&2
+    echo "usage: contract-real.sh [sql-kv|more]" >&2
     exit 2
     ;;
 esac
