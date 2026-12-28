@@ -75,6 +75,8 @@ pub struct Row {
     pub at: Vec<(&'static str, &'static str)>,
     /// Answers that differ for one caller, with the reason next to the row.
     pub but: Vec<(Caller, u16)>,
+    /// Asked on a server that can send mail.
+    pub mail: bool,
 }
 
 impl Row {
@@ -95,6 +97,12 @@ impl Row {
 
     fn but(mut self, caller: Caller, status: u16) -> Self {
         self.but.push((caller, status));
+        self
+    }
+
+    /// Asked on a server that can send mail; without, the route answers so before anything else.
+    fn with_mail(mut self) -> Self {
+        self.mail = true;
         self
     }
 
@@ -188,7 +196,7 @@ fn who(text: &'static str) -> Who {
 }
 
 fn r(route: &'static str, needs: &'static str, ok: u16) -> Row {
-    Row { route, who: who(needs), ok, query: "", body: "", at: Vec::new(), but: Vec::new() }
+    Row { route, who: who(needs), ok, query: "", body: "", at: Vec::new(), but: Vec::new(), mail: false }
 }
 
 /// What reading or running a stored analysis, dashboard and so on needs, in short.
@@ -388,7 +396,10 @@ fn people() -> Vec<Row> {
             .at("userId", "removedMember")
             .but(Caller::Only, 403)
             .people_only(),
-        r("POST /orgs/{orgId}/members/{userId}/password-link", "users:write", 409),
+        // Only to a member whose rights the caller holds entirely.
+        r("POST /orgs/{orgId}/members/{userId}/password-link", "users:write", 200)
+            .but(Caller::Only, 403)
+            .with_mail(),
         // Another person's second factor: only by someone who has one of their own, here the server
         // admin. A token has no session to confirm it in.
         r("POST /orgs/{orgId}/members/{userId}/second-factor/reset", "users:write", 403)

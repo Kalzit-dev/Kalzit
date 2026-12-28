@@ -8,7 +8,19 @@
 //! - no answer holds what its reader may not see: names, hosts, query texts, addresses, error
 //!   texts and secrets, found by the words the world puts there.
 //!
-//! On SQLite: the world is put back after each request from a copy of the database file.
+//! On SQLite: the world is put back after each request from a copy of the database file; what the
+//! server keeps in memory besides its settings stays.
+//!
+//! Not asked here:
+//!
+//! - what a route does for those let in where the world answers with an error (AI is off, a report
+//!   needs a mail server, nothing is managed by files, no team is led by a group);
+//! - people whose rights come from a grant or from leading a team, a token with
+//!   `rights:automate`, a server admin without a confirmed second factor
+//!   (`server_admin_reach.rs`);
+//! - in the restricted folder: snapshots, links, reports, annotations, grants, alert rules, notes
+//!   and what is in the trash; ids of the other organization inside a longer body;
+//! - routes outside `/api` (SCIM, SAML, the way back from a provider, `/metrics`).
 
 mod common;
 #[path = "../src/routes/access_matrix.rs"]
@@ -22,13 +34,27 @@ use route_world::{Reply, UNKNOWN, World, holds, permissions, word};
 /// The routes are shared out over this many tests, which run side by side.
 const PARTS: usize = 4;
 
-fn part(n: usize) -> impl Iterator<Item = Row> {
-    rows().into_iter().enumerate().filter(move |(i, _)| i % PARTS == n).map(|(_, row)| row)
+/// The rows of part `n`, each with its number in the table, from 1.
+fn part(n: usize) -> impl Iterator<Item = (usize, Row)> {
+    rows().into_iter().enumerate().filter(move |(i, _)| i % PARTS == n).map(|(i, row)| (i + 1, row))
 }
 
-/// Fails with every fault found, not only the first.
-fn verdict(what: &str, faults: Vec<String>) {
-    assert!(faults.is_empty(), "{what}: {} faults\n{}", faults.len(), faults.join("\n"));
+/// Fails with every fault found, not only the first. Logs on GitHub are public and name only the
+/// numbers of the rows; everywhere else, or with `KALZIT_MATRIX_DETAILS=1`, the faults are
+/// written out.
+fn verdict(what: &str, faults: Vec<(usize, String)>) {
+    let details = std::env::var_os("GITHUB_ACTIONS").is_none()
+        || std::env::var("KALZIT_MATRIX_DETAILS").is_ok_and(|v| v == "1");
+    let mut lines: Vec<String> = if details {
+        faults.iter().map(|(row, fault)| format!("row {row}: {fault}")).collect()
+    } else {
+        faults.iter().map(|(row, _)| format!("row {row} of the matrix")).collect()
+    };
+    lines.dedup();
+    if !details {
+        lines.push("run `cargo test --test access_matrix` on your own machine to see what differs".into());
+    }
+    assert!(faults.is_empty(), "{what}: {} faults\n{}", faults.len(), lines.join("\n"));
 }
 
 /// Who may see each word, as docs/api/access.md and the page of each area say.
@@ -60,7 +86,7 @@ fn may_see(row: &Row, caller: Caller, found: &str) -> bool {
 async fn every_caller_gets_the_answer_of_the_row(n: usize) {
     let mut w = World::new().await;
     let mut faults = Vec::new();
-    for row in part(n) {
+    for (number, row) in part(n) {
         let reads = row.route.starts_with("GET ");
         let status = |caller: Caller| row.expected(caller, |p| holds(&row, caller, p));
         // The refused ones first: together they must leave the world as it was.
@@ -72,12 +98,13 @@ async fn every_caller_gets_the_answer_of_the_row(n: usize) {
                 let got = reply.status.as_u16();
                 if got != expected {
                     let why = reason(&reply);
-                    faults.push(format!("{} as {caller:?}: {got} instead of {expected} ({why})", row.route));
+                    let fault = format!("{} as {caller:?}: {got} instead of {expected} ({why})", row.route);
+                    faults.push((number, fault));
                 }
                 let told = reply.text.to_lowercase();
                 for found in word::ALL {
                     if told.contains(&found.to_lowercase()) && !may_see(&row, caller, found) {
-                        faults.push(format!("{} as {caller:?}: the answer holds {found}", row.route));
+                        faults.push((number, format!("{} as {caller:?}: the answer holds {found}", row.route)));
                     }
                 }
                 if !reads && got < 400 {
@@ -87,7 +114,7 @@ async fn every_caller_gets_the_answer_of_the_row(n: usize) {
             if refused && !reads {
                 let changed = w.changed().await;
                 if !changed.is_empty() {
-                    faults.push(format!("{}: a refused request changed {changed:?}", row.route));
+                    faults.push((number, format!("{}: a refused request changed {changed:?}", row.route)));
                 }
             }
         }
@@ -160,7 +187,8 @@ fn comparable(reply: &Reply, id: &str) -> String {
 async fn an_id_out_of_reach_answers_like_an_unknown_one(n: usize) {
     let mut w = World::new().await;
     let mut faults = Vec::new();
-    for row in part(n).filter(|row| row.route.contains("{orgId}") && !row.route.contains(" /admin/")) {
+    let of_an_org = |row: &Row| row.route.contains("{orgId}") && !row.route.contains(" /admin/");
+    for (number, row) in part(n).filter(|(_, row)| of_an_org(row)) {
         for name in things(&row) {
             let mut cases = Vec::new();
             if let Some(id) = w.foreign.get(name).filter(|id| Some(*id) != w.names.get(name)) {
@@ -182,10 +210,11 @@ async fn an_id_out_of_reach_answers_like_an_unknown_one(n: usize) {
                 w.restore().await;
                 let (unknown, there) = (comparable(&unknown, UNKNOWN), comparable(&there, &id));
                 if unknown != there {
-                    faults.push(format!(
+                    let fault = format!(
                         "{} as {caller:?}: a {name} {whose} answers {there:.200}, an unknown one {unknown:.200}",
                         row.route
-                    ));
+                    );
+                    faults.push((number, fault));
                 }
             }
         }

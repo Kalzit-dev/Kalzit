@@ -30,6 +30,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::Connection;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tower::ServiceExt;
 
 use crate::common;
@@ -110,6 +111,9 @@ pub struct World {
     credentials: BTreeMap<String, (header::HeaderName, String)>,
     ids: BTreeMap<String, String>,
     peers: AtomicU32,
+    /// Where the mail server of the tests listens, and whether the settings name it now.
+    mail_port: u16,
+    mails: bool,
 }
 
 /// Every permission a role can hold.
@@ -204,6 +208,8 @@ impl World {
             credentials: BTreeMap::new(),
             ids: BTreeMap::new(),
             peers: AtomicU32::new(0),
+            mail_port: mail_server().await,
+            mails: false,
         };
         w.server().await;
         w.names = w.fill("Hausintern", "", "owner").await;
@@ -312,7 +318,26 @@ impl World {
         let credential = self.credential(row, caller).await;
         let (method, url, body) = self.request(row, &replaced);
         let body = body.map(|b| ("application/json", b.into_bytes()));
-        self.raw(method, &url, body, credential.as_ref()).await
+        self.mail_server(row.mail).await;
+        let reply = self.raw(method, &url, body, credential.as_ref()).await;
+        self.mail_server(false).await;
+        reply
+    }
+
+    /// Sets the server's mail settings to the mail server of the tests, or takes them away again.
+    async fn mail_server(&mut self, on: bool) {
+        if !on && !self.mails {
+            return;
+        }
+        self.mails = on;
+        self.run("DELETE FROM main.server_settings WHERE key = 'mail.smtp';").await;
+        if on {
+            let port = self.mail_port;
+            let value = json!({ "host": "127.0.0.1", "port": port, "security": "none", "fromAddress": "kalzit@example.de" });
+            let row = json!({ "key": "mail.smtp", "value": value.to_string(), "version": 1, "updated_at": 0 });
+            self.insert("server_settings", row).await;
+        }
+        kalzit::settings::cache(&self.state).invalidate_all_here();
     }
 
     /// What `caller` signs a request to `row` with; gives a custom role its permissions.
@@ -955,7 +980,6 @@ impl World {
             "second_factor_lockouts",
             "sessions",
             "api_tokens",
-            "role_permissions",
             "explore_history",
             "server_admin_visits",
         ];
@@ -964,9 +988,11 @@ impl World {
             if NOTES.contains(&table.as_str()) || table.starts_with("usage_") {
                 continue;
             }
+            // The role of the callers `Only` and `Without` changes from request to request.
+            let rows = if table == "role_permissions" { " WHERE role_id <> 'role-only'" } else { "" };
             let sql = format!(
-                "SELECT EXISTS (SELECT * FROM main.{table} EXCEPT SELECT * FROM kept.{table}) \
-                 OR (SELECT COUNT(*) FROM main.{table}) <> (SELECT COUNT(*) FROM kept.{table})"
+                "SELECT EXISTS (SELECT * FROM main.{table}{rows} EXCEPT SELECT * FROM kept.{table}{rows}) \
+                 OR (SELECT COUNT(*) FROM main.{table}{rows}) <> (SELECT COUNT(*) FROM kept.{table}{rows})"
             );
             let (differs,): (bool,) = sqlx::query_as(sqlx::AssertSqlSafe(sql)).fetch_one(&mut self.keep).await.unwrap();
             if differs {
@@ -990,6 +1016,42 @@ impl World {
         self.confirm_factors().await;
         kalzit::settings::cache(&self.state).invalidate_all_here();
     }
+}
+
+/// A mail server that takes every mail; answers its port. It ends with the test.
+async fn mail_server() -> u16 {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((socket, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut io = BufReader::new(socket);
+                io.write_all(b"220 mail.test ESMTP\r\n").await?;
+                let mut in_data = false;
+                loop {
+                    let mut line = String::new();
+                    if io.read_line(&mut line).await? == 0 {
+                        return Ok::<(), std::io::Error>(());
+                    }
+                    let answer = match line.trim_end() {
+                        "." if in_data => {
+                            in_data = false;
+                            "250 taken"
+                        }
+                        _ if in_data => continue,
+                        "DATA" => {
+                            in_data = true;
+                            "354 go on"
+                        }
+                        "QUIT" => "221 bye",
+                        _ => "250 ok",
+                    };
+                    io.write_all(format!("{answer}\r\n").as_bytes()).await?;
+                }
+            });
+        }
+    });
+    port
 }
 
 /// `text` with every `<name>` replaced.

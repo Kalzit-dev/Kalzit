@@ -236,7 +236,7 @@ rust_tests() {
 # core flows (accounts and access, dashboards, Explore, analyses, alerting, sharing, reports,
 # provisioning). The full suite runs all of them. Kept short on purpose: every integration test
 # is a binary of its own that links the whole server.
-GATE_RUST_TESTS=(access alerting alerting_delivery alerting_routing analyses api dashboard_features
+GATE_RUST_TESTS=(access access_matrix alerting alerting_delivery alerting_routing analyses api dashboard_features
   explore_history provisioning reports service_accounts settings_dashboards sharing shell team_spaces
   two_factor)
 
