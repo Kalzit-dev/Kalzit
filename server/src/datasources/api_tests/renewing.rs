@@ -49,6 +49,28 @@ async fn what_jira_told_goes_along_only_when_nothing_changed() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(t.ask_jira(&id, &site).await, (3, 3));
     assert_eq!(*site.login.lock().unwrap(), "Bearer pat-neu-4567");
+
+    // The same token stored again, as after a new secrets key: no change.
+    let version = async || crate::datasources::resolve_in_org(&t.state.db, &t.org, &id).await.unwrap().updated_at;
+    let before = version().await;
+    let store = async |token: &str| {
+        let patch = [("personalAccessToken".to_string(), Some(zeroize::Zeroizing::new(token.to_string())))].into();
+        let mut tx = crate::db::begin(&t.state.db).await.unwrap();
+        crate::secrets::apply_patch(&mut tx, registry.keyring(), &id, &patch).await.unwrap();
+        crate::db::commit(tx).await.unwrap();
+        registry.age_connection(&id);
+    };
+    store("pat-neu-4567").await;
+    assert_eq!(t.ask_jira(&id, &site).await, (3, 3));
+
+    // Another token without a new version of the source: only the token itself tells.
+    store("pat-dritt-89").await;
+    assert_eq!(version().await, before);
+    assert_eq!(t.ask_jira(&id, &site).await, (4, 4));
+    assert_eq!(*site.login.lock().unwrap(), "Bearer pat-dritt-89");
+    // And from here on it is the known one.
+    registry.age_connection(&id);
+    assert_eq!(t.ask_jira(&id, &site).await, (4, 4));
     t.finish().await;
 }
 
@@ -63,7 +85,7 @@ fn an_entry_fits_one_version_one_set_of_rules_and_one_profile() {
         proxy: "profile".into(),
         renew_at: std::time::Instant::now(),
         conn: Arc::default(),
-        kept: Arc::default(),
+        kept: Default::default(),
     };
     assert!(entry.fits(7, &rules(&[]), "profile"));
     assert!(!entry.fits(8, &rules(&[]), "profile"));

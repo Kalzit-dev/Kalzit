@@ -5,17 +5,51 @@
 //! the time would otherwise never notice a changed address or certificate. But lists that the
 //! source itself told, and that take it seconds, need not be asked for again only because of that
 //! (PERF-C2). They go along as long as the source's version, the target rules and the network
-//! profile are the same (`Cached::fits`); after any change nothing is handed on. Never put a
-//! secret, a token or a client here.
+//! profile are the same (`Cached::fits`) and so are its secrets (`Kept::with`); after any change
+//! nothing is handed on. Never put a secret, a token or a client here.
 
 use std::any::Any;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use zeroize::Zeroizing;
+
 use crate::locks::MutexExt as _;
+use crate::secrets::Keyring;
 
 /// The place in a connection; each kind keeps one type in it (`Connection::kept`).
-pub(super) type Kept = Arc<OnceLock<Arc<dyn Any + Send + Sync>>>;
+#[derive(Clone, Default)]
+pub(super) struct Kept {
+    told: Arc<OnceLock<Arc<dyn Any + Send + Sync>>>,
+    /// The mark of the secrets it was told with (`secrets_mark`).
+    secrets: Option<[u8; 32]>,
+}
+
+impl Kept {
+    /// This place for a connection with the secrets of `mark`: a new one unless they are the same.
+    /// A changed secret raises the source's version, so this only matters where one did not.
+    pub fn with(self, mark: [u8; 32]) -> Self {
+        let told = if self.secrets == Some(mark) { self.told } else { Arc::default() };
+        Self { told, secrets: Some(mark) }
+    }
+
+    pub fn told<T: Default + Any + Send + Sync>(&self) -> Arc<T> {
+        let told = self.told.get_or_init(|| Arc::new(T::default())).clone();
+        told.downcast().unwrap_or_default()
+    }
+}
+
+/// Tells two sets of secrets apart without holding them. It covers the values, not their stored
+/// form, and is signed with Kalzit's key, so nobody can try values against it.
+pub(super) fn secrets_mark(keyring: &Keyring, secrets: &BTreeMap<String, Zeroizing<String>>) -> [u8; 32] {
+    let mut text = Zeroizing::new(String::from("kalzit-source-secrets"));
+    for part in secrets.iter().flat_map(|(field, value)| [field.as_str(), value.as_str()]) {
+        text.push_str(&format!("\0{}\0", part.len()));
+        text.push_str(part);
+    }
+    keyring.sign(text.as_bytes())
+}
 
 /// How long a value is good, and how much longer it still serves while a new one is read.
 #[derive(Clone, Copy)]

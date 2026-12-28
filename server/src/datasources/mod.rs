@@ -750,8 +750,7 @@ impl Connection {
 
     /// What the source told that outlives this connection; every kind asks for one type of its own.
     pub fn kept<T: Default + Any + Send + Sync>(&self) -> Arc<T> {
-        let kept = self.kept.get_or_init(|| Arc::new(T::default())).clone();
-        kept.downcast().unwrap_or_default()
+        self.kept.told()
     }
 
     /// This connection trusting exactly the certificate of `settings`' pin (`tls::PIN`), if any.
@@ -1553,6 +1552,7 @@ struct Cached {
     proxy: String,
     renew_at: Instant,
     conn: Arc<OnceCell<Arc<Connection>>>,
+    /// What the connection before this one handed on, for whoever builds `conn`.
     kept: kept::Kept,
 }
 
@@ -1978,7 +1978,8 @@ impl DataSources {
             match same {
                 Some(c) if Instant::now() < c.renew_at => (c.conn.clone(), c.kept.clone()),
                 _ => {
-                    let kept = same.map(|c| c.kept.clone()).unwrap_or_default();
+                    // From the connection itself: it knows the secrets it was built with.
+                    let kept = same.and_then(|c| c.conn.get()).map(|c| c.kept.clone()).unwrap_or_default();
                     let cell = Arc::new(OnceCell::new());
                     let entry = Cached {
                         updated_at: ds.updated_at,
@@ -2034,10 +2035,11 @@ impl DataSources {
     ) -> Result<Arc<Connection>, SourceError> {
         let secrets =
             crate::secrets::load_all(&state.db, &self.keyring, &ds.id).await.map_err(|e| secrets_error(&ds.id, e))?;
+        let mark = kept::secrets_mark(&self.keyring, &secrets);
         let conn = Connection::new(ds.id.clone(), plugin_settings(&ds.settings), secrets, policy, self.own.clone())
             .with_proxy(proxy)
             .with_pin_of(&ds.settings)
-            .with_kept(kept);
+            .with_kept(kept.with(mark));
         Ok(Arc::new(conn.closed_in(self.closes.clone())))
     }
 

@@ -385,7 +385,8 @@ Checked and not a cause: see "Checked without findings" at the end.
   keeps the request going. VictoriaMetrics keeps to the parameter too. The fix proposed for Loki
   and InfluxDB does not exist: Loki 3.5.0, InfluxDB 1.8 and InfluxDB 2.7 (Flux) answer
   `timeout=abc` as if it were not there, where Prometheus refuses it. Whether they stop when the
-  caller leaves was not measured.
+  caller leaves was not measured. Alert rules send the source's limit, not their own shorter one:
+  it would take the rule's limit through three places and help only behind such a proxy.
 
 ## PERF-C2 Source connections are rebuilt every 10 minutes, with their caches
 
@@ -408,8 +409,9 @@ Checked and not a cause: see "Checked without findings" at the end.
     certificate that is no longer valid or a changed CA of the operating system, and secrets would
     stay in memory. Other kinds count on the renewal as well (tokens, TigerGraph's checks).
   - **What goes along:** Jira's list of fields and the account's time zone, only while the version
-    of the source, the target rules and the network profile are the same. After any change
-    everything is asked again.
+    of the source, its secrets, the target rules and the network profile are the same. After any
+    change everything is asked again. The secrets are compared themselves, so a new value counts
+    even where the version did not move.
   - **Fields:** fresh for 10 minutes; for 10 more the old list answers at once and one request in
     the background reads the new one. When that fails the old list is dropped, so the next query
     asks Jira itself. Older lists are never used. The lock is no longer held against readers.
