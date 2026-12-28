@@ -279,7 +279,7 @@ export function AppShell() {
       return;
     }
     if (isToggleShortcut(event)) {
-      if (event.defaultPrevented || isTypingTarget(event.target)) {
+      if (inKiosk() || event.defaultPrevented || isTypingTarget(event.target)) {
         return;
       }
       // On a narrow screen it opens and closes the drawer.
@@ -298,7 +298,7 @@ export function AppShell() {
       }
       return;
     }
-    if (event.key !== "F6" || blockingLayers()) {
+    if (event.key !== "F6" || inKiosk() || blockingLayers()) {
       return;
     }
     const nav = navRef.current;
@@ -574,7 +574,8 @@ export function AppShell() {
 
 /**
  * Kiosk and TV mode cover the app for a screen nobody sits at: only Escape (to leave) and the
- * help overlay work there; search and the command palette stay shut.
+ * help overlay work there; search and the command palette stay shut, and so does the navigation
+ * under it.
  */
 function inKiosk(): boolean {
   return document.querySelector(".dashboard--kiosk") !== null;

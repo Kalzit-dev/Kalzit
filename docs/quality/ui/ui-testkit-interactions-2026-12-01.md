@@ -265,7 +265,7 @@ blocker.
 - Proposed fix: the one shared rule proposed in UT-14 (inset ring for focusable elements inside
   scroll containers); then re-run the focus check.
 - Status: partly fixed for 0.9.0: the known list of `focus-rings.spec.ts` (1280 and 1500 px) is
-  empty. The handbook's lists beside the article stay open (SW-18 in `glitch-triage-089.md`), and
+  empty. The rings of the handbook's lists beside the article are whole (`handbook.spec.ts`), and
   the spec does not open the sign-in provider dialogs or measure the other widths.
 
 ### UI-14 Layout shifts on more pages (minor)

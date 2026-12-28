@@ -106,6 +106,12 @@
     text-decoration: none;
   }
 
+  /* The lists scroll and clip at their edges, where the links begin: the ring is drawn inside. */
+  .hb-nav__link:focus-visible,
+  .hb-toc__link:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
   .hb-nav__link:hover,
   .hb-toc__link:hover {
     background: var(--bg-hover);
@@ -553,6 +559,18 @@
     color: var(--text);
     font: inherit;
     font-size: var(--font-size-sm);
+  }
+
+  /* Keyboard focus rings the field, magnifier included; the input inside draws no ring. */
+  .hb-search__field:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .hb-search__field input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   .hb-search__field input::placeholder {

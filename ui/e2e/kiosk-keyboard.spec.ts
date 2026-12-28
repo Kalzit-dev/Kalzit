@@ -86,3 +86,22 @@ for (const mode of ["kiosk", "tv"] as const) {
     expect(app, "Tab reaches the app's bars again").toBe(1);
   });
 }
+
+test("kiosk mode in a narrow window: F6 and Ctrl+B leave the hidden navigation shut", async ({
+  page,
+  world,
+}) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await signInOwner(page);
+  await page.goto(`/dashboards/${world.dashboardId}?kiosk=kiosk`);
+  await expect(page.locator(".dashboard--kiosk")).toBeVisible();
+  await expect(page.locator("[data-panel-id]").first()).toBeVisible();
+  const main = page.getByRole("main");
+  for (const key of ["F6", "Control+b"]) {
+    await page.keyboard.press(key);
+    await expect(main, key).not.toHaveAttribute("inert");
+    await expect(page.locator(".shell__sidebar"), key).toHaveAttribute("inert");
+    await expect(page.locator(".shell__scrim"), key).toHaveCount(0);
+    expect(await tab(page), key).not.toBe("app");
+  }
+});

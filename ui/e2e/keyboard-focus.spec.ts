@@ -1,9 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { Api, regionDashboard, unique } from "./support/api";
 import { seriousViolations } from "./support/axe";
+import { FOCUSABLE, judgeAll, measureFocusRings } from "./support/frame-rules";
+import { settle } from "./support/guard-pages";
 import { t } from "./support/i18n";
 import { MONGO_FIXTURE, serviceAddress } from "./support/services";
 import { expect, signInOwner, test } from "./support/test";
+import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
  * The keyboard's way through the page: boxes that scroll on their own are reached and moved with
@@ -221,4 +224,55 @@ test("deleting a row leaves the focus on the page's heading, not on the page", a
   } finally {
     await owner.dispose();
   }
+});
+
+test("the installation help's long commands and wide tables are reached with Tab on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/help/installation");
+  await expect(page.getByRole("heading", { level: 1, name: "Installation" })).toBeVisible();
+  // Every box that scrolls sideways is a stop with a name; the others are none.
+  const boxes = () =>
+    page.locator(".help__body :is(pre, table)").evaluateAll((all) =>
+      all.map((box) => ({
+        scrolls: box.scrollWidth > box.clientWidth + 1,
+        stop: (box as HTMLElement).tabIndex === 0 && box.hasAttribute("aria-label"),
+      })),
+    );
+  await expect
+    .poll(async () => (await boxes()).filter((one) => one.scrolls !== one.stop))
+    .toEqual([]);
+  expect((await boxes()).filter((one) => one.scrolls).length).toBeGreaterThan(0);
+  const code = page.locator(".help__body pre[data-scroll-stop]").first();
+  await code.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => code.evaluate((box) => box.scrollLeft)).toBeGreaterThan(0);
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+test.describe("in German", () => {
+  test.use({ locale: "de-DE" });
+
+  // The ring guard opens its pages in English; the longer German words end the options elsewhere.
+  test("the panel editor's options show every focus ring whole", async ({ page, world }) => {
+    await signInOwner(page, "de");
+    const editor = SWEEP_PAGES.find((one) => one.name === "new panel");
+    if (editor === undefined) throw new Error("the sweep has no page of that name");
+    await editor.prepare?.(page, world);
+    await page.goto(`/dashboards/${world.dashboardId}/panels/new`);
+    await editor.ready(page, world, "de");
+    for (const width of [1280, 1500]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      // A key first: focus from code then shows the ring as Tab does.
+      await page.keyboard.press("Tab");
+      const focus = FOCUSABLE.split(",")
+        .map((one) => `.editor-splits__options ${one.trim()}`)
+        .join(", ");
+      const rings = await page.evaluate(measureFocusRings, { focus, max: 400 });
+      expect(rings.length).toBeGreaterThan(10);
+      expect(judgeAll(rings), `${width} px`).toEqual([]);
+    }
+  });
 });

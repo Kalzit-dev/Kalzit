@@ -1,4 +1,7 @@
 import { seriousViolations } from "./support/axe";
+import { judgeAll, measureFocusRings } from "./support/frame-rules";
+import { judgeGlitches, measureFieldRings } from "./support/glitch-rules";
+import { settle } from "./support/guard-pages";
 import { de, t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
 
@@ -46,6 +49,38 @@ test("searches in the browser and opens the section of a hit", async ({ page }) 
   await field.press("Enter");
   await expect(page).toHaveURL(/\/handbook\/backup#restore-drill$/);
 });
+
+for (const language of ["en", "de"] as const) {
+  test.describe(`focus rings beside an article, ${language}`, () => {
+    test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+    // S-12: the lists scroll and clip where their links begin, and the search field's ring left
+    // the magnifier and the key out.
+    test("are whole in both lists and round the whole search field", async ({ page }) => {
+      await signInOwner(page, language);
+      await page.goto("/handbook/data-sources");
+      await expect(page.locator(".hb-toc__link").first()).toBeVisible();
+      for (const width of [1280, 1500]) {
+        await page.setViewportSize({ width, height: 900 });
+        await settle(page);
+        // A key first: focus from code then shows the ring as Tab does.
+        await page.keyboard.press("Tab");
+        const lists = ".hb-nav__link, .hb-toc__link";
+        const rings = await page.evaluate(measureFocusRings, { focus: lists, max: 200 });
+        expect(rings.length).toBeGreaterThan(20);
+        expect(judgeAll(rings), `${width} px`).toEqual([]);
+        const field = await page.evaluate(measureFieldRings, {
+          focus: ".hb-search__field input",
+          max: 1,
+        });
+        expect(judgeGlitches(field), `${width} px`).toEqual([]);
+        await page.locator(".hb-search__field input").focus();
+        await expect(page.locator(".hb-search__field")).toHaveCSS("outline-style", "solid");
+        await page.keyboard.press("Escape");
+      }
+    });
+  });
+}
 
 test.describe("in German", () => {
   test.use({ locale: "de-DE" });

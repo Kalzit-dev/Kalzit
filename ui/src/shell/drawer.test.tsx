@@ -115,6 +115,20 @@ describe("navigation drawer on a narrow screen", () => {
     expect(menuButton.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("stays closed for Ctrl+B and F6 under a dashboard in kiosk mode, which covers it", async () => {
+    const { user, menuButton, drawer } = await openNarrow();
+    const kiosk = document.createElement("div");
+    kiosk.className = "dashboard--kiosk";
+    screen.getByRole("main").append(kiosk);
+    await user.keyboard("{Control>}b{/Control}{F6}");
+    expect(drawer.hasAttribute("inert")).toBe(true);
+    expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
+    // Out of the mode both keys work again.
+    kiosk.remove();
+    await user.keyboard("{F6}");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("is closed and the column is back when the window grows past the breakpoint", async () => {
     const { user, layout, menuButton, drawer } = await openNarrow();
     await user.click(menuButton);
