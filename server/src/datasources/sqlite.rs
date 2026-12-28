@@ -19,7 +19,7 @@ use super::{
     Connection, DataSourcePlugin, FieldError, Health, Kind, SettingField, SettingType, SourceError, SourceQuery,
     SourceSchema, Table, TableColumn,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell};
 
 const SETTINGS: &[SettingField] =
     &[SettingField::new("path", "datasources.settings.path", SettingType::String).target().required()];
@@ -357,7 +357,13 @@ fn row_values(
                 Detail::new("frame.binary_hidden", format!("{} holds binary values, which are not shown", column.name))
                     .with("column", &column.name),
             );
-            out.push(Value::Null);
+            // Among numbers or times the value stays empty.
+            out.push(match column.field_type {
+                None | Some(FieldType::String) => row
+                    .try_get_unchecked::<Vec<u8>, _>(i)
+                    .map_or(Value::Null, |b| binary_cell(b.len() as u64)),
+                Some(_) => Value::Null,
+            });
             continue;
         };
         if let Natural::Real(f) = natural
@@ -383,11 +389,16 @@ fn row_values(
         {
             rounded_here.push(i);
         }
-        let field_type = *column.field_type.get_or_insert(match natural {
-            Natural::Int(_) => FieldType::Int64,
-            Natural::Real(_) => FieldType::Number,
-            Natural::Text(_) => FieldType::String,
-        });
+        let field_type = match (column.field_type, &natural) {
+            (Some(t), _) => t,
+            (None, Natural::Text(_)) => *column.field_type.insert(FieldType::String),
+            (None, n) => {
+                let t = if matches!(n, Natural::Int(_)) { FieldType::Int64 } else { FieldType::Number };
+                // The rows before hold nothing or binary values, which a column of numbers leaves empty.
+                column.retype(t, |_| Value::Null);
+                t
+            }
+        };
         let value = convert(natural, field_type);
         if value.is_null() {
             mismatched.push(i);
@@ -562,8 +573,8 @@ mod tests {
                 ("inf", FieldType::Number, vec![Value::Null]),
                 ("ninf", FieldType::Number, vec![Value::Null]),
                 ("t", FieldType::String, vec![json!("Grüße 😀")]),
-                ("bad", FieldType::String, vec![Value::Null]),
-                ("b", FieldType::String, vec![Value::Null]),
+                ("bad", FieldType::String, vec![binary_cell(1)]),
+                ("b", FieldType::String, vec![binary_cell(1)]),
             ]
         );
         let s = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
@@ -589,6 +600,22 @@ mod tests {
             vec![json!(1.0), json!(2.5), Value::Null, Value::Null, json!(9_007_199_254_740_992.0)]
         );
         assert_eq!(notices(&frame), vec![s("frame.value_mismatch", "m", "1"), s("frame.value_rounded", "m", "1")]);
+    }
+
+    #[tokio::test]
+    async fn a_binary_value_never_changes_a_column_of_numbers() {
+        let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        let mut c = pool.acquire().await.unwrap();
+        for (sql, field_type, values) in [
+            ("SELECT X'FF00' AS v UNION ALL SELECT 7", FieldType::Int64, json!([null, "7"])),
+            ("SELECT 7 AS v UNION ALL SELECT X'FF00'", FieldType::Int64, json!(["7", null])),
+            ("SELECT X'FF00' AS v UNION ALL SELECT 'a'", FieldType::String, json!(["(binary, 2 B)", "a"])),
+            ("SELECT X'FF00' AS v UNION ALL SELECT NULL", FieldType::String, json!(["(binary, 2 B)", null])),
+        ] {
+            let frame = read(&mut c, sql).await;
+            let f = &frame.fields()[0];
+            assert_eq!((f.field_type, json!(f.values)), (field_type, values), "{sql}");
+        }
     }
 
     #[tokio::test]

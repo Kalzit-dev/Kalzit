@@ -40,7 +40,7 @@ use super::markdown::Fill as TextFill;
 use super::model::ReportLanguage;
 use super::range::local;
 use crate::analysis::steps::{NamedFrame, number_at};
-use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, json_cell_text};
+use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, Unread, json_cell_text};
 
 mod text;
 
@@ -549,6 +549,9 @@ fn moment(ms: i64, zone: Tz, lang: ReportLanguage) -> String {
 
 /// A cell's text.
 fn cell(value: &Value, field_type: FieldType, zone: Tz, lang: ReportLanguage) -> String {
+    if let Some(unread) = Unread::of(value) {
+        return unread.text(lang == ReportLanguage::De);
+    }
     match (value, field_type) {
         (Value::Null, _) => String::new(),
         (_, FieldType::Time) => value.as_i64().map_or_else(|| value.to_string(), |ms| moment(ms, zone, lang)),
@@ -2941,6 +2944,15 @@ mod tests {
         assert_eq!(keys, ["Document 1", "zeta", "alpha", "items", "[0]", "sku"]);
         assert_eq!(lines[2].2, "65f0 (objectId)");
         assert_eq!(more, 0);
+    }
+
+    #[test]
+    fn a_value_that_was_not_read_says_so_in_the_reports_language() {
+        let binary = crate::shapes::binary_cell(12);
+        let text = |v: &Value, lang| cell(v, FieldType::String, Tz::UTC, lang);
+        assert_eq!(text(&binary, ReportLanguage::De), "(binär, 12 B)");
+        assert_eq!(text(&binary, ReportLanguage::En), "(binary, 12 B)");
+        assert_eq!(text(&Value::Null, ReportLanguage::De), "");
     }
 
     #[test]

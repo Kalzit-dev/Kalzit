@@ -435,6 +435,7 @@
   "alerting.evalError.invalid_rule": "Die Regel lässt sich so, wie sie gespeichert ist, nicht auswerten.",
   "alerting.evalError.wrong_shape": "Das Ergebnis ist {got}, die Regel reduziert {expected}.",
   "alerting.evalError.not_a_number": "Feld {field} enthält {found}, keine Zahl.",
+  "alerting.evalError.unread": "Feld {field} enthält Daten, die Kalzit nicht liest (binär oder ein unbekannter Typ).",
   "alerting.evalError.nan": "Feld {field} ist keine endliche Zahl.",
   "alerting.evalError.too_many_series": "Zu viele Reihen (mehr als {limit}).",
   "alerting.evalError.duplicate_series": "Zwei Reihen haben dieselben Labels ({labels}).",

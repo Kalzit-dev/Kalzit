@@ -1027,7 +1027,12 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
   `bool`, `json` (an integer beyond 2^53 inside is `{"$type": "int64", "value"}`; tables, CSV and
-  Excel files and reports show it as the number); missing values are `null`. A decimal that is not a number
+  Excel files and reports show it as the number); missing values are `null`. A value Kalzit does not
+  read is no missing one: a `string` cell then holds `(binary, 12 B)`, with the value's length in
+  bytes, or `(not read: GEOMETRY)`, with its type, always in English. The UI, CSV and Excel files and
+  reports show it in the reader's language, query variables do not offer it, and an alert rule
+  ignores it as a label and ends in `alerting.unread` when it reduces it. Among numbers or times
+  (SQLite and Redis type a column by its values) such a value stays `null`, with the notice. A decimal that is not a number
   (PostgreSQL's `NaN`,
   infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
   outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
@@ -1338,7 +1343,7 @@ from the id, then the fields), `JSON.GET` (a JSONPath answer `$...` gives one do
 `JSON.MGET` adds `_key`), `FT.SEARCH` hits (`_id`, `_score` with `WITHSCORES`, the fields, a JSON
 index's `$` merged in; a `redis.search_total` notice; integers beyond 2^53 in JSON are typed
 `int64` values) and `FT.AGGREGATE` rows. Binary values that
-are not UTF-8 are empty with a `frame.binary_hidden` notice. The answer is read whole within the
+are not UTF-8 are `(binary, 12 B)` with a `frame.binary_hidden` notice. The answer is read whole within the
 response size limit (`redis.reply_too_large` beyond it).
 
 ### BigQuery, Snowflake and Databricks SQL: `{"sql": "..."}`
@@ -3974,9 +3979,9 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `zabbix.binary_skipped` | `items` | notice: items of the binary type are not read (their IDs) |
 | `redis.search_total` | `total` | notice: how many documents match an `FT.SEARCH` |
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
-| `oracle.lob_skipped` | | notice: CLOB or BLOB values too large to come inline are shown empty |
+| `oracle.lob_skipped` | | notice: CLOB or BLOB values that did not come inline are not shown |
 | `oracle.column_unsupported` | `column`, `type`, `conversion` | the result has a column of a type the driver does not decode; `conversion` is what to write in the query |
-| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are shown empty |
+| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are not shown |
 | `loki.warning` | `detail` | notice: a warning from Loki |
 | `elasticsearch.aggregation_skipped` | `name` | notice: an aggregation answers no numbers and is left out |
 | `elasticsearch.timed_out` | | notice: the search timed out on the server; the result may be incomplete |

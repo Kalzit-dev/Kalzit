@@ -540,6 +540,24 @@ async fn oracle_refuses_what_it_cannot_read_and_says_how_to_convert_it() {
     t.finish().await;
 }
 
+/// The bytes 00 FF 10 have the same length whether they come as RAW or as BLOB, and neither they nor
+/// a CLOB are empty like the NULL beside them.
+#[tokio::test]
+async fn oracle_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
+    let (host, port, user, password, service) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "serviceName": service, "user": user });
+    let id = t.create("oracle", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let sql = "SELECT HEXTORAW('00FF10') AS roh, TO_BLOB(HEXTORAW('00FF10')) AS b, TO_CLOB('Text') AS c, \
+               CAST(NULL AS RAW(3)) AS leer, 'da' AS rest FROM dual";
+    let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+    let cells = ["ROH", "B", "C", "LEER", "REST"].map(|name| field(&r, name)[0].clone());
+    let binary = json!("(binary, 3 B)");
+    assert_eq!(cells, [binary.clone(), binary, json!("(not read: CLOB)"), Value::Null, json!("da")], "{r}");
+    t.finish().await;
+}
+
 // ---- ClickHouse, native protocol ----
 
 /// The same for ClickHouse over the native protocol, through the data source.
@@ -635,5 +653,18 @@ async fn clickhouse_native_reads_with_parameters_and_refuses_writes() {
     assert_eq!(schema["kind"], "tables", "{schema}");
     assert!(schema["tables"].as_array().unwrap().iter().any(|t| t["name"] == "kalzit_native"), "{schema}");
     admin.execute("DROP TABLE IF EXISTS kalzit_native").await.unwrap();
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn clickhouse_native_marks_binary_values() {
+    let Some(url) = env("KALZIT_TEST_CLICKHOUSE_NATIVE_URL") else { return };
+    let (host, port, user, password, database) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    let id = t.create("clickhouse_native", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let sql = "SELECT unhex('00FF10') AS b, CAST(NULL AS Nullable(String)) AS leer";
+    let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+    assert_eq!((field(&r, "b"), field(&r, "leer")), (&json!(["(binary, 3 B)"]), &json!([null])), "{r}");
     t.finish().await;
 }

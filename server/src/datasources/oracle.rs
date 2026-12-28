@@ -37,7 +37,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell, unread_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -390,25 +390,33 @@ fn convert(value: &OraValue, field_type: FieldType, notes: &mut Notes) -> Value 
             Ok(t) if field_type == FieldType::String => json!(t),
             _ => {
                 notes.binary = true;
-                Value::Null
+                binary_cell(b.len() as u64)
             }
         },
         OraValue::Lob(LobValue::Inline(bytes)) => match std::str::from_utf8(bytes) {
             Ok(t) => json!(t),
             Err(_) => {
                 notes.binary = true;
-                Value::Null
+                binary_cell(bytes.len() as u64)
             }
         },
         OraValue::Lob(LobValue::Empty) => json!(""),
         OraValue::Lob(LobValue::Null) => Value::Null,
-        OraValue::Lob(LobValue::Locator(_)) => {
+        OraValue::Lob(LobValue::Locator(at)) => {
             notes.lob_skipped = true;
-            Value::Null
+            match at.oracle_type() {
+                OracleType::Blob => binary_cell(at.size()),
+                OracleType::Bfile => unread_cell("BFILE"),
+                _ => unread_cell("CLOB"),
+            }
         }
         OraValue::Vector(_) | OraValue::Cursor(_) | OraValue::Collection(_) => {
             notes.unsupported = true;
-            Value::Null
+            unread_cell(match value {
+                OraValue::Vector(_) => "VECTOR",
+                OraValue::Cursor(_) => "CURSOR",
+                _ => "OBJECT",
+            })
         }
     }
 }
@@ -633,7 +641,7 @@ impl DataSourcePlugin for Oracle {
         if notes.binary {
             frame.notice(
                 NoticeSeverity::Warning,
-                Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+                Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
             );
         }
         if notes.lob_skipped {
@@ -641,7 +649,7 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.lob_skipped",
-                    "large CLOB and BLOB values are shown empty; read a part of them in the query, such as \
+                    "large CLOB and BLOB values are not shown; read a part of them in the query, such as \
                      TO_CHAR(SUBSTR(col, 1, 4000))",
                 ),
             );
@@ -651,7 +659,7 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.type_unsupported",
-                    "values of object, cursor and vector types are shown empty; convert them in the query",
+                    "values of object, cursor and vector types are not shown; convert them in the query",
                 ),
             );
         }
@@ -829,7 +837,7 @@ mod tests {
         let ts =
             OraValue::Timestamp(oracle_rs::types::OracleTimestamp::with_timezone(2027, 1, 15, 10, 0, 0, 500_000, 2, 0));
         assert_eq!(convert(&ts, FieldType::Time, &mut n), json!(1_800_000_000_500_i64));
-        assert_eq!(convert(&OraValue::Bytes(vec![0xff]), FieldType::String, &mut n), Value::Null);
+        assert_eq!(convert(&OraValue::Bytes(vec![0xff]), FieldType::String, &mut n), binary_cell(1));
         assert!(n.binary);
     }
 

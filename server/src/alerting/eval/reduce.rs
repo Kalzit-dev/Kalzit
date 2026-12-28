@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use super::{EvalError, Labels};
 use crate::alerting::rule::{self, DocumentFunction, DocumentMode, FrameFunction, GraphMeasure, PathStep, Reduce};
-use crate::shapes::{DocumentSet, FieldType, Frame, QueryResult, Shape};
+use crate::shapes::{DocumentSet, FieldType, Frame, QueryResult, Shape, Unread};
 
 pub use graph::{EDGE_TYPE_LABEL, MeasureStep, NODE_LABEL, StepsRan};
 
@@ -247,6 +247,7 @@ fn number(value: &Value, text_is_number: bool, field: &str) -> Result<Option<f64
     let not_a_number = || EvalError::NotANumber { field: field.to_string(), found: kind(value) };
     let parsed = match value {
         Value::Null => return Ok(None),
+        Value::String(s) if Unread::parse(s).is_some() => return Err(EvalError::Unread { field: field.to_string() }),
         Value::Number(n) => n.as_f64().ok_or_else(not_a_number)?,
         Value::String(s) if text_is_number => parse_decimal(s).ok_or_else(not_a_number)?,
         Value::Object(_) => match typed(value) {
@@ -318,7 +319,10 @@ fn reduce_frame(function: FrameFunction, frame: &Frame, max_instances: usize) ->
     } else {
         let mut index: HashMap<Vec<Option<&str>>, usize> = HashMap::new();
         for row in 0..rows {
-            let key: Vec<Option<&str>> = label_fields.iter().map(|&f| fields[f].values[row].as_str()).collect();
+            // A value that was not read labels nothing, as a missing one does: an instance is the same
+            // whether its row holds the one or the other.
+            let text = |f: usize| fields[f].values[row].as_str().filter(|t| Unread::parse(t).is_none());
+            let key: Vec<Option<&str>> = label_fields.iter().map(|&f| text(f)).collect();
             let at = match index.get(&key) {
                 Some(&at) => at,
                 None => {
@@ -461,7 +465,9 @@ mod tests {
 
     use super::*;
     use crate::alerting::rule::{GraphCount, GraphReduce};
-    use crate::shapes::{Edge, Field, FrameMeta, GraphPath, GraphSet, Node, OrderedJson, Truncated};
+    use crate::shapes::{
+        Edge, Field, FrameMeta, GraphPath, GraphSet, Node, OrderedJson, Truncated, binary_cell, unread_cell,
+    };
 
     fn field(name: &str, field_type: FieldType, values: Vec<Value>) -> Field {
         Field { name: name.into(), field_type, unit: None, values, labels: None }
@@ -494,6 +500,51 @@ mod tests {
 
     fn values(reduction: &Reduction) -> Vec<(Labels, Reduced)> {
         reduction.series.iter().map(|s| (s.labels.clone(), s.value)).collect()
+    }
+
+    /// Rules as they are stored since 0.7.1, on results whose cells that were not read were empty
+    /// until 0.8.9 and hold a marker now.
+    #[test]
+    fn a_label_that_was_not_read_changes_no_instance_of_a_stored_rule() {
+        let spec: Reduce = serde_json::from_str(r#"{"shape":"frame","function":"last"}"#).unwrap();
+        let result = |unread: [Value; 3]| {
+            frame(vec![
+                field("ort", FieldType::String, vec![json!("Köln"), json!("Bonn"), json!("Köln")]),
+                field("bild", FieldType::String, unread.to_vec()),
+                field("wert", FieldType::Number, vec![json!(1), json!(2), json!(3)]),
+            ])
+        };
+        let instances = |r: &QueryResult| -> Vec<(String, Labels, Reduced)> {
+            let found = values(&reduce(&spec, r, 100).unwrap());
+            found.into_iter().map(|(l, v)| (super::super::fingerprint("regel", &l), l, v)).collect()
+        };
+        let before = instances(&result([Value::Null, Value::Null, Value::Null]));
+        // The first and the last row differ in the binary column only: one series, as before.
+        let after = instances(&result([binary_cell(1), unread_cell("GEOMETRY"), binary_cell(2)]));
+        assert_eq!(before, after);
+        assert_eq!(after.len(), 2);
+        assert_eq!(after[0].1, labels(&[(FIELD_LABEL, "wert"), ("ort", "Köln")]));
+        assert_eq!(after[0].2, Reduced::Value(3.0));
+    }
+
+    #[test]
+    fn a_value_that_was_not_read_is_an_error_where_a_rule_reduces_it() {
+        let spec: Reduce =
+            serde_json::from_str(r#"{"shape":"documents","mode":"field","path":"$.wert","function":"max"}"#).unwrap();
+        let result = |wert: Value| {
+            let documents = vec![OrderedJson::new(&json!({ "wert": wert })).unwrap()];
+            QueryResult::Documents { documents: DocumentSet { documents, ..DocumentSet::default() } }
+        };
+        assert_eq!(one(reduce(&spec, &result(json!(4)), 100)), Reduced::Value(4.0));
+        assert_eq!(one(reduce(&spec, &result(Value::Null), 100)), Reduced::NoValue);
+        let error = reduce(&spec, &result(binary_cell(3)), 100).unwrap_err();
+        assert_eq!(error, EvalError::Unread { field: "$.wert".into() });
+        let stored = serde_json::to_string(&error).unwrap();
+        assert_eq!(stored, r#"{"code":"alerting.unread","params":{"field":"$.wert"}}"#);
+        assert_eq!(serde_json::from_str::<EvalError>(&stored).unwrap(), error);
+        // Counting documents reads no value.
+        let count: Reduce = serde_json::from_str(r#"{"shape":"documents","mode":"count"}"#).unwrap();
+        assert_eq!(one(reduce(&count, &result(binary_cell(3)), 100)), Reduced::Value(1.0));
     }
 
     #[test]

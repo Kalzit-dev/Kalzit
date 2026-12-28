@@ -611,6 +611,55 @@ async fn mysql_like(url: &str) {
     t.finish().await;
 }
 
+/// The bytes 00 FF 10, which are no text, beside a NULL and a value of a type that is not read: the
+/// same length from every server, and never empty like the NULL.
+async fn unread_cells(kind: &str, url: &str, sql: &str, unread: &str) {
+    let (host, port, user, password, database) = parts(url);
+    let t = T::new().await;
+    let mut settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    if kind == "mssql" {
+        settings["trustServerCertificate"] = json!(true);
+    }
+    let id = t.create(kind, settings, secrets(password)).await;
+    let r = t.query(&id, json!({ "sql": sql })).await;
+    let fields = r["result"]["frame"]["fields"].as_array().unwrap_or_else(|| panic!("{r}"));
+    let cells: Vec<&Value> = fields.iter().map(|f| &f["values"][0]).collect();
+    assert_eq!(cells[..2], [&json!("(binary, 3 B)"), &Value::Null], "{r}");
+    if !unread.is_empty() {
+        assert_eq!(cells[2], unread, "{r}");
+    }
+    assert!(fields.iter().all(|f| f["type"] == "string"), "{r}");
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn postgres_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
+    let sql = r"SELECT '\x00ff10'::bytea AS b, NULL::bytea AS leer, point(1, 2) AS p";
+    unread_cells("postgres", &url, sql, "(not read: POINT)").await;
+}
+
+const MYSQL_UNREAD: &str = "SELECT CAST(X'00FF10' AS BINARY) AS b, CAST(NULL AS BINARY) AS leer, \
+                            ST_GeomFromText('POINT(1 2)') AS p FROM DUAL";
+
+#[tokio::test]
+async fn mysql_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_MYSQL_URL") else { return };
+    unread_cells("mysql", &url, MYSQL_UNREAD, "(not read: GEOMETRY)").await;
+}
+
+#[tokio::test]
+async fn mariadb_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_MARIADB_URL") else { return };
+    unread_cells("mysql", &url, MYSQL_UNREAD, "(not read: GEOMETRY)").await;
+}
+
+#[tokio::test]
+async fn mssql_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    unread_cells("mssql", &url, "SELECT 0x00FF10 AS b, CAST(NULL AS VARBINARY(3)) AS leer", "").await;
+}
+
 #[tokio::test]
 async fn mssql_reads_and_rolls_back() {
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
