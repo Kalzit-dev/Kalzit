@@ -240,6 +240,8 @@ datasources_sql_kv() {
 MORE_CONTAINERS=(kalzit-ci-more-arangodb kalzit-ci-more-gremlin kalzit-ci-more-couchbase)
 
 # ArangoDB, Gremlin Server and Couchbase (ci.yml, job `datasources-more`).
+# The contract cases of that job (`contract-real.sh more`) and the servers only they need do not run
+# here, only on GitHub.
 datasources_more() {
   cargo build --locked --tests
   services_lock
