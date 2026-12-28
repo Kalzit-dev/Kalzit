@@ -840,7 +840,7 @@ mod tests {
             let QueryResult::Documents { documents } = Files.query(&conn, req(10, 1 << 20)).await.unwrap() else {
                 panic!("documents")
             };
-            assert_eq!(documents.documents, [big.clone()], "{name}");
+            assert_eq!(documents.documents, std::slice::from_ref(&big), "{name}");
         }
 
         let path = d.write("log.ndjson", b"{\"a\":1}\n\n{\"a\":2}\r\n{\"a\":3}\n");
