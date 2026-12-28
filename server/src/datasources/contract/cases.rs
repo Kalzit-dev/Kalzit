@@ -348,6 +348,7 @@ impl Test<'_> {
                         .map(|f| json!({ "name": f["name"], "type": f["type"], "values": f["values"] }))
                         .collect(),
                     "documents" => result["documents"]["documents"].clone(),
+                    "graph" => graph_content(&result["graph"]),
                     other => panic!("the suite does not read {other} yet"),
                 };
                 assert_eq!(content, expected, "{text}");
@@ -390,6 +391,12 @@ impl Test<'_> {
                     found.sort();
                     assert_eq!(found, paths, "{}", r.text);
                 }
+                Known::Graph { label, edge_type, property } => {
+                    assert_eq!(r.body["kind"], "graph", "{}", r.text);
+                    for (list, name) in [("labels", &*label), ("edgeTypes", &edge_type), ("propertyKeys", property)] {
+                        assert!(r.body[list].as_array().unwrap().contains(&json!(name)), "no {name}: {}", r.text);
+                    }
+                }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
                     for (list, name) in [("metrics", metric), ("labels", label)] {
@@ -411,6 +418,19 @@ fn address_fields(kind: &Kind) -> Vec<&'static str> {
         .filter(|f| f.target && f.field_type == SettingType::String && !NO_ADDRESS.contains(&f.name))
         .map(|f| f.name)
         .collect()
+}
+
+/// A graph without the ids the server gave: an edge names its ends by their places in the list.
+fn graph_content(graph: &Value) -> Value {
+    let nodes = graph["nodes"].as_array().unwrap();
+    let place = |id: &Value| nodes.iter().position(|n| n["id"] == *id).expect("an edge ends at a node of the answer");
+    let edges = graph["edges"].as_array().unwrap().iter().map(|e| {
+        json!({ "type": e["type"], "from": place(&e["from"]), "to": place(&e["to"]), "properties": e["properties"] })
+    });
+    let edges: Value = edges.collect();
+    let nodes: Value =
+        nodes.iter().map(|n| json!({ "labels": n["labels"], "properties": n["properties"] })).collect();
+    json!({ "nodes": nodes, "edges": edges })
 }
 
 /// How many rows or documents an answer holds, and whether it says that the row limit cut it. The

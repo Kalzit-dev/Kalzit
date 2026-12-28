@@ -28,6 +28,12 @@ mongodb c4_refused_targets
 mongodb c6_row_limit
 mongodb c16_shapes
 mongodb c17_schema
+neo4j c1_connection_test
+neo4j c2_wrong_login
+neo4j c4_refused_targets
+neo4j c6_row_limit
+neo4j c16_shapes
+neo4j c17_schema
 elasticsearch c1_connection_test
 elasticsearch c2_wrong_login
 elasticsearch c4_refused_targets

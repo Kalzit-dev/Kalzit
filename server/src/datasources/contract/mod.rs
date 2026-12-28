@@ -20,6 +20,7 @@ mod http_json;
 mod mongodb;
 mod mssql;
 mod mysql;
+mod neo4j;
 mod postgres;
 mod prometheus;
 mod sqlite;
@@ -167,6 +168,7 @@ adapters! {
     mysql: mysql::MySql, real mysql "KALZIT_TEST_MYSQL_URL", real mariadb "KALZIT_TEST_MARIADB_URL";
     mssql: mssql::MsSql, real mssql "KALZIT_TEST_MSSQL_URL";
     mongodb: mongodb::MongoDb, real mongodb "KALZIT_TEST_MONGODB_URL";
+    neo4j: neo4j::Neo4j, real neo4j "KALZIT_TEST_NEO4J_URL";
     elasticsearch: elasticsearch::Elasticsearch,
         real elasticsearch "KALZIT_TEST_ELASTICSEARCH_URL",
         real opensearch "KALZIT_TEST_OPENSEARCH_URL";
@@ -176,7 +178,7 @@ adapters! {
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 20] = [
+const WAITING: [(&str, &str); 19] = [
     ("clickhouse", "P4"),
     ("bigquery", "P8"),
     ("snowflake", "P8"),
@@ -185,7 +187,6 @@ const WAITING: [(&str, &str); 20] = [
     ("loki", "P5"),
     ("tempo", "P6"),
     ("jaeger", "P6"),
-    ("neo4j", "P7"),
     ("memgraph", "P7"),
     ("tigergraph", "P7"),
     ("graphite", "P5"),
@@ -270,7 +271,8 @@ trait Endpoint: Send + Sync {
     fn rows(&self, n: usize) -> Vec<Asked>;
 
     /// Questions answered in `shape`, each with the content expected: the documents, or the fields
-    /// of a table as `{name, type, values}`.
+    /// of a table as `{name, type, values}`, or a graph as nodes and edges, whose ends are places
+    /// in the list of nodes.
     fn shaped(&self, shape: Shape) -> Vec<(Asked, Value)>;
 
     /// Sources whose schema is known.
@@ -328,6 +330,12 @@ enum Known {
     Collection {
         name: String,
         fields: Vec<&'static str>,
+    },
+    /// A node label, a relationship type and a property key among the database's own.
+    Graph {
+        label: String,
+        edge_type: String,
+        property: &'static str,
     },
     /// A metric and a label among the server's own.
     Metric {
