@@ -282,6 +282,9 @@ type QueryResult =
       fn capabilities(&self) -> &'static [Capability] { &[] }
   }
   ```
+- **Contract.** Every built-in kind passes the same tests in `datasources::contract`: connection
+  test, wrong login, refused targets, row limit, shapes and schema, each through the router. A kind
+  brings an adapter of about 100 lines there; a guard test fails for one without.
 - **Targets.** Data sources may point at hosts in private networks and on localhost (self-hosting
   means databases in the own network). Always refused, answering `datasource_target_blocked`:
   Kalzit's own data folder and database (also through a PostgreSQL source at the same server
@@ -2203,15 +2206,16 @@ through `settings::get`; new registry entries are requested from the orchestrato
   Oracle and ClickHouse's native protocol), `datasources-more` and `update-rights` (the privilege
   switch of the update command line, run with sudo against a `kalzit` account) need `server`,
   `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e tests`
-  needs `e2e`, `sdk`, `devkit` and `roadmap` their own flags, `devgen` its flag or `server` or
+  and `visual comparison` need `e2e`, `sdk`, `devkit` and `roadmap` their own flags, `devgen` its flag or `server` or
   `ui`, `audit` needs `audit`, and `msi` (the Windows installer built and installed on the runner,
   `.github/scripts/msi-test.ps1`) needs `installer`. A job whose area did not change is skipped
   through its job-level condition and boots no runner; GitHub counts a skipped job as passed,
   also for a required check (`postgres`, `datasources`, `audit`). A draft pull request also
-  holds back `e2e tests`, the three data source jobs, `msi`, `docker` and `packages` until it is
+  holds back `e2e tests`, `visual comparison`, the three data source jobs, `msi`, `docker` and `packages` until it is
   marked ready for review (`ready_for_review` starts a new run). A matrix job skipped as a whole
   reports one check without the matrix value, so the required `server (<os>)`, `ui (<os>)` and
-  `e2e (<os>)` are small jobs at the end of `ci.yml` that follow the matrix jobs: on a pull
+  `e2e (<os>)` are small jobs at the end of `ci.yml` that follow the matrix jobs (`e2e (<os>)`
+  also the visual comparison): on a pull
   request they are skipped unless the jobs they follow failed (then they fail), in the queue, on
   `main` and in a manual run they always run and pass only when the jobs they follow passed.
   They print `Required check summary: ...`, which the devkit's CI classifier reads as a check
@@ -2219,11 +2223,13 @@ through `settings::get`; new registry entries are requested from the orchestrato
   job is still rerun. If `changes` itself fails, every job runs. A newer push to a pull request
   cancels its running CI; every other run has a concurrency group of its own (its run id), so
   runs on `main`, in the merge queue and by hand always finish and never wait for each other.
-  Merge queue runs restore the caches of `main` but
-  do not save their own (Rust build cache, Playwright browsers, browser system packages), since a
-  cache saved there belongs to the queue's temporary branch. The exception is the npm cache of
-  `actions/setup-node`, which cannot be told not to save: it saves only when no cache matches
-  `ui/package-lock.json`, so in the queue only for a pull request that changes the lockfile.
-  The Rust caches are shared by `shared-key`: `server tests` saves one debug cache per system
-  that the PostgreSQL, LDAP, update rights, data source and ACME jobs read, and `e2e tests` one
-  e2e-profile cache per system that `msi` and `packages` (x64) read.
+  Every run restores the caches of `main`, and only a run on `main` saves any (Rust build cache,
+  Playwright browsers, browser system packages, visual baselines, Docker layers): GitHub lets no
+  other branch read a cache of a gate's own branch, and such copies fill the repository's 10 GB
+  until `main`'s caches are dropped. The exception is the npm cache of `actions/setup-node`,
+  which cannot be told not to save: it saves only when no cache matches the lock file.
+  The Rust caches are shared by `shared-key`: `server`, one debug cache per system that every job
+  building the server's tests reads (the nightlies too), and `e2e-profile`, one per system for
+  the e2e, `msi`, `packages` (x64), visual, sweep and gallery builds. `rust-caches.yml` builds
+  them on `main` when the Rust version or a dependency changes, so a gate does not compile the
+  dependencies again.
