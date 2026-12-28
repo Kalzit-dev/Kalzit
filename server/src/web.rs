@@ -2,7 +2,8 @@
 //!
 //! The UI's build leaves its text files in gzip only (`ui/scripts/pack.mjs`), and they go out that
 //! way: nothing is packed while the server answers. A client that takes no gzip gets the file
-//! unpacked, and that form is kept for the next one (`Unpacked`). This is for these files alone: they are the same for everybody and hold no secret.
+//! unpacked, and that form is kept for the next one (`Unpacked`). This is for these files alone:
+//! they are the same for everybody and hold no secret.
 //! Answers of the API are never packed (docs/quality/performance/compressing-answers.md).
 
 use std::borrow::Cow;
@@ -35,9 +36,11 @@ struct Asset {
     packed: bool,
 }
 
-/// Files that were unpacked for a client without gzip, by name, so each is unpacked once.
+/// Files that were unpacked for a client without gzip, so each is unpacked once. By the place of
+/// the packed form in the program, not by the address asked for: `Assets` finds a file under more
+/// than one spelling (`assets\x.js`).
 struct Unpacked {
-    files: BTreeMap<String, Bytes>,
+    files: BTreeMap<(usize, usize), Bytes>,
     bytes: usize,
     /// The most bytes kept; a file that no longer fits is unpacked every time.
     most: usize,
@@ -51,25 +54,29 @@ impl Unpacked {
         Self { files: BTreeMap::new(), bytes: 0, most }
     }
 
-    /// The unpacked form of `packed`, kept when `fixed`: only what is part of the program never
-    /// changes, a debug build reads the files from disk. Unpacks without holding the lock, so
-    /// nobody waits for a file they did not ask for; two that ask for the same one at first both
-    /// unpack it.
-    fn get(kept: &Mutex<Self>, path: &str, packed: &[u8], fixed: bool) -> std::io::Result<Bytes> {
-        if fixed && let Some(plain) = kept.lock_or_recover().files.get(path) {
+    /// The unpacked form of `packed`, which is part of the program and so never changes or moves.
+    /// Unpacks without holding the lock, so nobody waits for a file they did not ask for; two that
+    /// ask for the same one at first both unpack it.
+    fn get(kept: &Mutex<Self>, packed: &'static [u8]) -> std::io::Result<Bytes> {
+        let place = (packed.as_ptr().addr(), packed.len());
+        if let Some(plain) = kept.lock_or_recover().files.get(&place) {
             return Ok(plain.clone());
         }
-        let mut plain = Vec::new();
-        flate2::read::GzDecoder::new(packed).read_to_end(&mut plain)?;
-        // Without the spare room the vector grew into, which would be kept as well.
-        let plain = Bytes::from(plain.into_boxed_slice());
+        let plain = unpack(packed)?;
         let mut kept = kept.lock_or_recover();
-        if fixed && kept.bytes + plain.len() <= kept.most && !kept.files.contains_key(path) {
+        if kept.bytes + plain.len() <= kept.most && !kept.files.contains_key(&place) {
             kept.bytes += plain.len();
-            kept.files.insert(path.to_string(), plain.clone());
+            kept.files.insert(place, plain.clone());
         }
         Ok(plain)
     }
+}
+
+fn unpack(packed: &[u8]) -> std::io::Result<Bytes> {
+    let mut plain = Vec::new();
+    flate2::read::GzDecoder::new(packed).read_to_end(&mut plain)?;
+    // Without the spare room the vector grew into, which would be kept as well.
+    Ok(Bytes::from(plain.into_boxed_slice()))
 }
 
 /// The file behind the address `path`, by the name it has without `PACKED`.
@@ -137,7 +144,12 @@ fn asset_response(path: &str, file: Asset, cache: &'static str, asked: &HeaderMa
     let mut res = if gzip {
         file_response(path, bytes(file.data), cache)
     } else {
-        match Unpacked::get(&UNPACKED, path, &file.data, matches!(file.data, Cow::Borrowed(_))) {
+        let plain = match file.data {
+            Cow::Borrowed(packed) => Unpacked::get(&UNPACKED, packed),
+            // A debug build reads the files from disk, where they may be others next time.
+            Cow::Owned(packed) => unpack(&packed),
+        };
+        match plain {
             Ok(plain) => file_response(path, plain, cache),
             Err(e) => {
                 tracing::error!(path, error = %e, "a file of the web UI cannot be unpacked");
@@ -231,32 +243,41 @@ mod tests {
         gz.finish().unwrap()
     }
 
+    fn same(a: &Bytes, b: &Bytes) -> bool {
+        a.as_ptr() == b.as_ptr()
+    }
+
     #[test]
     fn a_file_is_unpacked_once_as_long_as_there_is_room() {
         let kept = Mutex::new(Unpacked::new(10));
-        let get = |path: &str, data: &[u8]| Unpacked::get(&kept, path, data, true).unwrap();
-        let same = |a: &Bytes, b: &Bytes| a.as_ptr() == b.as_ptr();
+        let get = |packed: &'static [u8]| Unpacked::get(&kept, packed).unwrap();
 
-        let a = gzip("123456");
-        let first = get("a.js", &a);
+        let a = gzip("123456").leak();
+        let first = get(a);
         assert_eq!(first, "123456");
-        assert!(same(&first, &get("a.js", &a)), "the kept form, not another one");
+        assert!(same(&first, &get(a)), "the kept form, not another one");
 
         // Seven more bytes are too many, four are not.
-        let b = gzip("1234567");
-        let first = get("b.js", &b);
+        let b = gzip("1234567").leak();
+        let first = get(b);
         assert_eq!(first, "1234567");
-        assert!(!same(&first, &get("b.js", &b)));
-        let c = gzip("1234");
-        assert!(same(&get("c.js", &c), &get("c.js", &c)));
+        assert!(!same(&first, &get(b)));
+        let c = gzip("1234").leak();
+        assert!(same(&get(c), &get(c)));
         assert_eq!(kept.lock().unwrap().bytes, 10);
+    }
 
-        // A file read from disk may be another one next time.
-        let kept = Mutex::new(Unpacked::new(10));
-        for text in ["old", "new"] {
-            assert_eq!(Unpacked::get(&kept, "d.js", &gzip(text), false).unwrap(), text);
+    #[tokio::test]
+    async fn another_spelling_of_the_address_keeps_no_second_copy() {
+        let packed: &'static [u8] = gzip("const see = 1;").leak();
+        let mut answers = Vec::new();
+        for path in ["assets/see-12345678.js", "assets\\see-12345678.js"] {
+            let file = Asset { data: Cow::Borrowed(packed), packed: true };
+            let res = asset_response(path, file, IMMUTABLE, &asked(&["identity"]));
+            answers.push(axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap());
         }
-        assert!(kept.lock().unwrap().files.is_empty());
+        assert_eq!(answers[0], "const see = 1;");
+        assert!(same(&answers[0], &answers[1]), "one kept form for both");
     }
 
     #[tokio::test]
