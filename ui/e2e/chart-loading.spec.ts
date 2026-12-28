@@ -108,10 +108,15 @@ test("a large chart whose code cannot be loaded is drawn as SVG", async ({
   await page.route(CHART_CODE, (route) =>
     route.fulfill({ status: 404, contentType: "text/plain", body: "Not Found" }),
   );
+  const refused = page.waitForResponse((response) =>
+    CHART_CODE.test(new URL(response.url()).pathname),
+  );
   await page.goto(`/dashboards/${id}`);
+  expect((await refused).status()).toBe(404);
   await expect(page.locator("svg.ts__svg .ts__line")).toHaveCount(2, { timeout: 15_000 });
   await expect(plot(page)).not.toHaveAttribute("aria-busy", "true");
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  // The page's own alert regions stand empty from the start; none may say anything.
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
 });
 
 test("a dashboard without a chart does not fetch the chart's code", async ({ page, world }) => {
