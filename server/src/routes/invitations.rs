@@ -961,7 +961,7 @@ pub async fn redeem(
         .fetch_one(&mut *tx)
         .await?;
     if members == 0 {
-        crate::orgs::ensure_room_with(quotas, tx, &found.org_id, crate::orgs::Quota::Members, 1).await?;
+        crate::orgs::ensure_room(quotas, tx, &found.org_id, crate::orgs::Quota::Members, 1).await?;
         // The person accepted: this organization's sign-in rules bind them (`authz::CONSENTED_JOINS`).
         sqlx::query(
             "INSERT INTO org_members (org_id, user_id, role, created_at, joined_by) \
@@ -1134,6 +1134,7 @@ async fn accept(
     let new_password = body.password.unwrap_or_default();
     password::check_policy(&new_password).map_err(|e| ApiError::validation(e).with_field("password"))?;
     let hash = password::hash(new_password).await?;
+    let quotas = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let user_id = match &claim {
         Some(id) => {
@@ -1185,7 +1186,7 @@ async fn accept(
             user_id
         }
     };
-    let joined_team = redeem(&mut tx, &found, &user_id, &crate::orgs::Defaults::load(&state).await?, now).await?;
+    let joined_team = redeem(&mut tx, &found, &user_id, &quotas, now).await?;
     let (mut summary, id) = audit_event(&user_id, claim.is_none());
     if claim.is_some() {
         summary["claimedScimAccount"] = json!(true);

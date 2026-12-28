@@ -1289,6 +1289,7 @@ impl Planner<'_> {
 
     /// Checks across files: unique names, the organization's limits.
     async fn cross_checks(&self, steps: &[Step], problems: &mut Vec<FileProblem>) -> ApiResult<()> {
+        let limits = crate::alerting::limits::for_org(self.state, self.org_id).await?;
         let mut conn = self.state.db.acquire().await?;
         let deleted: BTreeSet<(ResourceKind, String)> =
             steps.iter().filter(|s| s.action == Action::Delete).map(|s| (s.kind, s.id.clone())).collect();
@@ -1338,7 +1339,6 @@ impl Planner<'_> {
                 format!("an organization can have at most {} custom roles", crate::routes::roles::MAX_CUSTOM_ROLES),
             ));
         }
-        let limits = crate::alerting::limits::for_org(self.state, self.org_id).await?;
         let live_rules = self.live_ids(ResourceKind::AlertRule);
         let created = steps.iter().filter(|s| s.kind == ResourceKind::AlertRule && s.action == Action::Create).count();
         // Only deletes of rules that still exist count (a record may point at a rule gone).
@@ -1911,6 +1911,7 @@ pub async fn apply(state: &AppState, ctx: &OrgCtx, info: &RequestInfo, prepared:
     let keep = crate::settings::get(state, "dashboards.version_retention").await?.as_i64().unwrap_or(0);
     // A pruned data source keeps the trash retention in force now (`purge_at`).
     let trash_days = crate::routes::datasources::trash_days(state).await?;
+    let defaults = crate::orgs::Defaults::load(state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     authz::lock_org(&mut tx, org_id).await?;
 
@@ -1931,7 +1932,7 @@ pub async fn apply(state: &AppState, ctx: &OrgCtx, info: &RequestInfo, prepared:
         let of = |action: Action| steps.iter().filter(|s| s.kind == kind && s.action == action).count() as i64;
         let adding = of(Action::Create) - of(Action::Delete);
         if adding > 0 {
-            crate::orgs::ensure_room(state, &mut tx, org_id, quota, adding).await?;
+            crate::orgs::ensure_room(&defaults, &mut tx, org_id, quota, adding).await?;
         }
     }
     let tree = folder_tree(&mut tx, org_id).await?;
@@ -2491,13 +2492,20 @@ impl Readable {
 /// its drift. One that is gone shows to those who may read its kind.
 pub async fn list(state: &AppState, ctx: &OrgCtx) -> ApiResult<Vec<Provisioned>> {
     let org_id = ctx.org_id.as_str();
+    let readable = Readable::load(state, ctx).await?;
+    // What is stored first, then the checks of what the caller may read, which take a connection
+    // of their own.
     let mut conn = state.db.acquire().await?;
     let (refs, rows) = stored_refs(&mut conn, org_id).await?;
     let tree = folder_tree(&mut conn, org_id).await?;
-    let readable = Readable::load(state, ctx).await?;
-    let mut out = Vec::new();
+    let mut stored = Vec::with_capacity(rows.len());
     for (kind, r) in rows {
         let cur = load(&mut conn, org_id, kind, Some(&r.resource_id), &refs, &tree).await?.into_iter().next();
+        stored.push((kind, r, cur));
+    }
+    drop(conn);
+    let mut out = Vec::new();
+    for (kind, r, cur) in stored {
         let hidden = match &cur {
             Some(c) => readable.refusal(state, ctx, kind, c).await?.is_some(),
             None => !ctx.permissions.contains(&kind_read(kind)),
@@ -2572,21 +2580,23 @@ pub async fn unlock(
 /// left out with the reason.
 pub async fn export(state: &AppState, ctx: &OrgCtx, set: &str) -> ApiResult<Export> {
     let org_id = ctx.org_id.as_str();
+    let readable = Readable::load(state, ctx).await?;
     let mut conn = state.db.acquire().await?;
     let (refs, rows) = stored_refs(&mut conn, org_id).await?;
     let owners: HashMap<(ResourceKind, String), &RecordRow> =
         rows.iter().map(|(k, r)| ((*k, r.resource_id.clone()), r)).collect();
     let tree = folder_tree(&mut conn, org_id).await?;
-    let readable = Readable::load(state, ctx).await?;
     let (org_name,): (String,) =
         sqlx::query_as("SELECT name FROM orgs WHERE id = $1").bind(org_id).fetch_one(&mut *conn).await?;
+    // The checks of what the caller may read take a connection of their own.
+    drop(conn);
     let mut out = Export { set: set.to_string(), ..Export::default() };
     let org_file = document::render_org(org_id, &org_name, set).map_err(|e| ApiError::internal("provisioning", e))?;
     out.files.push(ExportFile { path: "org.yaml".into(), content: org_file });
     // Compared without case: two paths differing in case alone are one file on some systems.
     let mut used_paths: BTreeSet<String> = BTreeSet::from(["org.yaml".to_string()]);
     for kind in ResourceKind::ALL {
-        let all = load(&mut conn, org_id, kind, None, &refs, &tree).await?;
+        let all = load(&mut *state.db.acquire().await?, org_id, kind, None, &refs, &tree).await?;
         for c in all {
             let skip = |reason: String| ExportSkip { kind, resource_id: c.id.clone(), name: c.name.clone(), reason };
             if !ctx.permissions.contains(&kind_read(kind)) {

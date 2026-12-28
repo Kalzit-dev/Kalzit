@@ -206,11 +206,13 @@ struct SignedIn {
     recovery_codes: Option<Vec<String>>,
 }
 
-/// Completes the sign-in of `pending` inside `tx` and commits it.
+/// Completes the sign-in of `pending` inside `tx` and commits it. `rules` are read before `tx`
+/// begins.
 #[expect(clippy::too_many_arguments, reason = "the parts of one sign-in, passed on as they are")]
 async fn complete(
     mut tx: sqlx::Transaction<'static, sqlx::Any>,
     state: &AppState,
+    rules: &crate::sso::signin::Rules,
     info: &RequestInfo,
     headers: &HeaderMap,
     pending: &Pending,
@@ -239,7 +241,7 @@ async fn complete(
     // After a provider, its group mapping applies now that the sign-in is complete (`sso::signin`);
     // what an earlier, abandoned one kept goes with any other first step.
     let touched = if matches!(taken.first_step.as_str(), "provider" | "directory") {
-        crate::sso::signin::apply_deferred(&mut tx, state, info, &pending.user_id, now).await?
+        crate::sso::signin::apply_deferred(&mut tx, rules, info, &pending.user_id, now).await?
     } else {
         sqlx::query("DELETE FROM sso_pending_mappings WHERE user_id = $1")
             .bind(&pending.user_id)
@@ -271,9 +273,10 @@ async fn confirm(
         return Err(ApiError::validation("set up a second factor first").because("second_factor.setup_needed"));
     }
     let verified = sf::verify(&state, &info, pending.owner(), &pending.user_id, &proof, now).await?;
+    let rules = crate::sso::signin::Rules::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let Some(taken) = sf::take_pending(&mut tx, &pending, now).await? else { return Err(sf::pending_expired()) };
-    let (out, me) = complete(tx, &state, &info, &headers, &pending, Some(verified.method()), taken, now).await?;
+    let (out, me) = complete(tx, &state, &rules, &info, &headers, &pending, Some(verified.method()), taken, now).await?;
     let remaining = match verified {
         sf::Verified::Recovery { remaining } => Some(remaining),
         _ => None,
@@ -338,10 +341,11 @@ async fn confirm_password(
         let prompt = sf::prompt(&state, &info, &pending, required_by, now).await?;
         return Ok(Json(json!({ "secondFactor": prompt })).into_response());
     }
+    let rules = crate::sso::signin::Rules::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let Some(taken) = sf::take_pending(&mut tx, &pending, now).await? else { return Err(sf::pending_expired()) };
     // A password is no second factor: the session is not marked as freshly confirmed.
-    let (out, me) = complete(tx, &state, &info, &headers, &pending, None, taken, now).await?;
+    let (out, me) = complete(tx, &state, &rules, &info, &headers, &pending, None, taken, now).await?;
     let body = SignedIn { me, recovery_codes_remaining: None, recovery_codes: None };
     Ok((out, Json(body)).into_response())
 }
@@ -416,6 +420,7 @@ async fn setup(
             New::Passkey(name, Box::new(key))
         }
     };
+    let rules = crate::sso::signin::Rules::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let Some(taken) = sf::take_pending(&mut tx, &pending, now).await? else { return Err(sf::pending_expired()) };
     // Still no method, checked under the account's row lock that taking the state holds: a forced
@@ -456,7 +461,7 @@ async fn setup(
         at_ms: now,
     };
     crate::audit::record(&mut tx, &event).await?;
-    let (out, me) = complete(tx, &state, &info, &headers, &pending, Some(method), taken, now).await?;
+    let (out, me) = complete(tx, &state, &rules, &info, &headers, &pending, Some(method), taken, now).await?;
     // The first setup, which the person just did themselves while signing in, changes nothing they
     // need to be told about by mail.
     let body = SignedIn { me, recovery_codes_remaining: None, recovery_codes: Some(codes) };

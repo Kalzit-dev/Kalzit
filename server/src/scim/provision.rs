@@ -24,6 +24,7 @@ pub struct Policy {
     /// The rule for SCIM users without a mapped group: the server's unmapped rule, with this
     /// organization as the place and its default role (viewer when it names none a mapping gives).
     unmapped: Unmapped,
+    quotas: crate::orgs::Defaults,
 }
 
 impl Policy {
@@ -33,12 +34,17 @@ impl Policy {
         Ok(Self {
             break_glass: crate::sso::local_policy(state).await?.break_glass,
             unmapped: Unmapped { refuse: rule.refuse, org_id: Some(org_id.to_string()), role },
+            quotas: crate::orgs::Defaults::load(state).await?,
         })
     }
 
     /// For reads, which change nothing.
     pub fn none() -> Self {
-        Self { break_glass: None, unmapped: Unmapped { refuse: true, org_id: None, role: String::new() } }
+        Self {
+            break_glass: None,
+            unmapped: Unmapped { refuse: true, org_id: None, role: String::new() },
+            quotas: crate::orgs::Defaults::default(),
+        }
     }
 
     /// The break-glass admin's id, if one is set.
@@ -135,8 +141,7 @@ pub async fn sync(conn: &mut sqlx::AnyConnection, ctx: &Ctx<'_>, user_id: &str) 
     }
     outcome.orgs.retain(|o| o.org_id == ctx.org_id);
     let now = ctx.state.clock.now_ms();
-    let quotas = crate::orgs::Defaults::load(ctx.state).await?;
-    let (changes, touched) = mapping::apply_scim(&mut *conn, ctx.org_id, user_id, &outcome, &quotas, now).await?;
+    let (changes, touched) = mapping::apply_scim(&mut *conn, ctx.org_id, user_id, &outcome, &ctx.policy.quotas, now).await?;
     if !changes.is_empty() {
         let summary = json!({ "userId": user_id, "groups": groups, "changes": changes });
         super::audit(&mut *conn, ctx, "scim.memberships_changed", ("user", user_id), summary).await?;

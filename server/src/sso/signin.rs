@@ -13,13 +13,33 @@ use std::collections::BTreeSet;
 
 use serde_json::json;
 
-use super::mapping::{self, Outcome};
+use super::mapping::{self, Outcome, Unmapped};
 use super::oidc::Person;
 use super::store::ProviderRow;
 use crate::app::AppState;
 use crate::auth::SessionUser;
 use crate::error::ApiResult;
 use crate::net::RequestInfo;
+
+/// What the server's settings say about a sign-in through a provider, read before its first
+/// transaction: a request uses one database connection at a time.
+pub struct Rules {
+    /// The break-glass admin's id, if one is set.
+    pub break_glass: Option<String>,
+    /// What happens to people without a mapped group.
+    pub unmapped: Unmapped,
+    pub quotas: crate::orgs::Defaults,
+}
+
+impl Rules {
+    pub async fn load(state: &AppState) -> ApiResult<Self> {
+        Ok(Self {
+            break_glass: super::local_policy(state).await?.break_glass,
+            unmapped: super::unmapped(state).await?,
+            quotas: crate::orgs::Defaults::load(state).await?,
+        })
+    }
+}
 
 /// Why the sign-in ends without a session: the outcome the person is told, and the cause for
 /// the audit log.
@@ -103,11 +123,10 @@ async fn has_own_proof(conn: &mut sqlx::AnyConnection, user_id: &str) -> ApiResu
 /// the way they already do. Inside the sign-in's transaction.
 async fn link_without_proof(
     conn: &mut sqlx::AnyConnection,
-    state: &AppState,
+    settings: &Rules,
     user_id: &str,
     provider_id: &str,
     groups: &[String],
-    break_glass: Option<&str>,
 ) -> ApiResult<Result<(), Refusal>> {
     let (others,): (i64,) = sqlx::query_as(
         "SELECT COUNT(*) FROM sso_identities WHERE user_id = $1 AND provider_id <> $2 AND confirmed = 1",
@@ -124,11 +143,11 @@ async fn link_without_proof(
         )
         .of(user_id)));
     }
-    if crate::scim::vouches_for_sign_in(&mut *conn, user_id, break_glass).await?
-        && let Some(org_id) = crate::scim::owner_org(&mut *conn, user_id, break_glass).await?
+    if crate::scim::vouches_for_sign_in(&mut *conn, user_id, settings.break_glass.as_deref()).await?
+        && let Some(org_id) = crate::scim::owner_org(&mut *conn, user_id, settings.break_glass.as_deref()).await?
     {
         let rules = mapping::rules(&mut *conn, provider_id).await?;
-        let outcome = mapping::resolve(&rules, groups, &super::unmapped(state).await?);
+        let outcome = mapping::resolve(&rules, groups, &settings.unmapped);
         if !outcome.refused && outcome.orgs.iter().any(|o| o.org_id == org_id && !o.default && o.group.is_some()) {
             return Ok(Ok(()));
         }
@@ -146,14 +165,14 @@ async fn link_without_proof(
 /// the caller rolls back.
 pub async fn account(
     conn: &mut sqlx::AnyConnection,
-    state: &AppState,
+    settings: &Rules,
     info: &RequestInfo,
     provider: &ProviderRow,
     issuer: &str,
     person: &Person,
     now: i64,
 ) -> ApiResult<Result<Linked, Refusal>> {
-    let break_glass = super::local_policy(state).await?.break_glass;
+    let break_glass = settings.break_glass.as_deref();
     let linked: Option<(String, String, i64)> =
         sqlx::query_as("SELECT user_id, issuer, confirmed FROM sso_identities WHERE provider_id = $1 AND subject = $2")
             .bind(&provider.id)
@@ -181,11 +200,10 @@ pub async fn account(
                 if !confirm_link
                     && let Err(refusal) = link_without_proof(
                         &mut *conn,
-                        state,
+                        settings,
                         &user_id,
                         &provider.id,
                         &person.groups,
-                        break_glass.as_deref(),
                     )
                     .await?
                 {
@@ -239,7 +257,7 @@ pub async fn account(
             match existing {
                 // Server admins and the break-glass admin are linked only on purpose, never by
                 // an email a provider sends.
-                Some(a) if a.is_server_admin != 0 || break_glass.as_deref() == Some(a.id.as_str()) => {
+                Some(a) if a.is_server_admin != 0 || break_glass == Some(a.id.as_str()) => {
                     return Ok(Err(Refusal::new(
                         "email_taken",
                         "sso.email_link_admin",
@@ -257,7 +275,7 @@ pub async fn account(
                         .execute(&mut *conn)
                         .await?;
                     let confirmed = email_confirmed(&mut *conn, &a.id).await?
-                        || crate::scim::vouches_for_sign_in(&mut *conn, &a.id, break_glass.as_deref()).await?;
+                        || crate::scim::vouches_for_sign_in(&mut *conn, &a.id, break_glass).await?;
                     if !person.email_verified || !confirmed {
                         return Ok(Err(Refusal::new(
                             "email_taken",
@@ -276,11 +294,10 @@ pub async fn account(
                     if !confirm_link
                         && let Err(refusal) = link_without_proof(
                             &mut *conn,
-                            state,
+                            settings,
                             &a.id,
                             &provider.id,
                             &person.groups,
-                            break_glass.as_deref(),
                         )
                         .await?
                     {
@@ -391,7 +408,7 @@ pub async fn account(
         };
         crate::audit::record(conn, &event).await?;
     }
-    let is_break_glass = break_glass.as_deref() == Some(account.id.as_str());
+    let is_break_glass = break_glass == Some(account.id.as_str());
     let user = SessionUser {
         id: account.id,
         email: account.email,
@@ -405,7 +422,7 @@ pub async fn account(
 /// the break-glass admin, whom no mapping changes.
 pub async fn decide(
     conn: &mut sqlx::AnyConnection,
-    state: &AppState,
+    settings: &Rules,
     provider_id: &str,
     linked: &Linked,
     groups: &[String],
@@ -414,7 +431,7 @@ pub async fn decide(
         return Ok(None);
     }
     let rules = mapping::rules(&mut *conn, provider_id).await?;
-    Ok(Some(mapping::resolve(&rules, groups, &super::unmapped(state).await?)))
+    Ok(Some(mapping::resolve(&rules, groups, &settings.unmapped)))
 }
 
 /// Applies `outcome` (a refused one takes away what the provider decided and gives nothing) and
@@ -483,7 +500,7 @@ pub async fn defer(conn: &mut sqlx::AnyConnection, user_id: &str, provider_id: &
 /// organizations whose rights changed (empty after a password sign-in).
 pub async fn apply_deferred(
     conn: &mut sqlx::AnyConnection,
-    state: &AppState,
+    settings: &Rules,
     info: &RequestInfo,
     user_id: &str,
     now: i64,
@@ -512,11 +529,10 @@ pub async fn apply_deferred(
             .fetch_all(&mut *conn)
             .await?;
     let groups: Vec<String> = groups.into_iter().map(|(g,)| g).collect();
-    if super::local_policy(state).await?.break_glass.as_deref() == Some(user_id) {
+    if settings.break_glass.as_deref() == Some(user_id) {
         return Ok(BTreeSet::new());
     }
     let rules = mapping::rules(&mut *conn, &provider_id).await?;
-    let outcome = mapping::resolve(&rules, &groups, &super::unmapped(state).await?);
-    let quotas = crate::orgs::Defaults::load(state).await?;
-    apply(conn, info, (&provider.id, &provider.slug), user_id, &outcome, &quotas, None, now).await
+    let outcome = mapping::resolve(&rules, &groups, &settings.unmapped);
+    apply(conn, info, (&provider.id, &provider.slug), user_id, &outcome, &settings.quotas, None, now).await
 }
