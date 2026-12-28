@@ -1389,7 +1389,8 @@ over time (Flux tables with `_time` and `_value`, InfluxQL series starting with 
 `time` field and one value field per series, named like `cpu.usage {host="a"}` with the series'
 group key or tags as `labels`; other answers (`SHOW ...`, Flux tables without `_time`) are a table
 of their columns. SQL answers are read as JSON lines; columns named `time` and RFC 3339 texts
-become `time`.
+become `time`. Flux's `long` and `unsignedLong` are `int64`. InfluxQL and SQL answers name no
+types: numbers are `number`, and a column of whole numbers with one beyond 2^53 is `int64`.
 
 - Flux is sent to `POST /api/v2/query?org=<organization>`. Macros: `v.timeRangeStart`,
   `v.timeRangeStop` (RFC 3339 times), `v.windowPeriod` (the interval as a duration),
@@ -1427,8 +1428,10 @@ lines; `direction` is `backward` (newest first, default) or `forward`.
 
 - Log queries answer `documents`, one per line, newest first (oldest first going forward):
   `{"time": {"$type": "date", "value": "<ms>"}, "timestampNs": "<ns>", "line": "...", "labels":
-  {...}}`, with `metadata` where Loki has structured metadata for the line. When Loki answered
-  exactly `limit` lines, `truncated` is set with `documents.limit`: there may be more in the range.
+  {...}}`, with `metadata` where Loki has structured metadata for the line. When the
+  range holds more than `limit` lines, `truncated` is set with `documents.limit`; Kalzit asks Loki for
+  one line more to tell. At 5,000 lines, or when Loki itself allows no more than `limit`
+  (`max_entries_limit_per_query`), it cannot ask for more, and exactly `limit` lines set it too.
 - Metric queries (`rate(...)`, `count_over_time(...)`) answer a frame as Prometheus does.
 
 Macros and variables as for Prometheus (`$__interval`, `$__rate_interval`, `$__range`, ...);
@@ -3793,7 +3796,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `source.connect_timeout` | `address`, `seconds` | no connection to `address` within `seconds` (the server does not answer) |
 | `source.pool_timeout` | `seconds` | the server takes connections, but none of the source's pool was free within `seconds` (every connection busy, or logging in takes that long); a refused connection setup answers its own reason instead |
 | `source.connect_failed` | `address`, `detail` | the connection to `address` failed for another reason; `detail` is the system's text |
-| `source.auth_failed` | `detail` | the server refused the login (wrong user name, password or token, or a login that may not sign in), told by the server's error code: PostgreSQL SQLSTATE `28P01`/`28000`, MySQL and MariaDB 1045/1698, SQL Server 18456, ClickHouse 516/192/193/194, Neo4j `Neo.ClientError.Security.Unauthorized`, MongoDB `AuthenticationFailed`, and HTTP `401` from Prometheus, Loki, InfluxDB, Elasticsearch, OpenSearch and HTTP JSON; a token request BigQuery or Databricks refuses, and a JWT Snowflake refuses (`390144` and related); `detail` is the server's text without secrets, shown only as the secondary detail |
+| `source.auth_failed` | `detail` | the server refused the login (wrong user name, password or token, or a login that may not sign in), told by the server's error code: PostgreSQL SQLSTATE `28P01`/`28000`, MySQL and MariaDB 1045/1698, SQL Server 18456, ClickHouse 516/192/193/194, Neo4j `Neo.ClientError.Security.Unauthorized` and `AuthenticationRateLimit` (locked for a while after several wrong passwords), Memgraph `Memgraph.ClientError.Security.Unauthenticated`, MongoDB `AuthenticationFailed`, and HTTP `401` from Prometheus, Loki, InfluxDB, Elasticsearch, OpenSearch and HTTP JSON; a token request BigQuery or Databricks refuses, and a JWT Snowflake refuses (`390144` and related); `detail` is the server's text without secrets, shown only as the secondary detail |
 | `source.protocol_error` | `detail` | the database or its driver could not read a value of the query or of its answer (PostgreSQL SQLSTATE `08P01`/`22P03`, such as "insufficient data left in message", and driver decoding errors), most often a variable whose value does not fit the type the query expects there; `detail` is the technical text, shown only as the secondary detail |
 | `source.connection_lost` | `detail` | the connection broke while in use (closed or reset by the server, for example after a restart); `detail` is the driver's text (such as `early eof`), shown only as the secondary detail. A read-only query on a pooled connection that breaks before any result arrived is run once more on a fresh connection first |
 | `sqlite.open_failed` | `detail` | the SQLite file cannot be opened |
