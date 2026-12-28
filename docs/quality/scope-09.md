@@ -342,7 +342,7 @@ conversion to write. Reading them directly needs a change in the driver, either 
 project, which is public and needs an owner word, or kept in a fork pinned by commit, as with sqlx.
 The change itself is small: decoding four types and reading a ROWID with its right length. The
 fork then has to be merged with every release of the driver, checked against the Oracle tests each
-time, and watched for security notices by hand, as Dependabot does not follow a pinned commit.
+time, and watched for security notices.
 
 ## Suggested order of small PRs
 
