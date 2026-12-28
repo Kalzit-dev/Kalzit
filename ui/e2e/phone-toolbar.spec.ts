@@ -141,7 +141,10 @@ for (const viewport of PHONES) {
       test(`a tag's dashboards beside a variable stay inside the window, failed or not, at ${viewport.width} px in ${language}`, async ({
         page,
         world,
+        consoleGuard,
       }) => {
+        // The tag's list fails on purpose.
+        consoleGuard.allow(/status of 500 .*\/dashboards\?tag=/);
         const tag = unique("team");
         const other = `${unique("Auftragseingang")} nach Vertriebsregion, Kundengruppe und Kalenderwoche`;
         const linkTitle = "Weitere Dashboards aus dem Bereich Vertrieb und Kundendienst";
