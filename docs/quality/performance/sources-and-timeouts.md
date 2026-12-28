@@ -307,16 +307,15 @@ Checked and not a cause: see "Checked without findings" at the end.
   panel. Not taken from the proposal: trends for every range above `maxDataPoints`, since that would
   replace raw values that fit the row limit by averages.
 - **Measured** (`perf_z1_*` against a fake Zabbix that takes 100 ms per request, row limit 100,000,
-  five repetitions on GitHub's ubuntu-latest; before and after in separate runs, and unchanged cases
-  took about 15 to 25 % longer in the later one):
+  five repetitions, before and after in one job on GitHub's ubuntu-latest):
 
   | Query | Before | After |
   |---|---|---|
-  | latest, 100 items | 101 requests, 21 KB, 10.6 to 10.7 s | 1 request, 17 KB, 0.53 to 0.55 s |
-  | 7 days, 1 item, every 60 s | 2 requests, 575 KB, 0.66 to 0.70 s | same requests and size, 0.79 to 0.81 s, still raw |
-  | 7 days, 50 items, every 60 s | 2 requests, 5.8 MB, 1.9 to 2.0 s, cut: the first 1.4 days only | 3 requests, 0.47 MB, 1.0 s, whole range, hourly |
-  | 30 days, 50 items, every 60 s | 2 requests, 5.8 MB, 1.9 s, cut: the first 1.4 days only | 3 requests, 2.0 MB, 2.2 s, whole range, hourly |
-  | 90 days, 10 items, every 300 s | 2 requests, 5.1 MB, 1.9 s, the 31 days still kept | 2 requests, 1.4 MB, 1.1 s, whole range, hourly |
+  | latest, 100 items | 101 requests, 21 KB, 10.7 s | 1 request, 17 KB, 0.42 to 0.44 s |
+  | 7 days, 1 item, every 60 s | 2 requests, 575 KB, 0.67 to 0.72 s | same requests and size, 0.66 to 0.69 s, still raw |
+  | 7 days, 50 items, every 60 s | 2 requests, 5.8 MB, 1.9 to 2.0 s, cut: the first 1.4 days only | 3 requests, 0.47 MB, 0.9 s, whole range, hourly |
+  | 30 days, 50 items, every 60 s | 2 requests, 5.8 MB, 1.9 s, cut: the first 1.4 days only | 3 requests, 2.0 MB, 2.0 s, whole range, hourly |
+  | 90 days, 10 items, every 300 s | 2 requests, 5.1 MB, 1.9 s, the 31 days still kept | 2 requests, 1.4 MB, 0.9 s, whole range, hourly |
 
 ## PERF-H2 HTTP backends are not told the deadline
 
