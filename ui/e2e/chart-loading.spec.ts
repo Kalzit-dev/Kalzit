@@ -93,7 +93,7 @@ test("a large chart waits for its code in its final place, and never draws as SV
   );
 });
 
-test("a large chart whose code cannot be loaded is drawn as SVG", async ({
+test("a large chart whose code is missing draws as SVG, and the next result tries again", async ({
   page,
   world,
   consoleGuard,
@@ -105,8 +105,11 @@ test("a large chart whose code cannot be loaded is drawn as SVG", async ({
   glitches.allow("chunk-load-failed", /\/assets\/|preload|dynamically imported/, "provoked");
   const id = await dashboard(world.sourceId, "timeseries");
   await signInOwner(page);
+  let gone = true;
   await page.route(CHART_CODE, (route) =>
-    route.fulfill({ status: 404, contentType: "text/plain", body: "Not Found" }),
+    gone
+      ? route.fulfill({ status: 404, contentType: "text/plain", body: "Not Found" })
+      : route.continue(),
   );
   const refused = page.waitForResponse((response) =>
     CHART_CODE.test(new URL(response.url()).pathname),
@@ -116,6 +119,13 @@ test("a large chart whose code cannot be loaded is drawn as SVG", async ({
   await expect(page.locator("svg.ts__svg .ts__line")).toHaveCount(2, { timeout: 15_000 });
   await expect(plot(page)).not.toHaveAttribute("aria-busy", "true");
   // The page's own alert regions stand empty from the start; none may say anything.
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+
+  // The code is there again: the next result brings the canvas, without a reload.
+  gone = false;
+  await page.getByRole("button", { name: t("dashboards.refresh"), exact: true }).first().click();
+  await expect(page.locator(".ts__uplot canvas")).toBeVisible();
+  await expect(page.locator("svg.ts__svg")).toHaveCount(0);
   await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
 });
 
