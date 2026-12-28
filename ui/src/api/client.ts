@@ -39,6 +39,7 @@ const SERVER_ERROR_CODE_SET: Record<ServerErrorCode, true> = {
   ai_unavailable: true,
   ai_provider_error: true,
   network_profile_unavailable: true,
+  jira_unavailable: true,
   busy: true,
   internal: true,
 };
@@ -47,10 +48,16 @@ export const SERVER_ERROR_CODES = Object.keys(SERVER_ERROR_CODE_SET) as ServerEr
 
 /**
  * Codes the client adds itself: `network` when the server could not be reached at all,
+ * `no_answer` when nothing came for as long as an answer may take (`RequestOptions.silentMs`),
  * `invalid_response` when it answered with something outside the contract (a proxy error page),
  * `download_interrupted` when a file download began (200) and broke off before its end.
  */
-export type ErrorCode = ServerErrorCode | "network" | "invalid_response" | "download_interrupted";
+export type ErrorCode =
+  | ServerErrorCode
+  | "network"
+  | "no_answer"
+  | "invalid_response"
+  | "download_interrupted";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -187,6 +194,11 @@ export interface RequestOptions {
   /** Cancels the request; the rejection is the AbortError itself, not an ApiError. */
   signal?: AbortSignal | undefined;
   /**
+   * Gives the request up when nothing of its answer came for this long: a connection that was
+   * lost without a word (sleep, a changed network) never ends by itself. Fails as `no_answer`.
+   */
+  silentMs?: number | undefined;
+  /**
    * A request that needs no session: the sign-out itself and what the sign-in page reads (the
    * signed-in user, the setup status, the providers, the branding). It is neither cancelled nor
    * refused while a session ends.
@@ -291,6 +303,8 @@ export function endSession<T>(signOut: () => Promise<T>, then?: () => unknown): 
 /** The signal a request is sent with, and how to let go of it once the request is over. */
 interface RequestSignal {
   signal: AbortSignal | undefined;
+  /** Something of the answer came: `silentMs` counts anew. Absent without `silentMs`. */
+  heard?: (() => void) | undefined;
   release: () => void;
 }
 
@@ -320,9 +334,25 @@ function requestSignal(options: RequestOptions | undefined): RequestSignal {
     source.addEventListener("abort", forward, { once: true });
     listeners.push([source, forward]);
   }
+  const silentMs = options?.silentMs;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const heard =
+    silentMs === undefined
+      ? undefined
+      : () => {
+          clearTimeout(timer);
+          timer = setTimeout(
+            () =>
+              controller.abort(new ApiError("no_answer", 0, "the server sent no answer in time")),
+            silentMs,
+          );
+        };
+  heard?.();
   return {
     signal: controller.signal,
+    heard,
     release: () => {
+      clearTimeout(timer);
       for (const [source, forward] of listeners) {
         source.removeEventListener("abort", forward);
       }
@@ -348,9 +378,9 @@ export async function request(
   body?: unknown,
   options?: RequestOptions,
 ): Promise<unknown> {
-  const { signal, release } = requestSignal(options);
+  const { signal, heard, release } = requestSignal(options);
   try {
-    return await sendRequest(method, path, body, signal, options?.keepalive === true);
+    return await sendRequest(method, path, body, signal, options?.keepalive === true, heard);
   } finally {
     release();
   }
@@ -361,7 +391,8 @@ async function sendRequest(
   path: string,
   body: unknown,
   signal: AbortSignal | undefined,
-  keepalive = false,
+  keepalive: boolean,
+  heard: (() => void) | undefined,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const init: RequestInit = { method, credentials: "same-origin", headers };
@@ -397,6 +428,7 @@ async function sendRequest(
     }
     throw new ApiError("network", 0, cause instanceof Error ? cause.message : String(cause));
   }
+  heard?.();
 
   if (response.ok && response.headers.get("Kalzit-Rights-Changed") !== null) {
     onRightsChanged?.();
@@ -407,7 +439,7 @@ async function sendRequest(
 
   let text: string;
   try {
-    text = await response.text();
+    text = heard === undefined ? await response.text() : await readText(response, heard);
   } catch (cause) {
     if (cancelled(cause)) {
       throw cause;
@@ -434,6 +466,24 @@ async function sendRequest(
     throw errorFromResponse(response.status, parsed, response.headers.get("Retry-After"));
   }
   return parsed;
+}
+
+/** The body as text, telling `heard` about each part of it. */
+async function readText(response: Response, heard: () => void): Promise<string> {
+  if (response.body === null) {
+    return response.text();
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return text + decoder.decode();
+    }
+    heard();
+    text += decoder.decode(value, { stream: true });
+  }
 }
 
 /** A file the server sent as an attachment. */
@@ -574,10 +624,10 @@ export async function requestStream(
   onEvent: (event: StreamEvent) => void,
   options?: RequestOptions,
 ): Promise<void> {
-  const { signal, release } = requestSignal(options);
+  const { signal, heard, release } = requestSignal(options);
   try {
     // Over once the stream ended, broke off or was cancelled.
-    await sendStreamRequest(path, body, onEvent, signal);
+    await sendStreamRequest(path, body, onEvent, signal, heard);
   } finally {
     release();
   }
@@ -614,9 +664,9 @@ export async function requestLines(
   onLine: (line: unknown) => void,
   options?: RequestOptions,
 ): Promise<void> {
-  const { signal, release } = requestSignal(options);
+  const { signal, heard, release } = requestSignal(options);
   try {
-    await sendStreamRequest(path, body, onLine, signal, "lines");
+    await sendStreamRequest(path, body, onLine, signal, heard, "lines");
   } finally {
     release();
   }
@@ -627,12 +677,14 @@ async function sendStreamRequest(
   body: unknown,
   onEvent: (event: StreamEvent) => void,
   signal: AbortSignal | undefined,
+  heard: (() => void) | undefined,
 ): Promise<void>;
 async function sendStreamRequest(
   path: string,
   body: unknown,
   onEvent: (line: unknown) => void,
   signal: AbortSignal | undefined,
+  heard: (() => void) | undefined,
   format: "lines",
 ): Promise<void>;
 async function sendStreamRequest(
@@ -641,6 +693,7 @@ async function sendStreamRequest(
   // biome-ignore lint/suspicious/noExplicitAny: one reader for both formats, typed by the overloads
   onEvent: (item: any) => void,
   signal: AbortSignal | undefined,
+  heard: (() => void) | undefined,
   format: "events" | "lines" = "events",
 ): Promise<void> {
   const init: RequestInit = {
@@ -665,6 +718,7 @@ async function sendStreamRequest(
     }
     throw new ApiError("network", 0, cause instanceof Error ? cause.message : String(cause));
   }
+  heard?.();
   if (!response.ok) {
     let parsed: unknown;
     try {
@@ -701,6 +755,7 @@ async function sendStreamRequest(
         if (done) {
           break;
         }
+        heard?.();
         buffer += decoder.decode(value, { stream: true });
         flush(false);
       }

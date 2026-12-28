@@ -24,7 +24,12 @@ wie `https://example.com/kalzit/`.
   Anmeldegrenzen, IP-Freigabelisten von API-Tokens und das Audit-Log die Person sehen, nicht den
   Proxy.
 - **Lange Anfragen und große Uploads erlauben.** Live-Verbindungen und gestreamte KI-Antworten
-  bleiben offen; gib ihnen mindestens 10 Minuten Leerlaufzeit. Offline-Updatepakete sind bis zu
+  bleiben offen; gib ihnen mindestens 10 Minuten Leerlaufzeit. Eine Abfrage darf so lange auf einen
+  freien Platz warten, wie sie laufen darf, und Kalzit sendet nichts, bis die Antwort da ist: Der
+  Lese-Timeout des Proxys muss länger sein als das **Doppelte** des Zeitlimits für Abfragen
+  (**Verwaltung > Server > Datenquellen und Ziele**, standardmäßig 30 Sekunden, also mehr als 60
+  Sekunden). Die 10 Minuten reichen für Zeitlimits unter 5 Minuten; ist der Timeout kürzer, sehen
+  alle den Fehler des Proxys statt der Erklärung von Kalzit. Offline-Updatepakete sind bis zu
   512 MB groß, Plugin-Pakete bis zu 256 MB.
 - **Leerlaufende Verbindungen zu Kalzit vor 75 Sekunden schließen.** Kalzit schließt eine
   Verbindung ohne Anfrage nach 75 Sekunden; ein Proxy, der eine Verbindung wiederverwendet, die

@@ -53,6 +53,7 @@ describe("problemKind", () => {
     [{ code: "payload_too_large" }, "tooLarge"],
     [{ code: "busy" }, "busy"],
     [{ code: "network" }, "offline"],
+    [{ code: "no_answer" }, "noAnswer"],
     [{ code: "datasource_error" }, "other"],
     [{ code: "internal" }, "other"],
   ])("%o is %s", (facts, kind) => {
@@ -126,6 +127,35 @@ describe("queryProblem", () => {
     expect(problem.kind).toBe("busy");
     expect(problem.plain).toBe(de("datasources.reason.graph.hold_busy"));
   });
+
+  it.each<[string, Record<string, string>, RegExp, RegExp]>([
+    [
+      "query.queued",
+      { seconds: "30", running: "8" },
+      /30 s auf einen freien Platz.*Von dir laufen oder warten schon 8 Abfragen/,
+      /waited 30 s for a free slot.*8 queries of yours are already running or waiting/,
+    ],
+    [
+      "query.queued_server",
+      { seconds: "30" },
+      /30 s auf einen freien Platz.*Auf dem Server laufen gerade zu viele/,
+      /waited 30 s for a free slot.*on the server/,
+    ],
+    [
+      "query.queued_shared",
+      { seconds: "30" },
+      /30 s auf einen freien Platz.*gemeinsame Abfragen der Organisation/,
+      /waited 30 s for a free slot.*shared queries of the organization/,
+    ],
+  ])(
+    "says that a query waited for a slot, not that it ran too long: %s",
+    (reason, params, inDe, inEn) => {
+      const facts: ErrorFacts = { code: "busy", reason, params, message: "waited" };
+      expect(queryProblem(de, "A", facts).kind).toBe("busy");
+      expect(queryProblem(de, "A", facts).plain).toMatch(inDe);
+      expect(queryProblem(en, "A", facts).plain).toMatch(inEn);
+    },
+  );
 
   it("keeps only the general text and the code when the server sent no words of the source", () => {
     const problem = queryProblem(en, "A", { code: "datasource_error", message: "" });
@@ -272,10 +302,13 @@ describe("problemsText", () => {
 describe("resultTime", () => {
   const now = Date.UTC(2026, 11, 3, 12, 0);
   it("is hours and minutes today, with the day otherwise", () => {
-    const today = resultTime(dateLocaleFor("de", "de"), now - 60_000, now);
+    const today = resultTime(dateLocaleFor("de", "de"), now - 60_000, { now });
     expect(today).toMatch(/^\d{2}:\d{2}$/);
-    expect(resultTime(dateLocaleFor("de", "de"), now - 3 * 86_400_000, now)).not.toMatch(
+    expect(resultTime(dateLocaleFor("de", "de"), now - 3 * 86_400_000, { now })).not.toMatch(
       /^\d{2}:\d{2}$/,
+    );
+    expect(resultTime(dateLocaleFor("de", "de"), now - 1000, { now, seconds: true })).toMatch(
+      /^\d{2}:\d{2}:\d{2}$/,
     );
   });
 });
