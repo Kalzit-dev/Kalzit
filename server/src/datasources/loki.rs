@@ -444,13 +444,7 @@ fn step_ms(q: &LokiQuery, req: &SourceQuery) -> i64 {
 /// `{"time": {"$type": "date", "value": ms}, "timestampNs": "...", "line": "...", "labels": {...}}`,
 /// with `metadata` where Loki has structured metadata for the line. At most `limit` of the lines
 /// Loki was `asked` for.
-fn to_documents(
-    data: &Value,
-    req: &SourceQuery,
-    limit: usize,
-    asked: usize,
-    direction: Direction,
-) -> DocumentsBuilder {
+fn to_documents(data: &Value, req: &SourceQuery, limit: usize, asked: usize, order: Direction) -> DocumentsBuilder {
     let mut lines: Vec<(i128, &str, &Value, Option<&Value>)> = Vec::new();
     let empty = Vec::new();
     for stream in data["result"].as_array().unwrap_or(&empty) {
@@ -463,7 +457,7 @@ fn to_documents(
             lines.push((ts, line, labels, entry.get(2).filter(|m| m.as_object().is_some_and(|o| !o.is_empty()))));
         }
     }
-    match direction {
+    match order {
         Direction::Backward => lines.sort_by_key(|a| std::cmp::Reverse(a.0)),
         Direction::Forward => lines.sort_by_key(|a| a.0),
     }
