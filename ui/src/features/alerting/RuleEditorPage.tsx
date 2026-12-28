@@ -25,6 +25,7 @@ import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure"
 import { fill } from "../../lib/sentence";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
@@ -349,6 +350,7 @@ function RuleEditor({
   const sources = useQuery({ ...alertingSourcesQuery(orgId), enabled: orgId !== "" });
   const allSources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
+  const pointsFailure = loadFailure(points);
   const time = useAlertTime();
   const bounds = {
     minIntervalSecs: status?.limits.minIntervalSecs ?? 30,
@@ -943,11 +945,18 @@ function RuleEditor({
             hint={t("alerting.editor.contactPointsHint")}
             error={fieldError("contactPointIds")}
           >
-            {(points.data ?? []).length === 0 ? (
+            {pointsFailure !== null ? (
+              <LoadFailedNotice
+                text={t("alerting.editor.contactPointsFailed")}
+                failure={pointsFailure}
+              />
+            ) : points.data === undefined ? (
+              <p className="alert-muted">{t("common.loading")}</p>
+            ) : points.data.length === 0 ? (
               <p className="alert-muted">{t("alerting.editor.noContactPoints")}</p>
             ) : (
               <ul className="alert-pick-list" id={`${ids}-contactPointIds`} tabIndex={-1}>
-                {(points.data ?? []).map((point) => (
+                {points.data.map((point) => (
                   <li key={point.id}>
                     <Checkbox
                       className="alert-pick"

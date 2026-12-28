@@ -10,8 +10,10 @@ import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { fetchDashboards } from "./api";
 import {
   createPlaylist,
@@ -74,6 +76,7 @@ function PlaylistList({ orgId }: { orgId: string }) {
     },
   });
   const items = list.data ?? [];
+  const failure = loadFailure(list);
   return (
     <>
       <div className="browser__header">
@@ -89,9 +92,15 @@ function PlaylistList({ orgId }: { orgId: string }) {
           </Button>
         </PageActions>
       ) : null}
-      {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
-      {list.isPending ? <p className="loading">{t("common.loading")}</p> : null}
-      {!list.isPending && items.length === 0 ? (
+      {failure === null ? null : isMissing(failure.error) ? (
+        <FormAlert>{errorMessage(t, failure.error)}</FormAlert>
+      ) : (
+        <LoadFailedNotice text={t("playlists.listFailed")} failure={failure} />
+      )}
+      {list.data === undefined && failure === null ? (
+        <p className="loading">{t("common.loading")}</p>
+      ) : null}
+      {list.data !== undefined && items.length === 0 ? (
         <EmptyState
           icon="dashboards"
           title={t("playlists.empty")}

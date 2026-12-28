@@ -5,6 +5,7 @@
   "playlists.editTitle": "Playlist ändern",
   "playlists.createFirst": "Erste Playlist anlegen",
   "playlists.empty": "Noch keine Playlists",
+  "playlists.listFailed": "Die Playlists ließen sich nicht laden.",
   "playlists.emptyText": "Lege eine Playlist an und füge Dashboards oder Schlagwörter hinzu.",
   "playlists.emptyTextViewer": "Hier erscheinen Playlists, die Bearbeiter anlegen.",
   "playlists.summary": "{count} Einträge, alle {interval}",

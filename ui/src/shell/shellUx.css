@@ -1918,6 +1918,12 @@
     line-height: 1;
   }
 
+  /* In place of the pins that could not be loaded: "Try again" on the rail's centre line. */
+  .shell__rail-retry {
+    display: grid;
+    justify-items: center;
+  }
+
   .nav-link[aria-current="page"] .rail-pin {
     color: var(--text);
   }

@@ -50,6 +50,7 @@ import { useTip } from "../../help/tips";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { readPreference, writePreference } from "../../lib/storage";
 import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -61,7 +62,8 @@ import { useLiveSubscription } from "../../live/useLive";
 import { LogsView } from "../../logs/LogsView";
 import { logSourceOf, logsOfferFor, resolveFields } from "../../logs/model";
 import { readFieldChoice } from "../../logs/prefs";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { type ExplorationSource, PanelHostContext } from "../../panels/host";
 import { PANELS, panelsForShapes, suggestPanel } from "../../panels/registry";
 import { useCrumbTitle, usePublishCrumbTitle } from "../../shell/crumbTitle";
@@ -264,17 +266,32 @@ export function ExplorePage() {
   useDocumentTitle("explore.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   const orgWide = permissions.has("datasources:query");
   // Without the org-wide permission, a `query` grant on one source is enough for Explore.
   const sources = useQuery({
     ...datasourcesQuery(org?.id ?? ""),
     enabled: org !== undefined && permissions.loaded && !orgWide,
   });
+  const sourcesFailure = loadFailure(sources);
   const granted = sources.data?.some((source) => source.access?.query === true) ?? false;
   let body = null;
   const { analysis, source: startSource, share } = exploreRoute.useSearch();
   if (org !== undefined && (orgWide || granted)) {
     body = <Explore orgId={org.id} analysisId={analysis} startSource={startSource} share={share} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
+  } else if (sourcesFailure !== null && !isMissing(sourcesFailure.error)) {
+    // Whether one source is open to the person is not known: not the same as "no access".
+    body = (
+      <EmptyState
+        icon="alert"
+        title={t("explore.sourcesFailed")}
+        action={{ label: t("common.retry"), onClick: sourcesFailure.retry }}
+      >
+        {t(sourcesFailure.error === null ? "common.loading" : "errors.internal")}
+      </EmptyState>
+    );
   } else if (permissions.loaded && (org === undefined || !sources.isPending)) {
     body = (
       <EmptyState icon="lock" title={t("explore.forbidden.title")}>

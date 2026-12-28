@@ -6,7 +6,9 @@ import type { TimeRange } from "../../api/generated/shapes";
 import { FormAlert } from "../../components/FormAlert";
 import { SegmentedControl, type SegmentedOption } from "../../components/SegmentedControl";
 import { useI18n } from "../../i18n/i18n";
+import { loadFailure } from "../../lib/loadFailure";
 import { PanelHostContext } from "../../panels/host";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import type { PanelModel } from "../dashboards/model";
 import { PanelBody } from "../dashboards/PanelCard";
 import { outcomesOf } from "../dashboards/results";
@@ -84,6 +86,7 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
   });
   const sources = useQuery(datasourcesQuery(orgId));
   const items = list.data?.items ?? [];
+  const failure = loadFailure(list);
   const selectable = items.filter((item) => blockedReason(t, item) === null);
   const current = items.find((item) => item.id === chosen) ?? selectable[0];
   const sourceOf = (analysis: Analysis) =>
@@ -138,8 +141,9 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
             />
           </div>
         </div>
-        {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
-        {list.isPending ? (
+        {failure !== null ? (
+          <LoadFailedNotice text={t("analyses.picker.loadFailed")} failure={failure} />
+        ) : list.isPending ? (
           <p className="loading">{t("common.loading")}</p>
         ) : items.length === 0 ? (
           <p className="field__hint">{t("analyses.picker.empty")}</p>
@@ -183,11 +187,13 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
             })}
           </div>
         )}
-        <p className="analysis-picker__count">
-          {t(items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany", {
-            count: items.length,
-          })}
-        </p>
+        {failure === null ? (
+          <p className="analysis-picker__count">
+            {t(items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany", {
+              count: items.length,
+            })}
+          </p>
+        ) : null}
       </div>
       {current === undefined ? null : (
         <PickerPreview

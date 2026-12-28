@@ -6,7 +6,9 @@ import { FormAlert } from "../../components/FormAlert";
 import { Notice } from "../../components/Notice";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
+import { loadFailure } from "../../lib/loadFailure";
 import { useOrgPermissions } from "../../org/useOrg";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import {
   type Dashboard,
   type Folder,
@@ -251,6 +253,7 @@ export function CopyPanelDialog({
     queryKey: ["dashboards", orgId, "copy-targets", q],
     queryFn: ({ signal }) => fetchDashboards(orgId, { q }, signal),
   });
+  const failure = loadFailure(list);
   const choices = (list.data?.items ?? []).filter(
     (d) => d.id !== currentId && d.access?.write !== false,
   );
@@ -324,7 +327,10 @@ export function CopyPanelDialog({
         />
         <fieldset className="tool-choices">
           <legend className="field__label">{t("dashboardTools.copy.target")}</legend>
-          {choices.length === 0 && !list.isPending ? (
+          {failure === null ? null : (
+            <LoadFailedNotice text={t("dashboardTools.links.loadFailed")} failure={failure} />
+          )}
+          {list.data !== undefined && choices.length === 0 ? (
             <p className="field__hint">{t("dashboardTools.copy.none")}</p>
           ) : null}
           {choices.map((d) => (
@@ -541,6 +547,7 @@ export function LibraryPickerDialog({
     queryFn: ({ signal }) => fetchLibraryPanels(orgId, q, signal),
   });
   const items = list.data ?? [];
+  const failure = loadFailure(list);
   return (
     <Dialog
       title={t("libraryPanels.pickTitle")}
@@ -581,7 +588,10 @@ export function LibraryPickerDialog({
         />
         <fieldset className="tool-choices">
           <legend className="field__label">{t("libraryPanels.title")}</legend>
-          {items.length === 0 && !list.isPending ? (
+          {failure === null ? null : (
+            <LoadFailedNotice text={t("libraryPanels.loadFailed")} failure={failure} />
+          )}
+          {list.data !== undefined && items.length === 0 ? (
             <p className="field__hint">{t("libraryPanels.empty")}</p>
           ) : null}
           {items.map((p) => (

@@ -4,6 +4,7 @@
   "playlists.new": "New playlist",
   "playlists.editTitle": "Change playlist",
   "playlists.empty": "No playlists yet",
+  "playlists.listFailed": "The playlists could not be loaded.",
   "playlists.createFirst": "Create the first playlist",
   "playlists.emptyText": "Create a playlist and add dashboards or tags to it.",
   "playlists.emptyTextViewer": "Playlists that editors create appear here.",

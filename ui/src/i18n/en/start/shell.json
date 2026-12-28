@@ -106,6 +106,7 @@
   "shell.pins.search": "Find a dashboard",
   "shell.pins.results": "Dashboards to pin",
   "shell.pins.none": "No dashboard to pin matches.",
+  "shell.pins.pickFailed": "The dashboards could not be loaded.",
   "shell.setup.title": "First steps",
   "shell.setup.progress": "{done} of {total} done",
   "shell.setup.dismiss": "Hide first steps",

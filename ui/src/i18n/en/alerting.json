@@ -195,6 +195,7 @@
   "alerting.editor.addLabel": "Label",
   "alerting.editor.contactPoints": "Contact points (up to {max})",
   "alerting.editor.noContactPoints": "No contact points yet. An admin of the organization adds them.",
+  "alerting.editor.contactPointsFailed": "The contact points could not be loaded.",
   "alerting.editor.contactPointsHint": "Choose from the existing contact points. New ones are added by an admin of the organization.",
   "alerting.editor.reminder": "Reminder while firing",
   "alerting.editor.reminderOff": "Off",
