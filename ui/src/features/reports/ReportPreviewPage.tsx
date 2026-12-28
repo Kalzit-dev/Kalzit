@@ -54,6 +54,7 @@ function leftEmpty(frame: HTMLIFrameElement): boolean {
  */
 export function ReportPreviewPage() {
   const { reportId } = useParams({ from: "/_app/reports/$reportId/preview" });
+  const { t } = useI18n();
   useDocumentTitle("reports.preview");
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
