@@ -75,11 +75,12 @@ test("the example in the assistant's empty field shows whole on a phone", async 
 });
 
 test("the cards of an organization's settings stand apart", async ({ page }) => {
-  const { extras } = readRouteSeed();
   await open(page, "home", 1280);
-  await page.goto(`/admin/server/organizations/${extras.orgId}?tab=settings`);
-  const cards = page.locator(".admin-org-settings > *, [role=tabpanel] > .list");
-  await expect(cards).toHaveCount(2);
-  const [first, second] = [await cards.first().boundingBox(), await cards.last().boundingBox()];
-  expect((second?.y ?? 0) - ((first?.y ?? 0) + (first?.height ?? 0))).toBeGreaterThanOrEqual(8);
+  const me = (await (await page.request.get("/api/me")).json()) as { orgs: { id: string }[] };
+  await page.goto(`/admin/server/organizations/${me.orgs[0]?.id}?tab=settings`);
+  const first = page.getByRole("list", { name: t("admin.orgPage.tab.settings"), exact: true });
+  const second = page.getByRole("list", { name: t("admin.orgs.delete.cardTitle"), exact: true });
+  await expect(second).toBeVisible();
+  const [above, below] = [await first.boundingBox(), await second.boundingBox()];
+  expect((below?.y ?? 0) - ((above?.y ?? 0) + (above?.height ?? 0))).toBeGreaterThanOrEqual(8);
 });
