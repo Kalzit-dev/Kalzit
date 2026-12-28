@@ -549,8 +549,8 @@ impl HttpClient {
             Some(port) => format!("{}:{port}", url.host_str().unwrap_or_default()),
             None => url.host_str().unwrap_or_default().to_string(),
         };
-        let value = HeaderValue::from_str(&host)
-            .map_err(|e| HttpError::Other(format!("the host cannot be sent: {e}")))?;
+        let value =
+            HeaderValue::from_str(&host).map_err(|e| HttpError::Other(format!("the host cannot be sent: {e}")))?;
         headers.insert(reqwest::header::HOST, value);
         let mut to = url.clone();
         to.set_ip_host(ip).map_err(|()| HttpError::Other("the checked address cannot be put in the URL".into()))?;
