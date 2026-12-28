@@ -151,6 +151,11 @@
     .explore__main {
       align-self: stretch;
     }
+
+    /* Beside the start help nothing pushes the schema and the steps: they never wait for it. */
+    .explore__rail-parts[hidden] {
+      display: contents;
+    }
   }
 
   .explore__toolbar,
@@ -535,6 +540,15 @@
     padding: 0;
     overflow: auto;
     list-style: none;
+  }
+
+  .explore-schema__list[hidden] {
+    display: none;
+  }
+
+  /* As high as the list grows, which most sources fill: the steps below stay where they are. */
+  .explore-schema__waiting {
+    height: var(--size-result);
   }
 
   .explore-schema__item {

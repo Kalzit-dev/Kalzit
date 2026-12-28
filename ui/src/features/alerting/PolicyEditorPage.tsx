@@ -78,6 +78,22 @@ import {
 
 const OPS: readonly PolicyMatcherOp[] = ["=", "!=", "=~", "!~"];
 
+/** The page in place of the form: the way back stays in the top bar. */
+function PolicyFallbackPage({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <Page title={t("alerting.tab.policies")}>
+      <Breadcrumbs
+        crumbs={[
+          { label: t("alerting.title"), link: { to: "/alerting" } },
+          { label: t("alerting.tab.policies"), link: { to: "/alerting/policies" } },
+        ]}
+      />
+      {children}
+    </Page>
+  );
+}
+
 /** "Richtlinie" under a parent: empty, a copy of another, or a policy for one rule. */
 export function NewPolicyPage() {
   const search = useSearch({ from: "/_app/alerting/policies/new" }) as NewPolicySearch;
@@ -105,18 +121,18 @@ function PolicyEditorLoader({
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return (
-      <Page title={t("alerting.tab.policies")}>
+      <PolicyFallbackPage>
         <AlertingForbidden />
-      </Page>
+      </PolicyFallbackPage>
     );
   }
   if (status !== undefined && !available) {
     return (
-      <Page title={t("alerting.tab.policies")}>
+      <PolicyFallbackPage>
         <EmptyState icon="info" title={t("alerting.policies.missing.title")}>
           {t("alerting.policies.missing.text")}
         </EmptyState>
-      </Page>
+      </PolicyFallbackPage>
     );
   }
   // The first read that failed; a later failure of one that already answered leaves the form as it
@@ -128,13 +144,13 @@ function PolicyEditorLoader({
       .map((read) => ({ error: read.error, retry: () => void read.refetch() }))[0];
   if (failed !== undefined) {
     return (
-      <Page title={t("alerting.tab.policies")}>
+      <PolicyFallbackPage>
         <AlertingLoadFailed
           title={t("alerting.policyTree.loadFailed")}
           error={failed.error}
           onRetry={failed.retry}
         />
-      </Page>
+      </PolicyFallbackPage>
     );
   }
   if (policies.data === undefined || points.data === undefined) {
@@ -145,11 +161,11 @@ function PolicyEditorLoader({
   const parent = parentId === undefined ? (root ?? undefined) : findNode(root, parentId);
   if ((policyId !== undefined && node === undefined) || parent === undefined) {
     return (
-      <Page title={t("alerting.tab.policies")}>
+      <PolicyFallbackPage>
         <EmptyState icon="alert" title={t("alerting.policies.notFound")}>
           {null}
         </EmptyState>
-      </Page>
+      </PolicyFallbackPage>
     );
   }
   let initial = draftOf(node?.policy ?? null);

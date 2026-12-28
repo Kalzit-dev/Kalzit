@@ -6,20 +6,20 @@ import { appRoute } from "../../app/baseRoutes";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
-import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
 import { formatLimitBytes } from "../../lib/bytes";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { dashboardQuery, fetchDashboards } from "../dashboards/api";
 import { ALL_VALUE, optionChoices, readingOrder, type VariableModel } from "../dashboards/model";
@@ -46,6 +46,7 @@ import {
   weekdayName,
 } from "./model";
 import { RecipientsField } from "./RecipientsField";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { errorField, errorRecipient, reportErrorText } from "./reasons";
 import {
   EditorNotices,
@@ -71,6 +72,11 @@ export function NewReportPage() {
     ...reportQuery(orgId, search.copy ?? ""),
     enabled: search.copy !== undefined && orgId !== "",
   });
+  // A copy that could not be read never opens as an empty form.
+  const failure = search.copy === undefined ? null : loadFailure(copy);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.copyFailed")} failure={failure} />;
+  }
   if (search.copy !== undefined && copy.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
@@ -110,17 +116,12 @@ export function EditReportPage() {
   // The editor starts over from the stored report only when asked to: after a save, and for
   // "load the saved state". Reading the report again for any other reason keeps the draft.
   const [generation, setGeneration] = useState(0);
-  if (report.isPending) {
-    return <p className="loading">{t("common.loading")}</p>;
+  const failure = loadFailure(report);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
   }
-  if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+  if (report.data === undefined) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   return (
     <ReportEditor
@@ -217,6 +218,8 @@ function ReportEditor({
     ...dashboardQuery(orgId, draft.dashboardId),
     enabled: orgId !== "" && draft.dashboardId !== "",
   });
+  const listFailure = loadFailure(dashboards);
+  const dashboardFailure = draft.dashboardId === "" ? null : loadFailure(dashboard);
   const model = dashboard.data?.model;
   const panels = model === undefined ? [] : readingOrder(model.panels);
   const variables = (model?.variables ?? []).filter((variable) => variable.type !== "constant");
@@ -377,12 +380,17 @@ function ReportEditor({
           ) : null}
         </Select>
       </Field>
-      {dashboard.isError ? (
+      {listFailure === null ? null : (
+        <LoadFailedNotice text={t("reports.dashboardsFailed")} failure={listFailure} />
+      )}
+      {dashboardFailure === null ? null : isMissing(dashboardFailure.error) ? (
         <p className="field__error" role="alert">
           <Icon name="alert" />
           <span>{t("reports.reason.dashboard_unknown")}</span>
         </p>
-      ) : null}
+      ) : (
+        <LoadFailedNotice text={t("reports.panelsFailed")} failure={dashboardFailure} />
+      )}
       {draft.dashboardId === "" ? null : (
         <>
           <Segmented
@@ -404,7 +412,9 @@ function ReportEditor({
               }
             >
               <legend className="visually-hidden">{t("reports.scope.some")}</legend>
-              {dashboard.isPending ? <p className="loading">{t("common.loading")}</p> : null}
+              {dashboard.isPending && dashboardFailure === null ? (
+                <p className="loading">{t("common.loading")}</p>
+              ) : null}
               <ul className="alert-pick-list">
                 {panels.map((panel) => (
                   <li key={panel.id}>
