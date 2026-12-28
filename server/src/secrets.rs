@@ -812,7 +812,8 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
                  the new key and {OLD_KEY_ENV} to the old one"
             );
         }
-        let (reencrypted, links_left_out) = reencrypt_all(db, &keyring, &keyring.current).await?
+        let (stored, links_left_out) = reencrypt_all(db, &keyring, &keyring.current).await?;
+        let reencrypted = stored
             + crate::acme::store::reencrypt(data_dir, &keyring, &keyring.current)?
             + crate::acme::store::reencrypt_shared(db, &keyring, &keyring.current).await?;
         let next_step = format!("{OLD_KEY_ENV} is no longer needed; remove it");
@@ -842,7 +843,8 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
     }
     // The ACME account and certificate files follow the database; an interrupted run leaves
     // both keys loadable, so files already moved stay readable.
-    let (reencrypted, links_left_out) = reencrypt_all(db, &keyring, &new).await?
+    let (stored, links_left_out) = reencrypt_all(db, &keyring, &new).await?;
+    let reencrypted = stored
         + crate::acme::store::reencrypt(data_dir, &keyring, &new)?
         + crate::acme::store::reencrypt_shared(db, &keyring, &new).await?;
     let next_step = match &store {

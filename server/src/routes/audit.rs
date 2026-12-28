@@ -75,15 +75,10 @@ enum AuditFormat {
 impl AuditExportRequest {
     /// NUL characters are left out of the texts, as in the list's query string (`QueryParams`).
     fn without_nul(mut self) -> Self {
-        for text in [
-            &mut self.actor,
-            &mut self.action,
-            &mut self.resource_type,
-            &mut self.resource_id,
-            &mut self.org_id,
-        ]
-        .into_iter()
-        .flatten()
+        for text in
+            [&mut self.actor, &mut self.action, &mut self.resource_type, &mut self.resource_id, &mut self.org_id]
+                .into_iter()
+                .flatten()
         {
             *text = crate::text::without_nul(text).into_owned();
         }

@@ -671,7 +671,8 @@ async fn a_nul_character_in_a_search_changes_nothing(t: TestApp) {
 
     // The end of a SAML sign-in nobody started: "expired", not "unavailable".
     for query in ["s=no", "s=n%00o"] {
-        let ask = Request::builder().uri(format!("/auth/saml/firma/finish?{query}")).header(header::HOST, "kalzit.test");
+        let ask =
+            Request::builder().uri(format!("/auth/saml/firma/finish?{query}")).header(header::HOST, "kalzit.test");
         let answer = t.app.clone().oneshot(ask.body(Body::empty()).unwrap()).await.unwrap();
         let to = answer.headers()[header::LOCATION].to_str().unwrap();
         assert!(to.starts_with("/anmelden?sso=expired"), "{query}: {to}");
