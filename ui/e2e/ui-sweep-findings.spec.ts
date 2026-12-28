@@ -165,9 +165,18 @@ for (const { status, code } of [
       `/alerting/policies/${root}`,
     ]) {
       let asked = 0;
-      await page.route(STATUS, (route) => {
+      let refusing = true;
+      let release = () => {};
+      const clicked = new Promise<void>((done) => {
+        release = done;
+      });
+      await page.route(STATUS, async (route) => {
         asked += 1;
-        return route.fulfill({ status, json: { error: { code, message: code } } });
+        if (refusing) {
+          return route.fulfill({ status, json: { error: { code, message: code } } });
+        }
+        await clicked;
+        return route.fallback();
       });
       await page.goto(path);
       await expect(failed, path).toBeVisible({ timeout: 15_000 });
@@ -176,8 +185,16 @@ for (const { status, code } of [
       await page.waitForTimeout(1_000);
       await expect(failed, path).toBeVisible();
       expect(asked - before, path).toBeLessThanOrEqual(3);
-      await page.unroute(STATUS);
-      await page.getByRole("button", { name: t("common.retry") }).click();
+      // The page also asks by itself: twice more after a 500, then every 30 s. The reason stands
+      // there once those tries are used up. From here on the server answers, but nothing before
+      // the click: otherwise a try of the page's own could load it and take the button away.
+      await expect(page.getByText(t(`errors.${code}`)), path).toBeVisible();
+      refusing = false;
+      try {
+        await page.getByRole("button", { name: t("common.retry") }).click();
+      } finally {
+        release();
+      }
       await expect(failed, path).toBeHidden();
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
     }
