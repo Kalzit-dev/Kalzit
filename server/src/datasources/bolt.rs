@@ -309,10 +309,13 @@ impl From<std::io::Error> for BoltError {
     }
 }
 
-/// Neo4j's codes for a refused login: the credentials are wrong, or the user is locked out for a
-/// while after several wrong passwords.
-const LOGIN_REFUSED: [&str; 2] =
-    ["Neo.ClientError.Security.Unauthorized", "Neo.ClientError.Security.AuthenticationRateLimit"];
+/// The codes for a refused login. Neo4j: the credentials are wrong, or the user is locked out for a
+/// while after several wrong passwords; Memgraph: the credentials are wrong.
+const LOGIN_REFUSED: [&str; 3] = [
+    "Neo.ClientError.Security.Unauthorized",
+    "Neo.ClientError.Security.AuthenticationRateLimit",
+    "Memgraph.ClientError.Security.Unauthenticated",
+];
 
 impl BoltError {
     pub fn into_source(self) -> SourceError {
@@ -744,7 +747,7 @@ mod tests {
     }
 
     #[test]
-    fn a_locked_user_is_a_refused_login_like_a_wrong_password() {
+    fn a_wrong_password_and_a_locked_user_are_a_refused_login() {
         let reason = |code: &str| {
             let failure = BoltError::Failure { code: code.into(), message: "too many attempts".into() };
             let detail = failure.into_source().detail();
