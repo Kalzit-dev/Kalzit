@@ -235,6 +235,7 @@ datasources_sql_kv() {
     KALZIT_TEST_CLICKHOUSE_NATIVE_URL=clickhouse://kalzit:kalzit-ci-clickhouse@127.0.0.1:9000/kalzit
   cargo test --locked --test datasources_sql_kv -- --nocapture
   cargo test --locked --lib -- datasources::oracle datasources::clickhouse_native --nocapture
+  .github/scripts/contract-real.sh sql-kv
 }
 
 MORE_CONTAINERS=(kalzit-ci-more-arangodb kalzit-ci-more-gremlin kalzit-ci-more-couchbase)

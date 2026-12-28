@@ -238,6 +238,8 @@ impl Endpoint for Server {
         ]
     }
 
+    /// The schema lists at most 1,000 keys. The server of the full run starts empty and holds far
+    /// fewer; on one with more, these may be missing.
     fn schemas(&self) -> Vec<(Source, Known)> {
         let key = |name: &str, key_type| (self.source(), Known::Key { name: name.into(), key_type });
         vec![key(&self.names.entries, "stream"), key(&self.names.places, "ReJSON-RL")]

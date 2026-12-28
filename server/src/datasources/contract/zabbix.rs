@@ -185,7 +185,8 @@ impl Endpoint for Server {
 
     fn shaped(&self, _shape: Shape) -> Vec<(Asked, Value)> {
         let field = |key: &str, kind: &str, values: Value| {
-            let time = json!({ "name": "time", "type": "time", "values": [1, 2].map(|i| (self.stored + i) * 1000) });
+            let times = [1, 2].map(|i| (self.stored + i) * 1000);
+            let time = json!({ "name": "time", "type": "time", "values": times });
             (self.asked(key, 2), json!([time, { "name": key, "type": kind, "values": values }]))
         };
         vec![
