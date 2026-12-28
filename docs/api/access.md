@@ -1109,8 +1109,9 @@ invitations, the owner of a folder, dashboard or analysis) refuse API tokens unl
 service account holds `rights:automate`: `403 forbidden`, reason `token.rights_automate`. So do
 `POST` and `PATCH /orgs/{orgId}/folders` when they make a folder restricted, open a restricted one
 or create a team space; every other change of a folder stays open to tokens with
-`folders:write`. [Provisioning](provisioning.md) needs `provisioning:write` instead. The owner role has it; custom roles may be given it by
-an owner. Service accounts and the SCIM token stay for people only (`token.not_for_this_route`).
+`folders:write`. The owner role has `rights:automate`; custom roles may be given it by an owner.
+[Provisioning](provisioning.md) needs `provisioning:write` instead. Service accounts and the SCIM
+token stay for people only (`token.not_for_this_route`).
 
 ## Administration overview
 
@@ -1995,4 +1996,4 @@ The routes of docs/api/mail.md, "Self-registration".
 | `token.ip_too_many` | `max` | `422 validation` on `allowedIps`: more than `max` entries |
 | `token.not_for_this_route` | | `403 forbidden`: API tokens cannot manage service accounts or tokens, nor change an organization's sign-in rules (`security.two_factor_required`, `security.two_factor_methods`, `signin.local_password`) |
 | `token.org_routes_only` | | `403 forbidden`: an API token was sent to a route outside its organization |
-| `token.rights_automate` | | `403 forbidden`: an API token changes members, roles, teams, invitations, grants, or the owner or restriction of content while its service account does not hold `rights:automate` |
+| `token.rights_automate` | | `403 forbidden`: an API token changes members, roles, teams, invitations, grants, team spaces, the owner of content or the restriction of a folder while its service account does not hold `rights:automate` |
