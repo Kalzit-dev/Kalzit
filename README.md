@@ -498,7 +498,7 @@ health checks and updates are described in
 
 | Tool | Version |
 |---|---|
-| Rust | current stable toolchain (edition 2024; CI uses `stable`) |
+| Rust | the version in [rust-toolchain.toml](rust-toolchain.toml); rustup installs it on the first `cargo` command here |
 | Node.js | 26 or newer (`engines` in [ui/package.json](ui/package.json)) |
 | Git | any recent version |
 
