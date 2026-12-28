@@ -8,3 +8,5 @@
 ## Fixed
 
 - On phones the box to add a free filter no longer cuts its fields at the edge.
+- On phones the dashboards behind a link by tag no longer run past the right edge; they are listed
+  in "...". When they cannot be loaded, the menu says so and offers "Try again".
