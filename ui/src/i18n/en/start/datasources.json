@@ -248,7 +248,7 @@
   "datasources.reason.http.timeout": "The data source did not answer in time.",
   "datasources.reason.http.too_large": "The answer was larger than {bytes} bytes.",
   "datasources.reason.http.failed": "The request to the data source failed: {detail}",
-  "datasources.reason.secrets.unreadable": "The secrets of this data source cannot be read. Enter them again.",
+  "datasources.reason.secrets.unreadable": "Kalzit could not read the secrets of this data source from its own database. Try again; if it keeps happening, check the server log.",
   "datasources.reason.secrets.undecryptable": "The stored “{field}” cannot be decrypted, likely because the secrets key changed. Enter it again.",
   "datasources.reason.settings.stored_invalid": "The stored settings no longer fit this kind of data source. Open it and save it again.",
   "datasources.reason.server.shutting_down": "The server is shutting down. Try again in a moment.",

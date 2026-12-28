@@ -248,7 +248,7 @@
   "datasources.reason.http.timeout": "Die Datenquelle hat nicht rechtzeitig geantwortet.",
   "datasources.reason.http.too_large": "Die Antwort war größer als {bytes} Bytes.",
   "datasources.reason.http.failed": "Die Anfrage an die Datenquelle ist fehlgeschlagen: {detail}",
-  "datasources.reason.secrets.unreadable": "Die Geheimnisse dieser Datenquelle lassen sich nicht lesen. Gib sie neu ein.",
+  "datasources.reason.secrets.unreadable": "Kalzit konnte die Geheimnisse dieser Datenquelle nicht aus der eigenen Datenbank lesen. Versuche es noch einmal; wenn es wieder passiert, sieh im Server-Log nach.",
   "datasources.reason.secrets.undecryptable": "Das gespeicherte „{field}“ lässt sich nicht entschlüsseln, wahrscheinlich hat sich der Schlüssel geändert. Gib es neu ein.",
   "datasources.reason.settings.stored_invalid": "Die gespeicherten Einstellungen passen nicht mehr zu dieser Art von Datenquelle. Öffne sie und speichere sie neu.",
   "datasources.reason.server.shutting_down": "Der Server fährt herunter. Versuche es gleich noch einmal.",
