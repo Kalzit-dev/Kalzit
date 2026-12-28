@@ -884,10 +884,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # The tests take about 10 (Linux) to 14 minutes (Windows); the build before them up to 25
-    # minutes on Windows when the cache is cold, and a green Windows run on main took 38 minutes.
-    # The steps that download have their own, shorter limits. The whole suite can take 75 minutes on Windows after a build of up to 25.
-    timeout-minutes: 120
+    # The limits here and at the steps end a run that hangs; they do not measure speed, so they
+    # leave room for a slow runner. The build takes up to 25 minutes when the cache is cold; after
+    # it come the tests (up to 90 minutes on Linux, 100 on Windows) and the performance budgets
+    # (10). The steps that download have their own, shorter limits. The fast gate keeps its 120.
+    timeout-minutes: ${{ inputs.suite == 'gate' && 120 || 200 }}
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit${{ matrix.os == 'windows-latest' && '.exe' || '' }}
       # The test plugin of the server's contract tests, packaged by ui/e2e/plugins.spec.ts.
@@ -1062,12 +1063,12 @@ jobs:
       # KALZIT_E2E_ARGS narrows the fast gate to the smoke set (the browsers above stay complete,
       # since their cache is shared with the full suite).
       # The fast gate runs the smoke set and a hang should fail early (20 minutes). Every other
-      # run is the whole suite (about 670 specs): 37 minutes on Linux, longer on Windows, where a
-      # 20-minute limit killed it after about 510 specs.  60 and 75 minutes leave headroom.
+      # run is the whole suite: on Linux 49 minutes on a usual runner and about 62 on a slow one,
+      # on Windows 65. 90 and 100 minutes leave room for that.
       # The full suite leaves the performance budgets to the step after this one.
       - run: npm run e2e -- $KALZIT_E2E_ARGS
         id: e2e
-        timeout-minutes: ${{ inputs.suite == 'gate' && 20 || (runner.os == 'Windows' && 75 || 60) }}
+        timeout-minutes: ${{ inputs.suite == 'gate' && 20 || (runner.os == 'Windows' && 100 || 90) }}
         working-directory: ui
         shell: bash
         env:
@@ -1137,8 +1138,9 @@ jobs:
         # One entry per part, numbered from 1; the count below comes from this list.
         shard: [1, 2]
     runs-on: ubuntu-latest
-    # The comparison (40), and before it a build of up to 20 minutes when the cache is cold.
-    timeout-minutes: 75
+    # The comparison (50), and before it up to 30 minutes of setup and build when the cache is cold
+    # and the runner slow. The steps that download have their own, shorter limits.
+    timeout-minutes: 90
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
@@ -1214,9 +1216,10 @@ jobs:
       - name: Visual comparison
         id: compare
         run: npm run visual -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        # Half of the screens took 14 minutes, the half with the kit gallery 24 on a slow runner.
-        # The limit ends a run that hangs; it leaves room for a slower one.
-        timeout-minutes: 40
+        # The limit ends a run that hangs; it does not measure speed. The longer half, with the kit
+        # gallery, took 24 minutes on a runner about a third slower than usual (run 52163532536);
+        # twice that fits.
+        timeout-minutes: 50
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual
