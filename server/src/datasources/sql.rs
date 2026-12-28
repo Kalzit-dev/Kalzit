@@ -1985,6 +1985,9 @@ pub fn check_statement(sql: &str, engine: Engine) -> Result<(), Rejected> {
         if hint {
             return reject("sql.query_hint", "query hints (OPTION (...)) are not allowed");
         }
+        if let ControlFlow::Break(rejected) = tsql::names_without_schema(&mssql_tokens) {
+            return Err(rejected);
+        }
     }
     // Oracle: `seq.NEXTVAL` advances a sequence, and `seq.CURRVAL` belongs to it. Refused as a word,
     // wherever it stands, as the parser reads `seq.NEXTVAL` as a plain column; in strings, comments

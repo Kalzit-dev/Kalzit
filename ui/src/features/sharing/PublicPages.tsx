@@ -37,6 +37,7 @@ import {
   fixedRangeText,
   VISITOR_PRESETS,
 } from "./model";
+import { patienceAfterAnswer, patienceAfterLost, RUN_LOST_AFTER_MS } from "./patience";
 import { FixedValues, SharedBoard, SharedPanelBody, variableTextsOf } from "./SharedBoard";
 import "./sharing.css";
 
@@ -50,6 +51,13 @@ import "./sharing.css";
 const PUBLIC_STALE_MS = 30_000;
 /** The shortest refresh a public page runs by itself. */
 const MIN_REFRESH_MS = 30_000;
+
+/** A refresh of the page: its number, when it came, and how often the visitor asked for one. */
+interface Tick {
+  run: number;
+  at: number;
+  asked: number;
+}
 
 export function useTitle(title: string | undefined) {
   const { productName } = useBrand();
@@ -200,7 +208,7 @@ function PublicDashboardView({ token, view }: { token: string; view: PublicLinkP
   const serverNow = () => Date.now() + view.clockSkewMs;
   const [now, setNow] = useState(serverNow);
   // Counts the refreshes; each one works its range out anew, when its request is sent.
-  const [tick, setTick] = useState(0);
+  const [tick, setTick] = useState<Tick>(() => ({ run: 0, at: Date.now(), asked: 0 }));
   const [choice, setChoice] = useState<Choice>(() => initialChoice(view, now));
   const range = clampToWindow(choiceRange(choice, now), view.maxWindowMs, now).range;
   const [gone, setGone] = useState(false);
@@ -233,7 +241,7 @@ function PublicDashboardView({ token, view }: { token: string; view: PublicLinkP
 
   function refresh() {
     setNow(Date.now() + view.clockSkewMs);
-    setTick((current) => current + 1);
+    setTick(({ run, asked }) => ({ run: run + 1, at: Date.now(), asked: asked + 1 }));
   }
 
   // The dashboard's own refresh, never faster than the server reuses answers.
@@ -249,7 +257,7 @@ function PublicDashboardView({ token, view }: { token: string; view: PublicLinkP
     const timer = window.setInterval(() => {
       if (!document.hidden) {
         setNow(Date.now() + skew);
-        setTick((current) => current + 1);
+        setTick(({ run, asked }) => ({ run: run + 1, at: Date.now(), asked }));
       }
     }, every);
     return () => window.clearInterval(timer);
@@ -273,6 +281,7 @@ function PublicDashboardView({ token, view }: { token: string; view: PublicLinkP
             shortened={shortened.length > 0}
             onChoice={(next) => {
               setNow(serverNow());
+              setTick((current) => ({ ...current, at: Date.now() }));
               setChoice(next);
             }}
           />
@@ -399,7 +408,7 @@ function LivePanel({
   panel: PublicPanel;
   model: PanelModel;
   choice: Choice;
-  tick: number;
+  tick: Tick;
   /** The range the page shows, for a panel that is drawn before its answer. */
   shown: TimeRange;
   maxWindowMs: number;
@@ -437,8 +446,14 @@ function LivePanel({
     const visitor = clampToWindow(choiceRange(choice, at), maxWindowMs, at, margin).range;
     return clampToWindow(panelRange(timed, visitor, at), maxWindowMs, at, margin).range;
   }
+  // The page's own refresh leaves the panel out while its queries still run: replacing them would
+  // start a slow query over and over, and it might never answer. The visitor's range and the
+  // refresh button replace them at once.
+  const question = `${choiceKey(choice)}|${tick.asked}`;
+  const [pace, setPace] = useState({ question, tick, latest: tick, patience: RUN_LOST_AFTER_MS });
+  const run = pace.question === question ? pace.tick : tick;
   const result = useQuery({
-    queryKey: [...panelKey, choiceKey(choice), tick],
+    queryKey: [...panelKey, choiceKey(choice), run.run],
     queryFn: async ({ signal }) => {
       const events: PublicHeldEvents = {
         onResultGone: () => held.current.onResultGone(),
@@ -475,6 +490,22 @@ function LivePanel({
     refetchOnWindowFocus: false,
     placeholderData: (previous) => previous,
   });
+  // Set while drawing, as React allows for state derived from the props.
+  if (pace.question !== question) {
+    setPace({ question, tick, latest: tick, patience: RUN_LOST_AFTER_MS });
+  } else if (pace.latest !== tick) {
+    const waits = result.isFetching && tick.at - pace.tick.at < pace.patience;
+    const ended = Math.max(result.dataUpdatedAt, result.errorUpdatedAt);
+    let patience = pace.patience;
+    if (!result.isFetching) patience = patienceAfterAnswer(ended - pace.tick.at);
+    else if (!waits) patience = patienceAfterLost(patience);
+    setPace({
+      question,
+      tick: waits ? pace.tick : tick,
+      latest: tick,
+      patience,
+    });
+  }
   // The link stopped working while the page was open: the whole page says so.
   const lost = isApiError(result.error, "not_found");
   useEffect(() => {

@@ -766,6 +766,47 @@ describe("handover", () => {
     expect(sizes.at(-1)).toBe(total);
   });
 
+  it("takes later edges from a newer view only while it has the same nodes and edges", () => {
+    const nodes = Array.from({ length: 10 }, (_, i) => ({
+      id: `n${i}`,
+      labels: [],
+      properties: {},
+    }));
+    const edges = Array.from({ length: EDGE_CHUNK * 4 + 1 }, (_, i) => ({
+      id: `e${i}`,
+      type: "T",
+      from: `n${i % 10}`,
+      to: `n${(i + 3) % 10}`,
+      properties: {},
+    }));
+    const first = view(model([{ nodes, edges, schema }]));
+    const wider = { ...first, edges: first.edges.map((edge) => ({ ...edge, width: 9 })) };
+    // As many edges, between other nodes, some of which the first graph does not have.
+    const other = {
+      ...first,
+      nodes: [...first.nodes, ...first.nodes],
+      edges: first.edges.map((edge) => ({ ...edge, source: 15, target: 0, width: 5 })),
+    };
+    const frames: (() => void)[] = [];
+    let newest: GraphView = wider;
+    const { graph } = handOver(
+      first,
+      seedPositions(10),
+      () => 0,
+      { schedule: (cb) => frames.push(cb), cancel: () => undefined },
+      () => newest,
+    );
+    frames.shift()?.();
+    const refreshed = `e${EDGE_CHUNK}`;
+    expect(graph.getEdgeAttribute(refreshed, "size")).toBe(9);
+    newest = other;
+    while (frames.length > 0) frames.shift()?.();
+    expect(graph.size).toBe(first.edges.length);
+    const last = first.edges.length - 1;
+    expect(graph.source(`e${last}`)).toBe(String(first.edges[last]?.source));
+    expect(graph.getEdgeAttribute(`e${last}`, "size")).toBe(first.edges[last]?.width);
+  });
+
   it("stops adding edges when cancelled", () => {
     const nodes = [{ id: "a", labels: [], properties: {} }];
     const edges = Array.from({ length: EDGE_CHUNK + 1 }, (_, i) => ({

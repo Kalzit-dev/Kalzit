@@ -77,6 +77,7 @@
   "errors.ai_unavailable": "KI ist hier gerade nicht verfügbar.",
   "errors.ai_provider_error": "Der KI-Anbieter hat nicht wie erwartet geantwortet. Versuche es gleich noch einmal.",
   "errors.network": "Der Server ist nicht erreichbar. Prüfe, ob er läuft, und versuche es dann noch einmal.",
+  "errors.no_answer": "Vom Server kam keine Antwort. Wahrscheinlich ist die Verbindung abgebrochen; versuche es noch einmal.",
   "errors.download_interrupted": "Der Download wurde abgebrochen, bevor die Datei zu Ende war; es wurde nichts gespeichert. Versuche es noch einmal; bei sehr großen Exporten filtere oder gruppiere vorher in der Abfrage.",
   "errors.invalid_response": "Der Server hat unerwartet geantwortet. Prüfe, ob die Versionen von Oberfläche und Server zusammenpassen.",
   "errorPage.title": "{product} konnte nicht geladen werden",
@@ -89,5 +90,6 @@
   "home.title": "Start",
   "home.welcome": "Willkommen, {name}",
   "errors.network_profile_unavailable": "Das Netzwerkprofil lässt sich gerade nicht nutzen. Frage den Server-Admin.",
+  "errors.jira_unavailable": "Jira lässt sich gerade nicht lesen. Prüfe Adresse und Zugang und versuche es noch einmal.",
   "nav.members": "Mitglieder"
 }

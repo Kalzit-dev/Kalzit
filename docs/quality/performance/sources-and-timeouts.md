@@ -18,11 +18,11 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | Id | Area | Severity | Status |
 |---|---|---|---|
 | PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
-| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | waiting and running separated for 0.9.0; progress of Jira and Zabbix in the error still open |
+| PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | fixed (#811) |
+| PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | fixed (#811) |
+| PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | fixed for 0.9.0; Zabbix still starts without the cache |
+| PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | fixed in part (#812) |
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
 | PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
@@ -30,7 +30,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | compression not fixed, target 0.9 (owner decision 2026-12-20); parsing in a worker measured, not built |
 
 ## Summary
 
@@ -159,7 +159,7 @@ Checked and not a cause: see "Checked without findings" at the end.
      for Jira "raise the time limit of this source or lower its issue limit").
   4. Kind-aware advice in `errors.query_timeout`: time range only for kinds whose queries are
      bound by it.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the wait for a free slot still counts against the query's timeout (`datasources/mod.rs:2470`) and the timeout error text is unchanged.
+- **Status:** steps 1 and 4 fixed for 0.9.0: the wait has its own limit and error (`query.queued`, `query.queued_server`), the time limit starts with the slot, and the texts say what helps. Steps 2 and 3 are open: they change the Jira and Zabbix sources (one deadline, and what they had read so far in the error).
 
 ## PERF-U1 Six panel requests at once for the whole UI
 
@@ -178,7 +178,11 @@ Checked and not a cause: see "Checked without findings" at the end.
   server is reached over HTTP/2 (TLS with ALPN, which the server supports, `http_limits.rs:64`),
   raise the total to the server's per-person limit (8). Unit test: six slow and six fast tasks
   on two sources, the fast ones finish first.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `PANEL_QUERY_CONCURRENCY = 6` with one limiter for all sources (`queryQueue.ts:9, 74`).
+- **Status:** fixed (#811): panels on screen first, then the source with the fewest running
+  queries; one source never takes the last place while another one waits. Five at once over
+  HTTP/1.1, so one connection stays free for a save, and eight over HTTP/2. The price: over
+  HTTP/1.1 panels that are all equally slow finish later (24 panels of 1 s in 5.1 s instead of
+  4.0 s). The public page of a shared dashboard has its own queries and no queue.
 
 ## PERF-U2 Auto refresh cancels and restarts a query that is still running
 
@@ -196,7 +200,13 @@ Checked and not a cause: see "Checked without findings" at the end.
   waits for all panels before it counts the next interval), and the panel shows "refresh skipped,
   last run still running" in its status; optionally warn in the refresh menu when the interval
   is shorter than the dashboard's slowest last run.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the refresh timer and query key are untouched (`usePanelResults.ts`, `queryQueue.ts` not changed since the audit).
+- **Status:** fixed (#811): an automatic refresh leaves out a panel whose queries still run, and the
+  panel's header says from when its data is (`usePacedPanel.ts`). A request that
+  hears nothing for the longest an answer may take (`answerWithinSecs` of the dashboard) is given
+  up. The warning in the refresh menu is not built. The page of a
+  public link waits for running queries too (#823). It does not know the server's time limit: it
+  gives a run up after 5 minutes, the next one after 10, and so on up to 2 hours; after an answered
+  run it waits twice that run's time, at least 5 minutes.
 
 ## PERF-C1 HTTP API sources start without the query cache; equal queries in flight are not joined
 
@@ -218,7 +228,10 @@ Checked and not a cause: see "Checked without findings" at the end.
      `cache.rs:1-30`, so nothing crosses people). Applies with the cache on or off.
   2. Jira (and Zabbix item lists) on by default with a short TTL (60 s); the source form already
      lets an admin change it. Owner decision: the board for the defaults.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `cache.rs` is unchanged since the audit; Jira and the other HTTP sources are still not in the default-on list and equal in-flight queries are not joined.
+- **Status:** fixed for 0.9.0, except the default for Zabbix. Step 1: `datasources/flight.rs`;
+  equal queries of one person in flight run once, with the cache on or off. Step 2: Jira keeps
+  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`). Zabbix and
+  the other HTTP sources still start without.
 
 ## PERF-U3 Every variable change reruns every panel
 
@@ -234,7 +247,11 @@ Checked and not a cause: see "Checked without findings" at the end.
   dependency graph exists already, `features/dashboards/dependencies.ts`), and leave the range out
   of the key for targets that do not use it (the server already knows which kinds bind the range;
   for Jira, a JQL without `$__timeFilter`/range macros).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `storedQueryVariables` still sends every dashboard variable (`model.ts:496`).
+- **Status:** fixed in part (#812): a change runs only the panels that depend on the variable
+  (`panelVariables.ts`, `usePacedPanel.ts`), for viewers too: the server says with the dashboard
+  which panels name the variables they take (`variablesNamed`). All variables are still sent.
+  Library panels, saved analyses and panels on TigerGraph or a plugin source still run with every
+  change. Not fixed: the time range stays in every key, also where a query does not use it.
 
 ## PERF-J2 Jira worklogs: one more request per issue, one issue after another
 
@@ -357,7 +374,27 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** a compression layer for JSON answers (gzip, not for streams that must flush
   per line, which already stream); parsing large answers (above 1 MB) in a worker, as the graph
   layouts already do (`ui/src/panels/graph/layout.worker.ts`).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `server/Cargo.toml` has no `tower-http` compression and `client.ts` still parses large answers on the main thread.
+- **Status, compression:** not fixed, target 0.9 (owner decision 2026-12-20): `server/Cargo.toml` has
+  no `tower-http` compression.
+- **Status, parsing in a worker:** measured on 2026-12-28, not built. The parsed answer has to be
+  copied back into the page, and that copy holds the page too. The longest time the page was held,
+  parsed in the page / in a worker, in ms (median of 9, generated answers from a local server,
+  `ubuntu-latest`, run 52287903337):
+
+  | Shape | Chromium, 1 MB | 5 MB | 20 MB | 20 MB, CPU slowed 4 times | Firefox, 20 MB | WebKit, 20 MB |
+  |---|---|---|---|---|---|---|
+  | Frame, mixed columns | 3.1 / 3.0 | 9.9 / 12 | 46 / 58 | 199 / 157 | 107 / 79 | 273 / 176 |
+  | Frame, only numbers | 2.4 / 2.4 | 9.5 / 9.4 | 50 / 39 | 178 / 167 | 107 / 40 | 191 / 152 |
+  | Documents | 3.7 / 4.4 | 16 / 21 | 65 / 122 | 345 / 384 | 82 / 120 | 266 / 165 |
+  | Graph | 4.1 / 4.8 | 17 / 24 | 78 / 151 | 338 / 475 | 99 / 126 | 326 / 184 |
+  | Trace | 2.6 / 2.8 | 11 / 14 | 41 / 74 | 175 / 265 | 85 / 97 | 221 / 169 |
+
+  A worker gains in WebKit, and for frames in Firefox and on a slow processor; in Chromium it holds
+  the page longer for documents, graphs and traces. At 20 MB the answer is there 1.05 to 3.5 times
+  as late. The estimate above (50 to 150 ms for a few MB) was too high. In the app (Chromium, median
+  of 5, run 52290067886) parsing 20 MB took 51 of 105 ms of long tasks for a table, 53 of 100 for
+  traces and 31 of 358 for a time series of 230,000 points, where drawing is the larger part. The
+  documents and graph panels were not measured in the app.
 
 ## Checked without findings
 
@@ -400,4 +437,4 @@ Separate pull requests, in this order (sizes are lines of change including tests
 7. `fix/zabbix-latest-and-trends` (PERF-Z1). M, about 250.
 8. `fix/backend-deadlines` (PERF-H2). S, about 100.
 9. `fix/connection-refresh-http` (PERF-C2, PERF-H3). S, about 150.
-10. `ux/parse-large-answers-in-worker` (PERF-U4 second half). M, about 250.
+10. `ux/parse-large-answers-in-worker` (PERF-U4 second half): measured, not built (see PERF-U4).
