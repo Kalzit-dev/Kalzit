@@ -816,7 +816,7 @@ export function AnalysisList({
             <th scope="col" {...STACK_ROLES.columnheader}>
               {t("analyses.column.owner")}
             </th>
-            <th scope="col" {...STACK_ROLES.columnheader} className="analysis-table__uses">
+            <th scope="col" {...STACK_ROLES.columnheader}>
               {t("analyses.column.uses")}
             </th>
             <th
@@ -839,7 +839,7 @@ export function AnalysisList({
             return (
               <tr key={item.id} {...STACK_ROLES.row} {...rowMenu.row(item.id)}>
                 <td {...STACK_ROLES.cell}>
-                  <div className="analysis-row__title">
+                  <div className="analysis-row__title analysis-table__name">
                     {item.mayQuery ? (
                       <Link
                         to="/explore"
@@ -931,11 +931,7 @@ export function AnalysisList({
                     </span>
                   )}
                 </td>
-                <td
-                  {...STACK_ROLES.cell}
-                  className="analysis-table__uses"
-                  data-label={t("analyses.column.uses")}
-                >
+                <td {...STACK_ROLES.cell} data-label={t("analyses.column.uses")}>
                   {item.uses === 0 ? (
                     <span className="data-table__muted analysis-row__nowrap">
                       {t("analyses.list.unused")}
@@ -952,11 +948,7 @@ export function AnalysisList({
                     </button>
                   )}
                 </td>
-                <td
-                  {...STACK_ROLES.cell}
-                  className="analysis-table__updated"
-                  data-label={t("analyses.column.updated")}
-                >
+                <td {...STACK_ROLES.cell} data-label={t("analyses.column.updated")}>
                   <span className="analysis-row__title">
                     <span>
                       {relativeTime(relative, item.updatedAt, now, t("analyses.justNow"))}
@@ -972,29 +964,31 @@ export function AnalysisList({
                 </td>
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   <span className="analysis-row__actions">
-                    {item.mayQuery ? (
-                      <Link
-                        to="/explore"
-                        search={{ analysis: item.id }}
-                        className="button button--secondary button--small"
-                        aria-label={t("analyses.row.openNamed", { title: item.title })}
-                      >
-                        {t("analyses.row.openShort")}
-                      </Link>
-                    ) : (
-                      // Without the query right: the analysis to look at and run, not to edit.
-                      <Link
-                        to="/explore/saved/$analysisId"
-                        params={{ analysisId: item.id }}
-                        className="button button--secondary button--small"
-                        aria-label={t("analyses.row.openShortNamed", { title: item.title })}
-                        title={t("analyses.row.openReadOnly", {
-                          source: datasource?.name ?? t("analyses.list.sourceHidden"),
-                        })}
-                      >
-                        {t("analyses.row.openShort")}
-                      </Link>
-                    )}
+                    <span className="analysis-table__open">
+                      {item.mayQuery ? (
+                        <Link
+                          to="/explore"
+                          search={{ analysis: item.id }}
+                          className="button button--secondary button--small"
+                          aria-label={t("analyses.row.openNamed", { title: item.title })}
+                        >
+                          {t("analyses.row.openShort")}
+                        </Link>
+                      ) : (
+                        // Without the query right: the analysis to look at and run, not to edit.
+                        <Link
+                          to="/explore/saved/$analysisId"
+                          params={{ analysisId: item.id }}
+                          className="button button--secondary button--small"
+                          aria-label={t("analyses.row.openShortNamed", { title: item.title })}
+                          title={t("analyses.row.openReadOnly", {
+                            source: datasource?.name ?? t("analyses.list.sourceHidden"),
+                          })}
+                        >
+                          {t("analyses.row.openShort")}
+                        </Link>
+                      )}
+                    </span>
                     <ToolbarMenu
                       label={t("analyses.row.actions", { title: item.title })}
                       icon="more"

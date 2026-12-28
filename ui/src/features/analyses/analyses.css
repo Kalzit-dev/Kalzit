@@ -262,7 +262,7 @@
   /*
    * No column is narrower than its words: the headings and the kind are single words, a name or a
    * source has room for the long words people use. With less room for the list the cells stand
-   * closer, then the uses give way; the list on a phone and the analysis itself say them.
+   * closer, and "Open" and the owner's initials give way: the name opens the analysis as well.
    */
   .data-table.analysis-table th {
     hyphens: manual;
@@ -273,14 +273,12 @@
   }
 
   @media (width >= 48rem) {
-    .analysis-table td > .analysis-row__title,
-    .analysis-table .analysis-row__source > .analysis-row__title {
-      min-width: var(--size-label);
+    .analysis-table .analysis-table__name {
+      min-width: calc(var(--size-label) - var(--space-4));
     }
 
-    .analysis-table .analysis-table__kind > .analysis-row__title,
-    .analysis-table .analysis-table__updated > .analysis-row__title {
-      min-width: 0;
+    .analysis-table .analysis-row__source > .analysis-row__title {
+      min-width: var(--size-label);
     }
 
     @container analyses-layout (max-width: 48rem) {
@@ -288,8 +286,15 @@
       .data-table.analysis-table td {
         padding-inline: var(--space-2);
       }
+    }
 
-      .analysis-table .analysis-table__uses {
+    @container analyses-layout (max-width: 44rem) {
+      .analysis-table .analysis-row__owner {
+        white-space: normal;
+      }
+
+      .analysis-table .analysis-row__avatar,
+      .analysis-table__open {
         display: none;
       }
     }
