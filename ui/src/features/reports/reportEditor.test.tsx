@@ -67,7 +67,7 @@ describe("what the save bar counts as a change", () => {
 });
 
 describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () => {
-  it("holds the room of the recipients' note until the dashboard's name is known", async () => {
+  it("holds the room of what names the dashboard until the dashboard's name is known", async () => {
     let names = { answer: (_status?: number) => {} };
     open("/reports/new?dashboard=d1", "editor", (s) => {
       addSales(s);
@@ -75,8 +75,13 @@ describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () 
     });
     const note = await screen.findByText(/Everyone must be able to read/);
     expect(note.getAttribute("aria-hidden")).toBe("true");
+    // Nor does the summary say that no dashboard is chosen.
+    const summary = () => document.querySelector(".report-editor__sentence");
+    expect(summary()?.getAttribute("aria-hidden")).toBe("true");
     names.answer();
     expect(await screen.findByText(/read “Verkauf Überblick”/)).toBeTruthy();
+    expect(summary()?.getAttribute("aria-hidden")).toBeNull();
+    expect(summary()?.textContent).toMatch(/Verkauf Überblick/);
   });
 
   it("builds a new report as one form, says it as a sentence and creates it from the bar", async () => {

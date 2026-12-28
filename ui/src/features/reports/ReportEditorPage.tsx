@@ -64,8 +64,8 @@ import "../alerting/alerting.css";
 import "./reports.css";
 import "./reportEditor.css";
 
-/** The length of a dashboard's name the form holds room for until it is known, in letters. */
-const NAME_ROOM = 24;
+/** In place of a dashboard's name until it is known, never shown: a name of some length. */
+const NAME_ROOM = "n".repeat(24);
 
 /** "Neuer Bericht": empty, from a dashboard as it is shown now, or a copy of another report. */
 export function NewReportPage() {
@@ -233,6 +233,11 @@ function ReportEditor({
     dashboards.data?.find((item) => item.id === draft.dashboardId)?.title ??
     stored?.dashboardTitle ??
     "";
+  // The chosen dashboard's name is on its way: the sentences that name it hold their room.
+  const naming =
+    draft.dashboardId !== "" &&
+    dashboardTitle === "" &&
+    [dashboards, dashboard].some(awaitsFirstAnswer);
   // What the tabs keep: the changes while there are some, nothing once they are saved or undone.
   useEffect(() => {
     if (!readOnly) {
@@ -623,10 +628,9 @@ function ReportEditor({
       <p className="alert-hint">
         {dashboardTitle !== "" ? (
           `${t("reports.recipients.hint", { dashboard: dashboardTitle })} `
-        ) : draft.dashboardId !== "" && [dashboards, dashboard].some(awaitsFirstAnswer) ? (
-          // The room of the sentence until the dashboard's name is known, so the form below stays.
-          <span className="report-recipients__room" aria-hidden="true">
-            {t("reports.recipients.hint", { dashboard: "n".repeat(NAME_ROOM) })}{" "}
+        ) : naming ? (
+          <span className="report-editor__room" aria-hidden="true">
+            {t("reports.recipients.hint", { dashboard: NAME_ROOM })}{" "}
           </span>
         ) : null}
         {status?.allowExternalRecipients === true
@@ -682,7 +686,7 @@ function ReportEditor({
   const sentence = reportSentenceValues(t, language, dateLocale, {
     schedule,
     timeZone: draft.timeZone,
-    dashboard: dashboardTitle,
+    dashboard: naming ? NAME_ROOM : dashboardTitle,
     panels: draft.allPanels ? null : draft.panelIds.length,
     format: draft.format,
     recipients: draft.recipients.length,
@@ -771,7 +775,12 @@ function ReportEditor({
         <aside className="report-editor__side" aria-label={t("reports.editor.arrives")}>
           <Card title={t("reports.editor.arrives")} titleAs="h2" padded>
             <div className="report-editor__summary">
-              <p className="report-editor__sentence">
+              <p
+                className={
+                  naming ? "report-editor__sentence report-editor__room" : "report-editor__sentence"
+                }
+                aria-hidden={naming || undefined}
+              >
                 {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
               </p>
               {upcoming.length === 0 ? null : (
