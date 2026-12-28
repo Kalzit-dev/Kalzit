@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { expect, signInOwner, test } from "./support/test";
 
@@ -104,4 +105,38 @@ test("kiosk mode in a narrow window: F6 and Ctrl+B leave the hidden navigation s
     await expect(page.locator(".shell__scrim"), key).toBeHidden();
     expect(await tab(page), key).not.toBe("app");
   }
+});
+
+test("kiosk mode in a narrow window: F6 reaches the Undo of a notification", async ({
+  pageAs,
+  world,
+}) => {
+  const owner = await Api.owner();
+  const member = await owner.createMember(unique("Kira Kiosk"), "viewer");
+  await owner.dispose();
+  const page = await pageAs(member.email, member.password);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto("/account/profile");
+  const name = page.getByLabel(t("admin.account.name"));
+  await name.fill(`${member.name} B.`);
+  await name.press("Enter");
+  const undo = page
+    .getByRole("status", { name: t("shell.toast.region") })
+    .getByRole("button", { name: t("common.undo") });
+  await expect(undo).toBeVisible();
+  // Into the mode inside the app, so the notification stays.
+  await page.evaluate(
+    (path) => history.pushState({}, "", path),
+    `/dashboards/${world.dashboardId}?kiosk=kiosk`,
+  );
+  await expect(page.locator(".dashboard--kiosk")).toBeVisible();
+  const main = page.getByRole("main");
+  await main.focus();
+  await page.keyboard.press("F6");
+  await expect(undo).toBeFocused();
+  await expect(main).not.toHaveAttribute("inert");
+  await page.keyboard.press("F6");
+  await expect(main).toBeFocused();
+  await expect(main).not.toHaveAttribute("inert");
+  await expect(page.locator(".shell__sidebar")).toHaveAttribute("inert");
 });

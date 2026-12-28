@@ -298,7 +298,7 @@ export function AppShell() {
       }
       return;
     }
-    if (event.key !== "F6" || inKiosk() || blockingLayers()) {
+    if (event.key !== "F6" || blockingLayers()) {
       return;
     }
     const nav = navRef.current;
@@ -315,21 +315,25 @@ export function AppShell() {
     const toasts = [
       ...document.querySelectorAll<HTMLElement>(".toaster .toast:not([data-leaving])"),
     ].sort((a, b) => Number(b.hasAttribute("data-undo")) - Number(a.hasAttribute("data-undo")));
+    // Kiosk and TV mode cover the navigation: content and notifications only.
+    const covered = inKiosk();
     // In focus mode the navigation is out of the window: it peeks in to take the focus.
-    if (hidden && peek.state !== "open") {
+    if (!covered && hidden && peek.state !== "open") {
       flushSync(() => peek.open(0));
     }
-    const stops: HTMLElement[] = [nav, main, ...toasts];
+    const stops: HTMLElement[] = covered ? [main, ...toasts] : [nav, main, ...toasts];
     const active = document.activeElement;
     const at = stops.findIndex((stop) => stop.contains(active));
     // On a narrow screen the navigation is in the closed drawer: F6 opens it.
     const toNav = () => (wide ? focusNav(nav) : drawer.show());
-    if (at === -1) {
+    if (at === -1 && !covered) {
       toNav();
       return;
     }
     const step = event.shiftKey ? -1 : 1;
-    const next = stops[(at + step + stops.length) % stops.length];
+    // Under a cover, from nowhere: the notification first, for its Undo in time.
+    const next =
+      at === -1 ? (toasts[0] ?? main) : stops[(at + step + stops.length) % stops.length];
     if (next === nav) {
       toNav();
     } else if (next === main) {
@@ -574,8 +578,8 @@ export function AppShell() {
 
 /**
  * Kiosk and TV mode cover the app for a screen nobody sits at: only Escape (to leave) and the
- * help overlay work there; search and the command palette stay shut, and so does the navigation
- * under it.
+ * help overlay work there, and F6 between the dashboard and a notification; search and the
+ * command palette stay shut, and so does the navigation under it.
  */
 function inKiosk(): boolean {
   return document.querySelector(".dashboard--kiosk") !== null;

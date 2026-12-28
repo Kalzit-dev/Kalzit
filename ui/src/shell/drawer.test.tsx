@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { dismissToast, showToast } from "../lib/toasts";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { stubMatchMedia } from "../test/matchMedia";
 import { renderApp } from "../test/renderApp";
@@ -123,6 +124,20 @@ describe("navigation drawer on a narrow screen", () => {
     await user.keyboard("{Control>}b{/Control}{F6}");
     expect(drawer.hasAttribute("inert")).toBe(true);
     expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
+    // F6 still goes to a notification's Undo and back, never to the navigation.
+    act(() => {
+      showToast({ message: "Removed it.", undo: () => {} });
+    });
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    for (const stop of [undo, screen.getByRole("main"), undo]) {
+      await user.keyboard("{F6}");
+      expect(document.activeElement).toBe(stop);
+    }
+    act(() => dismissToast());
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard("{F6}");
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+    expect(drawer.hasAttribute("inert")).toBe(true);
     // Out of the mode both keys work again.
     kiosk.remove();
     await user.keyboard("{F6}");
