@@ -120,8 +120,7 @@
     align-items: center;
   }
 
-  /* Only beside its menu; alone the button keeps its four corners. */
-  .explore-save .explore-save__main {
+  .explore-save__main {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }

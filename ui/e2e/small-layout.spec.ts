@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { OWNER } from "./support/api";
 import { fixGuardClock } from "./support/guard-clock";
+import { t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signIn, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
@@ -49,7 +50,7 @@ test("a trail that wraps starts no line with its separator", async ({ page }) =>
 
 test("Save in Explore has four round corners while it has no menu", async ({ page }) => {
   await open(page, "explore result", 360);
-  const save = page.locator(".explore-save__main");
+  const save = page.getByRole("button", { name: t("analyses.explore.save"), exact: true });
   await expect(save).toBeVisible();
   await expect(page.locator(".explore-save__more")).toHaveCount(0);
   const corners = await save.evaluate((button) => {
