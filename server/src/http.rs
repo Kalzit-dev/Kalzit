@@ -704,7 +704,8 @@ impl Unpacker {
     }
 }
 
-/// Reads a body up to `max` bytes, counted unpacked; a larger body is an error instead of a truncated document.
+/// Reads a body up to `max` bytes, counted unpacked; a larger body is an error instead of a
+/// truncated document.
 pub async fn read_limited(response: reqwest::Response, max: usize) -> Result<Vec<u8>, HttpError> {
     read_counted(response, max, |_| true).await
 }
