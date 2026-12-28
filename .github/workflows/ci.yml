@@ -15,11 +15,12 @@ name: CI
 #   .github/scripts/changes.sh). A job without work is skipped through its job-level `if`, so it
 #   boots no runner; GitHub counts a skipped job as passed, also for a required check. A change
 #   under .github/, to a path no area knows, or a failed `changes` job runs everything.
-# - Draft pull requests also hold back the heavy jobs (e2e, the three data source jobs, msi,
+# - Draft pull requests also hold back the heavy jobs (e2e, visual, the three data source jobs, msi,
 #   docker, packages) until they are marked ready for review, which starts a new run.
 # - A matrix job skipped as a whole reports one check without its matrix value, so the required
 #   checks `server (<os>)`, `ui (<os>)` and `e2e (<os>)` come from small jobs at the end of this
-#   file that follow the matrix jobs `server tests`, `ui checks` and `e2e tests`. On a pull
+#   file that follow the matrix jobs `server tests`, `ui checks` and `e2e tests` (`e2e (<os>)`
+#   also the job `visual comparison`). On a pull
 #   request they boot a runner only to fail when the jobs they follow failed, and are skipped
 #   otherwise; in the queue, on main and in a manual run they always run and pass only when the
 #   jobs they follow passed, so a skipped leg there can never read as green.
@@ -119,17 +120,16 @@ jobs:
       - name: Free disk space
         if: runner.os == 'Linux'
         run: bash .github/scripts/free-disk.sh
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
-          components: rustfmt, clippy
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         id: prepared
         with:
-          # One debug build cache per system for every job that builds the server's tests: this
-          # job saves it, the PostgreSQL, LDAP, update rights, data source and ACME jobs read it.
+          # One debug build cache per system for every job that builds the server's tests: the
+          # PostgreSQL, LDAP, update rights, data source and ACME jobs read it too. Saved only on
+          # main, here and by rust-caches.yml: another branch cannot read what a gate saved, and
+          # those copies pushed main's caches over GitHub's limit.
           shared-key: server
-          save-if: ${{ github.event_name != 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The steps below run after a failed one too, and the tests go on after a failing test
       # binary, so one run shows every failure; the job fails when any of them did.
       - run: cargo fmt --all --check
@@ -175,13 +175,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: plugins
-          save-if: ${{ github.event_name != 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release --locked -p kalzit-csv-http -p kalzit-plugin-tool -p kalzit-release
       # The release's steps: packages built unsigned, their manifests signed by kalzit-sign (here
       # with a throwaway key in place of the release environment's), the signatures attached and
@@ -252,9 +250,7 @@ jobs:
           persist-credentials: false
       - name: Free disk space
         run: bash .github/scripts/free-disk.sh
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -288,9 +284,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -322,9 +316,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -392,9 +384,7 @@ jobs:
           persist-credentials: false
       - name: Free disk space
         run: bash .github/scripts/free-disk.sh
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -579,9 +569,7 @@ jobs:
           persist-credentials: false
       - name: Free disk space
         run: bash .github/scripts/free-disk.sh
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -640,9 +628,7 @@ jobs:
           persist-credentials: false
       - name: Free disk space
         run: bash .github/scripts/free-disk.sh
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -870,6 +856,8 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: tools/devgen/package-lock.json
+      # The scaffold tests format what they write with rustfmt.
+      - uses: ./.github/actions/rust
       - run: npm ci
       - run: npm run check
       - run: npm run typecheck
@@ -898,9 +886,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     # The limits here and at the steps end a run that hangs; they do not measure speed, so they
     # leave room for a slow runner. The build takes up to 25 minutes when the cache is cold; after
-    # it come the tests (up to 90 minutes on Linux, 100 on Windows), the performance budgets (10)
-    # and on Linux the visual comparison (75). The steps that download have their own, shorter
-    # limits. The fast gate keeps its 120.
+    # it come the tests (up to 90 minutes on Linux, 100 on Windows) and the performance budgets
+    # (10). The steps that download have their own, shorter limits. The fast gate keeps its 120.
     timeout-minutes: ${{ inputs.suite == 'gate' && 120 || 200 }}
     env:
       KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit${{ matrix.os == 'windows-latest' && '.exe' || '' }}
@@ -944,7 +931,7 @@ jobs:
       - name: Save MongoDB, OpenSearch and Neo4j for Windows
         if: >-
           runner.os == 'Windows' && steps.services.outputs.cache-hit != 'true'
-          && github.event_name != 'merge_group'
+          && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/kalzit-e2e-services
@@ -959,14 +946,13 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # One e2e-profile cache per system: this job saves it, `msi` and `packages` (x64) read it.
+          # One e2e-profile cache per system, which `msi` and `packages` (x64) read too. Saved
+          # only on main, here and by rust-caches.yml.
           shared-key: e2e-profile
-          save-if: ${{ github.event_name != 'merge_group' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
         working-directory: ui
       # Strict (CI is set): the license lists of the bundle need cargo, which is installed above.
@@ -982,7 +968,7 @@ jobs:
         working-directory: ui
         shell: bash
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      # A merge queue run restores the browsers but does not save, since its cache would be its own.
+      # Only a run on main saves the browsers, since no other branch could read them.
       - name: Restore Playwright browsers
         id: browsers
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1003,7 +989,7 @@ jobs:
       - name: Save Playwright browsers
         if: >-
           steps.browsers.outputs.cache-hit != 'true'
-          && github.event_name != 'merge_group'
+          && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .playwright-browsers
@@ -1013,7 +999,7 @@ jobs:
       # without failing. They are kept between runs per runner image, so apt downloads only what
       # changed; .github/scripts/browser-deps.sh retries with a limit per attempt and moves to
       # the main Ubuntu archive. Its test runs first, so a broken retry shows before it is needed.
-      # A merge queue run restores them but does not save, since its cache would be its own.
+      # Only a run on main saves them, since no other branch could read them.
       - name: Test the browser package install script
         if: runner.os == 'Linux'
         run: .github/scripts/browser-deps.test.sh
@@ -1039,7 +1025,7 @@ jobs:
       - name: Save browser system packages
         if: >-
           runner.os == 'Linux' && steps.debs.outputs.cache-hit != 'true'
-          && github.event_name != 'merge_group'
+          && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/kalzit-browser-debs
@@ -1104,51 +1090,6 @@ jobs:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e-budget
           # Beside the results of the browser tests, so both are in the artifact below.
           KALZIT_E2E_OUTPUT: ${{ github.workspace }}/ui/e2e/.output/budget
-      # The visual comparison (ui/e2e/visual.config.ts): every screen in light and dark at four
-      # widths (30 of them also at twice the device scale), against approved baselines.
-      # Linux only: the baselines are Linux pictures (fonts differ per system). It runs even when
-      # the e2e tests failed, so its pictures are there to look at; it starts its own server.
-      # The baselines live in Kalzit-dev/kalzit-visual, at the commit ui/e2e/visual/baselines.lock
-      # names; `npm run visual` fetches it unless the cache has it.
-      - name: Visual baselines commit
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
-        id: visual
-        run: echo "commit=$(sed -n 's/^commit=//p' ui/e2e/visual/baselines.lock)" >> "$GITHUB_OUTPUT"
-      - name: Restore the visual baselines
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
-        id: baselines
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ui/e2e/.visual-baselines
-          key: visual-baselines-${{ steps.visual.outputs.commit }}
-      - name: Visual comparison
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
-        id: compare
-        run: npm run visual
-        # 850 screens take 33 to 35 minutes on a usual runner; a slow one needed 40 for all of them
-        # to pass (run 50780757247). 75 minutes leave room for that in the full suite (job limit 200);
-        # the fast gate, which runs it too, keeps 55 within its job limit of 120.
-        timeout-minutes: ${{ inputs.suite == 'gate' && 55 || 75 }}
-        working-directory: ui
-        env:
-          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual
-      - name: Save the visual baselines
-        if: >-
-          !cancelled() && runner.os == 'Linux' && steps.baselines.outputs.cache-hit != 'true'
-          && steps.compare.outcome != 'skipped' && github.event_name != 'merge_group'
-          && hashFiles('ui/e2e/.visual-baselines/**') != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ui/e2e/.visual-baselines
-          key: ${{ steps.baselines.outputs.cache-primary-key }}
-      # Expected, actual and diff pictures of each screen that differs, with summary.md.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ failure() && runner.os == 'Linux' }}
-        with:
-          name: visual-diffs
-          path: ui/e2e/.output/visual-diffs
-          if-no-files-found: ignore
-          retention-days: 14
       - name: TCP connections during the run
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
@@ -1180,6 +1121,135 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  # The visual comparison (ui/e2e/visual.config.ts): every screen in light and dark at four widths
+  # (30 of them also at twice the device scale), against approved baselines. Linux only: the
+  # baselines are Linux pictures (fonts differ per system). It starts its own server, without the
+  # services of the e2e job. Its screens are split over the jobs of this matrix by Playwright, so
+  # a new width or screen joins by itself; each job seeds a server of its own first. A job of its
+  # own beside `e2e tests`, whose required checks follow it too: after the browser tests it made
+  # that job the end of every gate.
+  visual:
+    name: visual comparison (${{ matrix.shard }})
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true'))) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # One entry per part, numbered from 1; the count below comes from this list.
+        shard: [1, 2]
+    runs-on: ubuntu-latest
+    # The comparison (50), and before it up to 30 minutes of setup and build when the cache is cold
+    # and the runner slow. The steps that download have their own, shorter limits.
+    timeout-minutes: 90
+    env:
+      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: e2e-profile
+          save-if: false
+      - run: npm ci
+        working-directory: ui
+      # The same build as in `e2e tests`, with the kit gallery, which has pictures too.
+      - run: npm run build
+        working-directory: ui
+        env:
+          KALZIT_KIT_GALLERY: "1"
+      - run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin
+      - name: Playwright version
+        id: playwright
+        working-directory: ui
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # The browser and its system packages as in `e2e tests`, which saves both caches.
+      - name: Restore Playwright browsers
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .playwright-browsers
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        working-directory: ui
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install chromium && exit 0
+            echo "::warning::installing the browser failed (attempt $attempt of 3)"
+          done
+          exit 1
+      - name: Runner image
+        id: image
+        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Restore browser system packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kalzit-browser-debs
+          key: browser-debs-${{ steps.image.outputs.name }}-playwright-${{ steps.playwright.outputs.version }}
+          restore-keys: browser-debs-
+      - name: Install browser system packages
+        timeout-minutes: 12
+        working-directory: ui
+        run: |
+          DEPS_CACHE="$HOME/.cache/kalzit-browser-debs" ../.github/scripts/browser-deps.sh \
+            node node_modules/@playwright/test/cli.js install-deps chromium
+      # The baselines live in Kalzit-dev/kalzit-visual, at the commit ui/e2e/visual/baselines.lock
+      # names; `npm run visual` fetches it unless the cache has it.
+      - name: Visual baselines commit
+        id: visual
+        run: echo "commit=$(sed -n 's/^commit=//p' ui/e2e/visual/baselines.lock)" >> "$GITHUB_OUTPUT"
+      - name: Restore the visual baselines
+        id: baselines
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui/e2e/.visual-baselines
+          key: visual-baselines-${{ steps.visual.outputs.commit }}
+      - name: Visual comparison
+        id: compare
+        run: npm run visual -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        # The limit ends a run that hangs; it does not measure speed. The longer half, with the kit
+        # gallery, took 24 minutes on a runner about a third slower than usual (run 52163532536);
+        # twice that fits.
+        timeout-minutes: 50
+        working-directory: ui
+        env:
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual
+      - name: Save the visual baselines
+        if: >-
+          !cancelled() && github.ref == 'refs/heads/main' && matrix.shard == 1
+          && steps.baselines.outputs.cache-hit != 'true' && steps.compare.outcome != 'skipped'
+          && hashFiles('ui/e2e/.visual-baselines/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui/e2e/.visual-baselines
+          key: ${{ steps.baselines.outputs.cache-primary-key }}
+      # Expected, actual and diff pictures of each screen that differs, with summary.md.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: visual-diffs-${{ matrix.shard }}
+          path: ui/e2e/.output/visual-diffs
+          if-no-files-found: ignore
+          retention-days: 14
+      # The report, the traces and the server's log.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !success() }}
+        with:
+          name: visual-output-${{ matrix.shard }}
+          path: ui/e2e/.output
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 14
+
   # The Windows installer (packaging/windows): the MSI package built as the release builds it
   # (with the faster e2e profile), then installed on the runner, which is thrown away afterwards:
   # service running as NT SERVICE\Kalzit, HTTP health, data folder access, firewall rule,
@@ -1195,9 +1265,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The Windows leg of `e2e` saves it.
@@ -1288,7 +1356,7 @@ jobs:
             CARGO_PROFILE=e2e
             KALZIT_BUILD_COMMIT=${{ steps.commit.outputs.short }}
           cache-from: type=gha,scope=kalzit-image-amd64
-          cache-to: ${{ github.event_name != 'merge_group' && 'type=gha,scope=kalzit-image-amd64,mode=max' || '' }}
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=kalzit-image-amd64,mode=max' || '' }}
       - run: .github/scripts/docker-smoke.sh kalzit:ci
 
   # The deb and rpm (deploy/linux): built with nfpm from a Linux binary (the faster e2e profile),
@@ -1323,9 +1391,7 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # x64 reads the cache the Linux leg of `e2e` saves; arm64 has no other job on its
@@ -1418,9 +1484,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pebble-bin"
           go build -o "$RUNNER_TEMP/pebble-bin/" ./cmd/pebble ./cmd/pebble-challtestsrv
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The `server` job's cache; only that job saves it.
@@ -1474,6 +1538,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: ./.github/actions/rust
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-audit
@@ -1586,28 +1651,30 @@ jobs:
 
   e2e-ubuntu:
     name: e2e (ubuntu-latest)
-    needs: e2e
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.e2e.result == 'failure' || needs.e2e.result == 'cancelled') }}
+    needs: [e2e, visual]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.e2e.result == 'failure' || needs.e2e.result == 'cancelled' || needs.visual.result == 'failure' || needs.visual.result == 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Result of the end-to-end tests
         env:
           RESULT: ${{ needs.e2e.result }}
+          VISUAL: ${{ needs.visual.result }}
         run: |
-          echo "Required check summary: e2e tests on Linux and Windows ended with $RESULT."
-          test "$RESULT" = success
+          echo "Required check summary: e2e tests on Linux and Windows ended with $RESULT, the visual comparison with $VISUAL."
+          test "$RESULT" = success && test "$VISUAL" = success
 
   e2e-windows:
     name: e2e (windows-latest)
-    needs: e2e
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.e2e.result == 'failure' || needs.e2e.result == 'cancelled') }}
+    needs: [e2e, visual]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.e2e.result == 'failure' || needs.e2e.result == 'cancelled' || needs.visual.result == 'failure' || needs.visual.result == 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Result of the end-to-end tests
         env:
           RESULT: ${{ needs.e2e.result }}
+          VISUAL: ${{ needs.visual.result }}
         run: |
-          echo "Required check summary: e2e tests on Linux and Windows ended with $RESULT."
-          test "$RESULT" = success
+          echo "Required check summary: e2e tests on Linux and Windows ended with $RESULT, the visual comparison with $VISUAL."
+          test "$RESULT" = success && test "$VISUAL" = success

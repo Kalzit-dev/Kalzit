@@ -71,14 +71,14 @@ async fn couchbase_reads_documents_and_refuses_writes() {
 
     // The administrator may write: refused unless allowed.
     let strict =
-        t.create("Couchbase admin", "couchbase", admin.settings(&admin.user, json!({})), secrets.clone()).await;
+        t.create_named("Couchbase admin", "couchbase", admin.settings(&admin.user, json!({})), secrets.clone()).await;
     let h = t.health(&strict).await;
     assert_eq!(h["ok"], false, "{h}");
     assert_eq!(h["reason"], "couchbase.user_can_write", "{h}");
     assert!(!h.to_string().contains(&admin.password));
 
     let id = t
-        .create(
+        .create_named(
             "Couchbase erlaubt",
             "couchbase",
             admin.settings(&admin.user, json!({ "allowWriteCapableUser": true })),
@@ -128,7 +128,12 @@ async fn couchbase_reads_documents_and_refuses_writes() {
     if let Some(reader) = std::env::var("KALZIT_TEST_COUCHBASE_READER").ok().filter(|r| !r.is_empty()) {
         let (user, password) = reader.split_once(':').unwrap();
         let rid = t
-            .create("Couchbase Leser", "couchbase", admin.settings(user, json!({})), json!({ "password": password }))
+            .create_named(
+                "Couchbase Leser",
+                "couchbase",
+                admin.settings(user, json!({})),
+                json!({ "password": password }),
+            )
             .await;
         let h = t.health(&rid).await;
         assert_eq!(h["ok"], true, "{h}");
