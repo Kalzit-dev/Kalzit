@@ -76,7 +76,7 @@ import {
   usePanelAlerts,
 } from "../alerting/PanelAlerts";
 import { formatNumber } from "../alerting/ruleModel";
-import { reasonText } from "../datasources/reasons";
+import { noticeText, reasonText } from "../datasources/reasons";
 import { clampSize } from "./gridEngine";
 import { dragCells, freeResizeSize, readSnap, swallowAltRelease } from "./gridSnap";
 import { linkHref } from "./links";
@@ -106,6 +106,7 @@ import {
   otherShapes,
   type TargetOutcome,
   tracesOf,
+  valueNoticesOf,
 } from "./results";
 import { Dialog } from "./ui/Dialog";
 import { errorBodyMessage, errorMessage } from "./ui/errors";
@@ -1904,6 +1905,11 @@ export function PanelBody({
       {isTruncated(outcomes) ? (
         <p className="panel-note">{t("dashboards.panel.truncated")}</p>
       ) : null}
+      {valueNoticesOf(outcomes).map((notice) => (
+        <p key={notice.code} className="panel-note panel-note--line" title={noticeText(t, notice)}>
+          {noticeText(t, notice)}
+        </p>
+      ))}
       {more === undefined || !drawable || !takesDocuments ? null : (
         <MoreButtons documents={documents} more={more} />
       )}

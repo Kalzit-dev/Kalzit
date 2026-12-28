@@ -11,7 +11,7 @@ import {
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErrorPage } from "../pages/StatusPages";
+import { ErrorPage, LEAVING_MS } from "../pages/StatusPages";
 import { expectConsoleOutput } from "../test/console";
 import { installFakeServer } from "../test/fakeServer";
 import {
@@ -21,17 +21,21 @@ import {
   RELOAD_MARK,
   RELOAD_WINDOW_MS,
   reloadForNewBuild,
+  watchLeaving,
 } from "./staleBuild";
 
 const CHROMIUM =
   "Failed to fetch dynamically imported module: https://kalzit.test/assets/A-1a2b.js";
 
-function memoryStorage(): Pick<Storage, "getItem" | "setItem"> & { values: Map<string, string> } {
+function memoryStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> & {
+  values: Map<string, string>;
+} {
   const values = new Map<string, string>();
   return {
     values,
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
   };
 }
 
@@ -83,6 +87,7 @@ describe("a file of an older build", () => {
         throw new Error("denied");
       },
       setItem: () => undefined,
+      removeItem: () => undefined,
     };
     expect(reloadForNewBuild(new TypeError(CHROMIUM), { storage: throwing, reload })).toBe(false);
     expect(reload).not.toHaveBeenCalled();
@@ -108,6 +113,68 @@ describe("a file of an older build", () => {
     expect(reload).toHaveBeenCalledTimes(1);
     // Held back by the guard: the import fails and the error page takes over.
     expect(fire()).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a page being left for another address", () => {
+  const MARK = `tanstack_router_reload:${CHROMIUM}`;
+  const target = new EventTarget();
+  const reload = vi.fn();
+  const storage = memoryStorage();
+  let stay = () => {};
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    storage.values.clear();
+    reload.mockReset();
+    stay = watchLeaving(target as unknown as Window);
+  });
+
+  afterEach(() => {
+    stay();
+    sessionStorage.clear();
+  });
+
+  function failingPreload(): boolean {
+    const page = new EventTarget();
+    installStaleBuildReload(() => true, page as unknown as Window, { storage, reload });
+    const event = new Event("vite:preloadError", { cancelable: true });
+    Object.assign(event, { payload: new TypeError(CHROMIUM) });
+    page.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("does not reload for code the browser stopped loading, nor lets the router do it", () => {
+    target.dispatchEvent(new Event("beforeunload"));
+    expect(failingPreload()).toBe(false);
+    expect(reloadForNewBuild(new TypeError(CHROMIUM), { storage, reload })).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    // The router's lazy pages reload only while this mark is missing.
+    expect(sessionStorage.getItem(MARK)).toBe("1");
+  });
+
+  it("leaves no mark for the next page", () => {
+    target.dispatchEvent(new Event("beforeunload"));
+    failingPreload();
+    target.dispatchEvent(new Event("pagehide"));
+    expect(sessionStorage.getItem(MARK)).toBeNull();
+  });
+
+  it("keeps a mark the router set itself", () => {
+    sessionStorage.setItem(MARK, "1");
+    target.dispatchEvent(new Event("beforeunload"));
+    failingPreload();
+    target.dispatchEvent(new Event("pagehide"));
+    expect(sessionStorage.getItem(MARK)).toBe("1");
+  });
+
+  it("reloads for a new build again once the person stayed", () => {
+    target.dispatchEvent(new Event("beforeunload"));
+    failingPreload();
+    stay();
+    expect(sessionStorage.getItem(MARK)).toBeNull();
+    expect(failingPreload()).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
@@ -206,6 +273,24 @@ describe("the error page for a page whose code is gone", () => {
     expect(reload).not.toHaveBeenCalled();
     await userEvent.click(button);
     expect(reload).toHaveBeenCalledTimes(1);
+    expectConsoleOutput(/dynamically imported module/, /Error in route match/);
+  });
+
+  it("does not call off the way to another address, and says what failed if that takes long", async () => {
+    const target = new EventTarget();
+    const stay = watchLeaving(target as unknown as Window);
+    target.dispatchEvent(new Event("beforeunload"));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const view = renderFailing(new TypeError(CHROMIUM));
+      await vi.waitFor(() => expect(view.container.textContent).toBe(""));
+      await vi.advanceTimersByTimeAsync(LEAVING_MS + 1_000);
+      expect(await screen.findByRole("button", { name: "Reload" })).toBeTruthy();
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      stay();
+    }
     expectConsoleOutput(/dynamically imported module/, /Error in route match/);
   });
 

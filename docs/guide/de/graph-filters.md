@@ -10,8 +10,8 @@ geladen hat, in deinem Browser; die Datenbank wird nichts gefragt, und es geht a
 **Filter** in den Werkzeugen des Panels, oder **Umschalt+F** mit dem Fokus auf der Zeichnung,
 öffnet die Leiste unter den Werkzeugen. Ohne Filter schlägt sie ein paar Properties des Ergebnisses
 für den Anfang vor. **+ Filter** listet jede Property des Ergebnisses, nach Knoten-Label und
-Kantentyp gruppiert, mit dem, was sie enthält: „Zahl · 19 bis 349“, „Text · 3 Werte“, „Datum ·
-1. März 2026 bis 31. Mai 2026“. Auch das Label und der Grad aller Knoten und der Typ aller Kanten
+Kantentyp gruppiert, mit dem, was sie enthält: „Zahl · 19 bis 349“, „Text · 3 Werte“,
+„Datum · 1. März 2026 bis 31. Mai 2026“. Auch das Label und der Grad aller Knoten und der Typ aller Kanten
 stehen zur Wahl. Die Suche findet eine Property über ihren Namen oder ihr Label.
 
 ## Die Karten

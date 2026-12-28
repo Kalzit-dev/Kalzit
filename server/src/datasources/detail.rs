@@ -110,6 +110,8 @@ mod tests {
         "couchbase",
         "jira",
         "zabbix",
+        // What the values of any source are when they are not its raw, exact ones.
+        "values",
         "mongodb",
         "documents",
         "distribution",

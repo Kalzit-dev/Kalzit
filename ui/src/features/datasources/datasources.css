@@ -1110,7 +1110,7 @@
 
   /*
    * Fixed columns (UIP-2): the table is as wide as its frame, the name column takes what the
-   * others leave; a long name takes two lines, and a longer one or a long path is cut with its
+   * others leave; a long name takes up to three lines, and a longer one or a long path is cut with its
    * whole text in the title. It never scrolls sideways: with less room (the side panel open, a
    * small window) columns give way, see below; on a phone the rows stack, with the panel open as
    * well (phone audit M-5).
@@ -1124,11 +1124,11 @@
   }
 
   .ds-table__col-kind {
-    width: 15%;
+    width: 12%;
   }
 
   .ds-table__col-team {
-    width: 12%;
+    width: 10%;
   }
 
   .ds-table__col-status {
@@ -1136,11 +1136,12 @@
   }
 
   .ds-table__col-used {
-    width: 13%;
+    width: 11%;
   }
 
+  /* A date with its time on one line. */
   .ds-table__col-changed {
-    width: 14%;
+    width: 16%;
   }
 
   /* Its two icon buttons, each its icon and its padding wide (button.css), and the cell's own. */
@@ -1164,9 +1165,12 @@
         display: none;
       }
 
-      .ds-table__col-kind,
+      .ds-table__col-kind {
+        width: 16%;
+      }
+
       .ds-table__col-changed {
-        width: 18%;
+        width: 21%;
       }
 
       .ds-table__col-status {
@@ -1207,13 +1211,13 @@
     min-width: 0;
   }
 
-  /* A name takes a second line before it is cut. */
+  /* A name takes a second and a third line before it is cut. */
   .ds-table__lines {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow-wrap: anywhere;
   }
 

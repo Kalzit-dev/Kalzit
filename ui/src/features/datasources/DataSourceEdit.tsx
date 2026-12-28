@@ -388,7 +388,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
               onClick={() => openWithSource(datasourceId)}
             >
               <Icon name="explore" />
-              {t("datasources.drawer.explore")}
+              {t("datasources.menu.explore")}
             </Link>
           ) : null}
           {more.length === 0 ? null : (
