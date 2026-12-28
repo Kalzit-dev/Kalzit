@@ -348,6 +348,14 @@ type QueryResult =
 - **Limits** per data source within server-wide maxima: timeout (default 30 s), rows/points
   (default 100,000), response size; exceeding them answers `query_timeout` or a truncated result
   with `meta.rowsTruncated`.
+  - Waiting is not running. A query first takes a slot of its person (8) and then one of the
+    server (`DataSources::slots`), each queue first come, first served: since nobody waits for a
+    server slot with more than their own 8, one person's many queries cannot fill that queue. The
+    wait has a limit of its own, the server-wide query time limit, and ends as `busy`
+    (`query.queued`, `query.queued_server`, `query.queued_shared`) without the source having been
+    asked, and the UI does not try again by itself; the query's
+    time starts when it has its slots. A request that goes away gives up both at once. A caller's
+    own deadline over the whole run (an alert evaluation's) still covers waiting and running.
   - Reading stops on the source once the row limit is reached: PostgreSQL reads through a cursor
     (`DECLARE ... NO SCROLL CURSOR`, `FETCH` of at most the limit plus one row per round trip,
     planned for all rows with `cursor_tuple_fraction = 1.0`, each `FETCH` limited by
@@ -386,7 +394,10 @@ type QueryResult =
     (`$CREDENTIALS_DIRECTORY/kalzit-secrets-key`); on Windows a key file protected with DPAPI in
     machine scope; otherwise `secrets.key` in the data folder with mode 0600 and a warning in
     the log. Backups of the database need the key; without it secrets are unrecoverable and must
-    be entered again.
+    be entered again. The server creates a key only while nothing is stored that needs one: every
+    column in `db_copy::ENCRYPTED` and the ACME files count (`Keyring::load_for_server`), except
+    short-lived values nobody has to enter again (`spare`). An ACME file that cannot be read stops
+    a new key, but not a server that has its key.
   - `kalzit secrets rotate` re-encrypts every blob with a new key.
   - Settings fields that decide where secrets are sent (host, port, database, user, TLS checks,
     URL, path) are marked `target` in the kind's settings schema. A change to one requires every
@@ -419,6 +430,23 @@ contract:
   (`run_queries`, `run_queries_with`: live feeds, exports, annotations) never does. The server
   setting `datasources.cache_enabled` and the source's `cacheEnabled` (default per kind,
   `cache::enabled_by_default`) must both be on.
+- **Equal queries in flight run once** (`datasources/flight.rs`). A miss that equals a query still
+  running waits for its answer, with the cache on or off. Equal means the cache key (with the exact
+  range when nothing is kept), the generations below and whose query slots the run takes, so a run
+  is never shared between people or organizations, visitors of a public link join only each other,
+  and a run from before a change of rights or source is not joined. Only `CacheMode::Use` joins:
+  "Refresh", alert rules, reports, exports, live feeds and annotations always ask the source, and
+  graph streams do too. All callers hold the run: it goes on while one of them waits and is
+  cancelled with the last. The run waits for its slot without a limit of its own; each caller
+  gives up after their own wait, and the others keep the place in the queue. The outcome of a run
+  that was alone in its request is handed on whatever it is; one that shared its request's memory
+  with other queries hands on whole answers and the source's errors, but nothing that may come
+  from a request or server short of memory, and no internal fault. After any other end one of those
+  who joined runs the query next, in the slot of the run before, and the others join that. All of
+  it together takes a caller at most one wait and one time limit after a first run that did not
+  count; when that is used up they get the last run's error. A panic hands on nothing: everyone
+  runs the query themselves. Who joined pays for the answer from their own response budget, like a hit. For
+  plugin kinds the key also holds the reference id, which a plugin is told.
 - **Rights in the key.** The key is a SHA-256 over the caller (organization, user, role, sorted
   permissions, scope) and the query (source id and `updated_at`, kind and shapes, canonical query
   and steps, cursor, rounded range, interval, data points, variables and identifier variables, row
@@ -1873,7 +1901,9 @@ the ACME and plugin folders and a restore drill, is docs/guide/backup.md):
   the newest `backups.keep_count`. The target is the versioned setting `backups.target` with its
   secret in `server_secrets`, saved only after a test. Runs land in `backup_runs` and the audit
   log. Restoring is only `kalzit backup restore` on the stopped server (`backups::restore`, under
-  the data directory's exclusive lock).
+  the data directory's exclusive lock). While it replaces the database, `kalzit.db.restoring` holds
+  the SHA-256 of the old file and of the backup; after a cut the next opening compares them once
+  (`install::settle_restore`) and refuses when the file is neither.
 - Moving to PostgreSQL: `kalzit db copy` copies a stopped server's SQLite database into a new,
   empty PostgreSQL database, one way (`server/src/db_copy.rs`, operator steps in
   docs/operations/high-availability.md). It is not a backup: back up the SQLite files first.

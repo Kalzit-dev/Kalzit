@@ -151,7 +151,12 @@ import {
 import { delayedNow, resolveRange, type TextRange, toStoredAbsolute } from "./timeRange";
 import { ConfirmDialog } from "./ui/Dialog";
 import { errorMessage } from "./ui/errors";
-import { PANEL_DATA_KEY, type PanelLiveOptions } from "./usePanelResults";
+import {
+  type AskedRange,
+  PANEL_DATA_KEY,
+  type PanelLiveOptions,
+  runOfKey,
+} from "./usePanelResults";
 import {
   initialVariables,
   VariablesBar,
@@ -1001,9 +1006,28 @@ function DashboardView({
         : model.timeRange,
     [display.from, display.to, model.timeRange],
   );
+  // Another range is resolved at the moment it is picked. The address carries the range and may
+  // change a moment after a click, so the clock follows it here: set at the click, it would first
+  // run every panel once more with the old range.
+  const rangeText = `${textRange.from}\n${textRange.to}`;
+  const [clockedRange, setClockedRange] = useState(rangeText);
+  if (clockedRange !== rangeText) {
+    setClockedRange(rangeText);
+    setClock((c) => ({ ...c, now: Date.now() }));
+  }
   const resolved = useMemo(
     () => resolveRange(textRange, now, timeSettings),
     [textRange, now, timeSettings],
+  );
+  // The range as asked, apart from the moment it was resolved at: a panel whose queries still run
+  // leaves an automatic refresh out, but never another range (usePacedPanel).
+  const asked: AskedRange = useMemo(
+    () => ({
+      range: JSON.stringify([textRange, model.nowDelay, timeSettings]),
+      at: now,
+      every: refresh,
+    }),
+    [textRange, model.nowDelay, timeSettings, now, refresh],
   );
   const tick = () => setClock((c) => ({ now: Date.now(), run: c.run + 1, manual: c.manual + 1 }));
   // The refresh icon turns while the run the person asked for (button or shortcut) is loading;
@@ -1024,7 +1048,7 @@ function DashboardView({
           key[0] === PANEL_DATA_KEY &&
           key[1] === orgId &&
           key[2] === dashboard.id &&
-          key[key.length - 1] === manualRun.run
+          runOfKey(key) === manualRun.run
         );
       },
     }) > 0;
@@ -1398,7 +1422,10 @@ function DashboardView({
   // the dashboard's default.
   function onRangeChange(range: TextRange) {
     onDisplay({ from: range.from, to: range.to });
-    setClock((c) => ({ ...c, now: Date.now() }));
+    // The same range again: only its moment moves on.
+    if (range.from === textRange.from && range.to === textRange.to) {
+      setClock((c) => ({ ...c, now: Date.now() }));
+    }
   }
 
   // Counts the presses on the canvas' add button, which opens the rail's Add pane.
@@ -2006,9 +2033,12 @@ function DashboardView({
       variables: sent,
       held,
       saved: dashboard.model.variables,
+      variablesNamed: dashboard.variablesNamed,
       source: "stored" as const,
       run: clock.run,
       manual: clock.manual,
+      asked,
+      answerWithinMs: dashboard.answerWithinMs,
       live: liveOptions,
     }),
     [
@@ -2018,8 +2048,11 @@ function DashboardView({
       sent,
       held,
       dashboard.model.variables,
+      dashboard.variablesNamed,
       clock.run,
       clock.manual,
+      asked,
+      dashboard.answerWithinMs,
       liveOptions,
     ],
   );
@@ -2184,6 +2217,7 @@ function DashboardView({
               : resolvePanel(saved, dashboard.libraryPanels, dashboard.analyses);
           })()}
           savedVariables={dashboard.model.variables}
+          answerWithinMs={dashboard.answerWithinMs}
           crumbs={editorTrail}
           onSnapshot={(state) => {
             snapshot.current = state;
@@ -2706,9 +2740,12 @@ function DashboardView({
                       variables: editorValues(alone, rows, sent),
                       held,
                       saved: dashboard.model.variables,
+                      variablesNamed: dashboard.variablesNamed,
                       source: "stored",
                       run: clock.run,
                       manual: clock.manual,
+                      asked,
+                      answerWithinMs: dashboard.answerWithinMs,
                       live: liveOptions,
                     }}
                     view={{ ...viewActions, values: editorValues(alone, rows, sent) }}

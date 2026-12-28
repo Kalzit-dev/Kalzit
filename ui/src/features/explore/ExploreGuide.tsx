@@ -24,6 +24,7 @@ import {
 import { type SchemaObject, schemaObjects } from "../../help/sources/objects";
 import { groupStepAsSql } from "../../help/sources/steps";
 import { useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { shortcutAria, shortcutText } from "../../shortcuts/registry";
 import { AiGate } from "../ai/AiGate";
 import { datasourceQuery, schemaQuery } from "../datasources/api";
@@ -34,6 +35,7 @@ import "./explore.css";
 import { Button, buttonClass } from "../../components/Button";
 import { Field, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
+import { Skeleton } from "../../components/Skeleton";
 
 /**
  * Explore's guidance for people new to a source's query language (docs/guide/query-languages.md),
@@ -49,6 +51,8 @@ export interface ExploreGuideState {
   context: GuideContext;
   pick: (name: string) => void;
   schemaFailed: boolean;
+  /** Whether the source's tables and names are still on their way. */
+  schemaWaiting: boolean;
 }
 
 /** The guide of a source with its schema, and the object picked for the starters and snippets. */
@@ -85,6 +89,7 @@ export function useExploreGuide(
     },
     pick: (name) => setPicked((current) => ({ ...current, [datasource.id]: name })),
     schemaFailed: schema.isError,
+    schemaWaiting: awaitsFirstAnswer(schema) || awaitsFirstAnswer(settings),
   };
 }
 
@@ -120,6 +125,17 @@ export function ExploreStart({
   const { guide, context } = state;
   if (guide === undefined) {
     return null;
+  }
+  if (state.schemaWaiting) {
+    // Not "nothing to pick" while the names are on their way; what follows them comes with them.
+    return (
+      <StartPanel
+        title={t("explore.guide.title", { kind: kindName })}
+        lead={t(guide.holds)}
+        picker={<Skeleton lines={3} />}
+        actions={[]}
+      />
+    );
   }
   const choices = pickable(guide, state.objects);
   const needsPick = guide.pick !== null;
@@ -226,14 +242,20 @@ export function SchemaList({
   const searchId = useId();
   const [search, setSearch] = useState("");
   const { guide, objects, context } = state;
-  if (guide === undefined || objects.length === 0) {
+  // The list holds its place while the names are on their way, so the steps below it can be used.
+  const waiting = objects.length === 0 && state.schemaWaiting && guide?.pick != null;
+  if (guide === undefined || (objects.length === 0 && !waiting)) {
     return null;
   }
   const words = search.trim().toLowerCase();
   const found = objects.filter((o) => objectLabel(o).toLowerCase().includes(words));
   const shown = found.slice(0, SHOWN_OBJECTS);
   return (
-    <section className="explore-schema" aria-labelledby={headingId}>
+    <section
+      className="explore-schema"
+      aria-labelledby={headingId}
+      aria-busy={waiting || undefined}
+    >
       <h2 className="explore-schema__title" id={headingId}>
         {t("explore.schema.title")}
       </h2>
@@ -241,11 +263,17 @@ export function SchemaList({
         <Input
           ref={searchRef}
           type="search"
+          disabled={waiting}
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
       </Field>
-      <ul className="explore-schema__list">
+      {waiting ? (
+        <div className="explore-schema__waiting">
+          <Skeleton lines={6} />
+        </div>
+      ) : null}
+      <ul className="explore-schema__list" hidden={waiting}>
         {shown.map((object) => {
           const label = objectLabel(object);
           const actions = OBJECT_ACTIONS.flatMap((action) => {
@@ -303,7 +331,7 @@ export function SchemaList({
           {t("explore.schema.more", { count: found.length - shown.length })}
         </p>
       ) : null}
-      {found.length === 0 ? (
+      {found.length === 0 && !waiting ? (
         <p className="explore-schema__more">{t("explore.schema.none")}</p>
       ) : null}
     </section>

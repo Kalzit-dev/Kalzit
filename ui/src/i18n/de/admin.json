@@ -21,8 +21,6 @@
   "admin.forbidden.title": "Kein Zugriff",
   "admin.forbidden.text": "Die Verwaltung können nur Server-Admins und Admins der Organisation öffnen.",
   "admin.forbidden.section": "Dir fehlt das Recht, das dieser Bereich braucht. Frage einen Admin deiner Organisation, wenn du es brauchst.",
-  "admin.orgUnavailable.title": "Die Organisation antwortet gerade nicht",
-  "admin.orgUnavailable.text": "Kalzit konnte deine Rechte in {org} nicht laden. Versuche es gleich noch einmal.",
   "admin.common.cancel": "Abbrechen",
   "admin.common.close": "Schließen",
   "admin.common.save": "Speichern",

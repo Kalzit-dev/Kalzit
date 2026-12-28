@@ -225,8 +225,17 @@ function problemOf(t: Translate, error: unknown): Problem {
 /** "/alerting/contact-points/new" with the alerting switch on (route table 19, D13). */
 export function NewContactPointPage() {
   const search = useSearch({ from: "/_app/alerting/contact-points/new" }) as NewContactPointSearch;
-  const { status } = useAlerting();
+  const { t } = useI18n();
+  const { permissions, status } = useAlerting();
   const mailConfigured = status?.mailConfigured ?? true;
+  if (permissions.loaded && !permissions.has("alerts:read")) {
+    return (
+      <Page title={t("alerting.tab.contactPoints")}>
+        <ContactCrumbs name={null} />
+        <AlertingForbidden />
+      </Page>
+    );
+  }
   return (
     <ContactPointFrame point={null} kind={search.kind ?? (mailConfigured ? "mail" : "webhook")} />
   );

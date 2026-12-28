@@ -34,48 +34,6 @@ export const UNCALIBRATED: readonly Category[] = ["long-frame", "blank-main"];
  * marks them as known, so a new finding stands out; an entry leaves the list with its fix.
  */
 export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
-  { id: "SEN-1", category: "layout-shift", key: "layout-shift / div.start > div.start__pair" },
-  { id: "SEN-1", category: "layout-shift", key: "layout-shift / div.start > section" },
-  {
-    id: "SEN-1",
-    category: "layout-shift",
-    key: "layout-shift / div.start > section.start__section",
-  },
-  {
-    id: "SEN-1",
-    category: "layout-shift",
-    key: "layout-shift / div.start__pair > section.start__section",
-  },
-  {
-    id: "SEN-1",
-    category: "layout-shift",
-    key: "layout-shift / span.stat-tile__text > span.stat-tile__value",
-  },
-  {
-    id: "SEN-2",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/audit div.admin-filters > div.field",
-  },
-  {
-    id: "SEN-2",
-    category: "layout-shift",
-    key: "layout-shift /admin/server/audit div.admin-audit > div.admin-pager",
-  },
-  {
-    id: "SEN-2",
-    category: "layout-shift",
-    key: "layout-shift /admin/server/audit div.admin-filters > div.field",
-  },
-  {
-    id: "SEN-3",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/usage div.usage > section.usage-card",
-  },
-  {
-    id: "SEN-3",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/usage section.admin-section > div.usage",
-  },
   {
     id: "SEN-4",
     category: "layout-shift",

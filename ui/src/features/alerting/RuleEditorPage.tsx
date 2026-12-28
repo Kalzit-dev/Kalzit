@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import { kindLabel, StepsEditor } from "../../analysis/StepsEditor";
 import { asSteps, type StepsRun } from "../../analysis/steps";
@@ -20,13 +20,17 @@ import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { Tag } from "../../components/Tag";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
+import { useCodeEditorSettled } from "../datasources/editors/CodeEditor";
 import { QueryEditor } from "../datasources/editors/QueryEditor";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import {
@@ -96,19 +100,83 @@ import {
   RULE_SENTENCE_STRONG,
   ruleSentenceParts,
 } from "./sentence";
-import { CodeSample, Segmented, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  CodeSample,
+  Segmented,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 import "./ruleEditor.css";
+
+/** The page in place of the form: the way back stays in the top bar. */
+function RuleFallbackPage({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <Page title={title}>
+      <Breadcrumbs
+        crumbs={[
+          { label: t("alerting.title"), link: { to: "/alerting" } },
+          { label: t("alerting.tab.rules"), link: { to: "/alerting" } },
+          { label: title },
+        ]}
+      />
+      {children}
+    </Page>
+  );
+}
 
 /** "Neue Regel": empty, from a panel, or a copy of another rule. */
 export function NewRulePage() {
   const search = useSearch({ from: "/_app/alerting/rules/new" }) as NewRuleSearch;
-  const { orgId } = useAlerting();
+  const { orgId, permissions } = useAlerting();
   const panel = usePanelSource(orgId, search.dashboard, search.panel);
   const from = useQuery({
     ...ruleQuery(orgId, search.from ?? ""),
     enabled: search.from !== undefined,
   });
   const { t } = useI18n();
+  if (permissions.loaded && !permissions.has("alerts:read")) {
+    return (
+      <RuleFallbackPage title={t("alerting.editor.newTitle")}>
+        <AlertingForbidden />
+      </RuleFallbackPage>
+    );
+  }
+  // Asked for a copy or a rule from a panel: an empty form would read as if there was nothing in
+  // it. What is gone or closed to the person cannot be copied by asking again.
+  const copyFailure = search.from === undefined ? null : loadFailure(from);
+  const failure = copyFailure ?? panel.failure;
+  if (failure !== null || panel.gone) {
+    return (
+      <RuleFallbackPage title={t("alerting.editor.newTitle")}>
+        {failure === null || isMissing(failure.error) ? (
+          <EmptyState
+            icon="alert"
+            title={t(
+              copyFailure === null ? "alerting.editor.panelMissing" : "alerting.editor.notFound",
+            )}
+            action={{
+              label: t("alerting.overview.toRules"),
+              look: "secondary",
+              link: (look) => <Link to="/alerting" search={{}} {...look} />,
+            }}
+          >
+            {failure === null ? t("errors.not_found") : alertingErrorText(t, failure.error)}
+          </EmptyState>
+        ) : (
+          <AlertingLoadFailed
+            title={t(
+              copyFailure === null ? "alerting.editor.panelFailed" : "alerting.editor.copyFailed",
+            )}
+            error={failure.error}
+            onRetry={failure.retry}
+          />
+        )}
+      </RuleFallbackPage>
+    );
+  }
   if (
     (search.dashboard !== undefined && panel.pending) ||
     (search.from !== undefined && from.isPending)
@@ -148,20 +216,37 @@ export function EditRulePage() {
     rule.data?.dashboardId ?? undefined,
     rule.data?.panelId ?? undefined,
   );
+  if (permissions.loaded && !permissions.has("alerts:read")) {
+    return (
+      <RuleFallbackPage title={t("alerting.editor.title")}>
+        <AlertingForbidden />
+      </RuleFallbackPage>
+    );
+  }
   if (permissions.loaded && !canWrite) {
     return <Navigate to="/alerting/rules/$ruleId" params={{ ruleId }} replace />;
   }
-  if (rule.isPending) {
-    return <p className="loading">{t("common.loading")}</p>;
-  }
-  if (rule.isError) {
+  const failure = loadFailure(rule);
+  if (failure !== null) {
     return (
-      <Page title={t("alerting.editor.title")}>
-        <EmptyState icon="alert" title={t("alerting.editor.notFound")}>
-          {alertingErrorText(t, rule.error)}
-        </EmptyState>
-      </Page>
+      <RuleFallbackPage title={t("alerting.editor.title")}>
+        {isMissing(failure.error) ? (
+          <EmptyState icon="alert" title={t("alerting.editor.notFound")}>
+            {alertingErrorText(t, failure.error)}
+          </EmptyState>
+        ) : (
+          <AlertingLoadFailed
+            title={t("alerting.editor.loadFailed")}
+            error={failure.error}
+            onRetry={failure.retry}
+          />
+        )}
+      </RuleFallbackPage>
     );
+  }
+  // The panel too: its hint stands above the query, and would push the form down later.
+  if (rule.data === undefined || (panel.pending && panel.failure === null)) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   return (
     <RuleEditor
@@ -178,22 +263,36 @@ function usePanelSource(
   orgId: string,
   dashboardId: string | undefined,
   panelId: string | undefined,
-): { source: PanelSource | undefined; pending: boolean } {
+): {
+  source: PanelSource | undefined;
+  pending: boolean;
+  /** Why the dashboard could not be read. */
+  failure: LoadFailure | null;
+  /** The dashboard is there, the panel is not (any more). */
+  gone: boolean;
+} {
   const dashboard = useQuery({
     ...dashboardQuery(orgId, dashboardId ?? ""),
     enabled: orgId !== "" && dashboardId !== undefined,
   });
   if (dashboardId === undefined || panelId === undefined) {
-    return { source: undefined, pending: false };
+    return { source: undefined, pending: false, failure: null, gone: false };
   }
   const model = dashboard.data?.model;
   const panel = model?.panels.find((p) => p.id === panelId);
   if (model === undefined || panel === undefined) {
-    return { source: undefined, pending: dashboard.isPending };
+    return {
+      source: undefined,
+      pending: dashboard.isPending,
+      failure: loadFailure(dashboard),
+      gone: dashboard.data !== undefined,
+    };
   }
   const target = panel.targets.find((item) => item.hide !== true) ?? panel.targets[0];
   return {
     pending: false,
+    failure: null,
+    gone: false,
     source: {
       dashboardId,
       panelId,
@@ -245,7 +344,10 @@ function RuleEditor({
   const ids = useId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { orgId, status, canWrite, canContacts } = useAlerting();
+  const { orgId, permissions, status, statusFailure, canWrite, canContacts } = useAlerting();
+  const statusWaiting =
+    permissions.has("alerts:read") && status === undefined && statusFailure === null;
+  const editorSettled = useCodeEditorSettled();
   const routingOn = routingAvailable(status);
   const [previewed, setPreviewed] = useState<readonly PreviewInstance[] | undefined>(undefined);
   // Where the steps ran in the last preview, for the badges and sentences on their cards.
@@ -266,6 +368,7 @@ function RuleEditor({
   const sources = useQuery({ ...alertingSourcesQuery(orgId), enabled: orgId !== "" });
   const allSources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
+  const pointsFailure = loadFailure(points);
   const time = useAlertTime();
   const bounds = {
     minIntervalSecs: status?.limits.minIntervalSecs ?? 30,
@@ -862,11 +965,18 @@ function RuleEditor({
             hint={t("alerting.editor.contactPointsHint")}
             error={fieldError("contactPointIds")}
           >
-            {(points.data ?? []).length === 0 ? (
+            {pointsFailure !== null ? (
+              <LoadFailedNotice
+                text={t("alerting.editor.contactPointsFailed")}
+                failure={pointsFailure}
+              />
+            ) : points.data === undefined ? (
+              <p className="alert-muted">{t("common.loading")}</p>
+            ) : points.data.length === 0 ? (
               <p className="alert-muted">{t("alerting.editor.noContactPoints")}</p>
             ) : (
               <ul className="alert-pick-list" id={`${ids}-contactPointIds`} tabIndex={-1}>
-                {(points.data ?? []).map((point) => (
+                {points.data.map((point) => (
                   <li key={point.id}>
                     <Checkbox
                       className="alert-pick"
@@ -972,6 +1082,10 @@ function RuleEditor({
       runAtOnce={phone}
     />
   );
+  // The form is drawn once, with its sources, contact points and query editor in their places.
+  if (!editorSettled || statusWaiting || [sources, allSources, points].some(awaitsFirstAnswer)) {
+    return <p className="loading">{t("common.loading")}</p>;
+  }
   return (
     <Page title={title} lead={lead}>
       <Breadcrumbs

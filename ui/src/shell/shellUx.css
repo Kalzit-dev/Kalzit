@@ -227,6 +227,11 @@
     font-size: var(--font-size-xs);
   }
 
+  /* "Try again" starts where the sentence starts, also on a line of its own. */
+  .shell__pins-full .link-button {
+    margin-inline-start: calc(-1 * var(--space-2));
+  }
+
   .pin-picker {
     display: grid;
     gap: var(--space-half);
@@ -1334,7 +1339,9 @@
     overflow-wrap: anywhere;
   }
 
+  /* A line high while the number is on its way, so the tile keeps its height when it comes. */
   .stat-tile__value {
+    min-height: 1lh;
     font-size: var(--font-size-display);
     font-weight: var(--font-weight-regular);
     font-variant-numeric: tabular-nums;
@@ -1912,6 +1919,13 @@
     font-size: var(--font-size-2xs);
     font-weight: var(--font-weight-semibold);
     line-height: 1;
+  }
+
+  /* In place of the pins that could not be loaded: "Try again" on the rail's centre line. */
+  /* A row, as the button is wider than the rail's column: it then sticks out evenly. */
+  .shell__rail-retry {
+    display: flex;
+    justify-content: center;
   }
 
   .nav-link[aria-current="page"] .rail-pin {
