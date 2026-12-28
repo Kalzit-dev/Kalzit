@@ -124,11 +124,18 @@ describe("the dashboard toolbar on a phone", () => {
       links: [{ type: "dashboards", title: "Same team", tag: "team" }],
     });
     addDashboard(server.areas.dashboards, "d-other", { ...emptyModel("Other"), tags: ["team"] });
-    server.failNext("/api/orgs/o1/dashboards", 500, "internal");
+    let down = true;
+    const answered = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      down && String(input).includes("tag=team")
+        ? Promise.resolve(Response.json({ error: { code: "internal" } }, { status: 500 }))
+        : answered(input, init),
+    );
     const { user } = await open();
     const failed = within(await openMore(user)).getByRole("group", { name: "Same team" });
-    expect(within(failed).getByText("The dashboards could not be loaded.")).toBeTruthy();
+    expect(await within(failed).findByText("The dashboards could not be loaded.")).toBeTruthy();
     expect(within(failed).queryByText("No other dashboard has this tag.")).toBeNull();
+    down = false;
     await user.click(within(failed).getByRole("menuitem", { name: "Try again" }));
     const menu = await openMore(user);
     expect(await within(menu).findByRole("menuitem", { name: "Other" })).toBeTruthy();
