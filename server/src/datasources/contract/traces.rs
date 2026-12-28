@@ -34,7 +34,7 @@ struct Server {
 
 /// The traces of one test.
 struct Data {
-    /// The first span's time: a full minute not long ago.
+    /// The first span's time: a full second not long ago.
     start: i64,
     /// The end of the services' names and the start of the trace ids.
     suffix: String,
@@ -191,7 +191,7 @@ fn tempo(data: &Data, path: &str, params: &HashMap<String, String>) -> Response 
     };
     let answer = match path {
         "/api/echo" => return "echo".into_response(),
-        "/api/status/buildinfo" => json!({ "version": "2.8.1" }),
+        "/api/status/buildinfo" => json!({ "version": "v2.8.1" }),
         "/api/v2/search/tags" => json!({ "scopes": [{ "name": "resource", "tags": ["host.name", "service.name"] },
                                                     { "name": "intrinsic", "tags": ["duration", "name"] }] }),
         "/api/v2/search/tag/resource.service.name/values" => {
@@ -234,7 +234,8 @@ fn jaeger_trace(spans: &[&Recorded]) -> Value {
         tags.extend(s.attributes.iter().map(|(k, v)| {
             let (kind, value) = v.as_object().unwrap().iter().next().unwrap();
             match kind.as_str() {
-                // Jaeger writes whole numbers as JSON numbers, whatever their size.
+                // Jaeger writes the integers beyond 2^53 as text.
+                "intValue" if value == LARGE => jaeger_tag(k, "int64", value.clone()),
                 "intValue" => jaeger_tag(k, "int64", json!(value.as_str().unwrap().parse::<i64>().unwrap())),
                 "doubleValue" => jaeger_tag(k, "float64", value.clone()),
                 "boolValue" => jaeger_tag(k, "bool", value.clone()),
@@ -458,7 +459,8 @@ impl Adapter for Traces {
         let id = uuid::Uuid::now_v7().simple().to_string();
         // The end of the id is random, its start is the time, which tests started together share.
         let suffix = id[id.len() - 12..].to_string();
-        let start = (chrono::Utc::now().timestamp_millis() / 60_000 - 3) * 60_000;
+        // Tempo finds spans at their own time only when they come in within two minutes of it.
+        let start = (chrono::Utc::now().timestamp() - 30) * 1000;
         let data = Arc::new(Data { start, suffix });
         let Some(server) = server else {
             let url = format!("http://{}", fake(kind, data.clone()).await);

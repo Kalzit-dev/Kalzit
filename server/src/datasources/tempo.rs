@@ -136,7 +136,8 @@ impl DataSourcePlugin for Tempo {
             Ok::<_, SourceError>(info.and_then(|i| i["version"].as_str().map(str::to_string)).unwrap_or_default())
         };
         match check.await {
-            Ok(version) => Health::connected("Tempo", &version, false),
+            // Tempo names its version `v2.8.1`.
+            Ok(version) => Health::connected("Tempo", version.trim_start_matches('v'), false),
             Err(e) => Health::failed(&e),
         }
     }
