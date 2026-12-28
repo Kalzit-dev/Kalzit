@@ -189,7 +189,10 @@ test("a menu or the time picker that a resize closes leaves the focus on its but
   await more.click();
   await expect(page.getByRole("menu", { name: t("toolbar.more") })).toBeVisible();
   await expect(
-    page.getByRole("menu", { name: t("toolbar.more") }).getByRole("menuitem").first(),
+    page
+      .getByRole("menu", { name: t("toolbar.more") })
+      .getByRole("menuitem")
+      .first(),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();

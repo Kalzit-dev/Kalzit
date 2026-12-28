@@ -26,6 +26,7 @@ import { Breadcrumbs, type Crumb, folderTrail } from "../../components/Breadcrum
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
+import { returnFocus } from "../../components/focusReturn";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { type Translate, useI18n } from "../../i18n/i18n";
@@ -52,7 +53,6 @@ import { createInterplayStore, InterplayContext } from "../../panels/interplay/s
 import { StarButton, useRecordView } from "../../shell/StarButton";
 import { useWideLayout } from "../../shell/sidebarState";
 import { useDashboardPin } from "../../shell/useDashboardPin";
-import { returnFocus } from "../../components/focusReturn";
 import { shortcutText } from "../../shortcuts/registry";
 import { AccessDialog } from "../admin/access";
 import { datasourcesQuery } from "../datasources/api";
