@@ -938,6 +938,21 @@ describe("moving the picture", () => {
     }
   });
 
+  it("evaluates everything when the renderer does not say what is pending", () => {
+    const { renderer, nodes, edges, draws, view } = moved();
+    try {
+      // As in a Sigma that has renamed its private field.
+      Object.defineProperty(renderer, "pendingProcess", { get: () => undefined, set: () => {} });
+      renderer.drawAgain(false);
+      expect(nodes).toHaveBeenCalledTimes(view.nodes.length);
+      expect(edges).toHaveBeenCalledTimes(view.edges.length);
+      expect(draws).toHaveBeenCalledTimes(1);
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("processes every node and edge again when a lost WebGL context comes back", async () => {
     const { renderer, nodes, edges, draws, view } = moved();
     try {

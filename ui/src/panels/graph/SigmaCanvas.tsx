@@ -675,11 +675,13 @@ export class FramedSigma extends Sigma {
    * or right away for a picture of the panel, which is read as soon as this returns.
    */
   drawAgain(schedule: boolean): this {
-    // This drawing processes everything already, and until then no node can be drawn in place.
     const { pendingProcess } = this as unknown as { pendingProcess?: string };
-    if (pendingProcess !== undefined && pendingProcess !== "none") {
+    if (pendingProcess === "full" || pendingProcess === "nodes") {
+      // This drawing processes that already, and until then no node can be drawn in place.
       return super.refresh({ partialGraph: {}, schedule });
     }
+    // Another Sigma that no longer says what is pending: everything, as it does itself.
+    if (pendingProcess !== "none") return super.refresh({ schedule });
     const first = this.getGraph().findNode(() => true);
     return super.refresh({
       // One node, so that the labels are laid out again; without any they are left as they are.
