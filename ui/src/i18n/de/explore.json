@@ -61,7 +61,7 @@
   "explore.history.allSources": "Alle Datenquellen",
   "explore.history.empty": "Noch kein Verlauf. Abfragen, die du in Explore ausführst, erscheinen hier.",
   "explore.history.noMatch": "Keine Abfrage passt zu deiner Suche.",
-  "explore.history.load": "In den Editor laden: {query}",
+  "explore.history.load": "In den Editor laden:",
   "explore.history.run": "Erneut ausführen: {query}",
   "explore.history.delete": "Aus dem Verlauf löschen: {query}",
   "explore.history.rows": "{count} Zeilen",

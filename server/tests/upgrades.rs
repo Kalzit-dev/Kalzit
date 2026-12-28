@@ -433,6 +433,193 @@ async fn every_release_upgrades_on_postgres() {
     assert!(changed.is_empty(), "{} answers changed:\n{}", changed.len(), changed.join("\n"));
 }
 
+/// Jira sources as earlier releases left them (`datasources::stored_cache`): name, kind,
+/// settings before and after the correction, and for how many seconds the source then keeps answers.
+const JIRA_CACHES: &[(&str, &str, &str, &str, Option<i64>)] = &[
+    (
+        "off, as the form stored it",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":60,"url":"https://a.example.test"}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":60,"url":"https://a.example.test"}"#,
+        Some(60),
+    ),
+    ("off without a time", "jira", r#"{"cacheEnabled":false}"#, r#"{"cacheEnabled":true}"#, Some(60)),
+    (
+        "off with the longest time",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":86400,"maxIssues":86400}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":60,"maxIssues":86400}"#,
+        Some(60),
+    ),
+    (
+        "off, with the keys inside a value",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":7,"url":"\"cacheEnabled\":false,\"cacheTtlSecs\":7"}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":60,"url":"\"cacheEnabled\":false,\"cacheTtlSecs\":7"}"#,
+        Some(60),
+    ),
+    ("not set", "jira", r#"{"maxIssues":500}"#, r#"{"maxIssues":500}"#, Some(60)),
+    (
+        "30 seconds",
+        "jira",
+        r#"{"cacheEnabled":true,"cacheTtlSecs":30}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":30}"#,
+        Some(30),
+    ),
+    (
+        "5 minutes",
+        "jira",
+        r#"{"cacheEnabled":true,"cacheTtlSecs":300}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":300}"#,
+        Some(300),
+    ),
+    (
+        "saved",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":60}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":5}"#,
+        Some(5),
+    ),
+    ("trash", "jira", r#"{"cacheEnabled":false}"#, r#"{"cacheEnabled":true}"#, Some(60)),
+    (
+        "files",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        None,
+    ),
+    (
+        "another kind",
+        "zabbix",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        None,
+    ),
+];
+
+async fn jira_sources_keep_answers(url: &str) {
+    let mut state = load("0.8.9");
+    let source = state.rows["datasources"][0].clone();
+    let record = state.rows["provisioned_resources"].iter().find(|r| text(&r["kind"]) == "datasource").unwrap().clone();
+    for (name, kind, before, _, _) in JIRA_CACHES {
+        let mut row = source.clone();
+        for (column, value) in [("id", *name), ("name", *name), ("kind", *kind), ("settings", *before)] {
+            row.insert(column.into(), Cell::Text(value.into()));
+        }
+        row.insert("is_default".into(), Cell::Int(0));
+        if *name == "trash" {
+            row.insert("deleted_at".into(), Cell::Int(1_798_000_000_000));
+        }
+        state.rows.get_mut("datasources").unwrap().push(row);
+        if *name == "files" {
+            let mut managed = record.clone();
+            for column in ["uid", "resource_id"] {
+                managed.insert(column.into(), Cell::Text((*name).into()));
+            }
+            state.rows.get_mut("provisioned_resources").unwrap().push(managed);
+        }
+    }
+    state.write(url).await;
+    let pool = kalzit::db::connect(url, 4).await.unwrap_or_else(|e| panic!("upgrading: {e:#}"));
+
+    // Someone is saving a source on another server while this one starts: what is saved counts.
+    let mut saving = Db::open(url).await;
+    saving.execute("BEGIN").await;
+    saving
+        .execute(r#"UPDATE datasources SET settings = '{"cacheEnabled":true,"cacheTtlSecs":5}' WHERE id = 'saved'"#)
+        .await;
+    // Several servers start together, and one of them does the work.
+    let runs: Vec<_> = (0..3)
+        .map(|_| {
+            let pool = pool.clone();
+            tokio::spawn(async move { kalzit::datasources::stored_cache::run(&pool, 7).await.unwrap() })
+        })
+        .collect();
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    saving.execute("COMMIT").await;
+    saving.close().await;
+    let mut switched_on = Vec::new();
+    for run in runs {
+        switched_on.push(run.await.unwrap());
+    }
+    switched_on.sort_unstable();
+    let expected = JIRA_CACHES.iter().filter(|(_, _, before, after, _)| before != after).count() as u64;
+    // "saved" is the one that somebody else changed.
+    assert_eq!(switched_on, [0, 0, expected - 1]);
+
+    let mut db = Db::open(url).await;
+    let now = db.rows("datasources").await;
+    db.close().await;
+    for (name, kind, _, after, keeps) in JIRA_CACHES {
+        let before = state.rows["datasources"].iter().find(|r| text(&r["id"]) == *name).unwrap();
+        let row = now.iter().find(|r| text(&r["id"]) == *name).unwrap();
+        assert_eq!(text(&row["settings"]), *after, "{name}");
+        let settings: Value = serde_json::from_str(text(&row["settings"])).unwrap();
+        let ttl = kalzit::datasources::cache::source_ttl_ms(kind, &settings);
+        assert_eq!(ttl, keeps.map(|secs| secs * 1000), "{name}");
+        // Nothing else of the source changes, the time of its last edit included.
+        let mut expected = before.clone();
+        expected.insert("settings".into(), Cell::Text((*after).into()));
+        assert!(*row == expected, "{name}: {row:?}");
+    }
+
+    // Once: a source somebody switches off afterwards stays off at the next start.
+    let mut db = Db::open(url).await;
+    db.execute(r#"UPDATE datasources SET settings = '{"cacheEnabled":false}' WHERE id = 'not set'"#).await;
+    db.close().await;
+    assert_eq!(kalzit::datasources::stored_cache::run(&pool, 8).await.unwrap(), 0);
+    pool.close().await;
+    let mut db = Db::open(url).await;
+    let row = db.rows("datasources").await.into_iter().find(|r| text(&r["id"]) == "not set").unwrap();
+    assert_eq!(text(&row["settings"]), r#"{"cacheEnabled":false}"#);
+    db.close().await;
+}
+
+#[tokio::test]
+async fn jira_sources_keep_answers_after_the_upgrade_on_sqlite() {
+    let dir = data_dir();
+    jira_sources_keep_answers(&sqlite_url(&dir.path().join("kalzit.db"))).await;
+    common::remove_dir(dir);
+}
+
+/// The server itself does it at its start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_switches_the_cache_of_jira_sources_on() {
+    let dir = data_dir();
+    let url = sqlite_url(&dir.path().join("kalzit.db"));
+    load("0.8.9").write(&url).await;
+    let mut db = Db::open(&url).await;
+    db.execute(
+        r#"UPDATE datasources SET kind = 'jira', settings = '{"cacheEnabled":false}' WHERE id IN (SELECT id FROM
+           datasources WHERE id NOT IN (SELECT resource_id FROM provisioned_resources) ORDER BY id LIMIT 1)"#,
+    )
+    .await;
+    db.close().await;
+
+    let mut config = Config::default();
+    config.paths.data_dir = dir.path().to_path_buf();
+    config.database.url = Some(url.clone());
+    config.server.http_addr = "127.0.0.1:0".into();
+    let server = kalzit::server::start(config, None).await.unwrap();
+    server.shutdown();
+    server.wait().await.unwrap();
+
+    let mut db = Db::open(&url).await;
+    let sources = db.rows("datasources").await;
+    db.close().await;
+    let on = sources.iter().filter(|r| text(&r["settings"]) == r#"{"cacheEnabled":true}"#).count();
+    assert_eq!(on, 1);
+    common::remove_dir(dir);
+}
+
+#[tokio::test]
+async fn jira_sources_keep_answers_after_the_upgrade_on_postgres() {
+    let Some(base) = common::postgres_url("the Jira cache on PostgreSQL") else { return };
+    let schema = common::postgres_schema(&base).await;
+    jira_sources_keep_answers(&schema.url).await;
+    schema.drop_now().await;
+}
+
 /// A state that is stored stays. That each new release adds one is a unit test of the library
 /// (`db::tests::every_published_release_has_its_upgrade_state`), which every pull request runs.
 #[test]

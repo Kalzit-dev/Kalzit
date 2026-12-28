@@ -1520,6 +1520,8 @@ export function measureFieldRings(options: { focus: string; max: number }): Meas
     const one = measure(target);
     if (one !== null) found.push(one);
   }
+  // The check lets go of the focus, not the app (glitches.ts, focus-lost).
+  document.dispatchEvent(new Event("kalzit-test-lets-go"));
   (document.activeElement as HTMLElement | null)?.blur();
   before?.focus?.({ preventScroll: true });
   return found;

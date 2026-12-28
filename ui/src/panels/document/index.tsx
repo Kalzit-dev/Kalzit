@@ -15,6 +15,7 @@ import "../../documents/documents.css";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
+import { useScrollStop } from "../../components/useScrollStop";
 import { OptionField } from "../optionFilter";
 import { DocumentCardPreview } from "../picker/previews";
 import {
@@ -130,6 +131,7 @@ function CardPanel({ documents = [], options }: PanelProps<CardOptions>) {
   const clicked = useClickVariable(options.variable);
   const linkValues = useLinkValues();
   const headingId = useId();
+  const { ref: scrollRef, stop } = useScrollStop();
   const [index, setIndex] = useState(0);
   const [page, setPage] = useState(0);
   const position = Math.min(index, documents.length - 1);
@@ -191,7 +193,7 @@ function CardPanel({ documents = [], options }: PanelProps<CardOptions>) {
           </div>
         ) : null}
       </div>
-      <article className="doc-card" aria-labelledby={headingId}>
+      <article ref={scrollRef} className="doc-card" aria-labelledby={headingId} {...stop}>
         <h3 className="doc-card__title" id={headingId}>
           {heading}
         </h3>
