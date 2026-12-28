@@ -106,6 +106,7 @@
   "shell.pins.search": "Dashboard suchen",
   "shell.pins.results": "Dashboards zum Anheften",
   "shell.pins.none": "Kein passendes Dashboard zum Anheften.",
+  "shell.pins.pickFailed": "Die Dashboards ließen sich nicht laden.",
   "shell.setup.title": "Erste Schritte",
   "shell.setup.progress": "{done} von {total} erledigt",
   "shell.setup.dismiss": "Erste Schritte ausblenden",

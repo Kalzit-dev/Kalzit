@@ -215,6 +215,7 @@
   "analyses.picker.scopeMine": "Meine",
   "analyses.picker.options": "Auswertungen",
   "analyses.picker.empty": "Keine passenden Auswertungen.",
+  "analyses.picker.loadFailed": "Die Auswertungen ließen sich nicht laden.",
   "analyses.picker.countOne": "{count} Auswertung",
   "analyses.picker.countMany": "{count} Auswertungen",
   "analyses.picker.teamOnly": "Nur für ein Team sichtbar, in diesem Dashboard nicht erlaubt",

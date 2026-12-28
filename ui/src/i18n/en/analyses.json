@@ -215,6 +215,7 @@
   "analyses.picker.scopeMine": "Mine",
   "analyses.picker.options": "Analyses",
   "analyses.picker.empty": "No matching analyses.",
+  "analyses.picker.loadFailed": "The saved analyses could not be loaded.",
   "analyses.picker.countOne": "{count} analysis",
   "analyses.picker.countMany": "{count} analyses",
   "analyses.picker.teamOnly": "Visible to one team only, not allowed in this dashboard",

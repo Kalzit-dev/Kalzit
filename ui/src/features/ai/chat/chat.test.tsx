@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { failWhile } from "../../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../../test/fakeServer";
 import { renderApp } from "../../../test/renderApp";
 import { emptyModel } from "../../dashboards/model";
@@ -82,6 +83,7 @@ function open(
   status: Record<string, unknown> | null,
   role = "owner",
   isServerAdmin = false,
+  setup?: () => void,
 ) {
   const server = installFakeServer({
     signedIn: true,
@@ -93,6 +95,7 @@ function open(
   server.areas.aiAdmin.access = {
     [PG_ID]: { readable: true, excludedFields: ["kunden.email"] },
   };
+  setup?.();
   return { server, ...renderApp(path) };
 }
 
@@ -159,6 +162,19 @@ describe("Fragen", () => {
       within(pane).getByText(`1 of ${within(pane).getAllByRole("checkbox").length}`),
     ).toBeTruthy();
     expect(screen.getByText("Today 46 of 200 requests")).toBeTruthy();
+  });
+
+  it("says that the chats could not be loaded, not that there are none", async () => {
+    let mend = () => {};
+    const { user } = open("/ask", USABLE, "owner", false, () => {
+      mend = failWhile(/\/ai\/chats(\?|$)/).mend;
+    });
+    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
+    expect(await within(pane).findByText("The chats could not be loaded.")).toBeTruthy();
+    expect(within(pane).queryByText("No chats yet.")).toBeNull();
+    mend();
+    await user.click(within(pane).getByRole("button", { name: "Try again" }));
+    expect(await within(pane).findByText("No chats yet.")).toBeTruthy();
   });
 
   it("links organization admins only to pages they can open", async () => {

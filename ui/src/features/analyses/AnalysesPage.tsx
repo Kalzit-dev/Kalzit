@@ -34,7 +34,8 @@ import { stillOnRoute } from "../../lib/stillOnRoute";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useTeamContext } from "../../org/teamContext";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { relativeTime } from "../../shell/startData";
 import { matchesShortcut } from "../../shortcuts/registry";
 import { type Folder, foldersQuery } from "../dashboards/api";
@@ -87,9 +88,12 @@ export function AnalysesPage() {
   useDocumentTitle("analyses.list.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   let body = null;
   if (org !== undefined && permissions.has("analyses:read")) {
     body = <AnalysisBrowser orgId={org.id} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (permissions.loaded) {
     body = (
       <EmptyState icon="lock" title={t("analyses.forbidden.title")}>

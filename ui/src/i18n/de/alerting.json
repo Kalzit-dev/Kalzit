@@ -195,6 +195,7 @@
   "alerting.editor.addLabel": "Label",
   "alerting.editor.contactPoints": "Kontaktpunkte (bis zu {max})",
   "alerting.editor.noContactPoints": "Noch keine Kontaktpunkte. Ein Org-Admin legt sie an.",
+  "alerting.editor.contactPointsFailed": "Die Kontaktpunkte ließen sich nicht laden.",
   "alerting.editor.contactPointsHint": "Wähle aus den vorhandenen Kontaktpunkten. Neue legt ein Org-Admin an.",
   "alerting.editor.reminder": "Erinnerung bei anhaltendem Feuern",
   "alerting.editor.reminderOff": "Aus",
