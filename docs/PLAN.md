@@ -679,7 +679,8 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      30.11.2026; veröffentlicht), 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe Größe und
      Tempo (veröffentlicht), 0.8.8 mit den Messgrößen für Graph-Alerts, Konto und Verwaltung, der
      Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
-     dem Umzug auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026), danach 0.9.0 bis 0.9.2
+     dem Beginn des Umzugs auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026;
+     veröffentlicht), danach 0.9.0 bis 0.9.2
      (Fehler und Tempo, Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
      Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
@@ -1534,6 +1535,10 @@ Jira-Panels und die deutschen Begriffe. Der Umzug auf CSS-Layer und den Baukaste
 
 ### 0.8.9 Fix-Version
 
+Veröffentlicht: Alerting und Berichte neu gestaltet (Board `Redesign089.dc.html`), die Fehler der
+Panels, die Einstellungen eines Panels neben dem Dashboard, das Einrasten als Schalter, Telefon und
+große Bildschirme, die Durchsicht der deutschen Texte und der Beginn des Umzugs auf den Baukasten.
+
 Entscheidung des Inhabers vom 14.12.2026: 0.8.9 bringt keine neue Graph-Stufe, sondern
 Behebungen: der Umzug der ganzen Oberfläche auf den Baukasten mit der Durchsicht der deutschen
 Texte, die Fehler der Panels (Balken, Torte, Farben, mehrere Abfragen), das Einrasten im Raster
@@ -1563,7 +1568,7 @@ Quellen VictoriaLogs und VictoriaTraces. Die Arbeitsliste steht in `docs/quality
 ### Danach in M8
 
 Die übrigen Punkte von M8 (Explore und Variablen, Dashboard-Tabs, XY-Panel, Prognose und
-Ausreißer, MCP-Server, allgemeine Performance, Nachzügler aus M6, Einstellungslücken) ab 0.8.9;
+Ausreißer, MCP-Server, allgemeine Performance, Nachzügler aus M6, Einstellungslücken) ab 0.10;
 was davon den Graph-Stufen hilft, wird vorgezogen (das Karten-Panel in 0.8.1). Über das
 Parity-Programm kamen schon mit 0.8.1 das XY-Panel und Teile der tieferen Variablen.
 
