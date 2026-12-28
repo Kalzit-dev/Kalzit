@@ -37,6 +37,10 @@ const HOUR_MS: i64 = 3_600_000;
 /// Releases whose state must be there.
 const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9"];
 
+/// Migrations newer than the newest state that the owner agreed to. With each of them the release
+/// before no longer opens the database, so an update only goes back by restoring its backup.
+const WITHOUT_A_WAY_BACK: &[i64] = &[];
+
 /// The tables with a sort key: the name it is made from, and the key.
 const SORTED: &[(&str, &str, &str)] = &[
     ("dashboards", "title", "sort_title"),
@@ -440,6 +444,23 @@ fn no_state_is_gone() {
     let stored = stored();
     let missing: Vec<&&str> = STATES.iter().filter(|v| !stored.iter().any(|s| s == **v)).collect();
     assert!(missing.is_empty(), "states are gone: {missing:?}");
+}
+
+/// The newest release opens a database this version has used: it knows every migration in it.
+#[test]
+fn an_update_can_go_back_to_the_release_before() {
+    let newest = load(stored().last().unwrap());
+    let new: Vec<i64> = MIGRATIONS
+        .iter()
+        .map(|m| m.version)
+        .filter(|v| *v > newest.schema() && !WITHOUT_A_WAY_BACK.contains(v))
+        .collect();
+    assert!(
+        new.is_empty(),
+        "{} cannot open a database with the new migrations {new:?}, so an update could not go back to it. A \
+         migration needs the owner's yes first (tests/upgrades/README.md)",
+        newest.version
+    );
 }
 
 /// Every table of a release has at least one row in its state, so a migration that loses it fails.
