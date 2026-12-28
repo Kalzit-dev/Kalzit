@@ -99,7 +99,11 @@ export interface FakeDashboardsState {
   panelExports: { dashboardId: string; panelId: string; body: Record<string, unknown> }[];
   /** Holds every panel query until the test calls `release`, to observe loading and limits. */
   holdPanelQueries: boolean;
+  /** The longest an answer may take; as the server with its default limit of 30 s for a query. */
+  answerWithinSecs: number;
   release: () => void;
+  /** Answers the held queries of one panel; those to come are still held. */
+  releasePanel: (panelId: string) => void;
 }
 
 const AUTHOR = { id: "u1", name: "Ada Lovelace" };
@@ -216,12 +220,28 @@ function detail(d: StoredDashboard, areas?: FakeAreaStates) {
       };
     }
   }
+  // Whatever the caller may see of the sources; not those that get every variable.
+  const kinds = new Map(areas?.datasources.datasources.map((ds) => [ds.id, ds.kind]));
+  const { panels, variables = [] } = latest(d).model;
+  const named = panels
+    .filter((panel) => panel.libraryPanelId === undefined && panel.analysisId === undefined)
+    .filter((panel) =>
+      panel.targets.every(({ datasourceId }) => {
+        const variable = variables.find((v) => `$${v.name}` === datasourceId);
+        const kind = kinds.get(variable === undefined ? datasourceId : String(variable.current));
+        if (variable !== undefined && variable.datasourceKind !== kind) return false;
+        return kind !== undefined && kind !== "tigergraph" && !kind.includes(".");
+      }),
+    )
+    .map((panel) => panel.id);
   return {
     ...summary(d),
     model: latest(d).model,
     createdBy: d.createdBy,
     libraryPanels,
     analyses,
+    ...(areas === undefined ? {} : { answerWithinSecs: areas.dashboards.answerWithinSecs }),
+    ...(named.length === 0 ? {} : { variablesNamed: named }),
   };
 }
 
@@ -445,7 +465,7 @@ function validation(field: string, message = `invalid ${field}`): Response {
 
 export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsState> {
   let nextId = 1;
-  let waiting: (() => void)[] = [];
+  let waiting: { panelId: string; answer: () => void }[] = [];
   let waitingOptions: (() => void)[] = [];
   const state: FakeDashboardsState = {
     folders: [],
@@ -473,12 +493,20 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
     panelQueries: [],
     panelExports: [],
     holdPanelQueries: false,
+    answerWithinSecs: 70,
     release: () => {
       state.holdPanelQueries = false;
       const pending = waiting;
       waiting = [];
-      for (const resolve of pending) {
-        resolve();
+      for (const { answer } of pending) {
+        answer();
+      }
+    },
+    releasePanel: (panelId) => {
+      const pending = waiting.filter((query) => query.panelId === panelId);
+      waiting = waiting.filter((query) => query.panelId !== panelId);
+      for (const { answer } of pending) {
+        answer();
       }
     },
   };
@@ -1125,7 +1153,7 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
     const query = body as unknown as PanelQueryRequest;
     state.panelQueries.push({ dashboardId: dashboard.id, panelId, body: query });
     if (state.holdPanelQueries) {
-      await new Promise<void>((resolve) => waiting.push(resolve));
+      await new Promise<void>((resolve) => waiting.push({ panelId, answer: resolve }));
     }
     const results: Record<string, QueryOutcome> = {};
     // A library panel's queries are its own (docs/api/dashboard-features.md).

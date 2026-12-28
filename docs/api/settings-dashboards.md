@@ -802,6 +802,11 @@ interface DashboardLayout {
 interface Dashboard extends DashboardSummary {
   model: DashboardModel;          // migrated to the current schemaVersion
   createdBy: string | null;
+  answerWithinSecs?: number;      // the longest a panel's answer may take, see the GET below
+  variablesNamed?: string[];      // ids of the panels whose queries take a variable only where they
+                                  // name it: no other variable can change their answer. Not listed:
+                                  // library panels, saved analyses, sources that get every variable.
+                                  // Absent when there are none or the dashboard has no variables
 }
 interface DashboardVersionSummary {
   version: number;
@@ -876,7 +881,11 @@ permission); data source check (see above).
 Any member; needs `dashboards:read` on the dashboard. Answers the `Dashboard`, also while it is in
 the trash (`deletedAt` set). `404 not_found` for ids of other organizations and dashboards the
 caller cannot see. `publicLinksBlockSave: true` tells someone who may edit it that a save is
-refused for now: it has live public links and they lack `dashboards:public`.
+refused for now: it has live public links and they lack `dashboards:public`. `answerWithinSecs` is
+the longest a panel's answer may take, from the server's time limit for a query
+(`datasources.query_timeout_secs`: twice the limit and 10 s); the UI gives up a panel request that
+sent nothing for that long. An open page keeps the value it read until it reads the dashboard
+again, so after a change of the setting it has to be reloaded. The answers to changes and the lists leave it out.
 
 ### `PUT /orgs/{orgId}/dashboards/{dashboardId}`
 
