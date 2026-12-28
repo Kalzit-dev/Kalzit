@@ -22,7 +22,7 @@ whose ids (TP, TR, TF, A) are used here.
   The tested MongoDB 8.2 has been out of support since July 2026.
 - **Weakest: Graphite, Couchbase, Loki, Gremlin, Prometheus (real part), Zabbix (no real server),
   Oracle (no TLS, no limits).** Strongest: SQLite, files, MongoDB, Neo4j, TigerGraph.
-- **One gap found by reading:** some MySQL time values are not shown (DS-8). No test has such a value.
+- **One gap found by reading:** some MySQL time values were not shown (DS-8); fixed by #760.
 - **Consumers are tested with SQLite almost only.** No alert rule, public link, snapshot or report
   test uses a network source, and none uses a source that answers `trace`.
 - **The plan:** one contract suite that every kind must pass, with a guard that fails when a new
@@ -213,14 +213,14 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 
 | Id | Finding | Severity | Effort | Fix | Status |
 |---|---|---|---|---|---|
-| DS-1 | Nothing forces a new kind to be tested. The registry test only compares names; each kind has its own idea of what to test. | high | L | Contract suite with a guard | fixed: `server/src/datasources/contract`; the 24 kinds without an adapter stand in a list that only shrinks |
+| DS-1 | Nothing forces a new kind to be tested. The registry test only compares names; each kind has its own idea of what to test. | high | L | Contract suite with a guard | fixed: `server/src/datasources/contract`; the 15 kinds without an adapter stand in a list that only shrinks |
 | DS-2 | A connection that breaks after the first rows is tested with a fake for Neo4j and Memgraph only. A cut answer that looks complete would show wrong numbers. | high | M | Fault proxy: cut, stall, half-close, garbage; the answer must be an error, never a short result | open, P3 |
-| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | fixed for the cases of the suite (postgres, prometheus); the old files with their kinds, P4 to P8 |
+| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | fixed for the cases of the suite (postgres, mysql with both servers, mssql, mongodb, clickhouse, neo4j, memgraph, elasticsearch with OpenSearch, influxdb with versions 2 and 3, loki, prometheus); the old files with their kinds, P4 to P8 |
 | DS-4 | TLS with a real session is tested for the HTTP client (Prometheus, Jira, Zabbix) and at night for TigerGraph. PostgreSQL and ClickHouse native stop after the handshake; MySQL, SQL Server, Oracle, MongoDB, Neo4j, Memgraph, Redis and Gremlin have none. | high | L | TLS proxy with a CA made in the test: right CA, wrong CA, wrong name, expired, skip option | open, P3 |
 | DS-5 | One server version per kind; versions the guide names are never tested (table above). | high | M | Oldest and newest supported version, weekly | open, P9 |
 | DS-6 | MongoDB 8.2 in CI ended support on 31 July 2026. | medium | S | 7.0 and 9.0 in the version run, 8.0 in the full run | open, P7 |
 | DS-7 | `mssql/server:2022-latest` and `influxdb:3-core` are floating tags: a run can change without a commit. | medium | S | Pin tag and digest | open, P2 |
-| DS-8 | Some values of a type are not tested. A MySQL `TIME` outside one day becomes an empty cell without a notice. | medium | S | Test first; `TIME` as text; a notice for every value that cannot be read | open, P4 |
+| DS-8 | Some values of a type are not tested. A MySQL `TIME` outside one day becomes an empty cell without a notice. | medium | S | Test first; `TIME` as text; a notice for every value that cannot be read | fixed by #760 |
 | DS-9 | Property tests cover part of the query readers. | medium | M | Extend the property tests to the remaining query readers | open, P2 |
 | DS-10 | There is no mutation run, so the strength of the tests is not measured. | medium | M | Mutation run, weekly | open, P2 |
 | DS-11 | New server versions are not part of the tests. | medium | M | Run the query checks against each new server version | open, P9 |
@@ -239,7 +239,7 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | DS-24 | MongoDB change streams are never tested where they exist: CI runs a standalone server, and the test then only checks that they are absent. | medium | S | Single-node replica set | open, P7 |
 | DS-25 | Alerts, public links, snapshots and reports are tested with SQLite only; `trace` never. | high | M | One matrix over the four shapes | open, P10 |
 | DS-26 | No browser test types into the editor of 19 kinds: postgres, mysql, mssql, clickhouse (both), oracle, bigquery, snowflake, databricks, prometheus, influxdb, jaeger, graphite, redis, arangodb, gremlin, couchbase, jira and zabbix. The SQL ones share the editor that SQLite tests use; the others have unit tests at most. | medium | M | One table-driven test: form, editor, answer, error | open, P11 |
-| DS-27 | An empty result, and exactly the row limit, are untested for most kinds. Off-by-one errors in the truncation note hide here. | medium | S | Contract cases: 0, limit - 1, limit, limit + 1 rows | fixed for sqlite, file, http_json, postgres and prometheus; the others with their adapters, P4 to P8 |
+| DS-27 | An empty result, and exactly the row limit, are untested for most kinds. Off-by-one errors in the truncation note hide here. | medium | S | Contract cases: 0, limit - 1, limit, limit + 1 rows | fixed for sqlite, file, http_json, postgres, mysql, mssql, mongodb, clickhouse, neo4j, memgraph, elasticsearch, influxdb, loki and prometheus; the others with their adapters, P4 to P8 |
 | DS-28 | No test runs for longer than minutes. Leaked connections, cursors or memory stay unseen. | medium | M | Soak run, weekly | open, P12 |
 | DS-29 | Three nearly equal harnesses (`datasources.rs`, `datasources_sql_kv.rs`, `source_harness/mod.rs`), and own variants in `warehouses.rs`, `mongodb.rs` and `tigergraph_real.rs`. | low | M | One harness | fixed: `server/tests/source_harness` |
 | DS-30 | The data source jobs compile for 38 minutes to test for 83 seconds (TP-5). | medium | S | Build the library's test binary only, after the real-server cases of all kinds have moved into it | open, P13 |
@@ -340,7 +340,7 @@ All effort sizes and future run times in this file are estimates, not measured; 
 | P1 | Contract suite, guard, cases C1, C2, C4, C6, C16, C17; adapters for sqlite, file, http_json, postgres, prometheus; the others listed as "adapter follows in P4 to P8", a list that may only shrink. The existing tests with real servers stay until their kind has moved. Real cases are counted against the expected list, in the jobs and in `tools/local-ci` | DS-1, 3, 23, 27, 29 | L, two PRs | gate, full | gate +20 s, full +20 s |
 | P2 | Property tests for the remaining query readers; weekly mutation run; image pins | DS-7, 9, 10 | M, two PRs | gate; weekly | gate +30 s; weekly 1 to 2 h, own job |
 | P3 | Fault and TLS proxies, cases C3, C5, C7, C13 with fakes for all kinds that have an adapter | DS-2, 4 | L, two PRs | gate, full | gate +30 s |
-| P4 | SQL group: postgres, mysql, mariadb, mssql, oracle, both clickhouse; C8 to C15, servers in `Europe/Berlin` | DS-8, 12, 13 | L, three PRs | full | +60 to 90 s |
+| P4 | SQL group: postgres, mysql, mariadb, mssql, oracle, both clickhouse; C8 to C15, servers in `Europe/Berlin` | DS-12, 13 | L, three PRs | full | +60 to 90 s |
 | P5 | Metrics and logs: prometheus, influxdb, loki, graphite | DS-14, 15, 16, 18 | M | full | +40 s |
 | P6 | Search and traces: elasticsearch, opensearch, tempo, jaeger; Elasticsearch with TLS and a read-only role | DS-12, 14 | M | full | +40 s |
 | P7 | Documents, graphs, keys: mongodb (replica set), neo4j, memgraph (with login), tigergraph, arangodb, gremlin, couchbase, redis | DS-6, 12, 14, 17, 19, 24, 31 | L, three PRs | full, nightly | +90 s |

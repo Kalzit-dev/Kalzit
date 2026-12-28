@@ -76,6 +76,8 @@ function cameRound(page: Page): Promise<boolean> {
 async function viaTab(page: Page): Promise<MeasuredRing[]> {
   const rings: MeasuredRing[] = [];
   await page.evaluate(() => {
+    // The check lets go of the focus, not the app (glitches.ts, focus-lost).
+    document.dispatchEvent(new Event("kalzit-test-lets-go"));
     (document.activeElement as HTMLElement | null)?.blur();
     delete (window as unknown as { __ringSeen?: unknown }).__ringSeen;
   });

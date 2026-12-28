@@ -103,7 +103,7 @@ impl Adapter for Prometheus {
     }
 
     fn left_out(&self, case: Case, mode: Mode) -> Option<&'static str> {
-        (case == Case::WrongLogin && mode == Mode::Real).then_some("the server of the full run has no login")
+        (case == Case::WrongLogin && mode != Mode::Gate).then_some("the server of the full run has no login")
     }
 
     async fn start(&self, _app: &T, server: Option<Url>) -> Box<dyn Endpoint> {

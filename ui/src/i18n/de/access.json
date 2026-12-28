@@ -118,6 +118,8 @@
   "access.help.getting-started": "Erste Schritte",
   "access.help.installation": "Installation",
   "access.help.full": "Die ganze Anleitung auf GitHub",
+  "access.help.code": "Codeblock",
+  "access.help.table": "Tabelle: {columns}",
   "access.help.failed": "Diese Hilfeseite ließ sich nicht laden. Lade die Seite neu oder lies sie hier:",
   "access.login.localTitle": "Anmelden mit Passwort",
   "access.login.localLead": "Die feste Anmeldung mit Passwort, auch für den Notfall-Admin.",

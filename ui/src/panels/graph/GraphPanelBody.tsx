@@ -3853,6 +3853,11 @@ export function GraphPanelBody({
             menuReturn.current = null;
             if (refocus) (back?.isConnected === true ? back : stageRef.current)?.focus();
           }}
+          returnTo={() =>
+            menuReturn.current === document.body
+              ? stageRef.current
+              : (menuReturn.current ?? stageRef.current)
+          }
         />
       )}
       {legend.length > 1 || graph.property !== null || sizeNote !== null ? (

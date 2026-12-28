@@ -914,6 +914,8 @@ function auditInPage(input: AuditInput & { phase: "layout" | "focus" }): RawFind
       ].filter((e): e is Element => e !== null && e !== undefined);
       // Without the focus of the control before: a frame both share would hide the change.
       if (document.activeElement instanceof HTMLElement) {
+        // The check lets go of the focus, not the app (glitches.ts, focus-lost).
+        document.dispatchEvent(new Event("kalzit-test-lets-go"));
         document.activeElement.blur();
       }
       const before = around.map(snapshot);
@@ -978,6 +980,7 @@ function auditInPage(input: AuditInput & { phase: "layout" | "focus" }): RawFind
       }
     }
     if (document.activeElement instanceof HTMLElement) {
+      document.dispatchEvent(new Event("kalzit-test-lets-go"));
       document.activeElement.blur();
     }
   }

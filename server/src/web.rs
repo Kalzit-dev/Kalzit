@@ -52,8 +52,9 @@ impl Unpacked {
     }
 
     /// The unpacked form of `packed`, kept when `fixed`: only what is part of the program never
-    /// changes, a debug build reads the files from disk. Unpacks without holding the lock, so nobody waits for a file
-    /// they did not ask for; two that ask for the same one at first both unpack it.
+    /// changes, a debug build reads the files from disk. Unpacks without holding the lock, so
+    /// nobody waits for a file they did not ask for; two that ask for the same one at first both
+    /// unpack it.
     fn get(kept: &Mutex<Self>, path: &str, packed: &[u8], fixed: bool) -> std::io::Result<Bytes> {
         if fixed && let Some(plain) = kept.lock_or_recover().files.get(path) {
             return Ok(plain.clone());
