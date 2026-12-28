@@ -41,8 +41,9 @@ process, from decision to release, is described in [docs/process.md](docs/proces
 
 ## Building
 
-You need the current stable Rust toolchain, Node.js 26 or newer and Git; no C compiler, OpenSSL
-or database server. The UI is built first, because the server embeds `ui/dist`:
+You need Rust through rustup, Node.js 26 or newer and Git; no C compiler, OpenSSL or database
+server. `rust-toolchain.toml` names the Rust version, and rustup installs it on the first `cargo`
+command here. The UI is built first, because the server embeds `ui/dist`:
 
 ```sh
 cd ui
