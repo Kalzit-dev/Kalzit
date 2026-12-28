@@ -16,6 +16,8 @@
 mod cases;
 mod file;
 mod http_json;
+mod mssql;
+mod mysql;
 mod postgres;
 mod prometheus;
 mod sqlite;
@@ -53,7 +55,7 @@ macro_rules! cases {
                         crate::datasources::contract::cases::run(
                             stringify!($kind),
                             crate::datasources::contract::Case::$case,
-                            crate::datasources::contract::Mode::Gate,
+                            None,
                         )
                         .await;
                     }
@@ -62,7 +64,7 @@ macro_rules! cases {
         }
 
         macro_rules! real_tests_of {
-            ($kind:ident) => {
+            ($kind:ident $server:ident $address:literal) => {
                 $(
                     #[tokio::test]
                     #[ignore = "needs a real server (.github/scripts/contract-real.sh)"]
@@ -70,7 +72,7 @@ macro_rules! cases {
                         crate::datasources::contract::cases::run(
                             stringify!($kind),
                             crate::datasources::contract::Case::$case,
-                            crate::datasources::contract::Mode::Real,
+                            Some(crate::datasources::contract::Real { server: stringify!($server), address: $address }),
                         )
                         .await;
                     }
@@ -109,8 +111,17 @@ enum Mode {
 /// One kind of the list below.
 struct Listed {
     adapter: &'static dyn Adapter,
-    /// The variable with the address of its real server; empty for a kind that has none.
-    real: &'static [&'static str],
+    /// Its real servers; empty for a kind that has none.
+    real: &'static [Real],
+}
+
+/// A real server a kind meets: a kind that reads several products meets each of them.
+#[derive(Clone, Copy)]
+struct Real {
+    /// The product, as real-cases.txt names it.
+    server: &'static str,
+    /// The variable with its address.
+    address: &'static str,
 }
 
 /// The kinds with an adapter and their tests, from one list, so a kind on it cannot be without
@@ -118,8 +129,13 @@ struct Listed {
 /// (`real`). A test whose case the adapter leaves out only says why; `every_case_runs_or_says_why_not`
 /// checks these reasons.
 macro_rules! adapters {
-    ($($kind:ident: $adapter:expr $(, real $server:literal)?;)+) => {
-        const ADAPTERS: &[Listed] = &[$(Listed { adapter: &$adapter, real: &[$($server)?] }),+];
+    ($($kind:ident: $adapter:expr $(, real $server:ident $address:literal)*;)+) => {
+        const ADAPTERS: &[Listed] = &[
+            $(Listed {
+                adapter: &$adapter,
+                real: &[$(Real { server: stringify!($server), address: $address }),*],
+            }),+
+        ];
 
         mod kinds {
             $(
@@ -131,11 +147,11 @@ macro_rules! adapters {
 
         mod real {
             $($(
-                #[doc = $server]
-                mod $kind {
-                    real_tests_of!($kind);
+                #[doc = $address]
+                mod $server {
+                    real_tests_of!($kind $server $address);
                 }
-            )?)+
+            )*)+
         }
     };
 }
@@ -145,16 +161,16 @@ adapters! {
     sqlite: sqlite::Sqlite;
     file: file::Files;
     http_json: http_json::HttpJson;
-    postgres: postgres::Postgres, real "KALZIT_TEST_POSTGRES_URL";
-    prometheus: prometheus::Prometheus, real "KALZIT_TEST_PROMETHEUS_URL";
+    postgres: postgres::Postgres, real postgres "KALZIT_TEST_POSTGRES_URL";
+    mysql: mysql::MySql, real mysql "KALZIT_TEST_MYSQL_URL", real mariadb "KALZIT_TEST_MARIADB_URL";
+    mssql: mssql::MsSql, real mssql "KALZIT_TEST_MSSQL_URL";
+    prometheus: prometheus::Prometheus, real prometheus "KALZIT_TEST_PROMETHEUS_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 24] = [
-    ("mysql", "P4"),
-    ("mssql", "P4"),
+const WAITING: [(&str, &str); 22] = [
     ("clickhouse", "P4"),
     ("bigquery", "P8"),
     ("snowflake", "P8"),
@@ -380,9 +396,11 @@ fn every_case_runs_or_says_why_not() {
 #[test]
 fn the_expected_list_names_every_real_case() {
     let mut expected = Vec::new();
-    for Listed { adapter, .. } in ADAPTERS.iter().filter(|l| !l.real.is_empty()) {
-        for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real).is_none()) {
-            expected.push(format!("{} {}", adapter.kind(), case.name()));
+    for Listed { adapter, real } in ADAPTERS {
+        for Real { server, .. } in *real {
+            for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real).is_none()) {
+                expected.push(format!("{server} {}", case.name()));
+            }
         }
     }
     let listed: Vec<&str> = include_str!("real-cases.txt").lines().collect();

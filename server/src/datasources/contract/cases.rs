@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
-use super::{ADAPTERS, Asked, Case, Endpoint, Known, Listed, Mode, Param, Source, T, real_server};
+use super::{ADAPTERS, Asked, Case, Endpoint, Known, Mode, Param, Real, Source, T, real_server};
 use crate::datasources::targets::test_hosts;
 use crate::datasources::{Kind, SettingType};
 
@@ -13,17 +13,18 @@ use crate::datasources::{Kind, SettingType};
 const LIMIT: usize = 5;
 const BLOCKED: &str = "datasource_target_blocked";
 
-/// Runs `case` for `kind`, or says why it does not run in `mode`. The last line of a case against a
-/// real server is what the full run counts (`.github/scripts/contract-real.sh`): it says that
-/// the case came back without a failure.
-pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
+/// Runs `case` for `kind`, against the server `real` where one is given, or says why it does not
+/// run there. The last line of a case against a real server is what the full run counts
+/// (`.github/scripts/contract-real.sh`): it says that the case came back without a failure.
+pub(super) async fn run(kind: &str, case: Case, real: Option<Real>) {
     let listed = ADAPTERS.iter().find(|l| l.adapter.kind() == kind);
-    let Listed { adapter, real } = listed.unwrap_or_else(|| panic!("no adapter for {kind}"));
+    let adapter = listed.unwrap_or_else(|| panic!("no adapter for {kind}")).adapter;
+    let mode = if real.is_some() { Mode::Real } else { Mode::Gate };
     if let Some(reason) = adapter.left_out(case, mode) {
         println!("{kind} leaves out {}: {reason}", case.name());
         return;
     }
-    let server = (mode == Mode::Real).then(|| real_server(real[0]));
+    let server = real.map(|r| real_server(r.address));
     // From before the app starts, so nothing it writes is missed.
     let logs = LogCapture::default();
     let _logging = (case == Case::WrongLogin).then(|| {
@@ -50,8 +51,8 @@ pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
     at.stop().await;
     drop(at);
     app.finish().await;
-    if mode == Mode::Real {
-        println!("contract: {kind} {} ran", case.name());
+    if let Some(Real { server, .. }) = real {
+        println!("contract: {server} {} ran", case.name());
     }
 }
 
