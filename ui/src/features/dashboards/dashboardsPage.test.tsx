@@ -609,7 +609,11 @@ describe("a change of rights a server admin confirms", () => {
         name: "Restricted: visible only to members with access",
       }),
     );
-    await confirm(user, server.security.code);
+    // By name: the closed navigation is a dialog of its own at this width.
+    const name = "Confirm with your second factor";
+    const dialog = await screen.findByRole("dialog", { name });
+    await user.type(within(dialog).getByLabelText("Six-digit code"), server.security.code);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull());
     expect([folder()?.restricted, sent()]).toEqual([true, 2]);
   });
 });
