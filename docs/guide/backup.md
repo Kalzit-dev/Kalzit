@@ -67,7 +67,9 @@ On Windows run `kalzit.exe backup restore <file> --yes` from an elevated prompt 
 stopped. The command replaces the database (SQLite) and the `acme/` and `plugins/` folders; the
 previous folders stay next to them as `<name>.before-restore-<time>`. The backup's `kalzit.toml`
 is written as `kalzit.toml.restored` in the data folder for you to compare; the configuration in
-force is never overwritten.
+force is never overwritten. When a restore is interrupted, by a power cut for example, run the same
+command again. Until the backup's database is in place, the next start keeps the old one with all
+its changes.
 
 ## What to back up
 

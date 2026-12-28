@@ -69,7 +69,10 @@ Unter Windows führst du `kalzit.exe backup restore <Datei> --yes` in einer Eing
 Administrator aus, während der Dienst gestoppt ist. Der Befehl ersetzt die Datenbank (SQLite) und
 die Ordner `acme/` und `plugins/`; die bisherigen Ordner bleiben daneben als
 `<Name>.before-restore-<Zeit>`. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
-im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben.
+im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben. Wurde eine
+Wiederherstellung unterbrochen, etwa durch einen Stromausfall, führe denselben Befehl noch einmal
+aus. Solange die Datenbank der Sicherung nicht an ihrem Platz ist, behält der nächste Start die alte
+mit allen Änderungen.
 
 ## Was du sichern solltest
 

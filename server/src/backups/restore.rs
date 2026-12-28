@@ -98,6 +98,8 @@ fn extract_to(zip: &mut zip::ZipArchive<std::fs::File>, index: usize, target: &P
 pub fn restore(config: &Config, file: &Path, now_ms: i64) -> Result<Restored> {
     let data_dir = &config.paths.data_dir;
     let _lock = crate::secrets::hold_exclusive(data_dir)?;
+    // A server takes this one before it opens the database, so none starts in the middle.
+    let _database = crate::db::InstanceLock::acquire(&config.database_url(), data_dir)?;
     let keyring = Keyring::load(data_dir).ok();
     let work = data_dir.join("backup-work").join(format!("restore-{now_ms}"));
     std::fs::create_dir_all(&work).context("making the work folder")?;

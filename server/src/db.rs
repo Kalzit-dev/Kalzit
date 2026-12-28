@@ -162,11 +162,19 @@ pub async fn connect_with(url: &str, max_connections: u32, busy_timeout: Duratio
     connect_tuned(url, max_connections, busy_timeout, PgLink::default()).await
 }
 
+/// Ends a restore of the SQLite database `file` that was cut off (`install::settle_restore`):
+/// before anything opens the database, since the first connection already decides about the WAL.
+pub fn settle_restore(file: &Path) -> Result<()> {
+    crate::updates::install::settle_restore(file)
+        .with_context(|| format!("ending an interrupted restore of {}", file.display()))
+}
+
 /// `connect_with` with the PostgreSQL connection settings `link` (ignored on SQLite).
 pub async fn connect_tuned(url: &str, max_connections: u32, busy_timeout: Duration, link: PgLink) -> Result<AnyPool> {
     sqlx::any::install_default_drivers();
     if let Some(file) = sqlite_file(url) {
         ensure_local_disk(&file)?;
+        settle_restore(&file)?;
     }
     let postgres = url.starts_with("postgres");
     let options = connect_options(url).with_context(|| format!("reading the database URL ({})", redact(url)))?;
