@@ -836,9 +836,7 @@ async fn the_panel_tool_opens_variables_as_the_dashboard_does() {
     t.access(&org, &ds, true, &[], &owner).await;
     t.access(&org, &lists, true, &["kunden.email"], &owner).await;
 
-    let variable = |name: &str, source: &str, sql: &str| {
-        json!({ "name": name, "type": "query", "datasourceId": source, "query": { "sql": sql } })
-    };
+    let variable = |name: &str, source: &str, sql: &str| json!({ "name": name, "type": "query", "datasourceId": source, "query": { "sql": sql } });
     let panel = |id: &str, y: u32, value: &str| {
         json!({ "id": id, "type": "table", "title": id, "grid": { "x": 0, "y": y, "w": 12, "h": 8 },
                 "targets": [ { "refId": "A", "datasourceId": ds,

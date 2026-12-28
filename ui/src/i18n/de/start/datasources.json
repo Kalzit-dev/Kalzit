@@ -132,7 +132,7 @@
   "datasources.reason.variables.not_an_option": "„{value}“ ist keiner der Werte von {name}.",
   "datasources.reason.variables.list_too_long": "{name} hat mehr als {max} Werte. Gib „Alle“ stattdessen einen eigenen Wert.",
   "datasources.reason.variables.all_options_failed": "Die Werte von {name} für „Alle“ konnten nicht gelesen werden: {detail}",
-  "datasources.reason.variables.no_options": "Die Variable {name} hat keinen Wert: Ihre Abfrage findet keine Auswahl.",
+  "datasources.reason.variables.no_options": "Die Variable {name} hat keinen Wert: Die Abfrage für ihre Auswahl findet nichts.",
   "datasources.reason.variables.options_failed": "Die Auswahl der Variable {name} konnte nicht gelesen werden: {detail}",
   "datasources.reason.variables.all_unresolved": "{name} steht auf „Alle“, und ihre Werte lassen sich erst lesen, wenn die Variable gespeichert ist.",
   "datasources.reason.variables.regex_invalid": "Die Regex lässt sich nicht verwenden: {detail}",
