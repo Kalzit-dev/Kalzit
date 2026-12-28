@@ -532,23 +532,27 @@ fn restore_with(backup: &Path, database: &Path, step: &mut dyn FnMut()) -> io::R
     use io::Write;
     settle_restore(database)?;
     let files = RestoreFiles::of(database)?;
-    {
-        let mut source = open_regular(backup)?;
-        let mut out = create_fresh(&files.tmp)?;
-        io::copy(&mut source, &mut out)?;
-        out.sync_all()?;
-    }
-    private(&files.tmp)?;
-    step();
+    let mut source = open_regular(backup)?;
     // Nothing of an earlier restore may be taken for this one's.
     files.drop_aside()?;
-    {
+    let mut prepare = || {
         let mut marker = create_fresh(&files.marker)?;
         marker.write_all(files.stamp()?.as_bytes())?;
         marker.sync_all()?;
+        step();
+        let mut out = create_fresh(&files.tmp)?;
+        io::copy(&mut source, &mut out)?;
+        out.sync_all()?;
+        private(&files.tmp)?;
+        files.sync()?;
+        step();
+        Ok(())
+    };
+    if let Err(e) = prepare() {
+        let _ = fs::remove_file(&files.tmp);
+        let _ = fs::remove_file(&files.marker);
+        return Err(e);
     }
-    files.sync()?;
-    step();
     let mut aside = Vec::new();
     let placed = files
         .sides
@@ -1395,7 +1399,8 @@ mod tests {
         let mut db = sqlx::sqlite::SqliteConnectOptions::new().filename(database).connect().await.unwrap();
         let (check,): (String,) = sqlx::query_as("PRAGMA integrity_check").fetch_one(&mut db).await.unwrap();
         assert_eq!(check, "ok");
-        let rows: Vec<(String,)> = sqlx::query_as("SELECT name FROM t ORDER BY rowid").fetch_all(&mut db).await.unwrap();
+        let rows: Vec<(String,)> =
+            sqlx::query_as("SELECT name FROM t ORDER BY rowid").fetch_all(&mut db).await.unwrap();
         db.close().await.unwrap();
         rows.into_iter().map(|(name,)| name).collect()
     }
