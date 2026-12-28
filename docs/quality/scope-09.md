@@ -152,13 +152,13 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | M-18 | same | Phones: the time picker is a tall popover, not a bottom sheet | low | M | yes | 0.9.0 |
 | UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 (#824) |
 | UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 (#824) |
-| UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 |
-| UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 |
+| UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 (#826) |
+| UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 (#826) |
 | UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 |
 | UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 |
 | UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 |
 | UI-12 | same | Phones: graph details cover the canvas | medium | M | no | 0.9.0 |
-| UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 |
+| UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 (#826) |
 | UT-5 | same | Phones: minimap toggle and "important nodes" may overlap | medium | S | no | 0.9.0 |
 | UW-D3 | ultrawide/dashboards | Tables spread a few columns over the whole width | medium | M | yes | 0.9.0 |
 | UW-D4 | same | Panel editor options pane stays 330 px on any screen | low | S | yes | 0.9.0 |
