@@ -281,14 +281,14 @@
       min-width: var(--size-label);
     }
 
-    @container analyses-layout (max-width: 48rem) {
+    @container analyses-layout (width < 48rem) {
       .data-table.analysis-table th,
       .data-table.analysis-table td {
         padding-inline: var(--space-2);
       }
     }
 
-    @container analyses-layout (max-width: 44rem) {
+    @container analyses-layout (width < 44rem) {
       .analysis-table .analysis-row__owner {
         white-space: normal;
       }

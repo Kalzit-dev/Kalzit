@@ -693,17 +693,13 @@
    * Seven columns need about 56rem. Narrower (a laptop with the sidebar open), the second factor
    * moves under the way of signing in and its column goes, and the cells stand closer, so no
    * cell breaks into more lines than the person has. The count of further teams stands under the
-   * names, and headings and the second factor may take two lines: every column fits without
+   * names, and the second factor may take two lines: every column fits without
    * passing under the row's menu.
    */
   @container admin-members (max-width: 56rem) {
     .admin-members th,
     .admin-members td {
       padding-inline: var(--space-2);
-    }
-
-    .admin-table.admin-members thead th {
-      white-space: normal;
     }
 
     .admin-members .admin-person {
