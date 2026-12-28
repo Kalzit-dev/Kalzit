@@ -4,7 +4,7 @@ import { shortRangeLabel } from "./rangeLabel";
 
 const t = ((key: string) => key) as unknown as Translate;
 const short = (language: string, from: string, to = "now") =>
-  shortRangeLabel(t, language, { from, to }, language === "de" ? "de-DE" : "en-US", "UTC");
+  shortRangeLabel(t, language, { from, to }, language === "de" ? "de|de-DE" : "en|en-US", "UTC");
 /** As it stands on screen: the spaces that hold an end together look like any other. */
 const shown = (text: string | undefined) => text?.replaceAll(/\s/g, " ");
 

@@ -24,7 +24,13 @@ const orders: PanelModel = {
   type: "table",
   title: "Orders",
   grid: { x: 0, y: 0, w: 12, h: 8 },
-  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT * FROM orders WHERE env = $env AND note = $text" } }],
+  targets: [
+    {
+      refId: "A",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT * FROM orders WHERE env = $env AND note = $text" },
+    },
+  ],
   transformations: [],
   options: {},
   fieldConfig: {},
