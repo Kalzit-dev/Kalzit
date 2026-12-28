@@ -60,7 +60,8 @@ describe("parts of a page below one that still loads", () => {
     installFakeServer(owner);
     const first = holdBack(above);
     renderApp(path);
-    await screen.findByRole("heading", { level: 1 });
+    // The shell itself waits for the reports' status first, but not for long (primeShell.ts).
+    await screen.findByRole("heading", { level: 1 }, { timeout: 5_000 });
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.queryByRole(below.role, { name: below.name })).toBeNull();
     first.answer();
