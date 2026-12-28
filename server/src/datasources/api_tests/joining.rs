@@ -275,11 +275,7 @@ async fn asking_again_keeps_the_place_in_the_queue() {
         })),
     );
     let joined = after(400, async {
-        let answers = tokio::join!(
-            t.query(&t.owner, again()),
-            t.query(&t.owner, again()),
-            t.query(&t.owner, again())
-        );
+        let answers = tokio::join!(t.query(&t.owner, again()), t.query(&t.owner, again()), t.query(&t.owner, again()));
         (answers, std::time::Instant::now())
     });
     let started = std::time::Instant::now();
