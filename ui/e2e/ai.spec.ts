@@ -10,6 +10,13 @@ import { fillQuery } from "./support/ui";
 const EXPLANATION = "The query lists every region of the sales table once, in alphabetical order.";
 const SUMMARY = "There are four regions: Nord, Ost, Süd and West.";
 
+/** An answer of Ask far longer than the window, written word by word over about two seconds. */
+const LONG_QUESTION = "Tell me everything about the regions.";
+const LONG_ANSWER = Array.from(
+  { length: 40 },
+  (_, index) => `Paragraph ${index + 1} says something about the regions of the sales table.\n\n`,
+);
+
 interface MockProvider {
   baseUrl: string;
   /** The user messages of every request, in order. */
@@ -29,7 +36,7 @@ async function mockProvider(): Promise<MockProvider> {
     request.on("data", (chunk: Buffer) => {
       raw += chunk.toString("utf8");
     });
-    request.on("end", () => {
+    request.on("end", async () => {
       const body = JSON.parse(raw === "" ? "{}" : raw) as {
         messages?: { role: string; content: unknown }[];
       };
@@ -44,9 +51,11 @@ async function mockProvider(): Promise<MockProvider> {
           ? SUMMARY
           : "OK";
       const half = Math.ceil(text.length / 2);
+      const long = user.includes(LONG_QUESTION);
       response.writeHead(200, { "Content-Type": "text/event-stream" });
-      for (const part of [text.slice(0, half), text.slice(half)]) {
+      for (const part of long ? LONG_ANSWER : [text.slice(0, half), text.slice(half)]) {
         response.write(`data: ${JSON.stringify({ choices: [{ delta: { content: part } }] })}\n\n`);
+        if (long) await new Promise((resolve) => setTimeout(resolve, 50));
       }
       response.write(
         `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\n`,
@@ -81,7 +90,9 @@ async function setServerSetting(api: Api, key: string, value: unknown): Promise<
 test("an admin connects a provider and turns AI on; Explore explains a query and summarizes its result", async ({
   pageAs,
   consoleGuard,
+  glitches,
 }) => {
+  glitches.allow("scroll-jump", /ask__messages/, "the conversation follows the growing answer");
   // The server refuses "Don't verify certificate" for an http:// address with 422, which the
   // browser logs.
   consoleGuard.allow(/status of 422 .*\/ai\/provider-test\)?$/);
@@ -186,6 +197,46 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     expect(explainPrompt).toContain("<kalzit:schema>");
     expect(summaryPrompt).toContain("<kalzit:result>");
     expect(summaryPrompt).toContain("Nord");
+
+    // Ask: the end of a long answer stays in view while it grows, the row below it included.
+    await page.goto("/ask");
+    const question = page.getByLabel(t("ai.chat.question"));
+    const send = page.getByRole("button", { name: t("ai.chat.send"), exact: true });
+    const helpful = page.getByRole("button", { name: t("ai.chat.helpful"), exact: true });
+    await question.fill(LONG_QUESTION);
+    await send.click();
+    await expect(helpful).toBeInViewport({ ratio: 1 });
+    await expect(page).toHaveURL(/chat=/);
+
+    // Who scrolls up while the next answer grows stays where they read.
+    const conversation = page.locator(".ask__messages");
+    await question.fill(LONG_QUESTION);
+    await send.click();
+    await expect(page.getByLabel(t("ai.chat.working"))).toBeVisible();
+    await conversation.hover();
+    await page.mouse.wheel(0, -600);
+    await expect
+      .poll(() =>
+        conversation.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop),
+      )
+      .toBeGreaterThan(300);
+    // Where the wheel's scroll came to rest: ten frames without a move.
+    const read = await conversation.evaluate(
+      (box) =>
+        new Promise<number>((resolve) => {
+          let top = box.scrollTop;
+          let still = 0;
+          const frame = () => {
+            still = box.scrollTop === top ? still + 1 : 0;
+            top = box.scrollTop;
+            if (still < 10) requestAnimationFrame(frame);
+            else resolve(top);
+          };
+          requestAnimationFrame(frame);
+        }),
+    );
+    await expect(helpful).toHaveCount(2);
+    expect(await conversation.evaluate((box) => box.scrollTop)).toBe(read);
   } finally {
     // AI off again, for the tests that run after this one on the same server.
     await setServerSetting(owner, "ai.enabled", false);
