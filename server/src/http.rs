@@ -14,11 +14,20 @@
 //! proxy elsewhere. Only a profile that lets the proxy resolve names (networks without their own
 //! DNS) hands it the name; then Kalzit checks only what needs no lookup (docs/guide/administration.md,
 //! "Outbound connections").
+//!
+//! Data sources are asked for gzip (`client_for_source`): their answers are large and repeat
+//! themselves. `Body` unpacks a little at a time while it reads, so every limit and budget
+//! (`read_counted`) counts unpacked bytes, and a small answer that unpacks to a huge one ends at
+//! the limit. An answer that only says it is gzip is read as it is, as before Kalzit asked for
+//! any. All other clients ask for nothing and hand on what arrives. reqwest's own `gzip`
+//! is not used: it ends after the first member of an answer that has several (RFC 1952) and may
+//! drop the rest without an error.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use reqwest::header::{AUTHORIZATION, HeaderMap, LOCATION};
+use axum::body::Bytes;
+use reqwest::header::{ACCEPT_ENCODING, AUTHORIZATION, CONTENT_ENCODING, HeaderMap, HeaderValue, LOCATION};
 use reqwest::{Method, StatusCode, Url};
 
 use crate::datasources::targets::{Blocked, ResolveError, TargetPolicy, parse_ip_literal};
@@ -134,6 +143,8 @@ impl From<reqwest::Error> for HttpError {
 /// A client whose every connection goes to a checked address.
 pub struct HttpClient {
     client: reqwest::Client,
+    /// Asks for gzip, and `Body` may unpack the answers (`client_for_source`).
+    gzip: bool,
     policy: Arc<TargetPolicy>,
     guard: Option<LocalGuard>,
     /// The outbound proxy, for the requests it does not bypass.
@@ -319,6 +330,25 @@ pub fn client_pinned(
     proxy: Option<Arc<crate::outbound::OutboundProxy>>,
     pin: Option<[u8; 32]>,
 ) -> Result<HttpClient, HttpError> {
+    build(opts, guard, proxy, pin, false)
+}
+
+/// `client_pinned` for a data source: it asks for gzip and unpacks an answer that says it is.
+pub fn client_for_source(
+    opts: HttpOptions,
+    proxy: Option<Arc<crate::outbound::OutboundProxy>>,
+    pin: Option<[u8; 32]>,
+) -> Result<HttpClient, HttpError> {
+    build(opts, None, proxy, pin, true)
+}
+
+fn build(
+    opts: HttpOptions,
+    guard: Option<LocalGuard>,
+    proxy: Option<Arc<crate::outbound::OutboundProxy>>,
+    pin: Option<[u8; 32]>,
+    gzip: bool,
+) -> Result<HttpClient, HttpError> {
     ensure_crypto_provider();
     let proxy_host = proxy.as_ref().filter(|p| !p.bypasses_host(&p.host())).map(|p| p.host());
     let connect_timeout = proxy.as_ref().map_or(CONNECT_TIMEOUT, |p| p.connect_timeout());
@@ -352,7 +382,7 @@ pub fn client_pinned(
         builder = builder.tls_backend_preconfigured(crate::network::trust::pinned_config(pin, &[b"http/1.1"]));
     }
     let client = builder.build().map_err(|e| HttpError::Other(format!("building the HTTP client: {e}")))?;
-    Ok(HttpClient { client, policy: opts.policy, guard, proxy, service: "", item: None })
+    Ok(HttpClient { client, policy: opts.policy, guard, proxy, gzip, service: "", item: None })
 }
 
 impl HttpClient {
@@ -460,7 +490,12 @@ impl HttpClient {
     async fn sent(&self, request: reqwest::RequestBuilder, url: &Url) -> Result<reqwest::Response, HttpError> {
         let started = std::time::Instant::now();
         let outcome = match request.send().await {
-            Ok(response) => Ok(response),
+            Ok(mut response) => {
+                if self.gzip {
+                    response.extensions_mut().insert(MayUnpack);
+                }
+                Ok(response)
+            }
             Err(e) => {
                 let proxied = self.proxy.as_deref().and_then(|p| p.recent_error());
                 match (HttpError::from(e), proxied) {
@@ -507,13 +542,16 @@ impl HttpClient {
         pinned: Option<std::net::IpAddr>,
         mut headers: HeaderMap,
     ) -> Result<reqwest::RequestBuilder, HttpError> {
+        if self.gzip && !headers.contains_key(ACCEPT_ENCODING) {
+            headers.insert(ACCEPT_ENCODING, HeaderValue::from_static("gzip"));
+        }
         let Some(ip) = pinned else { return Ok(self.client.request(method, url.clone()).headers(headers)) };
         let host = match url.port() {
             Some(port) => format!("{}:{port}", url.host_str().unwrap_or_default()),
             None => url.host_str().unwrap_or_default().to_string(),
         };
-        let value = reqwest::header::HeaderValue::from_str(&host)
-            .map_err(|e| HttpError::Other(format!("the host cannot be sent: {e}")))?;
+        let value =
+            HeaderValue::from_str(&host).map_err(|e| HttpError::Other(format!("the host cannot be sent: {e}")))?;
         headers.insert(reqwest::header::HOST, value);
         let mut to = url.clone();
         to.set_ip_host(ip).map_err(|()| HttpError::Other("the checked address cannot be put in the URL".into()))?;
@@ -576,7 +614,149 @@ impl HttpClient {
     }
 }
 
-/// Reads a body up to `max` bytes; a larger body is an error instead of a truncated document.
+/// On the answers of a client that asks for gzip.
+#[derive(Clone, Copy)]
+struct MayUnpack;
+
+/// An answer's body, read piece by piece. One from a data source marked `Content-Encoding: gzip`
+/// is unpacked on the way, whether it was asked for or not.
+pub struct Body {
+    response: reqwest::Response,
+    /// What arrived and is not unpacked yet.
+    packed: Bytes,
+    unpacker: Option<Unpacker>,
+    /// Bytes given to the unpacker, and what came out.
+    taken: u64,
+    given: u64,
+}
+
+impl Body {
+    pub fn new(response: reqwest::Response) -> Self {
+        let gzip = |v: &HeaderValue| {
+            v.to_str().is_ok_and(|v| v.eq_ignore_ascii_case("gzip") || v.eq_ignore_ascii_case("x-gzip"))
+        };
+        let unpack = response.extensions().get::<MayUnpack>().is_some()
+            && response.headers().get(CONTENT_ENCODING).is_some_and(gzip);
+        Self { response, packed: Bytes::new(), unpacker: unpack.then(Unpacker::default), taken: 0, given: 0 }
+    }
+
+    /// The next piece; `None` at the end.
+    pub async fn chunk(&mut self) -> Result<Option<Bytes>, HttpError> {
+        loop {
+            let Some(unpacker) = &mut self.unpacker else { return Ok(self.response.chunk().await?) };
+            let unpacked = if self.packed.is_empty() {
+                match self.response.chunk().await? {
+                    Some(chunk) => {
+                        self.packed = chunk;
+                        continue;
+                    }
+                    None => {
+                        let rest = unpacker.end();
+                        self.unpacker = None;
+                        rest
+                    }
+                }
+            } else {
+                let part = self.packed.split_to(self.packed.len().min(Unpacker::STEP));
+                self.taken += part.len() as u64;
+                unpacker.push(&part)
+            };
+            let unpacked = unpacked
+                .map_err(|e| HttpError::Other(format!("the answer says it is gzip, but cannot be unpacked: {e}")))?;
+            self.given += unpacked.len() as u64;
+            // The readers' limits count what comes out. Empty members or blocks without end give
+            // them nothing to count, so what goes in has a limit of its own, tied to the output.
+            if self.taken > Unpacker::OVERHEAD + self.given.saturating_mul(Unpacker::GROWTH) {
+                return Err(HttpError::Other("the answer is gzip that unpacks to almost nothing".into()));
+            }
+            if !unpacked.is_empty() {
+                return Ok(Some(unpacked.into()));
+            }
+        }
+    }
+
+    /// The length the server named, if the body is read as it was sent.
+    fn content_length(&self) -> Option<u64> {
+        self.response.content_length().filter(|_| self.unpacker.is_none())
+    }
+}
+
+/// Unpacks gzip as it arrives, also several members in a row (RFC 1952). Some servers and proxies
+/// mark answers that are no gzip at all (plain text, an empty body); those pass as they are.
+struct Unpacker {
+    decoder: flate2::write::MultiGzDecoder<Vec<u8>>,
+    kind: Kind,
+    /// The first bytes, until they tell the kind.
+    start: Vec<u8>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Unknown,
+    Gzip,
+    Plain,
+}
+
+impl Default for Unpacker {
+    fn default() -> Self {
+        Self { decoder: flate2::write::MultiGzDecoder::new(Vec::new()), kind: Kind::Unknown, start: Vec::new() }
+    }
+}
+
+impl Unpacker {
+    /// Bytes unpacked at once. They grow to at most 1,032 times as many, so no step holds more
+    /// than about 1 MB before the reader's limit is asked.
+    const STEP: usize = 1024;
+    /// The first two bytes of every gzip member.
+    const MARK: [u8; 2] = [0x1f, 0x8b];
+    /// Gzip grows only through its frames, about 20 bytes a member: an answer may take this many
+    /// bytes, and this many times what it unpacks to on top.
+    const OVERHEAD: u64 = 1024 * 1024;
+    const GROWTH: u64 = 8;
+
+    fn push(&mut self, packed: &[u8]) -> std::io::Result<Vec<u8>> {
+        match self.kind {
+            Kind::Plain => Ok(packed.to_vec()),
+            Kind::Gzip => self.unpack(packed),
+            Kind::Unknown => {
+                self.start.extend_from_slice(packed);
+                let known = self.start.len().min(Self::MARK.len());
+                if self.start[..known] != Self::MARK[..known] {
+                    self.kind = Kind::Plain;
+                    return Ok(std::mem::take(&mut self.start));
+                }
+                if known < Self::MARK.len() {
+                    return Ok(Vec::new());
+                }
+                self.kind = Kind::Gzip;
+                let start = std::mem::take(&mut self.start);
+                self.unpack(&start)
+            }
+        }
+    }
+
+    fn unpack(&mut self, packed: &[u8]) -> std::io::Result<Vec<u8>> {
+        use std::io::Write as _;
+        self.decoder.write_all(packed)?;
+        Ok(std::mem::take(self.decoder.get_mut()))
+    }
+
+    /// The rest, once everything arrived; an error when something is missing.
+    fn end(&mut self) -> std::io::Result<Vec<u8>> {
+        if self.kind == Kind::Plain || (self.kind == Kind::Unknown && self.start.is_empty()) {
+            return Ok(Vec::new());
+        }
+        // Not empty when half of the mark is all there was: cut off like any other.
+        let start = std::mem::take(&mut self.start);
+        let mut rest = self.unpack(&start)?;
+        self.decoder.try_finish()?;
+        rest.append(self.decoder.get_mut());
+        Ok(rest)
+    }
+}
+
+/// Reads a body up to `max` bytes, counted unpacked; a larger body is an error instead of a
+/// truncated document.
 pub async fn read_limited(response: reqwest::Response, max: usize) -> Result<Vec<u8>, HttpError> {
     read_counted(response, max, |_| true).await
 }
@@ -584,22 +764,26 @@ pub async fn read_limited(response: reqwest::Response, max: usize) -> Result<Vec
 /// Like `read_limited`, and `admit` is asked before each chunk is kept (to charge a budget as
 /// the data arrives); a refusal ends the read as too large.
 pub async fn read_counted(
-    mut response: reqwest::Response,
+    response: reqwest::Response,
     max: usize,
     mut admit: impl FnMut(usize) -> bool,
 ) -> Result<Vec<u8>, HttpError> {
-    if response.content_length().is_some_and(|len| len > max as u64) {
+    let mut body = Body::new(response);
+    if body.content_length().is_some_and(|len| len > max as u64) {
         return Err(HttpError::TooLarge(max));
     }
-    let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await? {
-        if body.len() + chunk.len() > max || !admit(chunk.len()) {
+    let mut read = Vec::new();
+    while let Some(chunk) = body.chunk().await? {
+        if read.len() + chunk.len() > max || !admit(chunk.len()) {
             return Err(HttpError::TooLarge(max));
         }
-        body.extend_from_slice(&chunk);
+        read.extend_from_slice(&chunk);
     }
-    Ok(body)
+    Ok(read)
 }
+
+#[cfg(test)]
+pub(crate) mod gzip_tests;
 
 #[cfg(test)]
 mod tests {
