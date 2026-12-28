@@ -1083,9 +1083,16 @@ fn series_name(measurement: &str, column: &str, many: bool, tags: &BTreeMap<Stri
     name
 }
 
+/// The type of a column of JSON values. Whole numbers of which JavaScript cannot hold every one
+/// exactly are `int64`.
 fn value_type(values: impl Iterator<Item = Value>) -> FieldType {
     let mut found = None;
+    let (mut whole, mut wide) = (true, false);
     for v in values {
+        if let Value::Number(n) = &v {
+            whole &= n.is_i64() || n.is_u64();
+            wide |= n.as_i64().is_none_or(|i| !super::graph::int_value(i).is_number());
+        }
         let t = match v {
             Value::Null => continue,
             Value::Number(_) => FieldType::Number,
@@ -1099,7 +1106,18 @@ fn value_type(values: impl Iterator<Item = Value>) -> FieldType {
             Some(_) => return FieldType::Json,
         }
     }
-    found.unwrap_or(FieldType::String)
+    match found {
+        Some(FieldType::Number) if whole && wide => FieldType::Int64,
+        found => found.unwrap_or(FieldType::String),
+    }
+}
+
+/// A JSON value in a column of `value_type`.
+fn json_cell(v: &Value, ty: FieldType) -> Value {
+    match (v, ty) {
+        (Value::Number(n), FieldType::Int64) => Value::String(n.to_string()),
+        _ => v.clone(),
+    }
 }
 
 /// InfluxQL series as one frame. Series over time (`time` first) share one time field and get
@@ -1125,10 +1143,8 @@ fn influxql_frame(series: &[Value], req: &SourceQuery) -> FrameBuilder {
             let measurement = s["name"].as_str().unwrap_or("");
             let values = s["values"].as_array().unwrap_or(&empty);
             for (col, name) in names.iter().enumerate().skip(1) {
-                let mut column = Column::new(
-                    series_name(measurement, name, names.len() > 2, &tags),
-                    Some(value_type(values.iter().map(|r| r[col].clone()))),
-                );
+                let ty = value_type(values.iter().map(|r| r[col].clone()));
+                let mut column = Column::new(series_name(measurement, name, names.len() > 2, &tags), Some(ty));
                 let mut labels = tags.clone();
                 labels.insert("_measurement".into(), measurement.to_string());
                 labels.insert("_field".into(), name.clone());
@@ -1138,7 +1154,7 @@ fn influxql_frame(series: &[Value], req: &SourceQuery) -> FrameBuilder {
                 for row in values {
                     if let Some(t) = row[0].as_i64() {
                         times.insert(t);
-                        map.insert(t, row[col].clone());
+                        map.insert(t, json_cell(&row[col], ty));
                     }
                 }
                 samples.push(map);
@@ -1165,10 +1181,12 @@ fn influxql_frame(series: &[Value], req: &SourceQuery) -> FrameBuilder {
         columns.push(Column::new("name", Some(FieldType::String)));
     }
     columns.extend(tag_keys.iter().map(|k| Column::new(k.clone(), Some(FieldType::String))));
+    let mut types = Vec::new();
     for (i, n) in names.iter().enumerate() {
         let t = value_type(
             series.iter().flat_map(|s| s["values"].as_array().unwrap_or(&empty).iter().map(move |r| r[i].clone())),
         );
+        types.push(t);
         columns.push(Column::new(n.clone(), Some(t)));
     }
     let mut frame = FrameBuilder::new(columns, req.limits.max_rows, budget);
@@ -1179,7 +1197,7 @@ fn influxql_frame(series: &[Value], req: &SourceQuery) -> FrameBuilder {
                 out.push(s["name"].clone());
             }
             out.extend(tag_keys.iter().map(|k| s["tags"][k].clone()));
-            out.extend((0..names.len()).map(|i| row[i].clone()));
+            out.extend(types.iter().enumerate().map(|(i, t)| json_cell(&row[i], *t)));
             if !frame.push_row(out) {
                 break 'series;
             }
@@ -1191,7 +1209,8 @@ fn influxql_frame(series: &[Value], req: &SourceQuery) -> FrameBuilder {
 /// A Flux column's values by its datatype annotation.
 fn flux_type(datatype: &str) -> FieldType {
     match datatype {
-        "double" | "long" | "unsignedLong" => FieldType::Number,
+        "double" => FieldType::Number,
+        "long" | "unsignedLong" => FieldType::Int64,
         "boolean" => FieldType::Bool,
         t if t.starts_with("dateTime") => FieldType::Time,
         _ => FieldType::String,
@@ -1206,6 +1225,7 @@ fn flux_value(raw: &str, ty: FieldType) -> Value {
         FieldType::Number => {
             raw.parse::<f64>().ok().and_then(serde_json::Number::from_f64).map_or(Value::Null, Value::Number)
         }
+        FieldType::Int64 => raw.parse::<i128>().map_or(Value::Null, |i| json!(i.to_string())),
         FieldType::Bool => json!(raw == "true"),
         FieldType::Time => {
             chrono::DateTime::parse_from_rfc3339(raw).map_or(Value::Null, |t| json!(t.timestamp_millis()))
@@ -1376,10 +1396,16 @@ fn flux_frame(body: &[u8], req: &SourceQuery) -> Result<FrameBuilder, SourceErro
         let mut names: Vec<String> = Vec::new();
         let mut types: Vec<FieldType> = Vec::new();
         for t in &tables {
-            for (i, n) in t.names.iter().enumerate() {
-                if flux_data_column(n) && !names.contains(n) {
-                    names.push(n.clone());
-                    types.push(t.types.get(i).copied().unwrap_or(FieldType::String));
+            for (i, n) in t.names.iter().enumerate().filter(|(_, n)| flux_data_column(n)) {
+                let ty = t.types.get(i).copied().unwrap_or(FieldType::String);
+                match names.iter().position(|x| x == n) {
+                    None => {
+                        names.push(n.clone());
+                        types.push(ty);
+                    }
+                    // Whole numbers in one table and others in the next are numbers.
+                    Some(at) if types[at] == FieldType::Int64 && ty == FieldType::Number => types[at] = ty,
+                    Some(_) => {}
                 }
             }
         }
@@ -1469,7 +1495,7 @@ fn jsonl_frame(body: &[u8], req: &SourceQuery) -> Result<FrameBuilder, SourceErr
                 (Some(Value::String(s)), FieldType::Time) => {
                     super::csv::parse_time(s).map_or(Value::Null, |ms| json!(ms))
                 }
-                (Some(v), _) => v.clone(),
+                (Some(v), t) => json_cell(v, *t),
                 (None, _) => Value::Null,
             })
             .collect();
@@ -1728,6 +1754,55 @@ mod tests {
         assert_eq!(frame.fields()[0].field_type, FieldType::Time);
         assert_eq!(frame.fields()[0].values[1], json!(1_800_000_030_000_i64));
         assert_eq!(frame.fields()[1].values, [json!("a"), Value::Null]);
+    }
+
+    #[test]
+    fn whole_numbers_keep_every_digit_in_every_language() {
+        let big = 9_007_199_254_740_993_i64;
+        let text = [json!(big.to_string()), json!("2")];
+        let field = |frame: FrameBuilder, i: usize| {
+            let frame = frame.finish();
+            (frame.fields()[i].field_type, frame.fields()[i].values.clone())
+        };
+
+        // Flux names the type: series over time, and a table.
+        let flux = |columns: &str, rows: &str| {
+            let csv = format!("#datatype,string,long,{columns}\r\n{rows}\r\n");
+            flux_frame(csv.as_bytes(), &req(json!({}))).unwrap()
+        };
+        let series = flux(
+            "dateTime:RFC3339,long",
+            &format!(
+                "#group,false,false,false,false\r\n#default,_result,,,\r\n,result,table,_time,_value\r\n\
+                 ,,0,2027-01-15T08:00:00Z,{big}\r\n,,0,2027-01-15T08:00:30Z,2\r\n"
+            ),
+        );
+        assert_eq!(field(series, 1), (FieldType::Int64, text.to_vec()));
+        let head = "#group,false,false,false\r\n#default,_result,,\r\n,result,table,n\r\n";
+        let table = flux("unsignedLong", &format!("{head},,0,18446744073709551615\r\n,,0,\r\n"));
+        assert_eq!(field(table, 0), (FieldType::Int64, vec![json!("18446744073709551615"), Value::Null]));
+        let mixed = format!("{head},,0,2\r\n\r\n#datatype,string,long,double\r\n{head},,1,1.5\r\n");
+        assert_eq!(field(flux("long", &mixed), 0), (FieldType::Number, vec![json!(2.0), json!(1.5)]));
+
+        // InfluxQL and SQL answer JSON, which names no type.
+        let at = 1_800_000_000_000_i64;
+        let series = json!({ "name": "n", "columns": ["time", "x"], "values": [[at, big], [at + 1, 2]] });
+        assert_eq!(field(influxql_frame(&[series], &req(json!({}))), 1), (FieldType::Int64, text.to_vec()));
+        let table = json!({ "name": "n", "columns": ["x"], "values": [[big], [2]] });
+        assert_eq!(field(influxql_frame(&[table], &req(json!({}))), 0), (FieldType::Int64, text.to_vec()));
+        let sql = format!("[{{\"x\":{big}}},{{\"x\":2}}]");
+        assert_eq!(field(jsonl_frame(sql.as_bytes(), &req(json!({}))).unwrap(), 0), (FieldType::Int64, text.to_vec()));
+        // Small whole numbers may be a column of others, and stay numbers.
+        for (values, expected) in [
+            (vec![json!(3), json!(2)], FieldType::Number),
+            (vec![json!(big), json!(1.5)], FieldType::Number),
+            (vec![json!(9_007_199_254_740_991_i64)], FieldType::Number),
+            (vec![Value::Null, json!(-9_007_199_254_740_993_i64)], FieldType::Int64),
+            (vec![json!(u64::MAX)], FieldType::Int64),
+            (vec![json!(1e300)], FieldType::Number),
+        ] {
+            assert_eq!(value_type(values.clone().into_iter()), expected, "{values:?}");
+        }
     }
 }
 
