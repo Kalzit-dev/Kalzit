@@ -535,7 +535,7 @@ fn restore_with(backup: &Path, database: &Path, step: &mut dyn FnMut()) -> io::R
     let mut source = open_regular(backup)?;
     // Nothing of an earlier restore may be taken for this one's.
     files.drop_aside()?;
-    let mut prepare = || {
+    let mut prepare = || -> io::Result<()> {
         let mut marker = create_fresh(&files.marker)?;
         marker.write_all(files.stamp()?.as_bytes())?;
         marker.sync_all()?;
