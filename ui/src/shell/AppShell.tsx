@@ -332,8 +332,7 @@ export function AppShell() {
     }
     const step = event.shiftKey ? -1 : 1;
     // Under a cover, from nowhere: the notification first, for its Undo in time.
-    const next =
-      at === -1 ? (toasts[0] ?? main) : stops[(at + step + stops.length) % stops.length];
+    const next = at === -1 ? (toasts[0] ?? main) : stops[(at + step + stops.length) % stops.length];
     if (next === nav) {
       toNav();
     } else if (next === main) {
