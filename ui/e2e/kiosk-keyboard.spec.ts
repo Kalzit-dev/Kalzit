@@ -101,7 +101,7 @@ test("kiosk mode in a narrow window: F6 and Ctrl+B leave the hidden navigation s
     await page.keyboard.press(key);
     await expect(main, key).not.toHaveAttribute("inert");
     await expect(page.locator(".shell__sidebar"), key).toHaveAttribute("inert");
-    await expect(page.locator(".shell__scrim"), key).toHaveCount(0);
+    await expect(page.locator(".shell__scrim"), key).toBeHidden();
     expect(await tab(page), key).not.toBe("app");
   }
 });

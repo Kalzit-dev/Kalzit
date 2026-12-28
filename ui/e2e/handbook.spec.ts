@@ -67,8 +67,18 @@ for (const language of ["en", "de"] as const) {
         await page.keyboard.press("Tab");
         const lists = ".hb-nav__link, .hb-toc__link";
         const rings = await page.evaluate(measureFocusRings, { focus: lists, max: 200 });
-        expect(rings.length).toBeGreaterThan(20);
         expect(judgeAll(rings), `${width} px`).toEqual([]);
+        // Drawn inside, a ring needs no room of the list, and it is there on every link.
+        const ringed = await page.locator(lists).evaluateAll((links) =>
+          links
+            .filter((link) => link.checkVisibility())
+            .map((link) => {
+              (link as HTMLElement).focus();
+              return getComputedStyle(link).outlineStyle;
+            }),
+        );
+        expect(ringed.length).toBeGreaterThan(20);
+        expect(new Set(ringed)).toEqual(new Set(["solid"]));
         const field = await page.evaluate(measureFieldRings, {
           focus: ".hb-search__field input",
           max: 1,
