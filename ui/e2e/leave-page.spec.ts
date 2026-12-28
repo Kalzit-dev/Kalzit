@@ -46,6 +46,8 @@ test.beforeEach(async ({ page, consoleGuard, glitches }) => {
   consoleGuard.allow(/\/assets\//);
   consoleGuard.allow(/dynamically imported module|Unable to preload|Importing a module script/);
   consoleGuard.allow(/^error: PieceLoadError: a lazily loaded piece could not be imported\n/);
+  // WebKit says this of every document whose way there was held up by the test (page.route).
+  consoleGuard.allow(/^warning: This document is not cross-origin isolated/);
   glitches.allow("chunk-load-failed", /\/assets\/|preload|import/i, "provoked");
   await page.setViewportSize({ width: 1280, height: 900 });
   await signInOwner(page, "en");
@@ -80,8 +82,10 @@ test("a page that stays after all goes on working", async ({ page }) => {
     location.href = "/nothing-to-show";
   });
 
-  // The page says what failed, and the next way in the app leads to its page.
+  // The page says what failed; the way back and the next way in the app lead to their pages.
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible({ timeout: 15_000 });
+  await page.goBack();
+  await expect(page.locator("#settings-section-title")).toBeVisible();
   await page.locator(NAV).locator('a[href$="/dashboards"]:visible').first().click();
   await expect(page).toHaveURL(/\/dashboards/);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboards" })).toBeVisible();
