@@ -292,9 +292,14 @@ fn object_name(object: &ObjectName, allowed: &[&str]) -> Check {
     })
 }
 
-/// A table is named by up to three parts: `database.schema.table`.
+/// A table is named by up to three parts: `database.schema.table`. The message shows the first 100
+/// characters of a longer name.
 fn too_many_parts(table: impl Display) -> Rejected {
-    let table = table.to_string();
+    let mut table = table.to_string();
+    if let Some((end, _)) = table.char_indices().nth(100) {
+        table.truncate(end);
+        table.push('…');
+    }
     let message = format!(
         "{table} has more than three parts; write database.schema.table, and add another server as a data source of its own"
     );
@@ -971,11 +976,21 @@ mod tests {
             "SELECT 'a.b..c' AS a FROM t -- a.b.c.d",
             "SELECT db.dbo.t.a FROM db.dbo.t WHERE db.dbo.t.b = 1",
             "SELECT n.x.value('.', 'int') AS a FROM dbo.t CROSS APPLY dbo.t.c.nodes('/a/b') AS n (x)",
+            "SELECT (SELECT MAX(n.x.value('.', 'int')) FROM dbo.t.c.nodes('/a/b') AS n (x)) AS a FROM dbo.t",
         ] {
             assert_eq!(reason(sql), None, "{sql}");
         }
         let refused = check_statement("SELECT * FROM lager.db.dbo.t", Engine::MsSql).unwrap_err();
         assert!(refused.message.contains("lager.db.dbo.t") && refused.message.contains("database.schema.table"));
+        assert_eq!(refused.params.get("name").map(String::as_str), Some("lager.db.dbo.t"));
+        // Of a very long name the message shows the beginning, and what to write instead follows.
+        let long = "ä".repeat(5000);
+        for table in [format!("[{long}].db.dbo.t"), format!("[{long}].db..t")] {
+            let refused = check_statement(&format!("SELECT * FROM {table}"), Engine::MsSql).unwrap_err();
+            let shown = format!("[{}…", "ä".repeat(99));
+            assert_eq!(refused.params.get("name"), Some(&shown));
+            assert!(refused.message.starts_with(&format!("{shown} has more than three parts; write database.schema")));
+        }
     }
 
     #[test]
