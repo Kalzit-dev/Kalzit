@@ -377,7 +377,7 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Status, compression:** fixed in part for 0.9.0: the UI's own files go out in gzip, packed when
   they are built (`ui/scripts/pack.mjs`, `server/src/web.rs`). Answers of the API are not
   compressed; they moved to a later release, after a measurement and a security review
-  ([compressing-answers.md](compressing-answers.md), owner decision 2026-12-28).
+  ([compressing-answers.md](compressing-answers.md), decided 2026-12-28).
 - **Status, parsing in a worker:** measured on 2026-12-28, not built. The parsed answer has to be
   copied back into the page, and that copy holds the page too. The longest time the page was held,
   parsed in the page / in a worker, in ms (median of 9, generated answers from a local server,

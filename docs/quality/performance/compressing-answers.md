@@ -1,9 +1,9 @@
 # Compressing what Kalzit sends
 
-For PERF-U4 ([sources-and-timeouts.md](sources-and-timeouts.md)). Written on 2026-12-28 from the code and the
-documents. It is a list of what to settle before a build, not a security review.
+For PERF-U4 ([sources-and-timeouts.md](sources-and-timeouts.md)). Written on 2026-12-28 from the
+code and the documents. It is a list of what to settle before a build, not a security review.
 
-**Decided (owner, 2026-12-28):** 0.9.0 sends the UI's own files in gzip, packed when they are
+**Decided on 2026-12-28:** 0.9.0 sends the UI's own files in gzip, packed when they are
 built. Answers of the API are not compressed; that comes later, after a measurement and a
 security review.
 

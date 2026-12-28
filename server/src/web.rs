@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn gzip_goes_to_those_who_take_it() {
-        for accept in ["gzip", "gzip, deflate, br, zstd", "br;q=1.0, GZIP;q=0.5", "x-gzip", "*", "identity;q=0, *;q=0.1"] {
+        for accept in ["gzip", "gzip, deflate, br, zstd", "br;q=1.0, GZIP;q=0.5", "x-gzip", "*", "br;q=0, *;q=0.1"] {
             assert!(takes_gzip(&asked(&[accept])), "{accept}");
         }
         assert!(takes_gzip(&asked(&["br", "gzip"])), "two header lines");
@@ -199,7 +199,8 @@ mod tests {
         let r = answer(gz.clone(), true, "gzip, br");
         assert_eq!(r.headers()[header::CONTENT_ENCODING], "gzip");
         assert_eq!(r.headers()[header::VARY], "Accept-Encoding");
-        assert_eq!(r.headers()[header::CONTENT_TYPE], "text/javascript; charset=utf-8", "of the file, not of gzip");
+        // The type is the file's, not that of gzip.
+        assert_eq!(r.headers()[header::CONTENT_TYPE], "text/javascript; charset=utf-8");
         assert_eq!(r.headers()[header::CACHE_CONTROL], IMMUTABLE);
         assert_eq!(body(r).await, gz);
 
@@ -210,7 +211,8 @@ mod tests {
 
         // A picture has one form only.
         let r = answer(b"picture".to_vec(), false, "gzip");
-        assert!(!r.headers().contains_key(header::CONTENT_ENCODING) && !r.headers().contains_key(header::VARY));
+        assert!(!r.headers().contains_key(header::CONTENT_ENCODING));
+        assert!(!r.headers().contains_key(header::VARY));
         assert_eq!(body(r).await, "picture");
 
         assert_eq!(answer(gz[..40].to_vec(), true, "br").status(), StatusCode::INTERNAL_SERVER_ERROR);
