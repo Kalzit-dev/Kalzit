@@ -21,6 +21,7 @@ use serde_json::Value;
 use super::Detail;
 use super::csv::{self, CsvError, Decimal, MAX_COLUMNS};
 use super::frame::{Column, FrameBuilder, ResponseBudget};
+use super::json_api::safe_numbers;
 use super::json_documents::DocumentsBuilder;
 use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
@@ -485,7 +486,7 @@ impl<'de> serde::de::Visitor<'de> for Elements<'_> {
             self.element.start(self.budget.remaining());
             match seq.next_element::<Value>()? {
                 Some(v) => {
-                    self.docs.push(v);
+                    self.docs.push(safe_numbers(v));
                 }
                 None => return Ok(()),
             }
@@ -529,7 +530,7 @@ fn read_json(
     } else {
         <Value as serde::Deserialize>::deserialize(&mut de).map(|v| {
             if skip == 0 {
-                docs.push(v);
+                docs.push(safe_numbers(v));
             }
         })
     };
@@ -591,7 +592,7 @@ fn read_ndjson(
             continue;
         }
         let value: Value = serde_json::from_slice(text).map_err(|e| json_invalid(Some(number), e))?;
-        if !docs.push(value) {
+        if !docs.push(safe_numbers(value)) {
             break;
         }
     }
@@ -829,6 +830,18 @@ mod tests {
         let QueryResult::Documents { documents } = r else { panic!("documents") };
         assert_eq!(documents.documents, [json!({ "name": "Jörg", "tags": ["a"] }), json!({ "name": "Anna" })]);
         assert!(documents.schema.iter().any(|f| f.path == "tags[]"));
+
+        // Whole numbers keep every digit, in an array, as one document and line by line.
+        let big = json!({ "id": { "$type": "int64", "value": "9007199254740993" }, "n": 2 });
+        let text = "{\"id\":9007199254740993,\"n\":2}";
+        let (list, lines) = (format!("[{text}]"), format!("{text}\n"));
+        for (name, text) in [("a.json", list.as_str()), ("b.json", text), ("c.ndjson", lines.as_str())] {
+            let conn = d.conn(json!({ "path": d.write(name, text.as_bytes()) })).await;
+            let QueryResult::Documents { documents } = Files.query(&conn, req(10, 1 << 20)).await.unwrap() else {
+                panic!("documents")
+            };
+            assert_eq!(documents.documents, [big.clone()], "{name}");
+        }
 
         let path = d.write("log.ndjson", b"{\"a\":1}\n\n{\"a\":2}\r\n{\"a\":3}\n");
         let conn = d.conn(json!({ "path": path })).await;

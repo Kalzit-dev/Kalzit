@@ -94,6 +94,29 @@ function typeFor(value: unknown): FieldType {
   }
 }
 
+/**
+ * The type of a column that names none: its first value's. Numbers look at every value, as a
+ * source sends only the integers beyond 2^53 as `int64`: with one of those the column is `int64`
+ * when all its numbers are integers, else `number`. The server reads the same.
+ */
+function columnType(values: readonly unknown[]): FieldType {
+  let first: FieldType | null = null;
+  let int64 = false;
+  let whole = true;
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    const type = typeFor(value);
+    first ??= type;
+    if (first !== "number" && first !== "int64") return first;
+    if (type === "int64") int64 = true;
+    else if (type === "number") {
+      whole &&= typeof value === "number" && Number.isInteger(value) && Math.abs(value) <= 2 ** 53;
+    }
+  }
+  if (first === null) return "string";
+  return int64 && whole ? "int64" : "number";
+}
+
 /** Text as JavaScript's `Number(text)` reads it, as the server mirrors it. */
 function jsNumber(text: string): number | null {
   const t = trimAscii(text);
@@ -183,14 +206,13 @@ function convert(value: unknown, type: FieldType): unknown {
   }
 }
 
-/** The documents as a frame: one column per path, typed as named or by its first value. */
+/** The documents as a frame: one column per path, typed as named or by its values. */
 export function projectDocuments(set: DocumentSet, columns: readonly ProjectionColumn[]): Frame {
   const fields: Field[] = columns
     .filter((c) => c.path.trim() !== "")
     .map((c) => {
       const raw = set.documents.map((d) => valueAt(d, c.path));
-      const first = raw.find((v) => v !== null && v !== undefined);
-      const type = c.type ?? (first === undefined ? "string" : typeFor(first));
+      const type = c.type ?? columnType(raw);
       return {
         name: c.name !== undefined && c.name !== "" ? c.name : c.path,
         type,

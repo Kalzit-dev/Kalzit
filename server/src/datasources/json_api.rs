@@ -15,6 +15,7 @@ use super::frame::Charge;
 use super::http_source::{self, Auth, Scrubber};
 use super::{Connection, Detail, SourceError};
 use crate::http::{HttpClient, HttpOptions};
+use crate::shapes::FieldType;
 
 /// The whole request; a query's own timeout is shorter and ends it first.
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(3600);
@@ -199,18 +200,36 @@ impl JsonApi {
 
 /// A JSON value with integers JavaScript cannot hold exactly kept as typed `int64` text, and the
 /// rest as it is.
-pub fn safe_numbers(v: Value) -> Value {
+pub fn safe_numbers(mut v: Value) -> Value {
+    keep_digits(&mut v);
+    v
+}
+
+fn keep_digits(v: &mut Value) {
     match v {
-        Value::Number(n) => match (n.as_i64(), n.as_u64(), n.as_f64()) {
-            (Some(i), _, _) => super::graph::int_value(i),
-            (None, Some(u), _) => crate::shapes::typed("int64", u.to_string()),
-            (_, _, Some(f)) => super::graph::float_value(f),
-            _ => Value::Null,
-        },
-        Value::Array(a) => Value::Array(a.into_iter().map(safe_numbers).collect()),
-        Value::Object(m) => Value::Object(m.into_iter().map(|(k, v)| (k, safe_numbers(v))).collect()),
-        other => other,
+        Value::Number(n) if wide(n) => *v = crate::shapes::typed("int64", n.to_string()),
+        Value::Array(items) => items.iter_mut().for_each(keep_digits),
+        Value::Object(map) => map.values_mut().for_each(keep_digits),
+        _ => {}
     }
+}
+
+/// Whether a number is an integer JavaScript cannot hold exactly.
+fn wide(n: &serde_json::Number) -> bool {
+    n.as_i64().map_or(n.is_u64(), |i| !super::graph::int_value(i).is_number())
+}
+
+/// The type of a frame column of JSON numbers: `int64` when all are integers and JavaScript cannot
+/// hold every one exactly, else `number`.
+pub fn number_type<'a>(numbers: impl Iterator<Item = &'a serde_json::Number>) -> FieldType {
+    let mut any_wide = false;
+    for n in numbers {
+        if n.is_f64() {
+            return FieldType::Number;
+        }
+        any_wide |= wide(n);
+    }
+    if any_wide { FieldType::Int64 } else { FieldType::Number }
 }
 
 /// A result item as a document: objects as they are, anything else as `{"value": ...}`.

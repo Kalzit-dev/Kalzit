@@ -2003,11 +2003,13 @@ async fn search_cluster(env_name: &str, engine: &str) {
     let index = format!("kalzit-test-{}", uuid::Uuid::now_v7().simple());
     let json = "application/json";
     let mapping = json!({ "mappings": { "properties": {
-        "@timestamp": { "type": "date" }, "land": { "type": "keyword" }, "betrag": { "type": "double" } } } });
+        "@timestamp": { "type": "date" }, "land": { "type": "keyword" }, "betrag": { "type": "double" },
+        "kunde": { "type": "long" } } } });
     cluster(&http, &auth, reqwest::Method::PUT, format!("{base}/{index}"), Some((json, mapping.to_string()))).await;
+    let big_id = 9_007_199_254_740_993_i64;
     let docs = [
-        json!({ "@timestamp": 1_750_000_000_000_i64, "land": "Österreich", "betrag": 12.5 }),
-        json!({ "@timestamp": 1_760_000_000_000_i64, "land": "Österreich", "betrag": 7.5 }),
+        json!({ "@timestamp": 1_750_000_000_000_i64, "land": "Österreich", "betrag": 12.5, "kunde": big_id }),
+        json!({ "@timestamp": 1_760_000_000_000_i64, "land": "Österreich", "betrag": 7.5, "kunde": 2 }),
         json!({ "@timestamp": 1_770_000_000_000_i64, "land": "Schweiz", "betrag": 3.0 }),
         // Outside the queried range.
         json!({ "@timestamp": 1_900_000_000_000_i64, "land": "Schweiz", "betrag": 99.0 }),
@@ -2037,6 +2039,14 @@ async fn search_cluster(env_name: &str, engine: &str) {
     let found = &hits["result"]["documents"]["documents"];
     assert_eq!(found.as_array().map(Vec::len), Some(2), "{hits}");
     assert_eq!(found[0]["_index"], index.as_str());
+    // Whole numbers keep every digit, in hits and as the keys of groups.
+    let big = json!({ "$type": "int64", "value": "9007199254740993" });
+    let customers: Vec<&Value> = found.as_array().unwrap().iter().map(|d| &d["_source"]["kunde"]).collect();
+    assert!(customers.contains(&&big) && customers.contains(&&json!(2)), "{hits}");
+    let terms = json!({ "terms": { "field": "kunde", "order": { "_key": "asc" } } });
+    let groups = t.query(&id, json!({ "dsl": { "aggs": { "kunde": terms } } })).await;
+    let keys = &groups["result"]["frame"]["fields"][0];
+    assert_eq!((&keys["type"], &keys["values"]), (&json!("int64"), &json!(["2", "9007199254740993"])), "{groups}");
     let all = t.query(&id, json!({})).await;
     assert_eq!(all["result"]["documents"]["documents"].as_array().map(Vec::len), Some(3), "the time filter: {all}");
 
