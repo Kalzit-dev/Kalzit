@@ -270,6 +270,16 @@ pub async fn pull(db: &sqlx::AnyPool, data_dir: &Path) -> Result<bool> {
     .await?
 }
 
+/// The ids of the keys that encrypted the account and certificate files here and the shared copies
+/// in the database. A file that does not parse names no key and is left out.
+pub async fn stored_key_ids(db: &sqlx::AnyPool, data_dir: &Path) -> Result<Vec<String>> {
+    let shared: Vec<(String,)> = sqlx::query_as("SELECT envelope FROM acme_shared").fetch_all(db).await?;
+    let dir = data_dir.to_path_buf();
+    let local = tokio::task::spawn_blocking(move || local_files(&dir)).await??;
+    let texts = shared.into_iter().map(|(text,)| text.into_bytes()).chain(local.into_iter().map(|(_, bytes)| bytes));
+    Ok(texts.filter_map(|text| serde_json::from_slice::<Envelope>(&text).ok()).map(|e| e.key_id).collect())
+}
+
 /// Re-encrypts the shared copies (`share`) not yet under `new`, like the files
 /// (`kalzit secrets rotate`).
 pub async fn reencrypt_shared(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<usize> {

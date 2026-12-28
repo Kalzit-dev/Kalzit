@@ -11,7 +11,7 @@
 //! warning in the log. Database backups need the key; without it the secrets are lost and must be
 //! entered again. `kalzit secrets rotate` re-encrypts every blob with a new key.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -165,27 +165,20 @@ impl Keyring {
             }
             Err(std::fs::TryLockError::Error(e)) => return Err(e).context("locking the secrets key"),
         }
-        let (stored,): (i64,) = sqlx::query_as(
-            "SELECT (SELECT COUNT(*) FROM datasource_secrets) + (SELECT COUNT(*) FROM ai_provider_secrets) \
-             + (SELECT COUNT(*) FROM alert_contact_point_secrets)",
-        )
-        .fetch_one(db)
-        .await?;
-        let mut ring = Self::load_env(data_dir, stored == 0)?;
+        let stored = stored_keys(db, data_dir).await?;
+        let ring = Self::load_env(data_dir, stored.is_empty());
+        let mut ring = if stored.is_empty() {
+            ring?
+        } else {
+            let what = stored.keys().copied().collect::<Vec<_>>().join(", ");
+            ring.with_context(|| format!("stored secrets need their secrets key ({what})"))?
+        };
         ring._lock = Some(lock);
-        let known: Vec<String> = std::iter::once(&ring.current).chain(&ring.others).map(|k| k.id.clone()).collect();
-        let ids: Vec<(String,)> = sqlx::query_as(
-            "SELECT key_id FROM datasource_secrets UNION SELECT key_id FROM ai_provider_secrets \
-             UNION SELECT key_id FROM alert_contact_point_secrets",
-        )
-        .fetch_all(db)
-        .await?;
-        let foreign: Vec<&str> =
-            ids.iter().map(|(id,)| id.as_str()).filter(|id| !known.iter().any(|k| k == id)).collect();
-        if !foreign.is_empty() {
+        let foreign = |ids: &BTreeSet<String>| ids.iter().filter(|id| !ring.knows(id)).cloned().collect::<Vec<_>>();
+        for (what, ids) in stored.iter().map(|(what, ids)| (what, foreign(ids))).filter(|(_, ids)| !ids.is_empty()) {
             tracing::warn!(
-                "stored secrets use keys {foreign:?}, which are not loaded (current key {}); those data sources \
-                 fail until their secrets are entered again or the old key is set as {OLD_KEY_ENV}",
+                "stored secrets use keys {ids:?}, which are not loaded (current key {}): {what}. They do not work \
+                 until they are entered again or the old key is set as {OLD_KEY_ENV}",
                 ring.current.id
             );
         }
@@ -258,8 +251,9 @@ impl Keyring {
         let current = match store.read(&store.path)? {
             Some(key) => key,
             None if !may_create => bail!(
-                "no secrets key at {} although data source secrets are stored; restore the key file \
-                 (database backups need it) or set {KEY_ENV}{}",
+                "no secrets key at {}. Put the key file back (no backup of Kalzit contains it) or set {KEY_ENV} to \
+                 the same key. If the key is lost, set {KEY_ENV} to a new one (base64 of 32 random bytes) and enter \
+                 the stored secrets again{}",
                 store.path.display(),
                 package_key_hint().map(|hint| format!(". {hint}")).unwrap_or_default()
             ),
@@ -458,6 +452,30 @@ impl KeyFile {
             .with_context(|| format!("replacing {}", self.path.display()))?;
         sync_dir(&self.path).with_context(|| format!("syncing the directory of {}", self.path.display()))
     }
+}
+
+/// The keys of every stored secret, by what the secret belongs to: the encrypted columns of the
+/// database (`db_copy::ENCRYPTED`) and the ACME files. Values that have expired are left out.
+async fn stored_keys(db: &sqlx::AnyPool, data_dir: &Path) -> Result<BTreeMap<&'static str, BTreeSet<String>>> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let mut stored: BTreeMap<&'static str, BTreeSet<String>> = BTreeMap::new();
+    for e in crate::db_copy::ENCRYPTED {
+        let (table, key_id) = (e.table, e.key_id);
+        let live = if e.expires { format!(" AND expires_at > {now}") } else { String::new() };
+        let select = format!("SELECT DISTINCT {key_id} FROM {table} WHERE {key_id} IS NOT NULL{live}");
+        let ids: Vec<(String,)> = sqlx::query_as(sqlx::AssertSqlSafe(select))
+            .fetch_all(db)
+            .await
+            .with_context(|| format!("reading the keys of {table}"))?;
+        if !ids.is_empty() {
+            stored.entry(e.what).or_default().extend(ids.into_iter().map(|(id,)| id));
+        }
+    }
+    let acme = crate::acme::store::stored_key_ids(db, data_dir).await?;
+    if !acme.is_empty() {
+        stored.entry("the ACME account and certificates").or_default().extend(acme);
+    }
+    Ok(stored)
 }
 
 fn open_lock(data_dir: &Path) -> Result<std::fs::File> {
@@ -1426,10 +1444,159 @@ mod tests {
         }
         let err = Keyring::load_for_server(dir.path(), &db).await.unwrap_err();
         assert!(format!("{err:#}").contains("no secrets key"), "{err:#}");
-        assert!(
-            !dir.path().join(KEY_FILE).exists() && !dir.path().join("secrets.key.dpapi").exists(),
-            "no new key was made"
-        );
+        assert!(!has_key_file(dir.path()), "no new key was made");
+    }
+
+    fn has_key_file(dir: &Path) -> bool {
+        [KEY_FILE, "secrets.key.dpapi"].iter().any(|name| dir.join(name).exists())
+    }
+
+    /// An empty database without checks, so `insert_blob` can fill any table.
+    async fn unchecked_db() -> sqlx::AnyPool {
+        let db = crate::db::connect("sqlite::memory:", 1).await.unwrap();
+        sqlx::query("PRAGMA foreign_keys = OFF").execute(&db).await.unwrap();
+        sqlx::query("PRAGMA ignore_check_constraints = ON").execute(&db).await.unwrap();
+        db
+    }
+
+    /// One row of `e.table` whose value `key_id` encrypted; every other column gets a filler.
+    async fn insert_blob(db: &sqlx::AnyPool, e: &crate::db_copy::Encrypted, key_id: &str, expires_at: i64) {
+        let columns: Vec<(String, String)> = sqlx::query_as("SELECT name, type FROM pragma_table_info($1)")
+            .bind(e.table)
+            .fetch_all(db)
+            .await
+            .unwrap();
+        let (names, values): (Vec<&str>, Vec<String>) = columns
+            .iter()
+            .map(|(name, kind)| {
+                let value = match (name.as_str(), kind.as_str()) {
+                    (n, _) if n == e.key_id => format!("'{key_id}'"),
+                    ("expires_at", _) => expires_at.to_string(),
+                    (_, "BIGINT" | "INTEGER") => "0".to_string(),
+                    _ => "'x'".to_string(),
+                };
+                (name.as_str(), value)
+            })
+            .unzip();
+        let insert = format!("INSERT INTO {} ({}) VALUES ({})", e.table, names.join(", "), values.join(", "));
+        sqlx::query(sqlx::AssertSqlSafe(insert)).execute(db).await.unwrap_or_else(|err| panic!("{}: {err}", e.table));
+    }
+
+    #[tokio::test]
+    async fn a_missing_key_is_never_replaced_while_any_secret_is_stored() {
+        for e in crate::db_copy::ENCRYPTED {
+            let dir = tempfile::tempdir().unwrap();
+            let db = unchecked_db().await;
+            insert_blob(&db, e, "0123456789abcdef", i64::MAX).await;
+            let err = match Keyring::load_for_server(dir.path(), &db).await {
+                Ok(_) => panic!("{}: a new key replaced the missing one", e.table),
+                Err(err) => format!("{err:#}"),
+            };
+            for part in [e.what, "no secrets key at", "Put the key file back", KEY_ENV] {
+                assert!(err.contains(part), "{}: {part} is not in: {err}", e.table);
+            }
+            assert!(!has_key_file(dir.path()), "{}: a new key was made", e.table);
+
+            // Nothing is lost with the key once the value has gone or expired.
+            sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {}", e.table))).execute(&db).await.unwrap();
+            if e.expires {
+                insert_blob(&db, e, "0123456789abcdef", 1).await;
+            }
+            Keyring::load_for_server(dir.path(), &db).await.unwrap();
+            assert!(has_key_file(dir.path()), "{}: a first start makes a key", e.table);
+            db.close().await;
+        }
+    }
+
+    #[tokio::test]
+    async fn a_missing_key_is_never_replaced_while_acme_files_need_it() {
+        let ring = Keyring::from_key(SecretKey::from_bytes(&[7; 32]).unwrap());
+        let account = crate::acme::store::StoredAccount {
+            directory_url: "https://acme.example.test/directory".into(),
+            contact: String::new(),
+            credentials: serde_json::json!({}),
+        };
+        let files = tempfile::tempdir().unwrap();
+        crate::acme::store::save_account(files.path(), &ring, &account).unwrap();
+        let db = unchecked_db().await;
+        let err = Keyring::load_for_server(files.path(), &db).await.unwrap_err();
+        assert!(format!("{err:#}").contains("ACME account"), "{err:#}");
+
+        // Another server's files, shared through the database.
+        let mut conn = db.acquire().await.unwrap();
+        crate::acme::store::share(&mut conn, files.path(), 0).await.unwrap();
+        drop(conn);
+        let other = tempfile::tempdir().unwrap();
+        let err = Keyring::load_for_server(other.path(), &db).await.unwrap_err();
+        assert!(format!("{err:#}").contains("ACME account"), "{err:#}");
+        assert!(!has_key_file(files.path()) && !has_key_file(other.path()));
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn a_key_put_back_opens_the_secrets_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = unchecked_db().await;
+        let first = Keyring::load_for_server(dir.path(), &db).await.unwrap().current_id().to_string();
+        let totp = crate::db_copy::ENCRYPTED.iter().find(|e| e.table == "user_totp").unwrap();
+        insert_blob(&db, totp, &first, 0).await;
+        let name = [KEY_FILE, "secrets.key.dpapi"].into_iter().find(|n| dir.path().join(n).exists()).unwrap();
+        let (key, kept) = (dir.path().join(name), dir.path().join("kept"));
+        std::fs::rename(&key, &kept).unwrap();
+        Keyring::load_for_server(dir.path(), &db).await.unwrap_err();
+        std::fs::rename(&kept, &key).unwrap();
+        assert_eq!(Keyring::load_for_server(dir.path(), &db).await.unwrap().current_id(), first);
+        db.close().await;
+    }
+
+    /// Every place that encrypts with the secrets key, with the table of `db_copy::ENCRYPTED` its
+    /// values go to, or why a missing key does not need to look there.
+    const PLACES: &[(&str, &[&str])] = &[
+        ("acme/store.rs", &["elsewhere: stored_key_ids", "elsewhere: stored_key_ids", "elsewhere: stored_key_ids"]),
+        ("ai/store.rs", &["ai_provider_secrets"]),
+        ("alerting/contact_points.rs", &["alert_contact_point_secrets"]),
+        ("auth/second_factor.rs", &["elsewhere: an app setup of a few minutes, started again", "user_totp"]),
+        (
+            "backups/archive.rs",
+            &["elsewhere: a backup names its key, and a restore asks for it", "elsewhere: with the backup's own key"],
+        ),
+        ("backups/mod.rs", &["server_secrets"]),
+        ("mail/links.rs", &["invitations"]),
+        ("mail/settings.rs", &["server_secrets"]),
+        ("map/mod.rs", &["server_secrets"]),
+        ("outbound.rs", &["server_secrets"]),
+        ("routes/sso.rs", &["sso_sign_ins"]),
+        ("sso/store.rs", &["sso_provider_secrets"]),
+    ];
+
+    /// A new kind of secret must be on the list, or a missing key would be replaced while it is
+    /// stored. This file itself encrypts for data sources and for `secrets rotate`.
+    #[test]
+    fn every_place_that_encrypts_is_known() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = BTreeMap::new();
+        let mut folders = vec![root.clone()];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") && path != root.join("secrets.rs") {
+                    let text = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+                    let code = text.split("#[cfg(test)]\nmod ").next().unwrap();
+                    let calls = code.matches(".encrypt(").count() + code.matches("encrypt_with(").count();
+                    if calls > 0 {
+                        let name = path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+                        found.insert(name, calls);
+                    }
+                }
+            }
+        }
+        let known: BTreeMap<String, usize> = PLACES.iter().map(|(file, to)| (file.to_string(), to.len())).collect();
+        assert_eq!(found, known, "say in PLACES where the values go, and add a new table to db_copy::ENCRYPTED");
+        for table in PLACES.iter().flat_map(|(_, to)| *to).filter(|to| !to.starts_with("elsewhere: ")) {
+            assert!(crate::db_copy::ENCRYPTED.iter().any(|e| e.table == *table), "{table} is not in db_copy::ENCRYPTED");
+        }
     }
 
     #[tokio::test]
