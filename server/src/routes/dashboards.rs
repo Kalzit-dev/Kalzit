@@ -987,9 +987,10 @@ async fn create_dashboard(
     let id = new_id();
     let keep = version_retention(state).await?;
     let now = state.clock.now_ms();
+    let defaults = crate::orgs::Defaults::load(state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     lock_place(&mut tx, &ctx.org_id, body.folder_id.as_deref()).await?;
-    crate::orgs::ensure_room(state, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
     sqlx::query(
         "INSERT INTO dashboards (id, org_id, folder_id, title, search_title, version, created_by, created_at, \
          updated_by, updated_at, sort_title) VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $6, $7, $8)",
@@ -1994,6 +1995,7 @@ async fn restore(
         return Ok(Json(pool_view(&state, &ctx, row).await?));
     }
     let now = state.clock.now_ms();
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     provisioning::ensure_editable_locked(&mut tx, &ctx.org_id, ResourceKind::Dashboard, &id).await?;
     // The lock orders this against a purge of the dashboard or its folder: whichever comes
@@ -2006,7 +2008,7 @@ async fn restore(
         Err(e) => return Err(e),
     }
     // Back from the trash it counts again.
-    crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
     let restored = sqlx::query(
         "UPDATE dashboards SET deleted_at = NULL, trash_batch = NULL \
          WHERE org_id = $1 AND id = $2 AND deleted_at IS NOT NULL",

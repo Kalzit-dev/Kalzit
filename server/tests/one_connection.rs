@@ -1,0 +1,185 @@
+//! Requests use one database connection at a time: on a pool of a single connection every one of
+//! them still gets its answer, also the first after a start, which finds no settings in memory
+//! (`common::cold_settings`). Many suites run on such a pool (`common::one_connection`: sign-in,
+//! SCIM, provisioning, sharing, apps and more); this one asks the other requests that read
+//! settings or rights next to a transaction.
+//!
+//! SQLite in the data directory, or PostgreSQL where `KALZIT_TEST_POSTGRES_URL` is set.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::Body;
+use axum::extract::connect_info::MockConnectInfo;
+use axum::http::{Method, Request, StatusCode, header};
+use http_body_util::BodyExt;
+use kalzit::app::{AppState, router};
+use kalzit::clock::ManualClock;
+use kalzit::config::Config;
+use kalzit::dashboards::model::SCHEMA_VERSION;
+use serde_json::{Value, json};
+use tower::ServiceExt;
+
+mod common;
+
+const SETUP_CODE: &str = "test-setup-code-0123456789";
+const PASSWORD: &str = "Grün und sicher 2026";
+
+struct TestApp {
+    app: Router,
+    state: AppState,
+    dir: Arc<tempfile::TempDir>,
+    schema: Option<common::PgSchema>,
+    /// The first account: owner of the organization and server admin.
+    cookie: String,
+    org: String,
+    /// Requests that got no proper answer.
+    failed: Vec<String>,
+}
+
+impl TestApp {
+    /// An app on a pool of `connections`, with its first account and organization.
+    async fn new(connections: u32) -> TestApp {
+        let dir = common::private_tempdir();
+        let mut config = Config::default();
+        config.paths.data_dir = dir.path().to_path_buf();
+        let schema = common::database().await;
+        config.database.url = schema.as_ref().map(|s| s.url.clone());
+        let pool = kalzit::db::connect(&config.database_url(), connections).await.unwrap();
+        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
+        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
+        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
+        let app = router(state.clone()).layer(MockConnectInfo(peer));
+        let mut t = TestApp {
+            app,
+            state,
+            dir: Arc::new(dir),
+            schema,
+            cookie: String::new(),
+            org: String::new(),
+            failed: Vec::new(),
+        };
+        let body = json!({ "token": SETUP_CODE, "orgName": "Müller & Söhne", "name": "Jörg Müller",
+                           "email": "joerg@example.de", "password": PASSWORD });
+        let (_, cookie, r) = t.send(Method::POST, "/api/setup", Some(body)).await;
+        t.cookie = cookie;
+        t.org = r["orgs"][0]["id"].as_str().unwrap().into();
+        t
+    }
+
+    async fn send(&self, method: Method, path: &str, body: Option<Value>) -> (StatusCode, String, Value) {
+        let req = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::HOST, "kalzit.test")
+            .header(header::COOKIE, &self.cookie)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
+            .unwrap();
+        common::cold_settings(&self.state);
+        let res = self.app.clone().oneshot(req).await.unwrap();
+        let status = res.status();
+        let cookie = res.headers().get(header::SET_COOKIE).and_then(|c| c.to_str().ok()?.split(';').next());
+        let cookie = cookie.unwrap_or_default().to_string();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        (status, cookie, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// Asks and answers the body; anything but a success is noted and the test goes on, so one run
+    /// names every request that fails. `~` stands for the organization.
+    async fn ask(&mut self, method: Method, path: &str, body: Value) -> Value {
+        let url = format!("/api{}", path.replace('~', &format!("/orgs/{}", self.org)));
+        let (status, _, answer) = self.send(method.clone(), &url, (!body.is_null()).then_some(body)).await;
+        if !status.is_success() {
+            self.failed.push(format!("{method} {path}: {status} {answer}"));
+        }
+        answer
+    }
+
+    /// `ask` for something new; answers its id.
+    async fn add(&mut self, path: &str, body: Value) -> String {
+        self.ask(Method::POST, path, body).await["id"].as_str().unwrap_or("missing").to_string()
+    }
+
+    async fn finish(mut self) {
+        let failed = std::mem::take(&mut self.failed);
+        let finish = common::Finish::new(self.state.clone(), self.dir.clone()).with_schema(self.schema.take());
+        drop(self);
+        finish.finish().await;
+        assert!(failed.is_empty(), "{} requests failed:\n{}", failed.len(), failed.join("\n"));
+    }
+}
+
+fn dashboard(title: &str, folder: Value) -> Value {
+    json!({ "folderId": folder, "model": { "schemaVersion": SCHEMA_VERSION, "title": title,
+            "timeRange": { "from": "now-6h", "to": "now" }, "panels": [] } })
+}
+
+#[tokio::test]
+async fn content_gets_by_with_one_connection() {
+    let mut t = TestApp::new(1).await;
+    let id = t.add("~/dashboards", dashboard("Umsatz", Value::Null)).await;
+    t.ask(Method::DELETE, &format!("~/dashboards/{id}"), Value::Null).await;
+    t.ask(Method::POST, &format!("~/dashboards/{id}/restore"), Value::Null).await;
+
+    let folder = t.add("~/folders", json!({ "name": "Vertrieb" })).await;
+    t.add("~/dashboards", dashboard("Kunden", json!(folder))).await;
+    t.ask(Method::DELETE, &format!("~/folders/{folder}"), Value::Null).await;
+    t.ask(Method::POST, &format!("~/folders/{folder}/restore"), Value::Null).await;
+
+    let source = json!({ "name": "Zeitreihen", "kind": "prometheus", "settings": { "url": "http://127.0.0.1:9" } });
+    let source = t.add("~/datasources", source).await;
+    let sample = t.ask(Method::POST, "~/datasources/sample", Value::Null).await;
+    let sample = sample["id"].as_str().unwrap_or("missing").to_string();
+    t.ask(Method::DELETE, &format!("~/datasources/{source}"), Value::Null).await;
+    t.ask(Method::POST, &format!("~/datasources/{source}/restore"), Value::Null).await;
+    for action in ["delete", "restore"] {
+        t.ask(Method::POST, "~/datasources/bulk", json!({ "action": action, "ids": [source, sample] })).await;
+    }
+    t.ask(Method::DELETE, "/admin/query-cache", Value::Null).await;
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn people_and_limits_get_by_with_one_connection() {
+    let mut t = TestApp::new(1).await;
+    let admin_quotas = format!("/admin/orgs/{}/quotas", t.org);
+    for (path, max) in [(admin_quotas.as_str(), 20), ("~/quotas", 10)] {
+        t.ask(Method::GET, path, Value::Null).await;
+        t.ask(Method::PUT, path, json!({ "quotas": [{ "kind": "members", "max": max }] })).await;
+    }
+    let person = json!({ "name": "Ada", "email": "ada@example.de", "password": PASSWORD });
+    let person = t.add("/admin/users", person).await;
+    t.ask(Method::POST, "~/members", json!({ "email": "ada@example.de", "role": "editor" })).await;
+    t.ask(Method::PATCH, &format!("~/members/{person}"), json!({ "role": "viewer" })).await;
+    t.ask(Method::GET, &format!("/admin/users/{person}/deletion"), Value::Null).await;
+    t.ask(Method::PATCH, &format!("/admin/users/{person}"), json!({ "disabled": true })).await;
+
+    let account = t.add("~/service-accounts", json!({ "name": "bot", "role": "viewer" })).await;
+    t.ask(Method::POST, &format!("~/service-accounts/{account}/tokens"), json!({ "name": "ci" })).await;
+
+    let unmapped = json!({ "rule": "default", "defaultOrgId": t.org, "defaultRole": "viewer" });
+    t.ask(Method::PUT, "/admin/sign-in/unmapped", unmapped).await;
+    let local = json!({ "localPassword": "on", "passwordForm": "collapsed" });
+    t.ask(Method::PUT, "/admin/sign-in/local", local).await;
+    t.finish().await;
+}
+
+/// The place left under a quota goes to one of two requests at the same time: the count is taken
+/// inside the transaction, only the limits are read before it.
+#[tokio::test]
+async fn requests_at_the_same_time_do_not_pass_a_quota_together() {
+    let mut t = TestApp::new(4).await;
+    t.ask(Method::PUT, "~/quotas", json!({ "quotas": [{ "kind": "dashboards", "max": 1 }] })).await;
+    let path = format!("/api/orgs/{}/dashboards", t.org);
+    let mut asked = Vec::new();
+    for title in ["Eins", "Zwei", "Drei", "Vier"] {
+        asked.push(t.send(Method::POST, &path, Some(dashboard(title, Value::Null))));
+    }
+    let answers = futures_util::future::join_all(asked).await;
+    let made = answers.iter().filter(|(status, _, _)| *status == StatusCode::CREATED).count();
+    let full = answers.iter().filter(|(_, _, body)| body["error"]["reason"] == "orgs.quota_full").count();
+    assert_eq!((made, full), (1, 3), "{answers:?}");
+    t.finish().await;
+}

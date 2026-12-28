@@ -94,7 +94,7 @@ impl TestApp {
         config.server.http_addr = "127.0.0.1:3998".into();
         let schema = common::database().await;
         config.database.url = schema.as_ref().map(|s| s.url.clone());
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+        let pool = common::one_connection(&config.database_url()).await;
         let clock = Arc::new(ManualClock::new(1_800_000_000_000));
         let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
         let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -121,6 +121,7 @@ impl TestApp {
             req = req.header(header::COOKIE, cookie);
         }
         let req = req.header(header::CONTENT_TYPE, content_type).body(body).unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();

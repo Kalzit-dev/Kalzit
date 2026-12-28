@@ -1276,6 +1276,11 @@ async fn restore(
         return Ok(Json(pool_view(&state, &ctx, row).await?));
     }
     let now = state.clock.now_ms();
+    // An exploration back from the trash counts against the organization's limit again.
+    let limits = match row.exploration {
+        0 => None,
+        _ => Some(crate::explorations::Limits::load(&state, &ctx.org_id).await?),
+    };
     let mut tx = crate::db::begin(&state.db).await?;
     // The lock orders this against a purge of the analysis or its folder: whichever comes second
     // sees what the first left.
@@ -1286,9 +1291,7 @@ async fn restore(
         }
         Err(e) => return Err(e),
     }
-    // An exploration back from the trash counts against the organization's limit again.
-    if row.exploration != 0 {
-        let limits = crate::explorations::Limits::load(&state, &ctx.org_id).await?;
+    if let Some(limits) = limits {
         check_exploration_count(&mut tx, &ctx.org_id, Some(&id), limits).await?;
     }
     let restored = sqlx::query(

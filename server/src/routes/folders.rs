@@ -1078,6 +1078,7 @@ async fn restore(
     Path((_, folder_id)): Path<(String, String)>,
 ) -> ApiResult<Json<Folder>> {
     let checked = authorize_subtree(&state, &ctx, &folder_id, |r| r.trash_batch.clone().map(Part::Batch)).await?;
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let tree = locked_tree(&mut tx, &ctx).await?;
     let current = visible_row(&tree, &folder_id)?.clone();
@@ -1103,7 +1104,7 @@ async fn restore(
         .fetch_one(&mut *tx)
         .await?;
     if coming > 0 {
-        crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, coming).await?;
+        crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, coming).await?;
     }
     // Everything trashed together with this folder lies below it: a batch starts at the folder
     // that was trashed, and its parts cannot be restored on their own while it is in the trash.
