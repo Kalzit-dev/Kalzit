@@ -118,6 +118,22 @@ describe("the dashboard toolbar on a phone", () => {
     expect(location().search).toMatchObject({ from: "now-12h", to: "now-6h" });
   });
 
+  it("lists a tag's dashboards in the menu, and says when they could not be loaded", async () => {
+    const server = setup("viewer", {
+      variables,
+      links: [{ type: "dashboards", title: "Same team", tag: "team" }],
+    });
+    addDashboard(server.areas.dashboards, "d-other", { ...emptyModel("Other"), tags: ["team"] });
+    server.failNext("/api/orgs/o1/dashboards", 500, "internal");
+    const { user } = await open();
+    const failed = within(await openMore(user)).getByRole("group", { name: "Same team" });
+    expect(within(failed).getByText("The dashboards could not be loaded.")).toBeTruthy();
+    expect(within(failed).queryByText("No other dashboard has this tag.")).toBeNull();
+    await user.click(within(failed).getByRole("menuitem", { name: "Try again" }));
+    const menu = await openMore(user);
+    expect(await within(menu).findByRole("menuitem", { name: "Other" })).toBeTruthy();
+  });
+
   it("stars the dashboard from the menu", async () => {
     setup("viewer");
     const { user } = await open();

@@ -134,6 +134,64 @@ for (const viewport of PHONES) {
   }
 }
 
+for (const viewport of PHONES) {
+  for (const language of ["en", "de"] as const) {
+    test.describe(language, () => {
+      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+      test(`a tag's dashboards beside a variable stay inside the window, failed or not, at ${viewport.width} px in ${language}`, async ({
+        page,
+        world,
+      }) => {
+        const tag = unique("team");
+        const other = `${unique("Auftragseingang")} nach Vertriebsregion, Kundengruppe und Kalenderwoche`;
+        const linkTitle = "Weitere Dashboards aus dem Bereich Vertrieb und Kundendienst";
+        await dashboard({ ...regionDashboard(other, world.sourceId), tags: [tag] });
+        const id = await dashboard({
+          ...regionDashboard(unique("Bestellungen"), world.sourceId),
+          links: [{ type: "dashboards", title: linkTitle, tag }],
+        });
+        await page.setViewportSize(viewport);
+        await signInOwner(page, language);
+        const list = (url: URL) =>
+          url.pathname.endsWith("/dashboards") && url.searchParams.get("tag") === tag;
+        await page.route(list, (route) =>
+          route.fulfill({ status: 500, json: { error: { code: "internal", message: "down" } } }),
+        );
+        await page.goto(`/dashboards/${id}`);
+        await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+        await expectOneRow(page);
+
+        const more = page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true });
+        const group = page.getByRole("group", { name: linkTitle, exact: true });
+        const inside = async () => {
+          const boxes = await group
+            .locator("*")
+            .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+          expect(Math.min(...boxes.map((box) => box.left))).toBeGreaterThanOrEqual(0);
+          expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(viewport.width);
+          await expectPhoneClean(page, viewport.width);
+        };
+        await more.click();
+        await group.scrollIntoViewIfNeeded();
+        // The page asks again by itself a few times before it gives up.
+        await expect(
+          group.getByText(t("dashboardTools.links.loadFailed", {}, language)),
+        ).toBeVisible({ timeout: 20_000 });
+        await inside();
+
+        await page.unroute(list);
+        await group
+          .getByRole("menuitem", { name: t("common.retry", {}, language), exact: true })
+          .click();
+        await more.click();
+        await expect(group.getByRole("menuitem", { name: other })).toBeVisible();
+        await inside();
+      });
+    });
+  }
+}
+
 test("everything in the row, the sheets and the menu works from the keyboard", async ({
   page,
   world,

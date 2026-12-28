@@ -77,38 +77,48 @@ export function useLinkEntries({
         key: `link-${index}`,
         label: title,
         entries:
-          others.length === 0
+          list?.isError === true && list.data === undefined
             ? [
+                { kind: "heading", key: "failed", label: t("dashboardTools.links.loadFailed") },
                 {
-                  kind: "heading",
-                  key: "none",
-                  label:
-                    list?.isPending === true
-                      ? t("common.loading")
-                      : t("dashboardTools.links.noTagged"),
+                  key: "retry",
+                  label: t("common.retry"),
+                  icon: "refresh",
+                  onSelect: () => void list.refetch(),
                 },
               ]
-            : others.map(
-                (d): MenuEntry =>
-                  link.newTab === true
-                    ? {
-                        kind: "link",
-                        key: d.id,
-                        label: d.title,
-                        href: withBase(`/dashboards/${encodeURIComponent(d.id)}`),
-                        newTab: true,
-                      }
-                    : {
-                        key: d.id,
-                        label: d.title,
-                        icon: "dashboards",
-                        onSelect: () =>
-                          void navigate({
-                            to: "/dashboards/$dashboardId",
-                            params: { dashboardId: d.id },
-                          }),
-                      },
-              ),
+            : others.length === 0
+              ? [
+                  {
+                    kind: "heading",
+                    key: "none",
+                    label:
+                      list?.isPending === true
+                        ? t("common.loading")
+                        : t("dashboardTools.links.noTagged"),
+                  },
+                ]
+              : others.map(
+                  (d): MenuEntry =>
+                    link.newTab === true
+                      ? {
+                          kind: "link",
+                          key: d.id,
+                          label: d.title,
+                          href: withBase(`/dashboards/${encodeURIComponent(d.id)}`),
+                          newTab: true,
+                        }
+                      : {
+                          key: d.id,
+                          label: d.title,
+                          icon: "dashboards",
+                          onSelect: () =>
+                            void navigate({
+                              to: "/dashboards/$dashboardId",
+                              params: { dashboardId: d.id },
+                            }),
+                        },
+                ),
       },
     ];
   });
