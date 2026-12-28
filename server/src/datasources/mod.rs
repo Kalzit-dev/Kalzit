@@ -24,6 +24,7 @@ pub mod distribution;
 pub mod document_schema;
 pub mod elasticsearch;
 pub mod file;
+pub mod flight;
 pub mod frame;
 pub mod graph;
 pub mod graph_schema;
@@ -1474,6 +1475,12 @@ tokio::task_local! {
 pub async fn with_slot_owner<F: Future>(owner: String, f: F) -> F::Output {
     SLOT_OWNER.scope(owner, f).await
 }
+
+/// The owner `with_slot_owner` set for this task, if any.
+fn slot_owner() -> Option<String> {
+    SLOT_OWNER.try_with(String::clone).ok()
+}
+
 /// Queries in one request.
 pub const MAX_QUERIES_PER_REQUEST: usize = 50;
 /// A pool is rebuilt after this long, so a host name is resolved (and checked) again.
@@ -1572,6 +1579,8 @@ pub struct DataSources {
     forget_hooks: std::sync::RwLock<Vec<ForgetHook>>,
     /// Answers of read-only queries (`cache`).
     cache: cache::QueryCache,
+    /// Equal queries under way (`flight`).
+    flights: Arc<flight::Flights>,
     /// Tells the other servers on the same database what `forget` dropped (`cluster`).
     publisher: std::sync::OnceLock<crate::cluster::Publisher>,
     /// Setting values for tests, until the settings layers (stream B) can be written to.
@@ -1602,6 +1611,7 @@ impl DataSources {
             blocked: std::sync::RwLock::default(),
             forget_hooks: std::sync::RwLock::default(),
             cache: cache::QueryCache::default(),
+            flights: Arc::default(),
             publisher: std::sync::OnceLock::new(),
             #[cfg(test)]
             test_settings: Mutex::new(BTreeMap::new()),
@@ -1631,6 +1641,11 @@ impl DataSources {
             return None;
         }
         self.kinds.get(kind)
+    }
+
+    /// Whether a plugin provides `kind`.
+    fn is_plugin(&self, kind: &str) -> bool {
+        matches!(self.kinds.origin(kind), Some(registry::Origin::Plugin { .. }))
     }
 
     /// Whether `org_id` blocked the plugin `kind`.
@@ -1782,22 +1797,37 @@ impl DataSources {
     }
 
     /// Waits for a slot of the user (or of the task's `with_slot_owner`) and one of the server.
-    /// The wait has a limit of its own, the server's query time limit, since no query holds a slot
-    /// longer than that; past it the answer is `SourceError::Queued`. **Callers start the clock
-    /// of the work itself after this**, so waiting never takes time from the query. Dropping the
-    /// future gives up the place in the queue and whatever slot it already had.
+    /// The wait has a limit of its own, the server's query time limit, since a query seldom holds a
+    /// slot longer than that (one that others may join keeps it through its graph steps, and may
+    /// leave it to who runs the query next, see `flight`); past it the answer is
+    /// `SourceError::Queued`. **Callers start the clock of the work itself after this**, so waiting
+    /// never takes time from the query. Dropping the future gives up the place in the queue and
+    /// whatever slot it already had.
     pub async fn slots(&self, state: &AppState, user_id: &str) -> Result<QuerySlots, SourceError> {
         self.slots_within(state, user_id, Duration::MAX).await
     }
 
     /// `slots`, waiting at most `most`.
     async fn slots_within(&self, state: &AppState, user_id: &str, most: Duration) -> Result<QuerySlots, SourceError> {
-        let longest = self
-            .setting_u64(state, "datasources.query_timeout_secs")
-            .await
-            .map_err(|e| SourceError::failed("internal", e.message))?
-            .max(1);
-        let wait = most.min(Duration::from_secs(longest));
+        let wait = most.min(self.slot_wait(state).await?);
+        self.take_slots(state, user_id, Some(wait), None).await
+    }
+
+    /// The longest a query waits for a slot: the server's time limit of queries.
+    async fn slot_wait(&self, state: &AppState) -> Result<Duration, SourceError> {
+        let secs = self.setting_u64(state, "datasources.query_timeout_secs").await;
+        Ok(Duration::from_secs(secs.map_err(|e| SourceError::failed("internal", e.message))?.max(1)))
+    }
+
+    /// `slots`, waiting at most `wait`, or as long as the caller does; `place` follows whose slot
+    /// it waits for.
+    async fn take_slots(
+        &self,
+        state: &AppState,
+        user_id: &str,
+        wait: Option<Duration>,
+        place: Option<&flight::Place>,
+    ) -> Result<QuerySlots, SourceError> {
         let limit = self
             .setting_u64(state, "datasources.max_parallel_queries")
             .await
@@ -1811,19 +1841,25 @@ impl DataSources {
             running.1.clone()
         };
         let closed = |_| SourceError::failed("server.shutting_down", "the server is shutting down");
-        let owner = SLOT_OWNER.try_with(String::clone).ok();
-        let seconds = wait.as_secs().max(1);
-        let deadline = tokio::time::Instant::now() + wait;
-        let user = self.user_slots(owner.as_deref().unwrap_or(user_id)).acquire_owned();
+        let owner = slot_owner();
         let taken = if owner.is_none() { TakenSlots::Own } else { TakenSlots::Shared };
-        let user = tokio::time::timeout_at(deadline, user)
-            .await
-            .map_err(|_| SourceError::Queued { seconds, taken })?
-            .map_err(closed)?;
-        let server = tokio::time::timeout_at(deadline, server.acquire_owned())
-            .await
-            .map_err(|_| SourceError::Queued { seconds, taken: TakenSlots::Server })?
-            .map_err(closed)?;
+        let user = self.user_slots(owner.as_deref().unwrap_or(user_id));
+        let deadline = wait.map(|wait| (tokio::time::Instant::now() + wait, wait.as_secs().max(1)));
+        let acquire = async |slots: Arc<Semaphore>, taken: TakenSlots| {
+            if let Some(place) = place {
+                place.waits_for(taken);
+            }
+            let slot = slots.acquire_owned();
+            match deadline {
+                Some((at, seconds)) => tokio::time::timeout_at(at, slot)
+                    .await
+                    .map_err(|_| SourceError::Queued { seconds, taken })?
+                    .map_err(closed),
+                None => slot.await.map_err(closed),
+            }
+        };
+        let user = acquire(user, taken).await?;
+        let server = acquire(server, TakenSlots::Server).await?;
         Ok(QuerySlots { _user: user, _server: server })
     }
 
@@ -2244,7 +2280,8 @@ where
 /// queries, `dashboards:read` for a dashboard's stored queries).
 ///
 /// Everything runs inside the caller's future, so when the client goes away and the request is
-/// dropped, the queries are dropped (cancelled) with it.
+/// dropped, the queries are dropped (cancelled) with it; one that others joined (`flight`) goes
+/// on in theirs.
 pub async fn run_queries(
     state: &AppState,
     ctx: &OrgCtx,
@@ -2299,16 +2336,19 @@ pub async fn run_queries_cached(
         }
     };
     // The server-wide switch and limit, read once per request; when they cannot be read, the
-    // queries run without the cache.
-    let cache_limit = match cache.mode {
+    // queries run without the cache. Equal queries in flight are joined with the cache on or off.
+    let cache = match cache.mode {
         cache::CacheMode::Off => None,
-        _ => state.datasources.cache_limit(state).await.unwrap_or_else(|e| {
-            tracing::warn!("query cache settings: {}", e.message);
-            None
-        }),
+        _ => {
+            let limit = state.datasources.cache_limit(state).await.unwrap_or_else(|e| {
+                tracing::warn!("query cache settings: {}", e.message);
+                None
+            });
+            Some((cache, limit))
+        }
     };
-    let cache = cache_limit.map(|limit| (cache, limit));
-    let run = Run { range, interval_ms: interval, max_data_points, variables, identifier_variables };
+    let alone = items.len() == 1;
+    let run = Run { range, interval_ms: interval, max_data_points, variables, identifier_variables, alone };
     let runs = items.into_iter().map(|item| {
         let budget = budget.clone();
         async move {
@@ -2342,6 +2382,9 @@ struct Run<'a> {
     max_data_points: Option<u32>,
     variables: &'a BTreeMap<String, Value>,
     identifier_variables: Option<&'a std::collections::BTreeSet<String>>,
+    /// Whether the query is the only one of its request, so it shares the response budget with no
+    /// other.
+    alone: bool,
 }
 
 async fn run_one(
@@ -2350,7 +2393,7 @@ async fn run_one(
     item: QueryItem,
     run: Run<'_>,
     budget: ResponseBudget,
-    cache: Option<(&cache::CacheUse, usize)>,
+    cache: Option<(&cache::CacheUse, Option<usize>)>,
 ) -> QueryOutcome {
     let registry = &state.datasources;
     let ds = match resolve_in_org(&state.db, &ctx.org_id, &item.datasource_id).await {
@@ -2401,18 +2444,19 @@ async fn run_one(
     outcome
 }
 
-/// One query through the cache when the request, the server and the source all use it, with the
-/// time range it ran with (rounded when the cache took part).
+/// One query through the cache when the request, the server and the source all use it, joining
+/// an equal one in flight (`flight`), with the time range it ran with (rounded when the cache
+/// took part).
 #[allow(clippy::too_many_arguments)]
 async fn run_cached(
     state: &AppState,
     ctx: &OrgCtx,
     ds: &Datasource,
-    kind: &Kind,
+    kind: &Arc<Kind>,
     item: QueryItem,
     run: Run<'_>,
     limits: Limits,
-    cache: Option<(&cache::CacheUse, usize)>,
+    cache: Option<(&cache::CacheUse, Option<usize>)>,
 ) -> (QueryOutcome, TimeRange) {
     let registry = &state.datasources;
     // The cache, when the request, the server and the source all use it: the answer kept for
@@ -2420,10 +2464,13 @@ async fn run_cached(
     // A streamed graph query reads with other limits than `POST /query` (the hold limits), so it
     // neither serves nor keeps answers of the cache (board Graph087, D20).
     let cache = if crate::graph_hold::tap::active().is_some() { None } else { cache };
-    let ttl_ms = cache.and_then(|(use_, _)| cache::source_ttl_ms(&ds.kind, &ds.settings).map(|t| use_.ttl_ms(t)));
-    let (Some((use_, limit)), Some(ttl_ms)) = (cache, ttl_ms) else {
-        return (execute(state, ctx, ds, kind, item, run, limits).await, run.range);
+    let Some((use_, limit)) = cache else {
+        let turn = Turn { slots: &mut None, place: None };
+        return (execute(state, ctx, ds, kind, item, run, limits, turn).await, run.range);
     };
+    let ttl_ms = cache::source_ttl_ms(&ds.kind, &ds.settings).map(|t| use_.ttl_ms(t));
+    let kept_for = limit.zip(ttl_ms);
+    let began = tokio::time::Instant::now();
     // The current target rules first: a change of them starts a new generation
     // (`DataSources::policy`), so an answer read under the old ones is neither served nor kept.
     if let Err(e) = registry.policy(state).await {
@@ -2431,7 +2478,10 @@ async fn run_cached(
     }
     let stamp = registry.cache.stamp(&ctx.org_id, &ds.id);
     let now = state.clock.now_ms();
-    let range = cache::round_range(run.range, run.interval_ms, ttl_ms, now);
+    let range = match kept_for {
+        Some((_, ttl_ms)) => cache::round_range(run.range, run.interval_ms, ttl_ms, now),
+        None => run.range,
+    };
     let caller = cache::Caller {
         org_id: &ctx.org_id,
         user_id: &ctx.user.id,
@@ -2456,9 +2506,12 @@ async fn run_cached(
             variables: run.variables,
             identifiers: run.identifier_variables,
             max_rows: limits.max_rows,
+            ref_id: registry.is_plugin(&ds.kind).then_some(item.ref_id.as_str()),
         },
     );
-    if use_.mode == cache::CacheMode::Use {
+    if let Some((_, ttl_ms)) = kept_for
+        && use_.mode == cache::CacheMode::Use
+    {
         // An answer kept by a run that allowed a longer TTL (another panel with the same query)
         // is not served past this run's.
         let found = registry.cache.get(&key, stamp, now).filter(|f| f.info.age_ms <= ttl_ms as u64);
@@ -2471,18 +2524,209 @@ async fn run_cached(
             return (outcome, range);
         }
     }
-    let budget = limits.budget.clone();
-    let mut outcome = execute(state, ctx, ds, kind, item, Run { range, ..run }, limits).await;
-    if let QueryOutcome::Ok { result, steps, cache: info, .. } = &mut outcome {
-        // A graph step that failed may have run out of time: such an answer is not kept.
-        let complete = steps.as_ref().is_none_or(|places| places.iter().all(|p| p.error.is_none()));
-        let stored = (&*result, steps.as_ref());
-        let kept = complete
-            && registry.cache.put(key, (&ctx.org_id, &ctx.user.id), &ds.id, stored, stamp, now, ttl_ms, limit, &budget);
+    let run = Run { range, ..run };
+    let keep = kept_for.map(|(limit, ttl_ms)| {
         let status = if use_.mode == cache::CacheMode::Refresh { CacheStatus::Refresh } else { CacheStatus::Miss };
-        *info = Some(CacheInfo { status, age_ms: 0, ttl_ms: if kept { ttl_ms as u64 } else { 0 } });
+        Keep { key, stamp, now, ttl_ms, limit, status }
+    });
+    // "Refresh" asks the source now; a run that started earlier may have read before it.
+    if !flight::JOIN_EQUAL_QUERIES || use_.mode != cache::CacheMode::Use {
+        let ran = run_and_keep(state, ctx, ds, kind, item, run, limits, keep, None, None).await;
+        return (ran.into_outcome(), range);
     }
-    (outcome, range)
+    (run_joined(state, ctx, ds, kind, item, run, limits, keep, (key, stamp), began).await, range)
+}
+
+/// Runs a query, or waits for an equal one in flight (`flight`). `began` is when the caller
+/// started to wait: they wait for a slot at most as long as any query (`slot_wait`), and who has
+/// to run the query again after a run they joined has no more than that wait and one time limit
+/// for everything together. When that is used up they get the error of the last run that ended, if
+/// it had one: no run took too long.
+#[expect(clippy::too_many_arguments, reason = "the parts of one query, passed through")]
+async fn run_joined(
+    state: &AppState,
+    ctx: &OrgCtx,
+    ds: &Datasource,
+    kind: &Arc<Kind>,
+    item: QueryItem,
+    run: Run<'_>,
+    limits: Limits,
+    keep: Option<Keep>,
+    (key, stamp): (cache::Key, cache::Stamp),
+    began: tokio::time::Instant,
+) -> QueryOutcome {
+    let registry = &state.datasources;
+    let longest = match registry.slot_wait(state).await {
+        Ok(wait) => wait,
+        Err(e) => return outcome_error(e.code(), e.detail()),
+    };
+    let (waits_until, ends_at) = (began + longest, began + longest + limits.timeout);
+    let gave_up = |waited_for: Option<TakenSlots>| match waited_for {
+        Some(taken) => {
+            state.metrics.query(&ds.kind, crate::metrics::QueryOutcome::Queued, began.elapsed());
+            let e = SourceError::Queued { seconds: longest.as_secs().max(1), taken };
+            outcome_error(e.code(), e.detail())
+        }
+        None => outcome_error("query_timeout", SourceError::Timeout(limits.timeout.as_secs()).detail()),
+    };
+    let start = |slots: Option<QuerySlots>, place: Arc<flight::Place>| {
+        let (state, ctx, ds, kind) = (state.clone(), ctx.clone(), ds.clone(), kind.clone());
+        let (item, limits) = (item.clone(), limits.clone());
+        let (variables, identifiers) = (run.variables.clone(), run.identifier_variables.cloned());
+        let Run { range, interval_ms, max_data_points, alone, .. } = run;
+        async move {
+            let run = Run {
+                range,
+                interval_ms,
+                max_data_points,
+                variables: &variables,
+                identifier_variables: identifiers.as_ref(),
+                alone,
+            };
+            run_and_keep(&state, &ctx, &ds, &kind, item, run, limits, keep, slots, Some(&place)).await
+        }
+    };
+    let limits_of = (limits.timeout.as_millis() as u64, limits.budget.max());
+    let flight = cache::flight_key(&key, stamp, slot_owner().as_deref(), keep.map(|k| k.ttl_ms), limits_of);
+    let mut before: Option<flight::Ran> = None;
+    let mut last_error: Option<QueryOutcome> = None;
+    loop {
+        let (joined_run, place, joined) = registry.flights.join_or_start(flight, |place| {
+            flight::guarded(start(before.as_ref().and_then(flight::Ran::hand_on), place))
+        });
+        let again = before.take().is_some();
+        let ran = tokio::select! {
+            biased;
+            ran = joined_run => ran,
+            waited_for = out_of_time(&place, waits_until, again.then_some(ends_at)) => {
+                return last_error.unwrap_or_else(|| gave_up(waited_for));
+            }
+        };
+        match ran {
+            Some(ran) if !joined => return ran.into_outcome(),
+            // Who joined pays for the copy they hold, as for a hit.
+            Some(ran) if ran.for_all => {
+                let fits = match ran.outcome() {
+                    QueryOutcome::Ok { result, .. } => limits.budget.take(cache::held_size(result)),
+                    QueryOutcome::Err { .. } => true,
+                };
+                if fits {
+                    return ran.into_outcome();
+                }
+                break;
+            }
+            Some(ran) => {
+                last_error = matches!(ran.outcome(), QueryOutcome::Err { .. }).then(|| ran.outcome().clone());
+                before = Some(ran);
+            }
+            None => break,
+        }
+    }
+    // Without room for the answer it is read, and cut, within what this request has left; after a
+    // panic everyone runs the query themselves, and it fails for whom it fails.
+    let place = Arc::new(flight::Place::default());
+    tokio::select! {
+        biased;
+        ran = start(None, place.clone()) => ran.into_outcome(),
+        () = tokio::time::sleep_until(ends_at) => last_error.unwrap_or_else(|| gave_up(place.waiting())),
+    }
+}
+
+/// Returns when a caller stops waiting for a run, with the slots it still waited for: at
+/// `waits_until` while it has none, or at `ends_at` if there is one.
+async fn out_of_time(
+    place: &flight::Place,
+    waits_until: tokio::time::Instant,
+    ends_at: Option<tokio::time::Instant>,
+) -> Option<TakenSlots> {
+    if let Some(at) = ends_at {
+        tokio::time::sleep_until(at).await;
+        return place.waiting();
+    }
+    tokio::time::sleep_until(waits_until).await;
+    match place.waiting() {
+        Some(taken) => Some(taken),
+        None => std::future::pending().await,
+    }
+}
+
+/// Where and for how long the answer of a run is kept in the query cache.
+#[derive(Clone, Copy)]
+struct Keep {
+    key: cache::Key,
+    stamp: cache::Stamp,
+    now: i64,
+    ttl_ms: i64,
+    limit: usize,
+    status: CacheStatus,
+}
+
+/// Runs one query in its source and keeps its answer as `keep` says. A run others may join has a
+/// `place`, and `slots` when the run before it left it its own.
+#[expect(clippy::too_many_arguments, reason = "the parts of one query, passed through")]
+async fn run_and_keep(
+    state: &AppState,
+    ctx: &OrgCtx,
+    ds: &Datasource,
+    kind: &Kind,
+    item: QueryItem,
+    run: Run<'_>,
+    limits: Limits,
+    keep: Option<Keep>,
+    slots: Option<QuerySlots>,
+    place: Option<&flight::Place>,
+) -> flight::Ran {
+    let limits = Limits { budget: limits.budget.watched(), ..limits };
+    let budget = limits.budget.clone();
+    let refused = budget.server_refusals();
+    let mut slots = slots;
+    let turn = Turn { slots: &mut slots, place };
+    let mut outcome = execute(state, ctx, ds, kind, item, run, limits, turn).await;
+    // Alone in its request, the query met only limits that are the same for everyone, unless the
+    // server's memory was full.
+    let same_for_all = run.alone && budget.server_refusals() == refused;
+    let for_all = match &mut outcome {
+        QueryOutcome::Ok { result, steps, cache: info, .. } => {
+            // A graph step that failed may have run out of time: such an answer is not kept.
+            let complete = steps.as_ref().is_none_or(|places| places.iter().all(|p| p.error.is_none()));
+            if let Some(Keep { key, stamp, now, ttl_ms, limit, status }) = keep {
+                let stored = (&*result, steps.as_ref());
+                let owner = (ctx.org_id.as_str(), ctx.user.id.as_str());
+                let cache = &state.datasources.cache;
+                let kept = complete && cache.put(key, owner, &ds.id, stored, stamp, now, ttl_ms, limit, &budget);
+                *info = Some(CacheInfo { status, age_ms: 0, ttl_ms: if kept { ttl_ms as u64 } else { 0 } });
+            }
+            same_for_all || (complete && budget.server_refusals() == refused && !result.cut_at_size_limit())
+        }
+        QueryOutcome::Err { error } => match error.code.as_str() {
+            "query_timeout" | "query_rejected" | "datasource_target_blocked" => true,
+            "internal" | "busy" => false,
+            // The source's own failure, unless the query had less memory than its request may hold.
+            _ => same_for_all || !budget.was_short() || error.reason.as_deref().is_some_and(not_reached),
+        },
+    };
+    flight::Ran::new(outcome, for_all, slots)
+}
+
+/// Whether a source's failure means that Kalzit did not reach it or was not let in: no answer was
+/// read, so the memory of a request has no part in it.
+fn not_reached(reason: &str) -> bool {
+    matches!(
+        reason,
+        "source.connect_refused"
+            | "source.connect_timeout"
+            | "source.connect_failed"
+            | "source.auth_failed"
+            | "source.pool_timeout"
+            | "target.unresolvable"
+    )
+}
+
+/// The query slots of one run: those it was given, or room for those it takes.
+struct Turn<'a> {
+    slots: &'a mut Option<QuerySlots>,
+    /// Set for a run others may join: it waits for its slots without a limit of its own.
+    place: Option<&'a flight::Place>,
 }
 
 /// What a hit costs the request: the answer is read only after it got a query slot (hits wait
@@ -2513,6 +2757,7 @@ async fn serve_hit(
 }
 
 /// Runs one query in its source (and its graph steps), without the cache.
+#[expect(clippy::too_many_arguments, reason = "the parts of one query, passed through")]
 async fn execute(
     state: &AppState,
     ctx: &OrgCtx,
@@ -2521,9 +2766,10 @@ async fn execute(
     item: QueryItem,
     run: Run<'_>,
     limits: Limits,
+    turn: Turn<'_>,
 ) -> QueryOutcome {
     let registry = &state.datasources;
-    let Run { range, interval_ms, max_data_points, variables, identifier_variables } = run;
+    let Run { range, interval_ms, max_data_points, variables, identifier_variables, alone } = run;
     let timeout = limits.timeout;
     // Ad hoc filters only reach a kind that builds them into its queries; for any other, running
     // the query without them would show more than the filters say.
@@ -2565,18 +2811,28 @@ async fn execute(
     };
     // Waiting for a free slot has its own limit; the query's time starts once it has one.
     let queued = Instant::now();
-    let slots = match registry.slots(state, &ctx.user.id).await {
-        Ok(slots) => slots,
-        Err(e) => {
-            if matches!(e, SourceError::Queued { .. }) {
-                state.metrics.query(&ds.kind, crate::metrics::QueryOutcome::Queued, queued.elapsed());
+    let Turn { slots, place } = turn;
+    if slots.is_none() {
+        let taken = match place {
+            Some(place) => registry.take_slots(state, &ctx.user.id, None, Some(place)).await,
+            None => registry.slots(state, &ctx.user.id).await,
+        };
+        match taken {
+            Ok(taken) => *slots = Some(taken),
+            Err(e) => {
+                if matches!(e, SourceError::Queued { .. }) {
+                    state.metrics.query(&ds.kind, crate::metrics::QueryOutcome::Queued, queued.elapsed());
+                }
+                return outcome_error(e.code(), e.detail());
             }
-            return outcome_error(e.code(), e.detail());
         }
-    };
+    }
+    if let Some(place) = place {
+        place.runs();
+    }
+    let refused = limits.budget.server_refusals();
     let started = Instant::now();
     let run = async {
-        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let request = |query: Value, time: Option<Duration>| SourceQuery {
             ref_id: item.ref_id.clone(),
@@ -2606,6 +2862,11 @@ async fn execute(
         Ok::<_, SourceError>((conn, result))
     };
     let outcome = tokio::time::timeout(timeout, crate::graph_hold::tap::for_ref(&item.ref_id, graph_read, run)).await;
+    // The source is done with it. A run that may leave its slots to who runs the query next
+    // (`flight`) holds them until it is clear that nobody has to.
+    if place.is_none() || (alone && limits.budget.server_refusals() == refused) {
+        *slots = None;
+    }
     let ended = match &outcome {
         Err(_) => crate::metrics::QueryOutcome::Timeout,
         Ok(Ok((_, Ok(_)))) => crate::metrics::QueryOutcome::Ok,

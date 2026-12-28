@@ -142,7 +142,12 @@ async fn one_persons_queue_does_not_hold_up_others() {
     let ds = t.create_slow("Langsam", addr).await;
     let editor = t.session_for_role("editor", Some("editor")).await;
     // Room on the server: the editor does not wait for the owner's 24 queries (three rounds).
-    let many = || futures_util::future::join_all((0..24).map(|_| t.ask(&t.owner, &ds, "slow_1000")));
+    let many = || {
+        futures_util::future::join_all((0..24).map(|i| {
+            let (t, ds) = (&t, &ds);
+            async move { t.ask(&t.owner, ds, &format!("slow_1000 + {i}")).await }
+        }))
+    };
     let quick = async {
         tokio::time::sleep(Duration::from_millis(200)).await;
         let r = t.ask(&editor, &ds, "slow_0").await;

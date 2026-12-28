@@ -24,6 +24,8 @@ database.
 - **Live stays live.** Live updates (change streams and polling of live dashboards), exports,
   annotations and field distributions always ask the source.
 - **Only answers.** Errors and timeouts are never kept: the next load tries again.
+- **Equal queries run once.** Two panels or two tabs of yours that ask for exactly the same at the
+  same time share one run, also for sources that keep no answers. **Refresh** always starts its own.
 
 ### Per data source
 
@@ -31,9 +33,10 @@ Every data source has a **Cache** section in its settings:
 
 - **Cache answers on the server**: on by default for SQL databases (PostgreSQL, MySQL and MariaDB,
   SQL Server, Oracle, SQLite), the data warehouses (BigQuery, Snowflake, Databricks),
-  Elasticsearch and OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB, Gremlin sources and
-  Couchbase; off by default for all others, such as Prometheus, MongoDB, files, HTTP APIs, trace
-  sources and plugins, whose values are often live.
+  Elasticsearch and OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB, Gremlin sources,
+  Couchbase and Jira; off by default for all others, such as Prometheus, MongoDB, files, other
+  HTTP APIs, trace sources and plugins, whose values are often live. Jira data sources added
+  before version 0.9.0 keep their setting, usually off: switch it on here.
 - **Keep answers for (seconds)**: 60 by default, up to a day. Use a few seconds for data that
   changes often, minutes for expensive reports over data that changes slowly. Turn caching off
   for values that must always be current.

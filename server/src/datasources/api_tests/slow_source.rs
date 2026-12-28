@@ -1,5 +1,5 @@
 //! A fake Prometheus that takes its time: an expression `slow_<ms>` answers after that many
-//! milliseconds. It counts what reaches it, so tests see which queries were sent, which run and
+//! milliseconds, one with `kaputt` with an error. It counts what reaches it, so tests see which queries were sent, which run and
 //! which were given up.
 
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -43,10 +43,17 @@ pub(super) async fn slow_prometheus() -> (SocketAddr, Arc<Asked>) {
                 let n = seen.requests.fetch_add(1, SeqCst) + 1;
                 seen.running.fetch_add(1, SeqCst);
                 let _running = Running(seen);
-                tokio::time::sleep(delay(&q.unwrap_or_default())).await;
-                axum::Json(json!({ "status": "success", "data": { "resultType": "matrix", "result": [
+                let q = q.unwrap_or_default();
+                tokio::time::sleep(delay(&q)).await;
+                if q.contains("kaputt") {
+                    let body =
+                        json!({ "status": "error", "errorType": "bad_data", "error": format!("run {n} failed") });
+                    return (StatusCode::BAD_REQUEST, axum::Json(body));
+                }
+                let body = json!({ "status": "success", "data": { "resultType": "matrix", "result": [
                     { "metric": { "__name__": "asked" }, "values": [[1_700_000_000, n.to_string()]] }
-                ] } }))
+                ] } });
+                (StatusCode::OK, axum::Json(body))
             }
         }),
     );
