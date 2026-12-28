@@ -1519,7 +1519,8 @@ mod tests {
 
     #[test]
     fn the_tables_of_rows_mjs_are_found() {
-        let text = "[\"one\", [{ a: 1 }]],\n    [\n      \"two\",\n      [\n columns: [\"key\"] }, { table: \"three\", b";
+        let text =
+            "[\"one\", [{ a: 1 }]],\n    [\n      \"two\",\n      [\n columns: [\"key\"] }, { table: \"three\", b";
         assert_eq!(recorded_tables(text), BTreeSet::from(["one".to_string(), "two".to_string()]));
     }
 

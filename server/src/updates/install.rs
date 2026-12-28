@@ -458,7 +458,9 @@ struct RestoreFiles {
 impl RestoreFiles {
     fn of(database: &Path, number: u32) -> io::Result<Self> {
         let end = if number == 1 { String::new() } else { format!("-{number}") };
-        let side = |s: &str| Ok((beside(database, s)?, beside(database, &format!("{s}.before-restore{end}"))?));
+        let side = |s: &str| -> io::Result<(PathBuf, PathBuf)> {
+            Ok((beside(database, s)?, beside(database, &format!("{s}.before-restore{end}"))?))
+        };
         Ok(Self { tmp: beside(database, &format!(".restore{end}"))?, sides: [side("-wal")?, side("-shm")?] })
     }
 
@@ -1675,7 +1677,12 @@ mod tests {
         let before = left_over(dir.path());
         assert_eq!(
             before,
-            ["kalzit.db-shm.before-restore", "kalzit.db-wal.before-restore", "kalzit.db.restore", "kalzit.db.restoring"]
+            [
+                "kalzit.db-shm.before-restore",
+                "kalzit.db-wal.before-restore",
+                "kalzit.db.restore",
+                "kalzit.db.restoring"
+            ]
         );
         for _ in 0..2 {
             let error = settle_restore(&database).unwrap_err().to_string();
