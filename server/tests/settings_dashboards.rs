@@ -1614,7 +1614,7 @@ async fn dashboard_panels_save_alone_from_the_view(t: TestApp) {
     assert_eq!(t.put(&path("p1"), json!({ "panel": edited, "version": 8 }), &viewer).await.code(), "forbidden");
 
     // With an edit grant a viewer may change what the panel shows, but not its query: a viewer
-    // may not query the data source, so a changed query is refused, as on a full save.
+    // neither queries nor sees the data source, so a changed query is refused, as on a full save.
     t.grant("Vera", "dashboard", &id, "edit").await;
     let current = t.get(&format!("~/dashboards/{id}"), &t.owner).await.body;
     let version = current["version"].clone();
@@ -1626,8 +1626,8 @@ async fn dashboard_panels_save_alone_from_the_view(t: TestApp) {
     requery["targets"][0]["query"] = json!({ "sql": "SELECT 42" });
     let refused =
         t.put(&path("p1"), json!({ "panel": requery, "version": ok.body["dashboard"]["version"] }), &viewer).await;
-    assert_eq!(refused.code(), "forbidden", "{}", refused.body);
-    assert!(refused.body["error"]["message"].as_str().unwrap().contains("may not query"), "{}", refused.body);
+    assert_eq!(refused.code(), "validation", "{}", refused.body);
+    assert!(refused.body["error"]["message"].as_str().unwrap().contains("does not exist"), "{}", refused.body);
 }
 
 async fn dashboards_go_through_the_trash(t: TestApp) {
