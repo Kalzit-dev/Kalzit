@@ -14,6 +14,11 @@
 //! proxy elsewhere. Only a profile that lets the proxy resolve names (networks without their own
 //! DNS) hands it the name; then Kalzit checks only what needs no lookup (docs/guide/administration.md,
 //! "Outbound connections").
+//!
+//! Data sources are asked for gzip (`client_for_source`): their answers are large and repeat
+//! themselves. The client unpacks while it reads, so every limit and budget (`read_counted`)
+//! counts unpacked bytes, and a small answer that unpacks to a huge one ends at the limit. All
+//! other clients ask for nothing and hand on what arrives.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -319,6 +324,25 @@ pub fn client_pinned(
     proxy: Option<Arc<crate::outbound::OutboundProxy>>,
     pin: Option<[u8; 32]>,
 ) -> Result<HttpClient, HttpError> {
+    build(opts, guard, proxy, pin, false)
+}
+
+/// `client_pinned` for a data source: it asks for gzip and unpacks an answer that says it is.
+pub fn client_for_source(
+    opts: HttpOptions,
+    proxy: Option<Arc<crate::outbound::OutboundProxy>>,
+    pin: Option<[u8; 32]>,
+) -> Result<HttpClient, HttpError> {
+    build(opts, None, proxy, pin, true)
+}
+
+fn build(
+    opts: HttpOptions,
+    guard: Option<LocalGuard>,
+    proxy: Option<Arc<crate::outbound::OutboundProxy>>,
+    pin: Option<[u8; 32]>,
+    gzip: bool,
+) -> Result<HttpClient, HttpError> {
     ensure_crypto_provider();
     let proxy_host = proxy.as_ref().filter(|p| !p.bypasses_host(&p.host())).map(|p| p.host());
     let connect_timeout = proxy.as_ref().map_or(CONNECT_TIMEOUT, |p| p.connect_timeout());
@@ -330,6 +354,7 @@ pub fn client_pinned(
         .redirect(reqwest::redirect::Policy::none())
         // No system proxy; the outbound proxy only when one is given.
         .no_proxy()
+        .gzip(gzip)
         .dns_resolver(Arc::new(CheckedResolver(opts.policy.clone(), guard.clone(), proxy_host, proxy.is_some())));
     if let Some(proxy) = &proxy {
         builder = builder.proxy(proxy.reqwest_proxy());
@@ -576,7 +601,7 @@ impl HttpClient {
     }
 }
 
-/// Reads a body up to `max` bytes; a larger body is an error instead of a truncated document.
+/// Reads a body up to `max` bytes, counted unpacked; a larger body is an error instead of a truncated document.
 pub async fn read_limited(response: reqwest::Response, max: usize) -> Result<Vec<u8>, HttpError> {
     read_counted(response, max, |_| true).await
 }
@@ -600,6 +625,9 @@ pub async fn read_counted(
     }
     Ok(body)
 }
+
+#[cfg(test)]
+pub(crate) mod gzip_tests;
 
 #[cfg(test)]
 mod tests {

@@ -99,11 +99,11 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PERF-C1 | same | HTTP sources start without the query cache; equal queries in flight are not joined | high | M | partly | 0.9.0 |
 | PERF-J1 | same | Jira time series still read every issue (step 4) | medium | M | yes | 0.9.0 |
 | PERF-U3 | same | Every variable change reruns every panel | medium | M | no | 0.9.0 |
-| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 |
+| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 (gzip; HTTP/2 only after a measurement) |
 | PERF-Z1 | same | Zabbix asks once per item; long ranges read raw history | medium | M | yes | 0.9.0 |
 | PERF-H2 | same | Prometheus and Loki are not told the query deadline | low | S | yes | 0.9.0 |
 | PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
-| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | 0.9.0 |
+| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | after 0.9: a few ms per request, but it changes the check of allowed targets |
 | PERF-U4 | same | Large answers are sent uncompressed and parsed on the UI main thread | low | M | partly | 0.9.0 |
 | FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); needs a performance profile | medium | L | yes | 0.9.0 |
 | SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.0 |
@@ -348,7 +348,7 @@ self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as 
    data sources.
 5. Faster CI, so the rest is cheap: TP-1 first step, TP-4, TP-5, then TP-2 with TP-3.
 6. Dependency updates, one PR per group, majors alone (#736, #676 first).
-7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, H3, C2; PERF-J1, Z1.
+7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, C2; PERF-J1, Z1.
 8. UI speed: PERF-U1, U2, U3 in one area; PERF-U4; FR-93 with RO-1.
 9. UI bugs area by area: dashboards and panel editor, auth pages, reports, Start and shell, graph.
 10. The other phone rows (KL-tap, KL-tiny) and focus rings (KL-focus).

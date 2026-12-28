@@ -496,6 +496,12 @@ on every connect.
   redirect to another origin drops the `Authorization` header and every other credential header
   (the HTTP JSON API key). A 307 or 308 redirect repeats a search with its body; any other
   redirect continues as a GET without body.
+- Data sources over HTTP are asked for gzip (`Accept-Encoding: gzip`, unless a header of the
+  source's settings says otherwise) and unpacked while they are read. The response size limit and
+  the server's memory for answers count unpacked bytes, so a small answer that unpacks to a huge
+  one ends at the limit (`http.too_large`). An answer marked `Content-Encoding: gzip` that is not
+  gzip, or ends too early, is an error. Webhooks, updates, the plugin catalog, sign-in, backups
+  and AI providers are not asked for it.
 - The samples directory `<data folder>/samples` is the one place in Kalzit's data folder
   a SQLite source may open, also when `datasources.sqlite_dirs` is empty. It is decided by the
   canonical path: a symlink or junction in it that leads to Kalzit's own database or elsewhere in
