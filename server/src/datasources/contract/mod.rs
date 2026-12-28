@@ -18,6 +18,8 @@ mod clickhouse;
 mod elasticsearch;
 mod file;
 mod http_json;
+mod influxdb;
+mod loki;
 mod mongodb;
 mod mssql;
 mod mysql;
@@ -176,18 +178,20 @@ adapters! {
     elasticsearch: elasticsearch::Elasticsearch,
         real elasticsearch "KALZIT_TEST_ELASTICSEARCH_URL",
         real opensearch "KALZIT_TEST_OPENSEARCH_URL";
+    influxdb: influxdb::InfluxDb,
+        real influxdb2 "KALZIT_TEST_INFLUXDB2_URL",
+        real influxdb3 "KALZIT_TEST_INFLUXDB3_URL";
+    loki: loki::Loki, real loki "KALZIT_TEST_LOKI_URL";
     prometheus: prometheus::Prometheus, real prometheus "KALZIT_TEST_PROMETHEUS_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 17] = [
+const WAITING: [(&str, &str); 15] = [
     ("bigquery", "P8"),
     ("snowflake", "P8"),
     ("databricks", "P8"),
-    ("influxdb", "P5"),
-    ("loki", "P5"),
     ("tempo", "P6"),
     ("jaeger", "P6"),
     ("tigergraph", "P7"),
@@ -350,6 +354,11 @@ enum Known {
         label: String,
         edge_type: String,
         property: &'static str,
+    },
+    /// A label with one of its values among the server's own.
+    Label {
+        label: &'static str,
+        value: String,
     },
     /// A metric and a label among the server's own.
     Metric {

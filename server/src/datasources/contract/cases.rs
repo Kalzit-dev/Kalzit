@@ -397,6 +397,12 @@ impl Test<'_> {
                         assert!(r.body[list].as_array().unwrap().contains(&json!(name)), "no {name}: {}", r.text);
                     }
                 }
+                Known::Label { label, value } => {
+                    assert_eq!(r.body["kind"], "labels", "{}", r.text);
+                    assert!(r.body["labels"].as_array().unwrap().contains(&json!(label)), "no {label}: {}", r.text);
+                    let values = r.body["values"][label].as_array().unwrap();
+                    assert!(values.contains(&json!(value)), "no {value}: {}", r.text);
+                }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
                     for (list, name) in [("metrics", metric), ("labels", label)] {
