@@ -132,6 +132,34 @@ test("the handbook's search list follows the arrow keys", async ({ page }) => {
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test("a dialog keeps the focus when its tabs become a select on a phone, and back", async ({
+  page,
+  world,
+}) => {
+  const focusInside = (dialog: Locator) =>
+    dialog.evaluate(async (box) => {
+      // The browser takes the focus from a hidden element when it draws, not at once.
+      for (let frame = 0; frame < 3; frame += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return box.contains(document.activeElement);
+    });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInOwner(page);
+  await page.goto(`/dashboards/${world.dashboardId}`);
+  await page.getByRole("button", { name: t("toolbar.shareButton"), exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const tabs = t("sharing.dialog.tabs");
+  const select = dialog.getByRole("combobox", { name: tabs, exact: true });
+  await expect(select, "the tabs are a select, or this test shows nothing").toBeVisible();
+  expect(await focusInside(dialog), "after opening").toBe(true);
+  await select.focus();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(select).toHaveCount(0);
+  await expect(dialog.getByRole("tablist", { name: tabs })).toBeVisible();
+  expect(await focusInside(dialog), "after the window grew").toBe(true);
+});
+
 test("deleting a row leaves the focus on the page's heading, not on the page", async ({
   page,
   world,

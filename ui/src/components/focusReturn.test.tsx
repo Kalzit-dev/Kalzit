@@ -120,6 +120,24 @@ function Create({ becomes }: { becomes: "gone" | "unavailable" }) {
   );
 }
 
+/** A dialog whose tabs give way to a select, or whose fields turn inert, while it stays open. */
+function Share({ becomes }: { becomes: "hidden" | "inert" }) {
+  const [changed, setChanged] = useState(false);
+  return (
+    <Dialog title="Teilen" onClose={() => undefined}>
+      <div
+        inert={changed && becomes === "inert"}
+        style={{ visibility: changed && becomes === "hidden" ? "hidden" : "visible" }}
+      >
+        <button type="button" onClick={() => setChanged(true)}>
+          Öffentlich
+        </button>
+      </div>
+      {changed ? <a href="/hilfe">Hilfe</a> : null}
+    </Dialog>
+  );
+}
+
 /** A popover that a choice inside it closes. */
 function Filter() {
   const [open, setOpen] = useState(false);
@@ -211,6 +229,15 @@ describe("focus in a dialog that stays open", () => {
       const user = userEvent.setup();
       render(<Create becomes={becomes} />);
       await user.click(screen.getByRole("button", { name: "Erstellen" }));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+    });
+  }
+
+  for (const becomes of ["hidden", "inert"] as const) {
+    it(`stays in the dialog when the part around the button turns ${becomes}`, async () => {
+      const user = userEvent.setup();
+      render(<Share becomes={becomes} />);
+      await user.click(screen.getByRole("button", { name: "Öffentlich" }));
       await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
     });
   }
