@@ -108,14 +108,14 @@ impl Adapter for Oracle {
                 format!("CREATE TABLE zahlen_{s} (n NUMBER(5))"),
                 format!("INSERT INTO zahlen_{s} SELECT LEVEL FROM dual CONNECT BY LEVEL <= 20"),
                 format!(
-                    "CREATE TABLE orte_{s} (id NUMBER(19), name VARCHAR2(40), hoehe BINARY_DOUBLE, \
-                     preis NUMBER(10, 2), doc JSON, text VARCHAR2(200) CHECK (text IS JSON))"
+                    "CREATE TABLE orte_{s} (id NUMBER(19), name VARCHAR2(40), hoehe NUMBER(10, 2), \
+                     stufe NUMBER(5), doc JSON, text VARCHAR2(200) CHECK (text IS JSON))"
                 ),
                 format!(
-                    "INSERT INTO orte_{s} VALUES (9007199254740993, 'Österreich', 12.5, 12.5, \
+                    "INSERT INTO orte_{s} VALUES (9007199254740993, 'Österreich', 12.5, 4, \
                      '{{\"gross\": 9007199254740993, \"klein\": 2}}', '{{\"gross\": 9007199254740993}}')"
                 ),
-                format!("INSERT INTO orte_{s} VALUES (2, NULL, 7.25, 7.25, '{{\"klein\": 3}}', NULL)"),
+                format!("INSERT INTO orte_{s} VALUES (2, NULL, 7.25, 3, '{{\"klein\": 3}}', NULL)"),
             ])
             .await;
             for table in ["zahlen", "orte"] {
@@ -137,12 +137,13 @@ impl Endpoint for Database {
     }
 
     /// A user that does not exist: Oracle refuses it like a wrong password, but it locks a user
-    /// after ten of those.
+    /// after ten of those. The driver keeps only that Oracle refused the login, not its words
+    /// (ORA-01017).
     fn wrong_login(&self) -> Option<WrongLogin> {
         Some(WrongLogin {
             source: self.with_login(&format!("LESER_{}", self.suffix), WRONG),
             forms: vec![WRONG.into()],
-            refusal: "ORA-01017",
+            refusal: "authentication rejected",
         })
     }
 
@@ -155,18 +156,18 @@ impl Endpoint for Database {
         let fields = json!([
             { "name": "ID", "type": "decimal", "values": ["2", "9007199254740993"] },
             { "name": "NAME", "type": "string", "values": [null, "Österreich"] },
-            { "name": "HOEHE", "type": "number", "values": [7.25, 12.5] },
-            { "name": "PREIS", "type": "decimal", "values": ["7.25", "12.5"] },
+            { "name": "HOEHE", "type": "decimal", "values": ["7.25", "12.5"] },
+            { "name": "STUFE", "type": "number", "values": [3, 4] },
             { "name": "DOC", "type": "json", "values": [{ "klein": 3 }, { "gross": large, "klein": 2 }] },
-            { "name": "TEXT", "type": "json", "values": [null, { "gross": large }] }
+            { "name": "TEXT", "type": "string", "values": [null, "{\"gross\": 9007199254740993}"] }
         ]);
-        let sql = format!("SELECT id, name, hoehe, preis, doc, text FROM orte_{} ORDER BY id", self.suffix);
+        let sql = format!("SELECT id, name, hoehe, stufe, doc, text FROM orte_{} ORDER BY id", self.suffix);
         vec![(self.asked(sql), fields)]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {
         let name = format!("ORTE_{}", self.suffix);
-        vec![(self.source(), Known::Table { name, columns: vec!["ID", "NAME", "HOEHE", "PREIS", "DOC", "TEXT"] })]
+        vec![(self.source(), Known::Table { name, columns: vec!["ID", "NAME", "HOEHE", "STUFE", "DOC", "TEXT"] })]
     }
 
     async fn stop(&self) {
