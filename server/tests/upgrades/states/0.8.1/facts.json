@@ -1,0 +1,5271 @@
+{
+ "version": "0.8.1",
+ "madeAt": 1798451254495,
+ "password": "Grün und sicher 2026",
+ "ids": {
+  "owner": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+  "org": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+  "admin": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+  "editor": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+  "viewer": "01a2bc0c-525b-7085-a073-a978961990d2",
+  "custom": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+  "factor": "01a2bc0c-5279-7413-80e2-777ad4460588",
+  "disabled": "01a2bc0c-5288-7641-90cb-16910199e694",
+  "other": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+  "otherOrg": "01a2bc0c-5299-766c-a40d-1938674139be",
+  "role": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a",
+  "team": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+  "folder": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+  "subfolder": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+  "teamFolder": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+  "source": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+  "secretSource": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+  "dashboard": "01a2bc0c-5325-71b7-a845-2d6478340429",
+  "secretDashboard": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+  "teamDashboard": "01a2bc0c-532d-7259-b679-683a32ed5f70",
+  "deletedDashboard": "01a2bc0c-532f-7407-81f8-340c2a50a89a",
+  "libraryPanel": "01a2bc0c-533b-749f-8975-acdd8c605ddb",
+  "analysis": "01a2bc0c-5342-7079-ae59-174c6e448ab1",
+  "serviceAccount": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+  "token": "kz_sa_4e228e43d1426592d136457fbb28396d565392b7",
+  "aiProvider": "01a2bc0c-5352-730e-bfaf-d882075306fd",
+  "totp": "BANN6S5C2KWMHGVOYJESLURVFZYHX2P4",
+  "contactPoint": "01a2bc0c-536b-7505-abe1-a88658b5ad80",
+  "directRule": "01a2bc0c-536d-712c-8b59-b8454ccad98e",
+  "rule": "01a2bc0c-5370-7045-a296-125c8e41aa53",
+  "rootPolicy": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+  "publicToken": "S5ZsY2-HYaGLDGoHDRsVGaeRKu4wgtn2_wgvy-vW3Ds",
+  "snapshotToken": "b90SJQMJJnjGsZGoHa8YaOlio2BIe3EPgsPHOUBwZeg",
+  "snapshot": "01a2bc0c-5384-7616-8e98-87104b3cfc3c",
+  "report": "01a2bc0c-5386-707b-9770-7a157d72dc28",
+  "people": {
+   "owner": "joerg@example.test",
+   "admin": "admin@example.test",
+   "editor": "editor@example.test",
+   "viewer": "viewer@example.test",
+   "custom": "custom@example.test",
+   "factor": "factor@example.test",
+   "disabled": "disabled@example.test",
+   "other": "other@example.test"
+  }
+ },
+ "secrets": [
+  {
+   "table": "datasource_secrets",
+   "id": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+   "idColumn": "datasource_id",
+   "field": "password",
+   "owner": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+   "plain": "geheim \"1\" äöü"
+  },
+  {
+   "table": "ai_provider_secrets",
+   "id": "01a2bc0c-5352-730e-bfaf-d882075306fd",
+   "idColumn": "provider_id",
+   "field": "api_key",
+   "owner": "ai-provider:01a2bc0c-5352-730e-bfaf-d882075306fd",
+   "plain": "ai-schluessel-äöü"
+  },
+  {
+   "table": "sso_provider_secrets",
+   "id": "sso-1",
+   "idColumn": "provider_id",
+   "field": "client_secret",
+   "owner": "sso-provider:sso-1",
+   "plain": "oidc-geheim"
+  },
+  {
+   "table": "alert_contact_point_secrets",
+   "id": "01a2bc0c-536b-7505-abe1-a88658b5ad80",
+   "idColumn": "contact_point_id",
+   "field": "current",
+   "owner": "alert-contact-point:01a2bc0c-536b-7505-abe1-a88658b5ad80",
+   "plain": "e69ab9cab9a9ac5c128f2fe7258289c0aa2ee6f5abfa5b10eb431620c7c5a6e1"
+  },
+  {
+   "table": "server_secrets",
+   "id": "backups",
+   "idColumn": "owner",
+   "field": "s3_secret_access_key",
+   "owner": "backups",
+   "plain": "s3-geheim ß"
+  },
+  {
+   "table": "server_secrets",
+   "id": "mail",
+   "idColumn": "owner",
+   "field": "password",
+   "owner": "mail",
+   "plain": "mail-geheim"
+  },
+  {
+   "table": "user_totp",
+   "id": "01a2bc0c-5279-7413-80e2-777ad4460588",
+   "idColumn": "user_id",
+   "field": "totp",
+   "owner": "user:01a2bc0c-5279-7413-80e2-777ad4460588",
+   "plain": "BANN6S5C2KWMHGVOYJESLURVFZYHX2P4"
+  },
+  {
+   "table": "invitations",
+   "id": "01a2bc0c-534b-716e-b3af-2cbe463451ee",
+   "idColumn": "id",
+   "field": "token",
+   "owner": "invitation:01a2bc0c-534b-716e-b3af-2cbe463451ee",
+   "plain": "nJVitSPuSuxa08J_7XlwZZyK3dVw9FsxikBsInQSSkU"
+  }
+ ],
+ "answers": [
+  {
+   "as": "owner",
+   "path": "/api/me",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "email": "joerg@example.test",
+    "name": "Jörg Müller",
+    "isServerAdmin": true,
+    "emailConfirmed": true,
+    "orgs": [
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "name": "Müller & Söhne \"Nord\"",
+      "role": "owner"
+     }
+    ]
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/me/preferences",
+   "status": 200,
+   "body": {
+    "language": null,
+    "theme": null,
+    "themeLight": null,
+    "themeDark": null,
+    "timeZone": null,
+    "weekStart": null,
+    "startDashboard": null,
+    "showTips": true,
+    "seenTips": [],
+    "defaults": {
+     "language": "de",
+     "theme": "system",
+     "themeLight": "light",
+     "themeDark": "dark"
+    }
+   }
+  },
+  {
+   "as": "admin",
+   "path": "/api/me",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+    "email": "admin@example.test",
+    "name": "Ada Admin",
+    "isServerAdmin": false,
+    "emailConfirmed": true,
+    "orgs": [
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "name": "Müller & Söhne \"Nord\"",
+      "role": "admin"
+     }
+    ]
+   }
+  },
+  {
+   "as": "admin",
+   "path": "/api/me/preferences",
+   "status": 200,
+   "body": {
+    "language": null,
+    "theme": null,
+    "themeLight": null,
+    "themeDark": null,
+    "timeZone": null,
+    "weekStart": null,
+    "startDashboard": null,
+    "showTips": true,
+    "seenTips": [],
+    "defaults": {
+     "language": "de",
+     "theme": "system",
+     "themeLight": "light",
+     "themeDark": "dark"
+    }
+   }
+  },
+  {
+   "as": "editor",
+   "path": "/api/me",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+    "email": "editor@example.test",
+    "name": "Emil Editor",
+    "isServerAdmin": false,
+    "emailConfirmed": true,
+    "orgs": [
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "name": "Müller & Söhne \"Nord\"",
+      "role": "editor"
+     }
+    ]
+   }
+  },
+  {
+   "as": "editor",
+   "path": "/api/me/preferences",
+   "status": 200,
+   "body": {
+    "language": null,
+    "theme": null,
+    "themeLight": null,
+    "themeDark": null,
+    "timeZone": null,
+    "weekStart": null,
+    "startDashboard": null,
+    "showTips": true,
+    "seenTips": [],
+    "defaults": {
+     "language": "de",
+     "theme": "system",
+     "themeLight": "light",
+     "themeDark": "dark"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/me",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/me/preferences",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "custom",
+   "path": "/api/me",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+    "email": "custom@example.test",
+    "name": "Kim O'Neill",
+    "isServerAdmin": false,
+    "emailConfirmed": true,
+    "orgs": [
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "name": "Müller & Söhne \"Nord\"",
+      "role": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a"
+     }
+    ]
+   }
+  },
+  {
+   "as": "custom",
+   "path": "/api/me/preferences",
+   "status": 200,
+   "body": {
+    "language": null,
+    "theme": null,
+    "themeLight": null,
+    "themeDark": null,
+    "timeZone": null,
+    "weekStart": null,
+    "startDashboard": null,
+    "showTips": true,
+    "seenTips": [],
+    "defaults": {
+     "language": "de",
+     "theme": "system",
+     "themeLight": "light",
+     "themeDark": "dark"
+    }
+   }
+  },
+  {
+   "as": "factor",
+   "path": "/api/me",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5279-7413-80e2-777ad4460588",
+    "email": "factor@example.test",
+    "name": "Tom Zweifaktor",
+    "isServerAdmin": false,
+    "emailConfirmed": true,
+    "orgs": [
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "name": "Müller & Söhne \"Nord\"",
+      "role": "editor"
+     }
+    ]
+   }
+  },
+  {
+   "as": "factor",
+   "path": "/api/me/preferences",
+   "status": 200,
+   "body": {
+    "language": null,
+    "theme": null,
+    "themeLight": null,
+    "themeDark": null,
+    "timeZone": null,
+    "weekStart": null,
+    "startDashboard": null,
+    "showTips": true,
+    "seenTips": [],
+    "defaults": {
+     "language": "de",
+     "theme": "system",
+     "themeLight": "light",
+     "themeDark": "dark"
+    }
+   }
+  },
+  {
+   "as": "other",
+   "path": "/api/me",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+    "email": "other@example.test",
+    "name": "Olga Anderswo",
+    "isServerAdmin": false,
+    "emailConfirmed": true,
+    "orgs": [
+     {
+      "id": "01a2bc0c-5299-766c-a40d-1938674139be",
+      "name": "Zweite GmbH",
+      "role": "owner"
+     }
+    ]
+   }
+  },
+  {
+   "as": "other",
+   "path": "/api/me/preferences",
+   "status": 200,
+   "body": {
+    "language": null,
+    "theme": null,
+    "themeLight": null,
+    "themeDark": null,
+    "timeZone": null,
+    "weekStart": null,
+    "startDashboard": null,
+    "showTips": true,
+    "seenTips": [],
+    "defaults": {
+     "language": "de",
+     "theme": "system",
+     "themeLight": "light",
+     "themeDark": "dark"
+    }
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/folders",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "parentId": null,
+      "name": "Team",
+      "restricted": true,
+      "ownerTeam": {
+       "id": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+       "name": "Vertrieb Süd"
+      },
+      "teamSpace": true,
+      "version": 1,
+      "createdAt": 1798451254014,
+      "updatedAt": 1798451254014,
+      "deletedAt": null,
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "children": []
+     },
+     {
+      "id": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+      "parentId": null,
+      "name": "Vertrieb",
+      "restricted": false,
+      "ownerTeam": null,
+      "teamSpace": false,
+      "version": 1,
+      "createdAt": 1798451254006,
+      "updatedAt": 1798451254006,
+      "deletedAt": null,
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "children": [
+       {
+        "id": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+        "parentId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+        "name": "Löhne",
+        "restricted": true,
+        "ownerTeam": null,
+        "teamSpace": false,
+        "version": 2,
+        "createdAt": 1798451254008,
+        "updatedAt": 1798451254012,
+        "deletedAt": null,
+        "access": {
+         "write": true,
+         "delete": true,
+         "permissions": true
+        },
+        "children": []
+       }
+      ]
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-532d-7259-b679-683a32ed5f70",
+      "folderId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "title": "Äpfel",
+      "version": 1,
+      "createdAt": 1798451254061,
+      "updatedAt": 1798451254061,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-538c-773d-938f-fb12afedee88",
+      "folderId": null,
+      "title": "Lager aus Grafana",
+      "version": 1,
+      "createdAt": 1798451254156,
+      "updatedAt": 1798451254156,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+      "folderId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "title": "Löhne",
+      "version": 1,
+      "createdAt": 1798451254058,
+      "updatedAt": 1798451254058,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-533e-7654-a7bd-b8925b4b0e47",
+      "folderId": null,
+      "title": "Mit Vorlage",
+      "version": 1,
+      "createdAt": 1798451254078,
+      "updatedAt": 1798451254078,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "folderId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+      "title": "Umsatz 'Q3' – Übersicht",
+      "version": 2,
+      "createdAt": 1798451254053,
+      "updatedAt": 1798451254056,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-532a-7645-ab18-f60509aeefba",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+    "folderId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+    "title": "Löhne",
+    "version": 1,
+    "createdAt": 1798451254058,
+    "updatedAt": 1798451254058,
+    "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "updatedByName": "Jörg Müller",
+    "deletedAt": null,
+    "tags": [
+     "Vertrieb",
+     "Übersicht"
+    ],
+    "access": {
+     "write": true,
+     "delete": true,
+     "permissions": true
+    },
+    "ownerTeam": null,
+    "teamOnly": false,
+    "model": {
+     "annotations": [],
+     "links": [],
+     "panels": [
+      {
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+       },
+       "id": "p1",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "Umsatz je Region",
+       "transformations": [],
+       "type": "timeseries"
+      },
+      {
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+       },
+       "id": "p2",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT 1 AS eins"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "日本語 und Ελληνικά",
+       "transformations": [],
+       "type": "table"
+      }
+     ],
+     "rows": [],
+     "schemaVersion": 2,
+     "tags": [
+      "Vertrieb",
+      "Übersicht"
+     ],
+     "timeRange": {
+      "from": "now-6h",
+      "to": "now"
+     },
+     "title": "Löhne",
+     "variables": []
+    },
+    "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "libraryPanels": {},
+    "analyses": {}
+   }
+  },
+  {
+   "as": "editor",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/folders",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "parentId": null,
+      "name": "Team",
+      "restricted": true,
+      "ownerTeam": {
+       "id": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+       "name": "Vertrieb Süd"
+      },
+      "teamSpace": true,
+      "version": 1,
+      "createdAt": 1798451254014,
+      "updatedAt": 1798451254014,
+      "deletedAt": null,
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "children": []
+     },
+     {
+      "id": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+      "parentId": null,
+      "name": "Vertrieb",
+      "restricted": false,
+      "ownerTeam": null,
+      "teamSpace": false,
+      "version": 1,
+      "createdAt": 1798451254006,
+      "updatedAt": 1798451254006,
+      "deletedAt": null,
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": false
+      },
+      "children": []
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "editor",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-532d-7259-b679-683a32ed5f70",
+      "folderId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "title": "Äpfel",
+      "version": 1,
+      "createdAt": 1798451254061,
+      "updatedAt": 1798451254061,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-538c-773d-938f-fb12afedee88",
+      "folderId": null,
+      "title": "Lager aus Grafana",
+      "version": 1,
+      "createdAt": 1798451254156,
+      "updatedAt": 1798451254156,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-533e-7654-a7bd-b8925b4b0e47",
+      "folderId": null,
+      "title": "Mit Vorlage",
+      "version": 1,
+      "createdAt": 1798451254078,
+      "updatedAt": 1798451254078,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "folderId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+      "title": "Umsatz 'Q3' – Übersicht",
+      "version": 2,
+      "createdAt": 1798451254053,
+      "updatedAt": 1798451254056,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "editor",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-532a-7645-ab18-f60509aeefba",
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "no such resource"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/folders",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-532a-7645-ab18-f60509aeefba",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "custom",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/folders",
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "forbidden",
+     "message": "missing permission folders:read"
+    }
+   }
+  },
+  {
+   "as": "custom",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-538c-773d-938f-fb12afedee88",
+      "folderId": null,
+      "title": "Lager aus Grafana",
+      "version": 1,
+      "createdAt": 1798451254156,
+      "updatedAt": 1798451254156,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [],
+      "access": {
+       "write": false,
+       "delete": false,
+       "permissions": false
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+      "folderId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "title": "Löhne",
+      "version": 1,
+      "createdAt": 1798451254058,
+      "updatedAt": 1798451254058,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": false,
+       "delete": false,
+       "permissions": false
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-533e-7654-a7bd-b8925b4b0e47",
+      "folderId": null,
+      "title": "Mit Vorlage",
+      "version": 1,
+      "createdAt": 1798451254078,
+      "updatedAt": 1798451254078,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": false,
+       "delete": false,
+       "permissions": false
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "folderId": null,
+      "title": "Umsatz 'Q3' – Übersicht",
+      "version": 2,
+      "createdAt": 1798451254053,
+      "updatedAt": 1798451254056,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": false,
+       "delete": false,
+       "permissions": false
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "custom",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-532a-7645-ab18-f60509aeefba",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+    "folderId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+    "title": "Löhne",
+    "version": 1,
+    "createdAt": 1798451254058,
+    "updatedAt": 1798451254058,
+    "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "updatedByName": "Jörg Müller",
+    "deletedAt": null,
+    "tags": [
+     "Vertrieb",
+     "Übersicht"
+    ],
+    "access": {
+     "write": false,
+     "delete": false,
+     "permissions": false
+    },
+    "ownerTeam": null,
+    "teamOnly": false,
+    "model": {
+     "annotations": [],
+     "links": [],
+     "panels": [
+      {
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+       },
+       "id": "p1",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "Umsatz je Region",
+       "transformations": [],
+       "type": "timeseries"
+      },
+      {
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+       },
+       "id": "p2",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT 1 AS eins"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "日本語 und Ελληνικά",
+       "transformations": [],
+       "type": "table"
+      }
+     ],
+     "rows": [],
+     "schemaVersion": 2,
+     "tags": [
+      "Vertrieb",
+      "Übersicht"
+     ],
+     "timeRange": {
+      "from": "now-6h",
+      "to": "now"
+     },
+     "title": "Löhne",
+     "variables": []
+    },
+    "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "libraryPanels": {},
+    "analyses": {}
+   }
+  },
+  {
+   "as": "service",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-532d-7259-b679-683a32ed5f70",
+      "folderId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "title": "Äpfel",
+      "version": 1,
+      "createdAt": 1798451254061,
+      "updatedAt": 1798451254061,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-538c-773d-938f-fb12afedee88",
+      "folderId": null,
+      "title": "Lager aus Grafana",
+      "version": 1,
+      "createdAt": 1798451254156,
+      "updatedAt": 1798451254156,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+      "folderId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "title": "Löhne",
+      "version": 1,
+      "createdAt": 1798451254058,
+      "updatedAt": 1798451254058,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-533e-7654-a7bd-b8925b4b0e47",
+      "folderId": null,
+      "title": "Mit Vorlage",
+      "version": 1,
+      "createdAt": 1798451254078,
+      "updatedAt": 1798451254078,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     },
+     {
+      "id": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "folderId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+      "title": "Umsatz 'Q3' – Übersicht",
+      "version": 2,
+      "createdAt": 1798451254053,
+      "updatedAt": 1798451254056,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "tags": [
+       "Vertrieb",
+       "Übersicht"
+      ],
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "starred": false
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "service",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/datasources",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5389-72df-8e48-2b64d14f9621",
+      "name": "Archiv",
+      "kind": "sqlite",
+      "createdAt": 1798451254153,
+      "isDefault": false,
+      "access": {
+       "read": true,
+       "query": true,
+       "write": true,
+       "permissions": true,
+       "changeTarget": true
+      },
+      "address": "/tmp/kalzit-upgrade-state-8Z7ul2/sales.db",
+      "lastTest": {
+       "ok": true,
+       "warnings": [],
+       "testedAt": 1798451254155,
+       "latencyMs": 0
+      },
+      "latency": [],
+      "usedIn": 0,
+      "updatedAt": 1798451254153,
+      "updatedBy": "export",
+      "teams": []
+     },
+     {
+      "id": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+      "name": "Buchhaltung",
+      "kind": "postgres",
+      "createdAt": 1798451254048,
+      "isDefault": false,
+      "access": {
+       "read": true,
+       "query": true,
+       "write": true,
+       "permissions": true,
+       "changeTarget": true
+      },
+      "address": "db.example.test:5432/fibu",
+      "latency": [],
+      "usedIn": 0,
+      "updatedAt": 1798451254048,
+      "updatedBy": "Jörg Müller",
+      "teams": []
+     },
+     {
+      "id": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "name": "Lager",
+      "kind": "sqlite",
+      "createdAt": 1798451254046,
+      "isDefault": false,
+      "access": {
+       "read": true,
+       "query": true,
+       "write": true,
+       "permissions": true,
+       "changeTarget": true
+      },
+      "address": "/tmp/kalzit-upgrade-state-8Z7ul2/sales.db",
+      "lastTest": {
+       "ok": true,
+       "warnings": [],
+       "testedAt": 1798451254051,
+       "latencyMs": 0
+      },
+      "latency": [
+       {
+        "at": 1798448400000,
+        "ms": 0
+       }
+      ],
+      "lastUsedAt": 1798448400000,
+      "usedIn": 4,
+      "updatedAt": 1798451254046,
+      "updatedBy": "Jörg Müller",
+      "teams": []
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "other",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards",
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "no such resource"
+    }
+   }
+  },
+  {
+   "as": "other",
+   "path": "/api/orgs/01a2bc0c-5299-766c-a40d-1938674139be/members",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "userId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "email": "other@example.test",
+      "name": "Olga Anderswo",
+      "role": "owner",
+      "joinedAt": 1798451253913,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "creator",
+      "signInProvider": null,
+      "lastActiveAt": 1798451254387,
+      "teams": []
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/admin/users",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "email": "other@example.test",
+      "name": "Olga Anderswo",
+      "isServerAdmin": false,
+      "disabled": false,
+      "createdAt": 1798451253910,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-5288-7641-90cb-16910199e694",
+      "email": "disabled@example.test",
+      "name": "Dirk Gesperrt",
+      "isServerAdmin": false,
+      "disabled": true,
+      "createdAt": 1798451253896,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "email": "factor@example.test",
+      "name": "Tom Zweifaktor",
+      "isServerAdmin": false,
+      "disabled": false,
+      "createdAt": 1798451253881,
+      "secondFactor": {
+       "methods": [
+        "totp"
+       ],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "email": "custom@example.test",
+      "name": "Kim O'Neill",
+      "isServerAdmin": false,
+      "disabled": false,
+      "createdAt": 1798451253866,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "email": "viewer@example.test",
+      "name": "Vera Viewer",
+      "isServerAdmin": false,
+      "disabled": false,
+      "createdAt": 1798451253851,
+      "secondFactor": {
+       "methods": [
+        "passkey"
+       ],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "email": "editor@example.test",
+      "name": "Emil Editor",
+      "isServerAdmin": false,
+      "disabled": false,
+      "createdAt": 1798451253834,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "email": "admin@example.test",
+      "name": "Ada Admin",
+      "isServerAdmin": false,
+      "disabled": false,
+      "createdAt": 1798451253809,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      }
+     },
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "email": "joerg@example.test",
+      "name": "Jörg Müller",
+      "isServerAdmin": true,
+      "disabled": false,
+      "createdAt": 1798451253767,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      }
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/admin/orgs",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5299-766c-a40d-1938674139be",
+      "name": "Zweite GmbH",
+      "memberCount": 1,
+      "createdAt": 1798451253913
+     },
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "name": "Müller & Söhne \"Nord\"",
+      "memberCount": 7,
+      "createdAt": 1798451253767
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/admin/settings",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "key": "datasources.sqlite_dirs",
+      "scope": "server",
+      "value": [
+       "/tmp/kalzit-upgrade-state-8Z7ul2"
+      ],
+      "default": [],
+      "source": "database",
+      "editable": true,
+      "version": 1,
+      "description": "Directories SQLite data sources may open. Never the data directory.",
+      "updatedAt": 1798451254023,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7"
+     },
+     {
+      "key": "sharing.public_enabled",
+      "scope": "server",
+      "value": true,
+      "default": false,
+      "source": "database",
+      "editable": true,
+      "version": 1,
+      "description": "Public links and public snapshots: dashboards for people without an account. Off, every public link and public snapshot answers as not available; they are kept.",
+      "updatedAt": 1798451254141,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7"
+     },
+     {
+      "key": "audit.retention_days",
+      "scope": "server",
+      "value": 3650,
+      "default": 365,
+      "source": "database",
+      "editable": true,
+      "version": 1,
+      "description": "Audit events older than this are deleted, since they hold client addresses.",
+      "updatedAt": 1798451254019,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7"
+     },
+     {
+      "key": "appearance.product_name",
+      "scope": "server",
+      "value": "Müller Messwerte",
+      "default": "Kalzit",
+      "source": "database",
+      "editable": true,
+      "version": 1,
+      "description": "Name shown in the sidebar, on the sign-in page and in the window title.",
+      "updatedAt": 1798451254021,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7"
+     }
+    ]
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/settings",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "key": "appearance.density",
+      "scope": "org",
+      "value": "compact",
+      "default": "inherit",
+      "source": "database",
+      "editable": true,
+      "version": 1,
+      "description": "Density in this organization; inherit follows the server.",
+      "updatedAt": 1798451254025,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7"
+     }
+    ]
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/members",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "userId": "01a2bc0c-5288-7641-90cb-16910199e694",
+      "email": "disabled@example.test",
+      "name": "Dirk Gesperrt",
+      "role": "viewer",
+      "joinedAt": 1798451253898,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "direct",
+      "signInProvider": null,
+      "lastActiveAt": null,
+      "teams": []
+     },
+     {
+      "userId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "email": "factor@example.test",
+      "name": "Tom Zweifaktor",
+      "role": "editor",
+      "joinedAt": 1798451253884,
+      "secondFactor": {
+       "methods": [
+        "totp"
+       ],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "direct",
+      "signInProvider": null,
+      "lastActiveAt": 1798451254384,
+      "teams": []
+     },
+     {
+      "userId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "email": "custom@example.test",
+      "name": "Kim O'Neill",
+      "role": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a",
+      "joinedAt": 1798451253869,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "direct",
+      "signInProvider": null,
+      "lastActiveAt": 1798451254357,
+      "teams": []
+     },
+     {
+      "userId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "email": "viewer@example.test",
+      "name": "Vera Viewer",
+      "role": "viewer",
+      "joinedAt": 1798451253853,
+      "secondFactor": {
+       "methods": [
+        "passkey"
+       ],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "direct",
+      "signInProvider": "Firmenanmeldung",
+      "lastActiveAt": 1798451253941,
+      "teams": [
+       "Vertrieb Süd"
+      ]
+     },
+     {
+      "userId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "email": "editor@example.test",
+      "name": "Emil Editor",
+      "role": "editor",
+      "joinedAt": 1798451253837,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "direct",
+      "signInProvider": null,
+      "lastActiveAt": 1798451254331,
+      "teams": [
+       "Vertrieb Süd"
+      ]
+     },
+     {
+      "userId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "email": "admin@example.test",
+      "name": "Ada Admin",
+      "role": "admin",
+      "joinedAt": 1798451253818,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "direct",
+      "signInProvider": null,
+      "lastActiveAt": 1798451254318,
+      "teams": []
+     },
+     {
+      "userId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "email": "joerg@example.test",
+      "name": "Jörg Müller",
+      "role": "owner",
+      "joinedAt": 1798451253767,
+      "secondFactor": {
+       "methods": [],
+       "lockedUntil": null,
+       "required": false
+      },
+      "idpManaged": false,
+      "joinedBy": "creator",
+      "signInProvider": null,
+      "lastActiveAt": 1798451254298,
+      "teams": []
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/roles",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "owner",
+      "name": "owner",
+      "description": "",
+      "builtin": true,
+      "permissions": [
+       "dashboards:read",
+       "dashboards:write",
+       "dashboards:delete",
+       "dashboards:share",
+       "dashboards:public",
+       "folders:read",
+       "folders:write",
+       "folders:permissions",
+       "datasources:query",
+       "datasources:read",
+       "datasources:write",
+       "datasources:permissions",
+       "analyses:read",
+       "analyses:write",
+       "data:export",
+       "annotations:write",
+       "alerts:read",
+       "alerts:write",
+       "alerts:contacts",
+       "reports:read",
+       "reports:write",
+       "teams:read",
+       "teams:write",
+       "teams:members",
+       "users:read",
+       "users:invite",
+       "users:write",
+       "roles:read",
+       "roles:write",
+       "serviceaccounts:write",
+       "audit:read",
+       "plugins:configure",
+       "settings:read",
+       "settings:write",
+       "provisioning:read",
+       "provisioning:write",
+       "org:write",
+       "org:delete"
+      ],
+      "createdAt": null
+     },
+     {
+      "id": "admin",
+      "name": "admin",
+      "description": "",
+      "builtin": true,
+      "permissions": [
+       "dashboards:read",
+       "dashboards:write",
+       "dashboards:delete",
+       "dashboards:share",
+       "dashboards:public",
+       "folders:read",
+       "folders:write",
+       "folders:permissions",
+       "datasources:query",
+       "datasources:read",
+       "datasources:write",
+       "datasources:permissions",
+       "analyses:read",
+       "analyses:write",
+       "data:export",
+       "annotations:write",
+       "alerts:read",
+       "alerts:write",
+       "alerts:contacts",
+       "reports:read",
+       "reports:write",
+       "teams:read",
+       "teams:write",
+       "teams:members",
+       "users:read",
+       "users:invite",
+       "users:write",
+       "roles:read",
+       "roles:write",
+       "serviceaccounts:write",
+       "audit:read",
+       "plugins:configure",
+       "settings:read",
+       "settings:write",
+       "provisioning:read",
+       "provisioning:write",
+       "org:write"
+      ],
+      "createdAt": null
+     },
+     {
+      "id": "editor",
+      "name": "editor",
+      "description": "",
+      "builtin": true,
+      "permissions": [
+       "dashboards:read",
+       "dashboards:write",
+       "dashboards:delete",
+       "dashboards:share",
+       "folders:read",
+       "folders:write",
+       "datasources:query",
+       "datasources:read",
+       "analyses:read",
+       "analyses:write",
+       "data:export",
+       "annotations:write",
+       "alerts:read",
+       "alerts:write",
+       "reports:read",
+       "reports:write",
+       "teams:read",
+       "users:read"
+      ],
+      "createdAt": null
+     },
+     {
+      "id": "viewer",
+      "name": "viewer",
+      "description": "",
+      "builtin": true,
+      "permissions": [
+       "dashboards:read",
+       "folders:read",
+       "analyses:read",
+       "alerts:read",
+       "teams:read"
+      ],
+      "createdAt": null
+     },
+     {
+      "id": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a",
+      "name": "Prüfer",
+      "description": "Liest das Audit-Log",
+      "builtin": false,
+      "permissions": [
+       "dashboards:read",
+       "datasources:read",
+       "audit:read"
+      ],
+      "createdAt": 1798451253995
+     },
+     {
+      "id": "01a2bc0c-5389-72df-8e48-2b636cbc419a",
+      "name": "Revision",
+      "description": "aus Dateien",
+      "builtin": false,
+      "permissions": [
+       "audit:read"
+      ],
+      "createdAt": 1798451254153
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/teams",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+      "name": "Vertrieb Süd",
+      "roles": [
+       "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a"
+      ],
+      "memberCount": 2,
+      "createdAt": 1798451253998
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/teams/01a2bc0c-52ee-701f-8b57-b3cdbfe5e729/members",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "userId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "email": "viewer@example.test",
+      "name": "Vera Viewer",
+      "role": "member",
+      "addedAt": 1798451254002
+     },
+     {
+      "userId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "email": "editor@example.test",
+      "name": "Emil Editor",
+      "role": "maintainer",
+      "addedAt": 1798451254000
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/grants?resourceType=folder&resourceId=01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5301-777b-a046-1e60661bd39e",
+      "subjectType": "user",
+      "subjectId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "subjectName": "Kim O'Neill",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "level": "view",
+      "createdAt": 1798451254017
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/invitations",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-534b-716e-b3af-2cbe463451ee",
+      "email": "neu@example.test",
+      "role": "viewer",
+      "teamId": null,
+      "teamName": null,
+      "invitedByName": "Jörg Müller",
+      "createdAt": 1798451254091,
+      "expiresAt": 1799056054091,
+      "delivery": "none",
+      "deliveryDetail": null,
+      "deliveredAt": null,
+      "state": "pending"
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/service-accounts",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "name": "export",
+      "description": "",
+      "role": "admin",
+      "disabled": false,
+      "activeTokens": 1,
+      "nextExpiry": 1806227254095,
+      "lastUsedAt": 1798451254152,
+      "createdByName": "Jörg Müller",
+      "createdAt": 1798451254093
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/service-accounts/01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+    "name": "export",
+    "description": "",
+    "role": "admin",
+    "disabled": false,
+    "activeTokens": 1,
+    "nextExpiry": 1806227254095,
+    "lastUsedAt": 1798451254152,
+    "createdByName": "Jörg Müller",
+    "createdAt": 1798451254093,
+    "tokens": [
+     {
+      "id": "01a2bc0c-534f-73c0-9ec5-2eb403e835eb",
+      "name": "ci",
+      "prefix": "kz_sa_4e228e43",
+      "expiresAt": 1806227254095,
+      "allowedIps": [],
+      "createdAt": 1798451254095,
+      "createdByName": "Jörg Müller",
+      "lastUsedAt": 1798451254152,
+      "lastUsedAddress": "127.0.0.1",
+      "revokedAt": null,
+      "revokedByName": null
+     }
+    ]
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/datasources",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5389-72df-8e48-2b64d14f9621",
+      "name": "Archiv",
+      "kind": "sqlite",
+      "createdAt": 1798451254153,
+      "isDefault": false,
+      "access": {
+       "read": true,
+       "query": true,
+       "write": true,
+       "permissions": true,
+       "changeTarget": true
+      },
+      "address": "/tmp/kalzit-upgrade-state-8Z7ul2/sales.db",
+      "lastTest": {
+       "ok": true,
+       "warnings": [],
+       "testedAt": 1798451254155,
+       "latencyMs": 0
+      },
+      "latency": [],
+      "usedIn": 0,
+      "updatedAt": 1798451254153,
+      "updatedBy": "export",
+      "teams": []
+     },
+     {
+      "id": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+      "name": "Buchhaltung",
+      "kind": "postgres",
+      "createdAt": 1798451254048,
+      "isDefault": false,
+      "access": {
+       "read": true,
+       "query": true,
+       "write": true,
+       "permissions": true,
+       "changeTarget": true
+      },
+      "address": "db.example.test:5432/fibu",
+      "latency": [],
+      "usedIn": 0,
+      "updatedAt": 1798451254048,
+      "updatedBy": "Jörg Müller",
+      "teams": []
+     },
+     {
+      "id": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "name": "Lager",
+      "kind": "sqlite",
+      "createdAt": 1798451254046,
+      "isDefault": false,
+      "access": {
+       "read": true,
+       "query": true,
+       "write": true,
+       "permissions": true,
+       "changeTarget": true
+      },
+      "address": "/tmp/kalzit-upgrade-state-8Z7ul2/sales.db",
+      "lastTest": {
+       "ok": true,
+       "warnings": [],
+       "testedAt": 1798451254051,
+       "latencyMs": 0
+      },
+      "latency": [
+       {
+        "at": 1798448400000,
+        "ms": 0
+       }
+      ],
+      "lastUsedAt": 1798448400000,
+      "usedIn": 4,
+      "updatedAt": 1798451254046,
+      "updatedBy": "Jörg Müller",
+      "teams": []
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/datasources/01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+    "name": "Buchhaltung",
+    "kind": "postgres",
+    "settings": {
+     "database": "fibu",
+     "host": "db.example.test",
+     "port": 5432,
+     "sslMode": "auto",
+     "user": "kalzit"
+    },
+    "secrets": {
+     "password": {
+      "set": true
+     }
+    },
+    "createdAt": 1798451254048,
+    "updatedAt": 1798451254048,
+    "isDefault": false,
+    "access": {
+     "read": true,
+     "query": true,
+     "write": true,
+     "permissions": true,
+     "changeTarget": true
+    }
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/datasources/01a2bc0c-531e-76ef-939e-f867924b12f9/ai-access",
+   "status": 200,
+   "body": {
+    "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+    "readable": true,
+    "excludedFields": [
+     "amount"
+    ],
+    "outwardFacing": false
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-5325-71b7-a845-2d6478340429",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5325-71b7-a845-2d6478340429",
+    "folderId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+    "title": "Umsatz 'Q3' – Übersicht",
+    "version": 2,
+    "createdAt": 1798451254053,
+    "updatedAt": 1798451254056,
+    "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "updatedByName": "Jörg Müller",
+    "deletedAt": null,
+    "tags": [
+     "Vertrieb",
+     "Übersicht"
+    ],
+    "access": {
+     "write": true,
+     "delete": true,
+     "permissions": true
+    },
+    "ownerTeam": null,
+    "teamOnly": false,
+    "model": {
+     "annotations": [],
+     "links": [],
+     "panels": [
+      {
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+       },
+       "id": "p1",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "Umsatz je Region",
+       "transformations": [],
+       "type": "timeseries"
+      },
+      {
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+       },
+       "id": "p2",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT 1 AS eins"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "日本語 und Ελληνικά",
+       "transformations": [],
+       "type": "table"
+      }
+     ],
+     "rows": [],
+     "schemaVersion": 2,
+     "tags": [
+      "Vertrieb",
+      "Übersicht"
+     ],
+     "timeRange": {
+      "from": "now-24h",
+      "to": "now"
+     },
+     "title": "Umsatz 'Q3' – Übersicht",
+     "variables": []
+    },
+    "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "libraryPanels": {},
+    "analyses": {}
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-5325-71b7-a845-2d6478340429/versions",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "version": 2,
+      "message": "Zeitraum größer",
+      "authorId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "authorName": "Jörg Müller",
+      "restoredFrom": null,
+      "createdAt": 1798451254056
+     },
+     {
+      "version": 1,
+      "message": "",
+      "authorId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "authorName": "Jörg Müller",
+      "restoredFrom": null,
+      "createdAt": 1798451254053
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-5325-71b7-a845-2d6478340429/versions/1",
+   "status": 200,
+   "body": {
+    "version": 1,
+    "message": "",
+    "authorId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "authorName": "Jörg Müller",
+    "restoredFrom": null,
+    "createdAt": 1798451254053,
+    "model": {
+     "annotations": [],
+     "links": [],
+     "panels": [
+      {
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+       },
+       "id": "p1",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "Umsatz je Region",
+       "transformations": [],
+       "type": "timeseries"
+      },
+      {
+       "fieldConfig": {},
+       "grid": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+       },
+       "id": "p2",
+       "links": [],
+       "options": {},
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT 1 AS eins"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "日本語 und Ελληνικά",
+       "transformations": [],
+       "type": "table"
+      }
+     ],
+     "rows": [],
+     "schemaVersion": 2,
+     "tags": [
+      "Vertrieb",
+      "Übersicht"
+     ],
+     "timeRange": {
+      "from": "now-6h",
+      "to": "now"
+     },
+     "title": "Umsatz 'Q3' – Übersicht",
+     "variables": []
+    }
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/library-panels",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-533b-749f-8975-acdd8c605ddb",
+      "folderId": null,
+      "name": "Umsatz als Vorlage",
+      "model": {
+       "fieldConfig": {},
+       "links": [],
+       "options": {},
+       "schemaVersion": 2,
+       "targets": [
+        {
+         "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+         "query": {
+          "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+         },
+         "refId": "A"
+        }
+       ],
+       "title": "Umsatz",
+       "transformations": [],
+       "type": "timeseries"
+      },
+      "version": 1,
+      "uses": 1,
+      "createdAt": 1798451254075,
+      "updatedAt": 1798451254075,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "access": {
+       "write": true,
+       "delete": true
+      }
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/playlists",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5340-743d-9d32-2bd7fcafcde6",
+      "name": "Wandbildschirm",
+      "intervalSeconds": 60,
+      "items": [
+       {
+        "type": "dashboard",
+        "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429"
+       }
+      ],
+      "version": 1,
+      "createdAt": 1798451254080,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedAt": 1798451254080
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/analyses",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5342-7079-ae59-174c6e448ab1",
+      "folderId": null,
+      "title": "Umsatz je Region",
+      "version": 1,
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdByName": "Jörg Müller",
+      "createdAt": 1798451254082,
+      "updatedAt": 1798451254082,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "deletedAt": null,
+      "access": {
+       "write": true,
+       "delete": true,
+       "permissions": true
+      },
+      "ownerTeam": null,
+      "teamOnly": false,
+      "datasourceIds": [
+       "01a2bc0c-531e-76ef-939e-f867924b12f9"
+      ],
+      "mayQuery": true,
+      "uses": 1,
+      "openedAt": null
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/analyses/01a2bc0c-5342-7079-ae59-174c6e448ab1",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5342-7079-ae59-174c6e448ab1",
+    "folderId": null,
+    "title": "Umsatz je Region",
+    "version": 1,
+    "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "createdByName": "Jörg Müller",
+    "createdAt": 1798451254082,
+    "updatedAt": 1798451254082,
+    "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "updatedByName": "Jörg Müller",
+    "deletedAt": null,
+    "access": {
+     "write": true,
+     "delete": true,
+     "permissions": true
+    },
+    "ownerTeam": null,
+    "teamOnly": false,
+    "datasourceIds": [
+     "01a2bc0c-531e-76ef-939e-f867924b12f9"
+    ],
+    "mayQuery": true,
+    "uses": 1,
+    "openedAt": null,
+    "model": {
+     "description": "Für die Wochenrunde",
+     "schemaVersion": 1,
+     "steps": [],
+     "targets": [
+      {
+       "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+       "query": {
+        "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+       },
+       "refId": "A"
+      }
+     ],
+     "timeRange": {
+      "from": "now-6h",
+      "to": "now"
+     },
+     "title": "Umsatz je Region",
+     "visualization": {
+      "fieldConfig": {},
+      "options": {},
+      "type": "table"
+     }
+    }
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/admin/ai/providers",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5352-730e-bfaf-d882075306fd",
+      "scope": "server",
+      "name": "Lokal",
+      "kind": "openai",
+      "baseUrl": "http://127.0.0.1:9/v1",
+      "model": "modell-1",
+      "isDefault": true,
+      "tokenLimitField": "auto",
+      "apiKeySet": true,
+      "leavesNetwork": "auto",
+      "leavesOwnNetwork": false,
+      "leavesOwnNetworkEstimated": true,
+      "createdAt": 1798451254098,
+      "updatedAt": 1798451254098
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/admin/audit?limit=200",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-548e-73d2-b88b-02feaab51903",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": null,
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team_space.admin_access",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+      "summary": {
+       "governingId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+       "governingType": "folder",
+       "permission": "dashboards:read",
+       "teamId": null
+      },
+      "createdAt": 1798451254413,
+      "resourceName": "Löhne"
+     },
+     {
+      "id": "01a2bc0c-547e-7583-9f98-95bf59d47a12",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "actorName": "Olga Anderswo",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-547e-7583-9f98-95bebde2f505",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451254387,
+      "resourceName": "Olga Anderswo"
+     },
+     {
+      "id": "01a2bc0c-5472-741a-9858-de6e6ae000b3",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "actorName": "Tom Zweifaktor",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "summary": {
+       "method": "password",
+       "secondFactor": "totp",
+       "sessionId": "01a2bc0c-5471-7505-a0ea-87f0210e82cf",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451254384,
+      "resourceName": "Tom Zweifaktor"
+     },
+     {
+      "id": "01a2bc0c-5460-7266-a899-847459c15143",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "actorName": "Kim O'Neill",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-5460-7266-a899-84736d4a769f",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451254357,
+      "resourceName": "Kim O'Neill"
+     },
+     {
+      "id": "01a2bc0c-5447-7591-9332-0168d99f62bd",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "actorName": "Emil Editor",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-5447-7591-9332-0167d3ae41eb",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451254331,
+      "resourceName": "Emil Editor"
+     },
+     {
+      "id": "01a2bc0c-543a-750f-8692-ed276e975cac",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "actorName": "Ada Admin",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-543a-750f-8692-ed26709dd649",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451254318,
+      "resourceName": "Ada Admin"
+     },
+     {
+      "id": "01a2bc0c-542d-71ee-9927-fe03e4e19e47",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-542c-75c5-b8f3-a95a6a4c029a",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451254298,
+      "resourceName": "Jörg Müller"
+     },
+     {
+      "id": "01a2bc0c-538d-7349-8d66-3bc644b5ca88",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-538c-773d-938f-fb12afedee88",
+      "summary": {
+       "folderId": null,
+       "importedFrom": "grafana",
+       "version": 1
+      },
+      "createdAt": 1798451254156,
+      "resourceName": "Lager aus Grafana"
+     },
+     {
+      "id": "01a2bc0c-538a-76c8-9665-b5be8e900615",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "actorName": "export",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": "01a2bc0c-534f-73c0-9ec5-2eb403e835eb",
+      "actorTokenPrefix": "kz_sa_4e228e43",
+      "action": "provisioning.applied",
+      "resourceType": "org",
+      "resourceId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "summary": {
+       "adopt": 0,
+       "create": 2,
+       "delete": 0,
+       "drifted": 0,
+       "orphaned": 0,
+       "prune": false,
+       "set": "default",
+       "unchanged": 0,
+       "update": 0
+      },
+      "createdAt": 1798451254153
+     },
+     {
+      "id": "01a2bc0c-538a-76c8-9665-b5bd4ec09190",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "actorName": "export",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": "01a2bc0c-534f-73c0-9ec5-2eb403e835eb",
+      "actorTokenPrefix": "kz_sa_4e228e43",
+      "action": "role.created",
+      "resourceType": "role",
+      "resourceId": "01a2bc0c-5389-72df-8e48-2b636cbc419a",
+      "summary": {
+       "permissions": [
+        "audit:read"
+       ],
+       "provisioning": {
+        "path": "roles/revision.yaml",
+        "set": "default",
+        "uid": "revision"
+       },
+       "roleId": "01a2bc0c-5389-72df-8e48-2b636cbc419a"
+      },
+      "createdAt": 1798451254153
+     },
+     {
+      "id": "01a2bc0c-5389-72df-8e48-2b6564f9ab5a",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "actorName": "export",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": "01a2bc0c-534f-73c0-9ec5-2eb403e835eb",
+      "actorTokenPrefix": "kz_sa_4e228e43",
+      "action": "datasource.created",
+      "resourceType": "datasource",
+      "resourceId": "01a2bc0c-5389-72df-8e48-2b64d14f9621",
+      "summary": {
+       "changed": [],
+       "provisioning": {
+        "path": "datasources/archiv.yaml",
+        "set": "default",
+        "uid": "archiv"
+       },
+       "secrets": []
+      },
+      "createdAt": 1798451254153,
+      "resourceName": "Archiv"
+     },
+     {
+      "id": "01a2bc0c-5386-707b-9770-7a16b17653cf",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "report.created",
+      "resourceType": "report",
+      "resourceId": "01a2bc0c-5386-707b-9770-7a157d72dc28",
+      "summary": {
+       "externalRecipients": 0,
+       "formats": [
+        "pdf"
+       ],
+       "name": "Wochenbericht",
+       "recipients": 1,
+       "reportId": "01a2bc0c-5386-707b-9770-7a157d72dc28",
+       "schedule": {
+        "kind": "weekly",
+        "time": "07:00",
+        "weekdays": [
+         "mon",
+         "fri"
+        ]
+       },
+       "timeZone": "Europe/Berlin"
+      },
+      "createdAt": 1798451254149
+     },
+     {
+      "id": "01a2bc0c-5384-7616-8e98-871192035b8d",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "snapshot.created",
+      "resourceType": "snapshot",
+      "resourceId": "01a2bc0c-5384-7616-8e98-87104b3cfc3c",
+      "summary": {
+       "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+       "expiresAt": 1799056054147,
+       "public": false,
+       "sizeBytes": 1639
+      },
+      "createdAt": 1798451254147,
+      "resourceName": "Umsatz 'Q3' – Übersicht"
+     },
+     {
+      "id": "01a2bc0c-5381-776f-aa43-264524405882",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "snapshot.created",
+      "resourceType": "snapshot",
+      "resourceId": "01a2bc0c-5381-776f-aa43-2644ec4570b6",
+      "summary": {
+       "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+       "expiresAt": 1801043254144,
+       "public": true,
+       "sizeBytes": 1639
+      },
+      "createdAt": 1798451254144,
+      "resourceName": "Umsatz 'Q3' – Übersicht"
+     },
+     {
+      "id": "01a2bc0c-537f-741a-a6d3-b9ea95b77989",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "public_link.created",
+      "resourceType": "public_link",
+      "resourceId": "01a2bc0c-537f-741a-a6d3-b9e9428459a0",
+      "summary": {
+       "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+       "expiresAt": 1801043254142,
+       "maxWindowMs": 604800000
+      },
+      "createdAt": 1798451254142,
+      "resourceName": "Umsatz 'Q3' – Übersicht"
+     },
+     {
+      "id": "01a2bc0c-537d-76f7-a4cd-dfbbf2d0ac9a",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "settings.updated",
+      "resourceType": "setting",
+      "resourceId": "sharing.public_enabled",
+      "summary": {
+       "key": "sharing.public_enabled",
+       "version": 1
+      },
+      "createdAt": 1798451254141
+     },
+     {
+      "id": "01a2bc0c-537a-7055-8274-d82361736512",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_policy.created",
+      "resourceType": "alert_policy",
+      "resourceId": "01a2bc0c-537a-7055-8274-d822ba870ffa",
+      "summary": {
+       "contactPointIds": [
+        "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+       ],
+       "escalations": [
+        {
+         "contactPointIds": [
+          "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+         ],
+         "level": 1,
+         "waitSecs": 900
+        }
+       ],
+       "matchers": [
+        {
+         "label": "team",
+         "op": "=",
+         "value": "lager"
+        }
+       ],
+       "name": "Lager",
+       "parentId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+       "policyId": "01a2bc0c-537a-7055-8274-d822ba870ffa"
+      },
+      "createdAt": 1798451254138
+     },
+     {
+      "id": "01a2bc0c-5377-7181-acde-02a9ddc9562d",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_silence.created",
+      "resourceType": "alert_silence",
+      "resourceId": "01a2bc0c-5376-750a-ae54-725fda1e41df",
+      "summary": {
+       "endsAt": 1800179254134,
+       "matchers": 1,
+       "silenceId": "01a2bc0c-5376-750a-ae54-725fda1e41df",
+       "startsAt": 1798451254134
+      },
+      "createdAt": 1798451254134
+     },
+     {
+      "id": "01a2bc0c-5375-777b-a89d-6f58b36c5a70",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_rule.paused",
+      "resourceType": "alert_rule",
+      "resourceId": "01a2bc0c-5370-7045-a296-125c8e41aa53",
+      "summary": {
+       "name": "Umsatz \"hoch\" je Region",
+       "ruleId": "01a2bc0c-5370-7045-a296-125c8e41aa53"
+      },
+      "createdAt": 1798451254132
+     },
+     {
+      "id": "01a2bc0c-5372-72cc-8980-d337288bd74e",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_rule.paused",
+      "resourceType": "alert_rule",
+      "resourceId": "01a2bc0c-536d-712c-8b59-b8454ccad98e",
+      "summary": {
+       "name": "Umsatz zu hoch",
+       "ruleId": "01a2bc0c-536d-712c-8b59-b8454ccad98e"
+      },
+      "createdAt": 1798451254130
+     },
+     {
+      "id": "01a2bc0c-5370-7045-a296-125d0789ad46",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_rule.created",
+      "resourceType": "alert_rule",
+      "resourceId": "01a2bc0c-5370-7045-a296-125c8e41aa53",
+      "summary": {
+       "contactPoints": 0,
+       "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+       "name": "Umsatz \"hoch\" je Region",
+       "routing": "policies",
+       "ruleId": "01a2bc0c-5370-7045-a296-125c8e41aa53"
+      },
+      "createdAt": 1798451254128
+     },
+     {
+      "id": "01a2bc0c-536d-712c-8b59-b8462fd80947",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_rule.created",
+      "resourceType": "alert_rule",
+      "resourceId": "01a2bc0c-536d-712c-8b59-b8454ccad98e",
+      "summary": {
+       "contactPoints": 1,
+       "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+       "name": "Umsatz zu hoch",
+       "routing": "direct",
+       "ruleId": "01a2bc0c-536d-712c-8b59-b8454ccad98e"
+      },
+      "createdAt": 1798451254125
+     },
+     {
+      "id": "01a2bc0c-536b-7505-abe1-a8878e8a4c7e",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "alert_contact_point.created",
+      "resourceType": "alert_contact_point",
+      "resourceId": "01a2bc0c-536b-7505-abe1-a88658b5ad80",
+      "summary": {
+       "contactPointId": "01a2bc0c-536b-7505-abe1-a88658b5ad80",
+       "host": "127.0.0.1",
+       "kind": "webhook",
+       "name": "Bereitschaft Lager",
+       "recipients": []
+      },
+      "createdAt": 1798451254123
+     },
+     {
+      "id": "01a2bc0c-5369-7115-b800-742d69e3c178",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "datasource.alerting_changed",
+      "resourceType": "datasource",
+      "resourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "summary": {
+       "enabled": true,
+       "maxConcurrent": null
+      },
+      "createdAt": 1798451254121,
+      "resourceName": "Lager"
+     },
+     {
+      "id": "01a2bc0c-5367-73af-b0b2-8692c8213ae0",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "actorName": "Tom Zweifaktor",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.second_factor_enrolled",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "summary": {
+       "method": "totp",
+       "replaced": false,
+       "sessionsEnded": 0,
+       "userId": "01a2bc0c-5279-7413-80e2-777ad4460588"
+      },
+      "createdAt": 1798451254117,
+      "resourceName": "Tom Zweifaktor"
+     },
+     {
+      "id": "01a2bc0c-5354-7635-8bab-72b5e7497798",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "datasource.ai_access_changed",
+      "resourceType": "datasource",
+      "resourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "summary": {
+       "excludedFields": 1,
+       "readable": true
+      },
+      "createdAt": 1798451254100,
+      "resourceName": "Lager"
+     },
+     {
+      "id": "01a2bc0c-5352-730e-bfaf-d883e20f0db5",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "ai.provider_created",
+      "resourceType": "ai_provider",
+      "resourceId": "01a2bc0c-5352-730e-bfaf-d882075306fd",
+      "summary": {
+       "apiKeySet": true,
+       "kind": "openai",
+       "model": "modell-1"
+      },
+      "createdAt": 1798451254098
+     },
+     {
+      "id": "01a2bc0c-5351-7533-b585-8016cca327da",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "scim.token_created",
+      "resourceType": "api_token",
+      "resourceId": "01a2bc0c-5350-7683-bfa7-59e923be1881",
+      "summary": {
+       "expiresAt": 1806227254096,
+       "prefix": "kz_scim_4c980d69",
+       "tokenId": "01a2bc0c-5350-7683-bfa7-59e923be1881"
+      },
+      "createdAt": 1798451254096
+     },
+     {
+      "id": "01a2bc0c-534f-73c0-9ec5-2eb5d29e958f",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "service_account.token_created",
+      "resourceType": "service_account",
+      "resourceId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "summary": {
+       "allowedIps": 0,
+       "expiresAt": 1806227254095,
+       "prefix": "kz_sa_4e228e43",
+       "serviceAccountId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+       "tokenId": "01a2bc0c-534f-73c0-9ec5-2eb403e835eb"
+      },
+      "createdAt": 1798451254095
+     },
+     {
+      "id": "01a2bc0c-534d-71e2-82c0-3c15063cd8d3",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "service_account.created",
+      "resourceType": "service_account",
+      "resourceId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "summary": {
+       "role": "admin",
+       "serviceAccountId": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9"
+      },
+      "createdAt": 1798451254093
+     },
+     {
+      "id": "01a2bc0c-534b-716e-b3af-2cbf7be902eb",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "invitation.created",
+      "resourceType": "invitation",
+      "resourceId": "01a2bc0c-534b-716e-b3af-2cbe463451ee",
+      "summary": {
+       "invitationId": "01a2bc0c-534b-716e-b3af-2cbe463451ee",
+       "role": "viewer",
+       "teamId": null
+      },
+      "createdAt": 1798451254091
+     },
+     {
+      "id": "01a2bc0c-5348-7408-bf22-982640916513",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "actorName": "Vera Viewer",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.preferences_updated",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "summary": {
+       "fields": [
+        "language",
+        "theme",
+        "timeZone"
+       ],
+       "userId": "01a2bc0c-525b-7085-a073-a978961990d2"
+      },
+      "createdAt": 1798451254088,
+      "resourceName": "Vera Viewer"
+     },
+     {
+      "id": "01a2bc0c-5342-7079-ae59-174d38390748",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "analysis.created",
+      "resourceType": "analysis",
+      "resourceId": "01a2bc0c-5342-7079-ae59-174c6e448ab1",
+      "summary": {
+       "folderId": null,
+       "version": 1
+      },
+      "createdAt": 1798451254082,
+      "resourceName": "Umsatz je Region"
+     },
+     {
+      "id": "01a2bc0c-5340-743d-9d32-2bd8ed0a24d4",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "playlist.created",
+      "resourceType": "playlist",
+      "resourceId": "01a2bc0c-5340-743d-9d32-2bd7fcafcde6",
+      "summary": {},
+      "createdAt": 1798451254080,
+      "resourceName": "Wandbildschirm"
+     },
+     {
+      "id": "01a2bc0c-533e-7654-a7bd-b893f91d17c1",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-533e-7654-a7bd-b8925b4b0e47",
+      "summary": {
+       "folderId": null,
+       "version": 1
+      },
+      "createdAt": 1798451254078,
+      "resourceName": "Mit Vorlage"
+     },
+     {
+      "id": "01a2bc0c-533c-7229-8cd8-df56ab25e3c0",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "library_panel.created",
+      "resourceType": "library_panel",
+      "resourceId": "01a2bc0c-533b-749f-8975-acdd8c605ddb",
+      "summary": {
+       "version": 1
+      },
+      "createdAt": 1798451254075
+     },
+     {
+      "id": "01a2bc0c-5338-72bb-8a5b-ae8c8c831999",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "annotation.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "summary": {
+       "annotationId": "01a2bc0c-5338-72bb-8a5b-ae8b792b4286"
+      },
+      "createdAt": 1798451254072,
+      "resourceName": "Umsatz 'Q3' – Übersicht"
+     },
+     {
+      "id": "01a2bc0c-5331-73e6-b9e2-da5f0856153d",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.trashed",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-532f-7407-81f8-340c2a50a89a",
+      "summary": {},
+      "createdAt": 1798451254065,
+      "resourceName": "Im Papierkorb"
+     },
+     {
+      "id": "01a2bc0c-532f-7407-81f8-340d86dd5976",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-532f-7407-81f8-340c2a50a89a",
+      "summary": {
+       "folderId": null,
+       "version": 1
+      },
+      "createdAt": 1798451254063,
+      "resourceName": "Im Papierkorb"
+     },
+     {
+      "id": "01a2bc0c-532d-7259-b679-683b53f5a34f",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-532d-7259-b679-683a32ed5f70",
+      "summary": {
+       "folderId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+       "version": 1
+      },
+      "createdAt": 1798451254061,
+      "resourceName": "Äpfel"
+     },
+     {
+      "id": "01a2bc0c-532d-7259-b679-683901ecfb0b",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": null,
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team_space.admin_access",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "summary": {
+       "governingId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+       "governingType": "folder",
+       "permission": "dashboards:write",
+       "teamId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729"
+      },
+      "createdAt": 1798451254060,
+      "resourceName": "Team"
+     },
+     {
+      "id": "01a2bc0c-532a-7645-ab18-f6062da8c7be",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-532a-7645-ab18-f60509aeefba",
+      "summary": {
+       "folderId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+       "version": 1
+      },
+      "createdAt": 1798451254058,
+      "resourceName": "Löhne"
+     },
+     {
+      "id": "01a2bc0c-5328-762e-811b-24a3f7ecd82f",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.saved",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "summary": {
+       "moved": false,
+       "version": 2
+      },
+      "createdAt": 1798451254056,
+      "resourceName": "Umsatz 'Q3' – Übersicht"
+     },
+     {
+      "id": "01a2bc0c-5325-71b7-a845-2d65c2ba1b69",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "dashboard.created",
+      "resourceType": "dashboard",
+      "resourceId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "summary": {
+       "folderId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+       "version": 1
+      },
+      "createdAt": 1798451254053,
+      "resourceName": "Umsatz 'Q3' – Übersicht"
+     },
+     {
+      "id": "01a2bc0c-5320-7140-9747-d34e2e2e8d38",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "datasource.created",
+      "resourceType": "datasource",
+      "resourceId": "01a2bc0c-5320-7140-9747-d34d8ffda5d4",
+      "summary": {
+       "kind": "postgres",
+       "secrets": [
+        "password"
+       ],
+       "settings": [
+        "database",
+        "host",
+        "port",
+        "sslMode",
+        "user"
+       ]
+      },
+      "createdAt": 1798451254048,
+      "resourceName": "Buchhaltung"
+     },
+     {
+      "id": "01a2bc0c-531e-76ef-939e-f868ddc0fe10",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "datasource.created",
+      "resourceType": "datasource",
+      "resourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "summary": {
+       "kind": "sqlite",
+       "secrets": [],
+       "settings": [
+        "path"
+       ]
+      },
+      "createdAt": 1798451254046,
+      "resourceName": "Lager"
+     },
+     {
+      "id": "01a2bc0c-530b-702b-bf3b-71ee682dad48",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "branding.logo_updated",
+      "resourceType": "logo",
+      "resourceId": null,
+      "summary": {
+       "bytes": 33,
+       "contentType": "image/png",
+       "version": 1
+      },
+      "createdAt": 1798451254026
+     },
+     {
+      "id": "01a2bc0c-5309-77e0-8543-7d54cb7c0765",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "settings.updated",
+      "resourceType": "setting",
+      "resourceId": "appearance.density",
+      "summary": {
+       "key": "appearance.density",
+       "version": 1
+      },
+      "createdAt": 1798451254025
+     },
+     {
+      "id": "01a2bc0c-5307-71c8-ae90-f8f60d9ecc1e",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "settings.updated",
+      "resourceType": "setting",
+      "resourceId": "datasources.sqlite_dirs",
+      "summary": {
+       "key": "datasources.sqlite_dirs",
+       "version": 1
+      },
+      "createdAt": 1798451254023
+     },
+     {
+      "id": "01a2bc0c-5305-76c8-9082-508c7c0b487a",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "settings.updated",
+      "resourceType": "setting",
+      "resourceId": "appearance.product_name",
+      "summary": {
+       "key": "appearance.product_name",
+       "version": 1
+      },
+      "createdAt": 1798451254021
+     },
+     {
+      "id": "01a2bc0c-5303-72dd-950e-c4c3ba932836",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "settings.updated",
+      "resourceType": "setting",
+      "resourceId": "audit.retention_days",
+      "summary": {
+       "key": "audit.retention_days",
+       "version": 1
+      },
+      "createdAt": 1798451254019
+     },
+     {
+      "id": "01a2bc0c-5301-777b-a046-1e619add85dd",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "grant.created",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "summary": {
+       "grantId": "01a2bc0c-5301-777b-a046-1e60661bd39e",
+       "level": "view",
+       "subjectId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+       "subjectType": "user"
+      },
+      "createdAt": 1798451254017,
+      "resourceName": "Löhne"
+     },
+     {
+      "id": "01a2bc0c-5300-7276-a556-746bd5bbdd21",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": null,
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team_space.admin_access",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "summary": {
+       "governingId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+       "governingType": "folder",
+       "permission": "folders:permissions",
+       "teamId": null
+      },
+      "createdAt": 1798451254016,
+      "resourceName": "Löhne"
+     },
+     {
+      "id": "01a2bc0c-52fe-743f-8f6b-0019ce552152",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "folder.created",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52fe-743f-8f6b-00189cd6bcab",
+      "summary": {
+       "ownerTeamId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+       "parentId": null,
+       "restricted": true
+      },
+      "createdAt": 1798451254014,
+      "resourceName": "Team"
+     },
+     {
+      "id": "01a2bc0c-52fc-72cf-b064-11486cede360",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "folder.updated",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "summary": {
+       "fields": [
+        "restricted"
+       ]
+      },
+      "createdAt": 1798451254012,
+      "resourceName": "Löhne"
+     },
+     {
+      "id": "01a2bc0c-52f9-70ae-b3aa-46548b40043c",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "folder.created",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52f8-771e-bf05-6d5da644bac8",
+      "summary": {
+       "ownerTeamId": null,
+       "parentId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+       "restricted": false
+      },
+      "createdAt": 1798451254008,
+      "resourceName": "Löhne"
+     },
+     {
+      "id": "01a2bc0c-52f6-7490-82bb-786d6d7dc735",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "folder.created",
+      "resourceType": "folder",
+      "resourceId": "01a2bc0c-52f6-7490-82bb-786c460ace96",
+      "summary": {
+       "ownerTeamId": null,
+       "parentId": null,
+       "restricted": false
+      },
+      "createdAt": 1798451254006,
+      "resourceName": "Vertrieb"
+     },
+     {
+      "id": "01a2bc0c-52f3-704c-918d-4ffde4247534",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team.roles_changed",
+      "resourceType": "team",
+      "resourceId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+      "summary": {
+       "roles": [
+        "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a"
+       ],
+       "teamId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729"
+      },
+      "createdAt": 1798451254003,
+      "resourceName": "Vertrieb Süd"
+     },
+     {
+      "id": "01a2bc0c-52f2-71b2-ac3b-02bbd68e7a09",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team.member_added",
+      "resourceType": "team",
+      "resourceId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+      "summary": {
+       "role": "member",
+       "teamId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+       "userId": "01a2bc0c-525b-7085-a073-a978961990d2"
+      },
+      "createdAt": 1798451254002,
+      "resourceName": "Vertrieb Süd"
+     },
+     {
+      "id": "01a2bc0c-52f0-7527-ba51-6bf5ef9bfad5",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team.member_added",
+      "resourceType": "team",
+      "resourceId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+      "summary": {
+       "role": "maintainer",
+       "teamId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+       "userId": "01a2bc0c-524a-7295-b829-1ba8a915cab0"
+      },
+      "createdAt": 1798451254000,
+      "resourceName": "Vertrieb Süd"
+     },
+     {
+      "id": "01a2bc0c-52ee-701f-8b57-b3ce91c237ae",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "team.created",
+      "resourceType": "team",
+      "resourceId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729",
+      "summary": {
+       "teamId": "01a2bc0c-52ee-701f-8b57-b3cdbfe5e729"
+      },
+      "createdAt": 1798451253998,
+      "resourceName": "Vertrieb Süd"
+     },
+     {
+      "id": "01a2bc0c-52ed-7362-afad-cb83c9ba8021",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.role_changed",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "summary": {
+       "from": "viewer",
+       "to": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a",
+       "userId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9"
+      },
+      "createdAt": 1798451253997,
+      "resourceName": "Kim O'Neill"
+     },
+     {
+      "id": "01a2bc0c-52eb-7343-a7a1-e7b61ae889df",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "role.created",
+      "resourceType": "role",
+      "resourceId": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a",
+      "summary": {
+       "permissions": [
+        "dashboards:read",
+        "datasources:read",
+        "audit:read"
+       ],
+       "roleId": "01a2bc0c-52eb-7343-a7a1-e7b555de0f2a"
+      },
+      "createdAt": 1798451253995
+     },
+     {
+      "id": "01a2bc0c-52e9-745f-96e9-a84586d3c17c",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "actorName": "Olga Anderswo",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-52e9-745f-96e9-a844add532a2",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253981,
+      "resourceName": "Olga Anderswo"
+     },
+     {
+      "id": "01a2bc0c-52d9-7519-87c2-c444d20b28d4",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "actorName": "Tom Zweifaktor",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-52d9-7519-87c2-c4438091a6dd",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253966,
+      "resourceName": "Tom Zweifaktor"
+     },
+     {
+      "id": "01a2bc0c-52cd-7227-ad02-78b5f0d928bd",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "actorName": "Kim O'Neill",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-52cd-7227-ad02-78b441a2c6ef",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253954,
+      "resourceName": "Kim O'Neill"
+     },
+     {
+      "id": "01a2bc0c-52c0-716f-9763-8c1c015695e5",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "actorName": "Vera Viewer",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-52c0-716f-9763-8c1b289ddec9",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253941,
+      "resourceName": "Vera Viewer"
+     },
+     {
+      "id": "01a2bc0c-52b3-77cd-ab59-bb46a939399a",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "actorName": "Emil Editor",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-52b3-77cd-ab59-bb45fde605e0",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253928,
+      "resourceName": "Emil Editor"
+     },
+     {
+      "id": "01a2bc0c-52a7-764d-961c-a699f79f6b26",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "actorName": "Ada Admin",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-52a7-764d-961c-a6987b8094cc",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253915,
+      "resourceName": "Ada Admin"
+     },
+     {
+      "id": "01a2bc0c-529a-731a-8bc0-c0dc66532be2",
+      "orgId": "01a2bc0c-5299-766c-a40d-1938674139be",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "org.created",
+      "resourceType": "org",
+      "resourceId": "01a2bc0c-5299-766c-a40d-1938674139be",
+      "summary": {
+       "orgId": "01a2bc0c-5299-766c-a40d-1938674139be",
+       "ownerUserId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f"
+      },
+      "createdAt": 1798451253913
+     },
+     {
+      "id": "01a2bc0c-5298-7734-b886-75163f68ed52",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.disabled",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5288-7641-90cb-16910199e694",
+      "summary": {
+       "userId": "01a2bc0c-5288-7641-90cb-16910199e694"
+      },
+      "createdAt": 1798451253912,
+      "resourceName": "Dirk Gesperrt"
+     },
+     {
+      "id": "01a2bc0c-5296-76c5-8f3e-06ce8cb65a0a",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-5296-76c5-8f3e-06cddd8b313f"
+      },
+      "createdAt": 1798451253910,
+      "resourceName": "Olga Anderswo"
+     },
+     {
+      "id": "01a2bc0c-528a-77db-94f3-80360a3c71bf",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.added",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5288-7641-90cb-16910199e694",
+      "summary": {
+       "role": "viewer",
+       "userId": "01a2bc0c-5288-7641-90cb-16910199e694"
+      },
+      "createdAt": 1798451253898,
+      "resourceName": "Dirk Gesperrt"
+     },
+     {
+      "id": "01a2bc0c-5288-7641-90cb-1692ea0038bb",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5288-7641-90cb-16910199e694",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-5288-7641-90cb-16910199e694"
+      },
+      "createdAt": 1798451253896,
+      "resourceName": "Dirk Gesperrt"
+     },
+     {
+      "id": "01a2bc0c-527c-7224-b0e3-afce7dffcd1a",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.added",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "summary": {
+       "role": "editor",
+       "userId": "01a2bc0c-5279-7413-80e2-777ad4460588"
+      },
+      "createdAt": 1798451253884,
+      "resourceName": "Tom Zweifaktor"
+     },
+     {
+      "id": "01a2bc0c-5279-7413-80e2-777bfcebb40f",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5279-7413-80e2-777ad4460588",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-5279-7413-80e2-777ad4460588"
+      },
+      "createdAt": 1798451253881,
+      "resourceName": "Tom Zweifaktor"
+     },
+     {
+      "id": "01a2bc0c-526d-7159-b491-1e63a2888783",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.added",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "summary": {
+       "role": "viewer",
+       "userId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9"
+      },
+      "createdAt": 1798451253869,
+      "resourceName": "Kim O'Neill"
+     },
+     {
+      "id": "01a2bc0c-526a-7022-b4f7-c66bac4e9738",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-526a-7022-b4f7-c66a078b00c9"
+      },
+      "createdAt": 1798451253866,
+      "resourceName": "Kim O'Neill"
+     },
+     {
+      "id": "01a2bc0c-525e-70ba-92f4-2a80ff3176a0",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.added",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "summary": {
+       "role": "viewer",
+       "userId": "01a2bc0c-525b-7085-a073-a978961990d2"
+      },
+      "createdAt": 1798451253853,
+      "resourceName": "Vera Viewer"
+     },
+     {
+      "id": "01a2bc0c-525b-7085-a073-a9793d6c83da",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-525b-7085-a073-a978961990d2",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-525b-7085-a073-a978961990d2"
+      },
+      "createdAt": 1798451253851,
+      "resourceName": "Vera Viewer"
+     },
+     {
+      "id": "01a2bc0c-524d-73cf-9ab6-76d9304c9cf9",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.added",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "summary": {
+       "role": "editor",
+       "userId": "01a2bc0c-524a-7295-b829-1ba8a915cab0"
+      },
+      "createdAt": 1798451253837,
+      "resourceName": "Emil Editor"
+     },
+     {
+      "id": "01a2bc0c-524a-7295-b829-1ba9e22015c0",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-524a-7295-b829-1ba8a915cab0",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-524a-7295-b829-1ba8a915cab0"
+      },
+      "createdAt": 1798451253834,
+      "resourceName": "Emil Editor"
+     },
+     {
+      "id": "01a2bc0c-523a-72db-a449-4bac1f3e1522",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "member.added",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "summary": {
+       "role": "admin",
+       "userId": "01a2bc0c-5231-7669-8e07-3060ff672c44"
+      },
+      "createdAt": 1798451253818,
+      "resourceName": "Ada Admin"
+     },
+     {
+      "id": "01a2bc0c-5232-76e1-bb6e-56f41c5945cb",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "user.created",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-5231-7669-8e07-3060ff672c44",
+      "summary": {
+       "isServerAdmin": false,
+       "userId": "01a2bc0c-5231-7669-8e07-3060ff672c44"
+      },
+      "createdAt": 1798451253809,
+      "resourceName": "Ada Admin"
+     },
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d1bedab4bd1",
+      "orgId": null,
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "auth.signed_in",
+      "resourceType": "user",
+      "resourceId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "summary": {
+       "method": "password",
+       "sessionId": "01a2bc0c-521b-7752-b5ee-8d1a41214a68",
+       "userAgent": "node"
+      },
+      "createdAt": 1798451253767,
+      "resourceName": "Jörg Müller"
+     },
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d1948932829",
+      "orgId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "actorUserId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "actorName": "Jörg Müller",
+      "actorAddress": "127.0.0.1",
+      "actorTokenId": null,
+      "actorTokenPrefix": null,
+      "action": "setup.completed",
+      "resourceType": "org",
+      "resourceId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "summary": {},
+      "createdAt": 1798451253767
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/stars",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/pins",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/recents",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/team-context",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-5325-71b7-a845-2d6478340429/panels/p1/view-state",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/dashboards/01a2bc0c-5325-71b7-a845-2d6478340429/annotations?from=0&to=4102444800000",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "editor",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/explore/history",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5346-7699-adda-d4006effabd4",
+      "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "datasourceName": "Lager",
+      "datasourceKind": "sqlite",
+      "query": {
+       "sql": "SELECT ts AS time, region, amount FROM sales WHERE region <> 'O''Neill' ORDER BY ts LIMIT 50"
+      },
+      "shape": "frame",
+      "rowCount": 24,
+      "durationMs": 0,
+      "createdAt": 1798451254086
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/alerting/contact-points",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-536b-7505-abe1-a88658b5ad80",
+      "name": "Bereitschaft Lager",
+      "kind": "webhook",
+      "language": "de",
+      "details": true,
+      "host": "127.0.0.1",
+      "url": "http://127.0.0.1:9/kalzit",
+      "insecure": true,
+      "lastDelivery": null,
+      "rules": 1,
+      "policies": 1,
+      "version": 1,
+      "updatedAt": 1798451254123
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/alerting/silences",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5376-750a-ae54-725fda1e41df",
+      "matchers": [
+       {
+        "label": "team",
+        "op": "=",
+        "value": "lager"
+       }
+      ],
+      "startsAt": 1798451254134,
+      "endsAt": 1800179254134,
+      "comment": "Wartung am Lagerrechner",
+      "status": "active",
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdByName": "Jörg Müller",
+      "createdAt": 1798451254134,
+      "endedBy": null,
+      "endedByName": null,
+      "endedAt": null
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/alerting/rules",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5370-7045-a296-125c8e41aa53",
+      "name": "Umsatz \"hoch\" je Region",
+      "description": "",
+      "runbookUrl": null,
+      "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "query": {
+       "query": {
+        "sql": "SELECT region, amount FROM sales"
+       },
+       "steps": [],
+       "variables": {}
+      },
+      "queryHidden": false,
+      "dataHidden": false,
+      "rangeSecs": 600,
+      "reduce": {
+       "function": "max",
+       "shape": "frame"
+      },
+      "condition": {
+       "op": "gt",
+       "value": 12.5
+      },
+      "intervalSecs": 3600,
+      "forSecs": 0,
+      "noDataState": "no_data",
+      "errorState": "error",
+      "labels": {
+       "team": "lager"
+      },
+      "reminderSecs": 14400,
+      "paused": true,
+      "routing": "policies",
+      "contactPointIds": [],
+      "routes": [
+       {
+        "policyId": "01a2bc0c-537a-7055-8274-d822ba870ffa",
+        "path": [
+         {
+          "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+          "name": "Standard"
+         },
+         {
+          "id": "01a2bc0c-537a-7055-8274-d822ba870ffa",
+          "name": "Lager"
+         }
+        ],
+        "contactPointIds": [
+         "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+        ],
+        "delivers": true,
+        "instances": 1
+       }
+      ],
+      "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "panelId": "p1",
+      "version": 2,
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdAt": 1798451254128,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "updatedAt": 1798451254132,
+      "lastEvaluatedAt": null,
+      "lastDurationMs": null,
+      "lastError": null,
+      "skippedEvaluations": 0,
+      "state": "firing",
+      "instanceCounts": {
+       "firing": 1
+      }
+     },
+     {
+      "id": "01a2bc0c-536d-712c-8b59-b8454ccad98e",
+      "name": "Umsatz zu hoch",
+      "description": "",
+      "runbookUrl": null,
+      "datasourceId": "01a2bc0c-531e-76ef-939e-f867924b12f9",
+      "query": {
+       "query": {
+        "sql": "SELECT region, amount FROM sales"
+       },
+       "steps": [],
+       "variables": {}
+      },
+      "queryHidden": false,
+      "dataHidden": false,
+      "rangeSecs": 600,
+      "reduce": {
+       "function": "max",
+       "shape": "frame"
+      },
+      "condition": {
+       "op": "gt",
+       "value": 12.5
+      },
+      "intervalSecs": 3600,
+      "forSecs": 0,
+      "noDataState": "no_data",
+      "errorState": "error",
+      "labels": {
+       "team": "lager"
+      },
+      "reminderSecs": 14400,
+      "paused": true,
+      "routing": "direct",
+      "contactPointIds": [
+       "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+      ],
+      "routes": [],
+      "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "panelId": "p1",
+      "version": 2,
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdAt": 1798451254125,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "updatedAt": 1798451254130,
+      "lastEvaluatedAt": null,
+      "lastDurationMs": null,
+      "lastError": null,
+      "skippedEvaluations": 0,
+      "state": null,
+      "instanceCounts": {}
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/alerting/rules",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "viewer",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/alerting/history",
+   "status": 401,
+   "body": {
+    "error": {
+     "code": "unauthenticated",
+     "message": "sign in first"
+    }
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/alerting/policies",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "parentId": null,
+      "position": 0,
+      "depth": 0,
+      "isRoot": true,
+      "name": "Standard",
+      "matchers": [],
+      "groupBy": [
+       "alertname"
+      ],
+      "groupWaitSecs": 30,
+      "groupIntervalSecs": 300,
+      "repeatIntervalSecs": 14400,
+      "continue": false,
+      "contactPointIds": [],
+      "escalations": [],
+      "effective": {
+       "groupBy": [
+        "alertname"
+       ],
+       "groupWaitSecs": 30,
+       "groupIntervalSecs": 300,
+       "repeatIntervalSecs": 14400,
+       "contactPointIds": [],
+       "contactPointsFrom": null,
+       "delivers": false
+      },
+      "activeGroups": 1,
+      "version": 1,
+      "createdBy": null,
+      "createdAt": 1798451254136,
+      "updatedBy": null,
+      "updatedByName": null,
+      "updatedAt": 1798451254136
+     },
+     {
+      "id": "01a2bc0c-537a-7055-8274-d822ba870ffa",
+      "parentId": "01a2bc0c-521b-7752-b5ee-8d17948d3dc8",
+      "position": 0,
+      "depth": 1,
+      "isRoot": false,
+      "name": "Lager",
+      "matchers": [
+       {
+        "label": "team",
+        "op": "=",
+        "value": "lager"
+       }
+      ],
+      "groupBy": null,
+      "groupWaitSecs": null,
+      "groupIntervalSecs": null,
+      "repeatIntervalSecs": null,
+      "continue": false,
+      "contactPointIds": [
+       "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+      ],
+      "escalations": [
+       {
+        "level": 1,
+        "waitSecs": 900,
+        "contactPointIds": [
+         "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+        ]
+       }
+      ],
+      "effective": {
+       "groupBy": [
+        "alertname"
+       ],
+       "groupWaitSecs": 30,
+       "groupIntervalSecs": 300,
+       "repeatIntervalSecs": 14400,
+       "contactPointIds": [
+        "01a2bc0c-536b-7505-abe1-a88658b5ad80"
+       ],
+       "contactPointsFrom": "01a2bc0c-537a-7055-8274-d822ba870ffa",
+       "delivers": true
+      },
+      "activeGroups": 0,
+      "version": 1,
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdAt": 1798451254138,
+      "updatedBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "updatedByName": "Jörg Müller",
+      "updatedAt": 1798451254138
+     }
+    ],
+    "nextCursor": null,
+    "hiddenGroups": 0
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/public-links",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-537f-741a-a6d3-b9e9428459a0",
+      "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "dashboardTitle": "Umsatz 'Q3' – Übersicht",
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdByName": "Jörg Müller",
+      "createdAt": 1798451254142,
+      "expiresAt": 1801043254142,
+      "maxWindowMs": 604800000,
+      "timeRange": {
+       "from": "now-6h",
+       "to": "now"
+      },
+      "variables": {},
+      "views": 0,
+      "lastViewedAt": null,
+      "revokedAt": null,
+      "status": "active"
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/snapshots",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5384-7616-8e98-87104b3cfc3c",
+      "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "dashboardTitle": "Umsatz 'Q3' – Übersicht",
+      "title": "Stand intern",
+      "public": false,
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdByName": "Jörg Müller",
+      "createdAt": 1798451254147,
+      "expiresAt": 1799056054147,
+      "timeRange": {
+       "from": 1798429654146,
+       "to": 1798451254146
+      },
+      "sizeBytes": 1639,
+      "views": 0,
+      "lastViewedAt": null,
+      "revokedAt": null,
+      "status": "active"
+     },
+     {
+      "id": "01a2bc0c-5381-776f-aa43-2644ec4570b6",
+      "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "dashboardTitle": "Umsatz 'Q3' – Übersicht",
+      "title": "Stand für die Filialen",
+      "public": true,
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdByName": "Jörg Müller",
+      "createdAt": 1798451254144,
+      "expiresAt": 1801043254144,
+      "timeRange": {
+       "from": 1798429654143,
+       "to": 1798451254143
+      },
+      "sizeBytes": 1639,
+      "views": 0,
+      "lastViewedAt": null,
+      "revokedAt": null,
+      "status": "active"
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/snapshots/01a2bc0c-5384-7616-8e98-87104b3cfc3c",
+   "status": 200,
+   "body": {
+    "snapshot": {
+     "id": "01a2bc0c-5384-7616-8e98-87104b3cfc3c",
+     "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+     "dashboardTitle": "Umsatz 'Q3' – Übersicht",
+     "title": "Stand intern",
+     "public": false,
+     "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+     "createdByName": "Jörg Müller",
+     "createdAt": 1798451254147,
+     "expiresAt": 1799056054147,
+     "timeRange": {
+      "from": 1798429654146,
+      "to": 1798451254146
+     },
+     "sizeBytes": 1639,
+     "views": 0,
+     "lastViewedAt": null,
+     "revokedAt": null,
+     "status": "active"
+    },
+    "dashboard": {
+     "title": "Umsatz 'Q3' – Übersicht",
+     "variables": [],
+     "rows": [],
+     "panels": [
+      {
+       "id": "p1",
+       "type": "timeseries",
+       "title": "Umsatz je Region",
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "transparent": false,
+       "targets": [
+        {
+         "refId": "A",
+         "hide": false
+        }
+       ],
+       "options": {},
+       "fieldConfig": {}
+      },
+      {
+       "id": "p2",
+       "type": "table",
+       "title": "日本語 und Ελληνικά",
+       "grid": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "transparent": false,
+       "targets": [
+        {
+         "refId": "A",
+         "hide": false
+        }
+       ],
+       "options": {},
+       "fieldConfig": {}
+      }
+     ]
+    },
+    "results": {
+     "p1": {
+      "results": {
+       "A": {
+        "result": {
+         "shape": "frame",
+         "frame": {
+          "fields": [
+           {
+            "name": "time",
+            "type": "int64",
+            "values": [
+             "1798430554029",
+             "1798431454029",
+             "1798432354029",
+             "1798433254029",
+             "1798434154029",
+             "1798435054029",
+             "1798435954029",
+             "1798436854029",
+             "1798437754029",
+             "1798438654029",
+             "1798439554029",
+             "1798440454029",
+             "1798441354029",
+             "1798442254029",
+             "1798443154029",
+             "1798444054029",
+             "1798444954029",
+             "1798445854029",
+             "1798446754029",
+             "1798447654029",
+             "1798448554029",
+             "1798449454029",
+             "1798450354029",
+             "1798451254029"
+            ]
+           },
+           {
+            "name": "region",
+            "type": "string",
+            "values": [
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd"
+            ]
+           },
+           {
+            "name": "amount",
+            "type": "number",
+            "values": [
+             105.75,
+             105.5,
+             105.25,
+             105,
+             104.75,
+             104.5,
+             104.25,
+             104,
+             103.75,
+             103.5,
+             103.25,
+             103,
+             102.75,
+             102.5,
+             102.25,
+             102,
+             101.75,
+             101.5,
+             101.25,
+             101,
+             100.75,
+             100.5,
+             100.25,
+             100
+            ]
+           }
+          ],
+          "meta": {
+           "rowsTruncated": false,
+           "notices": []
+          }
+         }
+        }
+       }
+      }
+     },
+     "p2": {
+      "results": {
+       "A": {
+        "result": {
+         "shape": "frame",
+         "frame": {
+          "fields": [
+           {
+            "name": "eins",
+            "type": "int64",
+            "values": [
+             "1"
+            ]
+           }
+          ],
+          "meta": {
+           "rowsTruncated": false,
+           "notices": []
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/reports",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "01a2bc0c-5386-707b-9770-7a157d72dc28",
+      "name": "Wochenbericht",
+      "description": "",
+      "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+      "dashboardTitle": "Umsatz 'Q3' – Übersicht",
+      "panelIds": null,
+      "timeRange": null,
+      "variables": {},
+      "schedule": {
+       "kind": "weekly",
+       "time": "07:00",
+       "weekdays": [
+        "mon",
+        "fri"
+       ]
+      },
+      "timeZone": "Europe/Berlin",
+      "formats": [
+       "pdf"
+      ],
+      "language": "de",
+      "recipients": [
+       {
+        "userId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+        "email": "joerg@example.test",
+        "name": "Jörg Müller",
+        "external": false
+       }
+      ],
+      "paused": false,
+      "nextRunAt": 1798783200000,
+      "ownerId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "ownerName": "Jörg Müller",
+      "suspended": null,
+      "lastRun": {
+       "id": "run-1",
+       "trigger": "schedule",
+       "attempt": 1,
+       "triggeredBy": null,
+       "scheduledFor": 1797587254172,
+       "status": "ok",
+       "createdAt": 1797587254172,
+       "startedAt": 1797587254172,
+       "finishedAt": 1797587257172,
+       "error": null,
+       "recipients": 1,
+       "sent": 1,
+       "skippedRecipients": 0,
+       "csvWithheld": 0,
+       "attachmentBytes": 48213,
+       "pages": 2
+      },
+      "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "createdAt": 1798451254149,
+      "updatedAt": 1798451254149,
+      "version": 1
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/reports/01a2bc0c-5386-707b-9770-7a157d72dc28",
+   "status": 200,
+   "body": {
+    "id": "01a2bc0c-5386-707b-9770-7a157d72dc28",
+    "name": "Wochenbericht",
+    "description": "",
+    "dashboardId": "01a2bc0c-5325-71b7-a845-2d6478340429",
+    "dashboardTitle": "Umsatz 'Q3' – Übersicht",
+    "panelIds": null,
+    "timeRange": null,
+    "variables": {},
+    "schedule": {
+     "kind": "weekly",
+     "time": "07:00",
+     "weekdays": [
+      "mon",
+      "fri"
+     ]
+    },
+    "timeZone": "Europe/Berlin",
+    "formats": [
+     "pdf"
+    ],
+    "language": "de",
+    "recipients": [
+     {
+      "userId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+      "email": "joerg@example.test",
+      "name": "Jörg Müller",
+      "external": false
+     }
+    ],
+    "paused": false,
+    "nextRunAt": 1798783200000,
+    "ownerId": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "ownerName": "Jörg Müller",
+    "suspended": null,
+    "lastRun": {
+     "id": "run-1",
+     "trigger": "schedule",
+     "attempt": 1,
+     "triggeredBy": null,
+     "scheduledFor": 1797587254172,
+     "status": "ok",
+     "createdAt": 1797587254172,
+     "startedAt": 1797587254172,
+     "finishedAt": 1797587257172,
+     "error": null,
+     "recipients": 1,
+     "sent": 1,
+     "skippedRecipients": 0,
+     "csvWithheld": 0,
+     "attachmentBytes": 48213,
+     "pages": 2
+    },
+    "createdBy": "01a2bc0c-521b-7752-b5ee-8d18f488e9d7",
+    "createdAt": 1798451254149,
+    "updatedAt": 1798451254149,
+    "version": 1
+   }
+  },
+  {
+   "as": "owner",
+   "path": "/api/orgs/01a2bc0c-521b-7752-b5ee-8d17948d3dc8/provisioning/resources",
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "set": "default",
+      "kind": "datasource",
+      "uid": "archiv",
+      "resourceId": "01a2bc0c-5389-72df-8e48-2b64d14f9621",
+      "name": "Archiv",
+      "path": "datasources/archiv.yaml",
+      "checksum": "2ca166e9bae891d66a19f880fda48e45fcadef60156fd6d34701e172762e5845",
+      "appliedAt": 1798451254153,
+      "appliedBy": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "unlockedAt": null,
+      "unlockedBy": null,
+      "drifted": false,
+      "missing": false
+     },
+     {
+      "set": "default",
+      "kind": "role",
+      "uid": "revision",
+      "resourceId": "01a2bc0c-5389-72df-8e48-2b636cbc419a",
+      "name": "Revision",
+      "path": "roles/revision.yaml",
+      "checksum": "3f5aa6600c557ada6d0a29927f2e0509debd63354b50e861ae4baeaed85517c0",
+      "appliedAt": 1798451254153,
+      "appliedBy": "01a2bc0c-534d-71e2-82c0-3c1407f8c5a9",
+      "unlockedAt": null,
+      "unlockedBy": null,
+      "drifted": false,
+      "missing": false
+     }
+    ],
+    "nextCursor": null
+   }
+  },
+  {
+   "as": "visitor",
+   "path": "/api/public/dashboards/S5ZsY2-HYaGLDGoHDRsVGaeRKu4wgtn2_wgvy-vW3Ds",
+   "status": 200,
+   "body": {
+    "dashboard": {
+     "title": "Umsatz 'Q3' – Übersicht",
+     "variables": [],
+     "rows": [],
+     "panels": [
+      {
+       "id": "p1",
+       "type": "timeseries",
+       "title": "Umsatz je Region",
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "transparent": false,
+       "targets": [
+        {
+         "refId": "A",
+         "hide": false
+        }
+       ],
+       "options": {},
+       "fieldConfig": {}
+      },
+      {
+       "id": "p2",
+       "type": "table",
+       "title": "日本語 und Ελληνικά",
+       "grid": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "transparent": false,
+       "targets": [
+        {
+         "refId": "A",
+         "hide": false
+        }
+       ],
+       "options": {},
+       "fieldConfig": {}
+      }
+     ]
+    },
+    "timeRange": {
+     "from": "now-6h",
+     "to": "now"
+    },
+    "maxWindowMs": 604800000,
+    "expiresAt": 1801043254142,
+    "now": 1798451254480
+   }
+  },
+  {
+   "as": "visitor",
+   "path": "/api/public/snapshots/b90SJQMJJnjGsZGoHa8YaOlio2BIe3EPgsPHOUBwZeg",
+   "status": 200,
+   "body": {
+    "title": "Stand für die Filialen",
+    "timeRange": {
+     "from": 1798429654143,
+     "to": 1798451254143
+    },
+    "createdAt": 1798451254144,
+    "expiresAt": 1801043254144,
+    "dashboard": {
+     "title": "Umsatz 'Q3' – Übersicht",
+     "variables": [],
+     "rows": [],
+     "panels": [
+      {
+       "id": "p1",
+       "type": "timeseries",
+       "title": "Umsatz je Region",
+       "description": "Zeile 1\nZeile 2: \"Zitat\", 100 % & <b>kein HTML</b>",
+       "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "transparent": false,
+       "targets": [
+        {
+         "refId": "A",
+         "hide": false
+        }
+       ],
+       "options": {},
+       "fieldConfig": {}
+      },
+      {
+       "id": "p2",
+       "type": "table",
+       "title": "日本語 und Ελληνικά",
+       "grid": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "transparent": false,
+       "targets": [
+        {
+         "refId": "A",
+         "hide": false
+        }
+       ],
+       "options": {},
+       "fieldConfig": {}
+      }
+     ]
+    },
+    "results": {
+     "p1": {
+      "results": {
+       "A": {
+        "result": {
+         "shape": "frame",
+         "frame": {
+          "fields": [
+           {
+            "name": "time",
+            "type": "int64",
+            "values": [
+             "1798430554029",
+             "1798431454029",
+             "1798432354029",
+             "1798433254029",
+             "1798434154029",
+             "1798435054029",
+             "1798435954029",
+             "1798436854029",
+             "1798437754029",
+             "1798438654029",
+             "1798439554029",
+             "1798440454029",
+             "1798441354029",
+             "1798442254029",
+             "1798443154029",
+             "1798444054029",
+             "1798444954029",
+             "1798445854029",
+             "1798446754029",
+             "1798447654029",
+             "1798448554029",
+             "1798449454029",
+             "1798450354029",
+             "1798451254029"
+            ]
+           },
+           {
+            "name": "region",
+            "type": "string",
+            "values": [
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd",
+             "Nord",
+             "Süd"
+            ]
+           },
+           {
+            "name": "amount",
+            "type": "number",
+            "values": [
+             105.75,
+             105.5,
+             105.25,
+             105,
+             104.75,
+             104.5,
+             104.25,
+             104,
+             103.75,
+             103.5,
+             103.25,
+             103,
+             102.75,
+             102.5,
+             102.25,
+             102,
+             101.75,
+             101.5,
+             101.25,
+             101,
+             100.75,
+             100.5,
+             100.25,
+             100
+            ]
+           }
+          ],
+          "meta": {
+           "rowsTruncated": false,
+           "notices": []
+          }
+         }
+        }
+       }
+      }
+     },
+     "p2": {
+      "results": {
+       "A": {
+        "result": {
+         "shape": "frame",
+         "frame": {
+          "fields": [
+           {
+            "name": "eins",
+            "type": "int64",
+            "values": [
+             "1"
+            ]
+           }
+          ],
+          "meta": {
+           "rowsTruncated": false,
+           "notices": []
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
+}
