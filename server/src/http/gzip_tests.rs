@@ -349,8 +349,7 @@ async fn perf_h1_gzip() {
 async fn perf_h1_real() {
     const RUNS: usize = 25;
     let urls = std::env::var("KALZIT_PERF_URLS").expect("KALZIT_PERF_URLS");
-    let clients =
-        [("before", client(options()).unwrap(), HeaderMap::new()), ("gzip", for_source(), accepts_gzip())];
+    let clients = [("before", client(options()).unwrap(), HeaderMap::new()), ("gzip", for_source(), accepts_gzip())];
     for line in urls.lines().filter(|l| !l.trim().is_empty()) {
         let (name, url) = line.split_once('\t').expect("a name, a tab and an address");
         let url = Url::parse(url.trim()).unwrap();
