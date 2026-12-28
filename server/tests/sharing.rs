@@ -376,6 +376,7 @@ on_both_databases! {
     snapshot_titles_are_hidden_like_dashboard_titles,
     a_shared_all_reads_the_values_when_it_runs,
     a_shared_all_needs_query_rights_on_the_options_source,
+    a_full_server_tells_visitors_only_that,
     shares_hold_on_to_the_sources_their_values_pick,
     map_images_come_through_kalzit_only,
     map_sources_are_checked_and_failures_stay_contained,
@@ -535,6 +536,8 @@ async fn public_links_serve_the_stored_queries_per_shape(t: TestApp) {
         "intranet.example",
         "/dashboards/anderes",
         "datasourceId",
+        "variablesNamed",
+        "answerWithinSecs",
     ] {
         assert!(!text.contains(leak), "{leak} in {text}");
     }
@@ -883,7 +886,7 @@ async fn snapshots_freeze_results_in_their_shapes(t: TestApp) {
     let page = t.visit(&format!("/snapshots/{token}"), None).await;
     assert_eq!(page.ok()["results"]["p1"]["results"]["A"]["result"]["frame"]["fields"][1]["values"], json!(["1", "1"]));
     assert_eq!(page.body["timeRange"], json!({ "from": T0 - DAY, "to": T0 }));
-    for leak in ["SELECT", "db-intern-01", "Bestellungen intern"] {
+    for leak in ["SELECT", "db-intern-01", "Bestellungen intern", "variablesNamed", "answerWithinSecs"] {
         assert!(!page.body.to_string().contains(leak), "{leak}");
     }
 }
@@ -1638,6 +1641,46 @@ async fn only_so_many_visitors_wait_for_a_slot(t: TestApp) {
     }
     // With the queue empty again a request gets its slot.
     drop(t.state.sharing.public_run(&t.org).await.unwrap());
+}
+
+/// A visitor's query that never got a slot answers "busy" and nothing else: neither what it
+/// waited for nor the variable whose options could not be read. The link itself is fine, so it
+/// does not answer as one that is gone.
+async fn a_full_server_tells_visitors_only_that(t: TestApp) {
+    t.setting("server", "sharing.public_enabled", json!(true)).await;
+    let sql = t.sql_source().await;
+    let panel = |id: &str, query: &str| {
+        json!({ "id": id, "type": "table", "title": id, "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                "targets": [ { "refId": "A", "datasourceId": sql, "query": { "sql": query } } ] })
+    };
+    let model = json!({
+        "schemaVersion": SCHEMA_VERSION, "title": "Voll", "timeRange": { "from": "now-6h", "to": "now" },
+        "variables": [
+            { "name": "geheim", "type": "query", "datasourceId": sql, "query": { "sql": "SELECT region FROM orders" },
+              "multi": true, "includeAll": true, "current": "$__all" }
+        ],
+        "panels": [
+            panel("p1", "SELECT region FROM orders"),
+            panel("p2", "SELECT COUNT(*) AS n FROM orders WHERE region IN ($geheim)")
+        ]
+    });
+    let dashboard = t.dashboard(model).await;
+    let token = t.link(&dashboard, json!({}), &t.owner).await.ok()["token"].as_str().unwrap().to_string();
+    t.setting("server", "datasources.query_timeout_secs", json!(1)).await;
+    t.setting("server", "datasources.max_parallel_queries", json!(1)).await;
+    let taken = t.state.datasources.slots(&t.state, "someone").await.unwrap();
+    let plain = t.visit(&format!("/dashboards/{token}/panels/p1/query"), Some(range(T0 - HOUR, T0))).await;
+    let error = &plain.ok()["results"]["A"]["error"];
+    assert_eq!(error, &json!({ "code": "busy", "message": "the query failed" }), "{}", plain.body);
+    let all = t.visit(&format!("/dashboards/{token}/panels/p2/query"), Some(range(T0 - HOUR, T0))).await;
+    assert_eq!((all.status, all.reason()), (StatusCode::SERVICE_UNAVAILABLE, ""), "{}", all.body);
+    assert_eq!(all.body["error"]["code"], "busy", "{}", all.body);
+    for leak in ["geheim", "all_options_failed", "queued", "slot"] {
+        assert!(!all.body.to_string().contains(leak), "{leak} in {}", all.body);
+    }
+    drop(taken);
+    let again = t.visit(&format!("/dashboards/{token}/panels/p2/query"), Some(range(T0 - HOUR, T0))).await;
+    assert_eq!(again.ok()["results"]["A"]["result"]["shape"], "frame", "{}", again.body);
 }
 
 /// A query variable at "All" without a custom value, shared without values: the link keeps the

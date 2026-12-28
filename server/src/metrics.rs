@@ -33,6 +33,8 @@ pub enum QueryOutcome {
     Ok,
     Error,
     Timeout,
+    /// No query slot was free in time; it never reached the source. Timed by its wait.
+    Queued,
 }
 
 impl QueryOutcome {
@@ -41,6 +43,7 @@ impl QueryOutcome {
             Self::Ok => "ok",
             Self::Error => "error",
             Self::Timeout => "timeout",
+            Self::Queued => "queued",
         }
     }
 }
