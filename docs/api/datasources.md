@@ -2213,7 +2213,7 @@ the hour a trend gives:
 An item is read one way or the other, never both. Items read as trends carry the label `trend`,
 and the answer the notice `values.hourly_avg`, `values.hourly_min` or `values.hourly_max`, which
 the UI shows on the panel. A trend's time is the start of its hour; hours that the range cuts at its
-start and the running hour are left out. A range starting up to an hour before what the item's
+start or end and the running hour are left out. A range starting up to an hour before what the item's
 setting keeps still counts as kept.
 
 Alert rules (and their preview) read raw values with `auto`: too many are `alerting.truncated`, and

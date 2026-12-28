@@ -268,6 +268,15 @@ async fn hours_that_just_fit_are_not_a_cut() {
 }
 
 #[tokio::test]
+async fn a_past_range_leaves_out_the_hour_its_end_cuts() {
+    let end = hour() - 5 * DAY;
+    let fake = zabbix(vec![FakeItem::new(1, end - 10 * DAY, 60, hour())]);
+    let query = all(json!({ "values": "trends" }));
+    let frame = ask(&fake, query, end - 2 * DAY, end + 900, 1_000).await.unwrap();
+    assert_eq!(times(&frame), (1..=48).rev().map(|h| end - h * HOUR).collect::<Vec<_>>());
+}
+
+#[tokio::test]
 async fn an_alert_rule_reads_hourly_values_only_when_its_query_says_so() {
     let end = hour();
     let fake = zabbix(vec![FakeItem::new(1, end - 90 * DAY, 60, end)]);
