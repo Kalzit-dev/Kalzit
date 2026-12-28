@@ -12,7 +12,7 @@ import { COMPARISON, screensAt, screensNotAt, WIDTHS } from "./visual/variants";
  * `npm run visual:update` writes the baselines of the screens that changed; nothing else does.
  *
  * Baselines are made on Linux with Chromium only: fonts are drawn differently on Windows and
- * macOS, so the comparison runs on Linux (CI: the Linux e2e job and tools/local-ci/linux.sh) and
+ * macOS, so the comparison runs on Linux (CI: the visual jobs of ci.yml and tools/local-ci/linux.sh) and
  * skips elsewhere. The same global setup as the e2e tests starts the real binary on a fresh data
  * directory; the fixture data lies around a fixed moment, the pages run on a clock fixed to it,
  * and the seed uses fixed names, so every run shows the same pages (docs/process.md, "Visual

@@ -18,11 +18,16 @@
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:e4db4c914bf8ad241bd24804fc25d272d89bad97e68cdc8a1414862790a02c39 AS node
 
 # Rust and Node on the build platform, with a cross linker when the target differs. The license
-# list of the web interface needs cargo next to npm.
+# list of the web interface needs cargo next to npm. The Rust version is the one of
+# rust-toolchain.toml: rustup adds it when the base image carries another, so a new image digest
+# never changes the compiler.
 FROM --platform=$BUILDPLATFORM rust:1-trixie@sha256:09027f873d45b8ecd1dc86f1fa13b7a62b875c961f017a0e331267b350430137 AS base
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && node --version && npm --version
+WORKDIR /src
+COPY rust-toolchain.toml ./
+RUN rustup toolchain install && rustc --version
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
@@ -42,7 +47,6 @@ ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
     CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc \
     CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
     CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc
-WORKDIR /src
 
 # The web interface, with the license files of exactly the crates the target binary links.
 FROM base AS ui
