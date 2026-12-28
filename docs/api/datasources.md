@@ -501,8 +501,8 @@ on every connect.
   small answer that unpacks to a huge one ends at the limit (`http.too_large`); one that takes far
   more bytes than it unpacks to ends as well (`http.failed`). An answer marked
   `Content-Encoding: gzip` that is not gzip (it does not begin with the bytes 1f 8b) is read as it
-  is; gzip that ends too early or is followed by something else is an error. Webhooks, updates, the plugin catalog, sign-in, backups
-  and AI providers are not asked for it.
+  is; gzip that ends too early or is followed by something else is an error. Webhooks, updates, the
+  plugin catalog, sign-in, backups and AI providers are not asked for it.
 - The samples directory `<data folder>/samples` is the one place in Kalzit's data folder
   a SQLite source may open, also when `datasources.sqlite_dirs` is empty. It is decided by the
   canonical path: a symlink or junction in it that leads to Kalzit's own database or elsewhere in

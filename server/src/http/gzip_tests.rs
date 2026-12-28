@@ -52,6 +52,8 @@ pub(crate) async fn server() -> SocketAddr {
                 let body = axum::body::Body::from_stream(futures_util::stream::iter(parts));
                 ([(CONTENT_ENCODING, "gzip")], body).into_response()
             }
+            // More bytes than they unpack to.
+            "tiny" => packed(gzip(b"0123456789").repeat(100_000)),
             // Empty gzip members without end.
             "nothing" => {
                 let part = Bytes::from(gzip(b"").repeat(1000));
@@ -196,14 +198,9 @@ async fn gzip_that_unpacks_to_nothing_ends() {
     assert_eq!(e.to_string(), "the answer is gzip that unpacks to almost nothing");
 
     // Many tiny members are more bytes than they unpack to, and still fine.
-    let packed = gzip(b"0123456789").repeat(100_000);
-    assert!(packed.len() > 2 * MIB);
-    let tiny = Router::new().route(
-        "/",
-        axum::routing::get(move || async move { ([(CONTENT_ENCODING, "gzip")], packed.clone()).into_response() }),
-    );
-    let addr = serve(tiny).await;
-    assert_eq!(read_limited(get(&c, addr, "").await, 8 * MIB).await.unwrap().len(), 1_000_000);
+    let r = get(&c, addr, "tiny").await;
+    assert!(r.content_length().is_some_and(|len| len > 2 * MIB as u64), "{:?}", r.content_length());
+    assert_eq!(read_limited(r, 8 * MIB).await.unwrap().len(), 1_000_000);
 }
 
 /// Everything else (webhooks, updates, the plugin catalog, sign-in, backups, AI) asks for nothing
