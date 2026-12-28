@@ -133,7 +133,10 @@ export function TimeRangePicker({
           <span className="time-picker__clock">
             <Icon name="clock" />
           </span>
-          <span className="time-picker__label truncate" title={label}>
+          <span
+            className={`time-picker__label ${phoneRow ? "time-picker__label--fit" : "truncate"}`}
+            title={label}
+          >
             <span className={short === undefined ? undefined : "time-picker__whole"}>{label}</span>
             {short === undefined ? null : <span className="time-picker__short">{short}</span>}
           </span>

@@ -1,13 +1,25 @@
 /*
  * A long menu as a sheet from below (MenuSheet.tsx): the kit's menu items (menu.css) in the
- * drawer's body, in groups under their headings.
+ * drawer's body, in groups under their headings. The menu itself scrolls, inside a sheet that
+ * always stands whole in the window.
  */
 @layer kit.composed {
+  .drawer .drawer__body:has(> .menu-sheet) {
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+    padding-block-end: 0;
+    overflow: hidden;
+  }
+
   .menu-sheet {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     /* Pulled out by the items' own padding, so their icons start on the title's edge. */
     margin-inline: calc(var(--space-2) * -1);
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: var(--font-size-sm);
   }
 }

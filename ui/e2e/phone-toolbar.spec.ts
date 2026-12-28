@@ -88,6 +88,7 @@ const filterName = (count: number, language: Language) =>
  * control: the same frame, corners and height, no corner cut; and the time range is whole.
  */
 async function expectOneRow(page: Page): Promise<void> {
+  await expect(page.locator(".dash-toolbar__tools button").first()).toBeVisible();
   const looks = await page.locator(".dash-toolbar__tools button").evaluateAll((buttons) =>
     buttons.map((button) => {
       const style = getComputedStyle(button);
@@ -271,7 +272,8 @@ for (const language of ["en", "de"] as const) {
       for (const [from, to] of ranges) {
         const range = new URLSearchParams({ from, to });
         await page.goto(`/dashboards/${id}?${range.toString()}`);
-        await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+        // The panel's heading: a range may have no data to draw.
+        await expect(page.getByRole("heading", { name: "Sales" })).toBeVisible();
         await expect(
           page.getByRole("button", { name: filterName(10, language), exact: true }),
         ).toBeVisible();

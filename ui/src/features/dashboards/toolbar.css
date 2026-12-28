@@ -105,6 +105,12 @@
     display: inline-flex;
   }
 
+  /* In a phone's row: one line, or two where the row leaves too little (usePhoneFold). */
+  .time-picker__label--fit {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
   /* The range's shorter name: only in a phone's row that has no room for the whole one. */
   .time-picker__short {
     display: none;
