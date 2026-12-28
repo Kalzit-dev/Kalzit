@@ -59,7 +59,9 @@ function shortEnds(range: TextRange, dateLocale: DateLocale, zone: string | null
   }
   const inZone = zoneOption(zone);
   const year = dateTimeFormat(dateLocale, { year: "numeric", ...inZone });
-  const thisYear = ends.every((end) => end === null || year.format(end) === year.format(Date.now()));
+  const thisYear = ends.every(
+    (end) => end === null || year.format(end) === year.format(Date.now()),
+  );
   const format = dateTimeFormat(
     dateLocale,
     thisYear
