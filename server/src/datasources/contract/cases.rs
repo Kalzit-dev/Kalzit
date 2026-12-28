@@ -1,7 +1,10 @@
 //! The cases of the contract. Each goes through the router: saving, testing, asking and the schema
 //! answer as they do for the UI.
 
+use std::panic::{AssertUnwindSafe, resume_unwind};
+
 use axum::http::StatusCode;
+use futures_util::FutureExt;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
@@ -37,7 +40,7 @@ pub(super) async fn run(kind: &str, case: Case, real: Option<Real>) {
     });
     let app = T::new().await;
     let at = adapter.start(&app, server).await;
-    {
+    let ran = async {
         let test = Test { app: &app, kind: app.state.datasources.kind(kind).unwrap(), at: at.as_ref() };
         match case {
             Case::Connection => test.connection().await,
@@ -47,9 +50,14 @@ pub(super) async fn run(kind: &str, case: Case, real: Option<Real>) {
             Case::Shapes => test.shapes().await,
             Case::Schema => test.schema().await,
         }
-    }
+    };
+    // A failed case cleans up too, so it does not fail the ones after it.
+    let ran = AssertUnwindSafe(ran).catch_unwind().await;
     at.stop().await;
     drop(at);
+    if let Err(panic) = ran {
+        resume_unwind(panic);
+    }
     app.finish().await;
     if let Some(Real { server, .. }) = real {
         println!("contract: {server} {} ran", case.name());

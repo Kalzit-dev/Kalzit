@@ -60,6 +60,12 @@
       {"name": "preis", "type": "number", "values": [3]},
       {"name": "note", "type": "string", "values": ["x"]}
     ],
+    "numberOnly": [
+      {"name": "n", "type": "number", "values": [7]}
+    ],
+    "int64Only": [
+      {"name": "n", "type": "int64", "values": ["2", "9007199254740993", null]}
+    ],
     "nrText": [
       {"name": "nr", "type": "string", "values": ["9"]}
     ],
@@ -591,6 +597,9 @@
     {"name": "reduce series into one row, one field per series and calculation", "frames": {"A": "prices", "B": "prices"}, "steps": [{"id": "r", "type": "reduceSeries", "frame": "A", "mode": "columns", "calculations": ["max"]}, {"id": "s", "type": "reduceSeries", "frame": "B", "mode": "columns", "calculations": ["min", "max"], "fields": ["preis"]}], "expect": {"A": {"names": ["nr", "preis"], "fields": [{"name": "nr", "type": "number", "values": [3]}, {"name": "preis", "type": "number", "values": [9]}]}, "B": {"names": ["min(preis)", "max(preis)"], "fields": [{"name": "min(preis)", "type": "number", "values": [1.5]}]}}},
     {"name": "reduce to rows needs numbers", "frames": {"A": "sales"}, "steps": [{"id": "r", "type": "reduceSeries", "frame": "A", "mode": "rows", "calculations": ["last"], "fields": ["land"]}], "error": {"index": 0, "reason": "steps.field_type", "params": {"field": "land", "type": "string"}}},
     {"name": "stack tables: fields by name, missing ones empty", "frames": {"A": "prices", "B": "morePrices"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "expect": {"A": {"names": ["nr", "preis", "note"], "fields": [{"name": "nr", "type": "number", "values": [2, 3, 3, null, 7]}, {"name": "note", "type": "string", "values": [null, null, null, null, "x"]}]}}, "gone": ["B"]},
+    {"name": "stack tables: int64 under number is number", "frames": {"A": "numberOnly", "B": "int64Only"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "expect": {"A": {"names": ["n"], "fields": [{"name": "n", "type": "number", "values": [7, 2, 9007199254740992, null]}]}}},
+    {"name": "stack tables: number under int64 is number", "frames": {"A": "numberOnly", "B": "int64Only"}, "steps": [{"id": "s", "type": "stack", "frames": ["B", "A"]}], "expect": {"B": {"names": ["n"], "fields": [{"name": "n", "type": "number", "values": [2, 9007199254740992, null, 7]}]}}},
+    {"name": "stack tables: int64 alone keeps every digit", "frames": {"A": "int64Only", "B": "int64Only"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "expect": {"A": {"names": ["n"], "fields": [{"name": "n", "type": "int64", "values": ["2", "9007199254740993", null, "2", "9007199254740993", null]}]}}},
     {"name": "stack tables refuses one field name with two types", "frames": {"A": "prices", "B": "nrText"}, "steps": [{"id": "s", "type": "stack", "frames": ["A", "B"]}], "error": {"index": 0, "reason": "steps.stack_types", "params": {"field": "nr", "first": "number", "other": "string"}}},
     {"name": "series to rows: one row per time and series, labels in the name", "frames": {"A": "metrics", "B": "visits"}, "steps": [{"id": "s", "type": "seriesToRows", "frames": ["A", "B"]}], "expect": {"A": {"names": ["time", "metric", "value"], "fields": [{"name": "time", "type": "time", "values": [1767225600000, 1767225600000, 1767225600000, 1767229200000, 1767312000000, 1768003200000]}, {"name": "metric", "type": "string", "values": ["cpu{host=\"a\", zone=\"eu\"}", "mem", "sitzungen", "mem", "sitzungen", "sitzungen"]}, {"name": "value", "type": "number", "values": [1, 10, 5, 20, 4, 1]}]}}, "gone": ["B"], "outputOrder": ["A"]},
     {"name": "series to rows needs a time field", "frames": {"A": "prices"}, "steps": [{"id": "s", "type": "seriesToRows", "frames": ["A"]}], "error": {"index": 0, "reason": "steps.no_time_field", "params": {"frame": "A"}}},

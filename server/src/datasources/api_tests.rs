@@ -1877,6 +1877,18 @@ async fn loki_says_that_lines_are_missing_only_when_they_are() {
         assert_eq!(set["truncated"]["reason"] == "documents.limit", cut, "{what}: {}", r.text);
         assert_eq!(*seen.lock().unwrap(), asked, "{what}");
     }
+    // The next queries know what the server refused, and still ask for the line more below it.
+    let (addr, seen) = fake_loki(3, 3).await;
+    let source = json!({ "name": "Genau", "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+    let id = t.post("/datasources", source).await.body["id"].clone();
+    for (at, limit) in [3, 3, 2].into_iter().enumerate() {
+        let query = json!({ "logql": format!("{{app=\"api\"}} |= \"{at}\""), "limit": limit });
+        let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": query }])).await;
+        let set = &r.body["results"]["A"]["result"]["documents"];
+        assert_eq!(set["documents"].as_array().unwrap().len(), limit, "{}", r.text);
+        assert_eq!(set["truncated"]["reason"], "documents.limit", "{}", r.text);
+    }
+    assert_eq!(*seen.lock().unwrap(), [4, 3, 3, 3]);
     // A maximum below the limit stays the server's own error.
     let (addr, seen) = fake_loki(9, 2).await;
     let source = json!({ "name": "Enger", "kind": "loki", "settings": { "url": format!("http://{addr}") } });

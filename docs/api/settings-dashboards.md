@@ -1096,7 +1096,8 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
   `rows` answers `field` and one field per calculation (numbers only), `columns` one row with a
   field per series and calculation (`calc(field)`, the field's name for a single calculation).
 - **stack** puts the rows of `frames` one under the other at the place of the first; the others
-  are used up. Fields of the same name become one (different types answer `steps.stack_types`).
+  are used up. Fields of the same name become one: `int64` and `number` together are `number`, other
+  different types answer `steps.stack_types`.
 - **seriesToRows** makes `time`, `metric` (the field's name and its labels, `cpu{host="a"}`) and
   `value` of every number field next to the first time field of its table, by time, at the place
   of the first of `frames`. Both answer at most 500,000 rows (`steps.result_rows`).

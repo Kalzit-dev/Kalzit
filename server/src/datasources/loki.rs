@@ -12,8 +12,8 @@
 //! PromQL (`prometheus::expand`).
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderName};
@@ -51,6 +51,8 @@ const MAX_SMALL_RESPONSE: usize = 16 * 1024 * 1024;
 const DEFAULT_LINES: u64 = 1_000;
 /// The most lines one log query asks for, below the row limit too (the logs view's line limit).
 const MAX_LINES: u64 = 5_000;
+/// How long a refusal of too many lines is remembered; the server's maximum may change.
+const REFUSAL_KEPT: Duration = Duration::from_secs(600);
 /// Label values the schema reads for completion: of this many labels, this many values each.
 const MAX_SCHEMA_LABELS: usize = 50;
 const MAX_SCHEMA_VALUES: usize = 200;
@@ -175,6 +177,22 @@ struct Client {
     headers: HeaderMap,
     /// The secrets and the base64 of `user:password`, to scrub from errors.
     scrubber: Scrubber,
+    too_many: TooMany,
+}
+
+/// The number of lines the server last refused as too many, and when.
+#[derive(Default)]
+struct TooMany(Mutex<Option<(u64, Instant)>>);
+
+impl TooMany {
+    fn remember(&self, lines: u64, now: Instant) {
+        *self.0.lock().unwrap() = Some((lines, now));
+    }
+
+    /// Whether the server would refuse `lines`, as far as is known.
+    fn includes(&self, lines: u64, now: Instant) -> bool {
+        self.0.lock().unwrap().is_some_and(|(least, at)| lines >= least && now.duration_since(at) < REFUSAL_KEPT)
+    }
 }
 
 async fn client(conn: &Connection) -> Result<Arc<Client>, SourceError> {
@@ -208,7 +226,7 @@ async fn client(conn: &Connection) -> Result<Arc<Client>, SourceError> {
                 header_value(tenant.trim(), "loki.credentials_invalid")?,
             );
         }
-        Ok(Client { http, base, headers, scrubber })
+        Ok(Client { http, base, headers, scrubber, too_many: TooMany::default() })
     })
     .await
 }
@@ -363,7 +381,8 @@ impl DataSourcePlugin for Loki {
         let max_bytes = req.limits.budget.remaining();
         let mut charge = req.limits.budget.charge();
         // One line more than the answer shows tells whether the range holds more.
-        let mut asked = (limit + 1).min(MAX_LINES);
+        let more = (limit + 1).min(MAX_LINES);
+        let mut asked = if c.too_many.includes(more, Instant::now()) { limit } else { more };
         let answer = loop {
             let mut params = vec![("query", expr.clone())];
             let endpoint = if q.instant {
@@ -380,7 +399,10 @@ impl DataSourcePlugin for Loki {
             params.extend([("limit", asked.to_string()), ("direction", direction.as_str().to_string())]);
             match c.get(endpoint, &params, max_bytes, Some(&mut charge)).await {
                 // The server's own maximum is the limit asked for: without the line more.
-                Err(e) if asked > limit && over_server_maximum(&e) => asked = limit,
+                Err(e) if asked > limit && over_server_maximum(&e) => {
+                    c.too_many.remember(asked, Instant::now());
+                    asked = limit;
+                }
                 answer => break answer?,
             }
         };
@@ -509,6 +531,16 @@ mod tests {
             cursor: None,
             filters: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_refusal_is_remembered_for_a_while() {
+        let (too_many, now) = (TooMany::default(), Instant::now());
+        assert!(!too_many.includes(1_001, now));
+        too_many.remember(1_001, now);
+        assert!(too_many.includes(1_001, now) && too_many.includes(1_002, now));
+        assert!(!too_many.includes(1_000, now), "fewer lines are asked for");
+        assert!(!too_many.includes(1_001, now + REFUSAL_KEPT), "the maximum may have changed");
     }
 
     #[test]
