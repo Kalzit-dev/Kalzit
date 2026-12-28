@@ -162,12 +162,17 @@ for (const viewport of PHONES) {
         await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
         await expectOneRow(page);
 
-        const more = page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true });
+        const more = page.getByRole("button", {
+          name: t("toolbar.more", {}, language),
+          exact: true,
+        });
         const group = page.getByRole("group", { name: linkTitle, exact: true });
         const inside = async () => {
           const boxes = await group
             .locator("*")
-            .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+            .evaluateAll((all) =>
+              all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect),
+            );
           expect(Math.min(...boxes.map((box) => box.left))).toBeGreaterThanOrEqual(0);
           expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(viewport.width);
           await expectPhoneClean(page, viewport.width);
