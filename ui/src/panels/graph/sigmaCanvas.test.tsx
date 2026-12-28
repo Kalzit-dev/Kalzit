@@ -751,7 +751,8 @@ describe("moving the picture", () => {
       createRenderer(graph, host(), live),
     );
     const renderer = handover.renderer;
-    const own = SigmaClass.prototype as unknown as Record<"addNode" | "addEdge" | "render", () => 0>;
+    type Own = Record<"addNode" | "addEdge" | "render", () => unknown>;
+    const own = SigmaClass.prototype as unknown as Own;
     const nodes = vi.spyOn(own, "addNode");
     const edges = vi.spyOn(own, "addEdge");
     const draws = vi.spyOn(own, "render");
