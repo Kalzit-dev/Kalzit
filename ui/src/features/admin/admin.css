@@ -201,11 +201,16 @@
     font-size: var(--font-size-sm);
   }
 
+  /* The settings of an organization's detail page: one card below the other. */
+  .admin-org-settings {
+    display: grid;
+    gap: var(--space-4);
+  }
+
   /*
    * Quotas (final UI run FR-4, FR-66): one field below the other with the form's gap, each as
    * wide as a settings control, so a number field does not stretch over the column.
    */
-  .admin-org-settings,
   .admin-quotas {
     display: grid;
     gap: var(--space-4);
