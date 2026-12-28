@@ -70,7 +70,7 @@ export interface PanelQueryInput {
   asked?: AskedRange | undefined;
   /**
    * The longest an answer may take, as the server says with the dashboard: a request that hears
-   * nothing for that long is given up and fails as a query that took too long, which frees its
+   * nothing for that long is given up and says that no answer came, which frees its
    * place in the queue and lets the next refresh run. Absent: the longest any server allows.
    */
   answerWithinMs?: number | undefined;

@@ -47,10 +47,16 @@ export const SERVER_ERROR_CODES = Object.keys(SERVER_ERROR_CODE_SET) as ServerEr
 
 /**
  * Codes the client adds itself: `network` when the server could not be reached at all,
+ * `no_answer` when nothing came for as long as an answer may take (`RequestOptions.silentMs`),
  * `invalid_response` when it answered with something outside the contract (a proxy error page),
  * `download_interrupted` when a file download began (200) and broke off before its end.
  */
-export type ErrorCode = ServerErrorCode | "network" | "invalid_response" | "download_interrupted";
+export type ErrorCode =
+  | ServerErrorCode
+  | "network"
+  | "no_answer"
+  | "invalid_response"
+  | "download_interrupted";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -188,7 +194,7 @@ export interface RequestOptions {
   signal?: AbortSignal | undefined;
   /**
    * Gives the request up when nothing of its answer came for this long: a connection that was
-   * lost without a word (sleep, a changed network) never ends by itself. Fails as `query_timeout`.
+   * lost without a word (sleep, a changed network) never ends by itself. Fails as `no_answer`.
    */
   silentMs?: number | undefined;
   /**
@@ -336,9 +342,7 @@ function requestSignal(options: RequestOptions | undefined): RequestSignal {
           clearTimeout(timer);
           timer = setTimeout(
             () =>
-              controller.abort(
-                new ApiError("query_timeout", 0, "the server sent no answer in time"),
-              ),
+              controller.abort(new ApiError("no_answer", 0, "the server sent no answer in time")),
             silentMs,
           );
         };

@@ -594,6 +594,7 @@ What the sentences mean and what usually helps:
 | Kalzit only runs queries that read | Remove statements that change data, and send one statement at a time; see [Read-only](data-sources.md#read-only). |
 | The data source did not answer | Check that the database is running and reachable from the Kalzit server; see [Testing a connection](data-sources.md#testing-a-connection). |
 | The query took too long | Choose a shorter time range or narrow the query. |
+| The Kalzit server sent no answer | Check the network connection between your browser and Kalzit; the next refresh asks again. |
 | The data source did not accept the stored sign-in | Check the user and password or token of the data source. |
 | You may not run this query | Ask an administrator for access to the data source. |
 | The data source no longer exists, or you may not use it | Pick another data source in the panel editor. |

@@ -53,6 +53,7 @@ describe("problemKind", () => {
     [{ code: "payload_too_large" }, "tooLarge"],
     [{ code: "busy" }, "busy"],
     [{ code: "network" }, "offline"],
+    [{ code: "no_answer" }, "noAnswer"],
     [{ code: "datasource_error" }, "other"],
     [{ code: "internal" }, "other"],
   ])("%o is %s", (facts, kind) => {
