@@ -307,6 +307,15 @@
         display: none;
       }
     }
+
+    /* The name is then the only way in to see: where nothing hovers, it always looks like a link. */
+    @media (hover: none) {
+      @container analyses-layout (width < 44rem) {
+        .analysis-table a.analysis-row__name {
+          text-decoration: underline;
+        }
+      }
+    }
   }
 
   .analysis-table__foot {

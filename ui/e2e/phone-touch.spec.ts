@@ -12,7 +12,7 @@ import { SWEEP_PAGES } from "./sweep/pages";
  * A phone 360 px wide, as a finger meets it (docs/quality/ui/glitch-triage-089.md, SW-14, SW-19,
  * SW-20 and SW-22): the tables of the service accounts stack instead of scrolling sideways, the
  * views of a panel's options stand whole in their row, and what is small to look at is large
- * enough to hit.
+ * enough to hit. And a tablet held upright, where the list of saved analyses leaves "Open" out.
  */
 
 test.use({
@@ -199,3 +199,31 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     });
   });
 }
+
+test.describe("a tablet held upright", () => {
+  test.use({ viewport: { width: 820, height: 1180 } });
+
+  test("a saved analysis without its Open button still shows the way in", async ({ page }) => {
+    // One of the analyses as somebody sees it who may not query its source.
+    await page.route(/\/api\/orgs\/[^/]+\/analyses(\?.*)?$/, async (route) => {
+      const answer = await route.fetch();
+      const list = (await answer.json()) as { items: { mayQuery: boolean }[] };
+      const items = list.items.map((item, at) => (at === 0 ? { ...item, mayQuery: false } : item));
+      return route.fulfill({ json: { ...list, items } });
+    });
+    await open(page, "saved analyses", "en");
+    const row = page.locator(".analysis-table tbody tr").first();
+    const name = row.locator("a.analysis-row__name");
+    await expect(name).toBeVisible();
+    await expect(row.locator(".analysis-table__open")).toBeHidden();
+    await expect(name).toHaveCSS("text-decoration-line", "underline");
+    // Why it cannot be changed: in short in the row, whole at the name.
+    await expect(row.getByText(t("analyses.list.noQueryRight"))).toBeVisible();
+    await expect(name).toHaveAttribute("title", /You cannot change it/);
+
+    // With room for the button the name looks as it does everywhere.
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(row.locator(".analysis-table__open")).toBeVisible();
+    await expect(name).toHaveCSS("text-decoration-line", "none");
+  });
+});

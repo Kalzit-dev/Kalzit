@@ -850,6 +850,13 @@ export function AnalysisList({
             const datasource = sourceOf(item);
             const counts = explorationCounts(item);
             const updatedBy = nameOf(item.updatedBy, item.updatedByName);
+            // Without the query right: the analysis to look at and run, not to edit. The name says
+            // it too, since a narrow list leaves "Open" out.
+            const readOnly = item.mayQuery
+              ? undefined
+              : t("analyses.row.openReadOnly", {
+                  source: datasource?.name ?? t("analyses.list.sourceHidden"),
+                });
             return (
               <tr key={item.id} {...STACK_ROLES.row} {...rowMenu.row(item.id)}>
                 <td {...STACK_ROLES.cell}>
@@ -867,6 +874,7 @@ export function AnalysisList({
                         to="/explore/saved/$analysisId"
                         params={{ analysisId: item.id }}
                         className="analysis-row__name"
+                        title={readOnly}
                       >
                         {item.title}
                       </Link>
@@ -993,15 +1001,12 @@ export function AnalysisList({
                           {t("analyses.row.openShort")}
                         </Link>
                       ) : (
-                        // Without the query right: the analysis to look at and run, not to edit.
                         <Link
                           to="/explore/saved/$analysisId"
                           params={{ analysisId: item.id }}
                           className="button button--secondary button--small"
                           aria-label={t("analyses.row.openShortNamed", { title: item.title })}
-                          title={t("analyses.row.openReadOnly", {
-                            source: datasource?.name ?? t("analyses.list.sourceHidden"),
-                          })}
+                          title={readOnly}
                         >
                           {t("analyses.row.openShort")}
                         </Link>
