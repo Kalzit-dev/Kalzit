@@ -113,7 +113,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
 | RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | 0.9.0 |
-| SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 |
+| SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 (#824) |
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
 | 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.0 |
@@ -150,8 +150,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | M-11 | same | Phones: the Ask context panel sits under the composer | low | M | no | 0.9.0 |
 | M-14 | same | Phones: a cut dashboard title is nowhere shown in full (its `h1` is hidden) | low | S | partly | 0.9.0 |
 | M-18 | same | Phones: the time picker is a tall popover, not a bottom sheet | low | M | yes | 0.9.0 |
-| UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 |
-| UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 |
+| UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 (#824) |
+| UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 (#824) |
 | UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 |
 | UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 |
 | UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 |
