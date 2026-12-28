@@ -22,7 +22,7 @@ use crate::net::RequestInfo;
 use crate::reports::gather::{self, Spec};
 use crate::reports::model::{
     MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportPreview,
-    ReportRun, ReportTakeover, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
+    ReportRun, ReportTakeover, ReportTimeRange, ReportsStatus, RunStatus, SendNow, StoredRecipient,
 };
 use crate::reports::preview_files::PreviewFile;
 use crate::reports::run::{self, RUN_COLUMNS, RunRow, Stored};
@@ -101,18 +101,19 @@ struct Checked {
     compiled: schedule::Compiled,
     zone: chrono_tz::Tz,
     formats: Vec<ReportFormat>,
-    recipients: Vec<Recipient>,
+    recipients: Vec<StoredRecipient>,
 }
 
 /// Checks a body as `ctx` would save it. A preview checks what it draws only. `kept` are the
-/// recipients the report has already (a technical account among them may stay).
+/// recipients the report has already (a technical account or a member's address among them may
+/// stay).
 async fn check(
     state: &AppState,
     ctx: &OrgCtx,
     input: &ReportInput,
     now: i64,
     preview: bool,
-    kept: &[Recipient],
+    kept: &[StoredRecipient],
 ) -> ApiResult<Checked> {
     let name = clean_text(&input.name, "name", MAX_NAME_CHARS).map_err(|e| e.with_field("name"))?;
     if name.is_empty() {
@@ -207,8 +208,8 @@ async fn check_recipients(
     ctx: &OrgCtx,
     input: &[Recipient],
     dashboard_id: &str,
-    kept: &[Recipient],
-) -> ApiResult<Vec<Recipient>> {
+    kept: &[StoredRecipient],
+) -> ApiResult<Vec<StoredRecipient>> {
     let max = crate::reports::limits(state).await?.max_recipients;
     if input.is_empty() {
         return Err(invalid("recipients", "reports.recipients_required", "a report needs at least one recipient"));
@@ -259,7 +260,7 @@ async fn check_recipients(
                 if !seen.insert(format!("user:{user_id}")) {
                     return Err(at("reports.recipient_duplicate", format!("recipient {i} is listed twice")));
                 }
-                out.push(Recipient { user_id: Some(user_id.clone()), email: None, key: None });
+                out.push(StoredRecipient { user_id: Some(user_id.clone()), ..Default::default() });
             }
             (None, Some(email)) => {
                 let email = crate::routes::normalize_email(email).map_err(|_| {
@@ -267,16 +268,17 @@ async fn check_recipients(
                 })?;
                 // A member goes by the account, so the read check applies now. Only people who see the
                 // members' addresses hear that this is one of them; for everyone else the address
-                // is like any other, and each run applies the read check (`run::targets`).
-                if ctx.permissions.contains(&Permission::UsersRead)
-                    && let Some((user_id, _)) = run::account_of(&state.db, &email).await?
-                    && run::member_ctx(state, &ctx.org_id, &user_id).await?.is_some()
-                {
+                // is like any other, and each run applies the read check (`run::targets`). An
+                // address the report has already stays.
+                let member = run::member_of(&state.db, &ctx.org_id, &email).await?.map(|(id, _)| id);
+                let stored = kept.iter().find(|k| k.email.as_deref() == Some(email.as_str()));
+                if stored.is_none() && member.is_some() && ctx.permissions.contains(&Permission::UsersRead) {
                     return Err(at(
                         "reports.recipient_is_account",
                         format!("recipient {i} belongs to an account; add the person by their account instead"),
                     ));
                 }
+                let member_id = member.or_else(|| stored.and_then(|k| k.member_id.clone()));
                 if !external_ok {
                     return Err(at(
                         "reports.external_not_allowed",
@@ -299,7 +301,7 @@ async fn check_recipients(
                 if !seen.insert(format!("mail:{email}")) {
                     return Err(at("reports.recipient_duplicate", format!("recipient {i} is listed twice")));
                 }
-                out.push(Recipient { user_id: None, email: Some(email), key: None });
+                out.push(StoredRecipient { email: Some(email), member_id, ..Default::default() });
             }
             _ => return Err(at("reports.recipient_invalid", format!("recipient {i} needs either userId or email"))),
         }
@@ -534,13 +536,13 @@ struct VersionBody {
 struct Switch {
     paused: bool,
     next_run_at: Option<i64>,
-    /// The recipients a resume keeps when members among them left the organization.
-    kept: Option<Vec<Recipient>>,
+    /// The recipients a resume writes, without members who left the organization.
+    kept: Option<Vec<StoredRecipient>>,
 }
 
 /// Sets `paused` and the next run on the version the caller saw; `409 version_conflict` with the
 /// current report otherwise. Audited like any change of the report. `kept` are the recipients a
-/// resume keeps when members among them left the organization; the audit entry counts the others.
+/// resume writes, without members who left the organization; the audit entry counts those.
 async fn set_paused(
     state: &AppState,
     ctx: &OrgCtx,
@@ -637,10 +639,9 @@ async fn resume(
             None => true,
         };
         if here {
-            kept.push(recipient.clone());
+            kept.push(Recipient { user_id: recipient.user_id.clone(), email: recipient.email.clone(), key: None });
         }
     }
-    let left = kept.len() != stored.len();
     let input = ReportInput {
         name: current.name.clone(),
         description: Some(current.description.clone()),
@@ -654,14 +655,14 @@ async fn resume(
         time_zone: current.time_zone.clone(),
         formats: current.formats(),
         language: current.language(),
-        recipients: kept.clone(),
+        recipients: kept,
         paused: false,
         version: Some(body.version),
     };
     let now = state.clock.now_ms();
     let c = check(&state, &ctx, &input, now, false, &stored).await?;
     let next = next_run(&c, false, now);
-    let to = Switch { paused: false, next_run_at: next, kept: left.then_some(kept) };
+    let to = Switch { paused: false, next_run_at: next, kept: Some(c.recipients) };
     set_paused(&state, &ctx, &info, current, body.version, to).await
 }
 

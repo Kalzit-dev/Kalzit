@@ -70,6 +70,21 @@ pub struct Recipient {
     pub key: Option<String>,
 }
 
+/// A recipient as the report keeps it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredRecipient {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    /// The member of the organization `email` belonged to when the report was saved or ran. Once
+    /// it is no member's address any more, the entry gets nothing instead of counting as an
+    /// outside address. Stays in the database: no answer, export or log names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member_id: Option<String>,
+}
+
 /// A time range as the dashboard writes it, resolved at each run (`reports::range`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]

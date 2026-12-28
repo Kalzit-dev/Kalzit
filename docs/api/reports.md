@@ -44,11 +44,10 @@ address on this report: another one is refused with `reports.recipient_unknown`,
 `409 version_conflict` when the update started from an older version.
 
 An address (`email`) of a member is refused with `reports.recipient_is_account` when the caller has
-`users:read`; to anyone else, and for accounts outside the organization, it is an address like any
-other. Each run checks it: an address of an account goes by the account, so it gets the report only
-while the person is an active member who can read the dashboard (CSV files with `data:export`), and
-never as an outside address. Otherwise it counts in `skippedRecipients`; the run does not say which
-address or why.
+`users:read`, unless the report has it already; otherwise it is taken like any other. The rules for
+members hold for it at every run: read rights on the dashboard, and `data:export` for CSV files. An
+address that stops being a member's gets nothing until it is taken off the report and added again.
+`skippedRecipients` is a number only: a run names neither the recipients left out nor a reason.
 
 ## Takeover
 

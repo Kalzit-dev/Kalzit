@@ -105,7 +105,7 @@ impl Stored {
     pub fn language(&self) -> ReportLanguage {
         ReportLanguage::parse(&self.language)
     }
-    pub fn recipients(&self) -> Vec<super::model::Recipient> {
+    pub fn recipients(&self) -> Vec<super::model::StoredRecipient> {
         serde_json::from_str(&self.recipients).unwrap_or_default()
     }
     pub fn zone(&self) -> chrono_tz::Tz {
@@ -647,13 +647,17 @@ struct Target {
     csv: bool,
 }
 
-/// The account of the server (any organization) that `email` belongs to, case-insensitively: its
-/// id, and whether it is a technical one.
-pub async fn account_of(db: &sqlx::AnyPool, email: &str) -> ApiResult<Option<(String, bool)>> {
-    let row: Option<(String, i64)> = sqlx::query_as("SELECT id, technical FROM users WHERE LOWER(email) = $1")
-        .bind(email.trim().to_lowercase())
-        .fetch_optional(db)
-        .await?;
+/// The member of the organization, active or not, that `email` belongs to, case-insensitively: the
+/// account's id, and whether it is a technical one.
+pub async fn member_of(db: &sqlx::AnyPool, org_id: &str, email: &str) -> ApiResult<Option<(String, bool)>> {
+    let row: Option<(String, i64)> = sqlx::query_as(
+        "SELECT u.id, u.technical FROM users u JOIN org_members m ON m.user_id = u.id \
+         WHERE m.org_id = $1 AND LOWER(u.email) = $2",
+    )
+    .bind(org_id)
+    .bind(email.trim().to_lowercase())
+    .fetch_optional(db)
+    .await?;
     Ok(row.map(|(id, technical)| (id, technical != 0)))
 }
 
@@ -694,8 +698,10 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
     let domains = super::external_domains(state, &report.org_id).await?;
     let public = crate::mail::public_url(state).is_some();
     let mut seen = BTreeSet::new();
-    for r in report.recipients() {
-        match (r.user_id, r.email) {
+    let mut recipients = report.recipients();
+    let mut remembered = false;
+    for r in &mut recipients {
+        match (r.user_id.clone(), r.email.clone()) {
             (Some(user_id), _) => {
                 let ctx = member_ctx(state, &report.org_id, &user_id).await?;
                 let ok = match &ctx {
@@ -712,6 +718,13 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
                 }
             }
             (None, Some(email)) => {
+                let member = member_of(&state.db, &report.org_id, &email).await?;
+                if let Some((user_id, _)) = &member
+                    && r.member_id.as_ref() != Some(user_id)
+                {
+                    r.member_id = Some(user_id.clone());
+                    remembered = true;
+                }
                 let hash = address_hash(&report.unsubscribe_key, &email);
                 let unsubscribed: Option<(i64,)> = sqlx::query_as(
                     "SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2",
@@ -724,12 +737,13 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
                     skipped += 1;
                     continue;
                 }
-                // An address of an account goes by its account, with its read check; never as an
-                // outside address. The run counts who was left out and does not say why.
-                let target = match account_of(&state.db, &email).await? {
-                    None => Some(Target { email, external: true, csv: false }),
+                // A member's address goes by the account, with its read check. One that was a
+                // member's gets nothing. The run counts who was left out and does not say why.
+                let target = match member {
                     Some((_, true)) => None,
                     Some((user_id, false)) => person_target(state, report, &user_id).await?,
+                    None if r.member_id.is_some() => None,
+                    None => Some(Target { email, external: true, csv: false }),
                 };
                 match target {
                     Some(target) if seen.insert(target.email.to_lowercase()) => out.push(target),
@@ -739,6 +753,15 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
             }
             (None, None) => skipped += 1,
         }
+    }
+    if remembered {
+        // No new version: nobody changed the report. A save meanwhile looks the members up itself.
+        sqlx::query("UPDATE reports SET recipients = $1 WHERE id = $2 AND recipients = $3")
+            .bind(serde_json::to_string(&recipients).expect("recipients serialize"))
+            .bind(&report.id)
+            .bind(&report.recipients)
+            .execute(&state.db)
+            .await?;
     }
     Ok((out, skipped))
 }
