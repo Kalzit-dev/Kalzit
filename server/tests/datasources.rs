@@ -58,7 +58,7 @@ async fn postgres_reads_in_a_read_only_transaction() {
         .query(
             &id,
             json!({ "sql": "SELECT 9007199254740993::int8 AS gross, 1.5::numeric AS dezimal, $land::text AS land, \
-                    now() AS jetzt, true AS ja, '{\"a\": 1}'::jsonb AS doc, NULL::int4 AS leer, \
+                    now() AS jetzt, true AS ja, '{\"a\": 9007199254740993}'::jsonb AS doc, NULL::int4 AS leer, \
                     gen_random_uuid() AS id WHERE now() > $__timeFrom" }),
         )
         .await;
@@ -67,7 +67,8 @@ async fn postgres_reads_in_a_read_only_transaction() {
     assert_eq!(fields[0]["values"][0], "9007199254740993");
     assert_eq!(fields[1]["values"][0], "1.5");
     assert_eq!(fields[2]["values"][0], "Österreich");
-    assert_eq!(fields[5]["values"][0], json!({ "a": 1 }));
+    let big = json!({ "$type": "int64", "value": "9007199254740993" });
+    assert_eq!(fields[5]["values"][0], json!({ "a": big }));
     // Decimals keep every digit and their scale, MONEY is a decimal too, and a DATE is a day.
     let exact = t
         .query(
@@ -510,6 +511,14 @@ async fn mysql_like(url: &str) {
         )
         .await;
     assert_eq!(types(&r), ["int64", "decimal", "string", "time"], "{r}");
+    // MariaDB has no JSON type of its own: there it is text.
+    let doc = t.query(&id, json!({ "sql": "SELECT JSON_OBJECT('a', 9007199254740993) AS doc" })).await;
+    let doc = &doc["result"]["frame"]["fields"][0];
+    if doc["type"] == "json" {
+        assert_eq!(doc["values"], json!([{ "a": { "$type": "int64", "value": "9007199254740993" } }]), "{doc}");
+    } else {
+        assert!(doc["values"][0].as_str().unwrap().contains("9007199254740993"), "{doc}");
+    }
     assert_eq!(r["result"]["frame"]["fields"][1]["values"][0], "1.50", "{r}");
     assert_eq!(r["result"]["frame"]["fields"][2]["values"][0], "Österreich");
     // Decimals keep every digit and their scale; a DATE is a day.
@@ -2225,6 +2234,18 @@ async fn clickhouse_reads_with_parameters_and_refuses_writes() {
     }
     let r = t.query_recent(&id, json!({ "sql": "SELECT number FROM numbers(3)" }), json!({})).await;
     assert_eq!(r["result"]["frame"]["fields"][0]["values"], json!(["0", "1", "2"]), "{r}");
+    // Whole numbers keep every digit, wide ones and those in lists and maps too.
+    let sql = "SELECT toInt128('170141183460469231731687303715884105727') AS i, \
+               toUInt256('340282366920938463463374607431768211456') AS u, \
+               [toInt64(2), 9007199254740993] AS liste, map('id', toInt64(9007199254740993)) AS paare";
+    let r = t.query_recent(&id, json!({ "sql": sql }), json!({})).await;
+    assert_eq!(types(&r), ["int64", "int64", "json", "json"], "{r}");
+    let fields = &r["result"]["frame"]["fields"];
+    let big = json!({ "$type": "int64", "value": "9007199254740993" });
+    assert_eq!(fields[0]["values"], json!(["170141183460469231731687303715884105727"]), "{r}");
+    assert_eq!(fields[1]["values"], json!(["340282366920938463463374607431768211456"]), "{r}");
+    assert_eq!(fields[2]["values"], json!([[2, big]]), "{r}");
+    assert_eq!(fields[3]["values"], json!([{ "id": big }]), "{r}");
 
     let schema = t.send(Method::GET, &format!("/datasources/{id}/schema"), None).await.1;
     assert_eq!(schema["kind"], "tables", "{schema}");

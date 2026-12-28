@@ -28,7 +28,7 @@ use super::steps::{Control, int_of};
 use crate::datasources::detail::Detail;
 use crate::shapes::{
     DocumentSet, ExportFormat, ExportLanguage, FieldSchema, FieldType, Frame, FrameMeta, GraphSet, Notice, OrderedJson,
-    Shape, TraceSet, Truncated,
+    Shape, TraceSet, Truncated, json_cell_text,
 };
 
 /// A whole encoded file in chunks (see `encode`).
@@ -915,7 +915,7 @@ fn csv_cell(value: &Value, field_type: FieldType, language: ExportLanguage) -> S
             Some(_) if s.bytes().all(|b| b.is_ascii_digit() || b == b'-') => s.clone(),
             _ => defuse(s),
         },
-        (FieldType::Json, v) => v.to_string(),
+        (FieldType::Json, v) => json_cell_text(v),
         (_, Value::String(s)) => defuse(s),
         (_, Value::Bool(b)) => b.to_string(),
         (_, v) => v.to_string(),
@@ -1132,7 +1132,7 @@ fn fill_sheet(
                 },
                 (_, Value::Bool(b)) => sheet.write_boolean(row, col, *b),
                 (_, Value::String(s)) => sheet.write_string(row, col, truncate(s)),
-                (_, other) => sheet.write_string(row, col, truncate(&other.to_string())),
+                (_, other) => sheet.write_string(row, col, truncate(&json_cell_text(other))),
             };
             result.map_err(xlsx_error)?;
         }

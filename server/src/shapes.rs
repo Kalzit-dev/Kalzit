@@ -1481,11 +1481,43 @@ pub fn typed(kind: &str, value: impl Into<String>) -> Value {
     serde_json::json!({ "$type": kind, "value": value.into() })
 }
 
+/// A JSON cell as text, for files and other places that show it: compact JSON with typed `int64`
+/// values as the numbers they are.
+pub fn json_cell_text(value: &Value) -> String {
+    match value {
+        Value::Array(items) => format!("[{}]", items.iter().map(json_cell_text).collect::<Vec<_>>().join(",")),
+        Value::Object(map) => int64_digits(map).map_or_else(
+            || {
+                let entry = |(k, v): (&String, &Value)| format!("{}:{}", Value::from(k.as_str()), json_cell_text(v));
+                format!("{{{}}}", map.iter().map(entry).collect::<Vec<_>>().join(","))
+            },
+            str::to_string,
+        ),
+        other => other.to_string(),
+    }
+}
+
+/// The digits of a typed `int64` value.
+fn int64_digits(map: &serde_json::Map<String, Value>) -> Option<&str> {
+    let digits = map.get("value")?.as_str()?;
+    let plain = digits.strip_prefix('-').unwrap_or(digits);
+    let whole = !plain.is_empty() && plain.bytes().all(|b| b.is_ascii_digit());
+    (whole && map.len() == 2 && map.get("$type")? == "int64").then_some(digits)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
     use ts_rs::TS;
+
+    #[test]
+    fn a_json_cell_shows_int64_values_as_numbers() {
+        let cell = serde_json::json!({ "id": typed("int64", "-9007199254740993"), "n": [1, "a\"b", null] });
+        assert_eq!(json_cell_text(&cell), r#"{"id":-9007199254740993,"n":[1,"a\"b",null]}"#);
+        let other = serde_json::json!({ "at": typed("date", "5"), "x": typed("int64", "1]") });
+        assert_eq!(json_cell_text(&other), other.to_string(), "only whole numbers");
+    }
 
     #[test]
     fn query_results_are_tagged_by_shape() {
