@@ -23,7 +23,7 @@ const VERTICES: usize = 6;
 async fn gremlin_reads_graphs_and_values_and_refuses_writes() {
     let Some(url) = env("KALZIT_TEST_GREMLIN_URL") else { return };
     let t = T::new().await;
-    let id = t.create("Gremlin", "gremlin", json!({ "url": url }), json!({})).await;
+    let id = t.create_named("Gremlin", "gremlin", json!({ "url": url }), json!({})).await;
 
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");

@@ -51,10 +51,12 @@ jobs:
           docker run -d --name tigergraph -p 127.0.0.1:14240:14240 \
             --ulimit nofile=1000000:1000000 -t "$TIGERGRAPH_IMAGE"
           df -h /
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Reads the debug cache of ci.yml's server job; saves none of its own.
+          shared-key: server
+          save-if: false
       - name: Build the tests (while TigerGraph starts)
         run: cargo build --locked --tests
       # Setup and probe run even when the build failed, so the log still shows the server's answers.
