@@ -37,6 +37,7 @@ pub const ERROR_CODES: &[&str] = &[
     "ai_unavailable",
     "ai_provider_error",
     "network_profile_unavailable",
+    "jira_unavailable",
     "busy",
     "internal",
 ];
