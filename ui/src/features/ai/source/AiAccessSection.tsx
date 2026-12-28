@@ -38,10 +38,12 @@ function fieldProblem(name: string): boolean {
 export function AiAccessSection({
   orgId,
   datasourceId,
+  kind,
   canWrite,
 }: {
   orgId: string;
   datasourceId: string;
+  kind: string;
   canWrite: boolean;
 }) {
   const { t, language } = useI18n();
@@ -132,7 +134,13 @@ export function AiAccessSection({
     apply({ readable: current.readable, excludedFields: [...current.excludedFields, name] });
   }
 
-  const describedBy = [fieldError === undefined ? null : `${ids}-error`, `${ids}-fields-hint`]
+  // A Jira schema lists projects and boards, and an issue's key begins with its project's.
+  const isJira = kind === "jira";
+  const describedBy = [
+    fieldError === undefined ? null : `${ids}-error`,
+    `${ids}-fields-hint`,
+    isJira ? `${ids}-jira-hint` : null,
+  ]
     .filter((part) => part !== null)
     .join(" ");
 
@@ -272,6 +280,11 @@ export function AiAccessSection({
           <p className="field__hint" id={`${ids}-fields-hint`}>
             {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
           </p>
+          {isJira ? (
+            <p className="field__hint" id={`${ids}-jira-hint`}>
+              {t("ai.source.jiraHint")}
+            </p>
+          ) : null}
         </div>
       </div>
     </section>
