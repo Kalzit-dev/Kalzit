@@ -102,7 +102,6 @@ impl Cluster {
     }
 
     fn with_password(&self, password: Option<&str>) -> Source {
-        // The documents have no time, so the source has no time field either.
         let mut source = Source { settings: json!({ "url": self.url }), secrets: json!({}) };
         if let (Some((user, _)), Some(password)) = (&self.login, password) {
             source.settings["basicAuthUser"] = json!(user);
@@ -111,6 +110,7 @@ impl Cluster {
         source
     }
 
+    /// The documents have no time, so the question names no time field.
     fn asked(&self, index: &str, dsl: Value) -> Asked {
         let query = json!({ "index": self.name(index), "timeField": "", "dsl": dsl });
         Asked { source: self.source(), query, range: RANGE }
