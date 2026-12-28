@@ -35,8 +35,10 @@ Every data source has a **Cache** section in its settings:
   SQL Server, Oracle, SQLite), the data warehouses (BigQuery, Snowflake, Databricks),
   Elasticsearch and OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB, Gremlin sources,
   Couchbase and Jira; off by default for all others, such as Prometheus, MongoDB, files, other
-  HTTP APIs, trace sources and plugins, whose values are often live. Jira data sources added
-  before version 0.9.0 keep their setting, usually off: switch it on here.
+  HTTP APIs, trace sources and plugins, whose values are often live. The update to
+  version 0.9.0 switches it on, for 60 seconds, for Jira data sources that had it off, also where
+  somebody had switched it off on purpose: switch it off here again. Jira data sources managed
+  from files follow their file.
 - **Keep answers for (seconds)**: 60 by default, up to a day. Use a few seconds for data that
   changes often, minutes for expensive reports over data that changes slowly. Turn caching off
   for values that must always be current.

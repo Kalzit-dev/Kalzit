@@ -411,6 +411,131 @@ async fn every_release_upgrades_on_postgres() {
     assert!(changed.is_empty(), "{} answers changed:\n{}", changed.len(), changed.join("\n"));
 }
 
+/// Jira sources as earlier releases left them (`0074_jira_cache_existing.sql`): name, kind,
+/// settings before and after the upgrade, and for how many seconds the source then keeps answers.
+const JIRA_CACHES: &[(&str, &str, &str, &str, Option<i64>)] = &[
+    (
+        "off, as the form stored it",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":60,"url":"https://a.example.test"}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":60,"url":"https://a.example.test"}"#,
+        Some(60),
+    ),
+    ("off without a time", "jira", r#"{"cacheEnabled":false}"#, r#"{"cacheEnabled":true}"#, Some(60)),
+    (
+        "off with the longest time",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":86400,"maxIssues":86400}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":60,"maxIssues":86400}"#,
+        Some(60),
+    ),
+    (
+        "off, with the keys inside a value",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":7,"url":"\"cacheEnabled\":false,\"cacheTtlSecs\":7"}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":60,"url":"\"cacheEnabled\":false,\"cacheTtlSecs\":7"}"#,
+        Some(60),
+    ),
+    ("not set", "jira", r#"{"maxIssues":500}"#, r#"{"maxIssues":500}"#, Some(60)),
+    (
+        "30 seconds",
+        "jira",
+        r#"{"cacheEnabled":true,"cacheTtlSecs":30}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":30}"#,
+        Some(30),
+    ),
+    (
+        "5 minutes",
+        "jira",
+        r#"{"cacheEnabled":true,"cacheTtlSecs":300}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":300}"#,
+        Some(300),
+    ),
+    ("trash", "jira", r#"{"cacheEnabled":false}"#, r#"{"cacheEnabled":true}"#, Some(60)),
+    (
+        "files",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        None,
+    ),
+    (
+        "another kind",
+        "zabbix",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        r#"{"cacheEnabled":false,"cacheTtlSecs":10}"#,
+        None,
+    ),
+];
+
+async fn jira_sources_keep_answers(url: &str) {
+    let mut state = load("0.8.9");
+    let source = state.rows["datasources"][0].clone();
+    let record =
+        state.rows["provisioned_resources"].iter().find(|r| text(&r["kind"]) == "datasource").unwrap().clone();
+    for (name, kind, before, _, _) in JIRA_CACHES {
+        let mut row = source.clone();
+        for (column, value) in [("id", *name), ("name", *name), ("kind", *kind), ("settings", *before)] {
+            row.insert(column.into(), Cell::Text(value.into()));
+        }
+        row.insert("is_default".into(), Cell::Int(0));
+        if *name == "trash" {
+            row.insert("deleted_at".into(), Cell::Int(1_798_000_000_000));
+        }
+        state.rows.get_mut("datasources").unwrap().push(row);
+        if *name == "files" {
+            let mut managed = record.clone();
+            for column in ["uid", "resource_id"] {
+                managed.insert(column.into(), Cell::Text((*name).into()));
+            }
+            state.rows.get_mut("provisioned_resources").unwrap().push(managed);
+        }
+    }
+    state.write(url).await;
+    kalzit::db::connect(url, 2).await.unwrap_or_else(|e| panic!("upgrading: {e:#}")).close().await;
+
+    let mut db = Db::open(url).await;
+    let now = db.rows("datasources").await;
+    db.close().await;
+    for (name, kind, _, after, keeps) in JIRA_CACHES {
+        let before = state.rows["datasources"].iter().find(|r| text(&r["id"]) == *name).unwrap();
+        let row = now.iter().find(|r| text(&r["id"]) == *name).unwrap();
+        assert_eq!(text(&row["settings"]), *after, "{name}");
+        let settings: Value = serde_json::from_str(text(&row["settings"])).unwrap();
+        let ttl = kalzit::datasources::cache::source_ttl_ms(kind, &settings);
+        assert_eq!(ttl, keeps.map(|secs| secs * 1000), "{name}");
+        // Nothing else of the source changes, the time of its last edit included.
+        let mut expected = before.clone();
+        expected.insert("settings".into(), Cell::Text((*after).into()));
+        assert!(*row == expected, "{name}: {row:?}");
+    }
+
+    // Once: a source somebody switches off afterwards stays off at the next start.
+    let mut db = Db::open(url).await;
+    db.execute(r#"UPDATE datasources SET settings = '{"cacheEnabled":false}' WHERE id = 'not set'"#).await;
+    db.close().await;
+    kalzit::db::connect(url, 2).await.unwrap().close().await;
+    let mut db = Db::open(url).await;
+    let row = db.rows("datasources").await.into_iter().find(|r| text(&r["id"]) == "not set").unwrap();
+    assert_eq!(text(&row["settings"]), r#"{"cacheEnabled":false}"#);
+    db.close().await;
+}
+
+#[tokio::test]
+async fn jira_sources_keep_answers_after_the_upgrade_on_sqlite() {
+    let dir = data_dir();
+    jira_sources_keep_answers(&sqlite_url(&dir.path().join("kalzit.db"))).await;
+    common::remove_dir(dir);
+}
+
+#[tokio::test]
+async fn jira_sources_keep_answers_after_the_upgrade_on_postgres() {
+    let Some(base) = common::postgres_url("the Jira cache on PostgreSQL") else { return };
+    let schema = common::postgres_schema(&base).await;
+    jira_sources_keep_answers(&schema.url).await;
+    schema.drop_now().await;
+}
+
 /// A new release adds its state: from 0.8.8 on, every release with notes in `docs/releases` has
 /// one, except the version this code is about to become or just became. So the pull request of a
 /// release fails here until the state of the release before it is stored.

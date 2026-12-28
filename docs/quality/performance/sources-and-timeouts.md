@@ -220,8 +220,10 @@ Checked and not a cause: see "Checked without findings" at the end.
      lets an admin change it. Owner decision: the board for the defaults.
 - **Status:** fixed for 0.9.0, except the default for Zabbix. Step 1: `datasources/flight.rs`;
   equal queries of one person in flight run once, with the cache on or off. Step 2: Jira keeps
-  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`). Zabbix and
-  the other HTTP sources still start without.
+  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`), and the
+  update switches it on for the Jira sources that had it off (`0074_jira_cache_existing.sql`,
+  owner decision 2026-12-28), except those managed from files. Zabbix and the other HTTP sources
+  still start without.
 
 ## PERF-U3 Every variable change reruns every panel
 
