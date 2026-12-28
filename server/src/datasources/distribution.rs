@@ -128,10 +128,11 @@ pub async fn run(
     let budget = registry.response_budget(state).await?;
     let limits = registry.limits(state, &ds, budget).await?;
     let timeout = limits.timeout;
+    // The time limit starts once it has a slot, as for queries.
+    let slots = registry.slots(state, &ctx.user.id).await.map_err(|e| api_error(e, None))?;
     let started = Instant::now();
     let run = async {
-        // Waiting for a free slot counts against the time limit, as for queries.
-        let _slots = registry.slots(state, &ctx.user.id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, &ds).await?;
         let req = SourceQuery {
             ref_id: "distribution".into(),

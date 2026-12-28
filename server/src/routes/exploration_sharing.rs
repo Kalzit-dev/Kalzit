@@ -693,7 +693,7 @@ async fn run_link(state: &AppState, row: &LinkRow, open: &Open, now: i64) -> Api
     let (graph, complete) = match ran {
         Ok(ran) => ran,
         // A busy server says nothing about the link and may be asked again.
-        Err(e) if e.code == "busy" => return Err(e),
+        Err(e) if e.code == "busy" => return Err(sharing::busy_for_visitors()),
         // Nothing loaded: the creator sees when in their list; visitors only that it is not
         // available.
         Err(_) => {
