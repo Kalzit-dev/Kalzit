@@ -731,6 +731,12 @@ async fn server_settings_report_sources_and_save_with_versions(t: TestApp) {
     let stale = t.patch("/admin/settings/audit.retention_days", json!({ "value": 60, "version": 0 }), &t.owner).await;
     assert_eq!((stale.status, stale.code()), (StatusCode::CONFLICT, "version_conflict"));
     assert_eq!((&stale.body["current"]["value"], &stale.body["current"]["version"]), (&json!(30), &json!(1)));
+    // So does a version that was never given out.
+    for version in [i64::MIN, -1, i64::MAX - 1, i64::MAX] {
+        let body = json!({ "value": 60, "version": version });
+        let r = t.patch("/admin/settings/audit.retention_days", body, &t.owner).await;
+        assert_eq!((r.status, r.code()), (StatusCode::CONFLICT, "version_conflict"), "{version}");
+    }
 
     for bad in [json!(0), json!("30"), Value::Null] {
         let r = t.patch("/admin/settings/audit.retention_days", json!({ "value": bad, "version": 1 }), &t.owner).await;
