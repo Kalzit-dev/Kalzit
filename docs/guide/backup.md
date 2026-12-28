@@ -95,9 +95,12 @@ example in your password manager, and keep old keys as long as you keep backups 
   other hardware cannot read the key.
 - On Windows, `secrets.key.dpapi` can only be decrypted on the same computer. Copied to another
   computer, it makes Kalzit refuse to start. When you restore on other hardware, leave that file
-  out: Kalzit then makes a new key, every stored password, token and key has to be entered again,
-  and ACME orders a new certificate. To restore on other hardware without that, run Kalzit with
-  `KALZIT_SECRETS_KEY` from the start and keep that key.
+  out and set `KALZIT_SECRETS_KEY` to a new key (base64 of 32 random bytes): every stored password,
+  token and key has to be entered again, and ACME orders a new certificate. To restore on other
+  hardware without that, run Kalzit with `KALZIT_SECRETS_KEY` from the start and keep that key.
+- Kalzit makes a key of its own only while no secret is stored. When secrets are stored and the key
+  is missing, it does not start and says which secrets need the key. An open invitation does not
+  count: it can still be accepted, only its link cannot be shown again.
 
 ## SQLite
 

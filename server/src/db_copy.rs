@@ -69,9 +69,16 @@ pub const SELF_REFERENCES: &[(&str, &str)] = &[("folders", "parent_id"), ("alert
 const MAX_BINDS: usize = 30_000;
 
 /// The columns that hold encrypted values: the copy decrypts every one of them before it writes
-/// anything. A test finds every `*key_id` column of the schema here.
+/// anything, and a server creates a secrets key only while none of them holds a value
+/// that is not `spare` (`Keyring::load_for_server`). A test finds every `*key_id` column of the schema here, another
+/// one (`secrets`) every place that encrypts.
 pub struct Encrypted {
     pub table: &'static str,
+    /// What the values belong to, for messages to the administrator.
+    pub what: &'static str,
+    /// For values nobody has to enter again: what is lost without their key. They expire with the
+    /// row (`expires_at`) and never keep a server from making a new key.
+    pub spare: Option<&'static str>,
     /// The row's id, from which `owner` makes the associated data's owner.
     id: &'static str,
     /// The field of the associated data: a column, or the same text for every row.
@@ -94,6 +101,8 @@ fn as_is(id: &str) -> String {
 pub const ENCRYPTED: &[Encrypted] = &[
     Encrypted {
         table: "datasource_secrets",
+        what: "data sources",
+        spare: None,
         id: "datasource_id",
         field: Field::Column("field"),
         key_id: "key_id",
@@ -103,6 +112,8 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "ai_provider_secrets",
+        what: "AI providers",
+        spare: None,
         id: "provider_id",
         field: Field::Column("field"),
         key_id: "key_id",
@@ -112,6 +123,8 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "sso_provider_secrets",
+        what: "sign-in providers",
+        spare: None,
         id: "provider_id",
         field: Field::Column("field"),
         key_id: "key_id",
@@ -121,6 +134,8 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "alert_contact_point_secrets",
+        what: "contact points",
+        spare: None,
         id: "contact_point_id",
         field: Field::Column("field"),
         key_id: "key_id",
@@ -130,6 +145,8 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "server_secrets",
+        what: "server settings (mail, proxies, backups, map)",
+        spare: None,
         id: "owner",
         field: Field::Column("field"),
         key_id: "key_id",
@@ -139,6 +156,8 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "user_totp",
+        what: "authenticator apps",
+        spare: None,
         id: "user_id",
         field: Field::Fixed("totp"),
         key_id: "key_id",
@@ -148,6 +167,10 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "invitations",
+        what: "invitations",
+        spare: Some(
+            "open invitations can still be accepted, but their links cannot be shown again: send them again instead",
+        ),
         id: "id",
         field: Field::Fixed(crate::mail::links::TOKEN_FIELD),
         key_id: "token_key_id",
@@ -157,6 +180,8 @@ pub const ENCRYPTED: &[Encrypted] = &[
     },
     Encrypted {
         table: "sso_sign_ins",
+        what: "a sign-in test",
+        spare: Some("a sign-in test that was running has to be started again"),
         id: "id",
         field: Field::Fixed(crate::sso::store::CLIENT_SECRET),
         key_id: "draft_secret_key_id",
