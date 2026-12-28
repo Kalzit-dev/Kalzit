@@ -107,7 +107,7 @@
     "datasources",
     "explore"
   ],
-  "features/analyses/AnalysesTrashPage.tsx": ["analyses"],
+  "features/analyses/AnalysesTrashPage.tsx": ["analyses", "core"],
   "features/analyses/AnalysisVersionsPage.tsx": [
     "analyses",
     "analysis",

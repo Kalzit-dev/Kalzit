@@ -141,6 +141,8 @@ jobs:
       - name: cargo test (fast gate)
         if: ${{ !cancelled() && steps.prepared.outcome == 'success' && inputs.suite == 'gate' }}
         shell: bash
+        env:
+          KIT_BASE: ${{ inputs.kit_base }}
         run: |
           args=(--lib --bins)
           for name in access alerting alerting_delivery alerting_routing analyses api dashboard_features \
@@ -148,6 +150,13 @@ jobs:
             settings_dashboards sharing shell team_spaces two_factor warehouses; do
             args+=(--test "$name")
           done
+          # The upgrade tests when the change touches them or the stored states (changes.sh); also
+          # when that cannot be told.
+          base=${KIT_BASE:-main}
+          if ! { git fetch --no-tags --depth=1 origin "$base" && base=$(git rev-parse FETCH_HEAD) \
+            && areas=$(.github/scripts/changes.sh "$base" HEAD); } || grep -qx upgrades=true <<< "$areas"; then
+            args+=(--test upgrades)
+          fi
           cargo test --locked --no-fail-fast "${args[@]}"
 
   # The example plugins (examples/plugins), built, packaged and signed per system the way a

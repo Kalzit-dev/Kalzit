@@ -19,6 +19,11 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod joining;
+mod slots_perf;
+mod slow_source;
+mod waiting;
+
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
 
@@ -3233,6 +3238,28 @@ async fn http_json_sources_through_the_routes() {
     assert_eq!(r.body["error"]["reason"], "secrets.resend_on_target_change", "{}", r.text);
 }
 
+/// A small compressed answer that unpacks to gigabytes ends at the response size limit, and the
+/// server's memory for answers is whole again.
+#[tokio::test]
+async fn a_gzip_bomb_from_a_source_ends_at_the_size_limit() {
+    let t = T::new().await;
+    let addr = crate::http::gzip_tests::server().await;
+    let settings = json!({ "url": format!("http://{addr}/") });
+    let r = t.post("/datasources", json!({ "name": "Bombe", "kind": "http_json", "settings": settings })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.state.datasources.test_settings.lock().unwrap().insert("datasources.max_response_bytes".into(), json!(2_000_000));
+    let ask = async |path: &str| {
+        t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": { "path": path } }])).await
+    };
+    let r = ask("data").await;
+    assert!(r.body["results"]["A"]["result"]["documents"].is_object(), "{}", r.text);
+    let free = t.state.datasources.inflight_available();
+    let r = ask("bomb").await;
+    assert_eq!(r.body["results"]["A"]["error"]["reason"], "http.too_large", "{}", r.text);
+    assert_eq!(t.state.datasources.inflight_available(), free);
+}
+
 // ---- testing settings before they are saved ----
 
 /// Everything tracing writes while a test runs, for checking that no secret reaches the logs.
@@ -3986,6 +4013,7 @@ async fn the_query_cache_follows_settings_and_changes() {
         k["settings"].as_array().unwrap().iter().find(|f| f["name"] == "cacheEnabled").unwrap()["default"].clone()
     };
     assert_eq!(default_of("postgres"), true);
+    assert_eq!(default_of("jira"), true);
     assert_eq!(default_of("prometheus"), false);
     assert_eq!(default_of("mongodb"), false);
     t.finish().await;

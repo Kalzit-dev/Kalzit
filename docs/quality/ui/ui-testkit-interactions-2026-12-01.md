@@ -58,19 +58,19 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 
 | Id | Severity | Status |
 |---|---|---|
-| UI-1 | major | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-1) |
+| UI-1 | major | fixed for 0.9.0 |
 | UI-2 | major | fixed (`3b4709f43`, #495) |
 | UI-3 | major | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-3) |
 | UI-4 | minor | fixed (`859384342`, #668) |
 | UI-5 | minor | fixed (`3b4709f43`, #495) |
 | UI-6 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-3) |
 | UI-7 | minor | fixed (`c38f4f63e`, #547) |
-| UI-8 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-8) |
+| UI-8 | minor | fixed for 0.9.0 |
 | UI-9 | minor | fixed (`0d43aa3cc`, #517) |
-| UI-10 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-10) |
-| UI-11 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-11) |
+| UI-10 | minor | fixed for 0.9.0 |
+| UI-11 | minor | fixed for 0.9.0 |
 | UI-12 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-12) |
-| UI-13 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, KL-focus) |
+| UI-13 | minor | partly fixed for 0.9.0 |
 | UI-14 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-4) |
 | UI-15 | polish | fixed (`a57bc1dd3`, #716) |
 | UI-16 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-16) |
@@ -100,7 +100,7 @@ blocker.
 - Proposed fix: while a dashboard is in kiosk or TV mode, set `inert` on the shell's sidebar and
   top bar (`ui/src/shell/AppShell.tsx:484` already detects the mode), and give focus to the
   dashboard's first control when the mode starts.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-1)
+- Status: fixed for 0.9.0: the covered parts are hidden (`dashboardTools.css`)
 
 ### UI-2 Report preview dialog wider than a phone (major)
 
@@ -200,7 +200,8 @@ blocker.
 - Proposed fix: name the button from its visible content (`aria-labelledby` on the source and
   query spans plus a hidden "In den Editor laden"), and show a readable preview for queries
   without text ("Alle Dokumente aus …").
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-8)
+- Status: fixed for 0.9.0: the button is named by its visible text with "In den Editor laden:" in
+  front. A document query shows its collection and pipeline, not `{}`.
 
 ### UI-9 Dashboard rows: button names without their visible text (minor)
 
@@ -221,7 +222,7 @@ blocker.
   `text-decoration: none`; only the accent color marks it as a link.
 - Proposed fix: underline it (`text-decoration: underline` with the shared underline offset), as
   in the handbook's text links.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-10)
+- Status: fixed for 0.9.0
 
 ### UI-11 More scroll areas without keyboard access (minor)
 
@@ -235,7 +236,8 @@ blocker.
 - Proposed fix: the shared treatment proposed for UT-3 (`tabIndex={0}`, role and name when the
   area overflows, neutral focus ring); the search popup can instead scroll the active option into
   view, which it partly does.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-11)
+- Status: fixed for 0.9.0 (`useScrollStop.ts`; the handbook's list follows the arrow keys). The
+  provisioning and instances tables had the kit's `TableScroll` already.
 
 ### UI-12 Graph on phones: the details cover the canvas and its toolbar (minor)
 
@@ -262,7 +264,9 @@ blocker.
 - Problem: same cause as UT-12 to UT-14: elements flush with the edge of a scroll container.
 - Proposed fix: the one shared rule proposed in UT-14 (inset ring for focusable elements inside
   scroll containers); then re-run the focus check.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, KL-focus)
+- Status: partly fixed for 0.9.0: the known list of `focus-rings.spec.ts` (1280 and 1500 px) is
+  empty. The rings of the handbook's lists beside the article are whole (`handbook.spec.ts`), and
+  the spec does not open the sign-in provider dialogs or measure the other widths.
 
 ### UI-14 Layout shifts on more pages (minor)
 
@@ -365,8 +369,8 @@ Not repeated above; the run confirms them in the interaction states too.
 | UT-1 Time picker clipped on the left at 1024 and 1440 | `dash-time-picker*`, `ex-time-picker` | fixed in af42fa50 (re-check) |
 | UT-21 Time picker on phones: apply below the fold; calendar days out of the window at 360 to 768 | `dash-time-picker-calendar` | fixed in af42fa50 (re-check) |
 | UT-2 Panel editor query options scroll sideways (62 px) | all `pe-*` states, 360 to 1024 | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, QS-1: check first whether it is fixed) |
-| UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UT-3) |
-| UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UT-4) |
+| UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | fixed for 0.9.0 |
+| UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | fixed for 0.9.0 |
 | UT-5 Minimap toggle and "Wichtigste Knoten" overlap on phones; path controls over "Graph" at 390 and 768 | `g-*` | not fixed; re-check on main after 0d5a75ca |
 | UT-6 Explore layout shift on load | all `ex-*` and `g-*` states, 768 to 1440 | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-5) |
 | UT-8 Account layout shift | `acc-*` | not fixed, moves to 0.9.1 (docs/quality/scope-09.md, SEN-6) |

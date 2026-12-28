@@ -739,8 +739,9 @@ The projection step turns the documents of one query into a frame (docs/PLAN.md,
   without an index reads nothing. `name` (1 to 200 characters) defaults to the path. Neither holds
   control characters, and no two columns have the same name (their own, or the path where they
   have none). `type` is `time`, `number`, `int64`, `string` or `bool`; without it the type is taken
-  from the first value. `json` is not a stored type: an object or array read without a type shows
-  as JSON, but a step naming `json` is refused. A value that does not fit the type is `null`.
+  from the first value, and a column of integers is `int64` when one of them is an `int64`. `json` is
+  not a stored type: an object or array read without a type shows as JSON, but a step naming `json`
+  is refused. A value that does not fit the type is `null`.
   Numbers in text are read as decimal or hexadecimal numbers, dates as Unix milliseconds or
   RFC 3339 text.
 - The UI leaves columns without a path out when it stores the step, and leaves out a step with no
@@ -802,6 +803,11 @@ interface DashboardLayout {
 interface Dashboard extends DashboardSummary {
   model: DashboardModel;          // migrated to the current schemaVersion
   createdBy: string | null;
+  answerWithinSecs?: number;      // the longest a panel's answer may take, see the GET below
+  variablesNamed?: string[];      // ids of the panels whose queries take a variable only where they
+                                  // name it: no other variable can change their answer. Not listed:
+                                  // library panels, saved analyses, sources that get every variable.
+                                  // Absent when there are none or the dashboard has no variables
 }
 interface DashboardVersionSummary {
   version: number;
@@ -876,7 +882,11 @@ permission); data source check (see above).
 Any member; needs `dashboards:read` on the dashboard. Answers the `Dashboard`, also while it is in
 the trash (`deletedAt` set). `404 not_found` for ids of other organizations and dashboards the
 caller cannot see. `publicLinksBlockSave: true` tells someone who may edit it that a save is
-refused for now: it has live public links and they lack `dashboards:public`.
+refused for now: it has live public links and they lack `dashboards:public`. `answerWithinSecs` is
+the longest a panel's answer may take, from the server's time limit for a query
+(`datasources.query_timeout_secs`: twice the limit and 10 s); the UI gives up a panel request that
+sent nothing for that long. An open page keeps the value it read until it reads the dashboard
+again, so after a change of the setting it has to be reloaded. The answers to changes and the lists leave it out.
 
 ### `PUT /orgs/{orgId}/dashboards/{dashboardId}`
 

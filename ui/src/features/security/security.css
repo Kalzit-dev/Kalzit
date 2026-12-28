@@ -356,9 +356,9 @@
     margin: 0;
   }
 
+  /* The kit's scroll box in it scrolls sideways where the table does not fit. */
   .security-policy-frame {
-    position: relative;
-    overflow-x: auto;
+    overflow: hidden;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
   }

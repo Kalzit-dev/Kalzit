@@ -23,7 +23,10 @@ function asRole(role: string) {
   return { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role }] };
 }
 
-function graphPanel(options: Record<string, unknown>): PanelModel {
+function graphPanel(
+  options: Record<string, unknown>,
+  cypher = "MATCH (c)-[b]->(p) RETURN c, b, p",
+): PanelModel {
   return {
     id: "p-graph",
     type: "network",
@@ -33,7 +36,7 @@ function graphPanel(options: Record<string, unknown>): PanelModel {
       {
         refId: "A",
         datasourceId: NEO4J_ID,
-        query: { cypher: "MATCH (c)-[b]->(p) RETURN c, b, p" },
+        query: { cypher },
       },
     ],
     transformations: [],
@@ -161,7 +164,13 @@ describe("graph panels on a dashboard", () => {
       variables: [
         { name: "customers", type: "custom", options: ["42", "43"], multi: true, current: ["42"] },
       ],
-      panels: [graphPanel({ variable: "customers", variableProperty: "customerId" })],
+      panels: [
+        // The panel names the variable, so it queries again with the values set.
+        graphPanel(
+          { variable: "customers", variableProperty: "customerId" },
+          "MATCH (c)-[b]->(p) WHERE c.customerId IN $customers RETURN c, b, p",
+        ),
+      ],
     });
     const { user } = renderApp("/dashboards/d-shop");
     const panel = await screen.findByRole("article", { name: "Purchases" });
@@ -272,12 +281,17 @@ describe("a graph panel shown alone", () => {
     addDashboard(server.areas.dashboards, "d-shop", {
       ...emptyModel("Shop"),
       variables: [{ name: "customerId", type: "custom", options: ["42", "43"] }],
-      panels: [graphPanel({ variable: "customerId", variableProperty: "customerId" })],
+      panels: [
+        graphPanel(
+          { variable: "customerId", variableProperty: "customerId" },
+          "MATCH (c)-[b]->(p) WHERE c.customerId = $customerId RETURN c, b, p",
+        ),
+      ],
     });
     const { user } = renderApp("/dashboards/d-shop?viewPanel=p-graph");
     const panel = await screen.findByRole("article", { name: "Purchases" });
     await user.click(await within(panel).findByRole("button", { name: "Grace" }));
-    // The panel queries again with the value the node set.
+    // The panel names the variable, so it queries again with the value the node set.
     await waitFor(() =>
       expect(
         server.areas.dashboards.panelQueries.some((q) => q.body.variables.customerId === "43"),

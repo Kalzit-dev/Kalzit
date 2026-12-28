@@ -37,11 +37,12 @@ pub const ERROR_CODES: &[&str] = &[
     "ai_unavailable",
     "ai_provider_error",
     "network_profile_unavailable",
+    "jira_unavailable",
     "busy",
     "internal",
 ];
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
@@ -63,7 +64,7 @@ pub struct ApiError {
     pub retry_after_secs: Option<std::num::NonZeroU32>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Reason {
     pub code: String,
     pub params: std::collections::BTreeMap<String, String>,
@@ -309,7 +310,9 @@ impl IntoResponse for ApiError {
         }
         let mut res = (self.status, Json(body)).into_response();
         if self.code == "busy" {
-            // Locks are held for milliseconds; a second is plenty before trying again.
+            // Locks are held for milliseconds; a second is plenty before trying again. A query that
+            // got no slot (`query.queued*`) has waited long already: the UI leaves trying again to
+            // the person, and docs/api/datasources.md tells other clients to wait longer.
             res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("1"));
         }
         if let Some(secs) = self.retry_after_secs {

@@ -10,7 +10,8 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { ANALYSES_KEY, type Analysis, fetchAnalyses, purgeAnalysis, restoreAnalysis } from "./api";
@@ -23,9 +24,12 @@ export function AnalysesTrashPage() {
   useDocumentTitle("analyses.trash.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   let body = null;
   if (org !== undefined && permissions.has("analyses:read")) {
     body = <TrashList orgId={org.id} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (permissions.loaded) {
     body = (
       <EmptyState icon="lock" title={t("analyses.forbidden.title")}>

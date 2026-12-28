@@ -869,6 +869,12 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
   type Scoped = { element: Element; scope: Element; fromName: string; scopeName: string };
   let scoped: Scoped | null = null;
   let checking = false;
+  // A check that focuses the page's elements one by one (the ring guards, the audit) blurs the last
+  // one itself and says so right before: the app did not lose it. That one blur only.
+  let letGo: Element | null = null;
+  document.addEventListener("kalzit-test-lets-go", () => {
+    letGo = document.activeElement;
+  });
   const leftScope = ({ scope, fromName, scopeName }: Scoped) => {
     const at = performance.now();
     // A click on something that takes no focus, outside the scope, puts focus on <body> on
@@ -904,7 +910,13 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
     "focusout",
     (event) => {
       const from = event.target;
+      const byTest = from === letGo;
+      letGo = null;
       if (!(from instanceof Element) || event.relatedTarget !== null) {
+        return;
+      }
+      if (byTest) {
+        scoped = null;
         return;
       }
       const scope = from.closest(SCOPES);

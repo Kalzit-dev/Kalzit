@@ -51,6 +51,19 @@ impl QueryResult {
         }
     }
 
+    /// Whether it was cut at the response size limit (`frame.size_limit`, `documents.size_limit`,
+    /// `graph.size_limit`, `trace.size_limit`), which depends on what else its request held.
+    pub fn cut_at_size_limit(&self) -> bool {
+        let (truncated, notices) = match self {
+            QueryResult::Frame { frame } => (None, frame.meta.as_ref().map_or(&[][..], |m| &m.notices[..])),
+            QueryResult::Documents { documents } => (documents.truncated.as_ref(), &documents.notices[..]),
+            QueryResult::Graph { graph } => (graph.truncated.as_ref(), graph.notices.as_deref().unwrap_or_default()),
+            QueryResult::Trace { trace } => (trace.truncated.as_ref(), &trace.notices[..]),
+        };
+        let reason = truncated.and_then(|t| t.reason.as_deref());
+        reason.into_iter().chain(notices.iter().map(|n| n.code.as_str())).any(|code| code.ends_with(".size_limit"))
+    }
+
     /// Removes what shows how a result was made rather than what it is, for people without an
     /// account (`sharing`): the executed statement, a document set's paging cursor and the
     /// notices, whose texts may come from the source. Truncation flags stay.

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { DragEvent, KeyboardEvent } from "react";
+import { type DragEvent, type KeyboardEvent, useId } from "react";
 import { Card, CardBody } from "../../components/Card";
 import type { useRowContextMenu } from "../../components/ContextMenu";
 import { Field, FieldError, Input } from "../../components/Field";
@@ -161,6 +161,17 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
   const contacts = effectiveContactPoints(node);
   const line = timingSentence(t, node, points);
   const path = pathLine(node);
+  const id = useId();
+  // The row is named by the name it shows; its tags, lines and cells follow as its description.
+  const ends = props.way === "end";
+  const details = [
+    ends ? `${id}-end` : null,
+    policy.continue ? `${id}-continue` : null,
+    path === null ? null : `${id}-path`,
+    line === "" ? null : `${id}-line`,
+    `${id}-matches`,
+    `${id}-notifies`,
+  ].filter((part) => part !== null);
   return (
     <div
       ref={props.rowRef}
@@ -169,7 +180,8 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
       aria-setsize={siblings}
       aria-posinset={position}
       aria-expanded={node.children.length === 0 ? undefined : props.open}
-      aria-label={policy.name}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={details.join(" ")}
       tabIndex={props.tabbable ? 0 : -1}
       className="policy-tree__row"
       data-depth={Math.min(node.depth, SHOWN_DEPTH + 1)}
@@ -208,17 +220,37 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
         )}
         <span className="policy-tree__body">
           <span className="policy-tree__title">
-            <Link to="/alerting/policies/$policyId" params={{ policyId: policy.id }} tabIndex={-1}>
+            <Link
+              id={`${id}-name`}
+              to="/alerting/policies/$policyId"
+              params={{ policyId: policy.id }}
+              tabIndex={-1}
+            >
               {policy.name}
             </Link>
-            {props.way === "end" ? <Tag>{t("alerting.policyTree.end")}</Tag> : null}
-            {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
+            {ends ? <Tag id={`${id}-end`}>{t("alerting.policyTree.end")}</Tag> : null}
+            {policy.continue ? (
+              <Tag id={`${id}-continue`}>{t("alerting.policies.continue")}</Tag>
+            ) : null}
           </span>
-          {path === null ? null : <span className="policy-tree__path">{path}</span>}
-          {line === "" ? null : <span className="policy-tree__sub">{line}</span>}
+          {path === null ? null : (
+            <span id={`${id}-path`} className="policy-tree__path">
+              {path}
+            </span>
+          )}
+          {line === "" ? null : (
+            <span id={`${id}-line`} className="policy-tree__sub">
+              {line}
+            </span>
+          )}
         </span>
       </span>
-      <span className="policy-tree__cell" data-label={t("alerting.policyTree.matches")}>
+      <span
+        id={`${id}-matches`}
+        className="policy-tree__cell"
+        data-label={t("alerting.policyTree.matches")}
+      >
+        <span className="visually-hidden">{`${t("alerting.policyTree.matches")}: `}</span>
         {isRoot ? (
           <span className="policy-tree__sub">{t("alerting.policyTree.rootMatches")}</span>
         ) : (
@@ -231,7 +263,12 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
           </span>
         )}
       </span>
-      <span className="policy-tree__cell" data-label={t("alerting.policyTree.notifies")}>
+      <span
+        id={`${id}-notifies`}
+        className="policy-tree__cell"
+        data-label={t("alerting.policyTree.notifies")}
+      >
+        <span className="visually-hidden">{`${t("alerting.policyTree.notifies")}: `}</span>
         {contacts.value.length === 0 ? (
           <span className="policy-tree__nobody">{t("alerting.policyTree.nobody")}</span>
         ) : (

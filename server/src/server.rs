@@ -341,6 +341,12 @@ pub async fn start(config: Config, setup_code: Option<String>) -> Result<Running
         Ok(_) => {}
         Err(e) => tracing::warn!("the Grafana units of imported dashboards were not corrected: {e}"),
     }
+    // Jira data sources of earlier versions, whose form stored the cache as off.
+    match crate::datasources::stored_cache::run(&state.db, state.clock.now_ms()).await {
+        Ok(0) => {}
+        Ok(sources) => tracing::info!(sources, "switched the cache on for the Jira data sources that had it off"),
+        Err(e) => tracing::warn!("the cache of the Jira data sources stays off until the next start: {e}"),
+    }
     db::spawn_session_cleanup(state.clone());
     crate::routes::audit::spawn_retention(state.clone());
     crate::routes::explore_history::spawn_retention(state.clone());

@@ -133,8 +133,8 @@ translates those, and the English `message` is only the fallback. See [Reasons](
   `cacheTtlSecs` (1 to 86,400, default 60): the [query cache](#query-cache) of this source. The
   default of `cacheEnabled` depends on the kind and is in the kind list: on for `postgres`,
   `mysql`, `sqlite`, `mssql`, `oracle`, `bigquery`, `snowflake`, `databricks` (each run costs money
-  there), `elasticsearch`, `neo4j`, `memgraph`, `tigergraph`, `arangodb`, `gremlin` and `couchbase`;
-  off for
+  there), `elasticsearch`, `neo4j`, `memgraph`, `tigergraph`, `arangodb`, `gremlin`, `couchbase`
+  and `jira`; off for
   `prometheus`, `mongodb`, `file`, `http_json`, `zabbix` and plugin kinds, whose values are often live.
 
 Fields per kind (common fields omitted):
@@ -496,6 +496,14 @@ on every connect.
   redirect to another origin drops the `Authorization` header and every other credential header
   (the HTTP JSON API key). A 307 or 308 redirect repeats a search with its body; any other
   redirect continues as a GET without body.
+- Data sources over HTTP, except those on the server's own computer (`localhost`, `127.0.0.1`), are
+  asked for gzip (`Accept-Encoding: gzip`) and unpacked while they are
+  read. The response size limit and the server's memory for answers count unpacked bytes, so a
+  small answer that unpacks to a huge one ends at the limit (`http.too_large`); one that takes far
+  more bytes than it unpacks to ends as well (`http.failed`). An answer marked
+  `Content-Encoding: gzip` that is not gzip (it does not begin with the bytes 1f 8b) is read as it
+  is; gzip that ends too early or is followed by something else is an error. Webhooks, updates, the
+  plugin catalog, sign-in, backups and AI providers are not asked for it.
 - The samples directory `<data folder>/samples` is the one place in Kalzit's data folder
   a SQLite source may open, also when `datasources.sqlite_dirs` is empty. It is decided by the
   canonical path: a symlink or junction in it that leads to Kalzit's own database or elsewhere in
@@ -565,7 +573,8 @@ Body: none or `{}`. Always `200`, also when the source fails:
   the database's collections; a login that may do more than read answers `ok: false` with
   `mongodb.login_not_read_only` or `mongodb.access_control_off`.
 - `code` (only when `ok` is false) is `datasource_error`, `datasource_target_blocked` or
-  `query_timeout`, with the failure's reason.
+  `query_timeout`, with the failure's reason; or `busy` (`query.queued`, `query.queued_server`)
+  when no query slot was free within 30 seconds: the test did not run and is not kept.
 - Messages and params never contain secrets.
 
 ## Testing before saving: `POST /orgs/{orgId}/datasources/test`
@@ -695,7 +704,8 @@ the queries whose info is readable, by query name, in their order, each `{ "name
 the type as GSQL writes it (`INT`, `STRING`, `SET<INT>`, `VERTEX<Person>`, `VERTEX`):
 `"queryParams": { "nachbarn": [{ "name": "p", "type": "VERTEX<Person>" }, { "name": "tiefe", "type": "INT" }] }`.
 
-Errors: `502 datasource_error`, `422 datasource_target_blocked`, `504 query_timeout`.
+Errors: `502 datasource_error`, `422 datasource_target_blocked`, `504 query_timeout`, `503 busy`
+(no query slot was free in time, `query.queued`).
 
 ## Graph schema: `GET /orgs/{orgId}/datasources/{datasourceId}/graph-schema`
 
@@ -1313,7 +1323,8 @@ is only a variable with a list value becomes one argument per value (`MGET $keys
 name never comes from a variable (`redis.variable_in_command`); inside single quotes `$` is text.
 
 The result follows from the command: a `value` column for one value or a list
-(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one); `key`/`field`/`member` and
+(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one, `int64` when all are integers
+and one is beyond 2^53); `key`/`field`/`member` and
 `value` for `MGET`, `HMGET`, `SMISMEMBER`, `ZMSCORE` and `GEOPOS`; `field` and `value` for
 `HGETALL` and the info commands; `member` and `score` with `WITHSCORES`; `key` (or
 `field`/`member` and their values) for the `SCAN` family, with a `redis.scan_more` notice naming
@@ -1322,7 +1333,8 @@ the next cursor; `section`, `key` and `value` for `INFO`; `time` and the key's v
 `TS.MRANGE`; `key`, `time` and `value` for `TS.MGET`. Documents: stream entries (`_id`, `_time`
 from the id, then the fields), `JSON.GET` (a JSONPath answer `$...` gives one document per match;
 `JSON.MGET` adds `_key`), `FT.SEARCH` hits (`_id`, `_score` with `WITHSCORES`, the fields, a JSON
-index's `$` merged in; a `redis.search_total` notice) and `FT.AGGREGATE` rows. Binary values that
+index's `$` merged in; a `redis.search_total` notice; integers beyond 2^53 in JSON are typed
+`int64` values) and `FT.AGGREGATE` rows. Binary values that
 are not UTF-8 are empty with a `frame.binary_hidden` notice. The answer is read whole within the
 response size limit (`redis.reply_too_large` beyond it).
 
@@ -1569,7 +1581,7 @@ are read in name order.
 | `date_histogram`, `auto_date_histogram` | the aggregation's name: the bucket key, `time` (Unix ms) |
 | `composite` | `name.source` per source of the key |
 | keyed buckets (`filters`, `keyed: true`) | the name: the bucket's name, `string` |
-| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number, otherwise `string` |
+| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number (`int64` when all are integers and one is beyond 2^53), otherwise `string` |
 | single-bucket aggregations (`filter`, `nested`, `reverse_nested`, `global`, `missing`, `sampler`, `children`, `parent`) | none; they only narrow the documents |
 | the deepest bucket | `doc_count` (`number`) |
 | metrics with `value` (`avg`, `sum`, `min`, `max`, `cardinality`, `value_count`, pipelines) | the name (`number`) |
@@ -2396,6 +2408,10 @@ Values JSON has no type for keep their BSON type as `{"$type", "value"}`:
 | MinKey, MaxKey, undefined | `{"$type": "minKey", "value": ""}`, `maxKey`, `undefined` |
 | DBPointer | `{"$type": "dbPointer", "value": null}` |
 
+Elasticsearch and OpenSearch hits, JSON and NDJSON files and HTTP JSON answers keep their JSON
+values, with one exception: an integer beyond 2^53 (up to 64 bits) is `{"$type": "int64", "value"}`,
+so no digit is lost.
+
 A stored document with its own `$type` key is wrapped as `{"$type": "document", "value": {...}}`,
 so it cannot be mistaken for a typed value.
 
@@ -2437,7 +2453,7 @@ a path with several types in one document counts for each, so shares may add up 
 MongoDB names types by their alias, as `$type` queries do (`double`, `string`, `object`, `array`,
 `binData`, `objectId`, `bool`, `date`, `null`, `regex`, `javascript`, `int`, `long`, `decimal`,
 `timestamp`, ...); the JSON sources by the JSON type (`string`, `number`, `bool`, `null`,
-`object`, `array`). The schema counts against the response size limit like the documents: the
+`object`, `array`; an `int64` is a `number`). The schema counts against the response size limit like the documents: the
 paths that no longer fit are left out, with the notice `documents.schema_cut`.
 
 `distributable: true` (omitted when false) says the source computes field distributions over the
@@ -2966,6 +2982,16 @@ schema never use it. AI calls that run queries use it with their AI data rules i
   administrator changing a user, disabling or removing a plugin ends all answers), and when the
   TTL ends. A folder's new name changes nothing. An answer read while such a change happened is
   not kept. Least recently used answers go first when memory runs short.
+- **Equal queries at the same time run once.** A query that equals one of the same person still
+  running waits for that run's answer instead of asking the source again (two panels with the same
+  query, two tabs), also when the source or the server keeps no answers. "Equal" is everything the
+  key holds; without the cache the time range is compared as asked. `refresh` always starts its own
+  run. Someone who leaves does not stop the run for the others. Those who waited get its error
+  too, unless it may come from what else its request held in memory: then one of them runs the
+  query again in the same slot, and when their time is up they get the error of the last run.
+  Usage counts every such query, like a hit, with the time its caller waited; the
+  metric `kalzit_query_duration_seconds` counts the run once. For plugin kinds `refId` is part of
+  what must be equal, here and in the key.
 - **Hits cost like answers.** A hit waits for a query slot like any query and counts against the
   request's response memory (`datasources.max_response_bytes`) and the server's
   (`datasources.max_inflight_bytes`) with what it held when it was read from its source, at
@@ -3264,6 +3290,11 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 
 ### Queries (`query_rejected` unless noted)
 
+After `busy` with `query.queued`, `query.queued_shared` or `query.queued_server` a client should
+wait several seconds before it asks again, and longer each time, also where the answer's
+`Retry-After` says 1: the query has waited `seconds` already, and asking again at once only puts it
+at the end of the queue.
+
 | Reason | Params | When |
 |---|---|---|
 | `query.invalid_form` | `detail` | the query object does not fit the kind (`{"sql"}`, `{"expr", ...}`, `{"lucene"}` or `{"dsl"}`, `{}` for files, `{"path", "params", "documentsPath"}`) |
@@ -3274,7 +3305,10 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `query.interval_out_of_range` | | `422 validation`: `intervalMs` outside 1 ms to one year |
 | `query.time_out_of_range` | `time` | a bound time the database cannot hold |
 | `query.write_refused` | `detail` | the database refused a write (read-only transaction) |
-| `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit |
+| `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit; the time it waited for a slot does not count |
+| `query.queued` | `seconds`, `running` | `busy`: the query waited `seconds` (the server's `datasources.query_timeout_secs`) for one of the caller's query slots and was not started: `running` (8) queries of the caller were running or waiting for a slot of the server |
+| `query.queued_server` | `seconds` | `busy`: the same for the server's slots (`datasources.max_parallel_queries`) |
+| `query.queued_shared` | `seconds` | `busy`: the same for the slots shared by what runs for the organization rather than for one person (its live panels, its alert rules) |
 | `query.cursor_invalid` | | the `cursor` was not made by this server for this caller and query (see "Load more") |
 | `query.statement_timeout` | | `datasource_error`: PostgreSQL cancelled it at its statement timeout |
 | `query.stopped` | | `datasource_error`: SQLite stopped the statement |
