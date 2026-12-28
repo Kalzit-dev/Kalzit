@@ -417,7 +417,7 @@ impl Test<'_> {
 /// Settings that decide where secrets go but hold no address. Every other text field marked as a
 /// target is one, so a new address field is tested without a change here.
 const NO_ADDRESS: &[&str] =
-    &["apiKeyHeader", "authSource", "basicAuthUser", "database", "replicaSet", "tlsPinSha256", "user"];
+    &["apiKeyHeader", "authSource", "basicAuthUser", "database", "replicaSet", "tenantId", "tlsPinSha256", "user"];
 
 fn address_fields(kind: &Kind) -> Vec<&'static str> {
     kind.all_settings()
