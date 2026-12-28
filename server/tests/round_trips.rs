@@ -266,23 +266,47 @@ async fn a_copy_that_breaks_off_can_run_again() {
     println!("interrupted: {error:#}");
     assert_eq!(tables_in(&target.url).await, 0, "the interrupted copy left tables behind");
 
-    // Kalzit's searches keep the text of a query; PostgreSQL takes no NUL character in a text.
+    // PostgreSQL takes no NUL character in a text. In what names a row it stops the copy: left out,
+    // two rows could become one.
     let mut db = Db::open(&sqlite_url(&file)).await;
-    db.execute("UPDATE explore_history SET search_text = 'a' || char(0) || 'b'").await;
+    db.execute("UPDATE explore_history SET id = id || char(0)").await;
     let error = copy_file(&file, &target.url, || Ok(keyring(&KEY))).await.unwrap_err();
-    assert!(format!("{error:#}").contains("explore_history"), "the error names the table: {error:#}");
+    let error = format!("{error:#}");
+    assert!(error.contains("explore_history") && error.contains("column id"), "{error}");
     assert_eq!(tables_in(&target.url).await, 0, "the failed copy left tables behind");
-    for old in &before["explore_history"] {
-        let (Cell::Text(id), Cell::Text(search)) = (&old["id"], &old["search_text"]) else { panic!("{old:?}") };
-        let search = search.replace('\'', "''");
-        db.execute(&format!("UPDATE explore_history SET search_text = '{search}' WHERE id = '{id}'")).await;
-    }
+    db.execute("UPDATE explore_history SET id = replace(id, char(0), '')").await;
     db.close().await;
 
     assert_same(&before, &read(&sqlite_url(&file)).await, &keys);
     copy_file(&file, &target.url, || Ok(keyring(&KEY))).await.unwrap();
     assert_same(&before, &read(&target.url).await, &keys);
     admin.close().await.unwrap();
+    target.drop_now().await;
+    common::remove_dir(dir);
+}
+
+/// Searches of the Explore history written before 0.9.0 may hold NUL characters.
+#[tokio::test]
+async fn a_copy_leaves_nul_characters_out_of_texts_and_says_so() {
+    let Some(base) = common::postgres_url("the copy of NUL characters") else { return };
+    let dir = common::private_tempdir();
+    let file = dir.path().join("kalzit.db");
+    load(stored().last().unwrap()).write(&sqlite_url(&file)).await;
+    kalzit::db::connect(&sqlite_url(&file), 1).await.unwrap().close().await;
+    let before = read(&sqlite_url(&file)).await;
+    let keys = keys_of(&file).await;
+    let texts = before["explore_history"].len();
+    assert!(texts > 0);
+    let mut db = Db::open(&sqlite_url(&file)).await;
+    db.execute("UPDATE explore_history SET search_text = char(0) || search_text || char(0, 0)").await;
+    db.close().await;
+
+    let target = common::postgres_schema(&base).await;
+    let summary = copy_file(&file, &target.url, || Ok(keyring(&KEY))).await.unwrap();
+    assert_eq!(summary.without_nul, [("explore_history", "search_text".to_string(), texts as u64)]);
+    let line = format!("explore_history: NUL characters left out of {texts} texts in search_text");
+    assert!(summary.to_string().contains(&line), "{summary}");
+    assert_same(&before, &read(&target.url).await, &keys);
     target.drop_now().await;
     common::remove_dir(dir);
 }
