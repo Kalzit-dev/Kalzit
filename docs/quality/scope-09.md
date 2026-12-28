@@ -261,7 +261,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-4 | same | A named state that fails to open at one width is swallowed; menus dropped silently | medium | S | no | 0.9.0 |
 | TF-5 | same | No guard opens pages as viewer, editor or organisation admin | medium | M | no | 0.9.0 |
 | TF-6 | same | No page is checked while loading, empty, refused or failing | medium | M | no | 0.9.0 |
-| TF-7 | same | No generic test for a member whose role is too weak | medium | M | no | 0.9.0 |
+| TF-7 | same | No generic test for a member whose role is too weak | medium | M | no | 0.9.0 (#864) |
 | TF-9 | same | No test reads the text on the page (plurals, keys, formats) | medium | M | no | 0.9.0 |
 | TF-10 | same | No checks that a page does not contradict itself | medium | M | no | 0.9.0 |
 | TF-11 | same | New baseline pictures need nobody's look | medium | S | no | 0.9.0 |
@@ -292,7 +292,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TR-13 | same | Failed runs often lose the test's name | low | S | no | 0.9.0 |
 | TR-15 | same | GitHub outages and lost runners fail runs | low | S | no | 0.9.0 |
 | TR-16 | same | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
-| TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 |
+| TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 (#864) |
 | TF-13 | same | Firefox and WebKit run only the editor test | low | M | no | 0.9.0 |
 | TF-15 | same | No table of security rules and their tests | low | S | no | 0.9.0 |
 | VCI-1 | ci/vitest-cold-imports, flaky.log | First import of the graph code takes seconds in a fresh worker | low | M | yes | 0.9.0 |
