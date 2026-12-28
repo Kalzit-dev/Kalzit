@@ -60,6 +60,7 @@ pub mod snowflake;
 pub mod socket;
 pub mod sql;
 pub mod sqlite;
+pub mod stored_cache;
 pub mod targets;
 pub mod tempo;
 pub mod tigergraph;
