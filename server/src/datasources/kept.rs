@@ -112,13 +112,13 @@ impl<T: Clone> Known<T> {
         Ok(value)
     }
 
-    /// As if the time it is fresh for were over, and with `gone` also the time it serves.
+    /// As if `by` had passed since the value was read.
     #[cfg(test)]
-    pub fn age(&self, gone: bool) {
+    pub fn age(&self, by: Duration) {
         if let Some((_, fresh, serves)) = self.value.lock_or_recover().as_mut() {
-            *fresh = Instant::now();
-            if gone {
-                *serves = *fresh;
+            for until in [fresh, serves] {
+                // A computer that runs for less than `by` has no such instant; now is over as well.
+                *until = until.checked_sub(by).unwrap_or_else(Instant::now);
             }
         }
     }

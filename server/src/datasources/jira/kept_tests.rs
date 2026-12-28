@@ -81,7 +81,7 @@ async fn an_old_list_of_fields_serves_while_a_new_one_is_read() {
     assert!(Arc::ptr_eq(&first, &s.fields(&run).await.unwrap()));
 
     // Jira takes its time: nobody waits for it, and it is asked once.
-    s.told.fields.age(false);
+    s.told.fields.age(SCHEMA_TTL);
     let hold = site.hold.write().await;
     for _ in 0..3 {
         let served = timeout(Duration::from_secs(5), s.fields(&run)).await.expect("no wait").unwrap();
@@ -94,7 +94,7 @@ async fn an_old_list_of_fields_serves_while_a_new_one_is_read() {
     assert_eq!(site.fields.load(SeqCst), 2);
 
     // A login Jira no longer takes: the old list goes, and the next query shows why.
-    s.told.fields.age(false);
+    s.told.fields.age(SCHEMA_TTL);
     site.refuses.store(true, SeqCst);
     assert!(s.fields(&run).await.is_ok());
     refreshed(&s).await;
@@ -103,7 +103,7 @@ async fn an_old_list_of_fields_serves_while_a_new_one_is_read() {
     assert!(s.fields(&run).await.is_ok());
 
     // Too old to serve: the query waits.
-    s.told.fields.age(true);
+    s.told.fields.age(SCHEMA_TTL * 2);
     let hold = site.hold.write().await;
     assert!(timeout(Duration::from_millis(300), s.fields(&run)).await.is_err());
     drop(hold);
@@ -119,7 +119,7 @@ async fn an_old_time_zone_never_serves() {
     let (a, b) = tokio::join!(s.tz(&run), s.tz(&run));
     assert_eq!((a.unwrap(), b.unwrap()), (Tz::Europe__Berlin, Tz::Europe__Berlin));
     assert_eq!(site.myself.load(SeqCst), 1, "both took one answer");
-    s.told.tz.age(false);
+    s.told.tz.age(SCHEMA_TTL);
     s.tz(&run).await.unwrap();
     assert_eq!(site.myself.load(SeqCst), 2);
 }
