@@ -265,7 +265,9 @@ Kalzit hat kein MySQL/MariaDB-Backend.
    das Passwort nie.
 5. Die Kopie legt das Schema an und schreibt jede Tabelle mit ihren IDs, Zahlen, Bytes und Zeiten
    in einer Transaktion, vergleicht dann die Anzahl der Zeilen in jeder Tabelle und gibt sie aus.
-   Jeder Unterschied endet mit einem Exit-Code ungleich null, und das Ziel bleibt leer.
+   Jeder Unterschied endet mit einem Exit-Code ungleich null, und das Ziel bleibt leer. PostgreSQL
+   kann in Texten keine NUL-Zeichen speichern: Die Kopie lässt sie weg und nennt die Tabelle, die
+   Spalte und wie viele Texte sie geändert hat.
 6. Setze `database.url` (oder `KALZIT_DATABASE_URL`) auf die PostgreSQL-URL und starte den Server.
    Behalte die SQLite-Datei, bis du sicher bist; Änderungen nach der Kopie gibt es nur in
    PostgreSQL.

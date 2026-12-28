@@ -608,6 +608,9 @@ async fn search_ignores_case_beyond_ascii(t: TestApp) {
         let found = t.history(&format!("?q={needle}"), &t.owner).await;
         assert_eq!(found.texts(), ["SELECT 'ÄRGER' AS wut"], "{needle}");
     }
+    // PostgreSQL takes no NUL character in a text, the pattern of a search included.
+    let found = t.history("?q=%C3%A4r%00ger", &t.owner).await;
+    assert_eq!((found.status, found.texts()), (StatusCode::OK, vec!["SELECT 'ÄRGER' AS wut".to_string()]));
     // The text is searched, not the JSON around it: no key names, no quotes.
     assert!(t.history("?q=sql", &t.owner).await.ids().is_empty());
     assert!(t.history("?q=%22", &t.owner).await.ids().is_empty());

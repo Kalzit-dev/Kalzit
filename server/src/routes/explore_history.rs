@@ -147,6 +147,7 @@ async fn try_record(
 
 /// Every string in the query, in lower case, one per line: what a search looks in. Lower-cased
 /// here, not by the database, which folds only ASCII (SQLite) or follows its locale (PostgreSQL).
+/// The query itself is stored as JSON, which writes a NUL character as an escape.
 pub(crate) fn search_text(query: &Value) -> String {
     fn collect(value: &Value, out: &mut Vec<String>) {
         match value {
@@ -158,7 +159,7 @@ pub(crate) fn search_text(query: &Value) -> String {
     }
     let mut parts = Vec::new();
     collect(query, &mut parts);
-    parts.join("\n").to_lowercase()
+    crate::text::without_nul(&parts.join("\n")).to_lowercase()
 }
 
 fn shape_name(result: &QueryResult) -> &'static str {
@@ -267,7 +268,7 @@ async fn list(
         }
     }
     if let Some(t) = text {
-        query = query.bind(contains_pattern(&t.to_lowercase()));
+        query = query.bind(contains_pattern(&crate::text::without_nul(t).to_lowercase()));
     }
     if let Some((time, id)) = &after {
         query = query.bind(*time).bind(id);
@@ -390,4 +391,19 @@ pub fn spawn_retention_on(state: AppState, schedule: crate::db::Schedule) {
             }
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn the_searched_text_holds_no_nul_character() {
+        let query = json!({ "find": { "name": "K\0\u{e4}lte" }, "tags": ["\0", "B"], "limit": 5 });
+        let text = super::search_text(&query);
+        assert!(!text.contains('\0'), "{text:?}");
+        assert!(text.contains("k\u{e4}lte") && text.contains('b'), "{text:?}");
+        // The query itself is stored as JSON, where a NUL character is an escape.
+        assert!(!query.to_string().contains('\0'));
+    }
 }
