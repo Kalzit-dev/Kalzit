@@ -223,8 +223,9 @@ async fn joining_gets_by_with_one_connection() {
     let invited = t.ask(Method::POST, "~/invitations", invited).await;
     let id = invited["items"][0]["invitation"]["id"].as_str().unwrap_or("missing").to_string();
     let link = t.ask(Method::GET, &format!("~/invitations/{id}/link"), Value::Null).await;
-    let token = link.to_string().split("token=").nth(1).map(|rest| rest[..43].to_string());
-    let token = token.unwrap_or_else(|| panic!("no token in {link}"));
+    let text = link.to_string();
+    let token = text.split('#').nth(1).and_then(|rest| rest.get(..43));
+    let token = token.unwrap_or_else(|| panic!("no token in the link: {link}"));
     let owner = std::mem::take(&mut t.cookie);
     let accept = json!({ "token": token, "name": "Nora", "password": password });
     t.ask(Method::POST, "/auth/invitation/accept", accept).await;
