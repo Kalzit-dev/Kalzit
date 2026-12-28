@@ -255,6 +255,17 @@ test("a viewer without variables, TV mode and a panel alone keep their ways", as
   await expectOneRow(page);
   await page.getByRole("button", { name: t("dashboardTools.view.exit"), exact: true }).click();
 
+  // With variables too the time range in TV mode is whole; refresh is in the menu.
+  await page.goto(`/dashboards/${world.dashboardId}?kiosk=tv`);
+  await expect(page.getByRole("button", { name: filterName(1, "en"), exact: true })).toBeVisible();
+  await expectOneRow(page);
+  const range = page.locator(".time-picker__label");
+  expect(await range.evaluate((text) => text.scrollWidth - text.clientWidth)).toBe(0);
+  await more.click();
+  const again = page.waitForRequest((request) => request.url().includes("/panels/"));
+  await menu.getByRole("menuitem", { name: t("dashboards.refresh"), exact: true }).click();
+  await again;
+
   // A panel shown alone keeps the dashboard's variables, behind the same button.
   await page.goto(`/dashboards/${world.dashboardId}?viewPanel=p1`);
   await page.getByRole("button", { name: filterName(1, "en"), exact: true }).click();
