@@ -2671,8 +2671,15 @@ async fn run_and_keep(
 /// Whether a source's failure means that Kalzit did not reach it or was not let in: no answer was
 /// read, so the memory of a request has no part in it.
 fn not_reached(reason: &str) -> bool {
-    reason.starts_with("source.connect_")
-        || matches!(reason, "source.auth_failed" | "source.pool_timeout" | "target.unresolvable")
+    matches!(
+        reason,
+        "source.connect_refused"
+            | "source.connect_timeout"
+            | "source.connect_failed"
+            | "source.auth_failed"
+            | "source.pool_timeout"
+            | "target.unresolvable"
+    )
 }
 
 /// The query slots of one run: those it was given, or room for those it takes.
