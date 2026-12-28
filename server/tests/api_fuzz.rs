@@ -149,8 +149,11 @@ const EDGES: &[i128] = &[
     i64::MIN as i128,
 ];
 
+/// The largest numbers a request can hold, picked more often: sums and products run over there.
+const LARGEST: &[i128] = &[i64::MAX as i128, i64::MAX as i128 - 1, u64::MAX as i128, u64::MAX as i128 - 1];
+
 fn edge(dice: &mut Dice) -> Value {
-    let n = *dice.pick(EDGES);
+    let n = *dice.pick(if dice.once_in(2) { LARGEST } else { EDGES });
     u64::try_from(n).map_or_else(|_| json!(n as i64), |n| json!(n))
 }
 
@@ -233,6 +236,16 @@ fn change(body: &mut Value, dice: &mut Dice) {
         Value::Number(n) if action == 0 => *place = json!(n.as_f64().unwrap_or(0.0) + 0.5),
         Value::Number(_) if action <= 4 => *place = edge(dice),
         _ => *place = odd_value(dice),
+    }
+}
+
+/// Puts a number from the ends of the types in the place of every number in `body`.
+fn stretch(body: &mut Value, dice: &mut Dice) {
+    for at in 0..size(body) {
+        let place = nth(body, at);
+        if place.is_number() {
+            *place = edge(dice);
+        }
     }
 }
 
@@ -349,6 +362,10 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
                 body = Some(text[..end].to_vec());
             }
             (5, _) => kind = *dice.pick(&["text/plain", "multipart/form-data", "application/zip", "application/xml"]),
+            (6, Some(mut whole)) => {
+                stretch(&mut whole, &mut dice);
+                body = Some(whole.to_string().into_bytes());
+            }
             (_, Some(mut whole)) => {
                 for _ in 0..1 + dice.below(3) {
                     change(&mut whole, &mut dice);
