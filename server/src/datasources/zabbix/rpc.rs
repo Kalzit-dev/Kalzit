@@ -26,7 +26,7 @@ use crate::http::{HttpClient, HttpOptions};
 
 /// The methods Kalzit may call: all of them read. Everything else is refused
 /// (`zabbix.method_refused`).
-pub const READ_METHODS: &[&str] = &["apiinfo.version", "item.get", "history.get"];
+pub const READ_METHODS: &[&str] = &["apiinfo.version", "item.get", "history.get", "trend.get"];
 /// Methods Zabbix answers only without a token.
 const UNAUTHENTICATED: &[&str] = &["apiinfo.version"];
 /// The client's own limit; the query timeout around each call is usually shorter.

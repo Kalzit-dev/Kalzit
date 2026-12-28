@@ -55,6 +55,10 @@ Suggested order per release: at the end of this file.
 Many more tests for all data sources and testing to industry standards; the details are in
 `docs/quality/tests/datasources-09.md` (written separately, merged on its own). Release 0.9.0.
 
+Not proven, and without a release: BigQuery, Snowflake and Databricks were never tested against the
+real service, large whole numbers in their JSON columns included, as there are no accounts for them
+yet. Whole numbers beyond 64 bits inside a JSON cell still lose digits, for every source.
+
 ## UI kit
 
 Goal: every screen built from `ui/src/components`, `kitBaseline.json` at zero and then removed, so
@@ -335,6 +339,14 @@ These read as new functions, so they are not counted: TigerGraph gaps TG-4, TG-5
 TG-11 (`tigergraph/parity.md`: open in Explore, saved explorations, more algorithms inside
 TigerGraph, step push-down, templates from GSQL), more panel options on Grafana import (GI-21),
 self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as an owner question.
+
+Oracle's `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID` columns: the driver (`oracle-rs`
+0.1.7, its newest release) does not decode them, so Kalzit refuses such a query and names the
+conversion to write. Reading them directly needs a change in the driver, either offered to its
+project, which is public and needs an owner word, or kept in a fork pinned by commit, as with sqlx.
+The change itself is small: decoding four types and reading a ROWID with its right length. The
+fork then has to be merged with every release of the driver, checked against the Oracle tests each
+time, and watched for security notices.
 
 ## Suggested order of small PRs
 

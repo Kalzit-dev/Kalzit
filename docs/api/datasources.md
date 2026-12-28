@@ -1268,9 +1268,12 @@ rolled back after, so Oracle refuses a change itself (ORA-01456, answered as
 run SQL given as text, named anywhere in a dotted name (`UTL_HTTP`, `UTL_TCP`, `UTL_SMTP`,
 `UTL_FILE`, `UTL_INADDR`, `DBMS_LDAP`, `DBMS_XMLGEN`, `DBMS_SQL`, `DBMS_JAVA`, `DBMS_SCHEDULER`,
 `DBMS_PIPE`, `DBMS_LOCK`, `HTTPURITYPE`, `BFILENAME`, ...). `$` and `#` inside names
-(`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits and `BINARY_FLOAT`,
-`BINARY_DOUBLE` `number`, other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
-with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`; CLOB
+(`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits `number`,
+other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
+with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`. The
+driver does not decode `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID`: a result with such a
+column is refused (`oracle.column_unsupported`), and converted in the query it is read
+(`CAST(col AS NUMBER)`, `TO_CHAR(col)`, `ROWIDTOCHAR(ROWID)`). CLOB
 values sent inline are text, larger ones empty with an `oracle.lob_skipped` notice. The driver is
 pure Rust: no Oracle Client is installed or loaded. It speaks TNS directly and does not follow a
 listener's redirect (`oracle.redirect_refused`) or support Oracle native network encryption
@@ -2154,8 +2157,21 @@ The query has one result kind (`result`) and so one shape: `frame`, except `link
 - `timeseries`: `time` and one number per series of `series` (`created`, `resolved`, `open`;
   default the first two) per `interval` (`hour`, `day`, `week`) in the Jira account's time
   zone. Kalzit reads only `created` and `resolutiondate` of the issues created or resolved in
-  the range and counts on the server; more than 10,000 matches stop the query
-  (`jira.series_too_many`). `open` goes on from the issues open at the range's start.
+  the range and counts them (`jira.counted`). Jira counts them instead (`jira.counted_by_jira`),
+  one request per interval and for each of `created` and `resolved` the series need, when more than
+  10,000 match, or when that takes fewer requests than reading the remaining pages: on Data Center
+  with any number of issues, since its counts are exact (`total` of a search with `maxResults: 0`),
+  on Cloud above about 3,000, since its counts are estimates (`POST /search/approximate-count`; the
+  answer then carries `values.approximate`, which the UI shows on the panel). The issues of a minute
+  that the range cuts are read, so its ends stay exact. Counting takes at most 200 requests, four
+  at a time, and is left out where an interval starts at a time the clock shows twice; more than
+  10,000 matches then stop the query (`jira.series_too_many`, `jira.series_clock_change`). `open` goes
+  on from the issues open at the range's start; on Cloud that number is an estimate too, so its answer
+  carries `values.approximate` also when the issues are read. When a Cloud account may not count, the
+  issues are read, and more than 10,000 stop the query (`jira.series_uncounted`). Alert rules (and
+  their preview) never take Cloud's estimates for `created` and `resolved`: the issues are read, and
+  more than 10,000 are the error `jira.series_estimated_only`; Data Center's counts are exact and used
+  there too.
 - `sprints`: one row per sprint of `board` in `sprintState` (`all`, `active`, `closed`,
   `future`), newest first, at most 100, with the number of issues and of done issues (of the
   JQL's issues when it is set).
@@ -2197,7 +2213,7 @@ query's time and tries again. The schema is `jira`: the fields (`id`, `name`, `t
 
 The history of items through Zabbix's JSON-RPC API (`POST <url>/api_jsonrpc.php`). Kalzit calls
 only the reading methods `apiinfo.version` (the connection test, sent without the token, followed
-by one `item.get` with it), `item.get` and `history.get`; any other method is refused in the
+by one `item.get` with it), `item.get`, `history.get` and `trend.get`; any other method is refused in the
 server before a request is sent (`zabbix.method_refused`), and the query form has no method field.
 A redirect is never followed (`zabbix.redirect_refused`).
 
@@ -2205,15 +2221,43 @@ The query names its items by `key` (the item key exactly as in Zabbix, with an o
 the technical host name; without it every host with that key) or by `itemid`; one of the two.
 `history` (0 float, 1 character, 2 log, 3 unsigned, 4 text) overrides the item's own type;
 binary items (type 5) are skipped with a notice. `latest: true` reads only the newest value of
-each item, whatever the time range (`history.get` sorted by `clock`, newest first, limit 1);
-otherwise `history.get` reads the time range in Unix seconds, at most the row limit. At most 100
-items are read (`zabbix.items_capped`).
+each item, whatever the time range: from `item.get` (`lastvalue`, `lastclock`, `lastns`), one
+request for all items; an item without a value in the last day, for which Zabbix names none there,
+or read in another history type costs one `history.get` (newest first, limit 1). At most 100 items
+are read (`zabbix.items_capped`).
+
+`values` chooses what a time range reads, `trend` (`avg` by default, `min`, `max`) which value of
+the hour a trend gives:
+
+- `history`: raw values (`history.get` in Unix seconds). Beyond the row limit the newest rows stay
+  (`zabbix.newest_rows`).
+- `trends`: Zabbix's hourly values (`trend.get`) for numeric items read in their own type whose
+  trends are on; the other items stay raw (`zabbix.no_trends`).
+- `auto` (default): raw values, and trends in two cases. An item takes them when its own `history`
+  setting says that Zabbix no longer keeps the raw values of the range (all of it, or its beginning
+  for a range of 24 hours or more; `zabbix.trends_age`). All items that can take them when a range
+  of 24 hours or more holds more raw values than the row limit (`zabbix.trends_rows`): Zabbix
+  counts them first (`history.get` with `countOutput`) when the items' intervals say that they may
+  not fit. A setting written as a user macro is not known to Kalzit and counts as neither. An item
+  without a trend yet stays raw, and when the token's role does not allow `trend.get`, every item
+  does (`zabbix.trends_refused`).
+
+An item is read one way or the other, never both. Items read as trends carry the label `trend`,
+and the answer the notice `values.hourly_avg`, `values.hourly_min` or `values.hourly_max`, which
+the UI shows on the panel. A trend's time is the start of its hour; hours that the range cuts at its
+start or end and the running hour are left out. A range starting up to an hour before what the item's
+setting keeps still counts as kept.
+
+Alert rules (and their preview) read raw values with `auto`: too many are `alerting.truncated`, and
+raw values that are gone stay a gap. Only `values: trends` gives a rule hourly values. A limit:
+items that stay raw next to hourly ones (text, no trends) share the row limit with them, so many of
+their values can leave out older hours; the answer then says so (`zabbix.newest_rows`).
 
 The frame has a `time` field (`clock` plus `ns`, in milliseconds) and one field per item, named by
 the item, with `host`, `key`, `itemid` and the item's `unit` as `labels`. Numeric items are
 `number` fields (unsigned values beyond 2^53 make the field `int64` text); the other types are
 `string` fields. The row limit counts points: rows times items. The executed query lists the
-`item.get` and `history.get` requests (without the token).
+`item.get`, `history.get` and `trend.get` requests (without the token).
 
 Variables: `$name` and `${name}` in `key`, `host` and `itemid`. A field that is one variable alone
 may take a list (several keys or item IDs); inside other text a variable takes one value
@@ -3599,7 +3643,10 @@ at the end of the queue.
 | `jira.mapping_field` | `field` | a mapping names something that is no field id, or a version time other than `releaseDate` or `startDate` |
 | `jira.mapping_time` | `field` | the time or end of an `events` mapping is no date or time field |
 | `jira.jql_invalid` | `detail` | Jira refused the JQL (`400`); `detail` is Jira's text |
-| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues |
+| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues, and Jira cannot count that many intervals |
+| `jira.series_clock_change` | `max`, `total` | the same, and an interval or the range's end lies in the hour that a clock change shows twice |
+| `jira.series_estimated_only` | `max`, `total` | the same for an alert rule on Cloud, which does not go by estimated counts |
+| `jira.series_uncounted` | `max`, `total` | the same, and Jira did not count (the account may not, or the range lies within a minute) |
 | `jira.redirect_refused` | `path` | Jira answered with a redirect, which Kalzit does not follow |
 
 ### Graph patterns, schema and plans
@@ -3971,9 +4018,19 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `zabbix.no_items` | | notice: no item matched the query |
 | `zabbix.items_capped` | `items` | notice: more items matched; only the first `items` are read |
 | `zabbix.binary_skipped` | `items` | notice: items of the binary type are not read (their IDs) |
+| `zabbix.newest_rows` | `rows` | notice: the row limit cut the answer; the newest `rows` rows are shown |
+| `zabbix.trends_items` | `items`, `total` | notice: `items` of the query's `total` items are read from Zabbix's trends |
+| `zabbix.trends_age` | | notice: trends are read because Zabbix no longer keeps the raw values of the whole range |
+| `zabbix.trends_rows` | `rows` | notice: trends are read because the range holds more raw values than the row limit `rows` |
+| `zabbix.trends_refused` | `detail` | notice: Zabbix refused `trend.get`; raw values are shown as far as they go |
+| `zabbix.no_trends` | `items` | notice: items without trends show their raw values (their IDs) |
+| `values.hourly_avg` | | notice, shown on the panel and on public pages: the values are averages per hour, not raw ones |
+| `values.hourly_min` | | notice, shown on the panel and on public pages: the values are minimums per hour, not raw ones |
+| `values.hourly_max` | | notice, shown on the panel and on public pages: the values are maximums per hour, not raw ones |
 | `redis.search_total` | `total` | notice: how many documents match an `FT.SEARCH` |
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
 | `oracle.lob_skipped` | | notice: CLOB or BLOB values too large to come inline are shown empty |
+| `oracle.column_unsupported` | `column`, `type`, `conversion` | the result has a column of a type the driver does not decode; `conversion` is what to write in the query |
 | `oracle.type_unsupported` | | notice: values of object, cursor and vector types are shown empty |
 | `loki.warning` | `detail` | notice: a warning from Loki |
 | `elasticsearch.aggregation_skipped` | `name` | notice: an aggregation answers no numbers and is left out |
@@ -4019,6 +4076,8 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `jira.no_issues` | | notice: the JQL is valid but matches no issue |
 | `jira.field_unknown` | `field` | notice: Jira knows no field with this id |
 | `jira.counted` | `issues`, `interval`, `timeZone` | notice: how a time series was counted |
+| `jira.counted_by_jira` | `interval`, `timeZone` | notice: Jira counted a time series itself, one request per interval |
+| `values.approximate` | | notice, shown on the panel and on public pages: the source estimates the counts, and the newest changes may be missing |
 | `jira.no_sprints` | | notice: the board has no sprint in these states |
 | `jira.link_issue_limit` | `limit`, `max`, `total` (when known) | notice: the graph holds only the first `limit` issues of the JQL |
 | `jira.no_links` | `issues` | notice: the issues match, none is linked to another |

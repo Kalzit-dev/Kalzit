@@ -502,6 +502,44 @@ async fn oracle_reads_in_read_only_transactions() {
     t.finish().await;
 }
 
+/// A column of a type the driver does not decode is refused with the conversion to write, and that
+/// conversion gives the value. The columns beside it are read as they are.
+#[tokio::test]
+async fn oracle_refuses_what_it_cannot_read_and_says_how_to_convert_it() {
+    let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
+    let (host, port, user, password, service) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "serviceName": service, "user": user });
+    let id = t.create("oracle", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let ask = async |value: &str| {
+        let sql = format!("SELECT {value} AS wert, 'da' AS rest FROM dual");
+        t.recent(&id, json!({ "sql": sql }), json!({})).await
+    };
+    for (value, conversion, expected) in [
+        ("CAST(7.25 AS BINARY_DOUBLE)", "CAST(... AS NUMBER)", "7.25"),
+        ("CAST(-7.25 AS BINARY_FLOAT)", "CAST(... AS NUMBER)", "-7.25"),
+        ("CAST(NULL AS BINARY_DOUBLE)", "CAST(... AS NUMBER)", ""),
+        ("INTERVAL '2' DAY", "TO_CHAR(...)", "+02 00:00:00"),
+        ("INTERVAL '3' MONTH", "TO_CHAR(...)", "+00-03"),
+        ("ROWID", "ROWIDTOCHAR(ROWID)", ""),
+    ] {
+        let r = ask(value).await;
+        assert_eq!(r["error"]["reason"], "oracle.column_unsupported", "{value}: {r}");
+        assert_eq!(r["error"]["params"]["conversion"], conversion, "{value}: {r}");
+        let r = ask(&conversion.replace("...", value)).await;
+        assert_eq!(field(&r, "REST"), &json!(["da"]), "{value}: {r}");
+        let found = &field(&r, "WERT")[0];
+        match value {
+            "CAST(NULL AS BINARY_DOUBLE)" => assert_eq!(found, &Value::Null, "{r}"),
+            "ROWID" => assert_eq!(found.as_str().map(str::len), Some(18), "{r}"),
+            _ => assert_eq!(found, expected, "{value}: {r}"),
+        }
+    }
+    let r = t.recent(&id, json!({ "sql": "SELECT TRUE AS ja, FALSE AS nein FROM dual" }), json!({})).await;
+    assert_eq!((field(&r, "JA"), field(&r, "NEIN")), (&json!([true]), &json!([false])), "{r}");
+    t.finish().await;
+}
+
 // ---- ClickHouse, native protocol ----
 
 /// The same for ClickHouse over the native protocol, through the data source.

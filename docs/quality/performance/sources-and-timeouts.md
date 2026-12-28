@@ -17,7 +17,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 
 | Id | Area | Severity | Status |
 |---|---|---|---|
-| PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
+| PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed: steps 1 to 3 in 9063cabfe (#617), step 4 for 0.9.0 (`perf/jira-series-counts`) |
 | PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | waiting and running separated for 0.9.0; progress of Jira and Zabbix in the error still open |
 | PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | fixed (#811) |
 | PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | fixed (#811) |
@@ -26,7 +26,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
 | PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | gzip for data sources fixed for 0.9.0; HTTP/2 only if a measurement gives a reason |
-| PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | fixed for 0.9.0 (`perf/zabbix-latest-trends`) |
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | fixed for 0.9.0 for Prometheus; Loki, InfluxDB and Graphite have no such parameter |
 | PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, moved to a release after 0.9 (reason below) |
@@ -109,7 +109,26 @@ Checked and not a cause: see "Checked without findings" at the end.
   10); 10,000 issues in 2.9 s with 10 searches (was 28.1 s, 100), about ten times faster. Cloud
   gains the page size part only (1 request instead of 10 per 1,000 issues where the site
   answers large pages).
-- **Status:** fixed in part in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Not fixed: step 4, counting a Cloud time series per bucket with `/search/approximate-count` (the count endpoint, `Endpoint::Count`, is in `jira.rs` and `jira/api.rs`, but not used per bucket for Cloud time series); a series over very many issues still reads them all; target 0.9 (owner decision 2026-12-20).
+- **Status:** fixed: steps 1 to 3 in 9063cabfe (#617): larger search pages (up to 1,000 where Jira allows), Data Center pages read in parallel through the source gate, `/myself` and `/field` asked with the first page (steps 1-3 of the proposed fix). Step 4
+  for 0.9.0 (`perf/jira-series-counts`): Jira counts per interval above 10,000 issues, which was an
+  error before, and below that where it takes fewer requests than the pages left (Cloud only above
+  3,000 issues, since its counts are estimates; Data Center with exact totals). A result that fits
+  a few pages is still read.
+- **Measured, step 4** (`perf_j1_series_*` against a fake Jira that takes 100 ms per request: created
+  and resolved per day over 7 days, five repetitions, before and after in one job on GitHub's
+  ubuntu-latest):
+
+  | Site | Issues, page size | Before | After |
+  |---|---|---|---|
+  | Cloud | 5,000, 1,000 | 5 requests, 1.3 MB, 1.1 s | 6 requests, 1.3 MB, 1.1 s, still read |
+  | Cloud | 10,000, 100 | 100 requests, 2.6 MB, 11.2 s | 20 requests, 53 KB, 1.2 s, approximate |
+  | Cloud | 50,000, 1,000 | 10 requests, 2.6 MB, 1.8 s, then an error | 20 requests, 0.52 MB, 1.3 s, approximate |
+  | Data Center | 10,000, 1,000 | 10 requests, 2.6 MB, 1.1 to 1.2 s | same requests and size, still read |
+  | Data Center | 10,000, 100 | 100 requests, 2.6 MB, 3.6 s | 18 requests, 28 KB, 1.0 to 1.1 s, exact |
+  | Data Center | 50,000, 1,000 | 10 requests, 2.6 MB, 1.1 to 1.2 s, then an error | 18 requests, 0.26 MB, 1.1 s, exact |
+
+  A Cloud series that is still read over several pages costs one request more than before, the count
+  that decides between reading and counting.
 
 ## PERF-T1 One timeout for queueing and running, and an error that does not help
 
@@ -323,7 +342,21 @@ Checked and not a cause: see "Checked without findings" at the end.
   for all items); for ranges longer than Zabbix's history period or above `maxDataPoints`, read
   `trend.get` (read-only, add it to `READ_METHODS`); sort descending when cutting, so the newest
   rows stay.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `zabbix.rs` is unchanged since the audit.
+- **Status:** fixed for 0.9.0 (`perf/zabbix-latest-trends`): the latest values come from one
+  `item.get`; a cut keeps the newest rows; ranges of 24 hours or more read `trend.get` where the raw
+  values are gone by the item's setting or exceed the row limit, and say so in the answer and on the
+  panel. Not taken from the proposal: trends for every range above `maxDataPoints`, since that would
+  replace raw values that fit the row limit by averages.
+- **Measured** (`perf_z1_*` against a fake Zabbix that takes 100 ms per request, row limit 100,000,
+  five repetitions, before and after in one job on GitHub's ubuntu-latest):
+
+  | Query | Before | After |
+  |---|---|---|
+  | latest, 100 items | 101 requests, 21 KB, 10.7 s | 1 request, 17 KB, 0.42 to 0.44 s |
+  | 7 days, 1 item, every 60 s | 2 requests, 575 KB, 0.67 to 0.72 s | same requests and size, 0.66 to 0.69 s, still raw |
+  | 7 days, 50 items, every 60 s | 2 requests, 5.8 MB, 1.9 to 2.0 s, cut: the first 1.4 days only | 3 requests, 0.47 MB, 0.9 s, whole range, hourly |
+  | 30 days, 50 items, every 60 s | 2 requests, 5.8 MB, 1.9 s, cut: the first 1.4 days only | 3 requests, 2.0 MB, 2.0 s, whole range, hourly |
+  | 90 days, 10 items, every 300 s | 2 requests, 5.1 MB, 1.9 s, the 31 days still kept | 2 requests, 1.4 MB, 0.9 s, whole range, hourly |
 
 ## PERF-H2 HTTP backends are not told the deadline
 
