@@ -136,7 +136,7 @@ async fn postgres_shows_special_dates_and_times() {
         notices.iter().filter(|n| n["code"] == "frame.time_out_of_range").map(|n| n["params"].clone()).collect();
     let expected = ["d", "t", "z"].map(|c| json!({ "column": c, "count": "3" }));
     assert_eq!(counted, expected, "{r}");
-    // Arrays are not shown, whatever they hold; the end of a day is a time of its own.
+    // An array says that it was not read, whatever it holds; the end of a day is a time of its own.
     let r = t
         .query(
             &id,
@@ -146,7 +146,7 @@ async fn postgres_shows_special_dates_and_times() {
         .await;
     let fields = &r["result"]["frame"]["fields"];
     let row: Vec<_> = (0..4).map(|i| fields[i]["values"][0].clone()).collect();
-    assert_eq!(row, [json!(null), json!("24:00:00"), json!("12:30:00"), json!("P0M1DT5400S")], "{r}");
+    assert_eq!(row, ["(not read: DATE[])", "24:00:00", "12:30:00", "P0M1DT5400S"], "{r}");
     t.finish().await;
 }
 
