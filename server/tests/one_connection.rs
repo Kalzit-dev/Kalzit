@@ -176,7 +176,8 @@ async fn content_gets_by_with_one_connection() {
         "schemaVersion": 1, "title": "Kunden",
         "targets": [{ "refId": "A", "datasourceId": graph, "query": { "cypher": "MATCH (k) RETURN k" } }],
         "visualization": { "type": "network", "options": {} },
-        "exploration": { "datasourceId": graph, "keys": {}, "steps": [], "view": { "positions": [], "pinned": [] },
+        "exploration": { "datasourceId": graph, "keys": { "Kunde": null }, "steps": [],
+                         "view": { "positions": [], "pinned": [] },
                          "nodes": [{ "id": "4:a:1", "label": "Kunde", "caption": "Anna Weber" }] }
     } });
     let id = t.add("~/analyses", exploration).await;
@@ -236,7 +237,10 @@ async fn joining_gets_by_with_one_connection() {
         ("registration.allowed_domains", json!(["example.de"])),
         ("registration.default_org", json!(t.org)),
         ("registration.require_approval", json!(false)),
-        ("mail.smtp", json!({ "host": "127.0.0.1", "port": 9, "security": "none", "fromAddress": "kalzit@example.de" })),
+        (
+            "mail.smtp",
+            json!({ "host": "127.0.0.1", "port": 9, "security": "none", "fromAddress": "kalzit@example.de" }),
+        ),
     ] {
         let row = json!({ "key": key, "value": value.to_string(), "version": 1, "updated_at": 0 });
         t.insert("server_settings", row).await;
