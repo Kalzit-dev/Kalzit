@@ -347,7 +347,7 @@ for (const size of WIDTHS) {
   }) => {
     const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
     // The text and the pictures are files of the app, which a server nearby gives in one frame.
-    await page.route(/\/assets\/[^?]+\.(md|png)$/, async (route) => {
+    await page.route(/\/assets\/[^?]+\.(md|png|webp)$/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 4 * STEP_MS));
       await route.continue();
     });

@@ -1,10 +1,10 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HANDBOOK_PAGES, type HandbookSlug } from "../catalog";
 import { dockerContext } from "./dockerContext";
-import { buildHandbook, checkAnchors, moduleSource, pngSize } from "./plugin";
+import { buildHandbook, checkAnchors, moduleSource, pictureSize } from "./plugin";
 
 /**
  * The handbook as the build makes it from docs/ (decision 9): every page and picture there, both
@@ -59,7 +59,7 @@ describe("the handbook's content", () => {
     try {
       const source = moduleSource(built, resolve(DOCS, ".."), cache);
       for (const path of built.images) {
-        const { width, height } = pngSize(resolve(DOCS, "..", path));
+        const { width, height } = pictureSize(resolve(DOCS, "..", path));
         expect(width, path).toBeGreaterThan(0);
         expect(source.split("\n").find((line) => line.startsWith(`["${path}"`))).toContain(
           `width: ${width}, height: ${height}`,
@@ -68,7 +68,31 @@ describe("the handbook's content", () => {
     } finally {
       rmSync(cache, { recursive: true });
     }
-    expect(() => pngSize(join(DOCS, "PLAN.md"))).toThrow(/not a PNG/);
+  });
+
+  it("reads a picture's size from its header: PNG and the three forms of WebP", () => {
+    const folder = mkdtempSync(join(tmpdir(), "kalzit-pictures-"));
+    const sizeOf = (bytes: Buffer) => {
+      const path = join(folder, "picture");
+      writeFileSync(path, bytes);
+      return pictureSize(path);
+    };
+    const webp = (form: string, rest: readonly number[]) =>
+      Buffer.concat([Buffer.from(`RIFF\0\0\0\0WEBP${form}\0\0\0\0`, "latin1"), Buffer.from(rest)]);
+    const size = { width: 640, height: 400 };
+    try {
+      const png = Buffer.alloc(33);
+      png.write("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", "latin1");
+      png.writeUInt32BE(640, 16);
+      png.writeUInt32BE(400, 20);
+      expect(sizeOf(png)).toEqual(size);
+      expect(sizeOf(webp("VP8X", [0, 0, 0, 0, 0x7f, 2, 0, 0x8f, 1, 0]))).toEqual(size);
+      expect(sizeOf(webp("VP8L", [0x2f, 0x7f, 0xc2, 0x63, 0, 0, 0, 0, 0, 0]))).toEqual(size);
+      expect(sizeOf(webp("VP8 ", [0, 0, 0, 0x9d, 1, 0x2a, 0x80, 2, 0x90, 1]))).toEqual(size);
+      expect(() => pictureSize(join(DOCS, "PLAN.md"))).toThrow(/neither PNG nor WebP/);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("indexes both languages", () => {
