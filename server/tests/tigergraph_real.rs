@@ -8,22 +8,12 @@
 //! PR against a fake server in `src/datasources/tigergraph/tests.rs`.
 
 mod common;
+mod source_harness;
 
-use std::net::SocketAddr;
-use std::sync::Arc;
-
-use axum::Router;
-use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
-use axum::http::{Method, Request, StatusCode, header};
-use http_body_util::BodyExt;
-use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
-use kalzit::config::Config;
+use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
-use tower::ServiceExt;
+use source_harness::T;
 
-const SETUP_CODE: &str = "test-setup-code-0123456789";
 const READER: (&str, &str) = ("kalzit_leser", "leser-Passwort1");
 const WRITER: (&str, &str) = ("kalzit_schreiber", "schreiber-Passwort1");
 const SUPERUSER: (&str, &str) = ("tigergraph", "tigergraph");
@@ -35,71 +25,7 @@ fn url() -> String {
         .expect("KALZIT_TEST_TIGERGRAPH_URL names the TigerGraph server, e.g. http://127.0.0.1:14240")
 }
 
-struct T {
-    app: Router,
-    org: String,
-    cookie: String,
-    state: AppState,
-    dir: Arc<tempfile::TempDir>,
-}
-
 impl T {
-    async fn new() -> T {
-        let dir = common::private_tempdir();
-        let mut config = Config::default();
-        config.paths.data_dir = dir.path().to_path_buf();
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
-        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
-        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
-        let mut t = T {
-            app: router(state.clone()).layer(MockConnectInfo(peer)),
-            org: String::new(),
-            cookie: String::new(),
-            state,
-            dir: Arc::new(dir),
-        };
-        let body = json!({ "token": SETUP_CODE, "orgName": "Test", "name": "Jörg", "email": "joerg@example.de",
-                           "password": "Grün und sicher 2026" });
-        let req = Request::builder()
-            .method(Method::POST)
-            .uri("/api/setup")
-            .header(header::HOST, "kalzit.test")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let res = t.app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let cookie =
-            res.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        let me: Value = serde_json::from_slice(&bytes).unwrap();
-        t.org = me["orgs"][0]["id"].as_str().unwrap().to_string();
-        t.cookie = cookie;
-        t
-    }
-
-    async fn finish(self) {
-        let finish = common::Finish::new(self.state.clone(), self.dir.clone());
-        drop(self);
-        finish.finish().await;
-    }
-
-    async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("/api/orgs/{}{rest}", self.org))
-            .header(header::HOST, "kalzit.test")
-            .header(header::COOKIE, &self.cookie)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
-        let res = self.app.clone().oneshot(req).await.unwrap();
-        let status = res.status();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
-    }
-
     /// A TigerGraph source for the graph `social` as `user`, with extra settings.
     async fn source(&self, (user, password): (&str, &str), extra: Value) -> String {
         let mut settings = json!({ "url": url(), "graph": "social", "user": user });
@@ -113,23 +39,9 @@ impl T {
         body["id"].as_str().unwrap().to_string()
     }
 
-    async fn query(&self, id: &str, query: Value) -> Value {
-        let body = json!({
-            "queries": [{ "refId": "A", "datasourceId": id, "query": query }],
-            "timeRange": { "from": 1_700_000_000_000_i64, "to": 1_800_000_000_000_i64 },
-            "variables": { "name": "Ana" }
-        });
-        let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        body["results"]["A"].clone()
-    }
-
-    async fn health(&self, id: &str) -> Value {
-        self.send(Method::POST, &format!("/datasources/{id}/health"), Some(json!({}))).await.1
-    }
-
-    async fn schema(&self, id: &str) -> Value {
-        self.send(Method::GET, &format!("/datasources/{id}/schema"), None).await.1
+    /// Runs one query with the variable `name`.
+    async fn ask(&self, id: &str, query: Value) -> Value {
+        self.query_with(id, query, json!({ "name": "Ana" })).await
     }
 }
 
@@ -178,7 +90,7 @@ async fn reader_reads_graphs_and_frames() {
     }
 
     // Interpreted: printed vertex and edge sets become one graph; edges only when printed.
-    let r = t.query(&id, json!({ "gsql": PRINT_EDGES })).await;
+    let r = t.ask(&id, json!({ "gsql": PRINT_EDGES })).await;
     eprintln!("interpreted: {r}");
     let graph = &r["result"]["graph"];
     assert_eq!(r["result"]["shape"], "graph", "{r}");
@@ -193,7 +105,7 @@ async fn reader_reads_graphs_and_frames() {
     assert!(r.to_string().contains("graph.columns_omitted"), "@@anzahl is not part of the graph: {r}");
 
     let nodes_only =
-        t.query(&id, json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { S = {Person.*}; PRINT S; }" })).await;
+        t.ask(&id, json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { S = {Person.*}; PRINT S; }" })).await;
     assert_eq!(nodes_only["result"]["shape"], "graph", "{nodes_only}");
     assert_eq!(nodes_only["result"]["graph"]["edges"], json!([]), "no edges unless printed: {nodes_only}");
     let ana =
@@ -203,7 +115,7 @@ async fn reader_reads_graphs_and_frames() {
     assert_eq!(ana["properties"]["gross"], json!({ "$type": "int64", "value": "9007199254740993" }), "{nodes_only}");
 
     let frame = t
-        .query(
+        .ask(
             &id,
             json!({ "gsql": "INTERPRET QUERY (STRING name, INT k) FOR GRAPH social { SumAccum<INT> @@treffer; \
                      S = {Person.*}; R = SELECT s FROM S:s WHERE s.name == name ACCUM @@treffer += 1; \
@@ -218,7 +130,7 @@ async fn reader_reads_graphs_and_frames() {
 
     // A value is a parameter, never GSQL text.
     let sly = t
-        .query(
+        .ask(
             &id,
             json!({ "gsql": "INTERPRET QUERY (STRING name) FOR GRAPH social { SumAccum<INT> @@treffer; \
                      S = {Person.*}; R = SELECT s FROM S:s WHERE s.name == name ACCUM @@treffer += 1; PRINT @@treffer; }",
@@ -236,7 +148,7 @@ async fn reader_reads_graphs_and_frames() {
 async fn installed_queries_with_parameters() {
     let t = T::new().await;
     let plain = t.source(READER, json!({})).await;
-    let r = t.query(&plain, json!({ "installed": "nachbarn", "params": { "p": "1" } })).await;
+    let r = t.ask(&plain, json!({ "installed": "nachbarn", "params": { "p": "1" } })).await;
     eprintln!("installed, not approved: {r}");
     assert_eq!(r["error"]["code"], "query_rejected", "{r}");
     assert_eq!(r["error"]["reason"], "tigergraph.query_text_unreadable", "{r}");
@@ -261,16 +173,13 @@ async fn installed_queries_with_parameters() {
     assert_eq!(schema["queryParams"]["nur_knoten"], json!([]), "{schema}");
 
     let id = t.source(READER, json!({ "approvedQueries": "nachbarn, zahlen, nur_knoten" })).await;
-    let r = t.query(&id, json!({ "installed": "nur_knoten" })).await;
+    let r = t.ask(&id, json!({ "installed": "nur_knoten" })).await;
     assert_eq!(r["result"]["shape"], "graph", "{r}");
     assert_eq!(ids(&r["result"]["graph"]["nodes"]), ["Person:1", "Person:2", "Person:3", "Person:9"], "{r}");
     assert_eq!(r["result"]["graph"]["edges"], json!([]), "no edges unless printed: {r}");
 
     let r = t
-        .query(
-            &id,
-            json!({ "installed": "nachbarn", "params": { "p": "1", "tiefe": 2, "stichworte": ["a b", "c&d"] } }),
-        )
+        .ask(&id, json!({ "installed": "nachbarn", "params": { "p": "1", "tiefe": 2, "stichworte": ["a b", "c&d"] } }))
         .await;
     eprintln!("nachbarn: {r}");
     let graph = &r["result"]["graph"];
@@ -282,7 +191,7 @@ async fn installed_queries_with_parameters() {
     assert!(r.to_string().contains("graph.columns_omitted"), "{r}");
 
     let r = t
-        .query(
+        .ask(
             &id,
             json!({ "installed": "zahlen", "params": { "k": 3, "ab": "2024-01-01 00:00:00", "liste": [1, 2],
                     "v": { "type": "Person", "id": "2" } } }),
@@ -298,7 +207,7 @@ async fn installed_queries_with_parameters() {
         (json!({ "v": "2" }), "tigergraph.param_type"),
         (json!({ "fremd": 1 }), "tigergraph.param_unknown"),
     ] {
-        let r = t.query(&id, json!({ "installed": "zahlen", "params": bad })).await;
+        let r = t.ask(&id, json!({ "installed": "zahlen", "params": bad })).await;
         assert_eq!(r["error"]["reason"], why, "{bad}: {r}");
     }
     assert_eq!(field(&r, "liste")["values"], json!([[1, 2]]), "{r}");
@@ -308,13 +217,10 @@ async fn installed_queries_with_parameters() {
     let odd = "a b+c&d=e Ö";
     let params =
         json!({ "k": 1, "name": odd, "ab": "2024-01-01 00:00:00", "liste": [5], "v": { "type": "Ort", "id": "7" } });
-    let r = t.query(&id, json!({ "installed": "zahlen", "params": params })).await;
+    let r = t.ask(&id, json!({ "installed": "zahlen", "params": params })).await;
     assert_eq!(field(&r, "name")["values"], json!([odd]), "{r}");
     let r = t
-        .query(
-            &id,
-            json!({ "gsql": "INTERPRET QUERY (STRING s) FOR GRAPH social { PRINT s; }", "params": { "s": odd } }),
-        )
+        .ask(&id, json!({ "gsql": "INTERPRET QUERY (STRING s) FOR GRAPH social { PRINT s; }", "params": { "s": odd } }))
         .await;
     assert_eq!(field(&r, "s")["values"], json!([odd]), "{r}");
     t.finish().await;
@@ -333,11 +239,11 @@ async fn writes_are_refused() {
         "INTERPRET QUERY () FOR GRAPH social { S = {Person.*}; R = SELECT s FROM S:s POST-ACCUM s.age = 0; }",
         "INTERPRET QUERY () FOR GRAPH andere { S = {Person.*}; PRINT S; }",
     ] {
-        let r = t.query(&id, json!({ "gsql": gsql })).await;
+        let r = t.ask(&id, json!({ "gsql": gsql })).await;
         assert_eq!(r["error"]["code"], "query_rejected", "{gsql}: {r}");
     }
     // The approved query writes: TigerGraph marks it (graphUpdate), so Kalzit refuses it.
-    let r = t.query(&id, json!({ "installed": "loescht" })).await;
+    let r = t.ask(&id, json!({ "installed": "loescht" })).await;
     eprintln!("approved write query as reader: {r}");
     assert_eq!(r["error"]["code"], "query_rejected", "{r}");
     assert_eq!(r["error"]["reason"], "tigergraph.query_writes", "{r}");
@@ -377,7 +283,7 @@ async fn writes_are_refused() {
     assert_eq!(status, reqwest::StatusCode::FORBIDDEN, "{text}");
     assert!(text.contains("DELETE_DATA [MISSING]"), "{text}");
     let check = t
-        .query(
+        .ask(
             &id,
             json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { SumAccum<INT> @@n; S = {Person.*}; \
                      R = SELECT s FROM S:s WHERE s.name == \"Opfer\" ACCUM @@n += 1; PRINT @@n; }" }),
@@ -398,7 +304,7 @@ async fn users_who_may_write_are_refused() {
         eprintln!("{}: {h}", user.0);
         assert_eq!(h["ok"], false, "{h}");
         assert_eq!(h["reason"], "tigergraph.user_can_write", "{h}");
-        let r = t.query(&id, json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { PRINT 1; }" })).await;
+        let r = t.ask(&id, json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { PRINT 1; }" })).await;
         assert_eq!(r["error"]["reason"], "tigergraph.user_can_write", "{r}");
     }
     let wrong = t.source((READER.0, "falsch"), json!({})).await;
@@ -428,10 +334,10 @@ async fn tls_with_a_private_ca() {
     let h = t.health(&id).await;
     eprintln!("with caCert: {h}");
     assert_eq!(h["ok"], true, "{h}");
-    let r = t.query(&id, json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { S = {Person.*}; PRINT S; }" })).await;
+    let r = t.ask(&id, json!({ "gsql": "INTERPRET QUERY () FOR GRAPH social { S = {Person.*}; PRINT S; }" })).await;
     assert_eq!(r["result"]["shape"], "graph", "{r}");
     let id = t.source(READER, json!({ "caCert": ca, "approvedQueries": "nur_knoten" })).await;
-    let r = t.query(&id, json!({ "installed": "nur_knoten" })).await;
+    let r = t.ask(&id, json!({ "installed": "nur_knoten" })).await;
     assert_eq!(r["result"]["shape"], "graph", "REST++ through HTTPS with a token: {r}");
     t.finish().await;
 }
@@ -501,21 +407,21 @@ const INSTALLER: (&str, &str) = ("kalzit_einbau", "einbau-Passwort1");
 async fn explorer_and_steps_in_the_database() {
     let t = T::new().await;
     let id = t.source(READER, json!({})).await;
-    let r = t.query(&id, json!({ "explore": { "op": "neighbours", "node": "Person:1" } })).await;
+    let r = t.ask(&id, json!({ "explore": { "op": "neighbours", "node": "Person:1" } })).await;
     eprintln!("neighbours: {r}");
     assert_eq!(r["result"]["shape"], "graph", "{r}");
     let nodes = ids(&r["result"]["graph"]["nodes"]);
     assert!(nodes.contains(&"Person:1".to_string()) && nodes.contains(&"Ort:7".to_string()), "{r}");
-    let r = t.query(&id, json!({ "explore": { "op": "count", "node": "Person:1" } })).await;
+    let r = t.ask(&id, json!({ "explore": { "op": "count", "node": "Person:1" } })).await;
     eprintln!("count: {r}");
     assert_eq!(r["result"]["shape"], "frame", "{r}");
-    let r = t.query(&id, json!({ "explore": { "op": "nodes", "ids": ["Person:1", "Person:2"], "edges": true } })).await;
+    let r = t.ask(&id, json!({ "explore": { "op": "nodes", "ids": ["Person:1", "Person:2"], "edges": true } })).await;
     eprintln!("nodes: {r}");
     assert_eq!(ids(&r["result"]["graph"]["nodes"]), ["Person:1", "Person:2"], "{r}");
     // A vertex the graph does not hold (`to_vertex_set` skips it) and a type it does not have cost
     // only themselves; the answer counts them.
     let r = t
-        .query(&id, json!({ "explore": { "op": "nodes", "ids": ["Person:1", "Person:kalzit-gone", "Planet:3"] } }))
+        .ask(&id, json!({ "explore": { "op": "nodes", "ids": ["Person:1", "Person:kalzit-gone", "Planet:3"] } }))
         .await;
     eprintln!("nodes with stale ids: {r}");
     assert_eq!(ids(&r["result"]["graph"]["nodes"]), ["Person:1"], "{r}");
