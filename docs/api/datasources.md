@@ -1177,7 +1177,7 @@ Times are compared in UTC (`TimeZone`/`time_zone` are set to UTC for the query).
 A range query by default (step: the interval, at least `minStepMs`, and at most 11,000 points per
 series), an instant query at `timeRange.to` with `"instant": true`. The frame has a `time` field and
 one `number` field per series, named like `up{job="api"}` with the series' `labels`. Warnings from
-the server become notices.
+the server become notices. Prometheus gets the query's time limit plus one second as `timeout`.
 
 Macros: `$__interval`, `$__interval_ms`, `$__rate_interval` (four intervals, at least `1m`); the
 interval is the step actually asked for (the panel's interval raised to `minStepMs` and to the point
@@ -2753,8 +2753,8 @@ Saving checks only queries that are new or changed against the stored version, s
 edit a dashboard can rename or rearrange it without rights on its sources. Any change to a
 variable definition (type, `current`, `options`, query) counts as a change of every stored query,
 since variables shape what the queries read; a new or changed query
-on a source the saver may not query answers `403 forbidden` naming the source, and an id that
-names no data source of the organization `422 validation` (`field: model`).
+on a source the saver sees but may not query answers `403 forbidden` naming the source, and an id
+that names no data source they can see `422 validation` (`field: model`).
 
 A dashboard the
 caller cannot read (another organization, a restricted folder without a grant, unknown or in the
@@ -3650,6 +3650,8 @@ at the end of the queue.
 | `variables.value_type` | `name` | not a value or a list of values |
 | `variables.list_too_long` | `name`, `max` | a list of more than `max` values (1,000); give "All" a custom value |
 | `variables.all_options_failed` | `name`, `detail` | a shared, saved or sent "All" (`$__all`) of a query variable without a custom value needed its options query, and that failed; the code is the query's (`datasource_error`, `query_timeout`, ...), `detail` its message (no `field`) |
+| `variables.no_options` | `name` | an AI tool ran a panel that needs a variable without a saved value and with nothing to choose from (its options query found nothing), also when only another variable's options query needs it |
+| `variables.options_failed` | `name`, `detail` | that options query failed; code and `detail` as for `variables.all_options_failed` |
 | `variables.all_unresolved` | `name` | the preview got "All" (`$__all`) for a variable that the saved dashboard named by `dashboardId` cannot fill in (none named, or not a saved variable offering "All") |
 | `variables.self_dependency` | `name` | the options request sends the variable's own value |
 | `variables.invalid` | `detail` | the preview's `variable` breaks the model's rules (`field: variable`) |

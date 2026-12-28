@@ -19,6 +19,7 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod deadline;
 mod joining;
 mod slots_perf;
 mod slow_source;
@@ -2510,11 +2511,12 @@ async fn unchanged_queries_need_no_query_rights_when_saving() {
     model["title"] = json!("Umsatz 2026");
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model.clone(), "version": 1 })), Some(&viewer)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    // A changed query needs the right on its source, and says which source.
+    // A changed query needs the right on its source, and says which source. The viewer does not
+    // see it, so it answers like one that does not exist.
     model["panels"][0]["targets"][0]["query"] = json!({ "sql": "SELECT 1" });
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model.clone(), "version": 2 })), Some(&viewer)).await;
-    assert_eq!(r.code(), "forbidden", "{}", r.text);
-    assert!(r.body["error"]["message"].as_str().unwrap().contains(&ds));
+    assert_eq!((r.code(), r.body["error"]["field"].as_str()), ("validation", Some("model")), "{}", r.text);
+    assert_eq!(r.body["error"]["message"], format!("data source {ds} does not exist"));
     // A source that does not exist is a model error.
     model["panels"][0]["targets"][0]["datasourceId"] = json!(uuid::Uuid::now_v7().to_string());
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model, "version": 2 })), Some(&t.owner)).await;
@@ -2698,7 +2700,7 @@ async fn variable_changes_recheck_every_stored_query() {
     changes.push(("a constant turned textbox", m));
     for (what, m) in changes {
         let r = t.send(Method::PUT, &path, Some(json!({ "model": m, "version": 1 })), Some(&viewer)).await;
-        assert_eq!(r.code(), "forbidden", "{what}: {}", r.text);
+        assert_eq!((r.code(), r.body["error"]["field"].as_str()), ("validation", Some("model")), "{what}: {}", r.text);
     }
     // Labels and the selection of query and textbox variables do not affect the queries.
     let mut m = model.clone();

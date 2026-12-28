@@ -110,7 +110,7 @@ it fails, instead of running them with an empty list.
 Where the server runs stored queries with an "All" it did not get as a list, it fills the marker
 in itself (`routes::query::expand_all`): share links (public links and snapshots, saved without
 values or with "All" from the share dialog), reports (the dashboard's saved values or "All" taken
-from the dashboard), AI tools (`run_panel` with the saved values), the options route (another
+from the dashboard), AI tools (`run_panel` with the values the dashboard opens with), the options route (another
 variable a query variable uses) and the panel route. It uses `allValue`, else a custom variable's
 options, else it runs the query variable's options query with the rights of whoever the run
 belongs to: the public link's or report's creator (checked again on every run), the signed-in

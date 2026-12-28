@@ -21,6 +21,7 @@ pub mod redact;
 pub mod service;
 pub mod sse;
 pub mod store;
+pub mod tool_error;
 pub mod tools;
 
 use std::fmt;
