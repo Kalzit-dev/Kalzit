@@ -39,8 +39,11 @@
   }
 
   .ask__messages {
-    display: flex;
     flex: 1 1 auto;
+  }
+
+  .ask__thread {
+    display: flex;
     flex-direction: column;
     gap: var(--space-5);
   }
