@@ -33,6 +33,8 @@ export type ProblemKind =
   | "busy"
   /** Kalzit's own server could not be reached. */
   | "offline"
+  /** Kalzit's server sent nothing for as long as an answer may take. */
+  | "noAnswer"
   /** Anything else: the server's text says what. */
   | "other";
 
@@ -204,6 +206,8 @@ export function problemKind({ code, reason }: ErrorFacts): ProblemKind {
       return "busy";
     case "network":
       return "offline";
+    case "no_answer":
+      return "noAnswer";
     case "query_rejected":
       return "rejected";
     default:
@@ -223,8 +227,17 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
   tooLarge: "dashboards.panelError.kind.tooLarge",
   busy: "dashboards.panelError.kind.busy",
   offline: "dashboards.panelError.kind.offline",
+  noAnswer: "dashboards.panelError.kind.noAnswer",
   other: "dashboards.panelError.kind.other",
 };
+
+/** Busy answers whose own text says more than that the server is busy. */
+const BUSY_IN_WORDS = new Set([
+  "graph.hold_busy",
+  "query.queued",
+  "query.queued_server",
+  "query.queued_shared",
+]);
 
 /**
  * The plain sentence of an error. For "rejected" and "other", the translated reason when it is
@@ -234,7 +247,8 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
 function plainText(t: Translate, kind: ProblemKind, facts: ErrorFacts, known: string): string {
   // A full memory for large graph results says so, not only that the server is busy (Graph087,
   // frame 9): waiting a little does not help, fewer open results do.
-  if (kind === "busy" && facts.reason === "graph.hold_busy" && known !== "") return known;
+  // So does a query that never got a free slot: it says what it waited for and what helps.
+  if (kind === "busy" && BUSY_IN_WORDS.has(facts.reason ?? "") && known !== "") return known;
   if (kind !== "other" && kind !== "rejected") return t(PLAIN[kind]);
   const reason = facts.reason;
   if (
@@ -344,15 +358,20 @@ function reasonOf(body: unknown): string | undefined {
 
 /**
  * The time of a panel's last result as its header says it ("As of 09:41"): hours and minutes, with
- * the day when it is not today.
+ * the day when it is not today, and seconds on request.
  */
-export function resultTime(dateLocale: DateLocale, at: number, now: number = Date.now()): string {
+export function resultTime(
+  dateLocale: DateLocale,
+  at: number,
+  { now = Date.now(), seconds = false }: { now?: number; seconds?: boolean } = {},
+): string {
   const time = new Date(at);
   const today = new Date(now).toDateString() === time.toDateString();
   return dateTimeFormat(dateLocale, {
     ...(today ? {} : { day: "numeric", month: "short" }),
     hour: "2-digit",
     minute: "2-digit",
+    ...(seconds ? { second: "2-digit" } : {}),
   }).format(time);
 }
 

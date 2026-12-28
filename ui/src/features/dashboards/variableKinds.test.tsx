@@ -420,7 +420,11 @@ describe("the bar", () => {
       variables: [
         { name: "errors", label: "Only errors", type: "switch", onValue: "1", offValue: "0" },
       ],
-      panels: [panel("p1", "Orders")],
+      panels: [
+        panel("p1", "Orders", {
+          targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT $errors" } }],
+        }),
+      ],
     });
     const { user } = renderApp("/dashboards/d-main");
     const toggle = await screen.findByRole("switch", { name: "Only errors" });

@@ -77,6 +77,7 @@
   "errors.ai_unavailable": "AI is not available here right now.",
   "errors.ai_provider_error": "The AI provider did not answer as expected. Try again in a moment.",
   "errors.network": "The server cannot be reached. Check that it is running, then try again.",
+  "errors.no_answer": "The server sent no answer. The connection was probably lost; try again.",
   "errors.download_interrupted": "The download was interrupted before the end of the file, so nothing was saved. Try again; for a very large export, filter or group in the query first.",
   "errors.invalid_response": "The server sent an unexpected response. Check that the versions of the UI and the server match.",
   "errorPage.title": "{product} could not load",
