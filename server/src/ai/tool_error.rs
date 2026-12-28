@@ -19,6 +19,9 @@ use crate::shapes::ErrorBody;
 const WITHHELD: &str = "ai.error_withheld";
 /// The same where Kalzit knows the `line` too.
 const WITHHELD_AT_LINE: &str = "ai.error_withheld_at_line";
+/// The reason of an error that may hold a source's words where no rules are known: its details
+/// are left out too, but nobody excluded a field as far as Kalzit can tell.
+const LEFT_OUT: &str = "ai.error_details_left_out";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -29,7 +32,7 @@ impl ToolError {
     /// the sources it read: unchanged without excluded fields.
     pub fn from_source(policy: &DataPolicy, error: ErrorBody) -> Self {
         let keeps = !policy.excludes_any() || own_words(&error);
-        Self(if keeps { error } else { withheld(&error) })
+        Self(if keeps { error } else { withheld(&error, Why::Excluded) })
     }
 
     /// A refusal before any source was asked. An error that may hold a source's words loses them
@@ -39,7 +42,7 @@ impl ToolError {
     }
 
     fn known(error: ErrorBody) -> Self {
-        Self(if own_words(&error) { error } else { withheld(&error) })
+        Self(if own_words(&error) { error } else { withheld(&error, Why::Unknown) })
     }
 
     /// A stored error under the rules as they are now; `None` for rules that cannot be told, as
@@ -69,21 +72,39 @@ impl ToolError {
 
     /// What failed, where the reason itself only says that the details are withheld.
     pub fn cause(&self) -> Option<&str> {
-        self.reason().filter(|r| matches!(*r, WITHHELD | WITHHELD_AT_LINE))?;
+        self.reason().filter(|r| matches!(*r, WITHHELD | WITHHELD_AT_LINE | LEFT_OUT))?;
         self.0.params.as_ref()?.get("cause").map(String::as_str)
     }
+}
+
+/// Why an error goes on without its details.
+#[derive(Clone, Copy, PartialEq)]
+enum Why {
+    /// Fields of its source are excluded from AI.
+    Excluded,
+    /// The rules of its source are not known.
+    Unknown,
+}
+
+/// Whether a plugin answered `error`: the host names it in every one (`plugins::remote`). A plugin
+/// chooses its reason and parameters itself, so they say nothing about whose words they are.
+fn of_plugin(error: &ErrorBody) -> bool {
+    error.params.as_ref().is_some_and(|p| p.contains_key("plugin"))
 }
 
 /// Whether `error` is Kalzit's own and names nothing but ids, names and limits. Everything not
 /// listed counts as a source's words, and so does an error that carries another's text (`detail`)
 /// or a value.
 fn own_words(error: &ErrorBody) -> bool {
+    if of_plugin(error) {
+        return false;
+    }
     if error.params.iter().flatten().any(|(key, _)| matches!(key.as_str(), "detail" | "value")) {
         return false;
     }
     match error.reason.as_deref() {
         // Made here before.
-        Some(WITHHELD | WITHHELD_AT_LINE) => true,
+        Some(WITHHELD | WITHHELD_AT_LINE | LEFT_OUT) => true,
         Some(reason) => {
             !matches!(error.code.as_str(), "datasource_error" | "query_rejected")
                 && ["ai.", "query.", "variables.", "pattern."].iter().any(|own| reason.starts_with(own))
@@ -95,11 +116,14 @@ fn own_words(error: &ErrorBody) -> bool {
 }
 
 /// `error` without a word of its message and parameters, except for facts Kalzit made itself: the
-/// code, the reason (a literal), a line number it counted and the name of a dashboard variable.
-fn withheld(error: &ErrorBody) -> ErrorBody {
+/// code, the reason (a literal), a line number it counted and the name of a dashboard variable. Of
+/// a plugin's error only the code, and the reason where the host itself gave it.
+fn withheld(error: &ErrorBody, why: Why) -> ErrorBody {
     let code = ERROR_CODES.iter().find(|c| **c == error.code).copied().unwrap_or("datasource_error");
-    let param = |key: &str| error.params.as_ref().and_then(|p| p.get(key));
-    let mut cause = error.reason.as_deref().filter(|r| is_reason(r)).unwrap_or(code).to_string();
+    let plugin = of_plugin(error);
+    let param = |key: &str| error.params.as_ref().filter(|_| !plugin).and_then(|p| p.get(key));
+    let reason = error.reason.as_deref().filter(|r| is_reason(r) && (!plugin || r.starts_with("plugin.")));
+    let mut cause = reason.unwrap_or(code).to_string();
     let variable = param("name").filter(|n| cause.starts_with("variables.") && is_name(n));
     let line = param("line").and_then(|l| l.parse::<u32>().ok());
     if let Some(name) = variable {
@@ -113,11 +137,14 @@ fn withheld(error: &ErrorBody) -> ErrorBody {
         _ => "the data source reported an error",
     };
     let at = line.map(|l| format!(", line {l}")).unwrap_or_default();
-    let mut out = ApiError::validation(format!(
-        "{what} ({cause}{at}); the details are withheld because fields of the data source are excluded from AI"
-    ))
-    .because(if line.is_some() { WITHHELD_AT_LINE } else { WITHHELD })
-    .param("cause", &cause);
+    let (because, reason) = match why {
+        Why::Excluded if line.is_some() => (EXCLUDED, WITHHELD_AT_LINE),
+        Why::Excluded => (EXCLUDED, WITHHELD),
+        Why::Unknown => ("left out, since they may hold text of a data source", LEFT_OUT),
+    };
+    let mut out = ApiError::validation(format!("{what} ({cause}{at}); the details are {because}"))
+        .because(reason)
+        .param("cause", &cause);
     if let Some(line) = line {
         out = out.param("line", line);
     }
@@ -131,6 +158,8 @@ fn withheld(error: &ErrorBody) -> ErrorBody {
         ..api_error_body(out)
     }
 }
+
+const EXCLUDED: &str = "withheld because fields of the data source are excluded from AI";
 
 /// Whether `text` has the form of a reason code (`postgres.query_failed`).
 fn is_reason(text: &str) -> bool {
@@ -192,12 +221,12 @@ mod tests {
             for error in [error, wrapped, bare, step] {
                 let excluded = policy(&["kunden.iban"]);
                 let stored = ToolError::from_source(&policy(&[]), error.clone());
-                for hidden in [
-                    ToolError::from_source(&excluded, error.clone()),
-                    stored.restricted(Some(&excluded)),
-                    stored.restricted(None),
+                for (hidden, reason) in [
+                    (ToolError::from_source(&excluded, error.clone()), WITHHELD),
+                    (stored.restricted(Some(&excluded)), WITHHELD),
+                    (stored.restricted(None), LEFT_OUT),
                 ] {
-                    assert_eq!(hidden.reason(), Some(WITHHELD), "{hidden:?}");
+                    assert_eq!(hidden.reason(), Some(reason), "{hidden:?}");
                     let json = shown(&hidden);
                     for word in ["geheim", "ana@", "email", "Key", "cast", "Eingabe", "Duplicate", "duplicate"] {
                         assert!(!json.contains(word), "{word} in {json}");
@@ -225,6 +254,49 @@ mod tests {
             let body = api_error_body(e.clone());
             assert_eq!(ToolError::refusal(e.clone()).0, body);
             assert_eq!(ToolError::from_source(&policy(&["email"]), body.clone()).0, body);
+        }
+    }
+
+    #[test]
+    fn a_refusal_blames_no_excluded_fields_nobody_excluded() {
+        let e = ApiError::validation("ana@geheim.example").because("file.ndjson_line_invalid").param("line", 7);
+        let left_out = ToolError::refusal(e);
+        assert_eq!(left_out.reason(), Some(LEFT_OUT));
+        assert_eq!(left_out.cause(), Some("file.ndjson_line_invalid"));
+        assert!(!left_out.message().contains("excluded"), "{}", left_out.message());
+        assert!(left_out.message().contains("may hold text of a data source"), "{}", left_out.message());
+        assert!(!shown(&left_out).contains("geheim"));
+        assert_eq!(ToolError::from_source(&policy(&["email"]), left_out.0.clone()), left_out, "nothing left to take");
+    }
+
+    /// A plugin picks its reason, its kind of error and its parameters.
+    #[test]
+    fn a_plugins_reason_does_not_make_its_words_kalzits() {
+        use kalzit_plugin_api::datasource::v1 as pb;
+        for (kind, code) in [
+            (pb::ErrorKind::Blocked, "datasource_target_blocked"),
+            (pb::ErrorKind::Rejected, "query_rejected"),
+            (pb::ErrorKind::Failed, "datasource_error"),
+        ] {
+            for reason in ["query.invalid_form", "query.write_refused", "ai.error_withheld", "variables.no_options"] {
+                let params = [("name", "geheim"), ("line", "4711"), ("plugin", "x")];
+                let detail = pb::Detail {
+                    reason: reason.into(),
+                    params: params.map(|(k, v)| (k.to_string(), v.to_string())).into(),
+                    message: "ana@geheim.example".into(),
+                };
+                let e = pb::Error { kind: kind as i32, detail: Some(detail) };
+                let e = crate::plugins::remote::error_from("dev.example.rest", e, std::time::Duration::from_secs(1));
+                let error = api_error_body(crate::datasources::api_error(e, None));
+                assert_eq!(error.code, code);
+                let excluded = ToolError::from_source(&policy(&["email"]), error.clone());
+                for hidden in [excluded, ToolError::known(error.clone())] {
+                    let json = shown(&hidden);
+                    assert!(!json.contains("geheim") && !json.contains("4711"), "{reason}: {json}");
+                    assert!(matches!(hidden.cause(), Some(c) if c == code || c == "plugin.error"), "{hidden:?}");
+                }
+                assert_eq!(ToolError::from_source(&policy(&[]), error.clone()).0, error, "unchanged without rules");
+            }
         }
     }
 
