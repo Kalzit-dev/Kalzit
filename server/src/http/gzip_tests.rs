@@ -38,7 +38,8 @@ pub(crate) async fn server() -> SocketAddr {
             "members" => packed([gzip(&DOCUMENT.as_bytes()[..20]), gzip(&DOCUMENT.as_bytes()[20..])].concat()),
             "empty" => packed(Vec::new()),
             "failed" => (StatusCode::BAD_REQUEST, [(CONTENT_ENCODING, "gzip")], gzip(b"kaputt")).into_response(),
-            "lie" => packed(DOCUMENT.as_bytes().to_vec()),
+            "plain" => packed(DOCUMENT.as_bytes().to_vec()),
+            "one-byte" => packed(b"7".to_vec()),
             "cut" => {
                 let mut half = gzip(DOCUMENT.as_bytes());
                 half.truncate(half.len() / 2);
@@ -50,6 +51,12 @@ pub(crate) async fn server() -> SocketAddr {
                 let parts = (0..BOMB_PARTS).map(move |_| Ok::<_, std::convert::Infallible>(part.clone()));
                 let body = axum::body::Body::from_stream(futures_util::stream::iter(parts));
                 ([(CONTENT_ENCODING, "gzip")], body).into_response()
+            }
+            // Empty gzip members without end.
+            "nothing" => {
+                let part = Bytes::from(gzip(b"").repeat(1000));
+                let parts = futures_util::stream::repeat_with(move || Ok::<_, std::convert::Infallible>(part.clone()));
+                ([(CONTENT_ENCODING, "gzip")], axum::body::Body::from_stream(parts)).into_response()
             }
             _ => StatusCode::NOT_FOUND.into_response(),
         }
@@ -97,7 +104,14 @@ async fn a_source_is_asked_for_gzip_and_read_unpacked() {
     assert_eq!(read_limited(r, 1000).await.unwrap(), b"kaputt", "the source's own words");
     assert_eq!(read_limited(get(&c, addr, "empty").await, 1000).await.unwrap(), b"");
 
-    // A header the source's settings name is sent as it is.
+    // Marked as gzip, but none: read as it is, as before Kalzit asked for gzip.
+    let body = read_limited(get(&c, addr, "plain").await, 1000).await.unwrap();
+    assert_eq!(String::from_utf8_lossy(&body), DOCUMENT);
+    assert_eq!(read_limited(get(&c, addr, "one-byte").await, 1000).await.unwrap(), b"7");
+    let e = read_limited(get(&c, addr, "plain").await, 50).await.unwrap_err();
+    assert!(matches!(e, HttpError::TooLarge(50)), "{e}");
+
+    // A header of the request itself is sent as it is.
     let mut headers = HeaderMap::new();
     headers.insert(ACCEPT_ENCODING, "identity".parse().unwrap());
     let url = Url::parse(&format!("http://{addr}/asked")).unwrap();
@@ -105,12 +119,12 @@ async fn a_source_is_asked_for_gzip_and_read_unpacked() {
     assert_eq!(read_limited(r, 100).await.unwrap(), b"identity");
 }
 
-/// An answer that is not what it says is an error, never a part of an answer.
+/// Gzip that is cut off or followed by something else is an error, never a part of an answer.
 #[tokio::test]
 async fn a_wrong_gzip_answer_is_an_error() {
     let addr = server().await;
     let c = for_source();
-    for path in ["lie", "cut", "trailing"] {
+    for path in ["cut", "trailing"] {
         let e = read_limited(get(&c, addr, path).await, 1000).await.expect_err(path);
         assert_eq!(e.detail().reason, "http.failed", "{path}");
         assert!(e.to_string().starts_with("the answer says it is gzip"), "{path}: {e}");
@@ -170,6 +184,26 @@ async fn a_gzip_bomb_ends_at_the_limit() {
     .unwrap_err();
     assert!(matches!(e, HttpError::TooLarge(_)), "{e}");
     assert!(asked < 3 * MIB, "{asked}");
+}
+
+/// Bytes that unpack to nothing have a limit too: such an answer ends long before the timeout.
+#[tokio::test]
+async fn gzip_that_unpacks_to_nothing_ends() {
+    let addr = server().await;
+    let c = for_source();
+    let read = read_limited(get(&c, addr, "nothing").await, 8 * MIB);
+    let e = tokio::time::timeout(Duration::from_secs(30), read).await.expect("the read ends").unwrap_err();
+    assert_eq!(e.to_string(), "the answer is gzip that unpacks to almost nothing");
+
+    // Many tiny members are more bytes than they unpack to, and still fine.
+    let packed = gzip(b"0123456789").repeat(100_000);
+    assert!(packed.len() > 2 * MIB);
+    let tiny = Router::new().route(
+        "/",
+        axum::routing::get(move || async move { ([(CONTENT_ENCODING, "gzip")], packed.clone()).into_response() }),
+    );
+    let addr = serve(tiny).await;
+    assert_eq!(read_limited(get(&c, addr, "").await, 8 * MIB).await.unwrap().len(), 1_000_000);
 }
 
 /// Everything else (webhooks, updates, the plugin catalog, sign-in, backups, AI) asks for nothing
@@ -264,6 +298,44 @@ async fn perf_h1_gzip() {
                 took[RUNS / 2],
                 took[0],
                 took[RUNS - 1]
+            );
+        }
+    }
+}
+
+/// PERF-H1 against real servers: `KALZIT_PERF_URLS` holds a name, a tab and an address per line.
+/// Each is asked in turn as before and with gzip, so the time the server takes to pack counts.
+#[tokio::test]
+#[ignore = "measurement: needs real servers"]
+async fn perf_h1_real() {
+    const RUNS: usize = 25;
+    let urls = std::env::var("KALZIT_PERF_URLS").expect("KALZIT_PERF_URLS");
+    let clients = [("before", client(options()).unwrap()), ("gzip", for_source())];
+    for line in urls.lines().filter(|l| !l.trim().is_empty()) {
+        let (name, url) = line.split_once('\t').expect("a name, a tab and an address");
+        let url = Url::parse(url.trim()).unwrap();
+        let mut took = [Vec::new(), Vec::new()];
+        let mut size = 0;
+        for run in 0..=RUNS {
+            for (i, (_, c)) in clients.iter().enumerate() {
+                let started = Instant::now();
+                let r = c.send(Method::GET, url.clone(), HeaderMap::new()).await.unwrap();
+                assert_eq!(r.status(), StatusCode::OK, "{name}");
+                assert_eq!(r.headers().contains_key(CONTENT_ENCODING), i == 1, "{name}");
+                size = read_limited(r, 256 * MIB).await.unwrap().len();
+                // The first pair warms the server up.
+                if run > 0 {
+                    took[i].push(started.elapsed().as_secs_f64() * 1000.0);
+                }
+            }
+        }
+        for (took, (client, _)) in took.iter_mut().zip(&clients) {
+            took.sort_by(f64::total_cmp);
+            println!(
+                "PERF-H1R | {name} | {size} bytes | {client} | median {:.1} ms, {:.1} to {:.1}",
+                took[RUNS / 2],
+                took[RUNS / 10],
+                took[RUNS - 1 - RUNS / 10]
             );
         }
     }

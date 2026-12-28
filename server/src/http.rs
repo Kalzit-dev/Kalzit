@@ -18,7 +18,8 @@
 //! Data sources are asked for gzip (`client_for_source`): their answers are large and repeat
 //! themselves. `Body` unpacks a little at a time while it reads, so every limit and budget
 //! (`read_counted`) counts unpacked bytes, and a small answer that unpacks to a huge one ends at
-//! the limit. All other clients ask for nothing and hand on what arrives. reqwest's own `gzip`
+//! the limit. An answer that only says it is gzip is read as it is, as before Kalzit asked for
+//! any. All other clients ask for nothing and hand on what arrives. reqwest's own `gzip`
 //! is not used: it ends after the first member of an answer that has several (RFC 1952) and may
 //! drop the rest without an error.
 
@@ -624,6 +625,9 @@ pub struct Body {
     /// What arrived and is not unpacked yet.
     packed: Bytes,
     unpacker: Option<Unpacker>,
+    /// Bytes given to the unpacker, and what came out.
+    taken: u64,
+    given: u64,
 }
 
 impl Body {
@@ -633,7 +637,7 @@ impl Body {
         };
         let unpack = response.extensions().get::<MayUnpack>().is_some()
             && response.headers().get(CONTENT_ENCODING).is_some_and(gzip);
-        Self { response, packed: Bytes::new(), unpacker: unpack.then(Unpacker::default) }
+        Self { response, packed: Bytes::new(), unpacker: unpack.then(Unpacker::default), taken: 0, given: 0 }
     }
 
     /// The next piece; `None` at the end.
@@ -654,10 +658,17 @@ impl Body {
                 }
             } else {
                 let part = self.packed.split_to(self.packed.len().min(Unpacker::STEP));
+                self.taken += part.len() as u64;
                 unpacker.push(&part)
             };
             let unpacked = unpacked
                 .map_err(|e| HttpError::Other(format!("the answer says it is gzip, but cannot be unpacked: {e}")))?;
+            self.given += unpacked.len() as u64;
+            // The readers' limits count what comes out. Empty members or blocks without end give
+            // them nothing to count, so what goes in has a limit of its own, tied to the output.
+            if self.taken > Unpacker::OVERHEAD + self.given.saturating_mul(Unpacker::GROWTH) {
+                return Err(HttpError::Other("the answer is gzip that unpacks to almost nothing".into()));
+            }
             if !unpacked.is_empty() {
                 return Ok(Some(unpacked.into()));
             }
@@ -670,16 +681,25 @@ impl Body {
     }
 }
 
-/// Unpacks gzip as it arrives, also several members in a row (RFC 1952).
+/// Unpacks gzip as it arrives, also several members in a row (RFC 1952). Some servers and proxies
+/// mark answers that are no gzip at all (plain text, an empty body); those pass as they are.
 struct Unpacker {
     decoder: flate2::write::MultiGzDecoder<Vec<u8>>,
-    /// An empty body is no gzip at all, but servers mark those too.
-    empty: bool,
+    kind: Kind,
+    /// The first bytes, until they tell the kind.
+    start: Vec<u8>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Unknown,
+    Gzip,
+    Plain,
 }
 
 impl Default for Unpacker {
     fn default() -> Self {
-        Self { decoder: flate2::write::MultiGzDecoder::new(Vec::new()), empty: true }
+        Self { decoder: flate2::write::MultiGzDecoder::new(Vec::new()), kind: Kind::Unknown, start: Vec::new() }
     }
 }
 
@@ -687,20 +707,51 @@ impl Unpacker {
     /// Bytes unpacked at once. They grow to at most 1,032 times as many, so no step holds more
     /// than about 1 MB before the reader's limit is asked.
     const STEP: usize = 1024;
+    /// The first two bytes of every gzip member.
+    const MARK: [u8; 2] = [0x1f, 0x8b];
+    /// Gzip grows only through its frames, about 20 bytes a member: an answer may take this many
+    /// bytes, and this many times what it unpacks to on top.
+    const OVERHEAD: u64 = 1024 * 1024;
+    const GROWTH: u64 = 8;
 
     fn push(&mut self, packed: &[u8]) -> std::io::Result<Vec<u8>> {
+        match self.kind {
+            Kind::Plain => Ok(packed.to_vec()),
+            Kind::Gzip => self.unpack(packed),
+            Kind::Unknown => {
+                self.start.extend_from_slice(packed);
+                let known = self.start.len().min(Self::MARK.len());
+                if self.start[..known] != Self::MARK[..known] {
+                    self.kind = Kind::Plain;
+                    return Ok(std::mem::take(&mut self.start));
+                }
+                if known < Self::MARK.len() {
+                    return Ok(Vec::new());
+                }
+                self.kind = Kind::Gzip;
+                let start = std::mem::take(&mut self.start);
+                self.unpack(&start)
+            }
+        }
+    }
+
+    fn unpack(&mut self, packed: &[u8]) -> std::io::Result<Vec<u8>> {
         use std::io::Write as _;
-        self.empty &= packed.is_empty();
         self.decoder.write_all(packed)?;
         Ok(std::mem::take(self.decoder.get_mut()))
     }
 
     /// The rest, once everything arrived; an error when something is missing.
     fn end(&mut self) -> std::io::Result<Vec<u8>> {
-        if !self.empty {
-            self.decoder.try_finish()?;
+        if self.kind == Kind::Plain || (self.kind == Kind::Unknown && self.start.is_empty()) {
+            return Ok(Vec::new());
         }
-        Ok(std::mem::take(self.decoder.get_mut()))
+        // Not empty when half of the mark is all there was: cut off like any other.
+        let start = std::mem::take(&mut self.start);
+        let mut rest = self.unpack(&start)?;
+        self.decoder.try_finish()?;
+        rest.append(self.decoder.get_mut());
+        Ok(rest)
     }
 }
 
