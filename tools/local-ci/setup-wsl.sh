@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares the WSL distribution (Ubuntu) for the Linux leg of the local CI. Run once as root,
-# and again after a toolchain change; every step is safe to repeat:
+# and again after a change to this script; every step is safe to repeat:
 #
 #   wsl.exe -d Ubuntu -u root -- bash tools/local-ci/setup-wsl.sh
 #
@@ -46,6 +46,9 @@ sudo -u ci -H bash -euo pipefail -c '
     curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal > /dev/null
   fi
   . "$HOME/.cargo/env"
+  # Stable only builds the tools below (and older commits in a bisect). A checkout names its own
+  # version (rust-toolchain.toml), which rustup installs on the first cargo command in it; that
+  # needs rustup 1.28 or newer, which `rustup update` brings.
   rustup default stable > /dev/null
   rustup update stable > /dev/null
   rustup component add rustfmt clippy > /dev/null

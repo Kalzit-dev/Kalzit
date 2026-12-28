@@ -17,160 +17,24 @@
 //! Units of each kind run on every build in the kind's own module.
 
 mod common;
+mod source_harness;
 
-use std::net::SocketAddr;
-use std::sync::Arc;
 use std::time::Duration;
 
-use axum::Router;
-use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
-use axum::http::{Method, Request, StatusCode, header};
-use http_body_util::BodyExt;
-use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
-use kalzit::config::Config;
 use serde_json::{Value, json};
+use source_harness::{T, env, parts, types};
 use tokio::io::{AsyncWriteExt, BufStream};
-use tower::ServiceExt;
-
-const SETUP_CODE: &str = "test-setup-code-0123456789";
-
-struct T {
-    app: Router,
-    org: String,
-    cookie: String,
-    state: AppState,
-    dir: Arc<tempfile::TempDir>,
-}
-
-fn env(name: &str) -> Option<String> {
-    match std::env::var(name) {
-        Ok(v) if !v.trim().is_empty() => Some(v),
-        _ if std::env::var("KALZIT_TEST_REQUIRE_DATABASES").is_ok_and(|v| v == "1") => {
-            panic!("{name} is not set, but KALZIT_TEST_REQUIRE_DATABASES=1 requires every database")
-        }
-        _ => {
-            eprintln!("{name} not set, test not run");
-            None
-        }
-    }
-}
-
-/// Host, port, user, password and path of a test URL.
-fn parts(url: &str) -> (String, u16, String, Option<String>, String) {
-    let u = reqwest::Url::parse(url).expect("a URL like scheme://user:password@host:port/path");
-    (
-        u.host_str().unwrap().trim_matches(['[', ']']).to_string(),
-        u.port().expect("the URL names the port"),
-        u.username().to_string(),
-        u.password().map(String::from),
-        u.path().trim_start_matches('/').to_string(),
-    )
-}
 
 fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64
 }
 
 impl T {
-    async fn new() -> T {
-        let dir = common::private_tempdir();
-        let mut config = Config::default();
-        config.paths.data_dir = dir.path().to_path_buf();
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
-        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
-        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
-        let mut t = T {
-            app: router(state.clone()).layer(MockConnectInfo(peer)),
-            org: String::new(),
-            cookie: String::new(),
-            state,
-            dir: Arc::new(dir),
-        };
-        let body = json!({ "token": SETUP_CODE, "orgName": "Test", "name": "Jörg", "email": "joerg@example.de",
-                           "password": "Grün und sicher 2026" });
-        let req = Request::builder()
-            .method(Method::POST)
-            .uri("/api/setup")
-            .header(header::HOST, "kalzit.test")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let res = t.app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let cookie =
-            res.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        let me: Value = serde_json::from_slice(&bytes).unwrap();
-        t.org = me["orgs"][0]["id"].as_str().unwrap().to_string();
-        t.cookie = cookie;
-        t
-    }
-
-    async fn finish(self) {
-        let finish = common::Finish::new(self.state.clone(), self.dir.clone());
-        drop(self);
-        finish.finish().await;
-    }
-
-    async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("/api/orgs/{}{rest}", self.org))
-            .header(header::HOST, "kalzit.test")
-            .header(header::COOKIE, &self.cookie)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
-        let res = self.app.clone().oneshot(req).await.unwrap();
-        let status = res.status();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
-    }
-
-    async fn create(&self, kind: &str, settings: Value, secrets: Value) -> String {
-        let (status, body) = self
-            .send(
-                Method::POST,
-                "/datasources",
-                Some(json!({ "name": kind, "kind": kind, "settings": settings, "secrets": secrets })),
-            )
-            .await;
-        assert_eq!(status, StatusCode::CREATED, "{body}");
-        body["id"].as_str().unwrap().to_string()
-    }
-
-    async fn health(&self, id: &str) -> Value {
-        self.send(Method::POST, &format!("/datasources/{id}/health"), Some(json!({}))).await.1
-    }
-
-    async fn schema(&self, id: &str) -> Value {
-        self.send(Method::GET, &format!("/datasources/{id}/schema"), None).await.1
-    }
-
     /// Runs one query over the last ten minutes.
-    async fn query(&self, id: &str, query: Value, variables: Value) -> Value {
+    async fn recent(&self, id: &str, query: Value, variables: Value) -> Value {
         let now = now_ms();
-        let body = json!({
-            "queries": [{ "refId": "A", "datasourceId": id, "query": query }],
-            "timeRange": { "from": now - 600_000, "to": now + 60_000 },
-            "variables": variables
-        });
-        let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        body["results"]["A"].clone()
+        self.query_over(id, query, variables, (now - 600_000, now + 60_000)).await
     }
-}
-
-fn types(result: &Value) -> Vec<String> {
-    result["result"]["frame"]["fields"]
-        .as_array()
-        .unwrap_or(&Vec::new())
-        .iter()
-        .map(|f| f["type"].as_str().unwrap().to_string())
-        .collect()
 }
 
 fn field<'a>(result: &'a Value, name: &str) -> &'a Value {
@@ -217,7 +81,7 @@ async fn graphite_renders_targets_and_lists_metrics() {
     // stores once.
     let has_points = |r: &Value, name: &str| field(r, name).as_array().is_some_and(|v| v.iter().any(|x| x.is_number()));
     for attempt in 1..=120 {
-        let both = t.query(&id, json!({ "target": "kalzit.test.*" }), json!({})).await;
+        let both = t.recent(&id, json!({ "target": "kalzit.test.*" }), json!({})).await;
         if has_points(&both, "kalzit.test.requests") && has_points(&both, "kalzit.test.errors") {
             break;
         }
@@ -227,17 +91,17 @@ async fn graphite_renders_targets_and_lists_metrics() {
             carbon_send(&carbon, &lines).await;
         }
     }
-    let r = t.query(&id, json!({ "target": "sumSeries(kalzit.test.*)" }), json!({})).await;
+    let r = t.recent(&id, json!({ "target": "sumSeries(kalzit.test.*)" }), json!({})).await;
     assert_eq!(types(&r).first().map(String::as_str), Some("time"), "{r}");
     assert!(field(&r, "sumSeries(kalzit.test.*)").as_array().unwrap().iter().any(|v| v.is_number()), "{r}");
 
-    let r = t.query(&id, json!({ "target": "aliasByNode(kalzit.test.$m, 2)" }), json!({ "m": "requests" })).await;
+    let r = t.recent(&id, json!({ "target": "aliasByNode(kalzit.test.$m, 2)" }), json!({ "m": "requests" })).await;
     assert!(field(&r, "requests").is_array(), "{r}");
     assert_eq!(r["result"]["frame"]["meta"]["executedQuery"], "aliasByNode(kalzit.test.requests, 2)", "{r}");
-    let r = t.query(&id, json!({ "target": "kalzit.test.$m" }), json!({ "m": "requests),sumSeries(kalzit.*" })).await;
+    let r = t.recent(&id, json!({ "target": "kalzit.test.$m" }), json!({ "m": "requests),sumSeries(kalzit.*" })).await;
     assert_eq!(r["error"]["code"], "query_rejected", "{r}");
     assert_eq!(r["error"]["reason"], "graphite.variable_characters", "{r}");
-    let r = t.query(&id, json!({ "target": "notAFunction(kalzit.test.requests)" }), json!({})).await;
+    let r = t.recent(&id, json!({ "target": "notAFunction(kalzit.test.requests)" }), json!({})).await;
     assert_eq!(r["error"]["code"], "datasource_error", "{r}");
 
     let schema = t.schema(&id).await;
@@ -361,41 +225,41 @@ async fn redis_reads_by_type_and_refuses_writes() {
     assert_eq!(h["ok"], true, "{h}");
     assert!(h["message"].as_str().unwrap().contains("Redis") || h["message"].as_str().unwrap().contains("Valkey"));
 
-    let r = t.query(&id, json!({ "command": "GET kalzit:counter" }), json!({})).await;
+    let r = t.recent(&id, json!({ "command": "GET kalzit:counter" }), json!({})).await;
     assert_eq!(field(&r, "value"), &json!([42.0]), "{r}");
-    let r = t.query(&id, json!({ "command": "HGETALL kalzit:user:$id" }), json!({ "id": "1" })).await;
+    let r = t.recent(&id, json!({ "command": "HGETALL kalzit:user:$id" }), json!({ "id": "1" })).await;
     assert_eq!(field(&r, "field"), &json!(["name", "alter"]), "{r}");
     assert_eq!(field(&r, "value"), &json!(["Jörg", "41"]), "{r}");
-    let r = t.query(&id, json!({ "command": "ZREVRANGE kalzit:scores 0 -1 WITHSCORES" }), json!({})).await;
+    let r = t.recent(&id, json!({ "command": "ZREVRANGE kalzit:scores 0 -1 WITHSCORES" }), json!({})).await;
     assert_eq!(field(&r, "member"), &json!(["wien", "graz"]), "{r}");
     assert_eq!(field(&r, "score"), &json!([3.0, 1.5]), "{r}");
-    let r = t.query(&id, json!({ "command": "LRANGE kalzit:list 0 -1" }), json!({})).await;
+    let r = t.recent(&id, json!({ "command": "LRANGE kalzit:list 0 -1" }), json!({})).await;
     assert_eq!(field(&r, "value"), &json!(["a", "b", "c"]), "{r}");
     let r =
-        t.query(&id, json!({ "command": "MGET $keys" }), json!({ "keys": ["kalzit:counter", "kalzit:none"] })).await;
+        t.recent(&id, json!({ "command": "MGET $keys" }), json!({ "keys": ["kalzit:counter", "kalzit:none"] })).await;
     assert_eq!(field(&r, "key"), &json!(["kalzit:counter", "kalzit:none"]), "{r}");
     assert_eq!(field(&r, "value"), &json!([42.0, null]), "{r}");
-    let r = t.query(&id, json!({ "command": "XRANGE kalzit:events - +" }), json!({})).await;
+    let r = t.recent(&id, json!({ "command": "XRANGE kalzit:events - +" }), json!({})).await;
     let doc = &r["result"]["documents"]["documents"][0];
     assert_eq!(doc["ort"], "Linz", "{r}");
     assert!(doc["_time"].is_i64(), "{r}");
-    let r = t.query(&id, json!({ "command": "SCAN 0 MATCH kalzit:* COUNT 1000" }), json!({})).await;
+    let r = t.recent(&id, json!({ "command": "SCAN 0 MATCH kalzit:* COUNT 1000" }), json!({})).await;
     assert!(field(&r, "key").as_array().is_some_and(|k| k.contains(&json!("kalzit:counter"))), "{r}");
 
     if modules {
-        let r = t.query(&id, json!({ "command": "JSON.GET kalzit:doc:1 $" }), json!({})).await;
+        let r = t.recent(&id, json!({ "command": "JSON.GET kalzit:doc:1 $" }), json!({})).await;
         assert_eq!(r["result"]["documents"]["documents"], json!([{ "ort": "Graz", "n": [1, 2] }]), "{r}");
-        let r = t.query(&id, json!({ "command": "TS.RANGE kalzit:temp $__timeFrom $__timeTo" }), json!({})).await;
+        let r = t.recent(&id, json!({ "command": "TS.RANGE kalzit:temp $__timeFrom $__timeTo" }), json!({})).await;
         assert_eq!(field(&r, "kalzit:temp"), &json!([1.5, 2.5]), "{r}");
         assert_eq!(field(&r, "time"), &json!([now - 120_000, now - 60_000]), "{r}");
         let r = t
-            .query(&id, json!({ "command": "TS.MRANGE $__timeFrom $__timeTo WITHLABELS FILTER area=nord" }), json!({}))
+            .recent(&id, json!({ "command": "TS.MRANGE $__timeFrom $__timeTo WITHLABELS FILTER area=nord" }), json!({}))
             .await;
         assert_eq!(r["result"]["frame"]["fields"][1]["labels"]["area"], "nord", "{r}");
         // The index fills in the background.
         let mut r = Value::Null;
         for _ in 0..20 {
-            r = t.query(&id, json!({ "command": "FT.SEARCH kalzit-idx '@ort:{Graz}'" }), json!({})).await;
+            r = t.recent(&id, json!({ "command": "FT.SEARCH kalzit-idx '@ort:{Graz}'" }), json!({})).await;
             if r["result"]["documents"]["documents"].as_array().is_some_and(|d| !d.is_empty()) {
                 break;
             }
@@ -405,15 +269,15 @@ async fn redis_reads_by_type_and_refuses_writes() {
     }
 
     for refused in ["SET kalzit:counter 0", "FLUSHALL", "DEL kalzit:counter", "EVAL \"return 1\" 0", "CONFIG GET *"] {
-        let r = t.query(&id, json!({ "command": refused }), json!({})).await;
+        let r = t.recent(&id, json!({ "command": refused }), json!({})).await;
         assert_eq!(r["error"]["code"], "query_rejected", "{refused}: {r}");
         assert_eq!(r["error"]["reason"], "redis.command_not_allowed", "{refused}: {r}");
     }
-    let r = t.query(&id, json!({ "command": "KEYS *" }), json!({})).await;
+    let r = t.recent(&id, json!({ "command": "KEYS *" }), json!({})).await;
     assert_eq!(r["error"]["reason"], "redis.keys_refused", "{r}");
     // A value with a line break and a second command stays one argument: no such key, no flush.
     let r = t
-        .query(&id, json!({ "command": "GET $k" }), json!({ "k": "kalzit:counter\r\n*1\r\n$8\r\nFLUSHALL\r\n" }))
+        .recent(&id, json!({ "command": "GET $k" }), json!({ "k": "kalzit:counter\r\n*1\r\n$8\r\nFLUSHALL\r\n" }))
         .await;
     assert_eq!(field(&r, "value"), &json!([null]), "{r}");
     assert_eq!(admin.call(&["GET", "kalzit:counter"]).await, Reply::Bulk(b"42".to_vec()));
@@ -579,7 +443,7 @@ async fn oracle_reads_in_read_only_transactions() {
     assert_eq!(h["ok"], true, "{h}");
 
     let r = t
-        .query(
+        .recent(
             &id,
             json!({ "sql": "SELECT t, land, n, preis, big FROM kalzit_events WHERE $__timeFilter(t) AND land = $land \
                             ORDER BY t FETCH FIRST 10 ROWS ONLY" }),
@@ -592,7 +456,7 @@ async fn oracle_reads_in_read_only_transactions() {
     assert_eq!(field(&r, "N"), &json!([3]), "{r}");
     assert!(field(&r, "BIG").to_string().contains("9007199254740993"), "{r}");
     assert!(r["result"]["frame"]["meta"]["executedQuery"].as_str().unwrap().contains(":3"), "{r}");
-    let r = t.query(&id, json!({ "sql": "SELECT COUNT(*) AS n FROM kalzit_events" }), json!({})).await;
+    let r = t.recent(&id, json!({ "sql": "SELECT COUNT(*) AS n FROM kalzit_events" }), json!({})).await;
     assert!(field(&r, "N").to_string().contains('2'), "{r}");
 
     for refused in [
@@ -604,16 +468,16 @@ async fn oracle_reads_in_read_only_transactions() {
         "SELECT kalzit_seq.NEXTVAL FROM dual",
         "SELECT kalzit_seq.currval FROM dual",
     ] {
-        let r = t.query(&id, json!({ "sql": refused }), json!({})).await;
+        let r = t.recent(&id, json!({ "sql": refused }), json!({})).await;
         assert_eq!(r["error"]["code"], "query_rejected", "{refused}: {r}");
     }
-    let r = t.query(&id, json!({ "sql": "SELECT * FROM kalzit_nothing" }), json!({})).await;
+    let r = t.recent(&id, json!({ "sql": "SELECT * FROM kalzit_nothing" }), json!({})).await;
     // A statement error, never a broken connection: Oracle Free closes the session without the
     // ORA error (`oracle.statement_failed`); a server that sends it answers `oracle.error`.
     assert_eq!(r["error"]["code"], "datasource_error", "{r}");
     assert!(["oracle.error", "oracle.statement_failed"].contains(&r["error"]["reason"].as_str().unwrap_or("")), "{r}");
     // The data is untouched, and the pooled connection still answers after the refusals.
-    let r = t.query(&id, json!({ "sql": "SELECT COUNT(*) AS n FROM kalzit_events" }), json!({})).await;
+    let r = t.recent(&id, json!({ "sql": "SELECT COUNT(*) AS n FROM kalzit_events" }), json!({})).await;
     assert!(field(&r, "N").to_string().contains('2'), "{r}");
 
     // The sequence was never advanced.
@@ -641,7 +505,7 @@ async fn clickhouse_native_reads_strings_and_names_like_the_check() {
     let t = T::new().await;
     let id = t.create("clickhouse_native", settings, json!({ "password": password.unwrap_or_default() })).await;
     let ask = async |sql: String| -> Result<common::Answer, String> {
-        let r = t.query(&id, json!({ "sql": sql }), json!({})).await;
+        let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
         let Some(fields) = r["result"]["frame"]["fields"].as_array() else { return Err(r.to_string()) };
         let names = fields.iter().map(|f| f["name"].as_str().unwrap_or_default().to_string()).collect();
         let numbers = fields.iter().map(|f| common::number(&f["values"][0])).collect();
@@ -694,7 +558,7 @@ async fn clickhouse_native_reads_with_parameters_and_refuses_writes() {
     assert_eq!(h["ok"], true, "{h}");
 
     let r = t
-        .query(
+        .recent(
             &id,
             json!({ "sql": "SELECT t, land, n, big, preis, tags FROM kalzit_native WHERE $__timeFilter(t) AND land = $land ORDER BY t" }),
             json!({ "land": "Österreich" }),
@@ -707,18 +571,18 @@ async fn clickhouse_native_reads_with_parameters_and_refuses_writes() {
     assert_eq!(field(&r, "tags"), &json!([["a"]]), "{r}");
     assert!(r["result"]["frame"]["meta"]["executedQuery"].as_str().unwrap().contains("{p3:String}"), "{r}");
 
-    let r = t.query(&id, json!({ "sql": "SELECT number FROM numbers(1000000)" }), json!({})).await;
+    let r = t.recent(&id, json!({ "sql": "SELECT number FROM numbers(1000000)" }), json!({})).await;
     assert_eq!(r["result"]["frame"]["meta"]["notices"][0]["code"], "frame.row_limit", "{r}");
     for refused in [
         "INSERT INTO kalzit_native (n) VALUES (1)",
         "SELECT * FROM kalzit_native SETTINGS readonly = 0",
         "SELECT * FROM url('http://127.0.0.1:1/', CSV, 'a String')",
     ] {
-        let r = t.query(&id, json!({ "sql": refused }), json!({})).await;
+        let r = t.recent(&id, json!({ "sql": refused }), json!({})).await;
         assert_eq!(r["error"]["code"], "query_rejected", "{refused}: {r}");
     }
     // After a query cut off at the row limit, the next one gets a clean connection.
-    let r = t.query(&id, json!({ "sql": "SELECT count() AS c FROM kalzit_native" }), json!({})).await;
+    let r = t.recent(&id, json!({ "sql": "SELECT count() AS c FROM kalzit_native" }), json!({})).await;
     assert_eq!(field(&r, "c"), &json!(["2"]), "{r}");
 
     let schema = t.schema(&id).await;
