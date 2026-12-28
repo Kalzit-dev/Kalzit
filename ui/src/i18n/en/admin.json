@@ -757,6 +757,7 @@
   "admin.serviceAccounts.revoked": "The token “{name}” was revoked.",
   "admin.serviceAccounts.deleted": "The service account “{name}” was deleted.",
   "admin.serviceAccounts.createToken": "Create token",
+  "admin.serviceAccounts.createTokenNamed": "Create token: {name}",
   "admin.serviceAccounts.noTokensYet": "No tokens yet. Without a token the service account cannot do anything.",
   "admin.serviceAccounts.expires": "Expires",
   "admin.serviceAccounts.allowedIps": "Allowed IPs",

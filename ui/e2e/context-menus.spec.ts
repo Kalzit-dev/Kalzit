@@ -111,6 +111,44 @@ test.describe("a panel's context menu", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
   });
 
+  test("gives the focus back to the panel when the window changes, and to what a click takes", async ({
+    page,
+    world,
+  }) => {
+    const dashboardId = await seedPanel(world);
+    await signInOwner(page, "en");
+    await page.goto(`/dashboards/${dashboardId}`);
+    const panel = page.getByRole("article", { name: PANEL, exact: true });
+    await expect(panel).toBeVisible();
+    const menu = contextMenu(page, PANEL);
+    const more = panel.getByRole("button", {
+      name: t("dashboards.panel.menuNamed", { title: PANEL }),
+    });
+    const open = async () => {
+      const box = await panel.boundingBox();
+      await page.mouse.click((box?.x ?? 0) + 120, (box?.y ?? 0) + 120, { button: "right" });
+      await expect(menu.getByRole("menuitem").first()).toBeFocused();
+    };
+    // Where Escape puts it is where every other way out has to.
+    await open();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(more).toBeFocused();
+
+    await open();
+    await page.setViewportSize({ width: 1240, height: 800 });
+    await expect(menu).toHaveCount(0);
+    await expect(more).toBeFocused();
+
+    await open();
+    const share = page.getByRole("button", { name: t("toolbar.shareOptions"), exact: true });
+    await share.click();
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByRole("menu", { name: t("toolbar.shareOptions") })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(share).toBeFocused();
+  });
+
   test("opens from Shift+F10 and the menu key at the focus, and moves by keys", async ({
     page,
     world,

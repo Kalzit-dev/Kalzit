@@ -103,6 +103,7 @@ import {
 import {
   AlertingForbidden,
   AlertingLoadFailed,
+  CodeSample,
   Segmented,
   useAlerting,
   useAlertTime,
@@ -560,7 +561,9 @@ function RuleEditor({
       {source === undefined ? null : (
         <div className={fieldError("query") === undefined ? undefined : "alert-invalid"}>
           {readOnly ? (
-            <pre className="alert-code">{JSON.stringify(draft.query, null, 2)}</pre>
+            <CodeSample label={t("alerting.editor.query")}>
+              {JSON.stringify(draft.query, null, 2)}
+            </CodeSample>
           ) : (
             <QueryEditor
               orgId={orgId}
