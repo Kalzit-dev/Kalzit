@@ -156,6 +156,7 @@ async fn redis_reads_by_type_and_refuses_writes() {
             "DEL",
             "kalzit:user:1",
             "kalzit:counter",
+            "kalzit:big",
             "kalzit:list",
             "kalzit:scores",
             "kalzit:events",
@@ -165,6 +166,7 @@ async fn redis_reads_by_type_and_refuses_writes() {
         .await;
     admin.ok(&["HSET", "kalzit:user:1", "name", "Jörg", "alter", "41"]).await;
     admin.ok(&["SET", "kalzit:counter", "42"]).await;
+    admin.ok(&["SET", "kalzit:big", "9007199254740993"]).await;
     admin.ok(&["RPUSH", "kalzit:list", "a", "b", "c"]).await;
     admin.ok(&["ZADD", "kalzit:scores", "1.5", "graz", "3", "wien"]).await;
     admin.ok(&["XADD", "kalzit:events", "*", "temp", "21.5", "ort", "Linz"]).await;
@@ -186,8 +188,8 @@ async fn redis_reads_by_type_and_refuses_writes() {
             "+select",
         ])
         .await;
-    let modules =
-        matches!(admin.call(&["JSON.SET", "kalzit:doc:1", "$", r#"{"ort":"Graz","n":[1,2]}"#]).await, Reply::Status(_));
+    let doc = r#"{"ort":"Graz","n":[1,2],"id":9007199254740993}"#;
+    let modules = matches!(admin.call(&["JSON.SET", "kalzit:doc:1", "$", doc]).await, Reply::Status(_));
     assert!(modules || !modules_required, "JSON, search and time series are required, but JSON.SET failed");
     let now = now_ms();
     if modules {
@@ -227,6 +229,10 @@ async fn redis_reads_by_type_and_refuses_writes() {
 
     let r = t.recent(&id, json!({ "command": "GET kalzit:counter" }), json!({})).await;
     assert_eq!(field(&r, "value"), &json!([42.0]), "{r}");
+    // Whole numbers keep every digit.
+    let r = t.recent(&id, json!({ "command": "MGET kalzit:counter kalzit:big" }), json!({})).await;
+    assert_eq!(r["result"]["frame"]["fields"][1]["type"], "int64", "{r}");
+    assert_eq!(field(&r, "value"), &json!(["42", "9007199254740993"]), "{r}");
     let r = t.recent(&id, json!({ "command": "HGETALL kalzit:user:$id" }), json!({ "id": "1" })).await;
     assert_eq!(field(&r, "field"), &json!(["name", "alter"]), "{r}");
     assert_eq!(field(&r, "value"), &json!(["Jörg", "41"]), "{r}");
@@ -248,7 +254,8 @@ async fn redis_reads_by_type_and_refuses_writes() {
 
     if modules {
         let r = t.recent(&id, json!({ "command": "JSON.GET kalzit:doc:1 $" }), json!({})).await;
-        assert_eq!(r["result"]["documents"]["documents"], json!([{ "ort": "Graz", "n": [1, 2] }]), "{r}");
+        let big = json!({ "$type": "int64", "value": "9007199254740993" });
+        assert_eq!(r["result"]["documents"]["documents"], json!([{ "ort": "Graz", "n": [1, 2], "id": big }]), "{r}");
         let r = t.recent(&id, json!({ "command": "TS.RANGE kalzit:temp $__timeFrom $__timeTo" }), json!({})).await;
         assert_eq!(field(&r, "kalzit:temp"), &json!([1.5, 2.5]), "{r}");
         assert_eq!(field(&r, "time"), &json!([now - 120_000, now - 60_000]), "{r}");
@@ -266,6 +273,7 @@ async fn redis_reads_by_type_and_refuses_writes() {
             tokio::time::sleep(Duration::from_millis(250)).await;
         }
         assert_eq!(r["result"]["documents"]["documents"][0]["ort"], "Graz", "{r}");
+        assert_eq!(r["result"]["documents"]["documents"][0]["id"], big, "{r}");
     }
 
     for refused in ["SET kalzit:counter 0", "FLUSHALL", "DEL kalzit:counter", "EVAL \"return 1\" 0", "CONFIG GET *"] {
