@@ -43,8 +43,8 @@ fn part(n: usize) -> impl Iterator<Item = (usize, Row)> {
 /// numbers of the rows; everywhere else, or with `KALZIT_MATRIX_DETAILS=1`, the faults are
 /// written out.
 fn verdict(what: &str, faults: Vec<(usize, String)>) {
-    let details = std::env::var_os("GITHUB_ACTIONS").is_none()
-        || std::env::var("KALZIT_MATRIX_DETAILS").is_ok_and(|v| v == "1");
+    let details =
+        std::env::var_os("GITHUB_ACTIONS").is_none() || std::env::var("KALZIT_MATRIX_DETAILS").is_ok_and(|v| v == "1");
     let mut lines: Vec<String> = if details {
         faults.iter().map(|(row, fault)| format!("row {row}: {fault}")).collect()
     } else {

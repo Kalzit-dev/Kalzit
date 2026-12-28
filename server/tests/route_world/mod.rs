@@ -333,7 +333,8 @@ impl World {
         self.run("DELETE FROM main.server_settings WHERE key = 'mail.smtp';").await;
         if on {
             let port = self.mail_port;
-            let value = json!({ "host": "127.0.0.1", "port": port, "security": "none", "fromAddress": "kalzit@example.de" });
+            let value =
+                json!({ "host": "127.0.0.1", "port": port, "security": "none", "fromAddress": "kalzit@example.de" });
             let row = json!({ "key": "mail.smtp", "value": value.to_string(), "version": 1, "updated_at": 0 });
             self.insert("server_settings", row).await;
         }
