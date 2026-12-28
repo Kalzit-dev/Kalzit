@@ -289,7 +289,7 @@ for (const language of ["en", "de"] as const) {
       await page.setViewportSize({ width: 360, height: 640 });
       await signInOwner(page, language);
       // Through the list, as Back is the app's own only within the app.
-      await page.goto("/dashboards");
+      await page.goto(`/dashboards?q=${encodeURIComponent(world.dashboardTitle)}`);
       await page.locator(`a.dashboard-row__link[href$="${world.dashboardId}"]`).click();
       await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
       const more = page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true });

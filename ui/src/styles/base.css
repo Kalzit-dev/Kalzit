@@ -185,6 +185,14 @@
   }
 
   /*
+   * A box that scrolls on its own and is in the tab order for it (useScrollStop): its ring is
+   * drawn inside, since the frames around such a box clip at its edge.
+   */
+  [data-scroll-stop]:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  /*
    * A heading that takes focus from code (a page or editor opened, a step reached: tabindex -1),
    * so a screen reader starts there. Not a control and never reached with Tab: no ring, which
    * the browser would otherwise draw without any key pressed.

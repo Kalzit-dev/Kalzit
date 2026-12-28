@@ -6,16 +6,20 @@
 //! tables, every query of a panel in one chart as the UI draws it (bars of several queries stand
 //! side by side per category, or stacked; series take their names and colours from the panel's
 //! field options, `look`),
-//! documents as an indented tree excerpt, graphs as a static layout of nodes and edges. A panel
+//! documents as an indented tree excerpt, graphs as a static layout of nodes and edges, a text
+//! panel's Markdown with its headings, lists and tables (`text`), over several pages when it is
+//! long. A panel
 //! whose result the renderer cannot draw in its type, or that failed, gets a placeholder with the
 //! reason; nothing is converted silently. Charts, tables and graphs are vector paths; text is
 //! Instrument Sans (SIL Open Font License, `server/assets/fonts`), embedded as a subset.
 //!
 //! Everything is bounded: at most 8 series per chart, 25 table rows, 40 lines of documents and
-//! 150 graph nodes per panel; what is left out is said under the panel.
+//! 150 graph nodes per panel, and 300 lines of a text panel; what is left out is said under the
+//! panel.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
+use std::ops::Range;
 
 use chrono::{NaiveDateTime, NaiveTime};
 use chrono_tz::Tz;
@@ -32,10 +36,15 @@ use serde_json::Value;
 
 use super::gather::{Content, Gathered, PanelOut, Results};
 use super::look::{self, PALETTE, Rgb};
+use super::markdown::Fill as TextFill;
 use super::model::ReportLanguage;
 use super::range::local;
 use crate::analysis::steps::{NamedFrame, number_at};
-use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet};
+use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, json_cell_text};
+
+mod text;
+
+use text::TextLayout;
 
 static LATIN: &[u8] = include_bytes!("../../assets/fonts/instrument-sans-latin.ttf");
 static LATIN_EXT: &[u8] = include_bytes!("../../assets/fonts/instrument-sans-latin-ext.ttf");
@@ -74,7 +83,7 @@ const PIE_SIZE: f32 = 170.0;
 pub const MAX_SPANS: usize = 40;
 /// Characters of one text the renderer looks at; longer text is cut before it is measured.
 const MAX_TEXT_CHARS: usize = 256;
-/// Characters of a text panel the renderer reads.
+/// Characters of a text panel the renderer reads (the most a panel stores).
 const MAX_PANEL_TEXT_CHARS: usize = 20_000;
 /// How long rendering one report may take.
 pub const RENDER_DEADLINE: std::time::Duration = std::time::Duration::from_secs(60);
@@ -96,6 +105,7 @@ pub struct Rendered {
 
 /// The texts of the file, in the report's language.
 struct Words {
+    language: ReportLanguage,
     page: &'static str,
     of: &'static str,
     dashboard: &'static str,
@@ -124,6 +134,12 @@ struct Words {
     /// The pie slice that sums up the smallest ones.
     other_slice: &'static str,
     document: &'static str,
+    more_text: &'static str,
+    /// Values of variables shown as "…" in a text: one, several.
+    long_values: (&'static str, &'static str),
+    more_columns: &'static str,
+    /// In the title of a card that goes on from the page before.
+    continued: &'static str,
     not_drawn: &'static str,
     shape_mismatch: &'static str,
     /// A pick of another data source left the dashboard's ad hoc filters behind.
@@ -131,6 +147,7 @@ struct Words {
 }
 
 const DE: Words = Words {
+    language: ReportLanguage::De,
     page: "Seite",
     of: "von",
     dashboard: "Dashboard",
@@ -154,12 +171,20 @@ const DE: Words = Words {
     more_results: "weitere Ergebnisse nicht gezeigt (vollständig in der CSV-Datei).",
     other_slice: "Sonstige",
     document: "Dokument",
+    more_text: "weitere Textzeilen nicht gezeigt.",
+    long_values: (
+        "Variablenwert ist zu lang für den Text und steht als „…“ da.",
+        "Variablenwerte sind zu lang für den Text und stehen als „…“ da.",
+    ),
+    more_columns: "weitere Spalten nicht gezeigt.",
+    continued: "Fortsetzung",
     not_drawn: "Dieser Panel-Typ wird im PDF noch nicht gezeichnet; die Werte als Tabelle:",
     shape_mismatch: "Das Panel zeigt eine andere Form, als die Abfrage liefert",
     filters_not_applied: "Die Ad-hoc-Filter gelten für eine andere Datenquelle und schränken dieses Panel nicht ein.",
 };
 
 const EN: Words = Words {
+    language: ReportLanguage::En,
     page: "Page",
     of: "of",
     dashboard: "Dashboard",
@@ -183,6 +208,13 @@ const EN: Words = Words {
     more_results: "more results not shown (all of them in the CSV file).",
     other_slice: "Other",
     document: "Document",
+    more_text: "more lines of text not shown.",
+    long_values: (
+        "variable value is too long for the text and shown as \"…\".",
+        "variable values are too long for the text and shown as \"…\".",
+    ),
+    more_columns: "more columns not shown.",
+    continued: "continued",
     not_drawn: "This panel type is not drawn in PDF files yet; its values as a table:",
     shape_mismatch: "The panel shows another result shape than the query returns",
     filters_not_applied: "The ad hoc filters belong to another data source and do not narrow this panel.",
@@ -527,7 +559,7 @@ fn cell(value: &Value, field_type: FieldType, zone: Tz, lang: ReportLanguage) ->
         (_, FieldType::Number) => number_at(value).map_or_else(|| value.to_string(), |n| number(n, lang)),
         (Value::String(s), _) => s.clone(),
         (Value::Bool(b), _) => b.to_string(),
-        (other, _) => other.to_string(),
+        (other, _) => json_cell_text(other),
     }
 }
 
@@ -649,7 +681,8 @@ enum Body<'g> {
         /// Its groups, when it is too large to draw node by node.
         groups: Option<&'g crate::graph_hold::groups::GraphSummary>,
     },
-    Text(String),
+    /// A text panel, drawn by its lines (`TextLayout`).
+    Text(&'g str),
     Placeholder {
         message: String,
         code: String,
@@ -691,9 +724,10 @@ fn shape_names(r: &Results) -> String {
 
 fn body<'g>(panel: &'g PanelOut, zone: Tz, w: &Words) -> Body<'g> {
     let results = match &panel.content {
-        Content::Text(text) => return Body::Text(text.clone()),
-        Content::Unavailable { code, message } => {
-            return Body::Placeholder { message: message.clone(), code: code.clone() };
+        Content::Text(text) => return Body::Text(text),
+        Content::Unavailable { code, message, params } => {
+            let message = super::reasons::text(code, params, w.language).unwrap_or_else(|| message.clone());
+            return Body::Placeholder { message, code: code.clone() };
         }
         Content::Results(r) => r,
     };
@@ -1266,22 +1300,18 @@ fn body_height(body: &Body<'_>, fonts: &Fonts, w: f32) -> f32 {
         Body::Bars(b) => 190.0 + legend_height(fonts, b.drawn().iter().map(|s| s.name.as_str()), w) + bar_notes_h(b),
         Body::Pie { slices, .. } => pie_height(slices.len()),
         Body::Stats(stats) => 58.0 * stats.len().div_ceil(4) as f32,
+        // Placed by their lines (`place_lines`), over several pages when they are long.
+        Body::Text(_) | Body::Documents { .. } | Body::Trace { .. } => LINE_H,
         Body::Table { tables, more, note } => {
             tables.iter().map(|t| table_height(t, tables.len())).sum::<f32>()
                 + note_h(*more)
                 + if note.is_some() { 18.0 } else { 0.0 }
         }
-        Body::Documents { lines, more } => LINE_H * lines.len() as f32 + note_h(*more),
-        Body::Trace { rows, more, .. } => 14.0 + ROW_H * rows.len() as f32 + note_h(*more),
         Body::Graph { groups: Some(_), .. } => 250.0 + 16.0,
         Body::Graph { graph, nodes, edges, .. } => {
             let cut = nodes.saturating_sub(graph.nodes.len().min(MAX_GRAPH_NODES))
                 + edges.saturating_sub(graph.edges.len().min(MAX_GRAPH_EDGES));
             250.0 + note_h(cut) + 16.0
-        }
-        Body::Text(text) => {
-            let lines = fonts.wrap(text, w, 9.5, Weight::Regular).len().min(MAX_TEXT_LINES);
-            LINE_H * lines.max(1) as f32
         }
         Body::Placeholder { .. } => 40.0,
     }
@@ -1320,6 +1350,120 @@ struct Placed {
     card: usize,
     y: f32,
     h: f32,
+    /// The lines of its body this card shows (`Lines`); empty for a body placed as a whole.
+    lines: Range<usize>,
+}
+
+/// The heights a page has for cards, from the top.
+struct Room {
+    top: f32,
+    bottom: f32,
+}
+
+/// A body that is a list of lines, so that a card may hold a part of it.
+trait Lines {
+    fn len(&self) -> usize;
+    /// The height of a card's body that shows the lines of `range`.
+    fn height(&self, range: Range<usize>) -> f32;
+    /// Where a card with `room` for lines has to end when it begins at `start`; after `start`,
+    /// so that every card shows something.
+    fn split(&self, start: usize, room: f32) -> usize;
+}
+
+impl Lines for TextLayout {
+    fn len(&self) -> usize {
+        self.len()
+    }
+
+    fn height(&self, range: Range<usize>) -> f32 {
+        self.height(range)
+    }
+
+    fn split(&self, start: usize, room: f32) -> usize {
+        self.split(start, room)
+    }
+}
+
+/// The rows of a table, a document tree or a waterfall: all of one height, under a head that
+/// every part repeats and over the note about what is left out, which only the last one has.
+struct Rows {
+    head: f32,
+    row: f32,
+    count: usize,
+    note: f32,
+}
+
+impl Rows {
+    /// The rows of `body`, when it is one list of them. Several tables share one card.
+    fn of(body: &Body<'_>) -> Option<Rows> {
+        match body {
+            Body::Table { tables, more, note } if tables.len() == 1 => {
+                let count = tables[0].frame.rows().min(table_rows(1));
+                Some(Rows {
+                    head: ROW_H + if note.is_some() { 18.0 } else { 0.0 },
+                    row: ROW_H,
+                    count,
+                    note: note_h(usize::from(tables[0].total > count)) + note_h(*more),
+                })
+            }
+            Body::Documents { lines, more } => {
+                Some(Rows { head: 0.0, row: LINE_H, count: lines.len(), note: note_h(*more) })
+            }
+            Body::Trace { rows, more, .. } => {
+                Some(Rows { head: 14.0, row: ROW_H, count: rows.len(), note: note_h(*more) })
+            }
+            _ => None,
+        }
+    }
+}
+
+impl Lines for Rows {
+    fn len(&self) -> usize {
+        self.count
+    }
+
+    fn height(&self, range: Range<usize>) -> f32 {
+        let note = if range.end >= self.count { self.note } else { 0.0 };
+        self.head + self.row * range.len() as f32 + note
+    }
+
+    fn split(&self, start: usize, room: f32) -> usize {
+        let fit = ((room - self.head + 0.01) / self.row).floor().max(1.0) as usize;
+        let end = (start + fit).min(self.count);
+        // The last rows and the note under them stay together.
+        if end == self.count && end > start + 1 && self.height(start..end) > room + 0.01 { end - 1 } else { end }
+    }
+}
+
+/// Places `card`, whose body is `text`, at `y`, on the last page or a new one: whole where a page
+/// holds it, otherwise in parts, each a card of its own. Returns where the next card may start.
+fn place_lines(pages: &mut Vec<Vec<Placed>>, card: usize, text: &dyn Lines, mut y: f32, room: &Room) -> f32 {
+    let frame = CARD_HEAD + 2.0 * CARD_PAD;
+    let height = |lines: Range<usize>| text.height(lines).max(LINE_H) + frame;
+    let whole = height(0..text.len());
+    let mut start = 0;
+    loop {
+        let page = pages.last_mut().expect("one page at least");
+        let left = room.bottom - y;
+        // Behind another card a body that fits on a page of its own goes there whole, and a long
+        // one does not start in the last few lines of a page.
+        let fits = whole <= left;
+        let better_below = whole <= room.bottom - room.top || left < frame + 5.0 * LINE_H;
+        if start == 0 && !fits && !page.is_empty() && better_below {
+            pages.push(Vec::new());
+            y = room.top;
+            continue;
+        }
+        let end = text.split(start, left - frame);
+        let h = height(start..end);
+        page.push(Placed { card, y, h, lines: start..end });
+        if end >= text.len() {
+            return y + h + GAP;
+        }
+        start = end;
+        pages.push(Vec::new());
+        y = room.top;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1329,6 +1473,20 @@ struct Placed {
 pub struct Cover<'a> {
     pub title: &'a str,
     pub generated_at: i64,
+}
+
+/// A variable's value as the cover and text panels write it.
+fn variable_text(value: &Value, w: &Words) -> String {
+    match value {
+        v if crate::dashboards::variables::is_all(v) => w.all.to_string(),
+        Value::String(s) => s.clone(),
+        Value::Array(items) => {
+            let parts: Vec<String> =
+                items.iter().map(|i| i.as_str().map_or_else(|| i.to_string(), str::to_string)).collect();
+            parts.join(", ")
+        }
+        other => other.to_string(),
+    }
 }
 
 /// The PDF file of `g`, within [`RENDER_DEADLINE`].
@@ -1352,6 +1510,21 @@ pub fn render_until(
     let content_w = PAGE_W - 2.0 * MARGIN;
     let body_w = content_w - 2.0 * CARD_PAD;
     let bodies: Vec<Body<'_>> = g.panels.iter().map(|p| body(p, g.zone, w)).collect();
+    let named = g.constants.iter().chain(&g.variables).map(|(name, v)| (name.clone(), variable_text(v, w)));
+    let fill = TextFill::new(named.collect());
+    let mut texts: Vec<Option<TextLayout>> = Vec::with_capacity(bodies.len());
+    for (panel, b) in g.panels.iter().zip(&bodies) {
+        if let Some(e) = late() {
+            return Err(e);
+        }
+        texts.push(match b {
+            Body::Text(source) => {
+                let plain = panel.options.get("mode").and_then(Value::as_str) == Some("plain");
+                Some(TextLayout::new(&fonts, source, plain, &fill, body_w, w))
+            }
+            _ => None,
+        });
+    }
     // The cover's lines.
     let mut cover_lines: Vec<(Weight, f32, Rgb, String)> =
         vec![(Weight::Semibold, 18.0, TEXT, cover.title.to_string())];
@@ -1368,21 +1541,10 @@ pub fn render_until(
             g.zone.name()
         ),
     ));
-    if !g.variables.is_empty() {
-        let values: Vec<String> = g
-            .variables
-            .iter()
-            .map(|(k, v)| match v {
-                v if crate::dashboards::variables::is_all(v) => format!("{k} = {}", w.all),
-                Value::String(s) => format!("{k} = {s}"),
-                Value::Array(items) => {
-                    let parts: Vec<String> =
-                        items.iter().map(|i| i.as_str().map_or_else(|| i.to_string(), str::to_string)).collect();
-                    format!("{k} = {}", parts.join(", "))
-                }
-                other => format!("{k} = {other}"),
-            })
-            .collect();
+    // A text box nobody filled in says nothing on the cover.
+    let shown = || g.variables.iter().filter(|(_, v)| v.as_str() != Some(""));
+    if shown().next().is_some() {
+        let values: Vec<String> = shown().map(|(name, v)| format!("{name} = {}", variable_text(v, w))).collect();
         for (i, line) in
             fonts.wrap(&values.join(" · "), content_w, 9.5, Weight::Regular).into_iter().take(3).enumerate()
         {
@@ -1398,7 +1560,8 @@ pub fn render_until(
     ));
     let cover_h = 26.0 + 14.0 * (cover_lines.len() - 1) as f32 + 8.0;
 
-    // Pages: the cover on the first, then the cards, each whole on one page.
+    // Pages: the cover on the first, then the cards, each whole on one page but for those made of
+    // lines, which go on over the next pages where one does not hold them.
     let top = MARGIN;
     let bottom = PAGE_H - MARGIN - FOOTER;
     let max_card = bottom - top;
@@ -1408,12 +1571,19 @@ pub fn render_until(
         if let Some(e) = late() {
             return Err(e);
         }
+        let rows = Rows::of(b);
+        let lines = texts[i].as_ref().map(|t| t as &dyn Lines).or(rows.as_ref().map(|r| r as &dyn Lines));
+        if let Some(lines) = lines {
+            y = place_lines(&mut pages, i, lines, y, &Room { top, bottom });
+            continue;
+        }
         let h = (body_height(b, &fonts, body_w) + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
-        if y + h > bottom && !(pages.len() == 1 && pages[0].is_empty() && y <= top + cover_h + GAP) {
+        // Also when the cover alone leaves too little room: no card reaches into the footer.
+        if y + h > bottom && y > top {
             pages.push(Vec::new());
             y = top;
         }
-        pages.last_mut().expect("one page at least").push(Placed { card: i, y, h });
+        pages.last_mut().expect("one page at least").push(Placed { card: i, y, h, lines: 0..0 });
         y += h + GAP;
     }
     let total = pages.len();
@@ -1444,7 +1614,9 @@ pub fn render_until(
                 if let Some(e) = late() {
                     return Err(e);
                 }
-                draw_card(&mut pen, &g.panels[p.card], &bodies[p.card], MARGIN, p.y, content_w, p.h, g.zone, lang, w);
+                let text = texts[p.card].as_ref();
+                let (panel, body) = (&g.panels[p.card], &bodies[p.card]);
+                draw_card(&mut pen, panel, body, text, p.lines.clone(), MARGIN, p.y, content_w, p.h, g.zone, lang, w);
             }
             let footer = format!("Kalzit · {} · {} {} {} {}", cover.title, w.page, n + 1, w.of, total);
             let footer = fonts.fit(&footer, content_w, 8.0, Weight::Regular);
@@ -1462,6 +1634,8 @@ fn draw_card(
     pen: &mut Pen<'_, '_>,
     panel: &PanelOut,
     body: &Body<'_>,
+    text: Option<&TextLayout>,
+    lines: Range<usize>,
     x: f32,
     y: f32,
     w: f32,
@@ -1473,8 +1647,11 @@ fn draw_card(
     pen.fill_path(rect_path(x, y, w, h, 6.0), SURFACE);
     pen.stroke_path(rect_path(x, y, w, h, 6.0), BORDER, 0.75, false);
     let title = if panel.title.trim().is_empty() { panel.kind.clone() } else { panel.title.clone() };
-    let fitted = pen.fonts.fit(&title, w - 2.0 * CARD_PAD, 11.0, Weight::Semibold);
-    pen.text(x + CARD_PAD, y + CARD_PAD + 10.0, 11.0, Weight::Semibold, TEXT, &fitted);
+    // A card that goes on from the page before says so, also behind a title that is cut.
+    let continued = if lines.start > 0 { format!(" ({})", words.continued) } else { String::new() };
+    let suffix_w = pen.fonts.width(&continued, 11.0, Weight::Semibold);
+    let fitted = pen.fonts.fit(&title, w - 2.0 * CARD_PAD - suffix_w, 11.0, Weight::Semibold);
+    pen.text(x + CARD_PAD, y + CARD_PAD + 10.0, 11.0, Weight::Semibold, TEXT, &(fitted + &continued));
     let bx = x + CARD_PAD;
     let by = y + CARD_PAD + CARD_HEAD;
     let bw = w - 2.0 * CARD_PAD;
@@ -1491,24 +1668,26 @@ fn draw_card(
         Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, lang, words, panel.unit.as_deref()),
         Body::Pie { slices, donut } => draw_pie(pen, slices, *donut, bx, by, bw, lang, panel.unit.as_deref()),
         Body::Stats(stats) => draw_stats(pen, stats, bx, by, bw, lang, panel.unit.as_deref()),
-        Body::Table { tables, more, note } => draw_tables(pen, tables, *more, *note, bx, by, bw, bh, zone, lang, words),
-        Body::Documents { lines, more } => draw_documents(pen, lines, *more, bx, by, bw, words),
+        Body::Table { tables, more, note } => {
+            draw_tables(pen, tables, lines, *more, *note, bx, by, bw, bh, zone, lang, words)
+        }
+        Body::Documents { lines: all, more } => {
+            let more = if lines.end >= all.len() { *more } else { 0 };
+            draw_documents(pen, &all[lines], more, bx, by, bw, words)
+        }
         Body::Graph { graph, groups: Some(summary), .. } => {
             draw_groups(pen, graph, summary, bx, by, bw, bh, lang, words)
         }
         Body::Graph { graph, nodes, edges, groups: None } => {
             draw_graph(pen, graph, *nodes, *edges, bx, by, bw, bh, words)
         }
-        Body::Trace { rows, from, to, more } => draw_trace(pen, rows, *from, *to, *more, bx, by, bw, lang, words),
-        Body::Text(text) => {
-            let mut ty = by + 9.0;
-            for line in pen.fonts.wrap(text, bw, 9.5, Weight::Regular).into_iter().take(MAX_TEXT_LINES) {
-                let (weight, line) = match line.strip_prefix('#') {
-                    Some(rest) => (Weight::Semibold, rest.trim_start_matches('#').trim().to_string()),
-                    None => (Weight::Regular, line),
-                };
-                pen.text(bx, ty, 9.5, weight, TEXT, &line);
-                ty += LINE_H;
+        Body::Trace { rows, from, to, more } => {
+            let more = if lines.end >= rows.len() { *more } else { 0 };
+            draw_trace(pen, &rows[lines], *from, *to, more, bx, by, bw, lang, words)
+        }
+        Body::Text(_) => {
+            if let Some(layout) = text {
+                layout.draw(pen, lines, bx, by);
             }
         }
         Body::Placeholder { message, code } => {
@@ -1983,11 +2162,13 @@ fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, lan
     }
 }
 
-/// The card's tables one below the other, each with its result's name when there are several.
+/// The card's tables one below the other, each with its result's name when there are several; of
+/// a single one the rows `lines`.
 #[expect(clippy::too_many_arguments, reason = "the tables' place and what they need to draw")]
 fn draw_tables(
     pen: &mut Pen<'_, '_>,
     tables: &[TablePart<'_>],
+    lines: Range<usize>,
     more: usize,
     lead: Option<&str>,
     x: f32,
@@ -2025,7 +2206,12 @@ fn draw_tables(
             y += 16.0;
             th -= 16.0;
         }
-        draw_table(pen, part.frame, part.total, max_rows, x, y, w, th.max(ROW_H * 2.0), zone, lang, words);
+        // Several tables: as many rows as the card holds.
+        let fit = (((th - 16.0) / ROW_H).floor().max(0.0) as usize).saturating_sub(1).max(1);
+        let limit = part.frame.rows().min(max_rows);
+        let rows = if tables.len() == 1 { lines.clone() } else { 0..limit.min(fit) };
+        let last = tables.len() > 1 || rows.end >= limit;
+        draw_table(pen, part.frame, part.total, rows, last, x, y, w, zone, lang, words);
         y += th;
     }
     let more = more + tables.len() - shown;
@@ -2034,16 +2220,17 @@ fn draw_tables(
     }
 }
 
+/// The rows `rows` of `frame` under its header; the `last` part says what is left out.
 #[expect(clippy::too_many_arguments, reason = "a table's place and what it needs to draw")]
 fn draw_table(
     pen: &mut Pen<'_, '_>,
     frame: &Frame,
     total: usize,
-    max_rows: usize,
+    rows: Range<usize>,
+    last: bool,
     x: f32,
     y: f32,
     w: f32,
-    h: f32,
     zone: Tz,
     lang: ReportLanguage,
     words: &Words,
@@ -2057,9 +2244,6 @@ fn draw_table(
         return;
     }
     let col_w = w / cols.len() as f32;
-    let avail = h - 16.0;
-    let fit_rows = ((avail / ROW_H).floor() as usize).saturating_sub(1);
-    let rows = frame.rows().min(max_rows).min(fit_rows.max(1));
     for (c, f) in cols.iter().enumerate() {
         let cx = x + col_w * c as f32 + 4.0;
         let name = pen.fonts.fit(&f.name, col_w - 8.0, 8.0, Weight::Semibold);
@@ -2070,8 +2254,8 @@ fn draw_table(
         }
     }
     pen.line(x, y + ROW_H, x + w, y + ROW_H, BORDER, 0.75);
-    for r in 0..rows {
-        let ry = y + ROW_H * (r as f32 + 1.0);
+    for (n, r) in rows.clone().enumerate() {
+        let ry = y + ROW_H * (n as f32 + 1.0);
         if r % 2 == 1 {
             pen.rect(x, ry, w, ROW_H, BG);
         }
@@ -2086,9 +2270,12 @@ fn draw_table(
             }
         }
     }
+    if !last {
+        return;
+    }
     let hidden_cols = fields.len() - cols.len();
-    let more = total.max(frame.rows()) - rows;
-    let ny = y + ROW_H * (rows as f32 + 1.0) + 11.0;
+    let more = total.max(frame.rows()) - rows.end;
+    let ny = y + ROW_H * (rows.len() as f32 + 1.0) + 11.0;
     if more > 0 {
         note(pen, x, ny, more, words.more_rows);
     } else if hidden_cols > 0 {
@@ -2558,6 +2745,7 @@ mod tests {
             range: TimeRange { from: T0, to: T0 + 48 * HOUR },
             zone: chrono_tz::Europe::Berlin,
             variables: [("region".to_string(), json!("nord"))].into(),
+            constants: Default::default(),
             panels,
         }
     }
@@ -2602,7 +2790,11 @@ mod tests {
                 "p8",
                 "piechart",
                 "Anteile",
-                Content::Unavailable { code: "steps.timeout".into(), message: "the steps took too long".into() },
+                Content::Unavailable {
+                    code: "steps.timeout".into(),
+                    message: "the steps took too long".into(),
+                    params: Default::default(),
+                },
             ),
             panel("p9", "timeseries", "Falsche Form", Content::Results(documents())),
         ];
@@ -2630,6 +2822,58 @@ mod tests {
         ] {
             assert!(text.contains(expected), "{expected} missing in {text}");
         }
+    }
+
+    /// F4: the marks of a text panel's Markdown are drawn, not printed, and its variables filled
+    /// in; plain text stays as typed.
+    #[test]
+    fn text_panels_draw_their_markdown() {
+        let source = "# Lage in $region\n**Größe** und *Maß*, `SELECT 1`, [Handbuch](/dashboards/abc)\n\n\
+                      - Straße\n- Übersicht\n\n> Achtung\n\n| Ort | Menge |\n|---|---|\n| Köln | 7 |\n\n<b>roh</b>";
+        let markdown = panel("t1", "text", "Notiz", Content::Text(source.into()));
+        let mut plain = panel("t2", "text", "Roh", Content::Text("**so** $region".into()));
+        plain.options = json!({ "mode": "plain" });
+        let (rendered, text) = render_all(vec![markdown, plain], ReportLanguage::De);
+        assert_eq!(rendered.pages, 1);
+        for expected in [
+            "Lageinnord",
+            "GrößeundMaß,SELECT1,Handbuch",
+            "•Straße",
+            "Achtung",
+            "OrtMenge",
+            "Köln7",
+            "<b>roh</b>",
+            "**so**nord",
+        ] {
+            assert!(text.contains(expected), "{expected} missing in {text}");
+        }
+        for mark in ["#", "`", "](", "|", "/dashboards"] {
+            assert!(!text.contains(mark), "{mark} printed in {text}");
+        }
+        // Text only: nothing in the file can be clicked.
+        let doc = lopdf::Document::load_mem(&rendered.bytes).unwrap();
+        assert!(doc.get_pages().values().all(|id| !doc.get_dictionary(*id).unwrap().has(b"Annots")));
+    }
+
+    /// A text longer than a page goes on over the next ones, whole and in order.
+    #[test]
+    fn long_texts_go_on_over_the_pages() {
+        let source: String = (0..60).map(|i| format!("## Teil{i}\nAbsatz{i} mit Text.\n\n")).collect();
+        let panels = vec![
+            panel("p1", "timeseries", "Bestand", Content::Results(series())),
+            panel("p2", "text", "Bericht", Content::Text(source)),
+            panel("p3", "timeseries", "Danach", Content::Results(series())),
+        ];
+        let (rendered, text) = render_all(panels, ReportLanguage::De);
+        assert!(rendered.pages >= 4, "{} pages", rendered.pages);
+        assert_eq!(text.matches("Bericht(Fortsetzung)").count() + 1, text.matches("Bericht").count());
+        let mut at = 0;
+        for i in 0..60 {
+            let part = format!("Teil{i}Absatz{i}mitText.");
+            at += text[at..].find(&part).unwrap_or_else(|| panic!("{part} missing or out of order in {text}"));
+        }
+        assert!(text[at..].contains("Danach"));
+        assert!(!text.contains("nichtgezeigt"), "{text}");
     }
 
     #[test]
@@ -3070,6 +3314,121 @@ mod tests {
         out.options = json!({ "showValues": true });
         let (_, text) = render_all(vec![out], ReportLanguage::En);
         assert!(text.contains(&format!("{}valuesdonotfitattheirbars", 2 * MAX_BARS)), "{text}");
+    }
+
+    /// How far down each page its cards, lines and texts reach, in points from its lower edge: the
+    /// background and the footer's own line left out.
+    fn lowest_marks(bytes: &[u8]) -> Vec<f32> {
+        type Matrix = [f32; 6];
+        fn times(a: Matrix, b: Matrix) -> Matrix {
+            [
+                a[0] * b[0] + a[1] * b[2],
+                a[0] * b[1] + a[1] * b[3],
+                a[2] * b[0] + a[3] * b[2],
+                a[2] * b[1] + a[3] * b[3],
+                a[4] * b[0] + a[5] * b[2] + b[4],
+                a[4] * b[1] + a[5] * b[3] + b[5],
+            ]
+        }
+        const ONE: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+        let doc = lopdf::Document::load_mem(bytes).expect("a valid PDF file");
+        let mut out = Vec::new();
+        for page in doc.get_pages().values() {
+            let (mut ctm, mut kept, mut marks) = (ONE, Vec::new(), Vec::new());
+            for op in doc.get_and_decode_page_content(*page).expect("the page's content").operations {
+                let n: Vec<f32> = op.operands.iter().filter_map(|o| o.as_float().ok()).collect();
+                let at = |x: f32, y: f32| ctm[1] * x + ctm[3] * y + ctm[5];
+                match (op.operator.as_str(), &n[..]) {
+                    ("q", _) => kept.push(ctm),
+                    ("Q", _) => ctm = kept.pop().expect("a kept state"),
+                    ("cm", &[a, b, c, d, e, f]) => ctm = times([a, b, c, d, e, f], ctm),
+                    ("m" | "l", &[x, y]) => marks.push(at(x, y)),
+                    ("c", &[.., x, y]) => marks.push(at(x, y)),
+                    ("re", &[x, y, w, h]) => marks.extend([at(x, y), at(x + w, y + h)]),
+                    ("Tm", &[.., x, y]) => marks.push(at(x, y)),
+                    _ => {}
+                }
+            }
+            let footer = MARGIN - 6.0;
+            assert!(marks.iter().any(|y| (y - footer).abs() < 0.5), "the footer's line: {marks:?}");
+            let cards = marks.into_iter().filter(|y| *y > 0.5 && (y - footer).abs() >= 0.5);
+            out.push(cards.fold(PAGE_H, f32::min));
+        }
+        out
+    }
+
+    fn wide_frame(rows: usize) -> Results {
+        frame(vec![
+            field("Region", FieldType::String, (0..rows).map(|i| json!(format!("Region{i:02}"))).collect()),
+            field("Umsatz", FieldType::Number, (0..rows).map(|i| json!(i)).collect()),
+        ])
+    }
+
+    /// The first card of a report stands under the cover, where a full table does not fit: it goes
+    /// on over the page, with every row, and nothing reaches into the footer.
+    #[test]
+    fn a_full_table_under_the_cover_goes_on_on_the_next_page() {
+        let table = || panel("p", "table", "Umsatztabelle", Content::Results(wide_frame(40)));
+        let (rendered, text) = render_all(vec![table()], ReportLanguage::De);
+        assert_eq!(rendered.pages, 2);
+        for i in 0..MAX_TABLE_ROWS {
+            assert_eq!(text.matches(&format!("Region{i:02}")).count(), 1, "row {i} once in {text}");
+        }
+        assert!(!text.contains("Region25"), "{text}");
+        assert_eq!(text.matches("15weitereZeilen").count(), 1, "{text}");
+        assert!(text.contains("Umsatztabelle(Fortsetzung)"), "{text}");
+        assert_eq!(text.matches("RegionUmsatz").count(), 2, "a header on both pages: {text}");
+
+        // Behind another card it goes to a page of its own, whole.
+        let short = panel("a", "table", "Kurz", Content::Results(wide_frame(2)));
+        let (rendered, text) = render_all(vec![short, table()], ReportLanguage::De);
+        assert_eq!(rendered.pages, 2);
+        assert!(!text.contains("Fortsetzung"), "{text}");
+    }
+
+    #[test]
+    fn no_card_reaches_into_the_footer() {
+        let documents = |count: usize| {
+            let mut out = documents();
+            out.documents[0].1.documents = (0..count)
+                .map(|i| OrderedJson::from_text(format!(r#"{{"nummer": {i}, "ort": "Köln"}}"#)).unwrap())
+                .collect();
+            out
+        };
+        let several = || queries(vec![("A", many(30)), ("B", many(30)), ("C", many(30))]);
+        fn many(rows: usize) -> Vec<Field> {
+            vec![numbers("n", &(0..rows).map(|i| i as f64).collect::<Vec<_>>())]
+        }
+        type Case = (&'static str, Box<dyn Fn() -> PanelOut>);
+        let mut cases: Vec<Case> = vec![
+            ("several tables", Box::new(move || panel("p", "table", "Drei", Content::Results(several())))),
+            ("documents", Box::new(move || panel("p", "documents", "Bestellungen", Content::Results(documents(20))))),
+            ("a type drawn as a table", Box::new(|| panel("p", "heatmap", "Karte", Content::Results(wide_frame(40))))),
+            ("a graph", Box::new(|| panel("p", "network", "Lieferkette", Content::Results(graph())))),
+            ("lines", Box::new(|| panel("p", "timeseries", "Bestand", Content::Results(series())))),
+        ];
+        // Around the number of rows that just fits under the cover.
+        for rows in 14..=MAX_TABLE_ROWS + 1 {
+            cases.push((
+                "a table",
+                Box::new(move || panel("p", "table", "Umsatztabelle", Content::Results(wide_frame(rows)))),
+            ));
+        }
+        for (what, first) in cases {
+            for before in [0, 1, 6] {
+                let mut panels: Vec<PanelOut> =
+                    (0..before).map(|_| panel("a", "text", "Notiz", Content::Text("Kurz.".into()))).collect();
+                panels.push(first());
+                let (rendered, _) = render_all(panels, ReportLanguage::De);
+                for (page, y) in lowest_marks(&rendered.bytes).into_iter().enumerate() {
+                    assert!(
+                        y >= MARGIN + FOOTER - 0.5,
+                        "{what} behind {before} cards reaches down to {y} on page {}",
+                        page + 1
+                    );
+                }
+            }
+        }
     }
 
     #[test]

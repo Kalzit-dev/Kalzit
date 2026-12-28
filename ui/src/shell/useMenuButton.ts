@@ -1,4 +1,13 @@
-import { type KeyboardEvent, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { returnWhenClosed } from "../components/focusReturn";
 import { useEscapeLayer } from "../lib/layers";
 
 type FocusTarget = "first" | "last";
@@ -82,8 +91,8 @@ export function moveInMenu(
  * A menu button after the WAI-ARIA pattern, shared by the account menu, the workspace menu and
  * the dashboard's variable and links menus: arrow keys move between items (menu items, radio and
  * checkbox items), Home and End jump, a letter jumps to the next item starting with it, Escape
- * and Tab close, a click elsewhere closes without pulling focus back, and focus returns to the
- * button after a choice, Escape or Tab. The context menu (components/ContextMenu.tsx) moves with
+ * and Tab close, a click elsewhere closes and keeps the focus where it lands, and focus returns to
+ * the button after a choice, Escape or Tab, and when the menu closes by itself (a resize). The context menu (components/ContextMenu.tsx) moves with
  * the same keys (`moveInMenu`).
  */
 export function useMenuButton(options: { onOpen?: () => void } = {}) {
@@ -109,6 +118,11 @@ export function useMenuButton(options: { onOpen?: () => void } = {}) {
   }
 
   useEscapeLayer(open, () => closeMenu(true));
+
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    return open && button !== null ? returnWhenClosed(menuRef.current, button) : undefined;
+  }, [open]);
 
   // Runs after every render while open: items that arrive after the menu opened (permissions or
   // teams still loading) get the focus the opening asked for. An item that arrives ahead of the

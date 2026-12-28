@@ -30,6 +30,9 @@ nginx, Caddy, IIS and Traefik, first with Kalzit at the root of its own host nam
   packages up to 256 MB.
 - **Close idle upstream connections before 75 seconds.** Kalzit closes a connection without a
   request after 75 seconds; a proxy that reuses a connection Kalzit is just closing answers 502.
+- **Leave Kalzit's security headers alone.** Kalzit sends its own `Content-Security-Policy` and
+  decides per answer who may show it in a frame. A proxy that adds `X-Frame-Options: DENY` to every
+  answer leaves the PDF preview of a report empty; use `SAMEORIGIN`, or leave the header out.
 
 On the Kalzit side, in `kalzit.toml`:
 

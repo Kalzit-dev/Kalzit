@@ -73,6 +73,12 @@ titles and heights.
 
 The boards contain sample data only.
 
+## Deliberate changes after a board
+
+- **Links in hints on Start are underlined** (0.9.0). `Start.dc.html` and the Start boards after it
+  draw the links without a line; inside a hint's sentence the color alone told them apart from the
+  text (WCAG 1.4.1), so `.start__hint-link` has one. Links that stand alone stay as drawn.
+
 ## Layout of the pages before the app
 
 Owner decision of 2026-11-17, which replaces the centred column of `Access.dc.html` and of the

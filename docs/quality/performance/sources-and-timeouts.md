@@ -30,7 +30,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, moved to a release after 0.9 (reason below) |
-| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | compression not fixed, target 0.9 (owner decision 2026-12-20); parsing in a worker measured, not built |
+| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | the UI's own files packed for 0.9.0, answers of the API later (compressing-answers.md); parsing in a worker measured, not built |
 
 ## Summary
 
@@ -230,8 +230,10 @@ Checked and not a cause: see "Checked without findings" at the end.
      lets an admin change it. Owner decision: the board for the defaults.
 - **Status:** fixed for 0.9.0, except the default for Zabbix. Step 1: `datasources/flight.rs`;
   equal queries of one person in flight run once, with the cache on or off. Step 2: Jira keeps
-  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`). Zabbix and
-  the other HTTP sources still start without.
+  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`), and the
+  first start of 0.9.0 switches it on for the Jira sources that had it off (`stored_cache.rs`,
+  owner decision 2026-12-28), except those managed from files. Zabbix and the other HTTP sources
+  still start without.
 
 ## PERF-U3 Every variable change reruns every panel
 
@@ -303,7 +305,8 @@ Checked and not a cause: see "Checked without findings" at the end.
   compression bomb stays bounded. Needs the security audit run (Cargo.lock change).
 - **Status:** gzip fixed for 0.9.0 (`perf/http-gzip`): data sources are asked for it and read
   unpacked (`http::client_for_source`, `http::Body`), limits count unpacked bytes, and every other client is as
-  before. Snowflake's own unpacking is gone. HTTP/2 is open: it needs a measurement first.
+  before. A source on the server's own computer is not asked: there gzip was slower in every
+  measurement, by 0.4 to 29 ms. Snowflake's own unpacking is gone. HTTP/2 is open: it needs a measurement first.
 
 ## PERF-Z1 Zabbix: "latest" is one request per item; long ranges read raw history
 
@@ -378,8 +381,10 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** a compression layer for JSON answers (gzip, not for streams that must flush
   per line, which already stream); parsing large answers (above 1 MB) in a worker, as the graph
   layouts already do (`ui/src/panels/graph/layout.worker.ts`).
-- **Status, compression:** not fixed, target 0.9 (owner decision 2026-12-20): `server/Cargo.toml` has
-  no `tower-http` compression.
+- **Status, compression:** fixed in part for 0.9.0: the UI's own files go out in gzip, packed when
+  they are built (`ui/scripts/pack.mjs`, `server/src/web.rs`). Answers of the API are not
+  compressed; they moved to a later release, after a measurement and a security review
+  ([compressing-answers.md](compressing-answers.md), decided 2026-12-28).
 - **Status, parsing in a worker:** measured on 2026-12-28, not built. The parsed answer has to be
   copied back into the page, and that copy holds the page too. The longest time the page was held,
   parsed in the page / in a worker, in ms (median of 9, generated answers from a local server,

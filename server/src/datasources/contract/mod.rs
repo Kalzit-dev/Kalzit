@@ -14,8 +14,16 @@
 //! that has to run; `.github/scripts/contract-real.sh` runs them and fails when one is missing.
 
 mod cases;
+mod clickhouse;
+mod elasticsearch;
 mod file;
 mod http_json;
+mod influxdb;
+mod loki;
+mod mongodb;
+mod mssql;
+mod mysql;
+mod neo4j;
 mod postgres;
 mod prometheus;
 mod sqlite;
@@ -54,7 +62,7 @@ macro_rules! cases {
                         crate::datasources::contract::cases::run(
                             stringify!($kind),
                             crate::datasources::contract::Case::$case,
-                            crate::datasources::contract::Mode::Gate,
+                            None,
                         )
                         .await;
                     }
@@ -63,7 +71,7 @@ macro_rules! cases {
         }
 
         macro_rules! real_tests_of {
-            ($kind:ident) => {
+            ($kind:ident $server:ident $address:literal) => {
                 $(
                     #[tokio::test]
                     #[ignore = "needs a real server (.github/scripts/contract-real.sh)"]
@@ -71,7 +79,7 @@ macro_rules! cases {
                         crate::datasources::contract::cases::run(
                             stringify!($kind),
                             crate::datasources::contract::Case::$case,
-                            crate::datasources::contract::Mode::Real,
+                            Some(crate::datasources::contract::Real { server: stringify!($server), address: $address }),
                         )
                         .await;
                     }
@@ -103,15 +111,24 @@ cases! {
 enum Mode {
     /// Every build, on both systems: files and servers made in the test.
     Gate,
-    /// The full run, against the server the environment names.
-    Real,
+    /// The full run, against the real server with this name (`Real::server`).
+    Real(&'static str),
 }
 
 /// One kind of the list below.
 struct Listed {
     adapter: &'static dyn Adapter,
-    /// The variable with the address of its real server; empty for a kind that has none.
-    real: &'static [&'static str],
+    /// Its real servers; empty for a kind that has none.
+    real: &'static [Real],
+}
+
+/// A real server a kind meets: a kind that reads several products meets each of them.
+#[derive(Clone, Copy)]
+struct Real {
+    /// The product, as real-cases.txt names it.
+    server: &'static str,
+    /// The variable with its address.
+    address: &'static str,
 }
 
 /// The kinds with an adapter and their tests, from one list, so a kind on it cannot be without
@@ -119,8 +136,13 @@ struct Listed {
 /// (`real`). A test whose case the adapter leaves out only says why; `every_case_runs_or_says_why_not`
 /// checks these reasons.
 macro_rules! adapters {
-    ($($kind:ident: $adapter:expr $(, real $server:literal)?;)+) => {
-        const ADAPTERS: &[Listed] = &[$(Listed { adapter: &$adapter, real: &[$($server)?] }),+];
+    ($($kind:ident: $adapter:expr $(, real $server:ident $address:literal)*;)+) => {
+        const ADAPTERS: &[Listed] = &[
+            $(Listed {
+                adapter: &$adapter,
+                real: &[$(Real { server: stringify!($server), address: $address }),*],
+            }),+
+        ];
 
         mod kinds {
             $(
@@ -132,11 +154,11 @@ macro_rules! adapters {
 
         mod real {
             $($(
-                #[doc = $server]
-                mod $kind {
-                    real_tests_of!($kind);
+                #[doc = $address]
+                mod $server {
+                    real_tests_of!($kind $server $address);
                 }
-            )?)+
+            )*)+
         }
     };
 }
@@ -146,28 +168,32 @@ adapters! {
     sqlite: sqlite::Sqlite;
     file: file::Files;
     http_json: http_json::HttpJson;
-    postgres: postgres::Postgres, real "KALZIT_TEST_POSTGRES_URL";
-    prometheus: prometheus::Prometheus, real "KALZIT_TEST_PROMETHEUS_URL";
+    postgres: postgres::Postgres, real postgres "KALZIT_TEST_POSTGRES_URL";
+    mysql: mysql::MySql, real mysql "KALZIT_TEST_MYSQL_URL", real mariadb "KALZIT_TEST_MARIADB_URL";
+    mssql: mssql::MsSql, real mssql "KALZIT_TEST_MSSQL_URL";
+    mongodb: mongodb::MongoDb, real mongodb "KALZIT_TEST_MONGODB_URL";
+    clickhouse: clickhouse::ClickHouse, real clickhouse "KALZIT_TEST_CLICKHOUSE_URL";
+    neo4j: neo4j::Graphs::Neo4j, real neo4j "KALZIT_TEST_NEO4J_URL";
+    memgraph: neo4j::Graphs::Memgraph, real memgraph "KALZIT_TEST_MEMGRAPH_URL";
+    elasticsearch: elasticsearch::Elasticsearch,
+        real elasticsearch "KALZIT_TEST_ELASTICSEARCH_URL",
+        real opensearch "KALZIT_TEST_OPENSEARCH_URL";
+    influxdb: influxdb::InfluxDb,
+        real influxdb2 "KALZIT_TEST_INFLUXDB2_URL",
+        real influxdb3 "KALZIT_TEST_INFLUXDB3_URL";
+    loki: loki::Loki, real loki "KALZIT_TEST_LOKI_URL";
+    prometheus: prometheus::Prometheus, real prometheus "KALZIT_TEST_PROMETHEUS_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 24] = [
-    ("mysql", "P4"),
-    ("mssql", "P4"),
-    ("clickhouse", "P4"),
+const WAITING: [(&str, &str); 15] = [
     ("bigquery", "P8"),
     ("snowflake", "P8"),
     ("databricks", "P8"),
-    ("influxdb", "P5"),
-    ("loki", "P5"),
     ("tempo", "P6"),
     ("jaeger", "P6"),
-    ("elasticsearch", "P6"),
-    ("mongodb", "P7"),
-    ("neo4j", "P7"),
-    ("memgraph", "P7"),
     ("tigergraph", "P7"),
     ("graphite", "P5"),
     ("redis", "P7"),
@@ -263,7 +289,8 @@ trait Endpoint: Send + Sync {
     fn rows(&self, n: usize) -> Vec<Asked>;
 
     /// Questions answered in `shape`, each with the content expected: the documents, or the fields
-    /// of a table as `{name, type, values}`.
+    /// of a table as `{name, type, values}`, or a graph as nodes and edges, whose ends are places
+    /// in the list of nodes.
     fn shaped(&self, shape: Shape) -> Vec<(Asked, Value)>;
 
     /// Sources whose schema is known.
@@ -312,6 +339,27 @@ enum Known {
         columns: Vec<&'static str>,
     },
     Fields(&'static [&'static str]),
+    /// A search index with its fields, sorted.
+    Index {
+        name: String,
+        fields: Vec<&'static str>,
+    },
+    /// A collection with the paths of its documents, sorted.
+    Collection {
+        name: String,
+        fields: Vec<&'static str>,
+    },
+    /// A node label, a relationship type and a property key among the database's own.
+    Graph {
+        label: String,
+        edge_type: String,
+        property: &'static str,
+    },
+    /// A label with one of its values among the server's own.
+    Label {
+        label: &'static str,
+        value: String,
+    },
     /// A metric and a label among the server's own.
     Metric {
         metric: &'static str,
@@ -365,17 +413,14 @@ fn every_case_runs_or_says_why_not() {
         let kind = registry.get(adapter.kind()).unwrap();
         for case in Case::ALL {
             let name = format!("{} | {}", adapter.kind(), case.name());
-            let gate = adapter.left_out(*case, Mode::Gate);
-            let real = real.first().map(|_| adapter.left_out(*case, Mode::Real));
-            println!(
-                "{name} | gate: {} | real server: {}",
-                gate.unwrap_or("runs"),
-                real.map_or("none", |r| r.unwrap_or("runs"))
-            );
-            for reason in [gate, real.flatten()].into_iter().flatten() {
-                assert!(reason.len() > 10, "{name} is left out without a reason");
+            let modes = std::iter::once(Mode::Gate).chain(real.iter().map(|r| Mode::Real(r.server)));
+            let reasons: Vec<(Mode, Option<&str>)> = modes.map(|m| (m, adapter.left_out(*case, m))).collect();
+            let table: Vec<String> = reasons.iter().map(|(m, r)| format!("{m:?}: {}", r.unwrap_or("runs"))).collect();
+            println!("{name} | {}", table.join(" | "));
+            for (_, reason) in &reasons {
+                assert!(reason.is_none_or(|r| r.len() > 10), "{name} is left out without a reason");
             }
-            if gate.is_none() || real == Some(None) {
+            if reasons.iter().any(|(_, reason)| reason.is_none()) {
                 continue;
             }
             // It runs nowhere: only a wrong login may, and only where there is no login.
@@ -393,9 +438,11 @@ fn every_case_runs_or_says_why_not() {
 #[test]
 fn the_expected_list_names_every_real_case() {
     let mut expected = Vec::new();
-    for Listed { adapter, .. } in ADAPTERS.iter().filter(|l| !l.real.is_empty()) {
-        for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real).is_none()) {
-            expected.push(format!("{} {}", adapter.kind(), case.name()));
+    for Listed { adapter, real } in ADAPTERS {
+        for Real { server, .. } in *real {
+            for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real(server)).is_none()) {
+                expected.push(format!("{server} {}", case.name()));
+            }
         }
     }
     let listed: Vec<&str> = include_str!("real-cases.txt").lines().collect();
