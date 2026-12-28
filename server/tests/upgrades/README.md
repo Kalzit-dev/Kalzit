@@ -26,13 +26,35 @@ rows stand for both databases.
 
 ## Adding a release
 
-From 0.8.8 on every release needs a state: `every_release_has_its_state` fails in the pull request
-of the next release until it is there. On Linux x64 with Node 24, `gh`, `psql` and a PostgreSQL
-server (a job on GitHub with a `postgres` service does):
+From 0.8.8 on every published release needs a state. Make it right after the release is published:
+
+1. Run the workflow `Upgrade state` on the release's tag, not on `main`:
+
+       gh workflow run upgrade-state.yml --ref v0.9.0
+
+   The scripts of the tag fit the release; those on `main` may already name tables it does not have,
+   so the workflow refuses `main`. When the scripts of the tag have a fault, make a branch from the
+   tag, fix them there and run the workflow on it with `-f version=0.9.0`.
+2. Put the folder `<version>` of its artifact `states` into `states/`, add the version to `STATES` in
+   `upgrades.rs`, and open a pull request. The fast gate runs the upgrade tests on it.
+
+The unit test `every_published_release_has_its_upgrade_state` (`server/src/db.rs`) asks for it. It
+runs with every pull request and looks at the releases older than the version in
+`server/Cargo.toml`, so it fails in the pull request that raises the version, before that merges:
+the pull request of 0.9.1 needs the state of 0.9.0. It never asks for the version being released,
+whose program does not exist yet. A version that got release notes but was never published goes
+into `NEVER_PUBLISHED` there, with the reason.
+
+Without the workflow, on Linux x64 with Node 24, `gh`, `psql` and a PostgreSQL server:
 
     UPGRADE_POSTGRES=postgres://user:password@localhost:5432 \
       server/tests/upgrades/make.sh server/tests/upgrades/states 0.9.0
 
-`make.mjs` fails when a table has no row. A new table that people fill gets its record in `seed`
-there, through the API; one that needs a second system (an identity provider, a plugin) gets rows
-in `rows.mjs`. A stored state is never edited or made again.
+`make.mjs` fails when a table has no row. So a pull request that adds a table also adds its record,
+or the unit test `every_table_has_a_record_for_the_next_upgrade_state` fails:
+
+- through the API: a request in `seed` of `make.mjs`, for that version on (`since`), and the table in
+  `FILLED_BY_API` of `rows.mjs`;
+- as rows in `rows.mjs`, when it needs a second system (an identity provider, a plugin).
+
+A stored state is never edited or made again.

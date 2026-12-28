@@ -1128,6 +1128,15 @@
     font-size: var(--font-size-sm);
   }
 
+  /* A part held back until its place is known (shell/Held.tsx): no box of its own once it shows. */
+  .held {
+    display: contents;
+  }
+
+  .held[hidden] {
+    display: none;
+  }
+
   /*
    * A check box or radio that stands alone, such as the select column of a table: the label
    * around it is its pointer target, 24 px at least (WCAG 2.2, 2.5.8), while the box keeps its
