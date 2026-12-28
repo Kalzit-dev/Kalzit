@@ -77,6 +77,16 @@ fn codes(frame: &Frame) -> Vec<String> {
     meta["notices"].as_array().into_iter().flatten().map(|n| n["code"].as_str().unwrap().to_string()).collect()
 }
 
+/// What the answer says about issues that were read, with the open series: on Cloud that one
+/// starts from an estimate.
+fn read_codes(cloud: bool) -> Vec<&'static str> {
+    if cloud {
+        vec!["values.approximate", "jira.counted", "jira.requests"]
+    } else {
+        vec!["jira.counted", "jira.requests"]
+    }
+}
+
 /// The numbers the frame must hold, from the issues themselves.
 fn check(frame: &Frame, fake: &Fake, (from, to): (i64, i64), interval: Interval) {
     let f = frame.fields();
@@ -117,7 +127,7 @@ async fn a_small_result_is_read_in_one_page() {
         let fake = Fake::new(cloud, berlin(), spread(900, WEEK));
         let frame = ask(&fake, json!({}), cut_week()).await.unwrap();
         check(&frame, &fake, cut_week(), Interval::Day);
-        assert_eq!(codes(&frame), ["jira.counted", "jira.requests"]);
+        assert_eq!(codes(&frame), read_codes(cloud));
         assert_eq!(fake.searches().len(), 2, "the page and the issues open before");
     }
 }
@@ -129,7 +139,7 @@ async fn several_pages_are_read_where_counting_takes_more_requests() {
         fake.max_page = 150;
         let frame = ask(&fake, json!({}), cut_week()).await.unwrap();
         check(&frame, &fake, cut_week(), Interval::Day);
-        assert_eq!(codes(&frame), ["jira.counted", "jira.requests"]);
+        assert_eq!(codes(&frame), read_codes(cloud));
     }
 }
 
@@ -143,7 +153,7 @@ async fn hours_over_a_clock_change_are_counted_from_the_issues() {
         fake.max_page = 20;
         let frame = ask(&fake, json!({ "interval": "hour" }), range).await.unwrap();
         check(&frame, &fake, range, Interval::Hour);
-        assert_eq!(codes(&frame)[0], "jira.counted");
+        assert_eq!(codes(&frame), read_codes(cloud));
     }
 }
 
@@ -214,7 +224,50 @@ async fn cloud_reads_up_to_three_thousand_issues_and_stays_exact() {
     fake.max_page = 100;
     let frame = ask(&fake, json!({}), WEEK).await.unwrap();
     check(&frame, &fake, WEEK, Interval::Day);
+    assert_eq!(codes(&frame), read_codes(true));
+}
+
+#[tokio::test]
+async fn only_the_open_series_makes_read_issues_approximate() {
+    let q = json!({ "series": ["created", "resolved"] });
+    let frame = ask(&Fake::new(true, berlin(), spread(900, WEEK)), q, WEEK).await.unwrap();
+    assert_eq!(codes(&frame), ["jira.counted", "jira.requests"], "every number is exact");
+}
+
+#[tokio::test]
+async fn an_alert_rule_never_goes_by_an_estimate() {
+    let q = || json!({ "series": ["created"] });
+    let rule = |fake: Fake| async move { crate::datasources::for_alert_rule(ask(&fake, q(), WEEK)).await };
+    // Small pages, where a panel lets Cloud estimate.
+    let mut some = Fake::new(true, berlin(), spread(5_000, WEEK));
+    some.max_page = 100;
+    let frame = rule(some.clone()).await.unwrap();
     assert_eq!(codes(&frame), ["jira.counted", "jira.requests"]);
+    let sum: u64 = frame.fields()[1].values.iter().map(|v| v.as_u64().unwrap()).sum();
+    assert_eq!(sum, some.issues.iter().filter(|i| (WEEK.0..=WEEK.1).contains(&i.0)).count() as u64);
+    assert!(some.searches().iter().all(|s| s.path.ends_with("/search/jql")), "no count is even asked for");
+    let many = Fake::new(true, berlin(), spread(12_000, WEEK));
+    let e = rule(many).await.unwrap_err();
+    assert_eq!(e.detail().reason, "jira.series_estimated_only");
+    // Data Center counts exactly.
+    let frame = rule(Fake::new(false, berlin(), spread(12_000, WEEK))).await.unwrap();
+    assert!(codes(&frame).contains(&"jira.counted_by_jira".to_string()));
+}
+
+#[tokio::test]
+async fn too_many_issues_say_why_jira_does_not_count_them() {
+    // Berlin's clock goes from 03:00 back to 02:00 on 2026-10-25, 01:00 UTC.
+    let change = 1_792_890_000_000;
+    let range = (change - DAY, change + DAY);
+    for cloud in BOTH {
+        let fake = Fake::new(cloud, berlin(), spread(10_800, range));
+        let e = ask(&fake, json!({ "interval": "hour" }), range).await.unwrap_err();
+        assert_eq!(e.detail().reason, "jira.series_clock_change");
+    }
+    let mut refused = Fake::new(true, berlin(), spread(12_000, WEEK));
+    refused.count_refused = true;
+    let e = ask(&refused, json!({ "series": ["created"] }), WEEK).await.unwrap_err();
+    assert_eq!(e.detail().reason, "jira.series_uncounted");
 }
 
 #[tokio::test]

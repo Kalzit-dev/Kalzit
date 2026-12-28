@@ -62,7 +62,10 @@ project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created D
   schätzt nur, und das Panel sagt dann **Ungefähre Anzahl**. Bis etwa 3.000 Vorgänge werden bei Cloud
   immer gelesen und sind genau. Mehr als 10.000 Vorgänge in mehr als etwa 100 Intervallen (etwa
   Stunden über mehrere Tage) brechen mit einem Satz ab, statt eine halbe Kurve zu zeichnen: Wähle
-  ein längeres Intervall.
+  ein längeres Intervall. Der offene Bestand beginnt mit einer Zahl von Jira und ist bei Cloud daher
+  immer ungefähr. **Alert-Regeln** richten sich bei erstellten und erledigten Vorgängen nie nach
+  geschätzten Zahlen: Bei Cloud liest eine Regel die Vorgänge, und mehr als 10.000 sind ein Fehler;
+  wähle dann einen kürzeren Zeitraum oder filtere enger.
 - **Sprints**: eine Zeile je Sprint eines Boards (neueste zuerst) mit Zustand, Daten und der Zahl
   der Vorgänge und der erledigten. Eine JQL zählt nur ihre Treffer. Braucht Jira Software.
 - **Arbeitsprotokolle**: eine Zeile je Eintrag, der im Zeitraum beginnt: Vorgang, Person, Beginn,

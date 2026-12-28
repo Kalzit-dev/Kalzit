@@ -62,7 +62,10 @@ project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created D
   exactly; Jira Cloud only estimates, and the panel then says **Approximate counts**. Up to about
   3,000 issues are always read on Cloud, so they are exact. More than 10,000 issues in more than
   about 100 intervals (hours over several days, for example) stop with a sentence instead of drawing
-  half a curve: choose a longer interval.
+  half a curve: choose a longer interval. The open backlog starts from a count by Jira, so on Cloud
+  it is always approximate. **Alert rules** never go by estimated counts of created or resolved
+  issues: on Cloud a rule reads the issues, and more than 10,000 are an error; choose a shorter time
+  range or a narrower filter.
 - **Sprints**: one row per sprint of a board (newest first), with its state, dates and the number
   of issues and of done issues. A JQL counts only its matches. Needs Jira Software.
 - **Worklogs**: one row per entry started in the time range: issue, person, start, duration in

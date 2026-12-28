@@ -27,6 +27,7 @@ use serde_json::{Value, json};
 use tokio::sync::OnceCell;
 
 use self::api::{Client, Cursor, Deployment, Endpoint, MAX_SMALL_RESPONSE, Run, Target};
+use self::counts::Uncounted;
 use super::frame::{Column, FrameBuilder};
 use super::{
     Connection, DataSourcePlugin, DefaultValue, Detail, FieldError, Health, Kind, SettingField, SettingType,
@@ -1027,13 +1028,30 @@ fn issue_times(issue: &Value) -> (Option<i64>, Option<i64>) {
     (at("created"), at("resolutiondate"))
 }
 
-fn too_many(total: Option<u64>) -> SourceError {
+/// More issues than a time series reads, and why Jira does not count them instead.
+fn too_many(total: Option<u64>, why: Uncounted) -> SourceError {
     let n = total.map_or_else(|| format!("more than {MAX_SERIES_ISSUES}"), |t| t.to_string());
-    SourceError::rejected(
-        "jira.series_too_many",
-        format!(
-            "the JQL matches {n} issues; a time series reads at most {MAX_SERIES_ISSUES}, and Jira cannot count this many intervals: choose a longer interval or a shorter time range, or filter more narrowly"
+    let (reason, what) = match why {
+        Uncounted::Intervals => (
+            "jira.series_too_many",
+            "Jira cannot count this many intervals: choose a longer interval or a shorter time range, or filter more narrowly",
         ),
+        Uncounted::ClockChange => (
+            "jira.series_clock_change",
+            "Jira cannot count the hour that a clock change shows twice: choose days or weeks, a time range without the clock change, or filter more narrowly",
+        ),
+        Uncounted::Estimates => (
+            "jira.series_estimated_only",
+            "an alert rule does not go by the estimated counts of Jira Cloud: choose a shorter time range or filter more narrowly",
+        ),
+        Uncounted::WithinMinute | Uncounted::Refused => (
+            "jira.series_uncounted",
+            "Jira does not count them for this query: choose a shorter time range or filter more narrowly",
+        ),
+    };
+    SourceError::rejected(
+        reason,
+        format!("the JQL matches {n} issues; a time series reads at most {MAX_SERIES_ISSUES}, and {what}"),
     )
     .with("max", MAX_SERIES_ISSUES)
     .with("total", n)
@@ -1053,9 +1071,10 @@ async fn series_issues(
     s: &Shared,
     jql: &str,
     fields: &[String],
-    plan: Option<&counts::Plan>,
+    plan: Result<&counts::Plan, Uncounted>,
     run: &Run<'_>,
 ) -> Result<Found, SourceError> {
+    let mut plan = plan;
     let max = MAX_SERIES_ISSUES;
     let size = page_size(fields);
     let (issues, more, total) = match s.api.deployment() {
@@ -1065,15 +1084,15 @@ async fn series_issues(
             // The site may answer fewer than asked: that is its page.
             let pages = left.div_ceil(first.len().max(1));
             match plan {
-                Some(p) if left > 0 && (total > max as u64 || p.requests() < pages) => return Ok(Found::Counts),
+                Ok(p) if left > 0 && (total > max as u64 || p.requests() < pages) => return Ok(Found::Counts),
                 // The total is exact, so there is no need to read what is too much.
-                None if total > max as u64 => return Err(too_many(Some(total))),
+                Err(why) if total > max as u64 => return Err(too_many(Some(total), why)),
                 _ => offset_rest(s, jql, fields, max, first, total, run).await?,
             }
         }
         Deployment::Cloud => {
             let mut read = token_page(s, jql, fields, size, &Cursor::first(Deployment::Cloud), run).await?;
-            if let Some(p) = plan
+            if let Ok(p) = plan
                 && let Some(cursor) = read.next.take()
             {
                 // Cloud names no total: it is asked for next to the second page. Without an answer
@@ -1081,6 +1100,9 @@ async fn series_issues(
                 let (about, page) = tokio::join!(count(s, jql, run), token_page(s, jql, fields, size, &cursor, run));
                 let page_len = read.issues.len().max(1);
                 read.append(page?);
+                if about.is_err() {
+                    plan = Err(Uncounted::Refused);
+                }
                 if let (Ok(about), true) = (about, read.next.is_some()) {
                     let left = usize::try_from(about).unwrap_or(usize::MAX).saturating_sub(read.issues.len());
                     let fewer = about > CLOUD_EXACT_ISSUES && p.requests() < left.div_ceil(page_len);
@@ -1095,8 +1117,8 @@ async fn series_issues(
     match (more, plan) {
         (false, _) => Ok(Found::Issues(issues)),
         // More than the estimate said.
-        (true, Some(_)) => Ok(Found::Counts),
-        (true, None) => Err(too_many(total)),
+        (true, Ok(_)) => Ok(Found::Counts),
+        (true, Err(why)) => Err(too_many(total, why)),
     }
 }
 
@@ -1145,13 +1167,19 @@ async fn timeseries(
     if series.contains(&Series::Resolved) || series.contains(&Series::Open) {
         counted.push("resolved");
     }
-    let plan = counts::Plan::new((req.range.from, req.range.to), &times, tz, counted);
-    let found = series_issues(s, &wrapped, &fields, plan.as_ref(), run).await?;
+    let cloud = s.api.deployment() == Deployment::Cloud;
+    // An alert rule measures exact numbers: those of Cloud's counts are estimates.
+    let plan = if cloud && super::is_alert_rule() {
+        Err(Uncounted::Estimates)
+    } else {
+        counts::Plan::new((req.range.from, req.range.to), &times, tz, counted)
+    };
+    let found = series_issues(s, &wrapped, &fields, plan.as_ref().map_err(|why| *why), run).await?;
     match (&found, &plan) {
-        (Found::Counts, Some(plan)) => {
+        (Found::Counts, Ok(plan)) => {
             plan.run(s, &jql::without_order(text), index, (&mut created, &mut resolved), run).await?;
         }
-        (Found::Counts, None) => return Err(too_many(None)),
+        (Found::Counts, Err(why)) => return Err(too_many(None, *why)),
         (Found::Issues(issues), _) => {
             for issue in issues {
                 let (made, done) = issue_times(issue);
@@ -1196,6 +1224,14 @@ async fn timeseries(
             break;
         }
     }
+    if cloud && (open_start.is_some() || matches!(found, Found::Counts)) {
+        // Said on the panel too, also on public pages: it names no source. The open series starts
+        // from a count even where the issues are read.
+        frame.notice(
+            NoticeSeverity::Warning,
+            Detail::new("values.approximate", "approximate counts; the newest changes may be missing"),
+        );
+    }
     let how = match &found {
         Found::Issues(issues) => Detail::new(
             "jira.counted",
@@ -1206,19 +1242,10 @@ async fn timeseries(
             ),
         )
         .with("issues", issues.len()),
-        Found::Counts => {
-            if s.api.deployment() == Deployment::Cloud {
-                // Said on the panel too, also on public pages: it names no source.
-                frame.notice(
-                    NoticeSeverity::Warning,
-                    Detail::new("values.approximate", "approximate counts; the newest changes may be missing"),
-                );
-            }
-            Detail::new(
-                "jira.counted_by_jira",
-                format!("Jira counted the issues itself, per {} in {tz}", interval_name(q.interval)),
-            )
-        }
+        Found::Counts => Detail::new(
+            "jira.counted_by_jira",
+            format!("Jira counted the issues itself, per {} in {tz}", interval_name(q.interval)),
+        ),
     };
     frame.notice(NoticeSeverity::Info, how.with("interval", interval_name(q.interval)).with("timeZone", tz));
     Ok(frame)

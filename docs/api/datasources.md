@@ -2144,8 +2144,13 @@ The query has one result kind (`result`) and so one shape: `frame`, except `link
   answer then carries `values.approximate`, which the UI shows on the panel). The issues of a minute
   that the range cuts are read, so its ends stay exact. Counting takes at most 200 requests, four
   at a time, and is left out where an interval starts at a time the clock shows twice; more than
-  10,000 matches then stop the query (`jira.series_too_many`). `open` goes on from the issues open
-  at the range's start.
+  10,000 matches then stop the query (`jira.series_too_many`, `jira.series_clock_change`). `open` goes
+  on from the issues open at the range's start; on Cloud that number is an estimate too, so its answer
+  carries `values.approximate` also when the issues are read. When a Cloud account may not count, the
+  issues are read, and more than 10,000 stop the query (`jira.series_uncounted`). Alert rules (and
+  their preview) never take Cloud's estimates for `created` and `resolved`: the issues are read, and
+  more than 10,000 are the error `jira.series_estimated_only`; Data Center's counts are exact and used
+  there too.
 - `sprints`: one row per sprint of `board` in `sprintState` (`all`, `active`, `closed`,
   `future`), newest first, at most 100, with the number of issues and of done issues (of the
   JQL's issues when it is set).
@@ -3594,7 +3599,10 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `jira.mapping_field` | `field` | a mapping names something that is no field id, or a version time other than `releaseDate` or `startDate` |
 | `jira.mapping_time` | `field` | the time or end of an `events` mapping is no date or time field |
 | `jira.jql_invalid` | `detail` | Jira refused the JQL (`400`); `detail` is Jira's text |
-| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues, and Jira cannot count its intervals (too many, or one starts at a clock change) |
+| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues, and Jira cannot count that many intervals |
+| `jira.series_clock_change` | `max`, `total` | the same, and an interval or the range's end lies in the hour that a clock change shows twice |
+| `jira.series_estimated_only` | `max`, `total` | the same for an alert rule on Cloud, which does not go by estimated counts |
+| `jira.series_uncounted` | `max`, `total` | the same, and Jira did not count (the account may not, or the range lies within a minute) |
 | `jira.redirect_refused` | `path` | Jira answered with a redirect, which Kalzit does not follow |
 
 ### Graph patterns, schema and plans

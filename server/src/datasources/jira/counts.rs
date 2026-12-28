@@ -17,6 +17,22 @@ use super::{MAX_SERIES_ISSUES, PARALLEL, Shared, SourceError, count, issue_times
 pub const MAX_COUNTS: usize = 200;
 const MINUTE: i64 = 60_000;
 
+/// Why Jira does not count a time series: the issues are read, and more than a series reads are
+/// refused with this reason.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Uncounted {
+    /// More than `MAX_COUNTS` requests.
+    Intervals,
+    /// An interval starts, or the range ends, at a time that the zone's clock shows twice.
+    ClockChange,
+    /// The range lies within a minute, which JQL cannot tell apart.
+    WithinMinute,
+    /// Cloud only estimates, and an alert rule does not go by an estimate.
+    Estimates,
+    /// The account may not count, or the count failed.
+    Refused,
+}
+
 /// What has to be counted for a range and its intervals.
 #[derive(Debug, PartialEq)]
 pub struct Plan {
@@ -39,34 +55,40 @@ fn date(ms: i64, tz: Tz) -> Option<String> {
 }
 
 impl Plan {
-    /// The counts for `from..=to` (milliseconds) in intervals that start at `times`; `None` where
-    /// counting would not give what reading gives, or takes more than `MAX_COUNTS` requests.
-    pub fn new((from, to): (i64, i64), times: &[i64], tz: Tz, fields: Vec<&'static str>) -> Option<Self> {
+    /// The counts for `from..=to` (milliseconds) in intervals that start at `times`, or why
+    /// counting would not give what reading gives.
+    pub fn new(
+        (from, to): (i64, i64),
+        times: &[i64],
+        tz: Tz,
+        fields: Vec<&'static str>,
+    ) -> Result<Self, Uncounted> {
         if times.len() > MAX_COUNTS {
-            return None;
+            return Err(Uncounted::Intervals);
         }
+        let date = |ms: i64| date(ms, tz).ok_or(Uncounted::ClockChange);
         let end = to + 1;
         let whole = ((from + MINUTE - 1).div_euclid(MINUTE) * MINUTE, end.div_euclid(MINUTE) * MINUTE);
         if whole.0 >= whole.1 {
-            return None;
+            return Err(Uncounted::WithinMinute);
         }
         let mut parts = Vec::new();
         for (i, start) in times.iter().enumerate() {
             let start = (*start).max(whole.0);
             let stop = times.get(i + 1).map_or(whole.1, |next| (*next).min(whole.1));
             if start < stop {
-                parts.push((i, date(start, tz)?, date(stop, tz)?));
+                parts.push((i, date(start)?, date(stop)?));
             }
         }
         let mut edges = Vec::new();
         if from < whole.0 {
-            edges.push((date(whole.0 - MINUTE, tz)?, date(whole.0, tz)?));
+            edges.push((date(whole.0 - MINUTE)?, date(whole.0)?));
         }
         if whole.1 < end {
-            edges.push((date(whole.1, tz)?, date(whole.1 + MINUTE, tz)?));
+            edges.push((date(whole.1)?, date(whole.1 + MINUTE)?));
         }
         let plan = Self { parts, edges, whole, fields };
-        (plan.requests() <= MAX_COUNTS).then_some(plan)
+        if plan.requests() <= MAX_COUNTS { Ok(plan) } else { Err(Uncounted::Intervals) }
     }
 
     pub fn requests(&self) -> usize {
@@ -111,7 +133,7 @@ impl Plan {
         let names = ["created".to_string(), "resolutiondate".to_string()];
         let (found, more, total) = search(s, &wrapped, &names, MAX_SERIES_ISSUES, run).await?;
         if more {
-            return Err(too_many(total));
+            return Err(too_many(total, Uncounted::WithinMinute));
         }
         // Only what lies in the cut minutes: the whole ones are counted.
         let at = |ms: Option<i64>| ms.filter(|t| *t < self.whole.0 || *t >= self.whole.1).and_then(&index);
@@ -169,9 +191,11 @@ mod tests {
         let second = 1_792_890_000_000;
         assert_eq!(date(second, tz), None);
         assert_eq!(date(second, Tz::UTC).as_deref(), Some("2026-10-25 01:00"));
-        assert_eq!(Plan::new((second - DAY, second + DAY), &[second - DAY, second], tz, vec!["created"]), None);
-        assert_eq!(Plan::new((FROM + 1, FROM + 2), &[FROM], tz, vec!["created"]), None);
+        let refused = |range, times: &[i64]| Plan::new(range, times, tz, vec!["created"]).unwrap_err();
+        let around = (second - DAY, second + DAY);
+        assert_eq!(refused(around, &[second - DAY, second]), Uncounted::ClockChange);
+        assert_eq!(refused((FROM + 1, FROM + 2), &[FROM]), Uncounted::WithinMinute);
         let hours: Vec<i64> = (0..=MAX_COUNTS as i64).map(|h| FROM + h * 60 * MINUTE).collect();
-        assert_eq!(Plan::new((FROM, FROM + 9 * DAY), &hours, tz, vec!["created"]), None, "too many requests");
+        assert_eq!(refused((FROM, FROM + 9 * DAY), &hours), Uncounted::Intervals);
     }
 }
