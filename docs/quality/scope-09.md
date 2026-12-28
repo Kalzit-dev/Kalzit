@@ -240,7 +240,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
 | TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.0 |
 | G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested | high | L | yes | 0.9.0 |
-| G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 |
+| G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 (#864 and the fuzzing after it) |
 | TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.8.9 (#766) |
 | TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.0 |
 | TR-6 | same | The full run's PostgreSQL job leaves out ten test files | medium | S | no | 0.8.9 (#766) |

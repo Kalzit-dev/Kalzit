@@ -459,4 +459,48 @@ mod tests {
         let mut seen = std::collections::BTreeSet::new();
         assert!(ERROR_CODES.iter().all(|c| seen.insert(*c)));
     }
+
+    /// Every code written next to its status in the source, in `ApiError::new` or in the pair a
+    /// mapping answers, is in the list. The check in `ApiError::new` only sees the ones a debug
+    /// build happens to answer with.
+    #[test]
+    fn every_code_in_the_source_is_listed() {
+        fn files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    files(&path, out);
+                } else if path.to_str().is_some_and(|p| p.ends_with(".rs") && !p.ends_with("tests.rs")) {
+                    out.push(path);
+                }
+            }
+        }
+        let mut sources = Vec::new();
+        files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut sources);
+        let mut found = 0;
+        let mut unlisted = Vec::new();
+        for path in sources {
+            let text = std::fs::read_to_string(&path).unwrap();
+            for after in text.split("StatusCode::").skip(1) {
+                let Some((status, rest)) = after.split_once(',') else { continue };
+                // A successful answer has no error code.
+                if status == "OK" || status.contains(|c: char| !c.is_ascii_uppercase() && c != '_') {
+                    continue;
+                }
+                let Some((code, _)) = rest.trim_start().strip_prefix('"').and_then(|r| r.split_once('"')) else {
+                    continue;
+                };
+                // The messages of answers outside the API are texts, no codes.
+                if code.contains(|c: char| !c.is_ascii_lowercase() && c != '_') {
+                    continue;
+                }
+                found += 1;
+                if !ERROR_CODES.contains(&code) {
+                    unlisted.push(format!("{}: {code}", path.display()));
+                }
+            }
+        }
+        assert!(found > 100, "only {found} codes found: has the way they are written changed?");
+        assert!(unlisted.is_empty(), "missing from ERROR_CODES:\n{}", unlisted.join("\n"));
+    }
 }
