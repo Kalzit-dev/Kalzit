@@ -3,7 +3,7 @@ import { OWNER } from "./support/api";
 import { fixGuardClock } from "./support/guard-clock";
 import { type Language, t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
-import { expect, signIn, test } from "./support/test";
+import { expect, signInByRequest, test } from "./support/test";
 import { SWEEP_PAGES } from "./sweep/pages";
 
 /**
@@ -37,7 +37,7 @@ async function open(
     const answer = await route.fetch();
     return route.fulfill({ json: { ...((await answer.json()) as object), language } });
   });
-  await signIn(page, OWNER.email, OWNER.password, language);
+  await signInByRequest(page, OWNER.email, OWNER.password);
   await one.prepare?.(page, world);
   await page.goto(one.path(world, extras));
   await one.ready(page, world, language);

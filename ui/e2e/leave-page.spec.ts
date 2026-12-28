@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
+import { OWNER } from "./support/api";
 import { quietNetwork } from "./support/guard-pages";
-import { expect, signInOwner, test } from "./support/test";
+import { expect, signInByRequest, test } from "./support/test";
 
 /**
  * Leaving by the address bar or a bookmark while a page's code is still on its way. Firefox and
@@ -50,7 +51,7 @@ test.beforeEach(async ({ page, consoleGuard, glitches }) => {
   consoleGuard.allow(/^warning: This document is not cross-origin isolated/);
   glitches.allow("chunk-load-failed", /\/assets\/|preload|import/i, "provoked");
   await page.setViewportSize({ width: 1280, height: 900 });
-  await signInOwner(page, "en");
+  await signInByRequest(page, OWNER.email, OWNER.password);
   await page.goto("/admin/server/general");
   await expect(page.locator("#settings-section-title")).toBeVisible();
   await quietNetwork(page);
