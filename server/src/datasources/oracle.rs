@@ -306,9 +306,20 @@ fn undecoded(t: OracleType) -> bool {
             | OracleType::BinaryDouble
             | OracleType::IntervalYm
             | OracleType::IntervalDs
-            | OracleType::Rowid
-            | OracleType::Urowid
     )
+}
+
+/// The driver reads a ROWID with the wrong length, so every value after it in the row would be a
+/// wrong one: a result with such a column is refused.
+fn check_columns(columns: &[ColumnInfo]) -> Result<(), SourceError> {
+    match columns.iter().find(|c| matches!(c.oracle_type, OracleType::Rowid | OracleType::Urowid)) {
+        None => Ok(()),
+        Some(c) => Err(SourceError::failed(
+            "oracle.rowid_unsupported",
+            format!("{} is a ROWID, which Kalzit cannot read; use ROWIDTOCHAR(ROWID) in the query", c.name),
+        )
+        .with("column", &c.name)),
+    }
 }
 
 /// One value of a row, as its column's field type wants it.
@@ -438,6 +449,7 @@ impl Conn {
             Err(e) => return Err(failed(e)),
         };
         let columns = result.columns.clone();
+        check_columns(&columns)?;
         let mut read = 0usize;
         let mut bytes = 0usize;
         loop {
@@ -643,7 +655,7 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.type_unsupported",
-                    "values of BINARY_FLOAT, BINARY_DOUBLE, INTERVAL, ROWID, object, cursor and vector types \
+                    "values of BINARY_FLOAT, BINARY_DOUBLE, INTERVAL, object, cursor and vector types \
                      are shown empty; convert them in the query, such as TO_NUMBER(col) or TO_CHAR(col)",
                 ),
             );
@@ -781,8 +793,7 @@ mod tests {
     fn values_the_driver_does_not_decode_are_empty_with_a_note() {
         // As the driver hands over the bytes of 7.25 and of an interval.
         let bytes = OraValue::String(String::from_utf8_lossy(&[0xc0, 0x1d, 0, 0, 0, 0, 0, 0]).into_owned());
-        for undecoded in [OracleType::BinaryDouble, OracleType::BinaryFloat, OracleType::IntervalDs, OracleType::Rowid]
-        {
+        for undecoded in [OracleType::BinaryDouble, OracleType::BinaryFloat, OracleType::IntervalDs] {
             let mut n = Notes::default();
             assert_eq!(cell(&OraValue::Null, &column(undecoded, 0, 0), &mut n), Value::Null);
             assert!(!n.unsupported, "{undecoded:?}: a missing value needs no note");
@@ -795,6 +806,10 @@ mod tests {
         assert_eq!(cell(&OraValue::String("\u{1}\u{0}".into()), &boolean, &mut n), json!(false));
         assert_eq!(cell(&OraValue::String("a".into()), &column(OracleType::Varchar, 0, 0), &mut n), json!("a"));
         assert!(!n.unsupported);
+        let name = column(OracleType::Varchar, 0, 0);
+        assert!(check_columns(std::slice::from_ref(&name)).is_ok());
+        let refused = check_columns(&[name, column(OracleType::Rowid, 0, 0)]).unwrap_err();
+        assert_eq!(refused.detail().reason, "oracle.rowid_unsupported");
     }
 
     #[test]

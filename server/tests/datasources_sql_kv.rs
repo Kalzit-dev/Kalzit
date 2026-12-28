@@ -504,8 +504,9 @@ async fn oracle_says_which_values_it_cannot_read() {
     let settings = json!({ "host": host, "port": port, "serviceName": service, "user": user });
     let id = t.create("oracle", settings, json!({ "password": password.unwrap_or_default() })).await;
     let noted = |r: &Value| r["result"]["frame"]["meta"]["notices"].to_string().contains("oracle.type_unsupported");
-    for value in ["CAST(7.25 AS BINARY_DOUBLE)", "CAST(-7.25 AS BINARY_FLOAT)", "INTERVAL '2' DAY", "ROWID"] {
-        let r = t.recent(&id, json!({ "sql": format!("SELECT {value} AS wert, 'da' AS rest FROM dual") }), json!({})).await;
+    for value in ["CAST(7.25 AS BINARY_DOUBLE)", "CAST(-7.25 AS BINARY_FLOAT)", "INTERVAL '2' DAY"] {
+        let sql = format!("SELECT {value} AS wert, 'da' AS rest FROM dual");
+        let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
         assert_eq!((field(&r, "WERT"), field(&r, "REST")), (&json!([null]), &json!(["da"])), "{value}: {r}");
         assert!(noted(&r), "{value}: {r}");
     }
@@ -516,6 +517,13 @@ async fn oracle_says_which_values_it_cannot_read() {
     assert_eq!((field(&r, "JA"), field(&r, "NEIN")), (&json!([true]), &json!([false])), "{r}");
     assert_eq!(field(&r, "LEER"), &json!([null]), "{r}");
     assert!(!noted(&r), "{r}");
+    // The driver would read every value after a ROWID wrongly.
+    let r = t.recent(&id, json!({ "sql": "SELECT ROWID AS zeile, 'da' AS rest FROM dual" }), json!({})).await;
+    assert_eq!(r["error"]["reason"], "oracle.rowid_unsupported", "{r}");
+    let sql = "SELECT ROWIDTOCHAR(ROWID) AS zeile, 'da' AS rest FROM dual";
+    let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+    assert_eq!(field(&r, "ZEILE")[0].as_str().map(str::len), Some(18), "{r}");
+    assert_eq!(field(&r, "REST"), &json!(["da"]), "{r}");
     t.finish().await;
 }
 
