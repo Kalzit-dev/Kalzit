@@ -488,10 +488,11 @@ describe("Fragen", () => {
     server.areas.aiChat.chats = [
       fakeChat({ id: "c-e", title: "Alt", messages: chatMessages("Alt?", failed) }),
     ];
-    const alert = await screen.findByRole("alert");
+    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+    const alert = within(answer).getByRole("alert");
     expect(alert.textContent).toMatch(/^The data source reported an error\. /);
     expect(alert.textContent).not.toContain("query_failed");
-    const code = screen.getByText("postgres.query_failed · datasource_error");
+    const code = within(answer).getByText("postgres.query_failed · datasource_error");
     expect(code.parentElement?.textContent).toMatch(/^Technical details: /);
   });
 
