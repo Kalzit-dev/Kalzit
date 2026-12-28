@@ -23,10 +23,13 @@ export default defineConfig({
     outDir: fileURLToPath(new URL("../.output/bench-pages", import.meta.url)),
     emptyOutDir: true,
     target: "esnext",
+    // A profile names the functions it found (graph-draw.bench.ts).
+    minify: process.env.KALZIT_BENCH_PROFILE !== "1",
     rollupOptions: {
       input: {
         map: fileURLToPath(new URL("map/index.html", import.meta.url)),
         graph: fileURLToPath(new URL("graph/index.html", import.meta.url)),
+        draw: fileURLToPath(new URL("draw/index.html", import.meta.url)),
       },
     },
   },
