@@ -17,7 +17,8 @@ import { useEllipsisTitle } from "../../components/useEllipsisTitle";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { showErrorToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { Dialog } from "../dashboards/ui/Dialog";
 import { errorCodeMessage, errorMessage } from "../dashboards/ui/errors";
 import {
@@ -209,9 +210,12 @@ export function NewDataSourcePage() {
   const { t } = useI18n();
   useDocumentTitle("datasources.new.title");
   const { org, permissions, canWrite } = useWriteAccess();
+  const orgLoad = useOrgLoadFailure();
   let body = null;
   if (org !== undefined && canWrite) {
     body = <NewDataSource orgId={org.id} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (permissions.loaded) {
     body = <NoAccess />;
   }

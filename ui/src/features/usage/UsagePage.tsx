@@ -4,8 +4,10 @@ import { type ReactNode, useId, useState } from "react";
 import type { Frame } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import type { FieldConfig } from "../../panels/fieldConfig/fieldConfig";
 import { timeseriesPanel } from "../../panels/timeseries";
+import { Held } from "../../shell/Held";
 import { adminKeys, listOrgs, MAX_PAGE_SIZE } from "../admin/api";
 import { formatDateTime } from "../admin/components/format";
 import { usePagedList } from "../admin/components/lists";
@@ -197,7 +199,9 @@ function UsageView({
           </Card>
         </>
       )}
-      <UnusedCard scope={scope} currentOrgId={currentOrgId} showOrg={showOrg} format={format} />
+      <Held until={!awaitsFirstAnswer(report)}>
+        <UnusedCard scope={scope} currentOrgId={currentOrgId} showOrg={showOrg} format={format} />
+      </Held>
       {data?.dropped !== undefined && data.dropped > 0 ? (
         <p className="usage-muted">{t("usage.dropped", { count: format.number(data.dropped) })}</p>
       ) : null}

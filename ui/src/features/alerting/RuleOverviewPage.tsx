@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -25,11 +25,13 @@ import {
 import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { fill } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
@@ -57,7 +59,15 @@ import {
   RULE_SENTENCE_STRONG,
   ruleSentenceParts,
 } from "./sentence";
-import { LabelChips, StateLabel, stateKey, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  LabelChips,
+  StateLabel,
+  stateKey,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 import "./alerting.css";
 import "./ruleOverview.css";
 
@@ -84,17 +94,18 @@ function useRule(orgId: string, ruleId: string) {
     ...ruleQuery(orgId, ruleId),
     enabled: orgId !== "",
     staleTime: 10_000,
-    refetchInterval: REFRESH_MS,
+    // A rule that is gone or closed to the person is not asked for again on its own.
+    refetchInterval: (query) => (isMissing(query.state.error) ? false : REFRESH_MS),
   });
 }
 
 /** The page while the rule loads, cannot be read, or is gone. */
 function RuleFallback({
   state,
-  error,
+  failure,
 }: {
   state: "loading" | "forbidden" | "error";
-  error?: unknown;
+  failure?: LoadFailure;
 }) {
   const { t } = useI18n();
   useDocumentTitle("alerting.editor.title");
@@ -111,9 +122,13 @@ function RuleFallback({
           <Skeleton lines={6} />
         </div>
       ) : state === "forbidden" ? (
-        <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
-          {t("alerting.forbidden.text")}
-        </EmptyState>
+        <AlertingForbidden />
+      ) : failure !== undefined && !isMissing(failure.error) ? (
+        <AlertingLoadFailed
+          title={t("alerting.editor.loadFailed")}
+          error={failure.error}
+          onRetry={failure.retry}
+        />
       ) : (
         <EmptyState
           icon="alert"
@@ -124,7 +139,7 @@ function RuleFallback({
             link: (look) => <Link to="/alerting" search={{}} {...look} />,
           }}
         >
-          {alertingErrorText(t, error)}
+          {alertingErrorText(t, failure?.error)}
         </EmptyState>
       )}
     </Page>
@@ -139,8 +154,13 @@ function RulePageShell({ children }: { children: (rule: Rule) => ReactNode }) {
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return <RuleFallback state="forbidden" />;
   }
-  if (rule.isPending) return <RuleFallback state="loading" />;
-  if (rule.isError) return <RuleFallback state="error" error={rule.error} />;
+  // A refresh that fails leaves the page as it is, unless it says that the rule is gone or closed
+  // to the person by now: then its last states would stay on screen for good.
+  const failure = isMissing(rule.error)
+    ? { error: rule.error, retry: () => void rule.refetch() }
+    : loadFailure(rule);
+  if (failure !== null) return <RuleFallback state="error" failure={failure} />;
+  if (rule.data === undefined) return <RuleFallback state="loading" />;
   return <RuleFrame rule={rule.data}>{children(rule.data)}</RuleFrame>;
 }
 
@@ -422,7 +442,7 @@ function Overview({ rule }: { rule: Rule }) {
         )}
         <Instances rule={rule} activity={activity} canWrite={canWrite} language={language} />
         <Recent rule={rule} activity={activity} points={points.data ?? []} />
-        <WhereItGoes rule={rule} points={points.data} />
+        <WhereItGoes rule={rule} points={points} />
       </div>
       <Facts rule={rule} sourceName={sourceName} />
     </div>
@@ -628,6 +648,8 @@ function Recent({
   const time = useAlertTime();
   const pointName = new Map(points.map((point) => [point.id, point.name]));
   const recent = activity.data === undefined ? [] : recentActivity(activity.data.entries);
+  // Only without a list: a refresh that fails later keeps the one on screen.
+  const failure = loadFailure(activity);
   return (
     <Card
       title={t("alerting.overview.recent")}
@@ -642,14 +664,14 @@ function Recent({
         </Link>
       }
     >
-      {activity.isPending ? (
+      {failure !== null ? (
+        <div className="rule-overview__pad">
+          <LoadFailedNotice text={t("alerting.overview.recentFailed")} failure={failure} />
+        </div>
+      ) : activity.data === undefined ? (
         <div className="rule-overview__pad">
           <Skeleton lines={3} />
         </div>
-      ) : activity.isError ? (
-        <p className="rule-overview__pad rule-overview__muted">
-          {`${t("alerting.overview.recentFailed")} ${alertingErrorText(t, activity.error)}`}
-        </p>
       ) : recent.length === 0 ? (
         <p className="rule-overview__pad rule-overview__muted">
           {t("alerting.overview.recentNone", { hours: OVERVIEW_HOURS })}
@@ -717,13 +739,14 @@ function WhereItGoes({
   points,
 }: {
   rule: Rule;
-  points: readonly ContactPoint[] | undefined;
+  points: UseQueryResult<readonly ContactPoint[]>;
 }) {
   const { t } = useI18n();
+  const failure = loadFailure(points);
   const names = (ids: readonly string[]) =>
     [...new Set(ids)]
       .flatMap((id) => {
-        const point = points?.find((each) => each.id === id);
+        const point = points.data?.find((each) => each.id === id);
         return point === undefined
           ? []
           : [`${point.name} (${t(`alerting.contact.kind.${point.kind}`)})`];
@@ -756,9 +779,14 @@ function WhereItGoes({
   return (
     <Card title={t("alerting.overview.where")} titleAs="h2" padded>
       <div className="rule-overview__where">
-        {lines.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        {/* Without the contact points the ways would read as if they led nowhere. */}
+        {failure !== null ? (
+          <LoadFailedNotice text={t("alerting.editor.contactPointsFailed")} failure={failure} />
+        ) : points.data === undefined ? (
+          <Skeleton lines={2} />
+        ) : (
+          lines.map((line) => <p key={line}>{line}</p>)
+        )}
         {rule.routing === "direct" ? null : (
           <p>
             <Link to="/alerting/policies" search={{ check: rule.id }}>
