@@ -157,7 +157,8 @@ impl Endpoint for Cluster {
                 "terms": { "field": "lage.tags", "order": { "_key": "asc" } }, "aggs": highest } });
             let fields = json!([
                 { "name": "tag", "type": "string", "values": ["a", "b"] },
-                { "name": "hoehe", "type": "number", "values": [12.5, 12.5] }
+                { "name": "hoehe", "type": "number", "values": [12.5, 12.5] },
+                { "name": "doc_count", "type": "number", "values": [1, 1] }
             ]);
             return vec![(self.asked("orte", json!({ "aggs": groups })), fields)];
         }
