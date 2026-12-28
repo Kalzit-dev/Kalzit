@@ -318,7 +318,7 @@
   "serverAdmin.auditField.handedOver": "Übergeben",
   "serverAdmin.auditField.identities": "Verknüpfte Konten",
   "serverAdmin.auditField.idpDecides": "Der Anbieter entscheidet",
-  "serverAdmin.auditField.ids": "IDs",
+  "serverAdmin.auditField.ids": "Kennungen",
   "serverAdmin.auditField.inputTokens": "Eingabe-Tokens",
   "serverAdmin.auditField.outputTokens": "Ausgabe-Tokens",
   "serverAdmin.auditField.installedVersion": "Installierte Version",
