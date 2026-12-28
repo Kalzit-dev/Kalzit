@@ -844,8 +844,16 @@ async fn update(
                 authorize(&state, &ctx, parent, Permission::FoldersPermissions).await?;
             }
         }
-        if top != after.as_deref() || tree.other_space(Some(&folder_id), parent.as_deref()) {
-            ensure_token_may_change_readers(&ctx, caller.as_deref())?;
+        if caller.is_some() {
+            let (old, new) = (before.parent_id.as_deref(), parent.as_deref());
+            // A restricted folder keeps its own readers wherever it lies.
+            if top != after.as_deref()
+                || tree.other_space(Some(&folder_id), new)
+                || (before.restricted == 0
+                    && tree.shared_with_others(&mut *state.db.acquire().await?, &ctx.org_id, old, new).await?)
+            {
+                ensure_token_may_change_readers(&ctx, caller.as_deref())?;
+            }
         }
         checked = Some(subtree);
     }

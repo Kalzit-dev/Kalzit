@@ -940,27 +940,20 @@ async fn owners_and_restrictions_of_content_follow_the_rules_for_rights() {
     t.finish().await;
 }
 
-/// Moves and restores that change who sees content need `rights:automate` from an API token, and
-/// nothing more than before from people.
-#[tokio::test]
-async fn api_tokens_change_who_sees_content_by_moving_or_restoring_only_with_rights_automate() {
-    let t = TestApp::new().await;
-    let (admin, home) = t.setup().await;
-    let base = format!("/api/orgs/{home}");
-    let id = |r: &Reply| {
-        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
-        r.body["id"].as_str().unwrap().to_string()
-    };
-    let team = id(&t.post(&format!("{base}/teams"), json!({ "name": "Betrieb" }), &admin).await);
-    let other_team = id(&t.post(&format!("{base}/teams"), json!({ "name": "Netz" }), &admin).await);
-    let folders = format!("{base}/folders");
-    let here = id(&t.post(&folders, json!({ "name": "Hier" }), &admin).await);
-    let there = id(&t.post(&folders, json!({ "name": "Dort" }), &admin).await);
-    let restricted = id(&t.post(&folders, json!({ "name": "Eng", "restricted": true }), &admin).await);
-    let space = id(&t.post(&folders, json!({ "name": "Bereich", "ownerTeamId": team }), &admin).await);
+/// The id of what was created.
+fn id(r: &Reply) -> String {
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    r.body["id"].as_str().unwrap().to_string()
+}
 
+/// Content that lies in a folder: its kind, its path, the field that names its folder, and what a
+/// move sends along.
+type Item = (&'static str, String, &'static str, Value);
+
+/// One of each kind of content in `folder`.
+async fn one_of_each(t: &TestApp, admin: &Session, base: &str, folder: &str) -> Vec<Item> {
     let source = json!({ "name": "Zeitreihen", "kind": "prometheus", "settings": { "url": "http://127.0.0.1:9" } });
-    let source = id(&t.post(&format!("{base}/datasources"), source, &admin).await);
+    let source = id(&t.post(&format!("{base}/datasources"), source, admin).await);
     let target = json!({ "refId": "A", "datasourceId": source, "query": { "expr": "up" } });
     let dashboard = json!({ "schemaVersion": SCHEMA_VERSION, "title": "Umsatz",
                             "timeRange": { "from": "now-6h", "to": "now" }, "panels": [] });
@@ -968,7 +961,6 @@ async fn api_tokens_change_who_sees_content_by_moving_or_restoring_only_with_rig
                            "visualization": { "type": "table", "options": {} } });
     let library =
         json!({ "schemaVersion": SCHEMA_VERSION, "type": "timeseries", "title": "Last", "targets": [target] });
-    // Each kind of content: its path, the field that names its folder, and what a move sends along.
     let mut items = Vec::new();
     for (kind, place, body) in [
         ("folders", "parentId", json!({ "name": "Unten" })),
@@ -977,19 +969,41 @@ async fn api_tokens_change_who_sees_content_by_moving_or_restoring_only_with_rig
         ("library-panels", "folderId", json!({ "name": "Last", "model": library })),
     ] {
         let mut first = body.clone();
-        first[place] = json!(here);
-        let item = id(&t.post(&format!("{base}/{kind}"), first, &admin).await);
+        first[place] = json!(folder);
+        let item = id(&t.post(&format!("{base}/{kind}"), first, admin).await);
         items.push((kind, format!("{base}/{kind}/{item}"), place, body));
     }
-    let moved = |kind: &str, body: &Value, place: &str, to: Value, version: &Value| {
-        let mut body = body.clone();
-        body[place] = to;
-        body["version"] = version.clone();
-        (if kind == "folders" { Method::PATCH } else { Method::PUT }, body)
-    };
-    let refused = |r: &Reply, what: &str| {
-        assert_eq!((r.status, r.reason()), (StatusCode::FORBIDDEN, "token.rights_automate"), "{what}: {}", r.body);
-    };
+    items
+}
+
+/// The request that moves an item of `one_of_each`.
+fn moved(kind: &str, body: &Value, place: &str, to: Value, version: &Value) -> (Method, Value) {
+    let mut body = body.clone();
+    body[place] = to;
+    body["version"] = version.clone();
+    (if kind == "folders" { Method::PATCH } else { Method::PUT }, body)
+}
+
+/// The answer to an API token without `rights:automate`.
+fn refused(r: &Reply, what: &str) {
+    assert_eq!((r.status, r.reason()), (StatusCode::FORBIDDEN, "token.rights_automate"), "{what}: {}", r.body);
+}
+
+/// Moves and restores that change who sees content need `rights:automate` from an API token, and
+/// nothing more than before from people.
+#[tokio::test]
+async fn api_tokens_change_who_sees_content_by_moving_or_restoring_only_with_rights_automate() {
+    let t = TestApp::new().await;
+    let (admin, home) = t.setup().await;
+    let base = format!("/api/orgs/{home}");
+    let team = id(&t.post(&format!("{base}/teams"), json!({ "name": "Betrieb" }), &admin).await);
+    let other_team = id(&t.post(&format!("{base}/teams"), json!({ "name": "Netz" }), &admin).await);
+    let folders = format!("{base}/folders");
+    let here = id(&t.post(&folders, json!({ "name": "Hier" }), &admin).await);
+    let there = id(&t.post(&folders, json!({ "name": "Dort" }), &admin).await);
+    let restricted = id(&t.post(&folders, json!({ "name": "Eng", "restricted": true }), &admin).await);
+    let space = id(&t.post(&folders, json!({ "name": "Bereich", "ownerTeamId": team }), &admin).await);
+    let items = one_of_each(&t, &admin, &base, &here).await;
 
     let (account, token) = t.service_token(&admin, &home, "admin").await;
     let mut versions = Vec::new();
@@ -1065,5 +1079,60 @@ async fn api_tokens_change_who_sees_content_by_moving_or_restoring_only_with_rig
         let r = t.with_token(Method::POST, restore, None, &token).await;
         assert_eq!(r.status, StatusCode::OK, "{path}: {}", r.body);
     }
+    t.finish().await;
+}
+
+/// Inside one restricted folder, a token moves content between subfolders the same people see, and
+/// neither into nor out of `shared`, which others see too.
+async fn moves_inside_a_restricted_folder(t: &TestApp, admin: &Session, base: &str, restricted: &str, shared: &str) {
+    let folders = format!("{base}/folders");
+    let same = id(&t.post(&folders, json!({ "name": "Gleich", "parentId": restricted }), admin).await);
+    let (_, token) = t.service_token(admin, base.rsplit('/').next().unwrap(), "admin").await;
+    for (kind, path, place, body) in &one_of_each(t, admin, base, restricted).await {
+        let mut version = json!(1);
+        for to in [same.as_str(), restricted] {
+            let (method, send) = moved(kind, body, place, json!(to), &version);
+            let r = t.with_token(method, path, Some(send), &token).await;
+            assert_eq!(r.status, StatusCode::OK, "{kind}: {}", r.body);
+            version = r.body["version"].clone();
+        }
+        for to in [shared, restricted] {
+            let (method, send) = moved(kind, body, place, json!(to), &version);
+            refused(&t.with_token(method.clone(), path, Some(send.clone()), &token).await, kind);
+            let r = t.send(method, path, Some(send), Some(Who::Session(admin))).await;
+            assert_eq!(r.status, StatusCode::OK, "{kind}: {}", r.body);
+            version = r.body["version"].clone();
+        }
+    }
+}
+
+#[tokio::test]
+async fn api_tokens_do_not_move_content_to_a_subfolder_that_a_grant_shares_with_others() {
+    let t = TestApp::new().await;
+    let (admin, home) = t.setup().await;
+    let base = format!("/api/orgs/{home}");
+    let folders = format!("{base}/folders");
+    let restricted = id(&t.post(&folders, json!({ "name": "Eng", "restricted": true }), &admin).await);
+    let shared = id(&t.post(&folders, json!({ "name": "Geteilt", "parentId": restricted }), &admin).await);
+    let grant = json!({ "subjectType": "role", "subjectId": "viewer", "resourceType": "folder",
+                        "resourceId": shared, "level": "view" });
+    id(&t.post(&format!("{base}/grants"), grant, &admin).await);
+    moves_inside_a_restricted_folder(&t, &admin, &base, &restricted, &shared).await;
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn api_tokens_do_not_move_content_to_a_subfolder_that_another_team_owns() {
+    let t = TestApp::new().await;
+    let (admin, home) = t.setup().await;
+    let base = format!("/api/orgs/{home}");
+    let folders = format!("{base}/folders");
+    let team = id(&t.post(&format!("{base}/teams"), json!({ "name": "Netz" }), &admin).await);
+    let restricted = id(&t.post(&folders, json!({ "name": "Eng", "restricted": true }), &admin).await);
+    let shared = id(&t.post(&folders, json!({ "name": "Netz", "parentId": restricted }), &admin).await);
+    let owner = json!({ "ownerTeamId": team, "visibility": "shared" });
+    let r = t.put(&format!("{folders}/{shared}/owner"), owner, &admin).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    moves_inside_a_restricted_folder(&t, &admin, &base, &restricted, &shared).await;
     t.finish().await;
 }

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::folders::double_option;
 use super::support::{Actor, QueryParams, audit, conflict, decode_cursor, encode_cursor, page_limit};
-use super::table::{RouteDef, ensure_token_may_change_readers, route};
+use super::table::{RouteDef, ensure_token_may_move, route};
 use super::{clean_name, new_id};
 use crate::app::AppState;
 use crate::auth::api_token::TokenCaller;
@@ -398,9 +398,8 @@ async fn save(
                 })?;
             }
         }
-        if tree.move_changes_readers(row.folder_id.as_deref(), folder_id.as_deref()) {
-            ensure_token_may_change_readers(&ctx, caller.as_deref())?;
-        }
+        let places = (row.folder_id.as_deref(), folder_id.as_deref());
+        ensure_token_may_move(&state.db, &ctx, caller.as_deref(), &tree, places).await?;
     }
     if body.version != row.version {
         let current = answer(&mut *state.db.acquire().await?, &ctx, row).await?;

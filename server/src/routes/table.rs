@@ -287,6 +287,21 @@ pub fn ensure_token_may_change_readers(ctx: &OrgCtx, caller: Option<&api_token::
     if caller.is_some() { ensure_automates_rights(ctx) } else { Ok(()) }
 }
 
+/// For a move of a dashboard, saved analysis or library panel from the folder `from` to `to`
+/// (`None`: the top level).
+pub async fn ensure_token_may_move(
+    db: &sqlx::AnyPool,
+    ctx: &OrgCtx,
+    caller: Option<&api_token::TokenCaller>,
+    tree: &crate::folders::Tree,
+    (from, to): (Option<&str>, Option<&str>),
+) -> ApiResult<()> {
+    if caller.is_some() && tree.move_changes_readers(&mut *db.acquire().await?, &ctx.org_id, from, to).await? {
+        ensure_automates_rights(ctx)?;
+    }
+    Ok(())
+}
+
 /// For a restore from the trash: `folder` (the content's folder, `None` at the top level) or one
 /// above it was changed since `trashed_at`, so other people may see the content than before.
 pub fn ensure_token_may_restore(

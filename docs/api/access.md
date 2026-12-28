@@ -1111,14 +1111,16 @@ service account holds `rights:automate`: `403 forbidden`, reason `token.rights_a
 or create a team space. So does whatever changes who sees content (since 0.9.0):
 
 - moving a folder, dashboard, saved analysis or library panel into or out of a restricted folder
-  or team space, or from one to another;
+  or team space, or from one to another, or between folders below the same restricted folder that
+  are shared with different people, teams or roles;
 - restoring a folder, dashboard or saved analysis from the trash when its folder, or one above it,
   was changed since it was trashed (moved, restricted, opened, given to another team; a new name
   counts too, since the server does not keep what changed).
 
 Every other change, move and restore stays open to tokens with the permissions the route needs.
 People need no more than those permissions for a move or restore. Internal snapshots may be made
-with a token without `rights:automate` ([sharing](sharing.md)). The owner role has `rights:automate`; custom roles may be given it by an owner.
+with a token without `rights:automate` ([sharing](sharing.md)). The owner role has
+`rights:automate`; custom roles may be given it by an owner.
 [Provisioning](provisioning.md) needs `provisioning:write` instead. Service accounts and the SCIM
 token stay for people only (`token.not_for_this_route`).
 

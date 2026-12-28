@@ -19,7 +19,7 @@ use super::folders::{
 };
 use super::new_id;
 use super::support::{QueryParams, clean_text, conflict, decode_cursor, encode_cursor, page_limit};
-use super::table::{RouteDef, ensure_token_may_change_readers, ensure_token_may_restore, route};
+use super::table::{RouteDef, ensure_token_may_move, ensure_token_may_restore, route};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
 use crate::auth::api_token::TokenCaller;
@@ -1821,9 +1821,8 @@ async fn save(
                     })?;
             }
         }
-        if tree.move_changes_readers(row.folder_id.as_deref(), folder_id.as_deref()) {
-            ensure_token_may_change_readers(&ctx, caller.as_deref())?;
-        }
+        let places = (row.folder_id.as_deref(), folder_id.as_deref());
+        ensure_token_may_move(&state.db, &ctx, caller.as_deref(), &tree, places).await?;
     }
     if body.version != row.version {
         return Err(ApiError::version_conflict(json!(pool_view(&state, &ctx, row).await?)));
