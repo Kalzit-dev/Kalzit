@@ -239,7 +239,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.0 |
 | TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
 | TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.0 |
-| G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested | high | L | yes | 0.9.0 |
+| G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested (settled by `server/tests/upgrades.rs` and `server/tests/round_trips.rs`; the upgrade of a large database is open) | high | L | yes | 0.9.0 |
 | G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 |
 | TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.8.9 (#766) |
 | TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.0 |
