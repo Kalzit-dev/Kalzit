@@ -97,6 +97,9 @@
   .breadcrumbs-row .breadcrumbs__list {
     flex-wrap: nowrap;
     min-width: 0;
+    /* Taken back by the margin: the room the links' focus rings need inside the clip. */
+    margin: var(--space-ring-pull);
+    padding: var(--space-ring-room);
     overflow: hidden;
   }
 }

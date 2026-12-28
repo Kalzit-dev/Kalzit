@@ -42,7 +42,7 @@ pub const ERROR_CODES: &[&str] = &[
     "internal",
 ];
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
@@ -64,7 +64,7 @@ pub struct ApiError {
     pub retry_after_secs: Option<std::num::NonZeroU32>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Reason {
     pub code: String,
     pub params: std::collections::BTreeMap<String, String>,

@@ -60,6 +60,7 @@ pub mod snowflake;
 pub mod socket;
 pub mod sql;
 pub mod sqlite;
+pub mod stored_cache;
 pub mod targets;
 pub mod tempo;
 pub mod tigergraph;
@@ -757,7 +758,7 @@ impl Connection {
     /// An HTTP client for this source: its target rules, its network profile and its trusted
     /// certificate (`tlsPinSha256`).
     pub fn http(&self, opts: crate::http::HttpOptions) -> Result<crate::http::HttpClient, crate::http::HttpError> {
-        Ok(crate::http::client_pinned(opts, None, self.proxy.clone(), self.tls_pin())?
+        Ok(crate::http::client_for_source(opts, self.proxy.clone(), self.tls_pin())?
             .labelled("datasource", Some(&self.datasource_id)))
     }
 
@@ -1116,7 +1117,8 @@ pub fn network_profile_of(settings: &Value) -> Option<&str> {
 
 /// The proxy of the profile `settings` name, for a source of `kind` in `org_id`; `None`: directly.
 /// A profile that is unknown, not released for the organization or cannot be used is an error,
-/// never a direct connection instead.
+/// never a direct connection instead. When Kalzit could not read the profile, the reason is
+/// `internal`: that says nothing about the profile (`own_fault`).
 pub async fn source_proxy(
     state: &AppState,
     org_id: &str,
@@ -1126,9 +1128,10 @@ pub async fn source_proxy(
     let Some(profile) = network_profile_of(settings).filter(|_| supports_network_profile(kind)) else {
         return Ok(None);
     };
-    crate::network::proxy_for_item(state, org_id, Some(profile), None)
-        .await
-        .map_err(|e| SourceError::failed("network.profile_unavailable", e.message.clone()).with("profile", profile))
+    crate::network::proxy_for_item(state, org_id, Some(profile), None).await.map_err(|e| match e.code {
+        "internal" | "busy" => SourceError::failed("internal", e.message),
+        _ => SourceError::failed("network.profile_unavailable", e.message).with("profile", profile),
+    })
 }
 
 /// Longest secret accepted (a client key in PEM fits easily).
@@ -2618,7 +2621,12 @@ async fn run_joined(
                 break;
             }
             Some(ran) => {
-                last_error = matches!(ran.outcome(), QueryOutcome::Err { .. }).then(|| ran.outcome().clone());
+                match ran.outcome() {
+                    // It says nothing about the query: what the source said before still holds.
+                    QueryOutcome::Err { error } if own_fault(error) => {}
+                    QueryOutcome::Err { .. } => last_error = Some(ran.outcome().clone()),
+                    QueryOutcome::Ok { .. } => last_error = None,
+                }
                 before = Some(ran);
             }
             None => break,
@@ -2700,14 +2708,22 @@ async fn run_and_keep(
             }
             same_for_all || (complete && budget.server_refusals() == refused && !result.cut_at_size_limit())
         }
+        QueryOutcome::Err { error } if own_fault(error) => false,
         QueryOutcome::Err { error } => match error.code.as_str() {
             "query_timeout" | "query_rejected" | "datasource_target_blocked" => true,
-            "internal" | "busy" => false,
             // The source's own failure, unless the query had less memory than its request may hold.
             _ => same_for_all || !budget.was_short() || error.reason.as_deref().is_some_and(not_reached),
         },
     };
     flight::Ran::new(outcome, for_all, slots)
+}
+
+/// Whether Kalzit itself failed or was too busy, which says nothing about the query: asking again
+/// may work. A source's failure can be such a fault too, by its reason: `SourceError::failed`
+/// with `internal`, or secrets the database did not give out (`secrets_error`).
+fn own_fault(error: &ErrorBody) -> bool {
+    matches!(error.code.as_str(), "internal" | "busy")
+        || matches!(error.reason.as_deref(), Some("internal" | "secrets.unreadable"))
 }
 
 /// Whether a source's failure means that Kalzit did not reach it or was not let in: no answer was
@@ -4222,6 +4238,25 @@ mod tests {
         let mut restpp = ok.clone();
         restpp["restppUrl"] = serde_json::json!("http://169.254.169.254/restpp");
         assert_eq!(precheck_targets(&policy, &kind, &restpp).unwrap_err().1, "restppUrl");
+    }
+
+    #[test]
+    fn faults_of_kalzit_are_told_from_errors_of_the_source() {
+        let fault = |code: &str, reason: &'static str| own_fault(&error_body(code, Detail::new(reason, "x")));
+        assert!(fault("internal", "steps.failed"), "by its code");
+        assert!(fault("busy", "query.queued"), "by its code");
+        assert!(fault("datasource_error", "internal"));
+        assert!(fault("datasource_error", "secrets.unreadable"));
+        for (code, reason) in [
+            ("datasource_error", "source.error"),
+            ("datasource_error", "secrets.undecryptable"),
+            ("datasource_error", "network.profile_unavailable"),
+            ("query_timeout", "query.timeout"),
+            ("query_rejected", "query.filters_unsupported"),
+            ("datasource_target_blocked", "target.own_database"),
+        ] {
+            assert!(!fault(code, reason), "{code} {reason}");
+        }
     }
 
     #[test]

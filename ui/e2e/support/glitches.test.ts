@@ -477,6 +477,22 @@ describe("the probe in the page", () => {
     expect(sent).toEqual([]);
   });
 
+  it("does not report the blur a check makes itself, but does report the app's next one", () => {
+    document.body.innerHTML =
+      '<div role="dialog" class="dialog"><button class="b">OK</button></div>';
+    const button = document.querySelector<HTMLButtonElement>("button.b");
+    button?.focus();
+    document.dispatchEvent(new Event("kalzit-test-lets-go"));
+    button?.blur();
+    vi.advanceTimersByTime(THRESHOLDS.focusSettleMs * 2);
+    expect(sent).toEqual([]);
+
+    button?.focus();
+    button?.blur();
+    vi.advanceTimersByTime(THRESHOLDS.focusSettleMs * 2);
+    expect(sent.map((one) => one.type)).toEqual(["focus-lost"]);
+  });
+
   /** jsdom has no layout, so a scroll position is set by hand. */
   const scrollTo = (element: Element, top: number) => {
     Object.defineProperty(element, "scrollTop", { value: top, configurable: true });

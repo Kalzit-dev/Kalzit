@@ -1592,14 +1592,12 @@
     font-size: var(--font-size-sm);
   }
 
+  /* It stands in running text: the underline tells it apart, not the colour alone. */
   .start__hint-link {
     margin-inline-start: var(--space-2);
     color: var(--accent-text);
-    text-decoration: none;
-  }
-
-  .start__hint-link:hover {
     text-decoration: underline;
+    text-underline-offset: var(--link-underline-offset);
   }
 
   .start__title {

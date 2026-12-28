@@ -375,6 +375,21 @@
     }
   }
 
+  /* The frame around the views clips at its edge: the ring is drawn inside, along its corners. */
+  .options-pane__view:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .options-pane__view:first-child {
+    border-start-start-radius: var(--radius-md-inner);
+    border-end-start-radius: var(--radius-md-inner);
+  }
+
+  .options-pane__view:last-child {
+    border-start-end-radius: var(--radius-md-inner);
+    border-end-end-radius: var(--radius-md-inner);
+  }
+
   /* The chosen view: a neutral tint and weight. */
   .options-pane__view[aria-selected="true"] {
     background: var(--bg-active);
@@ -512,12 +527,16 @@
     white-space: nowrap;
   }
 
-  /* Positioned: the visually hidden legends inside stay in this scroller, not against the page. */
+  /*
+   * Positioned: the visually hidden legends inside stay in this scroller, not against the page.
+   * A control scrolled into view by the keyboard stops with room for its focus ring.
+   */
   .options-pane__body {
     position: relative;
     flex: 1;
     min-height: 0;
     overflow: auto;
+    scroll-padding-block: var(--space-ring-room);
   }
 
   /*
