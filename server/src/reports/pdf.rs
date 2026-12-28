@@ -1287,6 +1287,21 @@ fn body_height(body: &Body<'_>, fonts: &Fonts, w: f32) -> f32 {
     }
 }
 
+/// What is said under a panel's drawing about values that are not raw or exact.
+fn value_notes<'p>(panel: &'p PanelOut, body: &Body<'_>) -> &'p [&'static str] {
+    match (&panel.content, body) {
+        // Nothing is drawn that the note could be about.
+        (_, Body::Placeholder { .. }) => &[],
+        (Content::Results(r), _) => &r.value_notes,
+        _ => &[],
+    }
+}
+
+/// The height of those notes.
+fn value_notes_h(panel: &PanelOut, body: &Body<'_>) -> f32 {
+    LINE_H * value_notes(panel, body).len() as f32
+}
+
 fn note_h(more: usize) -> f32 {
     if more > 0 { 16.0 } else { 0.0 }
 }
@@ -1408,7 +1423,8 @@ pub fn render_until(
         if let Some(e) = late() {
             return Err(e);
         }
-        let h = (body_height(b, &fonts, body_w) + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
+        let notes_h = value_notes_h(&g.panels[i], b);
+        let h = (body_height(b, &fonts, body_w) + notes_h + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
         if y + h > bottom && !(pages.len() == 1 && pages[0].is_empty() && y <= top + cover_h + GAP) {
             pages.push(Vec::new());
             y = top;
@@ -1478,7 +1494,14 @@ fn draw_card(
     let bx = x + CARD_PAD;
     let by = y + CARD_PAD + CARD_HEAD;
     let bw = w - 2.0 * CARD_PAD;
-    let bh = h - CARD_HEAD - 2.0 * CARD_PAD;
+    let notes_h = value_notes_h(panel, body);
+    let bh = h - CARD_HEAD - 2.0 * CARD_PAD - notes_h;
+    for (i, code) in value_notes(panel, body).iter().enumerate() {
+        let text = super::value_notes::text(code, lang).unwrap_or(code);
+        let fitted = pen.fonts.fit(text, bw, 8.0, Weight::Regular);
+        let line = y + h - CARD_PAD - notes_h + LINE_H * (i + 1) as f32 - 3.0;
+        pen.text(bx, line, 8.0, Weight::Regular, MUTED, &fitted);
+    }
     // Said at the card's foot: the panel ran on a picked source without the dashboard's filters.
     if matches!(&panel.content, Content::Results(r) if r.filters_not_applied) {
         let fitted = pen.fonts.fit(words.filters_not_applied, bw, 7.5, Weight::Regular);
@@ -2577,6 +2600,21 @@ mod tests {
         let (pages, text) = text_of(&rendered.bytes);
         assert_eq!(pages, rendered.pages);
         (rendered, text)
+    }
+
+    #[test]
+    fn values_that_are_not_raw_or_exact_are_said_under_the_panel() {
+        let noted = |results: Results| Results { value_notes: vec!["values.hourly_avg"], ..results };
+        let chart = panel("p1", "timeseries", "Last", Content::Results(noted(series())));
+        let (_, text) = render_all(vec![chart], ReportLanguage::De);
+        assert!(text.contains("MittelwertejeStunde,keineRohwerte."), "{text}");
+        let plain = panel("p1", "timeseries", "Last", Content::Results(series()));
+        let (_, text) = render_all(vec![plain], ReportLanguage::De);
+        assert!(!text.contains("Mittelwerte"), "{text}");
+        // A placeholder shows no values.
+        let wrong = panel("p1", "timeseries", "Last", Content::Results(noted(documents())));
+        let (_, text) = render_all(vec![wrong], ReportLanguage::En);
+        assert!(text.contains("reports.shape_mismatch") && !text.contains("Hourlyaverages"), "{text}");
     }
 
     #[test]

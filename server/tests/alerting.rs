@@ -17,6 +17,8 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 mod common;
+#[path = "common/zabbix.rs"]
+mod zabbix;
 
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
@@ -888,42 +890,6 @@ async fn graph_rules_take_steps_and_measures() {
     t.finish().await;
 }
 
-/// A Zabbix with one item that collects the value 5 every minute: raw values for 31 days, hourly
-/// averages of 7. Answers its URL and the methods it was asked for.
-async fn zabbix() -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
-    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let log = asked.clone();
-    let app = Router::new().fallback(move |body: axum::body::Bytes| {
-        let log = log.clone();
-        async move {
-            let body: Value = serde_json::from_slice(&body).unwrap();
-            let method = body["method"].as_str().unwrap().to_string();
-            let p = &body["params"];
-            let rows = |step: i64, field: &str, value: &str| -> Value {
-                let (from, till) = (p["time_from"].as_i64().unwrap(), p["time_till"].as_i64().unwrap());
-                let limit = p["limit"].as_u64().map_or(usize::MAX, |l| l as usize);
-                let clocks = (from.div_euclid(step) + 1..=till.div_euclid(step)).rev().map(|n| n * step);
-                let row = |c: i64| json!({ "itemid": "1", "clock": c.to_string(), "ns": "0", field: value });
-                Value::Array(clocks.take(limit).map(row).collect())
-            };
-            let result = match method.as_str() {
-                "item.get" => json!([{ "itemid": "1", "name": "Load", "key_": "load", "value_type": "0", "units": "",
-                    "delay": "60", "history": "31d", "trends": "365d", "hosts": [{ "host": "web-01" }] }]),
-                "history.get" if p["countOutput"] == true => json!("10080"),
-                "history.get" => rows(60, "value", "5"),
-                "trend.get" => rows(3_600, "value_avg", "7"),
-                other => panic!("not asked by a query: {other}"),
-            };
-            log.lock().unwrap().push(method);
-            axum::Json(json!({ "jsonrpc": "2.0", "result": result, "id": body["id"] }))
-        }
-    });
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    (url, asked)
-}
-
 /// A panel over a week may take hourly averages on its own; a rule with the same query measures
 /// raw values, or says that they are too many, until its query asks for hourly ones.
 #[tokio::test]
@@ -931,7 +897,7 @@ async fn a_rule_takes_hourly_values_only_when_its_query_says_so() {
     let now = chrono::Utc::now().timestamp_millis();
     let mut t = TestApp::new_at(false, now).await;
     let owner = Who::Owner;
-    let (url, asked) = zabbix().await;
+    let (url, asked) = zabbix::serve().await;
     let source = json!({ "name": "Zabbix", "kind": "zabbix", "settings": { "url": url, "maxRows": 1_000 },
         "secrets": { "apiToken": "token-0123456789" } });
     let r = t.call(&owner, Method::POST, "/datasources", Some(source)).await;

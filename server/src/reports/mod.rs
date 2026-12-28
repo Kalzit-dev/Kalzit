@@ -7,7 +7,7 @@
 //!   keeps every result in its own shape; `pdf` draws them (Kalzit's own renderer, no browser),
 //!   with the series' names and colours from `look` (the panel's field options, as the UI reads
 //!   them), and `csv` writes the tables; `outcome` says per panel what the files hold and why
-//!   something is missing (Redesign089 D5).
+//!   something is missing (Redesign089 D5); `value_notes` says which values are not raw or exact.
 //! - `run`: one run, from the rights check to the mail; `worker`: the queue of runs on the leading
 //!   server, filled by the schedule and by "send now", and the retention of the history.
 //!
@@ -22,6 +22,7 @@ pub mod pdf;
 pub mod range;
 pub mod run;
 pub mod schedule;
+pub mod value_notes;
 pub mod worker;
 
 use crate::app::AppState;

@@ -112,6 +112,10 @@ es einen Schritt hat, der eine Tabelle daraus macht („In Tabelle projizieren�
 Tabellenergebnis oder „Spans als Tabelle“ (`spanTable`) bzw. „Traces als Tabelle“ (`traceTable`) bei Traces); sonst nennt die E-Mail es als
 ausgelassen.
 
+Werte, die keine genauen Rohwerte der Quelle sind (Mittelwerte je Stunde aus Zabbix, geschätzte Zahlen
+aus Jira Cloud), sind gekennzeichnet wie auf dem Dashboard: in der PDF mit einer Zeile unter dem Panel,
+bei CSV-Dateien im Text der E-Mail. In den Dateien selbst stehen nur die Werte.
+
 ## Läufe und Rechte
 
 - Ein Bericht läuft mit den **aktuellen Rechten der Person, die ihn angelegt hat**, bei jedem Lauf

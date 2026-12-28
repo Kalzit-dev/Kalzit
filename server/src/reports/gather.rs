@@ -72,6 +72,8 @@ pub struct Results {
     /// A target ran on a picked data source without the dashboard's ad hoc filters, which belong
     /// to the variable's default source (`query::PanelRun::unfiltered`); the report says so.
     pub filters_not_applied: bool,
+    /// What the sources said about values that are not raw or exact (`shapes::VALUE_NOTICES`).
+    pub value_notes: Vec<&'static str>,
 }
 
 pub enum Content {
@@ -337,11 +339,13 @@ async fn content_of(
     )
     .await;
     let mut inputs = Vec::new();
+    let mut value_notes = Vec::new();
     let mut done = BTreeSet::new();
     for ref_id in &order {
         match response.results.remove(ref_id) {
             Some(QueryOutcome::Ok { result, steps: ran, .. }) => {
                 done.extend(ran.into_iter().flatten().filter(|p| p.error.is_none()).map(|p| p.id));
+                super::value_notes::collect(&result, &mut value_notes);
                 let input = match result {
                     QueryResult::Frame { frame } => Input::Frame(frame),
                     QueryResult::Documents { documents } => Input::Documents(documents),
@@ -368,6 +372,7 @@ async fn content_of(
             graphs: out.graphs,
             traces: out.traces,
             filters_not_applied,
+            value_notes,
             ..Default::default()
         }),
         Ok(Err(failure)) => {

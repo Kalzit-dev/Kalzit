@@ -105,6 +105,10 @@ A documents, graph or trace panel is in the CSV files only when it has a step th
 ("Project into a table", a graph step with a table result, or "Spans as a table" (`spanTable`) or "Traces as a table" (`traceTable`) for traces); otherwise the
 mail names it as left out.
 
+Values that are not the source's raw, exact ones (Zabbix's hourly averages, counts estimated by Jira
+Cloud) are marked as on the dashboard: with a line under the panel in the PDF and, for CSV files, in
+the mail's text. The files themselves hold only the values.
+
 ## Runs and rights
 
 - A report runs with the **current rights of the person who created it**, checked at every run:
