@@ -1026,7 +1026,9 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   the server's `lc_monetary`, asked per query),
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
-  `bool`, `json`; missing values are `null`. A decimal that is not a number (PostgreSQL's `NaN`,
+  `bool`, `json` (an integer beyond 2^53 inside is `{"$type": "int64", "value"}`; tables, CSV and
+  Excel files and reports show it as the number); missing values are `null`. A decimal that is not a number
+  (PostgreSQL's `NaN`,
   infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
   outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
   how many. A `TIME` is a `string`, also beyond a day where the source has such values
@@ -1321,7 +1323,8 @@ is only a variable with a list value becomes one argument per value (`MGET $keys
 name never comes from a variable (`redis.variable_in_command`); inside single quotes `$` is text.
 
 The result follows from the command: a `value` column for one value or a list
-(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one); `key`/`field`/`member` and
+(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one, `int64` when all are integers
+and one is beyond 2^53); `key`/`field`/`member` and
 `value` for `MGET`, `HMGET`, `SMISMEMBER`, `ZMSCORE` and `GEOPOS`; `field` and `value` for
 `HGETALL` and the info commands; `member` and `score` with `WITHSCORES`; `key` (or
 `field`/`member` and their values) for the `SCAN` family, with a `redis.scan_more` notice naming
@@ -1330,7 +1333,8 @@ the next cursor; `section`, `key` and `value` for `INFO`; `time` and the key's v
 `TS.MRANGE`; `key`, `time` and `value` for `TS.MGET`. Documents: stream entries (`_id`, `_time`
 from the id, then the fields), `JSON.GET` (a JSONPath answer `$...` gives one document per match;
 `JSON.MGET` adds `_key`), `FT.SEARCH` hits (`_id`, `_score` with `WITHSCORES`, the fields, a JSON
-index's `$` merged in; a `redis.search_total` notice) and `FT.AGGREGATE` rows. Binary values that
+index's `$` merged in; a `redis.search_total` notice; integers beyond 2^53 in JSON are typed
+`int64` values) and `FT.AGGREGATE` rows. Binary values that
 are not UTF-8 are empty with a `frame.binary_hidden` notice. The answer is read whole within the
 response size limit (`redis.reply_too_large` beyond it).
 
@@ -1389,7 +1393,8 @@ over time (Flux tables with `_time` and `_value`, InfluxQL series starting with 
 `time` field and one value field per series, named like `cpu.usage {host="a"}` with the series'
 group key or tags as `labels`; other answers (`SHOW ...`, Flux tables without `_time`) are a table
 of their columns. SQL answers are read as JSON lines; columns named `time` and RFC 3339 texts
-become `time`.
+become `time`. Flux's `long` and `unsignedLong` are `int64`. InfluxQL and SQL answers name no
+types: numbers are `number`, and a column of whole numbers with one beyond 2^53 is `int64`.
 
 - Flux is sent to `POST /api/v2/query?org=<organization>`. Macros: `v.timeRangeStart`,
   `v.timeRangeStop` (RFC 3339 times), `v.windowPeriod` (the interval as a duration),
@@ -1427,8 +1432,10 @@ lines; `direction` is `backward` (newest first, default) or `forward`.
 
 - Log queries answer `documents`, one per line, newest first (oldest first going forward):
   `{"time": {"$type": "date", "value": "<ms>"}, "timestampNs": "<ns>", "line": "...", "labels":
-  {...}}`, with `metadata` where Loki has structured metadata for the line. When Loki answered
-  exactly `limit` lines, `truncated` is set with `documents.limit`: there may be more in the range.
+  {...}}`, with `metadata` where Loki has structured metadata for the line. When the
+  range holds more than `limit` lines, `truncated` is set with `documents.limit`; Kalzit asks Loki for
+  one line more to tell. At 5,000 lines, or when Loki itself allows no more than `limit`
+  (`max_entries_limit_per_query`), it cannot ask for more, and exactly `limit` lines set it too.
 - Metric queries (`rate(...)`, `count_over_time(...)`) answer a frame as Prometheus does.
 
 Macros and variables as for Prometheus (`$__interval`, `$__rate_interval`, `$__range`, ...);
@@ -1574,7 +1581,7 @@ are read in name order.
 | `date_histogram`, `auto_date_histogram` | the aggregation's name: the bucket key, `time` (Unix ms) |
 | `composite` | `name.source` per source of the key |
 | keyed buckets (`filters`, `keyed: true`) | the name: the bucket's name, `string` |
-| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number, otherwise `string` |
+| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number (`int64` when all are integers and one is beyond 2^53), otherwise `string` |
 | single-bucket aggregations (`filter`, `nested`, `reverse_nested`, `global`, `missing`, `sampler`, `children`, `parent`) | none; they only narrow the documents |
 | the deepest bucket | `doc_count` (`number`) |
 | metrics with `value` (`avg`, `sum`, `min`, `max`, `cardinality`, `value_count`, pipelines) | the name (`number`) |
@@ -2401,6 +2408,10 @@ Values JSON has no type for keep their BSON type as `{"$type", "value"}`:
 | MinKey, MaxKey, undefined | `{"$type": "minKey", "value": ""}`, `maxKey`, `undefined` |
 | DBPointer | `{"$type": "dbPointer", "value": null}` |
 
+Elasticsearch and OpenSearch hits, JSON and NDJSON files and HTTP JSON answers keep their JSON
+values, with one exception: an integer beyond 2^53 (up to 64 bits) is `{"$type": "int64", "value"}`,
+so no digit is lost.
+
 A stored document with its own `$type` key is wrapped as `{"$type": "document", "value": {...}}`,
 so it cannot be mistaken for a typed value.
 
@@ -2442,7 +2453,7 @@ a path with several types in one document counts for each, so shares may add up 
 MongoDB names types by their alias, as `$type` queries do (`double`, `string`, `object`, `array`,
 `binData`, `objectId`, `bool`, `date`, `null`, `regex`, `javascript`, `int`, `long`, `decimal`,
 `timestamp`, ...); the JSON sources by the JSON type (`string`, `number`, `bool`, `null`,
-`object`, `array`). The schema counts against the response size limit like the documents: the
+`object`, `array`; an `int64` is a `number`). The schema counts against the response size limit like the documents: the
 paths that no longer fit are left out, with the notice `documents.schema_cut`.
 
 `distributable: true` (omitted when false) says the source computes field distributions over the
@@ -3793,7 +3804,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `source.connect_timeout` | `address`, `seconds` | no connection to `address` within `seconds` (the server does not answer) |
 | `source.pool_timeout` | `seconds` | the server takes connections, but none of the source's pool was free within `seconds` (every connection busy, or logging in takes that long); a refused connection setup answers its own reason instead |
 | `source.connect_failed` | `address`, `detail` | the connection to `address` failed for another reason; `detail` is the system's text |
-| `source.auth_failed` | `detail` | the server refused the login (wrong user name, password or token, or a login that may not sign in), told by the server's error code: PostgreSQL SQLSTATE `28P01`/`28000`, MySQL and MariaDB 1045/1698, SQL Server 18456, ClickHouse 516/192/193/194, Neo4j `Neo.ClientError.Security.Unauthorized`, MongoDB `AuthenticationFailed`, and HTTP `401` from Prometheus, Loki, InfluxDB, Elasticsearch, OpenSearch and HTTP JSON; a token request BigQuery or Databricks refuses, and a JWT Snowflake refuses (`390144` and related); `detail` is the server's text without secrets, shown only as the secondary detail |
+| `source.auth_failed` | `detail` | the server refused the login (wrong user name, password or token, or a login that may not sign in), told by the server's error code: PostgreSQL SQLSTATE `28P01`/`28000`, MySQL and MariaDB 1045/1698, SQL Server 18456, ClickHouse 516/192/193/194, Neo4j `Neo.ClientError.Security.Unauthorized` and `AuthenticationRateLimit` (locked for a while after several wrong passwords), Memgraph `Memgraph.ClientError.Security.Unauthenticated`, MongoDB `AuthenticationFailed`, and HTTP `401` from Prometheus, Loki, InfluxDB, Elasticsearch, OpenSearch and HTTP JSON; a token request BigQuery or Databricks refuses, and a JWT Snowflake refuses (`390144` and related); `detail` is the server's text without secrets, shown only as the secondary detail |
 | `source.protocol_error` | `detail` | the database or its driver could not read a value of the query or of its answer (PostgreSQL SQLSTATE `08P01`/`22P03`, such as "insufficient data left in message", and driver decoding errors), most often a variable whose value does not fit the type the query expects there; `detail` is the technical text, shown only as the secondary detail |
 | `source.connection_lost` | `detail` | the connection broke while in use (closed or reset by the server, for example after a restart); `detail` is the driver's text (such as `early eof`), shown only as the secondary detail. A read-only query on a pooled connection that breaks before any result arrived is run once more on a fresh connection first |
 | `sqlite.open_failed` | `detail` | the SQLite file cannot be opened |

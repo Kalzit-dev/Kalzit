@@ -309,6 +309,14 @@ impl From<std::io::Error> for BoltError {
     }
 }
 
+/// The codes for a refused login. Neo4j: the credentials are wrong, or the user is locked out for a
+/// while after several wrong passwords; Memgraph: the credentials are wrong.
+const LOGIN_REFUSED: [&str; 3] = [
+    "Neo.ClientError.Security.Unauthorized",
+    "Neo.ClientError.Security.AuthenticationRateLimit",
+    "Memgraph.ClientError.Security.Unauthenticated",
+];
+
 impl BoltError {
     pub fn into_source(self) -> SourceError {
         match self {
@@ -317,7 +325,7 @@ impl BoltError {
                 if code.contains("AccessMode") || code.contains("ForbiddenDueToTransactionType") {
                     SourceError::rejected("query.write_refused", format!("the query tried to write: {message}"))
                         .with("detail", message)
-                } else if code == "Neo.ClientError.Security.Unauthorized" {
+                } else if LOGIN_REFUSED.contains(&code.as_str()) {
                     super::connect::auth_failed(message)
                 } else {
                     SourceError::from_source(message)
@@ -736,6 +744,19 @@ mod tests {
             ]
         );
         assert_eq!(read_extras(Some(""), Duration::ZERO)[1], ("tx_timeout".to_string(), Bv::Int(1)));
+    }
+
+    #[test]
+    fn a_wrong_password_and_a_locked_user_are_a_refused_login() {
+        let reason = |code: &str| {
+            let failure = BoltError::Failure { code: code.into(), message: "too many attempts".into() };
+            let detail = failure.into_source().detail();
+            (detail.reason, detail.params.get("detail").cloned())
+        };
+        for code in LOGIN_REFUSED {
+            assert_eq!(reason(code), ("source.auth_failed", Some("too many attempts".to_string())), "{code}");
+        }
+        assert_ne!(reason("Neo.ClientError.Security.Forbidden").0, "source.auth_failed");
     }
 
     fn round_trip(v: Bv) {

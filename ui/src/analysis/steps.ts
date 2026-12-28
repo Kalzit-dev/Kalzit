@@ -2047,6 +2047,10 @@ const tooManyResultRows = () =>
     max: MAX_RESULT_ROWS,
   });
 
+/** Whether fields of these types can be one: the same type, or int64 with number. */
+const stackable = (a: FieldType, b: FieldType) =>
+  a === b || (a === "int64" && b === "number") || (a === "number" && b === "int64");
+
 function stack(frames: NamedFrame[], names: readonly string[], budget: Budget): NamedFrame[] {
   const at = names.map((n) => position(frames, n));
   const fields: Field[] = [];
@@ -2057,13 +2061,16 @@ function stack(frames: NamedFrame[], names: readonly string[], budget: Budget): 
       const g = fields.find((x) => x.name === f.name);
       if (g === undefined) {
         fields.push(copyWith(f, []));
-      } else if (g.type !== f.type) {
+      } else if (!stackable(g.type, f.type)) {
         throw detail(
           "steps.stack_types",
           `field ${f.name} is ${g.type} in one table and ${f.type} in another`,
           { field: f.name, first: g.type, other: f.type },
         );
       } else {
+        // Whole numbers with other numbers are numbers: whether a source answers int64 can depend
+        // on its data.
+        if (g.type !== f.type) g.type = "number";
         if (g.unit !== f.unit) delete g.unit;
         if (labelText(g.labels) !== labelText(f.labels)) delete g.labels;
       }
@@ -2080,9 +2087,10 @@ function stack(frames: NamedFrame[], names: readonly string[], budget: Budget): 
       if (f === undefined) {
         for (let r = 0; r < rowsOf(frame); r++) g.values.push(null);
       } else {
+        const toNumber = g.type === "number" && f.type === "int64";
         for (const v of f.values) {
           text += textUnits(v);
-          g.values.push(v ?? null);
+          g.values.push(toNumber ? numCell(numberAt(v)) : (v ?? null));
         }
       }
     }

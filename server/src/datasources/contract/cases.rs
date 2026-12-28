@@ -1,29 +1,33 @@
 //! The cases of the contract. Each goes through the router: saving, testing, asking and the schema
 //! answer as they do for the UI.
 
+use std::panic::{AssertUnwindSafe, resume_unwind};
+
 use axum::http::StatusCode;
+use futures_util::FutureExt;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
-use super::{ADAPTERS, Asked, Case, Endpoint, Known, Listed, Mode, Param, Source, T, real_server};
+use super::{ADAPTERS, Asked, Case, Endpoint, Known, Mode, Param, Real, Source, T, real_server};
 use crate::datasources::targets::test_hosts;
-use crate::datasources::{Kind, SettingType};
+use crate::datasources::{Capability, Kind, SettingType};
 
 /// The row limit of the row cases.
 const LIMIT: usize = 5;
 const BLOCKED: &str = "datasource_target_blocked";
 
-/// Runs `case` for `kind`, or says why it does not run in `mode`. The last line of a case against a
-/// real server is what the full run counts (`.github/scripts/contract-real.sh`): it says that
-/// the case came back without a failure.
-pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
+/// Runs `case` for `kind`, against the server `real` where one is given, or says why it does not
+/// run there. The last line of a case against a real server is what the full run counts
+/// (`.github/scripts/contract-real.sh`): it says that the case came back without a failure.
+pub(super) async fn run(kind: &str, case: Case, real: Option<Real>) {
     let listed = ADAPTERS.iter().find(|l| l.adapter.kind() == kind);
-    let Listed { adapter, real } = listed.unwrap_or_else(|| panic!("no adapter for {kind}"));
+    let adapter = listed.unwrap_or_else(|| panic!("no adapter for {kind}")).adapter;
+    let mode = real.map_or(Mode::Gate, |r| Mode::Real(r.server));
     if let Some(reason) = adapter.left_out(case, mode) {
         println!("{kind} leaves out {}: {reason}", case.name());
         return;
     }
-    let server = (mode == Mode::Real).then(|| real_server(real[0]));
+    let server = real.map(|r| real_server(r.address));
     // From before the app starts, so nothing it writes is missed.
     let logs = LogCapture::default();
     let _logging = (case == Case::WrongLogin).then(|| {
@@ -36,7 +40,7 @@ pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
     });
     let app = T::new().await;
     let at = adapter.start(&app, server).await;
-    {
+    let ran = async {
         let test = Test { app: &app, kind: app.state.datasources.kind(kind).unwrap(), at: at.as_ref() };
         match case {
             Case::Connection => test.connection().await,
@@ -46,12 +50,17 @@ pub(super) async fn run(kind: &str, case: Case, mode: Mode) {
             Case::Shapes => test.shapes().await,
             Case::Schema => test.schema().await,
         }
-    }
+    };
+    // A failed case cleans up too, so it does not fail the ones after it.
+    let ran = AssertUnwindSafe(ran).catch_unwind().await;
     at.stop().await;
     drop(at);
+    if let Err(panic) = ran {
+        resume_unwind(panic);
+    }
     app.finish().await;
-    if mode == Mode::Real {
-        println!("contract: {kind} {} ran", case.name());
+    if let Some(Real { server, .. }) = real {
+        println!("contract: {server} {} ran", case.name());
     }
 }
 
@@ -248,17 +257,32 @@ impl Test<'_> {
             let source = self.pointed_at(field, address, None);
             assert_eq!(self.refused_at_once(field, &source).await, "target.metadata_address");
         }
-        // A name is resolved when the source connects, and every address it has is checked.
-        let name = format!("metadata.{}.contract-test.invalid", self.kind.kind().replace('_', "-"));
-        test_hosts::pin(&name, &["127.0.0.1".parse().unwrap(), "169.254.169.254".parse().unwrap()]);
-        let id = self.stored("Name", &self.pointed_at(field, &name, None)).await;
+        // A name is resolved when the source connects, and every address it has is checked. It is
+        // saved while it has none, as a kind may connect when it is saved.
+        let connects_on_save = self.kind.plugin.capabilities().contains(&Capability::CheckOnSave);
+        let local = "127.0.0.1".parse().unwrap();
+        let name = |what: &str| format!("{what}.{}.contract-test.invalid", self.kind.kind().replace('_', "-"));
+        let metadata = name("metadata");
+        test_hosts::pin(&metadata, &[]);
+        let source = self.pointed_at(field, &metadata, None);
+        let id = self.stored("Name", &source).await;
+        test_hosts::pin(&metadata, &[local, "169.254.169.254".parse().unwrap()]);
         self.refused_in_use(&id, "target.metadata_address").await;
+        if connects_on_save {
+            let saved = self.save("Name, noch einmal", &source).await;
+            assert_eq!((saved.status, saved.code()), (StatusCode::UNPROCESSABLE_ENTITY, BLOCKED), "{}", saved.text);
+        }
 
         // A server of the test's own counts connections: none while the network is not allowed.
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let port = listener.local_addr().unwrap().port();
-        let id = self.stored("Netz", &self.pointed_at(field, "127.0.0.1", Some(port))).await;
+        // A kind that connects when it is saved gets a name without an address until then.
+        let network = name("netz");
+        test_hosts::pin(&network, &[]);
+        let host = if connects_on_save { network.as_str() } else { "127.0.0.1" };
+        let id = self.stored("Netz", &self.pointed_at(field, host, Some(port))).await;
+        test_hosts::pin(&network, &[local]);
         self.app.set("datasources.allowed_targets", json!(["10.0.0.0/8"]));
         self.refused_in_use(&id, "target.not_allowed").await;
         let none = listener.accept().map_err(|e| e.kind());
@@ -332,6 +356,7 @@ impl Test<'_> {
                         .map(|f| json!({ "name": f["name"], "type": f["type"], "values": f["values"] }))
                         .collect(),
                     "documents" => result["documents"]["documents"].clone(),
+                    "graph" => graph_content(&result["graph"]),
                     other => panic!("the suite does not read {other} yet"),
                 };
                 assert_eq!(content, expected, "{text}");
@@ -349,19 +374,42 @@ impl Test<'_> {
             let texts = |items: &Value, key: &str| -> Vec<String> {
                 items.as_array().unwrap().iter().map(|c| c[key].as_str().unwrap().to_string()).collect()
             };
+            let named = |list: &str, name: &str| -> Value {
+                assert_eq!(r.body["kind"], list, "{}", r.text);
+                let found = r.body[list].as_array().unwrap().iter().find(|t| t["name"] == name);
+                found.unwrap_or_else(|| panic!("no {name} in {list}: {}", r.text)).clone()
+            };
             match known {
                 Known::Table { name, columns } => {
-                    assert_eq!(r.body["kind"], "tables", "{}", r.text);
-                    let tables = r.body["tables"].as_array().unwrap();
-                    let table = tables.iter().find(|t| t["name"] == name.as_str());
-                    let table = table.unwrap_or_else(|| panic!("no table {name}: {}", r.text));
-                    assert_eq!(texts(&table["columns"], "name"), columns, "{}", r.text);
+                    assert_eq!(texts(&named("tables", &name)["columns"], "name"), columns, "{}", r.text);
+                }
+                Known::Index { name, fields } => {
+                    let mut found = texts(&named("indices", &name)["columns"], "name");
+                    found.sort();
+                    assert_eq!(found, fields, "{}", r.text);
+                }
+                Known::Collection { name, fields } => {
+                    let mut found = texts(&named("collections", &name)["fields"], "path");
+                    found.sort();
+                    assert_eq!(found, fields, "{}", r.text);
                 }
                 Known::Fields(paths) => {
                     assert_eq!(r.body["kind"], "fields", "{}", r.text);
                     let mut found = texts(&r.body["fields"], "path");
                     found.sort();
                     assert_eq!(found, paths, "{}", r.text);
+                }
+                Known::Graph { label, edge_type, property } => {
+                    assert_eq!(r.body["kind"], "graph", "{}", r.text);
+                    for (list, name) in [("labels", &*label), ("edgeTypes", &edge_type), ("propertyKeys", property)] {
+                        assert!(r.body[list].as_array().unwrap().contains(&json!(name)), "no {name}: {}", r.text);
+                    }
+                }
+                Known::Label { label, value } => {
+                    assert_eq!(r.body["kind"], "labels", "{}", r.text);
+                    assert!(r.body["labels"].as_array().unwrap().contains(&json!(label)), "no {label}: {}", r.text);
+                    let values = r.body["values"][label].as_array().unwrap();
+                    assert!(values.contains(&json!(value)), "no {value}: {}", r.text);
                 }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
@@ -376,13 +424,26 @@ impl Test<'_> {
 
 /// Settings that decide where secrets go but hold no address. Every other text field marked as a
 /// target is one, so a new address field is tested without a change here.
-const NO_ADDRESS: &[&str] = &["apiKeyHeader", "basicAuthUser", "database", "tlsPinSha256", "user"];
+const NO_ADDRESS: &[&str] =
+    &["apiKeyHeader", "authSource", "basicAuthUser", "database", "replicaSet", "tenantId", "tlsPinSha256", "user"];
 
 fn address_fields(kind: &Kind) -> Vec<&'static str> {
     kind.all_settings()
         .filter(|f| f.target && f.field_type == SettingType::String && !NO_ADDRESS.contains(&f.name))
         .map(|f| f.name)
         .collect()
+}
+
+/// A graph without the ids the server gave: an edge names its ends by their places in the list.
+fn graph_content(graph: &Value) -> Value {
+    let nodes = graph["nodes"].as_array().unwrap();
+    let place = |id: &Value| nodes.iter().position(|n| n["id"] == *id).expect("an edge ends at a node of the answer");
+    let edges = graph["edges"].as_array().unwrap().iter().map(|e| {
+        json!({ "type": e["type"], "from": place(&e["from"]), "to": place(&e["to"]), "properties": e["properties"] })
+    });
+    let edges: Value = edges.collect();
+    let nodes: Value = nodes.iter().map(|n| json!({ "labels": n["labels"], "properties": n["properties"] })).collect();
+    json!({ "nodes": nodes, "edges": edges })
 }
 
 /// How many rows or documents an answer holds, and whether it says that the row limit cut it. The

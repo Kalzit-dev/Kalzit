@@ -858,6 +858,12 @@ fn too_many_rows() -> Detail {
         .with("max", MAX_RESULT_ROWS)
 }
 
+/// Whether fields of these types can be one: the same type, or int64 with number.
+fn stackable(a: FieldType, b: FieldType) -> bool {
+    use FieldType::*;
+    a == b || matches!((a, b), (Int64, Number) | (Number, Int64))
+}
+
 pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) -> Result<(), Detail> {
     let at = places(frames, names)?;
     // The fields of all tables by name, in the order they first appear.
@@ -867,7 +873,9 @@ pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) 
         for f in frame.fields() {
             field_index(frame, &f.name)?;
             match fields.iter_mut().find(|g| g.name == f.name) {
-                Some(g) if g.field_type != f.field_type => {
+                // Whole numbers with other numbers are numbers: whether a source answers int64 can
+                // depend on its data.
+                Some(g) if !stackable(g.field_type, f.field_type) => {
                     return Err(detail(
                         "steps.stack_types",
                         format!(
@@ -882,6 +890,9 @@ pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) 
                     .with("other", type_name(f.field_type)));
                 }
                 Some(g) => {
+                    if g.field_type != f.field_type {
+                        g.field_type = FieldType::Number;
+                    }
                     if g.unit != f.unit {
                         g.unit = None;
                     }
@@ -906,7 +917,11 @@ pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) 
             match frame.fields().iter().find(|f| f.name == g.name) {
                 Some(f) => {
                     text += f.values.iter().map(text_units).sum::<usize>();
-                    g.values.extend(f.values.iter().cloned());
+                    if g.field_type == FieldType::Number && f.field_type == FieldType::Int64 {
+                        g.values.extend(f.values.iter().map(|v| num_value(number_at(v))));
+                    } else {
+                        g.values.extend(f.values.iter().cloned());
+                    }
                 }
                 None => g.values.extend(std::iter::repeat_n(Value::Null, frame.rows())),
             }
