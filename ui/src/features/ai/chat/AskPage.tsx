@@ -1,6 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { isApiError } from "../../../api/client";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Checkbox } from "../../../components/Checkbox";
@@ -37,6 +45,7 @@ import {
 } from "./api";
 import { ChatAnswer, QuestionBubble, type SourceRights } from "./ChatTurn";
 import { type ChatContext, ContextPicker } from "./ContextPicker";
+import { type ReadingPlace, useFollowEnd } from "./followEnd";
 import { addCall, addText, type LiveAnswer, setRecord, stepsOf } from "./turn";
 import "./chat.css";
 import { dateTimeFormat } from "../../../lib/regionalFormat";
@@ -113,6 +122,9 @@ export function useWhen(): (ms: number) => string {
 export function AskPage() {
   const org = useCurrentOrg();
   const { chat, dashboard, source, q } = useSearch({ from: "/_app/ask" });
+  // A new chat gets its address once its first answer is stored, and the page starts over: who
+  // had scrolled up reads on at the same place.
+  const place = useRef<ReadingPlace | null>(null);
   if (org === undefined) {
     return null;
   }
@@ -123,6 +135,7 @@ export function AskPage() {
       orgId={org.id}
       chatId={chat}
       start={{ dashboard, source, q }}
+      place={place}
     />
   );
 }
@@ -138,10 +151,12 @@ function AskChat({
   orgId,
   chatId,
   start,
+  place,
 }: {
   orgId: string;
   chatId: string | undefined;
   start: ChatStart;
+  place: RefObject<ReadingPlace | null>;
 }) {
   const { t, language } = useI18n();
   useDocumentTitle("ai.chat.title");
@@ -172,7 +187,9 @@ function AskChat({
   const abort = useRef<AbortController | null>(null);
   // A chat created for a question the server then refused, used for the next try.
   const created = useRef<string | undefined>(undefined);
+  const threadRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const { follow, keepPlace } = useFollowEnd(threadRef, endRef, chatId, place);
   const questionRef = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
   const pickerId = useId();
@@ -217,14 +234,6 @@ function AskChat({
   const sourceNames = (ids: readonly string[] | undefined) =>
     (ids ?? []).flatMap((id) => sources.find((source) => source.id === id)?.name ?? []);
   const visible = live === null ? messages : messages.slice(0, shownBefore);
-  const steps = live?.steps.length ?? 0;
-
-  // The newest part of the conversation stays in view while it grows.
-  useEffect(() => {
-    if (steps >= 0 && visible.length >= 0) {
-      endRef.current?.scrollIntoView?.({ block: "end" });
-    }
-  }, [steps, visible.length]);
 
   const rights: SourceRights = {
     orgId,
@@ -265,7 +274,8 @@ function AskChat({
     }
     if (isNew) {
       // The new chat gets its address; the page starts over from what was stored.
-      void navigate({ to: "/ask", search: { chat: id }, replace: true });
+      keepPlace(id);
+      void navigate({ to: "/ask", search: { chat: id }, replace: true, resetScroll: false });
       return;
     }
     setLive(null);
@@ -298,6 +308,7 @@ function AskChat({
       context: askedAbout?.title,
     });
     setDraft("");
+    follow();
     const update = (change: (current: LiveAnswer) => LiveAnswer) => {
       if (abort.current === controller) {
         setLive((current) => (current === null ? current : change(current)));
@@ -503,74 +514,79 @@ function AskChat({
           </div>
         )}
         <div className="ask__messages">
-          {chatId !== undefined && stored.isError ? (
-            <FormAlert>{t("ai.chat.loadError")}</FormAlert>
-          ) : null}
-          {visible.length === 0 && live === null && !(chatId !== undefined && stored.isPending) ? (
-            <div className="ask__empty">
-              <Icon name="sparkle" className="ask__empty-mark" />
-              <h1 className="ask__empty-title">{t("ai.chat.empty.title")}</h1>
-              <p className="ask-result__note">{t("ai.chat.empty.text")}</p>
-            </div>
-          ) : (
-            <h1 className="visually-hidden">{title}</h1>
-          )}
-          {visible.map((message) =>
-            message.role === "user" ? (
-              <QuestionBubble
-                key={message.seq}
-                text={message.content.text}
-                when={when(message.createdAt)}
-                sources={sourceNames(message.content.datasourceIds)}
-                context={message.content.dashboard?.title}
-              />
+          {/* Grows with the conversation; the box around it may scroll at a fixed height. */}
+          <div ref={threadRef} className="ask__thread">
+            {chatId !== undefined && stored.isError ? (
+              <FormAlert>{t("ai.chat.loadError")}</FormAlert>
+            ) : null}
+            {visible.length === 0 &&
+            live === null &&
+            !(chatId !== undefined && stored.isPending) ? (
+              <div className="ask__empty">
+                <Icon name="sparkle" className="ask__empty-mark" />
+                <h1 className="ask__empty-title">{t("ai.chat.empty.title")}</h1>
+                <p className="ask-result__note">{t("ai.chat.empty.text")}</p>
+              </div>
             ) : (
-              <ChatAnswer
-                key={message.seq}
-                steps={stepsOf(message.content)}
-                provider={message.content.provider}
-                usage={message.content.usage}
-                outcome={message.content.outcome}
-                error={message.content.error}
-                when={when(message.createdAt)}
-                withheld={message.content.withheld === true}
-                running={false}
-                waiting={false}
-                rights={rights}
-                rating={
-                  chatId === undefined
-                    ? undefined
-                    : {
-                        value: message.feedback,
-                        onRate: (rating) => rate(message.seq, rating),
-                      }
-                }
-              />
-            ),
-          )}
-          {live === null ? null : (
-            <>
-              <QuestionBubble
-                text={live.question}
-                when={when(live.at)}
-                sources={live.sources}
-                context={live.context}
-              />
-              <ChatAnswer
-                steps={live.steps}
-                provider={live.provider}
-                usage={live.usage}
-                outcome={live.outcome}
-                error={live.error}
-                when={when(live.at)}
-                running={running}
-                waiting={live.phase === "waiting"}
-                onStop={stop}
-                rights={rights}
-              />
-            </>
-          )}
-          <div ref={endRef} />
+              <h1 className="visually-hidden">{title}</h1>
+            )}
+            {visible.map((message) =>
+              message.role === "user" ? (
+                <QuestionBubble
+                  key={message.seq}
+                  text={message.content.text}
+                  when={when(message.createdAt)}
+                  sources={sourceNames(message.content.datasourceIds)}
+                  context={message.content.dashboard?.title}
+                />
+              ) : (
+                <ChatAnswer
+                  key={message.seq}
+                  steps={stepsOf(message.content)}
+                  provider={message.content.provider}
+                  usage={message.content.usage}
+                  outcome={message.content.outcome}
+                  error={message.content.error}
+                  when={when(message.createdAt)}
+                  withheld={message.content.withheld === true}
+                  running={false}
+                  waiting={false}
+                  rights={rights}
+                  rating={
+                    chatId === undefined
+                      ? undefined
+                      : {
+                          value: message.feedback,
+                          onRate: (rating) => rate(message.seq, rating),
+                        }
+                  }
+                />
+              ),
+            )}
+            {live === null ? null : (
+              <>
+                <QuestionBubble
+                  text={live.question}
+                  when={when(live.at)}
+                  sources={live.sources}
+                  context={live.context}
+                />
+                <ChatAnswer
+                  steps={live.steps}
+                  provider={live.provider}
+                  usage={live.usage}
+                  outcome={live.outcome}
+                  error={live.error}
+                  when={when(live.at)}
+                  running={running}
+                  waiting={live.phase === "waiting"}
+                  onStop={stop}
+                  rights={rights}
+                />
+              </>
+            )}
+            <div ref={endRef} />
+          </div>
         </div>
         <form className="ask-composer" aria-label={t("ai.chat.composer")} onSubmit={onSubmit}>
           <div className="ask-composer__sources">

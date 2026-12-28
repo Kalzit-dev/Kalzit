@@ -1,0 +1,403 @@
+//! The contract every data source kind passes: one suite of cases, one adapter per kind
+//! (docs/quality/tests/datasources-09.md, "The contract suite").
+//!
+//! An adapter brings a server or files with known content and says how the kind asks for them; the
+//! cases (`cases`) are written once and go through the real router. A kind that cannot have a case
+//! says why (`Adapter::left_out`). A built-in kind without an adapter fails
+//! `every_built_in_kind_has_an_adapter`, so a new kind cannot come without these tests.
+//!
+//! Run them with `cargo test --lib -- datasources::contract`; `--nocapture` also prints the table of
+//! kinds and cases with every reason.
+//!
+//! The same cases meet real servers in the full run (`real`): those tests are ignored elsewhere, take
+//! the server's address from the environment and fail without it. `real-cases.txt` names every one
+//! that has to run; `.github/scripts/contract-real.sh` runs them and fails when one is missing.
+
+mod cases;
+mod file;
+mod http_json;
+mod postgres;
+mod prometheus;
+mod sqlite;
+
+use reqwest::Url;
+use serde_json::{Value, json};
+
+use super::api_tests::T;
+use super::registry::KindRegistry;
+use super::targets::TargetPolicy;
+use crate::shapes::Shape;
+
+/// The cases, and the tests of a kind: one per case, so none can be left out for one kind.
+macro_rules! cases {
+    ($($(#[$doc:meta])* $case:ident $test:ident,)+) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        enum Case {
+            $($(#[$doc])* $case,)+
+        }
+
+        impl Case {
+            const ALL: &[Case] = &[$(Case::$case),+];
+
+            fn name(self) -> &'static str {
+                match self {
+                    $(Case::$case => stringify!($test),)+
+                }
+            }
+        }
+
+        macro_rules! tests_of {
+            ($kind:ident) => {
+                $(
+                    #[tokio::test]
+                    async fn $test() {
+                        crate::datasources::contract::cases::run(
+                            stringify!($kind),
+                            crate::datasources::contract::Case::$case,
+                            crate::datasources::contract::Mode::Gate,
+                        )
+                        .await;
+                    }
+                )+
+            };
+        }
+
+        macro_rules! real_tests_of {
+            ($kind:ident) => {
+                $(
+                    #[tokio::test]
+                    #[ignore = "needs a real server (.github/scripts/contract-real.sh)"]
+                    async fn $test() {
+                        crate::datasources::contract::cases::run(
+                            stringify!($kind),
+                            crate::datasources::contract::Case::$case,
+                            crate::datasources::contract::Mode::Real,
+                        )
+                        .await;
+                    }
+                )+
+            };
+        }
+    };
+}
+
+cases! {
+    /// "Test connection" connects and names the product and its version, stored or not.
+    Connection c1_connection_test,
+    /// A wrong login answers `source.auth_failed`; the secret is in no answer, audit entry or log.
+    WrongLogin c2_wrong_login,
+    /// A metadata address, a network that is not allowed or Kalzit's own data is refused in every
+    /// address field, when saving, testing and asking, before anything is sent.
+    RefusedTargets c4_refused_targets,
+    /// No row, one below the limit, the limit and one above it: exact counts, and a note only when
+    /// something is missing.
+    RowLimit c6_row_limit,
+    /// The kind answers each of its shapes, with the data as the source holds it.
+    Shapes c16_shapes,
+    /// The schema names a known table with its columns, or the known fields.
+    Schema c17_schema,
+}
+
+/// Where a case runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mode {
+    /// Every build, on both systems: files and servers made in the test.
+    Gate,
+    /// The full run, against the server the environment names.
+    Real,
+}
+
+/// One kind of the list below.
+struct Listed {
+    adapter: &'static dyn Adapter,
+    /// The variable with the address of its real server; empty for a kind that has none.
+    real: &'static [&'static str],
+}
+
+/// The kinds with an adapter and their tests, from one list, so a kind on it cannot be without
+/// tests: every case in every build (`kinds`), and against the real server where one is named
+/// (`real`). A test whose case the adapter leaves out only says why; `every_case_runs_or_says_why_not`
+/// checks these reasons.
+macro_rules! adapters {
+    ($($kind:ident: $adapter:expr $(, real $server:literal)?;)+) => {
+        const ADAPTERS: &[Listed] = &[$(Listed { adapter: &$adapter, real: &[$($server)?] }),+];
+
+        mod kinds {
+            $(
+                mod $kind {
+                    tests_of!($kind);
+                }
+            )+
+        }
+
+        mod real {
+            $($(
+                #[doc = $server]
+                mod $kind {
+                    real_tests_of!($kind);
+                }
+            )?)+
+        }
+    };
+}
+
+// The name is the kind's (`DataSourcePlugin::kind`).
+adapters! {
+    sqlite: sqlite::Sqlite;
+    file: file::Files;
+    http_json: http_json::HttpJson;
+    postgres: postgres::Postgres, real "KALZIT_TEST_POSTGRES_URL";
+    prometheus: prometheus::Prometheus, real "KALZIT_TEST_PROMETHEUS_URL";
+}
+
+/// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
+/// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
+/// that is not in `BEFORE_THE_SUITE` cannot join it.
+const WAITING: [(&str, &str); 24] = [
+    ("mysql", "P4"),
+    ("mssql", "P4"),
+    ("clickhouse", "P4"),
+    ("bigquery", "P8"),
+    ("snowflake", "P8"),
+    ("databricks", "P8"),
+    ("influxdb", "P5"),
+    ("loki", "P5"),
+    ("tempo", "P6"),
+    ("jaeger", "P6"),
+    ("elasticsearch", "P6"),
+    ("mongodb", "P7"),
+    ("neo4j", "P7"),
+    ("memgraph", "P7"),
+    ("tigergraph", "P7"),
+    ("graphite", "P5"),
+    ("redis", "P7"),
+    ("oracle", "P4"),
+    ("clickhouse_native", "P4"),
+    ("arangodb", "P7"),
+    ("gremlin", "P7"),
+    ("couchbase", "P7"),
+    ("jira", "P8"),
+    ("zabbix", "P8"),
+];
+
+/// The kinds that had no adapter when the suite came. Only they may wait for one; every kind added
+/// since brings its own. This list never changes.
+const BEFORE_THE_SUITE: [&str; 26] = [
+    "postgres",
+    "mysql",
+    "mssql",
+    "clickhouse",
+    "bigquery",
+    "snowflake",
+    "databricks",
+    "prometheus",
+    "influxdb",
+    "loki",
+    "tempo",
+    "jaeger",
+    "elasticsearch",
+    "mongodb",
+    "neo4j",
+    "memgraph",
+    "tigergraph",
+    "graphite",
+    "redis",
+    "oracle",
+    "clickhouse_native",
+    "arangodb",
+    "gremlin",
+    "couchbase",
+    "jira",
+    "zabbix",
+];
+
+/// How the suite reaches one kind.
+#[async_trait::async_trait(?Send)]
+trait Adapter: Send + Sync {
+    fn kind(&self) -> &'static str;
+
+    /// Why `case` does not run in `mode`; `None` runs it.
+    fn left_out(&self, _case: Case, _mode: Mode) -> Option<&'static str> {
+        None
+    }
+
+    /// Starts the kind's server or writes its files for one test, or prepares the real `server`.
+    async fn start(&self, app: &T, server: Option<Url>) -> Box<dyn Endpoint>;
+}
+
+/// Kalzit's own HTTP client, for what an adapter has to say to a real server itself.
+fn http() -> crate::http::HttpClient {
+    let policy = TargetPolicy::new(&std::env::temp_dir().join("kalzit-none"), "sqlite::memory:", &[], &[]);
+    crate::http::client(crate::http::HttpOptions {
+        timeout: std::time::Duration::from_secs(60),
+        extra_root_pem: None,
+        skip_tls_verify: false,
+        policy: std::sync::Arc::new(policy),
+    })
+    .unwrap()
+}
+
+/// The address of the real server in the variable `name`. Only tests that need the server ask, so
+/// a missing one is an error, never a pass.
+fn real_server(name: &str) -> Url {
+    let url = std::env::var(name).unwrap_or_default();
+    assert!(!url.is_empty(), "{name} is not set: this test needs the real server");
+    Url::parse(&url).unwrap_or_else(|e| panic!("{name} is no URL: {e}"))
+}
+
+/// A running server or a set of files, with known content.
+#[async_trait::async_trait(?Send)]
+trait Endpoint: Send + Sync {
+    /// A source that connects.
+    fn source(&self) -> Source;
+
+    /// What "Test connection" answers: the reason and its parameters.
+    fn connected(&self) -> (&'static str, Vec<(&'static str, Param)>);
+
+    /// A source with a login the server refuses; only for kinds that sign in.
+    fn wrong_login(&self) -> Option<WrongLogin> {
+        None
+    }
+
+    /// Questions answered by exactly `n` rows or documents, one for each way the kind reads them.
+    fn rows(&self, n: usize) -> Vec<Asked>;
+
+    /// Questions answered in `shape`, each with the content expected: the documents, or the fields
+    /// of a table as `{name, type, values}`.
+    fn shaped(&self, shape: Shape) -> Vec<(Asked, Value)>;
+
+    /// Sources whose schema is known.
+    fn schemas(&self) -> Vec<(Source, Known)>;
+
+    /// Removes what the test left on a real server.
+    async fn stop(&self) {}
+}
+
+/// The settings and secrets of a data source.
+#[derive(Clone)]
+struct Source {
+    settings: Value,
+    secrets: Value,
+}
+
+/// A query, the source it goes to and the time range asked for.
+struct Asked {
+    source: Source,
+    query: Value,
+    range: (i64, i64),
+}
+
+/// An hour, for kinds whose answer does not depend on it.
+const RANGE: (i64, i64) = (1_700_000_040_000, 1_700_003_640_000);
+
+/// One parameter of the connection test's answer.
+enum Param {
+    Is(String),
+    /// A version: it starts with a digit.
+    Version,
+}
+
+struct WrongLogin {
+    source: Source,
+    /// The secret in every form the server gets it or may repeat it (as typed, encoded in a header).
+    forms: Vec<String>,
+    /// Part of the server's own refusal, which the answer passes on.
+    refusal: &'static str,
+}
+
+/// What a schema has to name, exactly.
+enum Known {
+    Table {
+        name: String,
+        columns: Vec<&'static str>,
+    },
+    Fields(&'static [&'static str]),
+    /// A metric and a label among the server's own.
+    Metric {
+        metric: &'static str,
+        label: &'static str,
+    },
+}
+
+/// Documents for the kinds that answer them: nested, with an empty value and lists.
+fn documents() -> Value {
+    json!([
+        { "ort": "Österreich", "lage": { "hoehe": 12.5, "tags": ["a", "b"] } },
+        { "ort": null, "lage": { "hoehe": 7.25, "tags": [] } }
+    ])
+}
+
+/// The field paths of `documents`.
+const DOCUMENT_FIELDS: &[&str] = &["lage", "lage.hoehe", "lage.tags", "lage.tags[]", "ort"];
+
+#[test]
+fn every_built_in_kind_has_an_adapter() {
+    let registry = KindRegistry::built_in();
+    let built_in: Vec<&str> = registry.all().iter().map(|k| k.kind()).collect();
+    let has_adapter = |kind: &str| ADAPTERS.iter().any(|l| l.adapter.kind() == kind);
+    let waits = |kind: &str| WAITING.iter().any(|(k, _)| *k == kind);
+    let missing: Vec<&&str> = built_in.iter().filter(|k| !has_adapter(k) && !waits(k)).collect();
+    assert!(
+        missing.is_empty(),
+        "no contract tests for {missing:?}: write an adapter in datasources/contract (WAITING is not for new kinds)"
+    );
+    let new: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| !BEFORE_THE_SUITE.contains(k)).collect();
+    assert!(new.is_empty(), "{new:?} came after the suite and cannot wait for an adapter: write it");
+    let done: Vec<&str> = WAITING.iter().map(|(k, _)| *k).filter(|k| has_adapter(k)).collect();
+    assert!(done.is_empty(), "{done:?} have an adapter now: take them off WAITING");
+    let unknown: Vec<&str> = ADAPTERS
+        .iter()
+        .map(|l| l.adapter.kind())
+        .chain(WAITING.iter().map(|(k, _)| *k))
+        .filter(|k| !built_in.contains(k))
+        .collect();
+    assert!(unknown.is_empty(), "{unknown:?} are no built-in kinds");
+    // Neither an adapter nor a waiting kind stands twice, so the numbers add up.
+    assert_eq!(ADAPTERS.len() + WAITING.len(), built_in.len(), "a kind is listed twice");
+}
+
+/// A case that does not run has a reason, and not one the kind's own form contradicts. Prints the
+/// table of kinds and cases (`--nocapture`).
+#[test]
+fn every_case_runs_or_says_why_not() {
+    let registry = KindRegistry::built_in();
+    for Listed { adapter, real } in ADAPTERS {
+        let kind = registry.get(adapter.kind()).unwrap();
+        for case in Case::ALL {
+            let name = format!("{} | {}", adapter.kind(), case.name());
+            let gate = adapter.left_out(*case, Mode::Gate);
+            let real = real.first().map(|_| adapter.left_out(*case, Mode::Real));
+            println!(
+                "{name} | gate: {} | real server: {}",
+                gate.unwrap_or("runs"),
+                real.map_or("none", |r| r.unwrap_or("runs"))
+            );
+            for reason in [gate, real.flatten()].into_iter().flatten() {
+                assert!(reason.len() > 10, "{name} is left out without a reason");
+            }
+            if gate.is_none() || real == Some(None) {
+                continue;
+            }
+            // It runs nowhere: only a wrong login may, and only where there is no login.
+            assert_eq!(*case, Case::WrongLogin, "{name} runs nowhere");
+            assert!(
+                kind.settings.iter().all(|f| !f.secret),
+                "{name}: the kind has secrets, so a wrong one can be tested"
+            );
+        }
+    }
+}
+
+/// `real-cases.txt` names exactly the cases that run against real servers, so a case that goes is
+/// a line that goes. The full run compares what ran with the same file.
+#[test]
+fn the_expected_list_names_every_real_case() {
+    let mut expected = Vec::new();
+    for Listed { adapter, .. } in ADAPTERS.iter().filter(|l| !l.real.is_empty()) {
+        for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real).is_none()) {
+            expected.push(format!("{} {}", adapter.kind(), case.name()));
+        }
+    }
+    let listed: Vec<&str> = include_str!("real-cases.txt").lines().collect();
+    assert_eq!(listed, expected, "real-cases.txt");
+}
