@@ -393,10 +393,12 @@ async fn an_unread_network_profile_is_a_fault_of_kalzit() {
     let settings = json!({ "networkProfile": "weg" });
     let reason = async || {
         let proxy = crate::datasources::source_proxy(&t.state, &t.org, "prometheus", &settings).await;
-        proxy.err().expect("no such profile").detail().reason
+        proxy.expect_err("no such profile").detail().reason
     };
     assert_eq!(reason().await, "network.profile_unavailable");
-    sqlx::query("ALTER TABLE server_settings RENAME TO settings_gone").execute(&t.state.db).await.unwrap();
+    // The profiles are read again after a few seconds.
+    sqlx::query("ALTER TABLE network_profiles RENAME TO profiles_gone").execute(&t.state.db).await.unwrap();
+    t.clock.advance_ms(60_000);
     assert_eq!(reason().await, "internal");
     t.finish().await;
 }
