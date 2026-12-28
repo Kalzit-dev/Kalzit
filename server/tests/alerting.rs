@@ -52,6 +52,10 @@ enum Who {
 
 impl TestApp {
     async fn new(mail: bool) -> TestApp {
+        Self::new_at(mail, 1_800_000_000_000).await
+    }
+
+    async fn new_at(mail: bool, now_ms: i64) -> TestApp {
         let dir = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().to_path_buf();
@@ -65,7 +69,7 @@ impl TestApp {
         let schema = common::database().await;
         config.database.url = schema.as_ref().map(|s| s.url.clone());
         let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
+        let clock = Arc::new(ManualClock::new(now_ms));
         let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
         let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
         let app = router(state.clone()).layer(MockConnectInfo(peer));
@@ -881,6 +885,78 @@ async fn graph_rules_take_steps_and_measures() {
     body["labels"] = json!({ "type": "x" });
     let r = t.call(&owner, Method::POST, "/alerting/rules", Some(body)).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    t.finish().await;
+}
+
+/// A Zabbix with one item that collects the value 5 every minute: raw values for 31 days, hourly
+/// averages of 7. Answers its URL and the methods it was asked for.
+async fn zabbix() -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = asked.clone();
+    let app = Router::new().fallback(move |body: axum::body::Bytes| {
+        let log = log.clone();
+        async move {
+            let body: Value = serde_json::from_slice(&body).unwrap();
+            let method = body["method"].as_str().unwrap().to_string();
+            let p = &body["params"];
+            let rows = |step: i64, field: &str, value: &str| -> Value {
+                let (from, till) = (p["time_from"].as_i64().unwrap(), p["time_till"].as_i64().unwrap());
+                let limit = p["limit"].as_u64().map_or(usize::MAX, |l| l as usize);
+                let clocks = (from.div_euclid(step) + 1..=till.div_euclid(step)).rev().map(|n| n * step);
+                let row = |c: i64| json!({ "itemid": "1", "clock": c.to_string(), "ns": "0", field: value });
+                Value::Array(clocks.take(limit).map(row).collect())
+            };
+            let result = match method.as_str() {
+                "item.get" => json!([{ "itemid": "1", "name": "Load", "key_": "load", "value_type": "0", "units": "",
+                    "delay": "60", "history": "31d", "trends": "365d", "hosts": [{ "host": "web-01" }] }]),
+                "history.get" if p["countOutput"] == true => json!("10080"),
+                "history.get" => rows(60, "value", "5"),
+                "trend.get" => rows(3_600, "value_avg", "7"),
+                other => panic!("not asked by a query: {other}"),
+            };
+            log.lock().unwrap().push(method);
+            axum::Json(json!({ "jsonrpc": "2.0", "result": result, "id": body["id"] }))
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (url, asked)
+}
+
+/// A panel over a week may take hourly averages on its own; a rule with the same query measures
+/// raw values, or says that they are too many, until its query asks for hourly ones.
+#[tokio::test]
+async fn a_rule_takes_hourly_values_only_when_its_query_says_so() {
+    let now = chrono::Utc::now().timestamp_millis();
+    let mut t = TestApp::new_at(false, now).await;
+    let owner = Who::Owner;
+    let (url, asked) = zabbix().await;
+    let source = json!({ "name": "Zabbix", "kind": "zabbix", "settings": { "url": url, "maxRows": 1_000 },
+        "secrets": { "apiToken": "token-0123456789" } });
+    let r = t.call(&owner, Method::POST, "/datasources", Some(source)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let ds = r.body["id"].as_str().unwrap().to_string();
+    let week = 7 * 24 * HOUR_MS;
+    let panel = json!({ "timeRange": { "from": now - week, "to": now },
+        "queries": [{ "refId": "A", "datasourceId": ds, "query": { "key": "load" } }] });
+    let r = t.call(&owner, Method::POST, "/query", Some(panel)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert!(r.body.to_string().contains("values.hourly_avg"), "{}", r.body);
+    assert!(asked.lock().unwrap().contains(&"trend.get".to_string()));
+
+    let preview = |query: Value| {
+        json!({ "datasourceId": ds, "query": { "query": query }, "rangeSecs": week / 1_000,
+            "reduce": { "shape": "frame", "function": "max" }, "condition": { "op": "gt", "value": 6 } })
+    };
+    asked.lock().unwrap().clear();
+    let r = t.call(&owner, Method::POST, "/alerting/rules/preview", Some(preview(json!({ "key": "load" })))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["error"]["code"], "alerting.truncated", "{}", r.body);
+    assert_eq!(*asked.lock().unwrap(), ["item.get", "history.get"]);
+    let hourly = preview(json!({ "key": "load", "values": "trends" }));
+    let r = t.call(&owner, Method::POST, "/alerting/rules/preview", Some(hourly)).await;
+    assert_eq!((&r.body["error"], &r.body["series"][0]["value"]), (&Value::Null, &json!(7.0)), "{}", r.body);
     t.finish().await;
 }
 

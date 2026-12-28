@@ -658,7 +658,7 @@
   "datasources.editor.zabbix.historyType.3": "3 · Zahl (ohne Vorzeichen)",
   "datasources.editor.zabbix.historyType.4": "4 · Text",
   "datasources.editor.zabbix.values": "Werte",
-  "datasources.editor.zabbix.valuesHint": "Zabbix behält Rohwerte einige Wochen, Mittelwert, Minimum und Maximum je Stunde länger. Automatisch liest Rohwerte, und Stundenwerte bei Zeiträumen ab einem Tag, deren Rohwerte nicht mehr da oder zu viele sind.",
+  "datasources.editor.zabbix.valuesHint": "Zabbix behält Rohwerte einige Wochen, Mittelwert, Minimum und Maximum je Stunde länger. Automatisch liest Rohwerte, und Stundenwerte bei Zeiträumen ab einem Tag, deren Rohwerte nicht mehr da oder zu viele sind. Eine Alert-Regel liest Rohwerte, außer du wählst Stundenwerte.",
   "datasources.editor.zabbix.values.auto": "Automatisch",
   "datasources.editor.zabbix.values.history": "Rohwerte",
   "datasources.editor.zabbix.values.trends": "Stundenwerte (Trends)",

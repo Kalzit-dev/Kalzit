@@ -1392,6 +1392,20 @@ tokio::task_local! {
     /// visitors of public links takes its organization's public slots (`sharing`), never the
     /// slots the link's creator works with.
     static SLOT_OWNER: String;
+    /// Set while the query of an alert rule runs (`for_alert_rule`).
+    static ALERT_RULE: ();
+}
+
+/// Runs `f` with its queries marked as those of an alert rule: a source that may answer with
+/// averages or estimates on its own accord does not (`is_alert_rule`), so a rule never changes
+/// what it measures without being told to.
+pub async fn for_alert_rule<F: Future>(f: F) -> F::Output {
+    ALERT_RULE.scope((), f).await
+}
+
+/// Whether the running query is that of an alert rule, scheduled or in its preview.
+pub(crate) fn is_alert_rule() -> bool {
+    ALERT_RULE.try_with(|()| ()).is_ok()
 }
 
 /// Runs `f` with its queries counted against the slots of `owner` instead of their user's. An

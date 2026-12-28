@@ -374,6 +374,9 @@ describe("rule editor logic", () => {
     expect(
       evalErrorText(t, { code: "alerting.truncated", params: { reason: "graph.node_limit" } }),
     ).toBe("The source cut the result (node limit), so the count is not certain.");
+    expect(
+      evalErrorText(t, { code: "alerting.truncated", params: { reason: "rows_truncated" } }),
+    ).toContain("Choose a shorter time range");
     // An unknown code never shows the server's own words.
     expect(evalErrorText(t, { code: "alerting.something_new", params: {} })).toBe(
       "The evaluation failed.",

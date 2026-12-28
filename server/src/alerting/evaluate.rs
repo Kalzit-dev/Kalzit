@@ -132,7 +132,15 @@ pub async fn run_query(
         filters: Vec::new(),
     };
     // `run_queries` never reads or fills the query cache.
-    let run = crate::datasources::run_queries(state, ctx, vec![item], range, None, None, &query.variables);
+    let run = crate::datasources::for_alert_rule(crate::datasources::run_queries(
+        state,
+        ctx,
+        vec![item],
+        range,
+        None,
+        None,
+        &query.variables,
+    ));
     let Ok(mut response) = tokio::time::timeout(limit, run).await else {
         return Err((EvalError::Timeout, None));
     };

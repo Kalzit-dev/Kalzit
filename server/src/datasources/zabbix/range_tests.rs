@@ -246,13 +246,50 @@ async fn trends_beyond_the_row_limit_are_the_newest_hours() {
     let fake = zabbix((1..=10).map(|n| FakeItem::new(n, end - 200 * DAY, 1_800, end)).collect());
     let frame = ask(&fake, all(json!({})), end - 100 * DAY, end, 1_000).await.unwrap();
     let t = times(&frame);
-    // 100 rows for ten items: the running hour is one of them and has no trend yet.
-    assert_eq!((t.len(), t[0], t[98]), (99, end - 99 * HOUR, end - HOUR));
+    // 100 rows for ten items: the hours that are over, the running one takes none of them.
+    assert_eq!((t.len(), t[0], t[99]), (100, end - 100 * HOUR, end - HOUR));
     assert!(truncated(&frame));
     assert!(codes(&frame).contains(&"zabbix.newest_rows".to_string()));
     let seen = fake.seen.lock().unwrap();
     let trend = seen.iter().find(|s| s.method == "trend.get").unwrap();
-    assert_eq!(trend.params["time_from"], end - 99 * HOUR, "older hours are not even asked for");
+    assert_eq!(trend.params["time_from"], end - 100 * HOUR, "older hours are not even asked for");
+}
+
+#[tokio::test]
+async fn hours_that_just_fit_are_not_a_cut() {
+    let end = hour();
+    let fake = zabbix(vec![FakeItem::new(1, end - 10 * DAY, 60, end + HOUR / 2)]);
+    // From within an hour to within the running one: 48 full hours, as many as the limit takes.
+    let (from, till) = (end - 48 * HOUR - 600, end + 900);
+    let frame = ask(&fake, all(json!({})), from, till, 48).await.unwrap();
+    assert_eq!(times(&frame), (1..=48).rev().map(|h| end - h * HOUR).collect::<Vec<_>>());
+    assert!(!truncated(&frame), "the cut hours at both ends have no trend to leave out");
+    assert_eq!(codes(&frame)[0], "values.hourly_avg");
+}
+
+#[tokio::test]
+async fn an_alert_rule_reads_hourly_values_only_when_its_query_says_so() {
+    let end = hour();
+    let fake = zabbix(vec![FakeItem::new(1, end - 90 * DAY, 60, end)]);
+    let rule = |query: Value, days: i64, max_rows: usize| {
+        let fake = fake.clone();
+        async move {
+            let run = ask(&fake, query, end - days * DAY, end, max_rows);
+            crate::datasources::for_alert_rule(run).await.unwrap()
+        }
+    };
+    // Too many raw values: cut, which is an error of the rule, not an average.
+    let cut = rule(all(json!({})), 7, 1_000).await;
+    assert!(truncated(&cut));
+    assert_eq!((trend_labels(&cut), codes(&cut)), (vec![None], vec!["zabbix.newest_rows".to_string()]));
+    // Raw values that are gone stay a gap.
+    let old = rule(all(json!({})), 60, 100_000).await;
+    assert_eq!(trend_labels(&old), [None]);
+    assert!(times(&old)[0] > end - 32 * DAY && codes(&old).is_empty());
+    assert!(!fake.methods().contains(&"trend.get".to_string()));
+    let hourly = rule(all(json!({ "values": "trends", "trend": "max" })), 7, 1_000).await;
+    assert_eq!((trend_labels(&hourly), times(&hourly).len()), (vec![Some("max")], 7 * 24));
+    assert!(!truncated(&hourly));
 }
 
 #[tokio::test]

@@ -75,7 +75,13 @@ numeric items the average, minimum and maximum of each hour (**trends**) much lo
 A panel with hourly values says so below its drawing, and **Inspect** gives the reason. Peaks are
 flatter in an average: choose **Maximum** or **Minimum** as the hourly value to see them, or **Raw
 values** to read only those. An item shows raw or hourly values, never a mix; text items and items
-without trends always show raw ones. The running hour appears once it is over.
+without trends always show raw ones. Only full hours show: not the running one, and not one the time
+range cuts at its start. Text items next to hourly ones share the row limit with them; when they hold
+many values, older hours are left out, and the panel says so.
+
+**Alert rules** are more careful: on **Automatic** a rule reads raw values only. When there are more
+than the row limit, it goes to the state **Error**; choose a shorter time range, or **Hourly values
+(trends)** if the rule should measure those. Reports show what the panel shows.
 
 Kalzit goes by the item's setting. Where Zabbix deletes raw values earlier for all items
 (**Administration** > **Housekeeping**), or the setting is a macro, choose **Hourly values

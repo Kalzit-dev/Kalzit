@@ -75,8 +75,14 @@ bei numerischen Items Mittelwert, Minimum und Maximum jeder Stunde (**Trends**) 
 Ein Panel mit Stundenwerten sagt das unter seiner Zeichnung, und **Untersuchen** nennt den Grund.
 Spitzen sind im Mittelwert flacher: Wähle als Stundenwert **Maximum** oder **Minimum**, um sie zu
 sehen, oder **Rohwerte**, um nur diese zu lesen. Ein Item zeigt Rohwerte oder Stundenwerte, nie
-gemischt; Text-Items und Items ohne Trends zeigen immer Rohwerte. Die laufende Stunde erscheint,
-sobald sie vorbei ist.
+gemischt; Text-Items und Items ohne Trends zeigen immer Rohwerte. Zu sehen sind nur volle Stunden:
+nicht die laufende und nicht eine, die der Zeitraum am Anfang anschneidet. Text-Items teilen sich das
+Zeilenlimit mit den Stundenwerten daneben; haben sie viele Werte, fehlen ältere Stunden, und das Panel
+sagt es.
+
+**Alert-Regeln** sind vorsichtiger: Auf **Automatisch** liest eine Regel nur Rohwerte. Sind es mehr
+als das Zeilenlimit, geht sie in den Zustand **Fehler**; wähle dann einen kürzeren Zeitraum oder
+**Stundenwerte (Trends)**, wenn die Regel diese messen soll. Berichte zeigen, was das Panel zeigt.
 
 Kalzit richtet sich nach der Einstellung des Items. Löscht Zabbix Rohwerte für alle Items früher
 (**Administration** > **Housekeeping**) oder ist die Einstellung ein Makro, wähle für ältere

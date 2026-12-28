@@ -2210,7 +2210,14 @@ the hour a trend gives:
 
 An item is read one way or the other, never both. Items read as trends carry the label `trend`,
 and the answer the notice `values.hourly_avg`, `values.hourly_min` or `values.hourly_max`, which
-the UI shows on the panel. A trend's time is the start of its hour; the running hour has none yet.
+the UI shows on the panel. A trend's time is the start of its hour; hours that the range cuts at its
+start and the running hour are left out. A range starting up to an hour before what the item's
+setting keeps still counts as kept.
+
+Alert rules (and their preview) read raw values with `auto`: too many are `alerting.truncated`, and
+raw values that are gone stay a gap. Only `values: trends` gives a rule hourly values. A limit:
+items that stay raw next to hourly ones (text, no trends) share the row limit with them, so many of
+their values can leave out older hours; the answer then says so (`zabbix.newest_rows`).
 
 The frame has a `time` field (`clock` plus `ns`, in milliseconds) and one field per item, named by
 the item, with `host`, `key`, `itemid` and the item's `unit` as `labels`. Numeric items are
