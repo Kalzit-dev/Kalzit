@@ -22,7 +22,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 
 use super::support::{QueryParams, conflict};
-use super::table::{RouteDef, ensure_may_change_rights, route};
+use super::table::{
+    RouteDef, ensure_may_change_rights, ensure_token_may_change_readers, ensure_token_may_restore, route,
+};
 use super::{clean_name, new_id};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
@@ -842,6 +844,9 @@ async fn update(
                 authorize(&state, &ctx, parent, Permission::FoldersPermissions).await?;
             }
         }
+        if top != after.as_deref() || tree.other_space(Some(&folder_id), parent.as_deref()) {
+            ensure_token_may_change_readers(&ctx, caller.as_deref())?;
+        }
         checked = Some(subtree);
     }
     if body.restricted.is_some_and(|r| r != (before.restricted != 0)) {
@@ -1086,6 +1091,7 @@ async fn restore(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, folder_id)): Path<(String, String)>,
 ) -> ApiResult<Json<Folder>> {
     let checked = authorize_subtree(&state, &ctx, &folder_id, |r| r.trash_batch.clone().map(Part::Batch)).await?;
@@ -1108,6 +1114,10 @@ async fn restore(
     let Some((_, checked)) = checked.filter(|(p, _)| *p == part) else { return Err(changed_meanwhile()) };
     tree.check_subtree_visible(&folder_id)?;
     Subtree::of(&mut tx, &ctx, &tree, &folder_id, &part).await?.check_unchanged(&checked)?;
+    // Everything in the batch lies below the folder and was trashed with it.
+    for folder in &checked.folders {
+        ensure_token_may_restore(&ctx, caller.as_deref(), &tree, Some(folder), current.deleted_at)?;
+    }
     // Back from the trash its dashboards count again (RG-40).
     let (coming,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM dashboards WHERE org_id = $1 AND trash_batch = $2")
         .bind(&ctx.org_id)

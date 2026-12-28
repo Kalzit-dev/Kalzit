@@ -1108,8 +1108,17 @@ The routes that change rights (members, roles, teams' members and roles, team de
 invitations, the owner of a folder, dashboard or analysis) refuse API tokens unless the token's
 service account holds `rights:automate`: `403 forbidden`, reason `token.rights_automate`. So do
 `POST` and `PATCH /orgs/{orgId}/folders` when they make a folder restricted, open a restricted one
-or create a team space; every other change of a folder stays open to tokens with
-`folders:write`. The owner role has `rights:automate`; custom roles may be given it by an owner.
+or create a team space. So does whatever changes who sees content (since 0.9.0):
+
+- moving a folder, dashboard, saved analysis or library panel into or out of a restricted folder
+  or team space, or from one to another;
+- restoring a folder, dashboard or saved analysis from the trash when its folder, or one above it,
+  was changed since it was trashed (moved, restricted, opened, given to another team; a new name
+  counts too, since the server does not keep what changed).
+
+Every other change, move and restore stays open to tokens with the permissions the route needs.
+People need no more than those permissions for a move or restore. Internal snapshots may be made
+with a token without `rights:automate` ([sharing](sharing.md)). The owner role has `rights:automate`; custom roles may be given it by an owner.
 [Provisioning](provisioning.md) needs `provisioning:write` instead. Service accounts and the SCIM
 token stay for people only (`token.not_for_this_route`).
 
@@ -1996,4 +2005,4 @@ The routes of docs/api/mail.md, "Self-registration".
 | `token.ip_too_many` | `max` | `422 validation` on `allowedIps`: more than `max` entries |
 | `token.not_for_this_route` | | `403 forbidden`: API tokens cannot manage service accounts or tokens, nor change an organization's sign-in rules (`security.two_factor_required`, `security.two_factor_methods`, `signin.local_password`) |
 | `token.org_routes_only` | | `403 forbidden`: an API token was sent to a route outside its organization |
-| `token.rights_automate` | | `403 forbidden`: an API token changes members, roles, teams, invitations, grants, team spaces, the owner of content or the restriction of a folder while its service account does not hold `rights:automate` |
+| `token.rights_automate` | | `403 forbidden`: an API token changes members, roles, teams, invitations, grants, team spaces, the owner of content or the restriction of a folder, or moves or restores content so that other people see it, while its service account does not hold `rights:automate` |

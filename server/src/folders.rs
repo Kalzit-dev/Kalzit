@@ -329,6 +329,25 @@ impl Tree {
         Some((top.id.as_str(), team))
     }
 
+    /// Whether content that moves from the folder `from` to the folder `to` (`None`: the top level)
+    /// goes into or out of a restricted folder or team space, so other people see it afterwards.
+    pub fn move_changes_readers(&self, from: Option<&str>, to: Option<&str>) -> bool {
+        let governing = |folder: Option<&str>| folder.and_then(|f| self.governing(f));
+        governing(from) != governing(to) || self.other_space(from, to)
+    }
+
+    /// Whether `from` and `to` lie in different team spaces, or only one of them in one.
+    pub fn other_space(&self, from: Option<&str>, to: Option<&str>) -> bool {
+        let space = |folder: Option<&str>| folder.and_then(|f| self.space_of(f)).map(|(space, _)| space);
+        space(from) != space(to)
+    }
+
+    /// Whether the folder `id` or one above it was changed after `at`: moved, restricted, opened,
+    /// given to another team, or only renamed (which one is not kept).
+    pub fn changed_since(&self, id: &str, at: i64) -> bool {
+        self.ancestors(id).iter().any(|r| r.updated_at > at)
+    }
+
     /// Whether the caller sees the folder (see `VISIBILITY_CTE`).
     pub fn visible(&self, id: &str) -> bool {
         !self.hidden.contains(id)

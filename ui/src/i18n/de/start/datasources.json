@@ -878,7 +878,7 @@
   "datasources.reason.token.ip_too_many": "Gib höchstens {max} Adressen oder Bereiche an.",
   "datasources.reason.token.not_for_this_route": "Mit einem API-Token lassen sich keine Dienstkonten oder Tokens verwalten.",
   "datasources.reason.token.org_routes_only": "Ein API-Token gilt nur für die Organisation seines Dienstkontos.",
-  "datasources.reason.token.rights_automate": "Ein API-Token ändert Mitglieder, Rollen, Teams, Einladungen, Zugriffe, Team-Bereiche, eingeschränkte Ordner und das Team eines Ordners, eines Dashboards oder einer Analyse nur, wenn sein Dienstkonto „Rechte automatisieren“ hat.",
+  "datasources.reason.token.rights_automate": "Ein API-Token ändert Mitglieder, Rollen, Teams, Einladungen, Zugriffe, Team-Bereiche, eingeschränkte Ordner und das Team eines Ordners, eines Dashboards oder einer Analyse und verschiebt Inhalte oder stellt sie wieder her, sodass andere sie sehen, nur, wenn sein Dienstkonto „Rechte automatisieren“ hat.",
   "datasources.reason.request.bulk_action": "Diese Sammelaktion gibt es nicht.",
   "datasources.reason.request.bulk_ids": "Wähle 1 bis {max} Datenquellen aus.",
   "datasources.reason.arangodb.empty": "Die AQL-Abfrage ist leer.",
