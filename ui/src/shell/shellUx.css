@@ -1922,9 +1922,10 @@
   }
 
   /* In place of the pins that could not be loaded: "Try again" on the rail's centre line. */
+  /* A row, as the button is wider than the rail's column: it then sticks out evenly. */
   .shell__rail-retry {
-    display: grid;
-    justify-items: center;
+    display: flex;
+    justify-content: center;
   }
 
   .nav-link[aria-current="page"] .rail-pin {
